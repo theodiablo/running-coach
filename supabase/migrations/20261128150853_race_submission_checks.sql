@@ -210,7 +210,8 @@ begin
   perform pg_advisory_xact_lock(hashtext('race_editions_duplicate:' || new.date::text));
   select e.race_slug, e.id into dup
     from public.race_editions e join public.races r on r.slug = e.race_slug
-   where e.race_slug <> new.race_slug and e.race_slug <> all(coalesce(pin.distinct_from, '{}'))
+   where e.id <> new.id and e.race_slug <> new.race_slug
+     and e.race_slug <> all(coalesce(pin.distinct_from, '{}'))
      and e.date = new.date
      and abs(e.distance_km - new.distance_km) <= 0.5
      and r.lat is not null and r.lng is not null
