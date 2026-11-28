@@ -193,8 +193,11 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
 
 **All styles**
 
-- Distance `run.km`, time `run.durationSec`, pace `durationSec / km`. These are
-  the same figures the run detail tiles show.
+- Distance `run.km`, time `run.durationSec`, pace `durationSec / km`, and the
+  climb `run.elevation` as "+N m" when it is at least 1 m (flat and unknown
+  both show nothing). These are the same figures the run detail tiles show.
+  The stats row gives each figure an equal column and shrinks its text to fit,
+  so four fit in every locale (pinned by `drawCard.test.ts` with a +1240 m run).
 - **Cross-training and indoor runs (`km: 0`, `isCrossTraining`)**: no
   distance, no pace and no route, because a bike's km isn't a running km
   (CLAUDE.md). Those cards show the time and the activity name. Average HR is
@@ -405,7 +408,7 @@ is one seam, and the builder never branches on the platform.
   as `"dismissed"`. The native path never downloads: it is `"shared"`,
   `"dismissed"` or `"failed"`.
 - **Share text**: one localized line with a link, e.g. "Tracked with Running
-  Coach: https://run.camboulive.solutions/get?src=share-route".
+  Coach. Get it at: https://run.camboulive.solutions/get?src=share-route".
   - Messaging apps and mail keep it next to the image. Instagram stories and
     similar drop it, which is harmless: the card already names the app.
   - The link is the flyer QR's `/get` redirect (`docs/store-redirect.md`), so

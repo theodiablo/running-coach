@@ -74,7 +74,7 @@ function plan(): Plan {
 
 // The widest content each style can carry: a measured best, a long race name, every stat.
 function views(t: TFn): CardView[] {
-  const run: Run = { id: "r", date: addDays(monday, 6), type: "LONG", km: 21.1, durationSec: 6512, hr: 151,
+  const run: Run = { id: "r", date: addDays(monday, 6), type: "LONG", km: 21.1, durationSec: 6512, hr: 151, elevation: 1240,
     bestEfforts: { "hm": 6480, "10k": 2991 } };
   const runs: Run[] = [{ id: "p", date: "2026-03-01", type: "EASY", km: 21.1, durationSec: 7000, bestEfforts: { "hm": 6999, "10k": 3029 } }];
   const input: CardInput = { run, runs, plan: plan(), settings, participations: [], today: run.date, hasRoute: true,

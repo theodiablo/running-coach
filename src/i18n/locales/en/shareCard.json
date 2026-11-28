@@ -25,7 +25,8 @@
     "distance": "Distance",
     "time": "Time",
     "pace": "Pace",
-    "hr": "Avg heart rate"
+    "hr": "Avg heart rate",
+    "elevation": "Elevation"
   },
   "head": {
     "run": {
@@ -75,6 +76,6 @@
     "footer": "My plan, built by Running Coach"
   },
   "loadError": "Couldn't open the share card. Check your connection and try again.",
-  "shareText": "Tracked with Running Coach: {{url}}",
+  "shareText": "Tracked with Running Coach. Get it at: {{url}}",
   "privacyNote": "For your privacy, the line leaves out 300 m around where you started and finished."
 }
