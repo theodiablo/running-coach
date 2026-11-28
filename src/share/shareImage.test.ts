@@ -15,7 +15,7 @@ describe("shareImage", () => {
   it("hands the file and the text to the share sheet when the browser takes files", async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.assign(nav, { share, canShare: () => true });
-    expect(await shareImage(blob, "run.png", "Tracked with Running Coach: https://x")).toBe("shared");
+    expect(await shareImage({ blob: blob, fileName: "run.png" }, "Tracked with Running Coach: https://x")).toBe("shared");
     const payload = share.mock.calls[0][0];
     expect(payload.files[0].name).toBe("run.png");
     expect(payload.text).toBe("Tracked with Running Coach: https://x");
@@ -28,7 +28,7 @@ describe("shareImage", () => {
   it("reads a dismissed sheet as a decision, not a failure", async () => {
     const abort = Object.assign(new Error("cancelled"), { name: "AbortError" });
     Object.assign(nav, { share: vi.fn().mockRejectedValue(abort), canShare: () => true });
-    expect(await shareImage(blob, "run.png")).toBe("dismissed");
+    expect(await shareImage({ blob: blob, fileName: "run.png" })).toBe("dismissed");
   });
 
   it("downloads when the share sheet refuses an expired tap", async () => {
@@ -36,13 +36,18 @@ describe("shareImage", () => {
     Object.assign(nav, { share: vi.fn().mockRejectedValue(denied), canShare: () => true });
     Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() });
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    expect(await shareImage(blob, "run.png")).toBe("saved");
+    expect(await shareImage({ blob: blob, fileName: "run.png" })).toBe("saved");
     expect(click).toHaveBeenCalled();
   });
 
   it("reports any other share error as failed", async () => {
     Object.assign(nav, { share: vi.fn().mockRejectedValue(new Error("nope")), canShare: () => true });
-    expect(await shareImage(blob, "run.png")).toBe("failed");
+    expect(await shareImage({ blob: blob, fileName: "run.png" })).toBe("failed");
+  });
+
+  it("prepares nothing on the web: the browser takes the blob as it is", async () => {
+    const { prepareImage } = await import("./shareImage");
+    expect(await prepareImage(blob, "run.png")).toEqual({ blob, fileName: "run.png" });
   });
 
   it("downloads where files can't be shared", async () => {
@@ -51,7 +56,7 @@ describe("shareImage", () => {
     Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() });
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     expect(sharesFiles()).toBe(false);
-    expect(await shareImage(blob, "run.png")).toBe("saved");
+    expect(await shareImage({ blob: blob, fileName: "run.png" })).toBe("saved");
     expect(click).toHaveBeenCalled();
     expect(nav.share).not.toHaveBeenCalled();
   });
@@ -69,6 +74,7 @@ function capacitorProxy(name: string, methods: Record<string, unknown>) {
 describe("shareImage in a native shell", () => {
   const writeFile = vi.fn();
   const share = vi.fn();
+  const addListener = vi.fn();
   let available: Record<string, boolean>;
 
   // isNative is a module-level const, so each case loads the seam fresh inside a shell.
@@ -78,6 +84,7 @@ describe("shareImage in a native shell", () => {
     vi.doMock("@capacitor/core", () => ({ Capacitor: { isPluginAvailable: (n: string) => !!available[n] } }));
     vi.doMock("@capacitor/filesystem", () => ({ Filesystem: capacitorProxy("Filesystem", { writeFile }), Directory: { Cache: "CACHE" } }));
     vi.doMock("@capacitor/share", () => ({ Share: capacitorProxy("Share", { share }) }));
+    vi.doMock("@capacitor/app", () => ({ App: capacitorProxy("App", { addListener }) }));
     return await import("./shareImage");
   }
 
@@ -86,8 +93,43 @@ describe("shareImage in a native shell", () => {
     vi.doUnmock("@capacitor/core");
     vi.doUnmock("@capacitor/filesystem");
     vi.doUnmock("@capacitor/share");
+    vi.doUnmock("@capacitor/app");
     writeFile.mockReset();
     share.mockReset();
+    addListener.mockReset();
+  });
+
+  it("writes the image ahead of the tap, so Share only opens the sheet", async () => {
+    available = { Share: true, Filesystem: true };
+    writeFile.mockResolvedValue({ uri: "file:///cache/run.png" });
+    share.mockResolvedValue({});
+    const seam = await load();
+    const timings: { writeMs?: number } = {};
+    const image = await seam.prepareImage(new Blob(["png"]), "run.png", timings);
+    expect(image.uri).toBe("file:///cache/run.png");
+    expect(typeof timings.writeMs).toBe("number");
+    expect(await seam.shareImage(image, "text")).toBe("shared");
+    expect(writeFile).toHaveBeenCalledTimes(1);
+    expect(share).toHaveBeenCalledWith({ files: ["file:///cache/run.png"], text: "text" });
+  });
+
+  it("times the tap to the moment the sheet covers the app", async () => {
+    available = { Share: true, Filesystem: true };
+    let onPause: () => void = () => {};
+    const remove = vi.fn().mockResolvedValue(undefined);
+    addListener.mockImplementation((event: string, cb: () => void) => { if (event === "pause") onPause = cb; return Promise.resolve({ remove }); });
+    share.mockImplementation(async () => {
+      await new Promise(r => setTimeout(r, 0));
+      onPause();
+      return {};
+    });
+    const seam = await load();
+    const timings: { sheetMs?: number } = {};
+    expect(await seam.shareImage({ blob, fileName: "run.png", uri: "file:///cache/run.png" }, undefined, timings)).toBe("shared");
+    await new Promise(r => setTimeout(r, 0));
+    expect(typeof timings.sheetMs).toBe("number");
+    expect(writeFile).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalled();
   });
 
   it("writes the PNG to the cache and hands its file URI and the text to the share sheet", async () => {
@@ -97,7 +139,7 @@ describe("shareImage in a native shell", () => {
     const seam = await load();
     expect(seam.canShareImage()).toBe(true);
     expect(seam.opensShareSheet()).toBe(true);
-    expect(await seam.shareImage(new Blob(["png"]), "run.png", "Tracked with Running Coach")).toBe("shared");
+    expect(await seam.shareImage({ blob: new Blob(["png"]), fileName: "run.png" }, "Tracked with Running Coach")).toBe("shared");
     expect(writeFile).toHaveBeenCalledWith({ path: "run.png", data: btoa("png"), directory: "CACHE" });
     expect(share).toHaveBeenCalledWith({ files: ["file:///cache/run.png"], text: "Tracked with Running Coach" });
   });
@@ -109,7 +151,7 @@ describe("shareImage in a native shell", () => {
     const webShare = vi.fn();
     Object.assign(nav, { share: webShare, canShare: () => true });
     const seam = await load();
-    expect(await seam.shareImage(blob, "run.png")).toBe("shared");
+    expect(await seam.shareImage({ blob: blob, fileName: "run.png" })).toBe("shared");
     expect(webShare).not.toHaveBeenCalled();
   });
 
@@ -117,13 +159,13 @@ describe("shareImage in a native shell", () => {
     available = { Share: true, Filesystem: true };
     writeFile.mockResolvedValue({ uri: "file:///cache/run.png" });
     share.mockRejectedValue(new Error("Share canceled"));
-    expect(await (await load()).shareImage(blob, "run.png")).toBe("dismissed");
+    expect(await (await load()).shareImage({ blob: blob, fileName: "run.png" })).toBe("dismissed");
   });
 
   it("fails when the file can't be written, without opening the sheet", async () => {
     available = { Share: true, Filesystem: true };
     writeFile.mockRejectedValue(new Error("disk full"));
-    expect(await (await load()).shareImage(blob, "run.png")).toBe("failed");
+    expect(await (await load()).shareImage({ blob: blob, fileName: "run.png" })).toBe("failed");
     expect(share).not.toHaveBeenCalled();
   });
 
@@ -132,7 +174,7 @@ describe("shareImage in a native shell", () => {
     const seam = await load();
     expect(seam.canShareImage()).toBe(false);
     expect(seam.opensShareSheet()).toBe(false);
-    expect(await seam.shareImage(blob, "run.png")).toBe("failed");
+    expect(await seam.shareImage({ blob: blob, fileName: "run.png" })).toBe("failed");
     expect(share).not.toHaveBeenCalled();
   });
 });

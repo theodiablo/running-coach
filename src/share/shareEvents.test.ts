@@ -46,6 +46,14 @@ describe("share counter", () => {
     ]);
   });
 
+  it("sends the share timings to consent-gated analytics only, never to the counter", async () => {
+    const ev = await load();
+    ev.shareHandedOff("shared", "detail", "week", "week", true, { prepMs: 120, writeMs: 40, waitMs: 3, sheetMs: 900 });
+    expect(track).toHaveBeenCalledWith("share_card_shared",
+      { entry: "detail", preselected: "week", chosen: "week", event: "shared", prepMs: 120, writeMs: 40, waitMs: 3, sheetMs: 900 });
+    expect(JSON.stringify(rpc.mock.calls)).not.toMatch(/Ms/);
+  });
+
   it("drops a failed count without throwing", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     rpc.mockResolvedValue({ error: { message: "denied" } });

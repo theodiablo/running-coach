@@ -144,11 +144,11 @@ describe("ShareCardSheet", () => {
       const button = await screen.findByRole("button", { name: /^(Share image|Download image)$/ });
       fireEvent.click(button);
       await waitFor(() => expect(shareHandedOff).toHaveBeenCalledTimes(1));
-      expect(shareHandedOff).toHaveBeenLastCalledWith("shared", "detail", "number", "number", true);
+      expect(shareHandedOff).toHaveBeenLastCalledWith("shared", "detail", "number", "number", true, expect.any(Object));
       await waitFor(() => expect(button).not.toBeDisabled());
       fireEvent.click(button);
       await waitFor(() => expect(shareHandedOff).toHaveBeenCalledTimes(2));
-      expect(shareHandedOff).toHaveBeenLastCalledWith("shared", "detail", "number", "number", false);
+      expect(shareHandedOff).toHaveBeenLastCalledWith("shared", "detail", "number", "number", false, expect.any(Object));
       expect(dismissTop()).toBe(true);
       expect(shareClosed).not.toHaveBeenCalled();
     });
@@ -185,7 +185,7 @@ describe("ShareCardSheet", () => {
       await waitFor(() => expect(button).not.toBeDisabled());
       fireEvent.click(button);
       // The first hand-off of the visit, though it was the second attempt.
-      await waitFor(() => expect(shareHandedOff).toHaveBeenCalledWith("shared", "detail", "route", "number", true));
+      await waitFor(() => expect(shareHandedOff).toHaveBeenCalledWith("shared", "detail", "route", "number", true, expect.any(Object)));
     });
 
     it("closes on the style on screen, not the pre-selected one", () => {
@@ -206,6 +206,43 @@ describe("ShareCardSheet", () => {
       expect(shareHandedOff).not.toHaveBeenCalled();
       expect(dismissTop()).toBe(true);
       expect(shareClosed).toHaveBeenCalledWith("detail", "number", "number");
+    });
+  });
+
+  describe("speed: the export is ready before the tap", () => {
+    const canExport = () => {
+      vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
+      return vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(cb => cb(new Blob(["png"])));
+    };
+    afterEach(() => { vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null); });
+    const shareButton = () => screen.findByRole("button", { name: /^(Share image|Download image)$/ });
+
+    it("prepares the image once the preview settles, and Share hands it off without drawing again", async () => {
+      const toBlob = canExport();
+      vi.mocked(shareImage).mockResolvedValue("shared");
+      setup({ id: "r", date: ymd, type: "EASY", km: 5, durationSec: 1800 });
+      await waitFor(() => expect(toBlob).toHaveBeenCalledTimes(1));
+      const prepared = toBlob.mock.results.length;
+      fireEvent.click(await shareButton());
+      await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+      expect(toBlob).toHaveBeenCalledTimes(prepared);
+      const [image, , timings] = vi.mocked(shareImage).mock.calls[0];
+      expect(image.fileName).toBe(`run-${ymd}.png`);
+      expect(timings).toEqual(expect.objectContaining({ prepMs: expect.any(Number), waitMs: expect.any(Number) }));
+      await waitFor(() => expect(shareHandedOff).toHaveBeenCalledWith("shared", "detail", "number", "number", true,
+        expect.objectContaining({ waitMs: expect.any(Number) })));
+    });
+
+    it("draws again when the card changed after it was prepared", async () => {
+      const toBlob = canExport();
+      vi.mocked(shareImage).mockResolvedValue("shared");
+      render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type: "EASY", km: 8, durationSec: 2800, source: "gps" }} runs={[]}
+        plan={null} settings={settings} participations={[]} points={loop} onClose={vi.fn()} />);
+      await waitFor(() => expect(toBlob).toHaveBeenCalledTimes(1));
+      fireEvent.click(screen.getByRole("button", { name: "Number" }));
+      fireEvent.click(await shareButton());
+      await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+      expect(toBlob).toHaveBeenCalledTimes(2);
     });
   });
 });
