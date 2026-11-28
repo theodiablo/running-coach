@@ -193,8 +193,12 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
 
 **All styles**
 
-- Distance `run.km`, time `run.durationSec`, pace `durationSec / km`. These are
-  the same figures the run detail tiles show.
+- Distance `run.km`, time `run.durationSec`, pace `durationSec / km`, and the
+  climb `run.elevation` as "+N m" when it is at least 1 m (flat and unknown
+  both show nothing). These are the run detail tiles' values under the same
+  names ("Elevation", "Dénivelé", "Desnivel"); only the card adds the "+".
+  The stats row gives each figure an equal column and shrinks its text to fit,
+  so four fit in every locale (pinned by `drawCard.test.ts` with a +1240 m run).
 - **Cross-training and indoor runs (`km: 0`, `isCrossTraining`)**: no
   distance, no pace and no route, because a bike's km isn't a running km
   (CLAUDE.md). Those cards show the time and the activity name. Average HR is
@@ -405,7 +409,7 @@ is one seam, and the builder never branches on the platform.
   as `"dismissed"`. The native path never downloads: it is `"shared"`,
   `"dismissed"` or `"failed"`.
 - **Share text**: one localized line with a link, e.g. "Tracked with Running
-  Coach: https://run.camboulive.solutions/get?src=share-route".
+  Coach. Get it at: https://run.camboulive.solutions/get?src=share-route".
   - Messaging apps and mail keep it next to the image. Instagram stories and
     similar drop it, which is harmless: the card already names the app.
   - The link is the flyer QR's `/get` redirect (`docs/store-redirect.md`), so
@@ -465,10 +469,47 @@ is one seam, and the builder never branches on the platform.
   grey when off) with `aria-pressed`. Switch state is per builder session, not
   persisted: one less synced setting, and each run starts from the safe
   defaults.
-- Redraw on every model/style/switch change. Drawing a 360-unit card is cheap,
-  and the export redraws at k = 3 only on Share.
-- Share button shows a busy state while the PNG is encoded and the sheet is
-  open. A `"failed"` result toasts a short error. `"dismissed"` does nothing.
+- Redraw on every model/style/switch change. Drawing a 360-unit card is cheap.
+  The k = 3 export is prepared in the background once the preview settles
+  ("Speed", below), not on Share.
+- Share button shows a busy state while it waits for the export and the sheet
+  is open. A `"failed"` result toasts a short error. `"dismissed"` does nothing.
+
+### Speed: the export is ready before the tap
+
+A tester found Share slow in the Android app and fast in Chrome on the same
+phone. Both open the same system share sheet, so the difference is the app's own
+leg: base64 across the bridge, the cache write, and `@capacitor/share` opening
+the chooser. Drawing and encoding are cheap (a 4-6× throttled desktop CPU:
+under 200 ms for the 175 KB PNG), and the same on both.
+
+- **Prepared ahead.** 300 ms after the preview stops changing
+  (`PREP_DELAY_MS`), the builder draws the export, encodes it and, in a shell,
+  writes it to the cache (`prepareImage`). Share then only opens the sheet.
+  The preparation is keyed by everything the pixels depend on (style,
+  switches, the model's summary, the trace's identity); a tap on a different
+  key draws afresh.
+- **One cache file, one writer at a time.** Every shell write, the background
+  ones and a tap's fresh one, goes through one queue, so an older style's write
+  can't land over a newer file. The web writes nothing and never queues, so a
+  tap stays within the browser's activation window.
+- **Superseded work is skipped.** A queued preparation that a newer one has
+  replaced does nothing when its turn comes, so a tap never waits behind
+  styles the runner only passed through. A `"failed"` share drops the
+  prepared image (the OS may have cleared the cache file), so the next tap
+  draws and writes afresh.
+- **One file, rewritten.** A background write after a share can replace the
+  file the receiving app is still reading. Accepted: it needs a change on
+  the card while that app reads lazily, and one file keeps the cache from
+  filling up.
+- **Measured.** `share_card_shared` carries, in ms: `prepMs` (draw + encode),
+  `writeMs` (shell cache write), `waitMs` (tap until the image was ready, near
+  0 when prepared) and `sheetMs` (handing to the sheet until the app is
+  covered: Android's `pause` when its chooser opens; on the web a window
+  `blur` or a hidden page, approximate; none on iOS, whose sheet neither
+  pauses nor blurs the WebView). Numbers only,
+  consent-gated PostHog like the rest of the event; the anonymous counter never
+  gets them.
 
 **Finish screen.** `RunCelebration` auto-closes after 4 s and on any tap, and
 sharing must survive both:
@@ -626,7 +667,8 @@ create table public.share_card_counts (
   field is absent (same pattern as `qr`).
 - PostHog (consenting only, through `src/telemetry`): `share_card_opened`
   `{entry, preselected}` and `share_card_shared` `{entry, preselected, chosen,
-  event}`. No run data, no text.
+  event, prepMs, writeMs, waitMs, sheetMs}` (the timings: "Speed"). No run data,
+  no text.
 
 **As built** (`src/share/shareEvents.ts`, migration `share_card_counts`):
 

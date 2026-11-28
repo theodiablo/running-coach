@@ -2,7 +2,7 @@
 // browser can, and downloads it otherwise; the shells write it to the cache and open
 // the native share sheet. docs/share-card.md ("Sharing: web vs native").
 import { Capacitor } from "@capacitor/core";
-import { isNative } from "../native";
+import { isAndroid, isNative } from "../native";
 import { WEB_APP_ORIGIN } from "../constants";
 
 export type ShareResult = "shared" | "saved" | "dismissed" | "failed";
@@ -56,32 +56,83 @@ async function toBase64(blob: Blob): Promise<string> {
 // Both plugins reject a closed sheet with "Share canceled".
 const isCancel = (err: unknown) => /cancel/i.test(err instanceof Error ? err.message : String(err ?? ""));
 
-// Android System WebView has no navigator.share, and WKWebView's file sharing isn't reliable.
-// The same file name is overwritten on each share, so the cache doesn't fill up.
-async function shareNative(blob: Blob, fileName: string, text?: string): Promise<ShareResult> {
-  if (!Capacitor.isPluginAvailable("Filesystem")) return "failed";
-  let uri: string;
-  try {
-    const { Filesystem, Directory } = await import("@capacitor/filesystem");
-    ({ uri } = await Filesystem.writeFile({ path: fileName, data: await toBase64(blob), directory: Directory.Cache }));
-  } catch {
-    return "failed";
+// An image ready to hand off: in a shell, already written to the cache (`uri`).
+export type PreparedImage = { blob: Blob; fileName: string; uri?: string };
+// Where the time goes between Share and the sheet (docs/share-card.md, "Speed"); ms, numbers only.
+export type ShareTimings = { writeMs?: number; sheetMs?: number };
+
+const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+// The shell writes the PNG to the cache ahead of the tap; the same name is overwritten, so the cache doesn't fill up.
+export async function prepareImage(blob: Blob, fileName: string, timings: ShareTimings = {}): Promise<PreparedImage> {
+  if (!isNative) return { blob, fileName };
+  if (!Capacitor.isPluginAvailable("Filesystem")) throw new Error("Filesystem unavailable");
+  const t0 = now();
+  const { Filesystem, Directory } = await import("@capacitor/filesystem");
+  const { uri } = await Filesystem.writeFile({ path: fileName, data: await toBase64(blob), directory: Directory.Cache });
+  timings.writeMs = Math.round(now() - t0);
+  return { blob, fileName, uri };
+}
+
+// Resolves with the ms until the sheet covers the app. Android's chooser pauses the shell; the web blurs or hides
+// (approximate). iOS presents its sheet without pausing or blurring the WebView: no reliable signal, so no figure.
+function whenCovered(): { covered: Promise<number>; stop: () => void } {
+  const t0 = now();
+  let done: (ms: number) => void = () => {};
+  const covered = new Promise<number>(res => { done = res; });
+  const hit = () => done(Math.round(now() - t0));
+  const onVisibility = () => { if (document.visibilityState === "hidden") hit(); };
+  const web = !isNative;
+  if (web) {
+    window.addEventListener("blur", hit);
+    document.addEventListener("visibilitychange", onVisibility);
   }
-  if (!Capacitor.isPluginAvailable("Share")) return "failed";
+  let pause: Promise<{ remove: () => Promise<void> } | null> = Promise.resolve(null);
+  if (isNative && isAndroid) pause = import("@capacitor/app").then(({ App }) => App.addListener("pause", hit), () => null);
+  return {
+    covered,
+    stop: () => {
+      if (web) {
+        window.removeEventListener("blur", hit);
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
+      void pause.then(h => h?.remove()).catch(() => {});
+    },
+  };
+}
+
+// Android System WebView has no navigator.share, and WKWebView's file sharing isn't reliable.
+async function shareNative(image: PreparedImage, text: string | undefined, timings: ShareTimings): Promise<ShareResult> {
+  let uri = image.uri;
+  if (!uri) {
+    try {
+      ({ uri } = await prepareImage(image.blob, image.fileName, timings));
+    } catch {
+      return "failed";
+    }
+  }
+  if (!uri || !Capacitor.isPluginAvailable("Share")) return "failed";
+  const watch = whenCovered();
+  void watch.covered.then(ms => { timings.sheetMs ??= ms; });
   try {
     const { Share } = await import("@capacitor/share");
     await Share.share(text ? { files: [uri], text } : { files: [uri] });
     return "shared";
   } catch (err) {
     return isCancel(err) ? "dismissed" : "failed";
+  } finally {
+    watch.stop();
   }
 }
 
 // `text` rides along where the receiving app keeps it (messaging, mail); others drop it.
-export async function shareImage(blob: Blob, fileName: string, text?: string): Promise<ShareResult> {
-  if (isNative) return shareNative(blob, fileName, text);
+export async function shareImage(image: PreparedImage, text?: string, timings: ShareTimings = {}): Promise<ShareResult> {
+  if (isNative) return shareNative(image, text, timings);
+  const { blob, fileName } = image;
   const file = new File([blob], fileName, { type: "image/png" });
   if (sharesFiles(file)) {
+    const watch = whenCovered();
+    void watch.covered.then(ms => { timings.sheetMs ??= ms; });
     try {
       await navigator.share(text ? { files: [file], text } : { files: [file] });
       return "shared";
@@ -89,6 +140,8 @@ export async function shareImage(blob: Blob, fileName: string, text?: string): P
       if (err instanceof Error && err.name === "AbortError") return "dismissed";
       // The tap's activation expired before the sheet opened: the image still reaches the runner.
       if (!(err instanceof Error && err.name === "NotAllowedError")) return "failed";
+    } finally {
+      watch.stop();
     }
   }
   try {

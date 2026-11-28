@@ -6,6 +6,9 @@ import { platform } from "../native";
 import { track } from "../telemetry";
 import type { CardStyle } from "./cardModel";
 
+// Where the time went between Share and the sheet, in ms (docs/share-card.md, "Speed").
+export type HandoffTimings = { prepMs?: number; writeMs?: number; waitMs?: number; sheetMs?: number };
+
 export type ShareEntry = "finish" | "detail";
 type Handoff = "shared" | "saved";
 
@@ -34,9 +37,12 @@ export function shareOpened(entry: ShareEntry, preselected: CardStyle) {
   track("share_card_opened", { entry, preselected });
 }
 
-export function shareHandedOff(event: Handoff, entry: ShareEntry, preselected: CardStyle, chosen: CardStyle, firstShare: boolean) {
+export function shareHandedOff(event: Handoff, entry: ShareEntry, preselected: CardStyle, chosen: CardStyle, firstShare: boolean,
+  timings: HandoffTimings = {}) {
   bump({ event, entry, preselected, chosen, first_share: firstShare });
-  track("share_card_shared", { entry, preselected, chosen, event });
+  // The counter never gets the timings: they go only to consent-gated analytics.
+  const { prepMs, writeMs, waitMs, sheetMs } = timings;
+  track("share_card_shared", { entry, preselected, chosen, event, prepMs, writeMs, waitMs, sheetMs });
 }
 
 // Only for a visit that handed nothing off: `chosen` is the style on screen when it closed.

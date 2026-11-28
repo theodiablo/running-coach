@@ -25,7 +25,8 @@
     "distance": "Distancia",
     "time": "Tiempo",
     "pace": "Ritmo",
-    "hr": "FC media"
+    "hr": "FC media",
+    "elevation": "Desnivel"
   },
   "head": {
     "run": {
@@ -75,6 +76,6 @@
     "footer": "Mi plan, creado por Running Coach"
   },
   "loadError": "No se pudo abrir la tarjeta. Revisa tu conexión e inténtalo de nuevo.",
-  "shareText": "Registrado con Running Coach: {{url}}",
+  "shareText": "Registrado con Running Coach. Consíguela aquí: {{url}}",
   "privacyNote": "Por tu privacidad, la línea oculta 300 m alrededor de donde saliste y llegaste."
 }

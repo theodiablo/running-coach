@@ -203,6 +203,11 @@ choice either way.
   run's day. A boolean and a small integer only — never a date or a description.
   It measures whether the reconcile route is used at all, and how far off the
   plan real training days fall.
+- Share card (`docs/share-card.md`): `share_card_opened` `{entry, preselected}`
+  when the builder mounts, and `share_card_shared` `{entry, preselected, chosen,
+  event, prepMs, writeMs, waitMs, sheetMs}` on each hand-off
+  (`src/share/shareEvents.ts`). Enums and millisecond timings only, never run
+  data. The timings say where a slow Share spends its time ("Speed").
 - `live_run_started` `{}` — fired the moment a live GPS tracking session
   actually begins (after the disclosure / permission / HR gates and the
   countdown, never on Resume) — `src/modals/LiveRunTracker.tsx`. Pairs with

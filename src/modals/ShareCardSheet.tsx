@@ -7,6 +7,7 @@ import { fmt, ymd } from "../utils/format";
 import { planPhase } from "../utils/planPhase";
 import { catalogueRaceLabel } from "../utils/races";
 import { APP_STORE_URL } from "../constants";
+import { isNative } from "../native";
 import { isCrossTraining } from "../types";
 import { cardStyles, numberModel, routeModel, weekModel } from "../share/cardModel";
 import type { CardInput, CardStyle, Stat } from "../share/cardModel";
@@ -14,7 +15,8 @@ import { routeShape } from "../share/routeShape";
 import { CARD_H, CARD_W, ROUTE_BOX, ROUTE_STROKE, drawCard } from "../share/drawCard";
 import type { CardView, TFn } from "../share/drawCard";
 import { loadCardFonts } from "../share/fonts";
-import { opensShareSheet, shareImage, shareLink } from "../share/shareImage";
+import { opensShareSheet, prepareImage, shareImage, shareLink } from "../share/shareImage";
+import type { PreparedImage, ShareTimings } from "../share/shareImage";
 import { shareClosed, shareHandedOff, shareOpened } from "../share/shareEvents";
 import type { ShareEntry } from "../share/shareEvents";
 import type { TrackPointOrGap } from "../utils/geo";
@@ -39,6 +41,32 @@ export type ShareCardProps = {
 const PREVIEW_W = 190;
 const PREVIEW_H = (PREVIEW_W * CARD_H) / CARD_W;
 const EXPORT_SCALE = 3;
+// The export is prepared once the preview has settled, so Share only hands it off (docs/share-card.md, "Speed").
+const PREP_DELAY_MS = 300;
+
+const now = () => performance.now();
+const ids = new WeakMap<object, number>();
+let nextId = 0;
+const idOf = (o: object | null | undefined) => {
+  if (!o) return 0;
+  if (!ids.has(o)) ids.set(o, ++nextId);
+  return ids.get(o)!;
+};
+
+async function renderExport(view: CardView): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  canvas.width = CARD_W * EXPORT_SCALE;
+  canvas.height = CARD_H * EXPORT_SCALE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no canvas");
+  drawCard(ctx, view, EXPORT_SCALE);
+  const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, "image/png"));
+  if (!blob) throw new Error("no image");
+  return blob;
+}
+
+type Timings = ShareTimings & { prepMs?: number; waitMs?: number };
+type Prep = { key: string; image: Promise<PreparedImage>; timings: Timings };
 
 const statText = (t: TFn, s: Stat) => `${t(s.label.key)} ${s.value}${s.unit ? " " + s.unit : ""}`;
 
@@ -160,26 +188,70 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
     return parts.join(", ");
   })();
 
+  const fileName = `run-${run.date}.png`;
+  // Everything the exported pixels depend on; the trace's identity stands in for its shape.
+  const prepKey = [style, showRoute, showPace, showHr, idOf(masked), summary].join("|");
+  const viewRef = useRef(view);
+  useEffect(() => { viewRef.current = view; });
+  const prepRef = useRef<Prep | null>(null);
+  // Preparations run one at a time, so an older write can never land over a newer file.
+  const prepChain = useRef<Promise<unknown>>(Promise.resolve());
+  const enqueue = (job: () => Promise<PreparedImage>) => {
+    const image = prepChain.current.then(job);
+    prepChain.current = image.catch(() => {});
+    return image;
+  };
+  useEffect(() => {
+    if (!fontsReady) return;
+    const id = setTimeout(() => {
+      const timings: Timings = {};
+      // The card as it is now: a job queued behind a slow write must not draw a later selection under this key.
+      const snapshot = viewRef.current;
+      const entry: Prep = { key: prepKey, image: Promise.resolve(null as unknown as PreparedImage), timings };
+      entry.image = enqueue(async () => {
+        // Replaced while it waited: drawing it would only hold up the current one.
+        if (prepRef.current !== entry) throw new Error("superseded");
+        const t0 = now();
+        const blob = await renderExport(snapshot);
+        timings.prepMs = Math.round(now() - t0);
+        return prepareImage(blob, fileName, timings);
+      });
+      prepRef.current = entry;
+    }, PREP_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [prepKey, fontsReady, fileName]);
+
   const share = async () => {
     // The ref, not `busy`: a double tap lands before the re-render that disables the button.
     if (inFlight.current) return;
     setBusy(true);
     inFlight.current = true;
+    const tap = now();
     try {
-      const canvas = document.createElement("canvas");
-      canvas.width = CARD_W * EXPORT_SCALE;
-      canvas.height = CARD_H * EXPORT_SCALE;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("no canvas");
-      // Fonts settled before Share was enabled: awaiting a retry here would outlast the tap's activation.
-      drawCard(ctx, view, EXPORT_SCALE);
-      const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, "image/png"));
-      if (!blob) throw new Error("no image");
-      const result = await shareImage(blob, `run-${run.date}.png`, t("shareCard.shareText", { url: shareLink(style) }));
+      let image: PreparedImage | null = null;
+      let timings: Timings = {};
+      const prep = prepRef.current;
+      if (prep && prep.key === prepKey) {
+        image = await prep.image.catch(() => null);
+        if (image) timings = { ...prep.timings };
+      }
+      if (!image) {
+        const t0 = now();
+        const blob = await renderExport(view);
+        timings.prepMs = Math.round(now() - t0);
+        // This write replaces the one cache file, so an earlier preparation no longer matches it.
+        if (isNative) prepRef.current = null;
+        // Queued in a shell only: there it writes the one cache file; the web writes nothing and must stay quick.
+        image = isNative ? await enqueue(() => prepareImage(blob, fileName, timings)) : { blob, fileName };
+      }
+      timings.waitMs = Math.round(now() - tap);
+      const result = await shareImage(image, t("shareCard.shareText", { url: shareLink(style) }), timings);
       if (result === "shared" || result === "saved") {
-        shareHandedOff(result, entry, openedWith, style, !handedOff.current);
+        shareHandedOff(result, entry, openedWith, style, !handedOff.current, timings);
         handedOff.current = true;
       }
+      // The prepared file may be what failed (the OS can clear the cache): the next tap starts afresh.
+      if (result === "failed") prepRef.current = null;
       if (result === "failed") showToast?.(t("shareCard.failed"), "err");
       else if (result === "saved") showToast?.(t("shareCard.saved"));
     } catch {
