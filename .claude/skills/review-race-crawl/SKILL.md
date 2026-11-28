@@ -103,9 +103,10 @@ corrected in place" in `docs/races.md`, since a participation may point at the
 old date. Then set the ledger row to `verified` (added) or `rejected` (not
 added, with the reason in `note`). A rejected row is never proposed again.
 
-Bounds and checks are the same as `validate-contribution` (name ≤120, city
-≤80, url ≤300, ISO country, coordinates in range, distance in the race's
-`distances`).
+Bounds and checks are the same as `validate-contribution` (name trimmed,
+3–120; city trimmed, 2–80; url a real http(s) host, ≤300; a country from the
+app's ISO list; coordinates in range; distance in the race's `distances`).
+`plan()` sends a candidate that breaks one to review rather than writing it.
 
 ## 4. Report
 
