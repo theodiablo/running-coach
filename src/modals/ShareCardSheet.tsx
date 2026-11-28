@@ -205,9 +205,11 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
     if (!fontsReady) return;
     const id = setTimeout(() => {
       const timings: Timings = {};
+      // The card as it is now: a job queued behind a slow write must not draw a later selection under this key.
+      const snapshot = viewRef.current;
       const image = enqueue(async () => {
         const t0 = now();
-        const blob = await renderExport(viewRef.current);
+        const blob = await renderExport(snapshot);
         timings.prepMs = Math.round(now() - t0);
         return prepareImage(blob, fileName, timings);
       });
@@ -234,6 +236,8 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
         const t0 = now();
         const blob = await renderExport(view);
         timings.prepMs = Math.round(now() - t0);
+        // This write replaces the one cache file, so an earlier preparation no longer matches it.
+        if (isNative) prepRef.current = null;
         // Queued in a shell only: there it writes the one cache file; the web writes nothing and must stay quick.
         image = isNative ? await enqueue(() => prepareImage(blob, fileName, timings)) : { blob, fileName };
       }

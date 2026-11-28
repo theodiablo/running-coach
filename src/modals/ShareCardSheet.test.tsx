@@ -6,6 +6,7 @@ import { dismissTop } from "../utils/backDismiss";
 import type { Run, SettingsState } from "../types";
 import { shareClosed, shareHandedOff, shareOpened } from "../share/shareEvents";
 import { shareImage } from "../share/shareImage";
+import { drawCard } from "../share/drawCard";
 
 vi.mock("../share/fonts", () => ({ loadCardFonts: () => Promise.resolve() }));
 vi.mock("../share/shareEvents", () => ({ shareOpened: vi.fn(), shareHandedOff: vi.fn(), shareClosed: vi.fn() }));
@@ -243,6 +244,27 @@ describe("ShareCardSheet", () => {
       fireEvent.click(await shareButton());
       await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
       expect(toBlob).toHaveBeenCalledTimes(2);
+    });
+
+    it("draws a queued preparation as the card was when it was scheduled, not as it is when it runs", async () => {
+      vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
+      let release: () => void = () => {};
+      let calls = 0;
+      vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(cb => {
+        // The first preparation is slow, so the next one waits in the queue behind it.
+        if (calls++ === 0) release = () => cb(new Blob(["png"]));
+        else cb(new Blob(["png"]));
+      });
+      render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type: "EASY", km: 8, durationSec: 2800, source: "gps" }} runs={[]}
+        plan={null} settings={settings} participations={[]} points={loop} onClose={vi.fn()} />);
+      await waitFor(() => expect(calls).toBe(1));
+      fireEvent.click(screen.getByRole("button", { name: "Number" }));
+      await new Promise(r => setTimeout(r, 400));
+      fireEvent.click(screen.getByRole("button", { name: "Route" }));
+      release();
+      await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2));
+      const exports = vi.mocked(drawCard).mock.calls.filter(c => c[2] === 3).map(c => c[1].style);
+      expect(exports.slice(0, 2)).toEqual(["route", "number"]);
     });
   });
 });
