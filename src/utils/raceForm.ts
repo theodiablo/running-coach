@@ -1,9 +1,10 @@
 import { addDays } from "./format";
 import type { RaceTerrain } from "../races";
 
-// Mirrors the race_editions insert policy: a race date from a year back to two years ahead.
+// The race_editions policies' window (a year back, two years ahead), a day narrower each side: the
+// server counts in UTC, the device in local time, so the form never accepts a date the server refuses.
 export function raceDateBounds(today: string): { min: string; max: string } {
-  return { min: addDays(today, -365), max: addDays(today, 731) };
+  return { min: addDays(today, -364), max: addDays(today, 730) };
 }
 
 export const raceDateInBounds = (date: string, today: string) => {

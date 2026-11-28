@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { isTrail, sameDistance } from "./classify.mjs";
 import { countryCode, hostOf, isSeriesPart, stripAccents } from "./text.mjs";
+import { RACE_COUNTRIES } from "./countries.mjs";
 
 // Anything flagged one of these waits for a person, whatever its verdict.
 const BLOCKING = new Set([
@@ -78,16 +79,20 @@ export function cleanName(name, date = "") {
   if (mostlyCaps(n)) n = titleCase(n);
   else n = n.replace(SPONSOR_TAIL, "");
   n = n.replace(/\s+/g, " ").replace(/[\s.,–-]+$/, "").trim();
-  return n.slice(0, 120);
+  return n.slice(0, 120).trim();
 }
 
-/** An absolute http(s) URL (races_url_web_only), or null. */
+// A real host: a dot and an alphabetic or punycode TLD (races_url_host), so no IP, localhost or "x.com.".
+const WEB_HOST = /^([a-z0-9-]+\.)+([a-z]{2,}|xn--[a-z0-9-]+)$/i;
+
+/** An absolute http(s) URL with a real host (races_url_web_only, races_url_host), or null. */
 export function webUrl(value) {
   const v = String(value ?? "").trim();
   if (!v) return null;
   try {
     const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`);
-    return /^https?:$/.test(u.protocol) && u.href.length <= 300 ? u.href : null;
+    const ok = /^https?:$/.test(u.protocol) && WEB_HOST.test(u.hostname) && !u.username && !u.password;
+    return ok && u.href.length <= 300 ? u.href : null;
   } catch {
     return null;
   }
@@ -98,7 +103,8 @@ export function cleanCity(city, country) {
   let c = String(city ?? "").split(",").pop().replace(/^\s*\d{4,5}\s+/, "").trim();
   if (countryCode(c) && countryCode(c) === country) c = "";
   if (mostlyCaps(c)) c = titleCase(c);
-  return c.slice(0, 80);
+  c = c.slice(0, 80).trim();
+  return c.length >= 2 ? c : "";   // races_name_city_shape: one letter isn't a city
 }
 
 function headlineDistance(name, distances) {
@@ -164,6 +170,9 @@ export function plan(p, catalogue, taken) {
 
   const name = cleanName(c.name, c.date);
   if (!name) return waits("no usable name");
+  // The catalogue's own rules (races_name_city_shape, races_country_code): one bad row would abort the week's write.
+  if (name.length < 3) return waits("name too short");
+  if (!RACE_COUNTRIES.has(c.country)) return waits(`no country a race can be in (${c.country || "none"})`);
   // A cleaned name the catalogue already has is that race seen under another page, not a new one.
   if (catalogue.races.some((r) => slugify(r.name) === slugify(name))) return waits("a race with this name exists");
   const km = headlineDistance(name, p.distances);

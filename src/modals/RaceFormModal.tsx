@@ -41,8 +41,9 @@ type RaceFormModalProps = {
   onUseExisting?: (race: CatalogueRace, editionId: string | null) => void;
 };
 type FieldErrors = { url?: string; date?: string; city?: string };
-// `refused`: the database turned the save down; `distinctFrom`: races the runner already said it isn't.
-type Dupe = { match: RaceDuplicate; refused: boolean; distinctFrom: string[] };
+// `refused`: the database turned the save down; `distinctFrom`: races the runner already said it isn't;
+// `adding`: a date for an existing race, where "a different race" would mean a race nobody asked for.
+type Dupe = { match: RaceDuplicate; refused: boolean; distinctFrom: string[]; adding: boolean };
 
 // "Add a race": contributes to the SHARED catalogue (instant, global); new entries are always unverified
 // and tagged so. Duplicates are caught live and again on submit (docs/races.md, "Duplicates").
@@ -123,7 +124,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
       try {
         const strong = (await findRaceDuplicates(lookup))
           .find(d => d.strong && !distinctFrom.includes(d.race.slug || d.race.id));
-        if (strong) { setDupe({ match: strong, refused: false, distinctFrom }); setBusy(false); return; }
+        if (strong) { setDupe({ match: strong, refused: false, distinctFrom, adding: false }); setBusy(false); return; }
       } catch (e) {
         console.error("race duplicate check failed", e);   // never blocks: the database rule still stands
       }
@@ -135,6 +136,13 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
       let raceSlug: string, created: CatalogueEdition;
       if (target) {
         raceSlug = target.slug || target.id;
+        // That race day is already there: hand it back rather than fail on the unique edition.
+        const same = target.editions.find(e => e.date === f.date && Math.abs(e.distanceKm - dist) <= 0.5);
+        if (same) {
+          setDupe({ match: { race: target, strong: true, editionId: same.id }, refused: false, distinctFrom, adding: true });
+          setBusy(false);
+          return;
+        }
         created = await addEdition({ raceSlug, date: f.date, distanceKm: dist, elevation });
         track("race_contributed", { kind: "edition" });
         notifyContribution({ type: "edition", editionId: created.id });
@@ -163,9 +171,12 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
       const refusal = duplicateRefusal(e);
       // Fetched by the refused edition, not the ranked lookup, which can leave it out.
       const race = refusal?.editionId
-        ? (await listKnownRaces({ editionIds: [refusal.editionId] })).find(r => (r.slug || r.id) === refusal.raceSlug)
+        ? (await listKnownRaces({ editionIds: [refusal.editionId] }).catch(() => []))
+          .find(r => (r.slug || r.id) === refusal.raceSlug)
         : null;
-      if (refusal && race) setDupe({ match: { race, strong: true, editionId: refusal.editionId }, refused: true, distinctFrom });
+      if (refusal && race) {
+        setDupe({ match: { race, strong: true, editionId: refusal.editionId }, refused: true, distinctFrom, adding: !!target });
+      }
       else setErr(t("races.form.errors.save"));
       setBusy(false);
     }
@@ -348,7 +359,7 @@ function DuplicatePrompt({ dupe, busy, onUse, onAddDate, onDifferent, onBack }: 
           : <button onClick={onAddDate} disabled={busy} className="w-full flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-xl font-semibold transition-colors disabled:opacity-60">
               {busy && <Loader size={16} className="animate-spin"/>}{t("races.form.dupe.addDate")}
             </button>}
-        <button onClick={onDifferent} disabled={busy} className="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60">{t("races.form.dupe.different")}</button>
+        {!dupe.adding && <button onClick={onDifferent} disabled={busy} className="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60">{t("races.form.dupe.different")}</button>}
         <button onClick={onBack} disabled={busy} className="w-full text-sm text-slate-400 hover:text-slate-200 py-1">{t("races.form.dupe.back")}</button>
       </div>
     </div>

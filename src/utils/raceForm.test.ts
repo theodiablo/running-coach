@@ -21,10 +21,10 @@ describe("raceUrl repairs", () => {
 
 describe("raceDateBounds", () => {
   it("runs from a year back to two years ahead", () => {
-    expect(raceDateBounds("2026-11-28")).toEqual({ min: "2025-11-28", max: "2028-11-28" });
-    expect(raceDateInBounds("2028-11-28", "2026-11-28")).toBe(true);
-    expect(raceDateInBounds("2028-11-29", "2026-11-28")).toBe(false);
-    expect(raceDateInBounds("2025-11-27", "2026-11-28")).toBe(false);
+    expect(raceDateBounds("2026-11-28")).toEqual({ min: "2025-11-29", max: "2028-11-27" });
+    expect(raceDateInBounds("2028-11-27", "2026-11-28")).toBe(true);
+    expect(raceDateInBounds("2028-11-28", "2026-11-28")).toBe(false);
+    expect(raceDateInBounds("2025-11-28", "2026-11-28")).toBe(false);
   });
 });
 

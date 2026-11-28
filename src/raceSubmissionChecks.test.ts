@@ -3,8 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { countryOptions } from "./utils/country";
 import { raceUrl } from "./utils/raceForm";
+// @ts-expect-error — plain ESM script module.
+import { RACE_COUNTRIES } from "../scripts/race-crawler/countries.mjs";
 
-// The database half of the add-race checks must accept exactly what the form sends.
+// The database half of the add-race checks must accept exactly what the form and the crawler send.
 const DIR = join(process.cwd(), "supabase", "migrations");
 const latest = (pattern: RegExp) => {
   const hits = readdirSync(DIR).filter(n => n.endsWith(".sql")).sort()
@@ -15,9 +17,10 @@ const latest = (pattern: RegExp) => {
 
 describe("races constraints match the form", () => {
   it("races_country_code lists the same countries as the picker", () => {
-    const sql = latest(/add constraint races_country_code\s+check \(country in \(([\s\S]*?)\)\)/gi);
+    const sql = latest(/add constraint races_country_code\s+check \(country is not null and country in \(([\s\S]*?)\)\)/gi);
     const db = [...sql.matchAll(/'([A-Z]{2})'/g)].map(m => m[1]).sort();
     expect(db).toEqual(countryOptions("en").map(o => o.code).sort());
+    expect([...RACE_COUNTRIES].sort()).toEqual(db);
   });
 
   it("races_url_host accepts every link raceUrl produces, and nothing raceUrl refuses gets stored", () => {

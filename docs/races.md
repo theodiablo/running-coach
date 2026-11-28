@@ -166,11 +166,18 @@ All are `not valid` (new and edited rows only), added in `*_race_submission_chec
   punycode TLD), so no `localhost`, IP or `https://https//:x.com`. `raceUrl`
   (`src/utils/raceForm.ts`) repairs repeated or broken scheme prefixes, completes a bare
   host, and is also applied when a stored URL is rendered.
-- **Country** (`races_country_code`): the same explicit list as `src/utils/country.ts`.
-  A confirmed pin whose country disagrees with the picked one shows a one-tap fix.
+- **Country** (`races_country_code`): required, from the same explicit list as
+  `src/utils/country.ts` (and the crawler's `scripts/race-crawler/countries.mjs`). A confirmed pin whose country disagrees with the picked one shows a one-tap fix.
 - **Name/city** (`races_name_city_shape`): trimmed, name ≥ 3 and city ≥ 2 characters.
-- **Date** (the editions insert policy, since a CHECK can't use `current_date`): from a
-  year back to two years ahead (`raceDateBounds`).
+- **Date** (the editions insert and update policies, since a CHECK can't use
+  `current_date`): from a year back to two years ahead. `raceDateBounds` is a day
+  narrower each side, because the server counts in UTC and the device in local time.
+
+A CHECK runs again on every UPDATE of a row, `not valid` or not, including the
+set-null the `created_by` FK runs when a contributor deletes their account. So no
+existing row may break one: the migration repairs any that would, and the crawler's
+`plan()` applies the same rules (sending a breaking candidate to review), since one
+refused row aborts its whole weekly write.
 - **Elevation** is the *gain*; a climb above 25 m/km on road or 150 m/km on trail
   (`climbLooksHigh`) warns, never blocks, because it usually is an altitude.
 
@@ -199,13 +206,16 @@ yet answered, and the trigger skips the answered ones; a
 reviewer sees the answers). A failed
 lookup never blocks a save.
 
-Behind it, `race_editions_reject_duplicate` refuses, for an `authenticated` insert, an
+Behind it, `race_editions_reject_duplicate` refuses, for an `authenticated` insert (or an
+edit of its date, distance or race), an
 edition on the same date, at the same distance (±0.5 km), of another race pinned within
 2 km **whose distinctive name words one name wholly contains** (Kilimanjaro Marathon vs
 KILIMANJARO INTERNATIONAL MARATHON is refused; Riverside Charity Run vs Riverside Community
 Run both save), and never against a race listed in the new race's `distinct_from`; raising `RC409` with the existing race's slug in `detail` and edition id in `hint`
 (`duplicateRefusal`). The form turns that into the same question, and "different" there adds
-that race to the list too, so a second match can't dead-end; old builds show their generic save error, which beats a duplicate in everyone's catalogue.
+that race to the list too, so a second match can't dead-end. Adding a date to a listed
+race never offers "different" (it would make a race nobody asked for), and a picked race
+that already has that race day hands that edition back instead of saving a copy; old builds show their generic save error, which beats a duplicate in everyone's catalogue.
 
 ## Moderation
 

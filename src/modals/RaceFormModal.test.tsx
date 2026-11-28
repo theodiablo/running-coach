@@ -310,7 +310,7 @@ describe("RaceFormModal duplicate on submit", () => {
     const { addRace, addEdition } = setup();
     fillNew();
     submit();
-    fireEvent.click(await screen.findByRole("button", { name: "Yes, add my date to it" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, add my date" }));
     await waitFor(() => expect(addEdition).toHaveBeenCalledWith(expect.objectContaining({ raceSlug: kili.slug, date: "2027-05-08" })));
     expect(addRace).not.toHaveBeenCalled();
   });
@@ -339,6 +339,44 @@ describe("RaceFormModal duplicate on submit", () => {
     fireEvent.click(screen.getByRole("button", { name: "No, it's a different race" }));
     await waitFor(() => expect(addRace).toHaveBeenCalledTimes(1));
     expect(addRace.mock.calls[0][0]).toMatchObject({ distinctFrom: [kili.slug, "kili-2"] });
+  });
+
+  it("hands back a listed race's own race day instead of trying to save it twice", async () => {
+    const day = { id: "kili-2027-05-08", date: "2027-05-08", distanceKm: 21.1, elevation: 0 };
+    vi.mocked(findRaceDuplicates).mockResolvedValue([{ race: { ...kili, editions: [day] }, strong: false, editionId: null }]);
+    const onCreated = vi.fn();
+    const { addEdition } = setup({ onCreated });
+    typeName("Kilimanjaro");
+    fireEvent.click(await screen.findByText("Kilimanjaro Marathon"));
+    submit();
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, use this race" }));
+    expect(onCreated).toHaveBeenCalledWith("kili-2027-05-08", true);
+    expect(addEdition).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "No, it's a different race" })).not.toBeInTheDocument();
+  });
+
+  it("doesn't offer 'different race' when the database refuses a date added to a listed race", async () => {
+    const other: CatalogueRace = { ...kili, id: "kili-2", slug: "kili-2", name: "Kilimanjaro Half" };
+    vi.mocked(findRaceDuplicates).mockResolvedValue([{ race: kili, strong: false, editionId: null }]);
+    vi.mocked(listKnownRaces).mockResolvedValue([other]);
+    const { addEdition, addRace } = setup();
+    addEdition.mockRejectedValueOnce({ code: "RC409", details: "kili-2", hint: "kili-2-2027-05-08" });
+    typeName("Kilimanjaro");
+    fireEvent.click(await screen.findByText("Kilimanjaro Marathon"));
+    submit();
+    expect(await screen.findByText("Kilimanjaro Half")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "No, it's a different race" })).not.toBeInTheDocument();
+    expect(addRace).not.toHaveBeenCalled();
+  });
+
+  it("shows the save error, and frees the button, when the refused race can't be fetched", async () => {
+    vi.mocked(listKnownRaces).mockRejectedValue(new Error("offline"));
+    const { addEdition } = setup();
+    addEdition.mockRejectedValueOnce({ code: "RC409", details: "kili-2", hint: "kili-2-2027-05-08" });
+    fillNew();
+    submit();
+    expect(await screen.findByText("Couldn't save that race. Please try again.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add race" })).toBeEnabled();
   });
 
   it("never blocks a save when the lookup fails", async () => {

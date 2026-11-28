@@ -131,10 +131,10 @@
       "body": "It looks like it's already listed. Using it keeps everyone's dates and results in one place.",
       "blockingBody": "This race is already listed for that day.",
       "use": "Yes, use this race",
-      "addDate": "Yes, add my date to it",
+      "addDate": "Yes, add my date",
       "different": "No, it's a different race",
       "back": "Back to the form",
-      "usedToast": "It's already listed. Find it in Find a race."
+      "usedToast": "It's already listed. Look for it under Find a race."
     }
   },
   "picker": {

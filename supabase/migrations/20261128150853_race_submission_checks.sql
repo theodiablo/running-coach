@@ -3,6 +3,16 @@
 -- Constraints are `not valid`: enforced on every insert/update without re-checking existing rows.
 set local lock_timeout = '5s';
 
+-- A CHECK is re-run on every UPDATE of a row, `not valid` or not, including the set-null the
+-- created_by FK runs when a contributor deletes their account; so no row may already break one.
+update public.races set country = 'TZ', url = 'https://kilimanjarointernationalmarathon.com/'
+  where slug = 'kilimanjaro-international-marathon-kilimanjaro' and country = 'TA';
+update public.races set name = btrim(name) where name <> btrim(name);
+update public.races set city = nullif(btrim(city), '') where city <> btrim(city);
+update public.races set city = null where length(city) < 2;
+update public.races set url = null
+  where url !~* '^https?://[a-z0-9-]+(\.[a-z0-9-]+)*\.([a-z]{2,}|xn-{2}[a-z0-9-]+)(:[0-9]+)?([/?#]|$)';
+
 -- A web address with a real host: a dot and an alphabetic TLD, so `https://https//:x.com` fails.
 alter table public.races add constraint races_url_host
   check (url is null or url ~* '^https?://[a-z0-9-]+(\.[a-z0-9-]+)*\.([a-z]{2,}|xn-{2}[a-z0-9-]+)(:[0-9]+)?([/?#]|$)') not valid;
@@ -16,7 +26,7 @@ alter table public.races add constraint races_name_city_shape
 -- alpha-2 plus XK, without the reserved codes (TA is Tristan da Cunha, not Tanzania).
 alter table public.races drop constraint if exists races_country_code;
 alter table public.races add constraint races_country_code
-  check (country in (
+  check (country is not null and country in (
     'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ',
     'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS',
     'BT', 'BV', 'BW', 'BY', 'BZ', 'CA', 'CC', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN',
@@ -41,13 +51,18 @@ alter table public.races add column if not exists distinct_from text[];
 alter table public.races add constraint races_distinct_from_bounds
   check (distinct_from is null or cardinality(distinct_from) <= 10) not valid;
 
--- A race date from a year back to two years ahead.
+-- A race date from a year back to two years ahead, whether the edition is added or edited.
 alter policy "race_editions insert own unverified" on public.race_editions
   with check (
     (select auth.uid()) = created_by and verified = false
     and date between current_date - 365 and current_date + 731
     and (select count(*) from public.race_editions e
          where e.created_by = (select auth.uid()) and not e.verified) < 50
+  );
+alter policy "race_editions update own unverified" on public.race_editions
+  with check (
+    (select auth.uid()) = created_by and not verified
+    and date between current_date - 365 and current_date + 731
   );
 
 create or replace function public.race_km_between(lat1 double precision, lng1 double precision,
@@ -206,5 +221,5 @@ $$;
 
 drop trigger if exists race_editions_reject_duplicate on public.race_editions;
 create trigger race_editions_reject_duplicate
-  before insert on public.race_editions
+  before insert or update of date, distance_km, race_slug on public.race_editions
   for each row execute function public.race_editions_reject_duplicate();
