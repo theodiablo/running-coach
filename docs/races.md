@@ -160,7 +160,7 @@ refuses an out-of-range pin.
 Every rule the form applies is also a database constraint or policy, because old app
 builds stay installed for months and the REST API is open to any signed-in account. The
 form's job is to say what's wrong on the field; the database's is to refuse it anyway.
-All are `not valid` (new and edited rows only), added in `*_race_submission_checks.sql`:
+Added in `*_race_submission_checks.sql`, which repairs existing rows and then validates each constraint:
 
 - **URL** (`races_url_host`): http(s) with a real host (a dot and an alphabetic or
   punycode TLD), so no `localhost`, IP or `https://https//:x.com`. `raceUrl`
@@ -175,7 +175,8 @@ All are `not valid` (new and edited rows only), added in `*_race_submission_chec
 
 A CHECK runs again on every UPDATE of a row, `not valid` or not, including the
 set-null the `created_by` FK runs when a contributor deletes their account. So no
-existing row may break one: the migration repairs any that would, and the crawler's
+existing row may break one: the migration repairs and then validates, failing loudly
+rather than leaving such a row behind, and the crawler's
 `plan()` applies the same rules (sending a breaking candidate to review), since one
 refused row aborts its whole weekly write.
 - **Elevation** is the *gain*; a climb above 25 m/km on road or 150 m/km on trail

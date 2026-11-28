@@ -1,11 +1,11 @@
 -- Contributed races: field rules every client must meet (old builds included), and a duplicate
 -- finder the add-race form asks before creating a race (docs/races.md, "Contributing").
--- Constraints are `not valid`: enforced on every insert/update without re-checking existing rows.
+-- Constraints are added `not valid`, existing rows are repaired, then each is validated below.
 set local lock_timeout = '5s';
 
 -- A CHECK is re-run on every UPDATE of a row, `not valid` or not, including the set-null the
 -- created_by FK runs when a contributor deletes their account; so no row may already break one.
-update public.races set country = 'TZ', url = 'https://kilimanjarointernationalmarathon.com/'
+update public.races set country = 'TZ'
   where slug = 'kilimanjaro-international-marathon-kilimanjaro' and country = 'TA';
 update public.races set name = btrim(name) where name <> btrim(name);
 update public.races set city = nullif(btrim(city), '') where city <> btrim(city);
@@ -50,6 +50,13 @@ alter table public.races add constraint races_country_code
 alter table public.races add column if not exists distinct_from text[];
 alter table public.races add constraint races_distinct_from_bounds
   check (distinct_from is null or cardinality(distinct_from) <= 10) not valid;
+
+-- Every existing row now meets them (repaired above), so prove it: a row that still breaks one would
+-- otherwise surface later as an update that fails, a contributor's account deletion included.
+alter table public.races validate constraint races_url_host;
+alter table public.races validate constraint races_name_city_shape;
+alter table public.races validate constraint races_country_code;
+alter table public.races validate constraint races_distinct_from_bounds;
 
 -- A race date from a year back to two years ahead, whether the edition is added or edited.
 alter policy "race_editions insert own unverified" on public.race_editions
