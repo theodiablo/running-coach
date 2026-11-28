@@ -266,5 +266,42 @@ describe("ShareCardSheet", () => {
       const exports = vi.mocked(drawCard).mock.calls.filter(c => c[2] === 3).map(c => c[1].style);
       expect(exports.slice(0, 2)).toEqual(["route", "number"]);
     });
+
+    it("skips a preparation that was replaced while it waited, so a tap never queues behind stale ones", async () => {
+      vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
+      let release: () => void = () => {};
+      let calls = 0;
+      vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(cb => {
+        if (calls++ === 0) release = () => cb(new Blob(["png"]));
+        else cb(new Blob(["png"]));
+      });
+      render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type: "EASY", km: 8, durationSec: 2800, source: "gps" }} runs={[]}
+        plan={null} settings={settings} participations={[]} points={loop} onClose={vi.fn()} />);
+      await waitFor(() => expect(calls).toBe(1));
+      // Two more preparations queue behind the slow first one; only the last still matches the card.
+      fireEvent.click(screen.getByRole("button", { name: "Number" }));
+      await new Promise(r => setTimeout(r, 400));
+      fireEvent.click(screen.getByRole("button", { name: "Show pace" }));
+      await new Promise(r => setTimeout(r, 400));
+      release();
+      await waitFor(() => expect(calls).toBe(2));
+      await new Promise(r => setTimeout(r, 50));
+      expect(calls).toBe(2);
+    });
+
+    it("draws afresh after a failed share, since the prepared file may be what failed", async () => {
+      const toBlob = canExport();
+      vi.mocked(shareImage).mockResolvedValueOnce("failed").mockResolvedValue("shared");
+      setup({ id: "r", date: ymd, type: "EASY", km: 5, durationSec: 1800 });
+      await waitFor(() => expect(toBlob).toHaveBeenCalledTimes(1));
+      const button = await shareButton();
+      fireEvent.click(button);
+      await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(button).not.toBeDisabled());
+      expect(toBlob).toHaveBeenCalledTimes(1);
+      fireEvent.click(button);
+      await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(2));
+      expect(toBlob).toHaveBeenCalledTimes(2);
+    });
   });
 });

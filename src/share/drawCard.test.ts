@@ -85,7 +85,7 @@ function views(t: TFn): CardView[] {
     { style: "route", t, date: "29 Nov", showRoute: true, shape, model: routeModel(input, true), footer: { key: "shareCard.footerStores" } },
     { style: "route", t, date: "29 Nov", showRoute: false, shape, model: routeModel(input, true), footer: { key: "shareCard.footer" } },
     { style: "number", t, date: "29 Nov", model: numberModel(input, true) },
-    { style: "week", t, model: week, dayLabels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], runFigure: "21.1 km", runLine: "1:48:32 · 5:08 /km" },
+    { style: "week", t, model: week, dayLabels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], runFigure: "21.1 km", runLine: "1:48:32 · 5:08 /km · +1240 m" },
   ];
 }
 

@@ -207,13 +207,16 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       const timings: Timings = {};
       // The card as it is now: a job queued behind a slow write must not draw a later selection under this key.
       const snapshot = viewRef.current;
-      const image = enqueue(async () => {
+      const entry: Prep = { key: prepKey, image: Promise.resolve(null as unknown as PreparedImage), timings };
+      entry.image = enqueue(async () => {
+        // Replaced while it waited: drawing it would only hold up the current one.
+        if (prepRef.current !== entry) throw new Error("superseded");
         const t0 = now();
         const blob = await renderExport(snapshot);
         timings.prepMs = Math.round(now() - t0);
         return prepareImage(blob, fileName, timings);
       });
-      prepRef.current = { key: prepKey, image, timings };
+      prepRef.current = entry;
     }, PREP_DELAY_MS);
     return () => clearTimeout(id);
   }, [prepKey, fontsReady, fileName]);
@@ -247,6 +250,8 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
         shareHandedOff(result, entry, openedWith, style, !handedOff.current, timings);
         handedOff.current = true;
       }
+      // The prepared file may be what failed (the OS can clear the cache): the next tap starts afresh.
+      if (result === "failed") prepRef.current = null;
       if (result === "failed") showToast?.(t("shareCard.failed"), "err");
       else if (result === "saved") showToast?.(t("shareCard.saved"));
     } catch {

@@ -195,7 +195,8 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
 
 - Distance `run.km`, time `run.durationSec`, pace `durationSec / km`, and the
   climb `run.elevation` as "+N m" when it is at least 1 m (flat and unknown
-  both show nothing). These are the same figures the run detail tiles show.
+  both show nothing). These are the run detail tiles' values under the same
+  names ("Elevation", "Dénivelé", "Desnivel"); only the card adds the "+".
   The stats row gives each figure an equal column and shrinks its text to fit,
   so four fit in every locale (pinned by `drawCard.test.ts` with a +1240 m run).
 - **Cross-training and indoor runs (`km: 0`, `isCrossTraining`)**: no
@@ -492,10 +493,21 @@ under 200 ms for the 175 KB PNG), and the same on both.
   ones and a tap's fresh one, goes through one queue, so an older style's write
   can't land over a newer file. The web writes nothing and never queues, so a
   tap stays within the browser's activation window.
+- **Superseded work is skipped.** A queued preparation that a newer one has
+  replaced does nothing when its turn comes, so a tap never waits behind
+  styles the runner only passed through. A `"failed"` share drops the
+  prepared image (the OS may have cleared the cache file), so the next tap
+  draws and writes afresh.
+- **One file, rewritten.** A background write after a share can replace the
+  file the receiving app is still reading. Accepted: it needs a change on
+  the card while that app reads lazily, and one file keeps the cache from
+  filling up.
 - **Measured.** `share_card_shared` carries, in ms: `prepMs` (draw + encode),
   `writeMs` (shell cache write), `waitMs` (tap until the image was ready, near
   0 when prepared) and `sheetMs` (handing to the sheet until the app is
-  covered: the shell's `pause`, a window `blur` or a hidden page). Numbers only,
+  covered: Android's `pause` when its chooser opens; on the web a window
+  `blur` or a hidden page, approximate; none on iOS, whose sheet neither
+  pauses nor blurs the WebView). Numbers only,
   consent-gated PostHog like the rest of the event; the anonymous counter never
   gets them.
 

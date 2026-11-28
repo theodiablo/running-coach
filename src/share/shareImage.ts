@@ -2,7 +2,7 @@
 // browser can, and downloads it otherwise; the shells write it to the cache and open
 // the native share sheet. docs/share-card.md ("Sharing: web vs native").
 import { Capacitor } from "@capacitor/core";
-import { isNative } from "../native";
+import { isAndroid, isNative } from "../native";
 import { WEB_APP_ORIGIN } from "../constants";
 
 export type ShareResult = "shared" | "saved" | "dismissed" | "failed";
@@ -74,22 +74,28 @@ export async function prepareImage(blob: Blob, fileName: string, timings: ShareT
   return { blob, fileName, uri };
 }
 
-// Resolves with the ms until the app is covered (the sheet came up): the shell pauses, the window blurs or hides.
+// Resolves with the ms until the sheet covers the app. Android's chooser pauses the shell; the web blurs or hides
+// (approximate). iOS presents its sheet without pausing or blurring the WebView: no reliable signal, so no figure.
 function whenCovered(): { covered: Promise<number>; stop: () => void } {
   const t0 = now();
   let done: (ms: number) => void = () => {};
   const covered = new Promise<number>(res => { done = res; });
   const hit = () => done(Math.round(now() - t0));
   const onVisibility = () => { if (document.visibilityState === "hidden") hit(); };
-  window.addEventListener("blur", hit);
-  document.addEventListener("visibilitychange", onVisibility);
+  const web = !isNative;
+  if (web) {
+    window.addEventListener("blur", hit);
+    document.addEventListener("visibilitychange", onVisibility);
+  }
   let pause: Promise<{ remove: () => Promise<void> } | null> = Promise.resolve(null);
-  if (isNative) pause = import("@capacitor/app").then(({ App }) => App.addListener("pause", hit), () => null);
+  if (isNative && isAndroid) pause = import("@capacitor/app").then(({ App }) => App.addListener("pause", hit), () => null);
   return {
     covered,
     stop: () => {
-      window.removeEventListener("blur", hit);
-      document.removeEventListener("visibilitychange", onVisibility);
+      if (web) {
+        window.removeEventListener("blur", hit);
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
       void pause.then(h => h?.remove()).catch(() => {});
     },
   };

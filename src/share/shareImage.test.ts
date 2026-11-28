@@ -78,9 +78,9 @@ describe("shareImage in a native shell", () => {
   let available: Record<string, boolean>;
 
   // isNative is a module-level const, so each case loads the seam fresh inside a shell.
-  async function load() {
+  async function load(platform: "android" | "ios" = "android") {
     vi.resetModules();
-    vi.doMock("../native", () => ({ isNative: true }));
+    vi.doMock("../native", () => ({ isNative: true, isAndroid: platform === "android" }));
     vi.doMock("@capacitor/core", () => ({ Capacitor: { isPluginAvailable: (n: string) => !!available[n] } }));
     vi.doMock("@capacitor/filesystem", () => ({ Filesystem: capacitorProxy("Filesystem", { writeFile }), Directory: { Cache: "CACHE" } }));
     vi.doMock("@capacitor/share", () => ({ Share: capacitorProxy("Share", { share }) }));
@@ -130,6 +130,17 @@ describe("shareImage in a native shell", () => {
     expect(typeof timings.sheetMs).toBe("number");
     expect(writeFile).not.toHaveBeenCalled();
     expect(remove).toHaveBeenCalled();
+  });
+
+  it("records no sheet time on iOS, where nothing reliably says the sheet came up", async () => {
+    available = { Share: true, Filesystem: true };
+    share.mockResolvedValue({});
+    const seam = await load("ios");
+    const timings: { sheetMs?: number } = {};
+    window.dispatchEvent(new Event("blur"));
+    expect(await seam.shareImage({ blob, fileName: "run.png", uri: "file:///cache/run.png" }, undefined, timings)).toBe("shared");
+    expect(timings.sheetMs).toBeUndefined();
+    expect(addListener).not.toHaveBeenCalled();
   });
 
   it("writes the PNG to the cache and hands its file URI and the text to the share sheet", async () => {
