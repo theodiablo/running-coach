@@ -101,10 +101,10 @@ jobs:
               | if $op == "sum" then (add // 0 | floor) else (max // 0) end' <<<"$data"
           }
           sent="$(pick send week sum)"; sent_prev="$(pick send prev sum)"
-          delivered="$(pick delivery week sum)"
+          delivered="$(pick delivery week sum)"; delivered_prev="$(pick delivery prev sum)"
           bounces="$(pick bounce week sum)"; bounces_prev="$(pick bounce prev sum)"
           complaints="$(pick complaint week sum)"; complaints_prev="$(pick complaint prev sum)"
-          rejects="$(pick reject week sum)"
+          rejects="$(pick reject week sum)"; rejects_prev="$(pick reject prev sum)"
           busiest="$(pick send week max | awk '{printf "%d", $1}')"
           bounce_rate="$(pick bounce_rate week max)"
           complaint_rate="$(pick complaint_rate week max)"
@@ -126,10 +126,10 @@ jobs:
             echo
             echo "Sending this week (prev = the 7 days before)"
             row "Sent" "$sent (prev $sent_prev)"
-            row "Delivered" "$delivered"
+            row "Delivered" "$delivered (prev $delivered_prev)"
             row "Bounced" "$bounces, $(pct "$bounces" "$sent") (prev $bounces_prev)"
             row "Complaints" "$complaints, $(pct "$complaints" "$sent") (prev $complaints_prev)"
-            row "Rejected" "$rejects"
+            row "Rejected" "$rejects (prev $rejects_prev)"
             row "Busiest day" "$busiest of $quota/day quota"
             row "New suppressed" "$sup_count"
             echo

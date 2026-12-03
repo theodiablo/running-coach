@@ -1,5 +1,5 @@
 -- admin_metrics() as of 20261127222758_share_card_counts, made weekly for the digest:
--- users.signups_7d (sign-in method, onboarded/planned/ran) and qr.by_src_7d replaces by_src_total.
+-- users.signups_7d (sign-in method, onboarded/planned/ran) and qr.by_src_7d.
 create or replace function public.admin_metrics()
 returns jsonb
 language sql
@@ -33,10 +33,11 @@ as $$
     select u.raw_app_meta_data->>'provider' as provider,
       coalesce(s.data->'rc_settings'->>'onboarded' = 'true', false) as onboarded,
       coalesce(jsonb_typeof(s.data->'rc_plan') = 'object', false) as planned,
-      -- A run dated from the signup day on, so imported history doesn't count.
+      -- Runs carry local dates: ±1 day around the UTC days absorbs the offset; older imports and future-dated logs don't count.
       case when jsonb_typeof(s.data->'rc_runs') = 'array' then exists (
         select 1 from jsonb_array_elements(s.data->'rc_runs') r
-        where r->>'date' >= to_char(u.created_at at time zone 'UTC', 'YYYY-MM-DD')
+        where r->>'date' >= to_char((u.created_at at time zone 'UTC')::date - 1, 'YYYY-MM-DD')
+          and r->>'date' <= to_char((b.t_now at time zone 'UTC')::date + 1, 'YYYY-MM-DD')
       ) else false end as ran
     from auth.users u
     cross join bounds b
@@ -200,6 +201,11 @@ as $$
       'by_platform_total', (
         select coalesce(jsonb_object_agg(platform, n), '{}'::jsonb)
         from (select q.platform, count(*) n from public.qr_scans q group by 1) x
+      ),
+      -- Kept for the formatter deployed before this migration; the digest now reads by_src_7d.
+      'by_src_total', (
+        select coalesce(jsonb_object_agg(src, n), '{}'::jsonb)
+        from (select q.src, count(*) n from public.qr_scans q group by 1 order by n desc, q.src limit 20) x
       ),
       'by_src_7d', (
         select coalesce(jsonb_object_agg(src, n), '{}'::jsonb)
