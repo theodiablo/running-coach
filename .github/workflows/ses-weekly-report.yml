@@ -79,7 +79,7 @@ jobs:
           account="$(aws sesv2 get-account --output json)"
           enforcement="$(jq -r '.EnforcementStatus' <<<"$account")"
           prod="$(jq -r '.ProductionAccessEnabled' <<<"$account")"
-          quota="$(jq -r '.SendQuota.Max24HourSend | floor' <<<"$account")"
+          quota="$(jq -r '.SendQuota.Max24HourSend // 0 | floor' <<<"$account")"
 
           # Addresses newly added to the account suppression list this week.
           suppressed="$(aws sesv2 list-suppressed-destinations \
@@ -108,7 +108,8 @@ jobs:
           busiest="$(pick send week max | awk '{printf "%d", $1}')"
           bounce_rate="$(pick bounce_rate week max)"
           complaint_rate="$(pick complaint_rate week max)"
-          pct() { awk -v n="$1" -v d="$2" 'BEGIN{ if (d > 0) printf "%.1f%% of sent", 100 * n / d; else printf "nothing sent" }'; }
+          pc() { awk -v x="$1" 'BEGIN{ printf "%.3f%%", 100 * x }'; } # jq prints 1.2e-05
+          pct() { awk -v n="$1" -v d="$2" 'BEGIN{ if (d > 0) printf "%.2f%% of sent", 100 * n / d; else printf "nothing sent" }'; }
 
           # Loud failure => GitHub notifies the maintainer.
           fail=""
@@ -133,8 +134,8 @@ jobs:
             row "New suppressed" "$sup_count"
             echo
             echo "Account (AWS's rolling reputation, worst value this week)"
-            row "Bounce rate" "$bounce_rate (AWS warns at 0.05, we alert at 0.025)"
-            row "Complaint rate" "$complaint_rate (AWS warns at 0.001, we alert at 0.0005)"
+            row "Bounce rate" "$(pc "$bounce_rate") (AWS warns at 5%, we alert at 2.5%)"
+            row "Complaint rate" "$(pc "$complaint_rate") (AWS warns at 0.1%, we alert at 0.05%)"
             row "Status" "$enforcement, production access $prod"
           } > report.txt
           # Run summaries are public on this repo: addresses go in the email only.
@@ -150,12 +151,12 @@ jobs:
           if [ -z "$REPORT_EMAIL" ]; then
             echo "::warning::MAINTAINER_EMAIL secret not set: report not emailed (counts are in the job summary)"
           else
-          subject="Running Coach - SES weekly report: $status"
-          aws sesv2 send-email \
-            --from-email-address "$FROM_EMAIL" \
-            --destination "ToAddresses=$REPORT_EMAIL" \
-            --content "$(jq -n --arg s "$subject" --rawfile b report.txt '{Simple: {Subject: {Data: $s}, Body: {Text: {Data: $b}}}}')" \
-            || echo "::warning::report email failed to send (counts are in the job summary; addresses are not)"
+            subject="Running Coach - SES weekly report: $status"
+            aws sesv2 send-email \
+              --from-email-address "$FROM_EMAIL" \
+              --destination "ToAddresses=$REPORT_EMAIL" \
+              --content "$(jq -n --arg s "$subject" --rawfile b report.txt '{Simple: {Subject: {Data: $s}, Body: {Text: {Data: $b}}}}')" \
+              || echo "::warning::report email failed to send (counts are in the job summary; addresses are not)"
           fi
 
           if [ -n "$fail" ]; then

@@ -33,7 +33,11 @@ as $$
     select u.raw_app_meta_data->>'provider' as provider,
       coalesce(s.data->'rc_settings'->>'onboarded' = 'true', false) as onboarded,
       coalesce(jsonb_typeof(s.data->'rc_plan') = 'object', false) as planned,
-      case when jsonb_typeof(s.data->'rc_runs') = 'array' then jsonb_array_length(s.data->'rc_runs') > 0 else false end as ran
+      -- A run dated from the signup day on, so imported history doesn't count.
+      case when jsonb_typeof(s.data->'rc_runs') = 'array' then exists (
+        select 1 from jsonb_array_elements(s.data->'rc_runs') r
+        where r->>'date' >= to_char(u.created_at at time zone 'UTC', 'YYYY-MM-DD')
+      ) else false end as ran
     from auth.users u
     cross join bounds b
     left join public.app_state s on s.user_id = u.id

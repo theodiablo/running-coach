@@ -12,7 +12,8 @@ week (plans by style, connected integrations) sit apart under "Right now".
 Unpriced coach models are only listed when used in the last 30 days.
 
 - **Signups** this week are split by sign-in method (`auth.users` provider) and
-  followed through: how many have onboarded, built a plan, and logged a run.
+  followed through: how many have onboarded, built a plan, and logged a run
+  dated from their signup day on (imported history does not count).
   The ratio is the week's activation; a signup from yesterday has had less time.
 - **Store link scans** are the acquisition channel: `/get` scans by source this
   week (flyers, social profiles, `share-<style>` from share cards).
