@@ -56,11 +56,13 @@ const tally = (obj) =>
     .join(", ") || "none";
 const row = (label, value) => `  ${label.padEnd(18)}${value}`;
 
-// Says which windows an unpriced model touched, so past usage doesn't read as current.
+// Says which window an unpriced model touched.
 function unpricedNote(tokens, model) {
-  const scope = tokens?.["7d"]?.[model] ? "incl. this week" : tokens?.["30d"]?.[model] ? "last 30 days" : "all time only";
-  return `${model}, ${tokens?.all?.[model]?.rounds ?? 0} turns, ${scope}`;
+  const w = tokens?.["7d"]?.[model] ? "7d" : "30d";
+  return `${model}, ${tokens?.[w]?.[model]?.rounds ?? 0} turns ${w === "7d" ? "this week" : "in the last 30 days"}`;
 }
+
+const signupsLine = (s) => `${s.onboarded} onboarded, ${s.planned} built a plan, ${s.ran} logged a run`;
 
 // "Watched" = at least one public watch-page load saw the run live; page loads are not people.
 function liveSection(l) {
@@ -69,9 +71,17 @@ function liveSection(l) {
     "Live sharing (by run start)",
     row("This week", `${l.runs_7d} runs by ${l.runners_7d} runners ${prev(l.runs_prev7d)}`),
     row("Public", `${l.public_7d} shared, ${l.watched_7d} watched ${prev(l.watched_prev7d)}, ${l.page_loads_7d} page loads`),
-    row("All time", `${l.runs_total} runs, ${l.watched_total} watched`),
-    row("Share links", `${l.runners_with_link} runners`),
-    row("Tracked since", l.since ? String(l.since).slice(0, 10) : "no runs yet"),
+    row("Share links", `${l.runners_with_link} runners hold one`),
+  ];
+}
+
+// `src` is the printed slug: flyers, social profiles, and share-<style> from share cards.
+function storeLinkSection(q) {
+  return [
+    "",
+    "Store link scans (/get)",
+    row("This week", `${q["7d"]} ${prev(q.prev7d)}: ${tally(q.by_platform_7d)}`),
+    ...(q.by_src_7d ? [row("By source", tally(q.by_src_7d))] : []),
   ];
 }
 
@@ -84,77 +94,64 @@ const shareRate = (g) => {
 // Approximate: inserts are best-effort, and any signed-in client can add rows.
 function shareCardSection(s) {
   const week = s["7d"];
-  const all = s.total;
   return [
     "",
-    "Share card (approximate)",
+    "Share card (7 full days, approximate)",
     row("Opened", `${week.opened.finish} finish, ${week.opened.detail} detail (${tally(week.opened_by_platform)})`),
     row("Handed off", `${week.shared} shared, ${week.saved} downloaded`),
     row("Kept the pick", shareRate(week.kept)),
     row("Changed it", shareRate(week.changed)),
     row("Pick > shared", tally(week.handoffs)),
-    row("All time", `${all.opened.finish + all.opened.detail} opened, ${all.shared + all.saved} handed off`),
-    row("Tracked since", s.since ? String(s.since).slice(0, 10) : "no opens yet"),
   ];
 }
 
 export function formatDigest(m) {
   const day = String(m.generated_at).slice(0, 10);
-  const cost = Object.fromEntries(
-    ["7d", "30d", "all"].map((w) => [w, estimateCost(m.coach.tokens?.[w])]),
-  );
+  const cost = Object.fromEntries(["7d", "30d"].map((w) => [w, estimateCost(m.coach.tokens?.[w])]));
+  // Only models used lately: an old provider's all-time turns aren't news every week.
   const unpriced = [...new Set(Object.values(cost).flatMap((c) => c.unpriced))].sort();
+  const signups = m.users.signups_7d;
 
   const lines = [
     `Running Coach - weekly metrics (${day})`,
+    "Last 7 days unless noted; (prev N) is the 7 days before.",
     "",
     "Users",
-    row("Total", m.users.total),
-    row("New this week", `${m.users.new_7d} ${prev(m.users.new_prev7d)}`),
-    row("New, 30 days", m.users.new_30d),
-    row("Onboarded", m.users.onboarded),
-    row("Premium", m.users.premium),
+    row("Total", `${m.users.total} (${m.users.onboarded} onboarded, ${m.users.premium} premium)`),
+    row(
+      "New this week",
+      `${m.users.new_7d} ${prev(m.users.new_prev7d)}${signups && m.users.new_7d ? `: ${tally(signups.by_provider)}` : ""}`,
+    ),
+    ...(signups && m.users.new_7d ? [row("Since signing up", signupsLine(signups))] : []),
     "",
     "Active accounts (saved data)",
     row("This week", `${m.active["7d"]} ${prev(m.active.prev7d)}`),
-    row("30 days", m.active["30d"]),
+    row("Last 30 days", m.active["30d"]),
     "",
     "Runs (by run date)",
     row("This week", `${m.runs["7d"]} by ${m.runs.runners_7d} runners ${prev(m.runs.prev7d)}`),
-    row("GPS-recorded", m.runs.gps_7d),
-    row("Cross-training", m.runs.cross_training_7d),
     row("Distance", `${m.runs.km_7d} km`),
-    row("All time", m.runs.total),
-    "",
-    "Plans",
-    row("Total", `${m.plans.total} (${m.plans.upcoming_race} with a race ahead)`),
-    row("By style", tally(m.plans.by_style)),
+    row("Of which", `${m.runs.gps_7d} GPS-recorded, ${m.runs.cross_training_7d} cross-training`),
     "",
     "AI coach",
     row(
       "This week",
       `${m.coach.conversations_7d} conversations by ${m.coach.users_7d} users ${prev(m.coach.conversations_prev7d)}, ${m.coach.accepted_7d} accepted`,
     ),
-    row("All time", `${m.coach.conversations_total} conversations`),
-    row("Est. spend", `${usd(cost["7d"].usd)} this week, ${usd(cost["30d"].usd)} / 30 days, ${usd(cost.all.usd)} all time`),
+    row("Est. spend", `${usd(cost["7d"].usd)} this week, ${usd(cost["30d"].usd)} last 30 days`),
     ...unpriced.map((model) => row("Not in spend", unpricedNote(m.coach.tokens, model))),
     "",
-    "Feedback",
-    row("Beta feedback", `${m.feedback.beta_7d} this week (${m.feedback.beta_total} total)`),
-    row("Coach flags", `${m.feedback.coach_flags_7d} this week (${m.feedback.coach_flags_total} total)`),
-    "",
-    row("Integrations", tally(m.integrations)),
-    ...(m.qr
-      ? [
-          "",
-          "Flyer QR scans",
-          row("This week", `${m.qr["7d"]} (${tally(m.qr.by_platform_7d)}) ${prev(m.qr.prev7d)}`),
-          row("All time", `${m.qr.total} (${tally(m.qr.by_platform_total)})`),
-          row("By flyer", tally(m.qr.by_src_total)),
-        ]
-      : []),
-    ...(m.live ? liveSection(m.live) : []),
+    "Feedback this week",
+    row("Beta feedback", m.feedback.beta_7d),
+    row("Coach flags", m.feedback.coach_flags_7d),
+    ...(m.qr ? storeLinkSection(m.qr) : []),
     ...(m.share_card ? shareCardSection(m.share_card) : []),
+    ...(m.live ? liveSection(m.live) : []),
+    "",
+    "Right now",
+    row("Plans", `${m.plans.total} (${m.plans.upcoming_race} with a race ahead)`),
+    row("By style", tally(m.plans.by_style)),
+    row("Integrations", tally(m.integrations)),
   ];
   return { subject: `Running Coach - weekly metrics (${day})`, text: lines.join("\n") + "\n" };
 }

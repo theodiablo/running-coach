@@ -1,6 +1,7 @@
 # Weekly SES deliverability report — bounces, complaints, suppression list.
 #
-# Every Monday it queries SES + CloudWatch (eu-west-1) and:
+# Every Monday it queries SES + CloudWatch (eu-west-1) for the last 7 full UTC
+# days (against the 7 before) and:
 #   * writes a report to the job summary,
 #   * emails it to the maintainer via SES itself,
 #   * FAILS the job (so GitHub notifies) if any address was suppressed this
@@ -69,63 +70,46 @@ jobs:
           REPORT_EMAIL: ${{ secrets.MAINTAINER_EMAIL }}
         run: |
           set -euo pipefail
-          since="$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)"
-          now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          # 14 full UTC days: the last 7 are the report's week, the 7 before are "prev".
+          end="$(date -u +%Y-%m-%dT00:00:00Z)"
+          start="$(date -u -d '14 days ago' +%Y-%m-%dT00:00:00Z)"
+          week_from="$(date -u -d '7 days ago' +%F)"
+          week_to="$(date -u -d '1 day ago' +%F)"
 
           account="$(aws sesv2 get-account --output json)"
           enforcement="$(jq -r '.EnforcementStatus' <<<"$account")"
           prod="$(jq -r '.ProductionAccessEnabled' <<<"$account")"
-          sent24="$(jq -r '.SendQuota.SentLast24Hours' <<<"$account")"
-          quota="$(jq -r '.SendQuota.Max24HourSend' <<<"$account")"
+          quota="$(jq -r '.SendQuota.Max24HourSend // 0 | floor' <<<"$account")"
 
           # Addresses newly added to the account suppression list this week.
           suppressed="$(aws sesv2 list-suppressed-destinations \
-            --start-date "$since" --end-date "$now" --output json \
+            --start-date "${week_from}T00:00:00Z" --end-date "$end" --output json \
             | jq -r '.SuppressedDestinationSummaries // []')"
           sup_count="$(jq 'length' <<<"$suppressed")"
 
-          # Account reputation rates (fractions; AWS warns at 0.05 / 0.001).
-          rates="$(aws cloudwatch get-metric-data \
-            --start-time "$since" --end-time "$now" --output json \
-            --metric-data-queries '[
-              {"Id":"bounce","MetricStat":{"Metric":{"Namespace":"AWS/SES","MetricName":"Reputation.BounceRate"},"Period":86400,"Stat":"Maximum"}},
-              {"Id":"complaint","MetricStat":{"Metric":{"Namespace":"AWS/SES","MetricName":"Reputation.ComplaintRate"},"Period":86400,"Stat":"Maximum"}}
-            ]')"
-          bounce_rate="$(jq -r '.MetricDataResults[] | select(.Id=="bounce") | .Values | max // 0' <<<"$rates")"
-          complaint_rate="$(jq -r '.MetricDataResults[] | select(.Id=="complaint") | .Values | max // 0' <<<"$rates")"
-
-          {
-            echo "## SES weekly report ($(date -u +%F))"
-            echo
-            echo "| Metric | Value |"
-            echo "| --- | --- |"
-            echo "| Enforcement status | $enforcement |"
-            echo "| Production access | $prod |"
-            echo "| Sent last 24 h | $sent24 / $quota |"
-            echo "| Max bounce rate (7 d) | $bounce_rate (AWS warns at 0.05) |"
-            echo "| Max complaint rate (7 d) | $complaint_rate (AWS warns at 0.001) |"
-            echo "| New suppressed addresses (7 d) | $sup_count |"
-          } > report.md
-          # Run summaries are public on this repo: addresses go in the email only.
-          cat report.md >> "$GITHUB_STEP_SUMMARY"
-          if [ "$sup_count" != "0" ]; then
-            {
-              echo
-              echo "| Suppressed address | Reason | When |"
-              echo "| --- | --- | --- |"
-              jq -r '.[] | "| \(.EmailAddress) | \(.Reason) | \(.LastUpdateTime) |"' <<<"$suppressed"
-            } >> report.md
-          fi
-
-          if [ -z "$REPORT_EMAIL" ]; then
-            echo "::warning::MAINTAINER_EMAIL secret not set: report not emailed (counts are in the job summary)"
-          else
-          aws sesv2 send-email \
-            --from-email-address "$FROM_EMAIL" \
-            --destination "ToAddresses=$REPORT_EMAIL" \
-            --content "{\"Simple\":{\"Subject\":{\"Data\":\"Running Coach - SES weekly report\"},\"Body\":{\"Text\":{\"Data\":$(jq -Rs . report.md)}}}}" \
-            || echo "::warning::report email failed to send (counts are in the job summary; addresses are not)"
-          fi
+          # Daily sums of the account's sending events, and AWS's reputation rates
+          # (fractions over AWS's own rolling window; it warns at 0.05 / 0.001).
+          metric() { printf '{"Id":"%s","MetricStat":{"Metric":{"Namespace":"AWS/SES","MetricName":"%s"},"Period":86400,"Stat":"%s"}}' "$1" "$2" "$3"; }
+          queries="[$(metric send Send Sum),$(metric delivery Delivery Sum),$(metric bounce Bounce Sum),$(metric complaint Complaint Sum),$(metric reject Reject Sum),$(metric bounce_rate Reputation.BounceRate Maximum),$(metric complaint_rate Reputation.ComplaintRate Maximum)]"
+          data="$(aws cloudwatch get-metric-data --start-time "$start" --end-time "$end" \
+            --metric-data-queries "$queries" --output json)"
+          # Days with no sending have no datapoint, so an absent series sums to 0.
+          pick() { # id, "week"|"prev", "sum"|"max"
+            jq -r --arg id "$1" --arg w "$2" --arg op "$3" --arg from "$week_from" '
+              [.MetricDataResults[] | select(.Id == $id) | [.Timestamps, .Values] | transpose[]
+               | select(if $w == "week" then .[0][0:10] >= $from else .[0][0:10] < $from end) | .[1]]
+              | if $op == "sum" then (add // 0 | floor) else (max // 0) end' <<<"$data"
+          }
+          sent="$(pick send week sum)"; sent_prev="$(pick send prev sum)"
+          delivered="$(pick delivery week sum)"; delivered_prev="$(pick delivery prev sum)"
+          bounces="$(pick bounce week sum)"; bounces_prev="$(pick bounce prev sum)"
+          complaints="$(pick complaint week sum)"; complaints_prev="$(pick complaint prev sum)"
+          rejects="$(pick reject week sum)"; rejects_prev="$(pick reject prev sum)"
+          busiest="$(pick send week max | awk '{printf "%d", $1}')"
+          bounce_rate="$(pick bounce_rate week max)"
+          complaint_rate="$(pick complaint_rate week max)"
+          pc() { awk -v x="$1" 'BEGIN{ printf "%.3f%%", 100 * x }'; } # jq prints 1.2e-05
+          pct() { awk -v n="$1" -v d="$2" 'BEGIN{ if (d > 0) printf "%.2f%% of sent", 100 * n / d; else printf "nothing sent" }'; }
 
           # Loud failure => GitHub notifies the maintainer.
           fail=""
@@ -133,6 +117,48 @@ jobs:
           if awk "BEGIN{exit !($bounce_rate >= 0.025)}"; then fail="${fail:+$fail; }bounce rate $bounce_rate"; fi
           if awk "BEGIN{exit !($complaint_rate >= 0.0005)}"; then fail="${fail:+$fail; }complaint rate $complaint_rate"; fi
           if [ "$enforcement" != "HEALTHY" ]; then fail="${fail:+$fail; }enforcement $enforcement"; fi
+          status="OK"; if [ -n "$fail" ]; then status="needs attention"; fi
+
+          row() { printf '  %-18s%s\n' "$1" "$2"; }
+          {
+            echo "SES weekly report, $week_from to $week_to (UTC): $status"
+            if [ -n "$fail" ]; then echo "Attention: $fail"; fi
+            echo
+            echo "Sending this week (prev = the 7 days before)"
+            row "Sent" "$sent (prev $sent_prev)"
+            row "Delivered" "$delivered (prev $delivered_prev)"
+            row "Bounced" "$bounces, $(pct "$bounces" "$sent") (prev $bounces_prev)"
+            row "Complaints" "$complaints, $(pct "$complaints" "$sent") (prev $complaints_prev)"
+            row "Rejected" "$rejects (prev $rejects_prev)"
+            row "Busiest day" "$busiest of $quota/day quota"
+            row "New suppressed" "$sup_count"
+            echo
+            echo "Account (AWS's rolling reputation, worst value this week)"
+            row "Bounce rate" "$(pc "$bounce_rate") (AWS warns at 5%, we alert at 2.5%)"
+            row "Complaint rate" "$(pc "$complaint_rate") (AWS warns at 0.1%, we alert at 0.05%)"
+            row "Status" "$enforcement, production access $prod"
+          } > report.txt
+          # Run summaries are public on this repo: addresses go in the email only.
+          { echo '```text'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$sup_count" != "0" ]; then
+            {
+              echo
+              echo "Suppressed this week"
+              jq -r '.[] | "  \(.EmailAddress)  \(.Reason)  \(.LastUpdateTime)"' <<<"$suppressed"
+            } >> report.txt
+          fi
+
+          if [ -z "$REPORT_EMAIL" ]; then
+            echo "::warning::MAINTAINER_EMAIL secret not set: report not emailed (counts are in the job summary)"
+          else
+            subject="Running Coach - SES weekly report: $status"
+            aws sesv2 send-email \
+              --from-email-address "$FROM_EMAIL" \
+              --destination "ToAddresses=$REPORT_EMAIL" \
+              --content "$(jq -n --arg s "$subject" --rawfile b report.txt '{Simple: {Subject: {Data: $s}, Body: {Text: {Data: $b}}}}')" \
+              || echo "::warning::report email failed to send (counts are in the job summary; addresses are not)"
+          fi
+
           if [ -n "$fail" ]; then
             echo "::error::SES attention needed — $fail"
             exit 1
