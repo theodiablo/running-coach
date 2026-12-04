@@ -21,7 +21,7 @@ vi.mock("./supabase", () => {
   };
 });
 
-const { fetchRaceField, aboutYourTime, setFieldChoice, syncFieldGoal, noteListedEditions, pendingLeaves, leavePendingFields, createFieldReconciler } = await import("./raceField");
+const { fetchRaceField, aboutYourTime, fieldIntroCandidates, setFieldChoice, syncFieldGoal, noteListedEditions, pendingLeaves, leavePendingFields, createFieldReconciler } = await import("./raceField");
 const ops = () => h.calls.map(c => c[0]);
 
 beforeEach(() => { h.calls = []; h.results = []; });
@@ -53,6 +53,16 @@ describe("fetchRaceField", () => {
   });
 });
 
+describe("fieldIntroCandidates", () => {
+  it("offers listed, upcoming catalogue races, soonest first, three at most", () => {
+    const p = (editionId: string | null, raceDate: string, status = "wishlist") => ({ editionId, raceDate, status });
+    expect(fieldIntroCandidates([
+      p("late", "2027-05-01"), p("past", "2026-01-01"), p(null, "2027-01-01"), p("done", "2027-02-01", "done"),
+      p("soon", "2027-01-15"), p("mid", "2027-03-01"), p("mid", "2027-03-01"), p("fourth", "2027-06-01"),
+    ], "2026-12-01")).toEqual(["soon", "mid", "late"]);
+  });
+});
+
 describe("aboutYourTime", () => {
   const n = (goalSec: number | null, me = false) => ({ name: "x", goalSec, me });
   it("counts shown goals within 5%, never the runner themself or a hidden goal", () => {
@@ -77,12 +87,12 @@ describe("setFieldChoice", () => {
     expect(h.calls[1][1]).toEqual({ visibility: "count", goal_sec: null });
   });
 
-  it("deletes on Not this time, and writes nothing when there was no row", async () => {
+  it("deletes on Not this time, even when the last read found no row (a join elsewhere since)", async () => {
     expect(await setFieldChoice("u", "e1", "none", null, { visibility: "count", goalSec: null })).toBe("ok");
     expect(ops()).toEqual(["from", "delete", "eq", "eq"]);
     h.calls = [];
     expect(await setFieldChoice("u", "e1", "none", null, null)).toBe("ok");
-    expect(h.calls).toEqual([]);
+    expect(h.calls).toEqual([["from", "race_field_members"], ["delete"], ["eq", "user_id", "u"], ["eq", "edition_id", "e1"]]);
   });
 
   it("turns a duplicate join into a change, when the runner is already a member", async () => {
