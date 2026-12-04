@@ -87,12 +87,12 @@ describe("setFieldChoice", () => {
     expect(h.calls[1][1]).toEqual({ visibility: "count", goal_sec: null });
   });
 
-  it("deletes on Not this time, and writes nothing when there was no row", async () => {
+  it("deletes on Not this time, even when the last read found no row (a join elsewhere since)", async () => {
     expect(await setFieldChoice("u", "e1", "none", null, { visibility: "count", goalSec: null })).toBe("ok");
     expect(ops()).toEqual(["from", "delete", "eq", "eq"]);
     h.calls = [];
     expect(await setFieldChoice("u", "e1", "none", null, null)).toBe("ok");
-    expect(h.calls).toEqual([]);
+    expect(h.calls).toEqual([["from", "race_field_members"], ["delete"], ["eq", "user_id", "u"], ["eq", "edition_id", "e1"]]);
   });
 
   it("turns a duplicate join into a change, when the runner is already a member", async () => {

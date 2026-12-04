@@ -71,8 +71,8 @@ export async function setFieldChoice(uid: string, editionId: string, choice: Fie
   try {
     // A late owed delete must never land after this write and undo it.
     await leavesInFlight;
+    // Always sent: a membership made elsewhere since `current` was read must still go.
     if (choice === "none") {
-      if (!current) return "ok";
       const { error } = await supabase.from("race_field_members").delete().eq("user_id", uid).eq("edition_id", editionId);
       return error ? "error" : "ok";
     }
