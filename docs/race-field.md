@@ -297,8 +297,7 @@ the same count):
   have reversed). A whole-database or point-in-time restore brings back public
   names and memberships as of the snapshot, so a runner who withdrew after it
   would appear again. **Before the restored project serves any app traffic**,
-  clear both (`update profiles set public_name = null; delete from
-  race_field_members;`), then let runners re-join, rather than resurrect a
+  clear both (the SQL in `docs/backups.md`, "Whole database"), then let runners re-join, rather than resurrect a
   withdrawn consent. This step belongs to the restore itself, not to a later
   cleanup.
 
@@ -331,7 +330,9 @@ the same count):
 ### Moderating a reported name (maintainer SQL)
 
 The report email (`notify-contribution`, subject "race field name report")
-carries the report id, edition and name text. Paste only the **report id** (a
+carries the report id, edition and name text. A send can fail silently, so the
+email isn't the queue: `select id, edition_id, note, created_at from
+public.race_reports where reason = 'field_name' order by created_at` is. Paste only the **report id** (a
 UUID: check it looks like one) into SQL, never the name: the note is free text
 the reporter wrote. In the SQL editor:
 
