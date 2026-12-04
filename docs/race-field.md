@@ -1,7 +1,8 @@
 # Race field: technical design
 
 Status: **approved 2026-11; PR 1 (public name, membership, join sheet, count)
-implemented**, PR 2 (the named list) next.
+and PR 2 (who's running, reporting a name) implemented.** Next: the one-time
+Home intro card (Decisions 5) and the past-race purge.
 Product decisions: `docs/social.md` §3. Canvas:
 https://claude.ai/artifact/6c47MzKHHGboxxcoWJLUsp (`Main`, `Field-Join`,
 `Field-Count`, `Field-List`; `Field-Results` and `Field-Live` are rejected).
@@ -296,8 +297,7 @@ the same count):
   have reversed). A whole-database or point-in-time restore brings back public
   names and memberships as of the snapshot, so a runner who withdrew after it
   would appear again. **Before the restored project serves any app traffic**,
-  clear both (`update profiles set public_name = null; delete from
-  race_field_members;`), then let runners re-join, rather than resurrect a
+  clear both (the SQL in `docs/backups.md`, "Whole database"), then let runners re-join, rather than resurrect a
   withdrawn consent. This step belongs to the restore itself, not to a later
   cleanup.
 
@@ -326,6 +326,36 @@ the same count):
   only if it's ever needed; not built now.
 - No profanity list: lists are locale-bound, easy to dodge and catch real
   names. Volume is tiny; report + manual null is proportionate.
+
+### Moderating a reported name (maintainer SQL)
+
+The report email (`notify-contribution`, subject "race field name report")
+carries the report id, edition and name text. A send can fail silently, so the
+email isn't the queue: `select id, edition_id, note, created_at from
+public.race_reports where reason = 'field_name' order by created_at` is. Paste only the **report id** (a
+UUID: check it looks like one) into SQL, never the name: the note is free text
+the reporter wrote. In the SQL editor:
+
+```sql
+-- 1. The reported text, and who carries it by name on that edition:
+select p.id, p.public_name from public.race_reports r
+join public.race_field_members m on m.edition_id = r.edition_id and m.visibility = 'named'
+join public.profiles p on p.id = m.user_id and p.public_name = r.note
+where r.id = '<report uuid>' and r.reason = 'field_name';
+-- 2. Only if the text itself breaks the rules (a report proves nothing on its own:
+--    anyone can report any name text), clear it. The profiles_name_withdrawn
+--    trigger moves their by-name fields to count-only in the same statement. The
+--    text is rechecked, so a runner who renamed themselves since step 1 keeps it:
+update public.profiles p set public_name = null
+from public.race_reports r
+where r.id = '<report uuid>' and r.reason = 'field_name' and p.public_name = r.note
+  and p.id in (select m.user_id from public.race_field_members m
+               where m.edition_id = r.edition_id and m.visibility = 'named');
+-- 3. Handled either way: the report holds name text with no account to cascade on.
+delete from public.race_reports where id = '<report uuid>';
+-- Reports never handled are cleared after 30 days:
+delete from public.race_reports where reason = 'field_name' and created_at < now() - interval '30 days';
+```
 
 ## Client data flow
 
@@ -366,7 +396,15 @@ the same count):
 - **Settings › Account › Public name** (`src/modals/settings/PublicNamePage.tsx`,
   canvas `Main`): reached from a row on `AccountPage` showing the name or
   "Off", never listed on the hub. Field, live preview, where it can appear,
-  Save and Remove. `openSettings("publicName")` deep-links to it; back from a
+  Save and Remove. Clearing the name moves every by-name membership to
+  count-only in the same transaction (trigger `profiles_name_withdrawn`, which
+  covers older clients and moderation too), so a name set later never
+  reappears on a field the runner was told they now count in without a name.
+  The reverse holds too: a by-name choice saved without a public name is stored
+  as count-only (`race_field_members_named_check`, which locks the profile row
+  so a join and a name clear can't pass each other). Clearing a name from an
+  edge function would need `service_role` to have update on
+  `race_field_members` (it has none today). `openSettings("publicName")` deep-links to it; back from a
   deep link closes settings, back from Account's row returns to Account.
 - **Join sheet** (`src/modals/FieldJoinSheet.tsx`, canvas `Field-Join`):
   opened by the race page's "Add to my list" (the one automatic ask) and by
@@ -382,7 +420,8 @@ the same count):
   Joined but closed: "You're in. We'll show the field once a few more app
   runners join." Listed, not joined, closed: a short invite with Join.
   Not listed and closed: nothing. Join / Change only for a listed race, and
-  hidden when the membership read failed. PR 2 makes the card open the list.
+  hidden when the membership read failed. For a runner who joined an open
+  field, "See who's running" opens the list.
 - **Who's running** (PR 2, `src/modals/FieldListSheet.tsx`, canvas
   `Field-List`): the named rows, "And n more who joined without a name.", the
   "n others aim for about your time" line (named + shown goal within ±5% of
@@ -499,3 +538,11 @@ the cap trigger. The final migration gets its own review in PR 1.
 2. Threshold counts *others*: k = 3 runners besides the caller.
 3. Fields on verified editions only.
 4. Per-runner cap: 30 upcoming fields, kept.
+5. Introducing it to existing runners: a one-time Home card, after PR 2. The
+   ask in PR 1 only fires when a race is added, so runners whose races were
+   already listed would never meet it. The card sits last in the Home attention
+   slot, for a runner with an upcoming verified race on their list, and opens
+   the join sheet. This knowingly breaks the "seeded `false` at onboarding"
+   rule for one-time hints, which exists so a hint never ambushes an existing
+   runner: here existing runners are the audience. No new onboarding step: a new
+   runner's field is almost always closed, and the card reaches them too.

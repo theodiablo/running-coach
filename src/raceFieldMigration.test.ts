@@ -53,4 +53,22 @@ describe("race field privileges", () => {
     const guard = all.match(/function public\.race_field_members_guard\(\)\s+returns trigger[\s\S]*?\$\$;/g)?.at(-1);
     expect(guard).toMatch(/m\.edition_id <> new\.edition_id/);
   });
+  it("shows names only to a runner who joined, and never an id or a date", () => {
+    const fn = all.match(/function public\.race_field\(p_edition_id text\)\s+returns jsonb[\s\S]*?\$\$;/g)?.at(-1) ?? "";
+    expect(fn).toMatch(/'named', case when not v_joined then '\[\]'::jsonb/);
+    const built = [...fn.matchAll(/jsonb_build_object\(([^;]*?)\)/g)].map(m => m[1]).join(" ");
+    expect(built).not.toMatch(/'(id|user_?id|created_at|updated_at)'/i);
+  });
+  it("withdraws by-name fields in the database when a public name is cleared", () => {
+    expect(all).toMatch(/create trigger profiles_name_withdrawn\s+after update of public_name on public\.profiles\s+for each row when \(old\.public_name is not null and new\.public_name is null\)/);
+    const fn = all.match(/function public\.profiles_name_withdrawn\(\)\s+returns trigger[\s\S]*?\$\$;/)?.[0] ?? "";
+    expect(fn).toMatch(/security invoker/);
+    expect(fn).toMatch(/set visibility = 'count', goal_sec = null\s+where user_id = new\.id and visibility = 'named'/);
+  });
+  it("stores a by-name choice as count-only while the runner has no public name", () => {
+    expect(all).toMatch(/create trigger race_field_members_named_check\s+before insert or update on public\.race_field_members\s+for each row when \(new\.visibility = 'named'\)/);
+    const fn = all.match(/function public\.race_field_members_named_check\(\)\s+returns trigger[\s\S]*?\$\$;/)?.[0] ?? "";
+    expect(fn).toMatch(/security invoker/);
+    expect(fn).toMatch(/for share/);
+  });
 });
