@@ -59,4 +59,10 @@ describe("race field privileges", () => {
     const built = [...fn.matchAll(/jsonb_build_object\(([^;]*?)\)/g)].map(m => m[1]).join(" ");
     expect(built).not.toMatch(/'(id|user_?id|created_at|updated_at)'/i);
   });
+  it("withdraws by-name fields in the database when a public name is cleared", () => {
+    expect(all).toMatch(/create trigger profiles_name_withdrawn\s+after update of public_name on public\.profiles\s+for each row when \(old\.public_name is not null and new\.public_name is null\)/);
+    const fn = all.match(/function public\.profiles_name_withdrawn\(\)\s+returns trigger[\s\S]*?\$\$;/)?.[0] ?? "";
+    expect(fn).toMatch(/security invoker/);
+    expect(fn).toMatch(/set visibility = 'count', goal_sec = null\s+where user_id = new\.id and visibility = 'named'/);
+  });
 });

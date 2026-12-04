@@ -56,3 +56,34 @@ grant execute on function public.race_field(text) to authenticated;
 
 comment on function public.race_field(text) is
   'An edition''s field of app runners: nothing until 3 others joined, one closed shape otherwise; then the count, and to a runner who joined, the names (and goals) others chose to show. The only cross-user read of runner data (docs/race-field.md). SECURITY DEFINER by necessity, client-callable by design; returns no ids or dates.';
+
+-- Removing a public name withdraws every by-name choice in the same transaction, so a
+-- name set later never reappears on a field the runner was told they now count in
+-- without one. On the profile, not the client: it covers older clients and moderation.
+create or replace function public.profiles_name_withdrawn()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  update public.race_field_members set visibility = 'count', goal_sec = null
+    where user_id = new.id and visibility = 'named';
+  return new;
+end;
+$$;
+revoke all on function public.profiles_name_withdrawn() from public, anon, authenticated;
+
+comment on function public.profiles_name_withdrawn() is
+  'When a public name is cleared, moves that runner''s by-name race field memberships to count-only (docs/race-field.md). SECURITY INVOKER: a runner only ever touches their own rows.';
+
+drop trigger if exists profiles_name_withdrawn on public.profiles;
+create trigger profiles_name_withdrawn
+  after update of public_name on public.profiles
+  for each row when (old.public_name is not null and new.public_name is null)
+  execute function public.profiles_name_withdrawn();
+
+-- Names already cleared before this trigger existed (by an earlier client) withdraw too.
+update public.race_field_members m set visibility = 'count', goal_sec = null
+  from public.profiles p
+  where p.id = m.user_id and m.visibility = 'named' and p.public_name is null;

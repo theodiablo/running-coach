@@ -331,27 +331,27 @@ the same count):
 ### Moderating a reported name (maintainer SQL)
 
 The report email (`notify-contribution`, subject "race field name report")
-carries the report id, edition and name text. In the SQL editor:
+carries the report id, edition and name text. Paste only the **report id** (a
+UUID: check it looks like one) into SQL, never the name: the note is free text
+the reporter wrote. In the SQL editor:
 
 ```sql
--- 1. Who carries that exact text on that edition, by name:
-select p.id from public.profiles p
-join public.race_field_members m on m.user_id = p.id
-where p.public_name = '<name>' and m.edition_id = '<edition>' and m.visibility = 'named';
+-- 1. The reported text, and who carries it by name on that edition:
+select p.id, p.public_name from public.race_reports r
+join public.race_field_members m on m.edition_id = r.edition_id and m.visibility = 'named'
+join public.profiles p on p.id = m.user_id and p.public_name = r.note
+where r.id = '<report uuid>' and r.reason = 'field_name';
 -- 2. Only if the text itself breaks the rules (a report proves nothing on its own:
---    anyone can report any name text), clear it and move those runners' by-name
---    memberships to count-only, as removing a name in the app does, so a new name
---    can't reappear there. One statement, rechecking the text, so a runner who
---    renamed themselves since step 1 keeps the new name:
-with hit as (
-  update public.profiles set public_name = null
-  where id in (<ids from 1>) and public_name = '<name>'
-  returning id
-)
-update public.race_field_members set visibility = 'count', goal_sec = null
-where user_id in (select id from hit) and visibility = 'named';
+--    anyone can report any name text), clear it. The profiles_name_withdrawn
+--    trigger moves their by-name fields to count-only in the same statement. The
+--    text is rechecked, so a runner who renamed themselves since step 1 keeps it:
+update public.profiles p set public_name = null
+from public.race_reports r
+where r.id = '<report uuid>' and p.public_name = r.note
+  and p.id in (select m.user_id from public.race_field_members m
+               where m.edition_id = r.edition_id and m.visibility = 'named');
 -- 3. Handled either way: the report holds name text with no account to cascade on.
-delete from public.race_reports where id = '<report id>';
+delete from public.race_reports where id = '<report uuid>';
 -- Reports never handled are cleared after 30 days:
 delete from public.race_reports where reason = 'field_name' and created_at < now() - interval '30 days';
 ```
@@ -395,9 +395,11 @@ delete from public.race_reports where reason = 'field_name' and created_at < now
 - **Settings › Account › Public name** (`src/modals/settings/PublicNamePage.tsx`,
   canvas `Main`): reached from a row on `AccountPage` showing the name or
   "Off", never listed on the hub. Field, live preview, where it can appear,
-  Save and Remove. Remove first moves every by-name membership to count-only
-  (`hideNameInFields`), so a name set later never reappears on a field the
-  runner was told they now count in without a name. `openSettings("publicName")` deep-links to it; back from a
+  Save and Remove. Clearing the name moves every by-name membership to
+  count-only in the same transaction (trigger `profiles_name_withdrawn`, which
+  covers older clients and moderation too), so a name set later never
+  reappears on a field the runner was told they now count in without a name.
+  `openSettings("publicName")` deep-links to it; back from a
   deep link closes settings, back from Account's row returns to Account.
 - **Join sheet** (`src/modals/FieldJoinSheet.tsx`, canvas `Field-Join`):
   opened by the race page's "Add to my list" (the one automatic ask) and by
