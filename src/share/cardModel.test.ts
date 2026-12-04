@@ -130,6 +130,21 @@ describe("statsFor", () => {
     expect(statsFor(input().run, false).map(s => s.label.key)).toEqual(["shareCard.stat.distance", "shareCard.stat.time"]);
     expect(statsFor(input().run, true)[2]).toMatchObject({ value: "5:02", unit: "/km" });
   });
+
+  it("adds the climb when the run has one, rounded to the metre", () => {
+    const run = { ...input().run, elevation: 182.6 };
+    expect(statsFor(run, true).at(-1)).toMatchObject({ label: { key: "shareCard.stat.elevation" }, value: "+183", unit: "m" });
+    expect(statsFor(run, false).map(s => s.label.key)).toEqual(["shareCard.stat.distance", "shareCard.stat.time", "shareCard.stat.elevation"]);
+  });
+
+  it.each([0, 0.4, null, undefined])("shows no climb for a flat or unknown one (%s)", (elevation) => {
+    expect(statsFor({ ...input().run, elevation }, true).map(s => s.label.key)).not.toContain("shareCard.stat.elevation");
+  });
+
+  it("shows no climb on an indoor session", () => {
+    const run: Run = { id: "i", date: "2026-11-20", type: "OTHER", km: 0, durationSec: 2700, elevation: 50 };
+    expect(statsFor(run, true).map(s => s.label.key)).toEqual(["shareCard.stat.time"]);
+  });
 });
 
 describe("numberModel", () => {

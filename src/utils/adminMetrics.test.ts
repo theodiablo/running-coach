@@ -81,36 +81,51 @@ describe("formatDigest", () => {
     expect(subject).toBe("Running Coach - weekly metrics (2026-10-19)");
   });
 
-  it("shows week-over-week figures, spend, and unpriced models", () => {
+  it("shows week-over-week figures, spend, and snapshots apart from the week", () => {
+    expect(text).toContain("Total             62 (50 onboarded, 1 premium)");
     expect(text).toContain("New this week     2 (prev 11)");
     expect(text).toContain("This week         9 by 4 runners (prev 14)");
-    expect(text).toContain("$3.00 this week, $0.00 / 30 days, $3.00 all time");
-    expect(text).toContain("Not in spend      mistral-large-latest, 15 turns, all time only");
+    expect(text).toContain("Of which          5 GPS-recorded, 0 cross-training");
+    expect(text).toContain("Est. spend        $3.00 this week, $0.00 last 30 days");
+    expect(text).toContain("Beta feedback     0");
+    expect(text).toContain("Coach flags       1");
     expect(text).toContain("By style          balanced 14, lowfreq 12, hansons 2");
     expect(text).toContain("Integrations      suunto 2, polar 1");
   });
 
-  it("flags an unpriced model used this week as current", () => {
+  it("leaves all-time totals out of a weekly mail", () => {
+    expect(text).not.toMatch(/all time/i);
+    expect(text).not.toContain("Not in spend");
+  });
+
+  it("flags an unpriced model used lately, never one only in the past", () => {
     const mistral = { rounds: 2, input: 10, output: 10 };
     const tokens = { "7d": { "mistral-large-latest": mistral }, "30d": { "mistral-large-latest": mistral }, all: { "mistral-large-latest": mistral } };
     const { text } = formatDigest({ ...METRICS, coach: { ...METRICS.coach, tokens } });
-    expect(text).toContain("Not in spend      mistral-large-latest, 2 turns, incl. this week");
+    expect(text).toContain("Not in spend      mistral-large-latest, 2 turns this week");
+    const older = { "7d": {}, "30d": { "mistral-large-latest": mistral }, all: { "mistral-large-latest": mistral } };
+    expect(formatDigest({ ...METRICS, coach: { ...METRICS.coach, tokens: older } }).text).toContain(
+      "Not in spend      mistral-large-latest, 2 turns in the last 30 days",
+    );
   });
 
-  it("reports flyer scans by platform and campaign, and omits the section before the migration", () => {
-    const qr = {
-      "7d": 5,
-      prev7d: 1,
-      total: 9,
-      by_platform_7d: { ios: 3, android: 2 },
-      by_platform_total: { ios: 4, android: 3, other: 2 },
-      by_src_total: { "gym-oct": 6, none: 3 },
-    };
+  it("follows this week's signups, and tolerates the shape before the migration", () => {
+    const users = { ...METRICS.users, signups_7d: { by_provider: { google: 1, apple: 1 }, onboarded: 2, planned: 1, ran: 0 } };
+    const { text } = formatDigest({ ...METRICS, users });
+    expect(text).toContain("New this week     2 (prev 11): apple 1, google 1");
+    expect(text).toContain("Since signing up  2 onboarded, 1 built a plan, 0 logged a run");
+    expect(formatDigest(METRICS).text).not.toContain("Since signing up");
+    const quiet = { ...users, new_7d: 0, signups_7d: { by_provider: {}, onboarded: 0, planned: 0, ran: 0 } };
+    expect(formatDigest({ ...METRICS, users: quiet }).text).toContain("New this week     0 (prev 11)\n");
+  });
+
+  it("reports this week's store link scans by platform and source, and omits the section before the migration", () => {
+    const qr = { "7d": 5, prev7d: 1, by_platform_7d: { ios: 3, android: 2 }, by_src_7d: { "share-week": 4, "gym-oct": 1 } };
     const { text } = formatDigest({ ...METRICS, qr });
-    expect(text).toContain("This week         5 (ios 3, android 2) (prev 1)");
-    expect(text).toContain("All time          9 (ios 4, android 3, other 2)");
-    expect(text).toContain("By flyer          gym-oct 6, none 3");
-    expect(formatDigest(METRICS).text).not.toContain("Flyer QR scans");
+    expect(text).toContain("This week         5 (prev 1): ios 3, android 2");
+    expect(text).toContain("By source         share-week 4, gym-oct 1");
+    expect(formatDigest({ ...METRICS, qr: { ...qr, by_src_7d: undefined } }).text).not.toContain("By source");
+    expect(formatDigest(METRICS).text).not.toContain("Store link scans");
   });
 
   it("reports live sharing, and omits the section before the migration", () => {
@@ -121,11 +136,26 @@ describe("formatDigest", () => {
     const { text } = formatDigest({ ...METRICS, live });
     expect(text).toContain("This week         4 runs by 3 runners (prev 1)");
     expect(text).toContain("Public            3 shared, 2 watched (prev 0), 7 page loads");
-    expect(text).toContain("All time          5 runs, 2 watched");
-    expect(text).toContain("Share links       6 runners");
-    expect(text).toContain("Tracked since     2026-11-09");
-    expect(formatDigest({ ...METRICS, live: { ...live, since: null } }).text).toContain("Tracked since     no runs yet");
+    expect(text).toContain("Share links       6 runners hold one");
     expect(formatDigest(METRICS).text).not.toContain("Live sharing");
+  });
+
+  it("reports the share card, its kept-vs-changed share rates, and omits the section before the migration", () => {
+    const week = {
+      opened: { finish: 6, detail: 2 }, opened_by_platform: { android: 5, web: 3 }, shared: 5, saved: 1,
+      kept: { shared: 3, closed: 1 }, changed: { shared: 1, closed: 2 }, handoffs: { "route>route": 4, "route>week": 2 },
+    };
+    const none = { ...week, kept: { shared: 0, closed: 0 } };
+    const share_card = { since: "2026-11-28T09:00:00+00:00", "7d": week, total: { ...week, opened: { finish: 10, detail: 4 }, shared: 8 } };
+    const { text } = formatDigest({ ...METRICS, share_card });
+    expect(text).toContain("Share card (7 full days, approximate)");
+    expect(text).toContain("Opened            6 finish, 2 detail (android 5, web 3)");
+    expect(text).toContain("Handed off        5 shared, 1 downloaded");
+    expect(text).toContain("Kept the pick     75% of 4");
+    expect(text).toContain("Changed it        33% of 3");
+    expect(text).toContain("Pick > shared     route>route 4, route>week 2");
+    expect(formatDigest({ ...METRICS, share_card: { ...share_card, "7d": none } }).text).toContain("Kept the pick     no visits");
+    expect(formatDigest(METRICS).text).not.toContain("Share card");
   });
 
   it("says none rather than leaving a tally blank", () => {

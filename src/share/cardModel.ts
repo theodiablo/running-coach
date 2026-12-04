@@ -84,6 +84,9 @@ export function statsFor(run: Run, showPace: boolean, showHr = false): Stat[] {
   }
   const out: Stat[] = [{ label: { key: "shareCard.stat.distance" }, value: fmt.km(run.km), unit: "km" }, time];
   if (showPace && run.durationSec) out.push({ label: { key: "shareCard.stat.pace" }, value: fmt.pace(run.durationSec / Number(run.km)), unit: "/km" });
+  // Only a climb the run actually recorded or was given: flat and unknown both read as nothing.
+  const climb = Math.round(Number(run.elevation) || 0);
+  if (climb >= 1) out.push({ label: { key: "shareCard.stat.elevation" }, value: `+${climb}`, unit: "m" });
   return out;
 }
 

@@ -7,6 +7,7 @@ import { fmt, ymd } from "../utils/format";
 import { planPhase } from "../utils/planPhase";
 import { catalogueRaceLabel } from "../utils/races";
 import { APP_STORE_URL } from "../constants";
+import { isNative } from "../native";
 import { isCrossTraining } from "../types";
 import { cardStyles, numberModel, routeModel, weekModel } from "../share/cardModel";
 import type { CardInput, CardStyle, Stat } from "../share/cardModel";
@@ -14,11 +15,16 @@ import { routeShape } from "../share/routeShape";
 import { CARD_H, CARD_W, ROUTE_BOX, ROUTE_STROKE, drawCard } from "../share/drawCard";
 import type { CardView, TFn } from "../share/drawCard";
 import { loadCardFonts } from "../share/fonts";
-import { opensShareSheet, shareImage, shareLink } from "../share/shareImage";
+import { opensShareSheet, prepareImage, shareImage, shareLink } from "../share/shareImage";
+import type { PreparedImage, ShareTimings } from "../share/shareImage";
+import { shareClosed, shareHandedOff, shareOpened } from "../share/shareEvents";
+import type { ShareEntry } from "../share/shareEvents";
 import type { TrackPointOrGap } from "../utils/geo";
 import type { Participation, Plan, PlanSession, Run, SettingsState } from "../types";
 
 export type ShareCardProps = {
+  // Where the builder was opened from, for the share counter.
+  entry: ShareEntry;
   run: Run;
   runs: Run[];
   plan: Plan | null | undefined;
@@ -35,6 +41,32 @@ export type ShareCardProps = {
 const PREVIEW_W = 190;
 const PREVIEW_H = (PREVIEW_W * CARD_H) / CARD_W;
 const EXPORT_SCALE = 3;
+// The export is prepared once the preview has settled, so Share only hands it off (docs/share-card.md, "Speed").
+const PREP_DELAY_MS = 300;
+
+const now = () => performance.now();
+const ids = new WeakMap<object, number>();
+let nextId = 0;
+const idOf = (o: object | null | undefined) => {
+  if (!o) return 0;
+  if (!ids.has(o)) ids.set(o, ++nextId);
+  return ids.get(o)!;
+};
+
+async function renderExport(view: CardView): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  canvas.width = CARD_W * EXPORT_SCALE;
+  canvas.height = CARD_H * EXPORT_SCALE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no canvas");
+  drawCard(ctx, view, EXPORT_SCALE);
+  const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, "image/png"));
+  if (!blob) throw new Error("no image");
+  return blob;
+}
+
+type Timings = ShareTimings & { prepMs?: number; waitMs?: number };
+type Prep = { key: string; image: Promise<PreparedImage>; timings: Timings };
 
 const statText = (t: TFn, s: Stat) => `${t(s.label.key)} ${s.value}${s.unit ? " " + s.unit : ""}`;
 
@@ -55,10 +87,9 @@ function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on
 
 // The share builder: one preview, the offered styles, a few switches, one button.
 // docs/share-card.md ("The builder").
-export function ShareCardSheet({ run, runs, plan, settings, participations, points, session, showToast, onClose }: ShareCardProps) {
+export function ShareCardSheet({ entry, run, runs, plan, settings, participations, points, session, showToast, onClose }: ShareCardProps) {
   const { t } = useTranslation();
   const tf: TFn = (key, vars) => t(key, vars ?? {});
-  useDismissable(true, onClose);
   const today = ymd(new Date());
   const indoor = isCrossTraining(run) || !(Number(run.km) > 0);
 
@@ -80,6 +111,29 @@ export function ShareCardSheet({ run, runs, plan, settings, participations, poin
   const [fontsReady, setFontsReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Counted against the style offered at open, even if a late trace changes the pre-selection.
+  const [openedWith] = useState(preselected);
+  const handedOff = useRef(false);
+  // Closed while a hand-off was in flight: `share()` writes `closed` only if it then doesn't hand off.
+  const inFlight = useRef(false);
+  const closedOn = useRef<CardStyle | null>(null);
+  const closed = useRef(false);
+  const counted = useRef(false);
+  useEffect(() => {
+    if (counted.current) return;
+    counted.current = true;
+    shareOpened(entry, openedWith);
+  }, [entry, openedWith]);
+  const close = () => {
+    if (!closed.current) {
+      closed.current = true;
+      if (inFlight.current) closedOn.current = style;
+      else if (!handedOff.current) shareClosed(entry, openedWith, style);
+    }
+    onClose();
+  };
+  useDismissable(true, close);
 
   const view: CardView = (() => {
     const date = fmt.sht(run.date);
@@ -134,25 +188,77 @@ export function ShareCardSheet({ run, runs, plan, settings, participations, poin
     return parts.join(", ");
   })();
 
+  const fileName = `run-${run.date}.png`;
+  // Everything the exported pixels depend on; the trace's identity stands in for its shape.
+  const prepKey = [style, showRoute, showPace, showHr, idOf(masked), summary].join("|");
+  const viewRef = useRef(view);
+  useEffect(() => { viewRef.current = view; });
+  const prepRef = useRef<Prep | null>(null);
+  // Preparations run one at a time, so an older write can never land over a newer file.
+  const prepChain = useRef<Promise<unknown>>(Promise.resolve());
+  const enqueue = (job: () => Promise<PreparedImage>) => {
+    const image = prepChain.current.then(job);
+    prepChain.current = image.catch(() => {});
+    return image;
+  };
+  useEffect(() => {
+    if (!fontsReady) return;
+    const id = setTimeout(() => {
+      const timings: Timings = {};
+      // The card as it is now: a job queued behind a slow write must not draw a later selection under this key.
+      const snapshot = viewRef.current;
+      const entry: Prep = { key: prepKey, image: Promise.resolve(null as unknown as PreparedImage), timings };
+      entry.image = enqueue(async () => {
+        // Replaced while it waited: drawing it would only hold up the current one.
+        if (prepRef.current !== entry) throw new Error("superseded");
+        const t0 = now();
+        const blob = await renderExport(snapshot);
+        timings.prepMs = Math.round(now() - t0);
+        return prepareImage(blob, fileName, timings);
+      });
+      prepRef.current = entry;
+    }, PREP_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [prepKey, fontsReady, fileName]);
+
   const share = async () => {
-    if (busy) return;
+    // The ref, not `busy`: a double tap lands before the re-render that disables the button.
+    if (inFlight.current) return;
     setBusy(true);
+    inFlight.current = true;
+    const tap = now();
     try {
-      const canvas = document.createElement("canvas");
-      canvas.width = CARD_W * EXPORT_SCALE;
-      canvas.height = CARD_H * EXPORT_SCALE;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("no canvas");
-      // Fonts settled before Share was enabled: awaiting a retry here would outlast the tap's activation.
-      drawCard(ctx, view, EXPORT_SCALE);
-      const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, "image/png"));
-      if (!blob) throw new Error("no image");
-      const result = await shareImage(blob, `run-${run.date}.png`, t("shareCard.shareText", { url: shareLink(style) }));
+      let image: PreparedImage | null = null;
+      let timings: Timings = {};
+      const prep = prepRef.current;
+      if (prep && prep.key === prepKey) {
+        image = await prep.image.catch(() => null);
+        if (image) timings = { ...prep.timings };
+      }
+      if (!image) {
+        const t0 = now();
+        const blob = await renderExport(view);
+        timings.prepMs = Math.round(now() - t0);
+        // This write replaces the one cache file, so an earlier preparation no longer matches it.
+        if (isNative) prepRef.current = null;
+        // Queued in a shell only: there it writes the one cache file; the web writes nothing and must stay quick.
+        image = isNative ? await enqueue(() => prepareImage(blob, fileName, timings)) : { blob, fileName };
+      }
+      timings.waitMs = Math.round(now() - tap);
+      const result = await shareImage(image, t("shareCard.shareText", { url: shareLink(style) }), timings);
+      if (result === "shared" || result === "saved") {
+        shareHandedOff(result, entry, openedWith, style, !handedOff.current, timings);
+        handedOff.current = true;
+      }
+      // The prepared file may be what failed (the OS can clear the cache): the next tap starts afresh.
+      if (result === "failed") prepRef.current = null;
       if (result === "failed") showToast?.(t("shareCard.failed"), "err");
       else if (result === "saved") showToast?.(t("shareCard.saved"));
     } catch {
       showToast?.(t("shareCard.failed"), "err");
     } finally {
+      inFlight.current = false;
+      if (closedOn.current && !handedOff.current) shareClosed(entry, openedWith, closedOn.current);
       setBusy(false);
     }
   };
@@ -168,7 +274,7 @@ export function ShareCardSheet({ run, runs, plan, settings, participations, poin
       <div className="flex-1 overflow-y-auto px-4 max-w-md w-full mx-auto space-y-4">
         <div className="flex items-center justify-between">
           <h2 id="share-card-title" className="text-xl font-extrabold text-white">{t("shareCard.title")}</h2>
-          <button type="button" onClick={onClose} aria-label={t("common.close")}
+          <button type="button" onClick={close} aria-label={t("common.close")}
             className="w-11 h-11 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
             <X size={18} aria-hidden />
           </button>

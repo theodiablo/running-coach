@@ -1,7 +1,7 @@
 # Post-run share card
 
-Status: **PR 1 (card, builder, web sharing) and PR 2 (native sharing) are
-built**; PR 3 (analytics) is designed, not built (see "PR split"). The product
+Status: **all three PRs are built**: PR 1 (card, builder, web sharing), PR 2
+(native sharing) and PR 3 (analytics) (see "PR split"). The product
 decisions are in `docs/social.md` ("Post-run share card"), the visual design in
 the maintainer's canvas (https://claude.ai/artifact/TJeaNbU8BedgAJN5o6hTG4:
 `Main` = A, `Card-Number` = B, `Card-Plan` = D, `Flow-Finish`,
@@ -41,6 +41,8 @@ the canvas drawing code and the fonts never weigh on app start.
   The only code that touches the canvas API.
 - `src/share/shareImage.ts`: the share seam (web vs native, below).
 - `src/share/fonts.ts`: loads the card fonts (below).
+- `src/share/shareEvents.ts`: the share counter and its PostHog events
+  ("Analytics").
 - `src/modals/ShareCardSheet.tsx`: the builder. Registers `useDismissable`.
   `ShareCardGate.tsx` lazy-loads it behind `ChunkLoadBoundary`.
 - `src/i18n/locales/{en,fr,es}/shareCard.json`: all copy.
@@ -191,8 +193,12 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
 
 **All styles**
 
-- Distance `run.km`, time `run.durationSec`, pace `durationSec / km`. These are
-  the same figures the run detail tiles show.
+- Distance `run.km`, time `run.durationSec`, pace `durationSec / km`, and the
+  climb `run.elevation` as "+N m" when it is at least 1 m (flat and unknown
+  both show nothing). These are the run detail tiles' values under the same
+  names ("Elevation", "Dénivelé", "Desnivel"); only the card adds the "+".
+  The stats row gives each figure an equal column and shrinks its text to fit,
+  so four fit in every locale (pinned by `drawCard.test.ts` with a +1240 m run).
 - **Cross-training and indoor runs (`km: 0`, `isCrossTraining`)**: no
   distance, no pace and no route, because a bike's km isn't a running km
   (CLAUDE.md). Those cards show the time and the activity name. Average HR is
@@ -403,7 +409,7 @@ is one seam, and the builder never branches on the platform.
   as `"dismissed"`. The native path never downloads: it is `"shared"`,
   `"dismissed"` or `"failed"`.
 - **Share text**: one localized line with a link, e.g. "Tracked with Running
-  Coach: https://run.camboulive.solutions/get?src=share-route".
+  Coach. Get it at: https://run.camboulive.solutions/get?src=share-route".
   - Messaging apps and mail keep it next to the image. Instagram stories and
     similar drop it, which is harmless: the card already names the app.
   - The link is the flyer QR's `/get` redirect (`docs/store-redirect.md`), so
@@ -463,10 +469,47 @@ is one seam, and the builder never branches on the platform.
   grey when off) with `aria-pressed`. Switch state is per builder session, not
   persisted: one less synced setting, and each run starts from the safe
   defaults.
-- Redraw on every model/style/switch change. Drawing a 360-unit card is cheap,
-  and the export redraws at k = 3 only on Share.
-- Share button shows a busy state while the PNG is encoded and the sheet is
-  open. A `"failed"` result toasts a short error. `"dismissed"` does nothing.
+- Redraw on every model/style/switch change. Drawing a 360-unit card is cheap.
+  The k = 3 export is prepared in the background once the preview settles
+  ("Speed", below), not on Share.
+- Share button shows a busy state while it waits for the export and the sheet
+  is open. A `"failed"` result toasts a short error. `"dismissed"` does nothing.
+
+### Speed: the export is ready before the tap
+
+A tester found Share slow in the Android app and fast in Chrome on the same
+phone. Both open the same system share sheet, so the difference is the app's own
+leg: base64 across the bridge, the cache write, and `@capacitor/share` opening
+the chooser. Drawing and encoding are cheap (a 4-6× throttled desktop CPU:
+under 200 ms for the 175 KB PNG), and the same on both.
+
+- **Prepared ahead.** 300 ms after the preview stops changing
+  (`PREP_DELAY_MS`), the builder draws the export, encodes it and, in a shell,
+  writes it to the cache (`prepareImage`). Share then only opens the sheet.
+  The preparation is keyed by everything the pixels depend on (style,
+  switches, the model's summary, the trace's identity); a tap on a different
+  key draws afresh.
+- **One cache file, one writer at a time.** Every shell write, the background
+  ones and a tap's fresh one, goes through one queue, so an older style's write
+  can't land over a newer file. The web writes nothing and never queues, so a
+  tap stays within the browser's activation window.
+- **Superseded work is skipped.** A queued preparation that a newer one has
+  replaced does nothing when its turn comes, so a tap never waits behind
+  styles the runner only passed through. A `"failed"` share drops the
+  prepared image (the OS may have cleared the cache file), so the next tap
+  draws and writes afresh.
+- **One file, rewritten.** A background write after a share can replace the
+  file the receiving app is still reading. Accepted: it needs a change on
+  the card while that app reads lazily, and one file keeps the cache from
+  filling up.
+- **Measured.** `share_card_shared` carries, in ms: `prepMs` (draw + encode),
+  `writeMs` (shell cache write), `waitMs` (tap until the image was ready, near
+  0 when prepared) and `sheetMs` (handing to the sheet until the app is
+  covered: Android's `pause` when its chooser opens; on the web a window
+  `blur` or a hidden page, approximate; none on iOS, whose sheet neither
+  pauses nor blurs the WebView). Numbers only,
+  consent-gated PostHog like the rest of the event; the anonymous counter never
+  gets them.
 
 **Finish screen.** `RunCelebration` auto-closes after 4 s and on any tap, and
 sharing must survive both:
@@ -559,69 +602,99 @@ user agent; `live_broadcasts` feeds the digest).
 **A server-side anonymous counter is the digest's source** (decided).
 Plus the usual PostHog `track` events for consenting users, for funnels the
 counter can't do. The counter must stay non-personal for this to be honest, so
-the row shape is fixed:
+it stores **daily totals, never event rows** (decided at review, maintainer
+2026-11-28): any row that keeps when it was written, or where it sits in an
+insert sequence, can be lined up with Supabase's request log, which names the
+signed-in caller of every request (`docs/telemetry.md`, "No instants and no
+order for a signed-in writer").
 
 ```sql
-create table public.share_card_events (
-  id          bigint generated always as identity primary key,
-  created_at  timestamptz not null default now(),
+create table public.share_card_counts (
+  day         date not null,
   event       text not null check (event in ('opened', 'shared', 'saved', 'closed')),
   entry       text not null check (entry in ('finish', 'detail')),
   preselected text not null check (preselected in ('route', 'number', 'week')),
   chosen      text check (chosen in ('route', 'number', 'week')),
   platform    text not null check (platform in ('web', 'ios', 'android')),
   first_share boolean,
+  n           bigint not null default 0 check (n >= 0),
   check ((event = 'opened') = (chosen is null)),
-  check ((event = 'opened') = (first_share is null))
+  check ((event = 'opened') = (first_share is null)),
+  unique nulls not distinct (day, event, entry, preselected, chosen, platform, first_share)
 );
-
-grant insert on public.share_card_events to authenticated;
 ```
 
-- **No `user_id`**, no device id, no run id, no free text. `changed` is
-  derived (`chosen <> preselected`).
-- **One row per event**, never one per builder session:
+- **No `user_id`**, no device id, no run id, no free text, no instant, no
+  order. `changed` is derived (`chosen <> preselected`).
+- **One count per event**, never one per builder session:
   - `opened` when the builder mounts, with no `chosen`;
   - `shared` or `saved` on each successful hand-off, with the style handed
-    off as `chosen` and `first_share` set. Sharing two styles from one builder visit writes two
-    rows, so every shared style reaches the digest.
+    off as `chosen` and `first_share` set. Sharing two styles from one builder
+    visit counts twice, so every shared style reaches the digest.
   - `closed` when the builder closes **without** any hand-off, with the style
     on screen at that moment as `chosen` and `first_share` false. So a visit
     that didn't share still says whether the runner had changed the style.
-  - A dismissed share sheet or a failure writes nothing of its own.
+  - A dismissed share sheet or a failure counts nothing of its own.
   - `first_share` is true on the first hand-off of a builder visit, and false
     on any later one. It is a flag kept in the builder's memory, so no session
     key is stored, which would be a per-device identifier in all but name.
-  - Visits that shared = `shared`/`saved` rows with `first_share`. Visits that
-    didn't = `closed` rows.
+  - Visits that shared = `shared`/`saved` counts with `first_share`. Visits
+    that didn't = `closed` counts.
   - Share rate when the pre-selection was kept vs changed: for each group
-    (`chosen = preselected` or not), first-share rows divided by first-share
-    rows plus `closed` rows. Opens minus both counts gives the visits whose
-    closing row was lost (app killed, failed insert).
-  - Approximate: a failed insert, or a visit that crosses midnight at a week
-    boundary, can skew one count. The digest already labels these counts
-    approximate.
-- Write path:
-  - `enable row level security`;
-  - one `insert` policy `to authenticated with check ((select auth.uid()) is not null)`
-    (refuses the anon key, and isn't an "always true" policy for the linter);
-  - `grant insert ... to authenticated`. `auto_expose_new_tables` is unset,
-    so a new table gets **no** grants on the hosted project
-    (`docs/live-sharing.md`), and without the grant every insert fails even
-    though the policy allows it;
-  - `revoke select, update, delete ... from anon, authenticated`.
-
-  The client inserts with supabase-js and destructures `error`
-  (`local/supabase-check-error`). A failed insert is dropped silently: no
-  retry queue, never blocks or toasts. Counts are approximate and can be
-  inflated, like `qr_scans`. The digest says so.
-- No edge function and no `security definer`. `admin_metrics()` (already
-  definer) adds a `share_card` field: last 7 days and all time for opens by
-  entry, shares, and a pre-selected × chosen table. `formatDigest` gets a
-  section, omitted when the field is absent (same pattern as `qr`).
+    (`chosen = preselected` or not), first-share counts divided by first-share
+    counts plus `closed` counts. Opens minus both gives the visits whose
+    closing count was lost (app killed, failed call).
+  - Approximate: a failed call, or a visit that crosses midnight UTC, can skew
+    one count. The digest labels these counts approximate.
+- Write path: `share_card_count(event, entry, preselected, chosen, platform,
+  first_share)`, a `security definer` function with `search_path = ''`,
+  executable by `authenticated` only (revoked from `public` and `anon`), the
+  third client-callable definer after `delete_my_account` and `race_field`.
+  - It returns without writing when `auth.uid()` is null, and stamps the
+    server's UTC day itself, so a client can neither date a count nor reach
+    the table: RLS is on and `anon`/`authenticated` hold no table grants.
+  - `insert ... on conflict ... do update set n = n + 1`; the `nulls not
+    distinct` unique key is what lets the `opened` rows (null `chosen` and
+    `first_share`) share one total per day.
+  - The client calls it with `supabase.rpc` and destructures `error`
+    (`local/supabase-check-error`). A failed call is dropped silently: no
+    retry queue, never blocks or toasts. Counts are approximate and can be
+    inflated by a signed-in client calling in a loop, which costs a counter
+    value, not table growth. The digest says so.
+- `admin_metrics()` (already definer) adds a `share_card` field: the 7
+  completed UTC days and all time, for opens by entry, shares, and a
+  pre-selected × chosen table. `formatDigest` gets a section, omitted when the
+  field is absent (same pattern as `qr`).
 - PostHog (consenting only, through `src/telemetry`): `share_card_opened`
   `{entry, preselected}` and `share_card_shared` `{entry, preselected, chosen,
-  event}`. No run data, no text.
+  event, prepMs, writeMs, waitMs, sheetMs}` (the timings: "Speed"). No run data,
+  no text.
+
+**As built** (`src/share/shareEvents.ts`, migration `share_card_counts`):
+
+- The builder takes an `entry` prop (`"finish"` from `RunCelebration`,
+  `"detail"` from `RunDetailModal`). `platform` is `native.ts`'s, any browser
+  filed under `web`.
+- `preselected` is the pre-selection **at open**, held for the visit: a trace
+  arriving late can change the pre-selection on screen, but the counts stay
+  against what the runner was first offered.
+- `opened` fires once on mount (a ref guard, so StrictMode's double effect
+  doesn't double it). `closed` is written by the builder's own close path,
+  which the close button and `useDismissable` (back, Escape, the header's
+  go-Home reset) all go through. A close while a hand-off is still in flight
+  (the PNG encoding) defers to it: the visit gets the hand-off count if it
+  lands, else `closed`, never both. An unmount without a close (the app
+  killed) counts nothing, which is the "lost closing count" the digest allows
+  for. A close counts once however many close paths fire, and a double tap
+  starts one share.
+- Counts are per UTC day, so the digest's week is the 7 completed UTC days
+  before it runs: weekly digests tile, and today's counts wait for tomorrow.
+- `admin_metrics()` returns `share_card: { since, "7d", total }`, each window
+  `{ opened: {finish, detail}, opened_by_platform, shared, saved,
+  kept: {shared, closed}, changed: {shared, closed}, handoffs:
+  {"preselected>chosen": n} }`. `formatDigest`'s section reads the 7-day window
+  plus an all-time line.
+- The digest's section and what each line means: `docs/product-metrics.md`.
 
 **The exception is written down first.** The rule is "count everything, as
 long as it is anonymous", but CLAUDE.md and `docs/telemetry.md` say anything
@@ -633,10 +706,14 @@ qualifies:
 - no user, device, run or session id;
 - no free text and no location;
 - only enumerated values;
-- aggregate reads only (`admin_metrics()`).
+- aggregate reads only (`admin_metrics()`);
+- no instants and no order for a signed-in writer (added at review: daily
+  totals, above).
 
-It lists `qr_scans`, `live_broadcasts` and `share_card_events` under it, and
-CLAUDE.md's telemetry line points to it.
+It lists `qr_scans` and `share_card_counts` under it. `live_broadcasts` keeps
+`user_id`, so it fails the first rule and is listed as not covered (maintainer,
+2026-11-28): a usage ledger disclosed in the privacy policy, not a
+non-personal counter. CLAUDE.md's telemetry line points to the section.
 
 Rejected: gating the insert on analytics consent (it undercounts like PostHog,
 the reason to build it), and PostHog only (the digest would carry the
@@ -742,11 +819,11 @@ store-release effect sits alone in a small one:
    - flips the entry point on in the shells.
 
    Merge-time effect: needs a store release of both shells.
-3. **Analytics + digest.**
+3. **Analytics + digest** (built).
    - the "Non-personal server counters" section in
      `docs/telemetry.md`, in the same PR and ahead of the insert;
-   - the `share_card_events` migration (with its `authenticated` insert
-     grant);
+   - the `share_card_counts` migration (daily totals and the
+     `share_card_count()` function the client calls);
    - the client write in `ShareCardSheet`, plus the two PostHog events;
    - `admin_metrics()` and `formatDigest`;
    - a "Share card" section in `docs/product-metrics.md`.

@@ -4,6 +4,21 @@ Maintainer-only numbers about the product: users, activity, runs, plans, coach
 use and spend, feedback. Today they arrive as a weekly email; the same endpoint
 is ready for a dashboard page.
 
+## What the digest shows
+
+Every figure is the **last 7 days, against the 7 before** (`(prev N)`): a
+weekly mail carries no all-time totals. The few state snapshots that have no
+week (plans by style, connected integrations) sit apart under "Right now".
+Unpriced coach models are only listed when used in the last 30 days.
+
+- **Signups** this week are split by sign-in method (`auth.users` provider) and
+  followed through: how many have onboarded, built a plan, and logged a run
+  dated from their signup on (imported history and future-dated logs don't
+  count; runs carry local dates, so the bounds allow a day either side of UTC).
+  The ratio is the week's activation; a signup from yesterday has had less time.
+- **Store link scans** are the acquisition channel: `/get` scans by source this
+  week (flyers, social profiles, `share-<style>` from share cards).
+
 ## Where the numbers come from
 
 `public.admin_metrics()` returns one jsonb of **aggregates only** — no emails,
@@ -28,11 +43,30 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
 - Your own account is counted like any other.
 - **Live sharing** is windowed by the run's start, from the `live_broadcasts`
   ledger (`docs/live-sharing.md`, "Usage metrics"), which only exists from its
-  migration on: "tracked since" says where the history starts. "Watched" means
+  migration on (`live.since` is where the history starts). "Watched" means
   at least one public watch-page load received the run live; page loads are not
   people. Share links count runners holding an active link.
-- **Flyer QR scans** come from `qr_scans` (`docs/store-redirect.md`); the
-  digest omits the section when the field is absent.
+- **Store link scans** come from `qr_scans` (`docs/store-redirect.md`); the
+  digest omits the section when the field is absent, and the by-source line
+  before the `by_src_7d` migration.
+- **Share card** comes from `share_card_counts`, daily non-personal totals
+  (`docs/telemetry.md`, "Non-personal server counters"; what each count means in
+  `docs/share-card.md`, "Analytics"), so it counts every runner, not the opt-in
+  slice. The week is the **7 completed UTC days** before the digest (counts are
+  per day, so a rolling 168 hours would drop most of the oldest day):
+  - **Opened**: builder opens by entry point (finish screen / run detail),
+    and by platform.
+  - **Handed off**: `shared` (OS sheet) and `saved` (desktop download) counts;
+    two styles shared from one visit count twice.
+  - **Kept the pick / Changed it**: the share rate per visit, split on whether
+    the style handed off (or on screen at close) was the pre-selected one:
+    first hand-offs / (first hand-offs + `closed` counts). Opens minus both is the
+    visits whose closing count was lost (app killed, failed call).
+  - **Pick > shared**: every hand-off as `preselected>chosen`.
+
+  Counts are approximate (best-effort writes, any signed-in client can add to
+  them, and today's counts wait for tomorrow's digest); `since` (not mailed) is
+  where the history starts. The digest omits the section when the field is absent.
 
 ## The edge function (`admin-metrics`)
 

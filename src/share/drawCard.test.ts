@@ -74,7 +74,7 @@ function plan(): Plan {
 
 // The widest content each style can carry: a measured best, a long race name, every stat.
 function views(t: TFn): CardView[] {
-  const run: Run = { id: "r", date: addDays(monday, 6), type: "LONG", km: 21.1, durationSec: 6512, hr: 151,
+  const run: Run = { id: "r", date: addDays(monday, 6), type: "LONG", km: 21.1, durationSec: 6512, hr: 151, elevation: 1240,
     bestEfforts: { "hm": 6480, "10k": 2991 } };
   const runs: Run[] = [{ id: "p", date: "2026-03-01", type: "EASY", km: 21.1, durationSec: 7000, bestEfforts: { "hm": 6999, "10k": 3029 } }];
   const input: CardInput = { run, runs, plan: plan(), settings, participations: [], today: run.date, hasRoute: true,
@@ -85,7 +85,7 @@ function views(t: TFn): CardView[] {
     { style: "route", t, date: "29 Nov", showRoute: true, shape, model: routeModel(input, true), footer: { key: "shareCard.footerStores" } },
     { style: "route", t, date: "29 Nov", showRoute: false, shape, model: routeModel(input, true), footer: { key: "shareCard.footer" } },
     { style: "number", t, date: "29 Nov", model: numberModel(input, true) },
-    { style: "week", t, model: week, dayLabels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], runFigure: "21.1 km", runLine: "1:48:32 · 5:08 /km" },
+    { style: "week", t, model: week, dayLabels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], runFigure: "21.1 km", runLine: "1:48:32 · 5:08 /km · +1240 m" },
   ];
 }
 
