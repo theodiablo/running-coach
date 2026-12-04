@@ -347,7 +347,7 @@ where r.id = '<report uuid>' and r.reason = 'field_name';
 --    text is rechecked, so a runner who renamed themselves since step 1 keeps it:
 update public.profiles p set public_name = null
 from public.race_reports r
-where r.id = '<report uuid>' and p.public_name = r.note
+where r.id = '<report uuid>' and r.reason = 'field_name' and p.public_name = r.note
   and p.id in (select m.user_id from public.race_field_members m
                where m.edition_id = r.edition_id and m.visibility = 'named');
 -- 3. Handled either way: the report holds name text with no account to cascade on.
@@ -399,7 +399,11 @@ delete from public.race_reports where reason = 'field_name' and created_at < now
   count-only in the same transaction (trigger `profiles_name_withdrawn`, which
   covers older clients and moderation too), so a name set later never
   reappears on a field the runner was told they now count in without a name.
-  `openSettings("publicName")` deep-links to it; back from a
+  The reverse holds too: a by-name choice saved without a public name is stored
+  as count-only (`race_field_members_named_check`, which locks the profile row
+  so a join and a name clear can't pass each other). Clearing a name from an
+  edge function would need `service_role` to have update on
+  `race_field_members` (it has none today). `openSettings("publicName")` deep-links to it; back from a
   deep link closes settings, back from Account's row returns to Account.
 - **Join sheet** (`src/modals/FieldJoinSheet.tsx`, canvas `Field-Join`):
   opened by the race page's "Add to my list" (the one automatic ask) and by

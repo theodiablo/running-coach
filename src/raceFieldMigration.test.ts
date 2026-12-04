@@ -65,4 +65,10 @@ describe("race field privileges", () => {
     expect(fn).toMatch(/security invoker/);
     expect(fn).toMatch(/set visibility = 'count', goal_sec = null\s+where user_id = new\.id and visibility = 'named'/);
   });
+  it("stores a by-name choice as count-only while the runner has no public name", () => {
+    expect(all).toMatch(/create trigger race_field_members_named_check\s+before insert or update on public\.race_field_members\s+for each row when \(new\.visibility = 'named'\)/);
+    const fn = all.match(/function public\.race_field_members_named_check\(\)\s+returns trigger[\s\S]*?\$\$;/)?.[0] ?? "";
+    expect(fn).toMatch(/security invoker/);
+    expect(fn).toMatch(/for share/);
+  });
 });

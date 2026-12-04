@@ -83,6 +83,37 @@ create trigger profiles_name_withdrawn
   for each row when (old.public_name is not null and new.public_name is null)
   execute function public.profiles_name_withdrawn();
 
+-- And the other direction: a by-name choice saved while the runner has no public name is
+-- count-only (it could otherwise appear the day a name is set). The profile row is locked
+-- for the check, so a join and a concurrent name clear serialize instead of passing.
+create or replace function public.race_field_members_named_check()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_name text;
+begin
+  select p.public_name into v_name from public.profiles p where p.id = new.user_id for share;
+  if v_name is null then
+    new.visibility := 'count';
+    new.goal_sec := null;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.race_field_members_named_check() from public, anon, authenticated;
+
+comment on function public.race_field_members_named_check() is
+  'Saves a by-name race field membership as count-only while the runner has no public name (docs/race-field.md). SECURITY INVOKER: reads only the caller''s own profile.';
+
+drop trigger if exists race_field_members_named_check on public.race_field_members;
+create trigger race_field_members_named_check
+  before insert or update on public.race_field_members
+  for each row when (new.visibility = 'named')
+  execute function public.race_field_members_named_check();
+
 -- Names already cleared before this trigger existed (by an earlier client) withdraw too.
 update public.race_field_members m set visibility = 'count', goal_sec = null
   from public.profiles p
