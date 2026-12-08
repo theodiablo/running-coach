@@ -85,6 +85,46 @@ textarea,
    reduced-motion degrade below (which collapses durations to ~0) lands on the
    correct final frame with no stuck intermediate state. */
 @theme {
+  /* Design tokens: docs/design-system.md. Colours alias the palette, bar the brand navies. */
+  --color-page: var(--color-slate-900);
+  --color-surface: var(--color-slate-800);
+  --color-raised: var(--color-slate-700);
+  --color-raised-hover: var(--color-slate-600);
+
+  --color-line-subtle: var(--color-slate-800);
+  --color-line: var(--color-slate-700);
+  --color-line-strong: var(--color-slate-600);
+  --color-line-hover: var(--color-slate-500);
+
+  --color-fg: var(--color-white);
+  --color-fg-soft: var(--color-slate-200);
+  --color-fg-subtle: var(--color-slate-300);
+  --color-fg-muted: var(--color-slate-400);
+  --color-fg-faint: var(--color-slate-500);
+
+  --color-accent: var(--color-orange-500);
+  --color-accent-strong: var(--color-orange-600);
+  --color-accent-fg: var(--color-orange-400);
+  --color-accent-fg-soft: var(--color-orange-300);
+
+  --color-ok: var(--color-emerald-500);
+  --color-ok-fg: var(--color-emerald-300);
+  --color-warn: var(--color-amber-500);
+  --color-warn-fg: var(--color-amber-300);
+  --color-danger: var(--color-red-500);
+  --color-danger-strong: var(--color-red-600);
+  --color-danger-stronger: var(--color-red-700);
+  --color-danger-fg: var(--color-red-400);
+  --color-info: var(--color-sky-500);
+  --color-info-fg: var(--color-sky-300);
+
+  --color-ink: #0b1220;
+  --color-navy: #111c33;
+  --color-navy-raised: #152238;
+
+  /* No line-height of its own: inherits, like the text-[11px] it replaced. */
+  --text-2xs: 11px;
+
   --animate-view-fade: view-fade 0.18s ease-out;
   --animate-toast-in: toast-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-toast-out: toast-out 0.2s ease-in both;

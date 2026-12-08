@@ -86,12 +86,12 @@ export function GoalConfigurator({distanceKm, goalSec, onChange}: GoalConfigurat
       </div>
       <div className="flex gap-2 mt-3">
         <label className="flex-1 min-w-0">
-          <span className="text-[11px] text-slate-400 block mb-1">{t("onboarding.goal.time")}</span>
+          <span className="text-2xs text-slate-400 block mb-1">{t("onboarding.goal.time")}</span>
           <DurationInput className={fieldCls} value={timeDigits ?? secToDur(eff)}
             onChange={setTimeDigits} onCommit={commitTime} selectOnFocus/>
         </label>
         <label className="flex-1 min-w-0">
-          <span className="text-[11px] text-slate-400 block mb-1">{t("onboarding.goal.pace")}</span>
+          <span className="text-2xs text-slate-400 block mb-1">{t("onboarding.goal.pace")}</span>
           <DurationInput className={fieldCls} value={paceDigits ?? secToDur(pace)}
             onChange={setPaceDigits} onCommit={commitPace} selectOnFocus/>
         </label>

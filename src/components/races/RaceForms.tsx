@@ -18,7 +18,7 @@ export type JoinedRace = Omit<Partial<JoinedEdition>, "edition"> & {
 export function UnverifiedTag() {
   const { t } = useTranslation();
   return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded-md">
+    <span className="inline-flex items-center gap-1 text-2xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded-md">
       <AlertTriangle size={10}/>{t("races.unverifiedTag")}
     </span>
   );

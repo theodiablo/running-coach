@@ -1695,7 +1695,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
             // coach". The cog beside it stays bare on purpose — see the comment
             // there. No aria-label: the visible text is the accessible name.
             <button onClick={() => openCoach(null, "header")} title={t("app.header.coachTitle")}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-orange-400 hover:text-orange-300 rounded-full border border-orange-500/50 bg-orange-500/10 hover:bg-orange-500/20 transition-colors">
+              className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-semibold text-orange-400 hover:text-orange-300 rounded-full border border-orange-500/50 bg-orange-500/10 hover:bg-orange-500/20 transition-colors">
               <MessageCircle size={14}/>{t("app.header.coach")}
             </button>
           )}

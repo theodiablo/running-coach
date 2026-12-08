@@ -77,12 +77,12 @@ export function ReconcileSheet({ session, runs, canMoveTo, onConfirm, onClose }:
                   <span className="block text-sm text-white font-medium">
                     {fmt.sht(r.date) + (isCrossTraining(r) ? "" : " · " + r.km + " km")}
                     {i === 0 && runs.length > 1 && (
-                      <span className="ml-2 align-middle text-[10px] font-bold uppercase tracking-wide text-orange-300 border border-orange-500/40 rounded-full px-1.5 py-px">
+                      <span className="ml-2 align-middle text-2xs font-bold uppercase tracking-wide text-orange-300 border border-orange-500/40 rounded-full px-1.5 py-px">
                         {t("dashboard.reconcile.closest")}
                       </span>
                     )}
                   </span>
-                  <span className="block text-[11px] text-slate-400 mt-0.5">{runLine(r)}</span>
+                  <span className="block text-2xs text-slate-400 mt-0.5">{runLine(r)}</span>
                 </span>
               </label>
             );
@@ -111,7 +111,7 @@ export function ReconcileSheet({ session, runs, canMoveTo, onConfirm, onClose }:
             {t("dashboard.reconcile.confirm")}
           </button>
         </div>
-        <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 pt-0.5">
+        <p className="flex items-center justify-center gap-1.5 text-2xs text-slate-500 pt-0.5">
           <Check size={12}/>{t("dashboard.reconcile.note")}
         </p>
       </div>

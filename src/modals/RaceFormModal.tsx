@@ -227,7 +227,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
               </div>
               {matches.length > 0 && (
                 <div className="rounded-xl border border-slate-700 bg-slate-900/40 p-2 space-y-1">
-                  <p className="text-[11px] text-slate-400 px-1">{t("races.form.alreadyListed")}</p>
+                  <p className="text-2xs text-slate-400 px-1">{t("races.form.alreadyListed")}</p>
                   {matches.map(r => (
                     <button key={r.slug} onClick={() => setSelected(r)}
                       className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-slate-700/60 text-sm flex items-center gap-2">
@@ -239,7 +239,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
               )}
               <div>
                 <label className={LABEL_CLS}>{t("races.form.location")}</label>
-                {!loc && <p className="text-[11px] text-slate-500 -mt-1 mb-1.5">{t("races.form.locationHint")}</p>}
+                {!loc && <p className="text-2xs text-slate-500 -mt-1 mb-1.5">{t("races.form.locationHint")}</p>}
                 {loc ? (
                   <div className="flex items-center gap-3">
                     <span className="flex items-center gap-1.5 text-sm text-emerald-400"><MapPin size={14}/>{t("races.form.locationSet")}</span>
@@ -257,7 +257,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
                 <CountryPicker id="race-country" value={f.country} onChange={code => set("country", code)} locale={i18n.language}
                   placeholder={t("races.form.countryPlaceholder")} noMatch={t("races.form.countryNoMatch")}/>
                 {pinCountryOff && pinCountry && (
-                  <p className="flex items-center gap-2 text-[11px] text-amber-300 mt-1.5">
+                  <p className="flex items-center gap-2 text-2xs text-amber-300 mt-1.5">
                     <span>{t("races.form.pinCountry", { country: countryName(pinCountry, i18n.language) || pinCountry })}</span>
                     <button onClick={() => set("country", pinCountry)} className="text-orange-400 hover:text-orange-300 font-semibold">
                       {t("races.form.usePinCountry", { country: countryName(pinCountry, i18n.language) || pinCountry })}
@@ -286,7 +286,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
                   aria-invalid={!!fieldErr.url} aria-describedby={fieldErr.url ? "race-url-err" : urlPreview ? "race-url-preview" : undefined}/>
                 {fieldErr.url
                   ? <p id="race-url-err" className="text-xs text-red-400 mt-1">{fieldErr.url}</p>
-                  : urlPreview && <p id="race-url-preview" className="text-[11px] text-slate-500 mt-1 truncate">{t("races.form.urlPreview", { url: urlPreview.replace(/^https?:\/\//, "").replace(/\/$/, "") })}</p>}</div>
+                  : urlPreview && <p id="race-url-preview" className="text-2xs text-slate-500 mt-1 truncate">{t("races.form.urlPreview", { url: urlPreview.replace(/^https?:\/\//, "").replace(/\/$/, "") })}</p>}</div>
             </>
           )}
 
@@ -301,9 +301,9 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
             <div><label htmlFor="race-elevation" className={LABEL_CLS}>{t("races.form.elevation")}</label>
               <input id="race-elevation" type="number" min="0" value={f.elevation} onChange={e => set("elevation", e.target.value)} placeholder={t("races.form.elevationPlaceholder")} className={INPUT_CLS}/></div>
           </div>
-          {climbHigh && <p className="text-[11px] text-amber-300 -mt-2">{t("races.form.climbHigh")}</p>}
+          {climbHigh && <p className="text-2xs text-amber-300 -mt-2">{t("races.form.climbHigh")}</p>}
 
-          <div className="flex items-start gap-2 text-[11px] text-slate-400 bg-amber-500/5 border border-amber-500/20 rounded-xl p-2.5">
+          <div className="flex items-start gap-2 text-2xs text-slate-400 bg-amber-500/5 border border-amber-500/20 rounded-xl p-2.5">
             <AlertTriangle size={14} className="text-amber-400 shrink-0 mt-0.5"/>
             <span>{t("races.form.disclaimer")}</span>
           </div>
@@ -351,7 +351,7 @@ function DuplicatePrompt({ dupe, busy, onUse, onAddDate, onDifferent, onBack }: 
         <p className="font-semibold">{race.name}</p>
         {place && <p className="text-xs text-slate-400">{place}</p>}
         {edition && <p className="text-xs text-slate-300 mt-1">{fmt.date(edition.date)} · {fmt.km(edition.distanceKm)} km</p>}
-        {!race.verified && <p className="text-[11px] text-amber-400 mt-1">{t("races.unverifiedTag")}</p>}
+        {!race.verified && <p className="text-2xs text-amber-400 mt-1">{t("races.unverifiedTag")}</p>}
       </div>
       <div className="space-y-2">
         {editionId

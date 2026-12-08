@@ -98,8 +98,8 @@ function Stat({ label, value, pulseKey, sub, valueCls = "text-white" }: { label:
   return (
     <div className="bg-slate-800 rounded-xl px-2 py-2.5 text-center">
       <p key={pulseKey} className={"text-2xl font-bold leading-tight tabular-nums " + valueCls + (pulseKey != null ? " animate-tick" : "")}>{value}</p>
-      <p className="text-[11px] text-slate-400 uppercase tracking-wide">{label}</p>
-      {sub != null && <p className="text-[10px] text-slate-500 tabular-nums">{sub}</p>}
+      <p className="text-2xs text-slate-400 uppercase tracking-wide">{label}</p>
+      {sub != null && <p className="text-2xs text-slate-500 tabular-nums">{sub}</p>}
     </div>
   );
 }
@@ -811,7 +811,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
               )}
             </div>
 
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{t("tracker.setup.todaysRun")}</p>
+            <p className="text-2xs font-semibold uppercase tracking-wide text-slate-500">{t("tracker.setup.todaysRun")}</p>
             <WorkoutCard ref={workoutCardRef} spec={spec} workout={preview} hr={hrTarget}
               planType={planSpec && spec.type === planSpec.type ? String(session?.type || "") : null}
               edited={specEdited} onEdit={() => { setSheet("workout"); if (tourStep === 0) setTourStep(1); }}
@@ -840,7 +840,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
                     <button onClick={e => { e.stopPropagation(); setPlannedRoute(null); }} aria-label={t("tracker.options.clearRoute")}
                       className="p-1 text-slate-400 hover:text-white"><X size={15} /></button>
                   ) : !isPremium ? (
-                    <span className="text-[11px] font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 bg-orange-500/20 border border-orange-500/40 text-orange-200">
+                    <span className="text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 bg-orange-500/20 border border-orange-500/40 text-orange-200">
                       {t("premium.badge")}
                     </span>
                   ) : undefined} />
@@ -868,7 +868,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
               )}
             </div>
             {liveHr && (
-              <p className="flex items-center justify-center gap-2 text-[11px] text-slate-500">
+              <p className="flex items-center justify-center gap-2 text-2xs text-slate-500">
                 <BetaBadge />{t(hrLine.key, hrLine.params ?? {})}
               </p>
             )}
@@ -900,7 +900,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         )}
 
         {live && !isNative && (
-          <p className="text-[11px] text-slate-500 text-center leading-snug">
+          <p className="text-2xs text-slate-500 text-center leading-snug">
             {t("tracker.keepScreenOn")}
           </p>
         )}

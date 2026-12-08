@@ -48,7 +48,7 @@ export function RebuildPreview({ diff, raceDate, onApply, onBack, onKeep }: Rebu
           <div className="flex items-baseline gap-1.5 flex-wrap">
             {typeChanged && <span className="text-xs font-bold line-through text-slate-500">{typeLabel(b!)}</span>}
             <span className={"text-xs font-bold " + (a ? typeClass(cur.type) : "line-through text-slate-500")}>{typeLabel(cur)}</span>
-            {tag && <span className={"text-[10px] font-semibold uppercase tracking-wide rounded px-1 " + (a ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-700 text-slate-400")}>{tag}</span>}
+            {tag && <span className={"text-2xs font-semibold uppercase tracking-wide rounded px-1 " + (a ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-700 text-slate-400")}>{tag}</span>}
           </div>
           {a && b && !typeChanged && !kmChanged && <p className="text-xs text-slate-400 mt-0.5">{a.desc}</p>}
         </div>

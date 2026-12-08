@@ -154,15 +154,15 @@ export function LocationPicker({ initial, geocodeQuery, onConfirm, onCancel }: L
         {searching && <Loader size={14} className="animate-spin absolute right-7 top-1/2 -translate-y-1/2 text-slate-400" />}
       </div>
       {searchMiss && !searching && (
-        <p className="text-[12px] text-red-400 px-4 pt-1 shrink-0">{t("races.picker.noMatch")}</p>
+        <p className="text-xs text-red-400 px-4 pt-1 shrink-0">{t("races.picker.noMatch")}</p>
       )}
-      <p className="text-[12px] text-slate-400 px-4 py-2 shrink-0">
+      <p className="text-xs text-slate-400 px-4 py-2 shrink-0">
         {t("races.picker.hint")}
       </p>
       <div className="flex-1 min-h-0 relative">
         <div ref={elRef} className="absolute inset-0" />
         {!MAP_KEY && (
-          <div className="absolute bottom-2 left-2 right-2 z-[400] text-[10px] text-amber-300 bg-slate-900/80 rounded px-1.5 py-0.5 pointer-events-none">
+          <div className="absolute bottom-2 left-2 right-2 z-[400] text-2xs text-amber-300 bg-slate-900/80 rounded px-1.5 py-0.5 pointer-events-none">
             {t("races.picker.noKey")}
           </div>
         )}

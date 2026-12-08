@@ -60,7 +60,7 @@ export function FeedbackSheet({ source, introSeen, onIntroSeen, onSent, onClose,
 
         {showIntro ? (
           <div className="px-4 pb-4 pt-1 overflow-y-auto">
-            <span className="inline-block text-[10px] font-bold uppercase tracking-wide bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded">
+            <span className="inline-block text-2xs font-bold uppercase tracking-wide bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded">
               {t("feedback.badge")}
             </span>
             <h2 className="text-base font-semibold mt-2">{t("feedback.intro.title")}</h2>
@@ -85,11 +85,11 @@ export function FeedbackSheet({ source, introSeen, onIntroSeen, onSent, onClose,
               className="w-full mt-2 bg-slate-900/60 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-400 placeholder-slate-500 resize-none"/>
 
 
-            <p className="text-[10px] uppercase tracking-wide text-slate-500 mt-3">{t("feedback.compose.contextTitle")}</p>
+            <p className="text-2xs uppercase tracking-wide text-slate-500 mt-3">{t("feedback.compose.contextTitle")}</p>
             <div className="mt-1.5 bg-slate-900/60 border border-slate-700 rounded-xl p-3 space-y-1">
-              <p className="text-[11px] text-slate-400">{t("feedback.source." + source)}</p>
-              <p className="text-[11px] text-slate-400">{[build, platform].filter(Boolean).join(" · ")}</p>
-              <p className="text-[11px] text-slate-400">{t("feedback.compose.contextAccount")}</p>
+              <p className="text-2xs text-slate-400">{t("feedback.source." + source)}</p>
+              <p className="text-2xs text-slate-400">{[build, platform].filter(Boolean).join(" · ")}</p>
+              <p className="text-2xs text-slate-400">{t("feedback.compose.contextAccount")}</p>
             </div>
 
             <button onClick={send} disabled={busy || !text.trim()}
@@ -111,7 +111,7 @@ export function FeedbackButton({ collapsed, onClick }: { collapsed: boolean; onC
   const { t } = useTranslation();
   return (
     <button onClick={onClick} aria-label={t("feedback.aria")}
-      className="fixed right-3 z-30 flex items-center gap-1.5 rounded-full bg-slate-800 border border-orange-500/55 text-orange-300 shadow-lg px-3 py-2 text-[11px] font-semibold active:scale-95 transition-transform"
+      className="fixed right-3 z-30 flex items-center gap-1.5 rounded-full bg-slate-800 border border-orange-500/55 text-orange-300 shadow-lg px-3 py-2 text-2xs font-semibold active:scale-95 transition-transform"
       style={{ bottom: "calc(64px + var(--safe-bottom) + 12px)" }}>
       <MessageSquare size={13}/>
       {!collapsed && t("feedback.button")}

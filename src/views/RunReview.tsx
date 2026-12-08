@@ -95,7 +95,7 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
   );
   const recordedNote = (k: typeof MEASURED[number], shown: string) =>
     f[k] !== recorded[k] && recorded[k]
-      ? <p className="text-[11px] text-slate-500 mt-1">{t("log.review.recorded", { value: shown })}</p> : null;
+      ? <p className="text-2xs text-slate-500 mt-1">{t("log.review.recorded", { value: shown })}</p> : null;
   const fid = (name: string) => "review-" + name;
   const optional = <span className="text-xs font-normal text-slate-500">{t("log.fields.optional")}</span>;
 
@@ -248,7 +248,7 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
                   : "border-slate-600 text-slate-300 hover:border-slate-500")}>{n}</button>
             ))}
           </div>
-          <div className="flex justify-between text-[11px] text-slate-500 mt-1">
+          <div className="flex justify-between text-2xs text-slate-500 mt-1">
             <span>{t("log.fields.effortEasy")}</span>
             <span className={effort > EFFORT_UNSET ? "text-orange-300 font-semibold" : ""}>
               {effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortSteady")}

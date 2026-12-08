@@ -147,7 +147,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
               <span className="inline-flex items-center gap-1.5 text-sm font-bold">
                 {t(editions.some(e => e.date >= today) ? "races.sheet.signUpOfficial" : "races.card.officialSite")}<ExternalLink size={14}/>
               </span>
-              {host && <span className="text-[11px] text-slate-400">{host}</span>}
+              {host && <span className="text-2xs text-slate-400">{host}</span>}
             </a>
           )}
         </div>
@@ -183,7 +183,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
                   className={INPUT_CLS + " flex-1 text-xl font-extrabold tabular-nums"}/>
                 <div className="text-right shrink-0">
                   <p className="text-base font-bold tabular-nums">{goalSec ? fmt.pace(goalSec / ed.distanceKm) : "--:--"}</p>
-                  <p className="text-[11px] text-slate-400">{t("races.goal.perKm")}</p>
+                  <p className="text-2xs text-slate-400">{t("races.goal.perKm")}</p>
                 </div>
               </div>
               {suggestions.length > 0 && (
@@ -217,7 +217,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
                       ))}
                     </tbody>
                   </table>
-                  <p className="text-[11px] text-slate-400 mt-1.5">{t("races.goal.progressKept")}</p>
+                  <p className="text-2xs text-slate-400 mt-1.5">{t("races.goal.progressKept")}</p>
                 </div>
               )}
               {isTarget && updateTargetGoal && (
@@ -281,7 +281,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
         ) : null}
 
         <div className="px-4 pt-4 space-y-3">
-          <p className="text-[11px] text-slate-500">{t("races.card.datesDisclaimer")}</p>
+          <p className="text-2xs text-slate-500">{t("races.card.datesDisclaimer")}</p>
           {!("orphan" in race && race.orphan) && (reporting ? (
             <ReportForm onSubmit={(reason, note) => { report(String(race.slug || raceId), reason, note); setReporting(false); }} onCancel={() => setReporting(false)}/>
           ) : (
@@ -299,7 +299,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="rounded-xl bg-slate-900/60 px-2.5 py-2">
       <p className="text-base font-bold tabular-nums leading-tight">{value}</p>
-      <p className="text-[11px] text-slate-400">{label}</p>
+      <p className="text-2xs text-slate-400">{label}</p>
     </div>
   );
 }
@@ -307,7 +307,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 function Section({ label, children }: { label?: string; children: ReactNode }) {
   return (
     <div className="px-4 py-4 border-b border-slate-800">
-      {label && <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">{label}</p>}
+      {label && <p className="text-2xs font-semibold uppercase tracking-widest text-slate-500 mb-2">{label}</p>}
       {children}
     </div>
   );

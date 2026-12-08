@@ -26,7 +26,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="bg-slate-800 rounded-xl px-3 py-2.5 text-center">
       <p className="text-2xl font-bold text-white leading-tight tabular-nums">{value}</p>
-      <p className="text-[11px] text-slate-400 uppercase tracking-wide">{label}</p>
+      <p className="text-2xs text-slate-400 uppercase tracking-wide">{label}</p>
     </div>
   );
 }
@@ -85,7 +85,7 @@ export function LiveRunStatus({ state }: { state: LiveRowState }) {
       {t("liveShare.watch.signalLost")}
     </p>
   ) : (
-    <p className="text-[11px] text-center text-slate-500">
+    <p className="text-2xs text-center text-slate-500">
       {paused ? t("liveShare.watch.paused") + " · " : ""}{fresh ? t(fresh.key, fresh.params ?? {}) : ""}
     </p>
   );

@@ -62,7 +62,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
 
         {onStretch && (
           <>
-            <div className="flex items-center gap-3 text-[10px] uppercase tracking-widest text-slate-500 pt-1" aria-hidden>
+            <div className="flex items-center gap-3 text-2xs uppercase tracking-widest text-slate-500 pt-1" aria-hidden>
               <span className="flex-1 h-px bg-slate-700"/>{t("stretch.record.or")}<span className="flex-1 h-px bg-slate-700"/>
             </div>
             <button onClick={pick(onStretch)}

@@ -97,15 +97,15 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
         </div>
         {lead ? (
           <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{t("whatsNext.race.wishlist")}</p>
+            <p className="text-2xs font-semibold uppercase tracking-wider text-slate-500">{t("whatsNext.race.wishlist")}</p>
             {raceRow(String(lead.label || ""), String(lead.raceDate), Number(lead.distanceKm) || 0, () => answer({ choice: "race", edition: promotable(lead) }))}
           </div>
         ) : (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{t("whatsNext.race.suggested")}</p>
+              <p className="text-2xs font-semibold uppercase tracking-wider text-slate-500">{t("whatsNext.race.suggested")}</p>
               <button onClick={() => void near.toggleNearMe()} aria-pressed={near.nearMe}
-                className={"flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors " + (near.nearMe
+                className={"flex items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-semibold transition-colors " + (near.nearMe
                   ? "text-orange-300 bg-orange-500/10 border-orange-500/40" : "text-slate-400 border-slate-600 hover:text-slate-200")}>
                 <MapPin size={11}/>{near.status === "locating" ? t("whatsNext.race.locating") : t("whatsNext.race.nearMe")}
               </button>

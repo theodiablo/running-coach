@@ -37,7 +37,7 @@ export function RecoverySoreSheet({ onLighter, onCoach, onClose }: RecoverySoreS
           className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 py-3 text-sm font-semibold transition-colors">
           <CoachAvatar chip size={15}/>{t("dashboard.sore.coach")}
         </button>
-        <p className="flex items-start gap-1.5 text-[11px] text-slate-400 leading-snug">
+        <p className="flex items-start gap-1.5 text-2xs text-slate-400 leading-snug">
           <HeartPulse size={13} className="flex-shrink-0 mt-px"/>{t("dashboard.sore.caveat")}
         </p>
       </div>

@@ -41,7 +41,7 @@ export function ShareLinkPanel({ link, active, publicUnavailable = false, confir
         <div className={"flex items-center gap-2 rounded-xl bg-sky-500/10 border border-sky-500/30 px-3 py-2 text-sm transition-opacity "
           + (state.active ? "" : "opacity-50")}>
           <Link2 size={15} className="text-sky-300 shrink-0" />
-          <span className="flex-1 min-w-0 truncate text-left font-mono text-[12px] text-sky-200">
+          <span className="flex-1 min-w-0 truncate text-left font-mono text-xs text-sky-200">
             {state.url.replace(/^https?:\/\//, "")}
           </span>
           <button onClick={() => { void send(); }} disabled={!state.sendable}
@@ -54,15 +54,15 @@ export function ShareLinkPanel({ link, active, publicUnavailable = false, confir
         </div>
       )}
       {publicUnavailable ? (
-        <p className="text-[11px] text-amber-300/90 leading-snug px-1">{t("liveShare.link.unavailable")}</p>
+        <p className="text-2xs text-amber-300/90 leading-snug px-1">{t("liveShare.link.unavailable")}</p>
       ) : link.error ? (
-        <p className="text-[11px] text-amber-300/90 leading-snug px-1">
+        <p className="text-2xs text-amber-300/90 leading-snug px-1">
           {t(link.error === "limit" ? "liveShare.link.limit" : "liveShare.link.failed")}
         </p>
       ) : state.kind === "link" && !state.sendable && link.checked ? (
-        <p className="text-[11px] text-amber-300/90 leading-snug px-1">{t("liveShare.link.unconfirmed")}</p>
+        <p className="text-2xs text-amber-300/90 leading-snug px-1">{t("liveShare.link.unconfirmed")}</p>
       ) : (
-        <p className="text-[11px] text-slate-500 leading-snug px-1">{t("liveShare.link.hint")}</p>
+        <p className="text-2xs text-slate-500 leading-snug px-1">{t("liveShare.link.hint")}</p>
       )}
 
       {/* Portalled: the panel sits inside animated sheets, whose transform would

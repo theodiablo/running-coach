@@ -37,7 +37,7 @@ export function LiveHrZone({ bpm, effMax, restHR }: LiveHrZoneProps) {
         )}
       </div>
       {/* The bar's real ends, so the marker's position can be read off them. */}
-      <div className="flex justify-between text-[10px] text-slate-500 px-0.5">
+      <div className="flex justify-between text-2xs text-slate-500 px-0.5">
         <span>{t("tracker.indoor.zoneFloorBpm", { bpm: floor })}</span>
         <span>{t("tracker.indoor.maxBpm", { bpm: effMax })}</span>
       </div>

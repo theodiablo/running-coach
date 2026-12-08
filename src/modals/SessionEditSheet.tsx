@@ -117,7 +117,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
         <AlertTriangle size={13}/>{t("plan.editor.headsUp")}
       </p>
       {list.map((i, n) => <p key={n} className="text-xs text-amber-100/90 leading-snug">{issueText(i)}</p>)}
-      <p className="text-[11px] text-slate-400 leading-snug">
+      <p className="text-2xs text-slate-400 leading-snug">
         {t("plan.editor.yourCall")}{" "}
         <button onClick={onAskCoach} className="font-semibold text-orange-300 underline underline-offset-2">{t("plan.editor.askCoach")}</button>
       </p>
@@ -178,7 +178,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
                     <button key={d} onClick={() => setDate(d)} disabled={!on && !canPlaceOn(plan, d, today)}
                       aria-pressed={on} aria-label={dayName(weekday(d)) + " " + fmt.sht(d)}
                       className={chip(on) + " py-1.5 flex flex-col items-center gap-0.5"}>
-                      <span className="text-[10px] uppercase">{dayName(weekday(d))}</span>
+                      <span className="text-2xs uppercase">{dayName(weekday(d))}</span>
                       <span>{Number(d.slice(8))}</span>
                       <span className={"w-1.5 h-1.5 rounded-full " + (busy[0] ? "bg-current " + typeClass(String(busy[0].type)) : "")}/>
                     </button>

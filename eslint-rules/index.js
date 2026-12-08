@@ -258,6 +258,32 @@ const noEmDashJson = {
   },
 };
 
+const ARBITRARY_SIZE = /(?:^|[\s:])(text-\[\d+(?:\.\d+)?(?:px|rem)\])/;
+const ARBITRARY_COLOUR = /(?:^|[\s:])([a-z]+(?:-[a-z]+)*-\[(?:#|rgba?\(|hsla?\(|oklch\()[^\]\s]*\])/;
+const noArbitraryDesignValues = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      size: "`{{cls}}` is off the type scale: use a text-* step (text-2xs is 11px). docs/design-system.md.",
+      colour: "`{{cls}}` is an off-token colour: use a token from src/index.css @theme (or add one). docs/design-system.md.",
+    },
+  },
+  create(context) {
+    const check = (node, text) => {
+      if (typeof text !== "string" || !text.includes("[")) return;
+      const size = ARBITRARY_SIZE.exec(text);
+      if (size) context.report({ node, messageId: "size", data: { cls: size[1] } });
+      const colour = ARBITRARY_COLOUR.exec(text);
+      if (colour) context.report({ node, messageId: "colour", data: { cls: colour[1] } });
+    };
+    return {
+      Literal(node) { check(node, node.value); },
+      TemplateElement(node) { check(node, node.value.cooked); },
+    };
+  },
+};
+
 export default {
   meta: { name: "local" },
   rules: {
@@ -271,5 +297,6 @@ export default {
     "hr-samples-through-expand": hrSamplesThroughExpand,
     "forbid-file": forbidFile,
     "no-em-dash-json": noEmDashJson,
+    "no-arbitrary-design-values": noArbitraryDesignValues,
   },
 };

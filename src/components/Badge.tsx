@@ -34,13 +34,13 @@ export function Badge({ badge }: BadgeProps) {
       (u ? "border-orange-500/40 bg-orange-500/10" : "border-slate-700 bg-slate-800")}>
       <Icon size={24} className={u ? "text-orange-400" : "text-slate-600"}/>
       <p className={"text-xs font-semibold leading-tight " + (u ? "text-white" : "text-slate-400")}>{badge.label}</p>
-      <p className="text-[10px] text-slate-500 leading-tight">{badge.desc}</p>
+      <p className="text-2xs text-slate-500 leading-tight">{badge.desc}</p>
       {!u && (
         <>
           <div className="w-full h-1 bg-slate-700 rounded-full overflow-hidden mt-0.5">
             <div className="h-full bg-slate-500 rounded-full transition-[width] duration-500" style={{width: Math.round(badge.progress * 100) + "%"}}/>
           </div>
-          {badge.hint && <p className="text-[10px] text-slate-500">{badge.hint}</p>}
+          {badge.hint && <p className="text-2xs text-slate-500">{badge.hint}</p>}
         </>
       )}
     </div>

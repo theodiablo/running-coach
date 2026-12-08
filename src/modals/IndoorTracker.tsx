@@ -244,7 +244,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
 
         <div className="text-center">
           <p className="text-5xl font-bold text-white tabular-nums leading-none">{clock}</p>
-          <p className="text-[11px] text-slate-400 uppercase tracking-wide mt-1.5">{t("tracker.stats.time")}</p>
+          <p className="text-2xs text-slate-400 uppercase tracking-wide mt-1.5">{t("tracker.stats.time")}</p>
         </div>
 
         {state === "idle" && (
@@ -322,7 +322,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
             foreground service and no iOS background execution, so the session
             only survives while this screen is up. */}
         {live && (
-          <p className="text-[11px] text-slate-500 text-center leading-snug">
+          <p className="text-2xs text-slate-500 text-center leading-snug">
             {/* A strapped session gets the foreground service and really does
                 survive backgrounding; a strapless one has nothing holding it, so
                 it keeps the original promise. Never claim the stronger one. */}

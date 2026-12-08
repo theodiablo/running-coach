@@ -24,7 +24,7 @@ export function HrZonesInfoBody({settings}: HrZonesInfoProps) {
       </p>
 
       <InfoSection title={t("progress.zones.info.formulaTitle")}>
-        <p className="font-mono text-slate-300 text-[11px] bg-slate-900/60 rounded-lg p-2">
+        <p className="font-mono text-slate-300 text-2xs bg-slate-900/60 rounded-lg p-2">
           {t("progress.zones.info.formula")}
         </p>
         <p>{t("progress.zones.info.formulaP")}</p>

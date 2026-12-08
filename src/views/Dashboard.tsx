@@ -516,11 +516,11 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             {overdueShown.map(s => (
               <div key={s.id} className="flex items-center gap-2 rounded-xl bg-slate-800/70 px-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <p className={"text-[11px] font-bold " + sessionTypeClass(s.type, TCLR)}>
+                  <p className={"text-2xs font-bold " + sessionTypeClass(s.type, TCLR)}>
                     {t("common.types." + s.type, {defaultValue: s.type})}
                   </p>
                   <p className="text-xs text-slate-300 truncate">{describeSession(s)}</p>
-                  <p className="text-[11px] text-slate-500">{fmt.sht(s.date) + " · " + s.km + " km"}</p>
+                  <p className="text-2xs text-slate-500">{fmt.sht(s.date) + " · " + s.km + " km"}</p>
                 </div>
                 {overdueLinkable.has(s.id) && (
                   <button
