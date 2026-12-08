@@ -36,6 +36,8 @@ export const emptyRunForm = (date: string): RunFormValues => ({
 // while typing — which is what removes the old "seconds alone isn't a duration"
 // dead end: every digit string is a duration.
 const DUR_MAX_DIGITS = 6;
+// What six digits can hold. Clamped, because 99:60:00 is 100 h, and 100 h would wrap to 0:00 in six digits.
+export const DUR_MAX_SEC = 99 * 3600 + 59 * 60 + 59;
 
 export const normalizeDur = (raw: string) =>
   raw.replace(/\D/g, "").slice(-DUR_MAX_DIGITS).replace(/^0+(?=\d)/, "");
@@ -46,7 +48,7 @@ export const durToSec = (digits: string): number => {
 };
 
 export const secToDur = (sec: number): string => {
-  const s = Math.max(0, Math.round(sec));
+  const s = Math.min(DUR_MAX_SEC, Math.max(0, Math.round(sec)));
   if (!s) return "";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), rest = s % 60;
   const digits = h

@@ -166,6 +166,14 @@ pre-existing, validator-waived condition the generator must not silently
 rewrite (see the demotion sweep's exemption), and short plans can now reach it
 because they finally have quality sessions to place.
 
+**Known gap: the long run alone can break the rule.** Since the guard never
+trims LONG, a week whose jump is in the long run itself stays over the line. The
+property tests (`src/utils/plan.property.test.ts`) find it on short horizons for
+long races from scratch: a half or marathon in roughly 8-11 weeks, and a
+Run/Walk marathon on one day a week up to about 15 weeks. They hold
+`RAMP_EXCEEDED` only to horizons of 16+ weeks until the generator decides what
+such a plan should do (cap the long run's climb, or say the horizon is short).
+
 The composers read `isBase`/`isTaper`/`phase` from those same boundaries, and
 `buildW` (the week's index *within the post-base block*) drives the
 tempo/intervals alternation — so quality work starts exactly when the label

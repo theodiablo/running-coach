@@ -38,6 +38,9 @@ Always re-verify a finding before acting on it; agents report false positives.
   `.tsx` in jsdom (booting jsdom was most of the suite's wall time); a `.ts`
   suite that needs `window`/`localStorage` opts in with a first-line
   `// @vitest-environment jsdom` docblock.
+  Invariants over generated inputs live in `*.property.test.ts` (fast-check);
+  bias generators toward the edge you are guarding, since uniform random input
+  rarely reaches a corner, and check a new property catches a planted bug.
 - `npm run lint` — ESLint (flat config). Keep it clean. ESLint and `tsc` cache
   under `node_modules/.cache`, so repeat runs are fast. A PostToolUse hook lints
   each file an agent edits.
@@ -312,6 +315,8 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   `ANCHORS` in `coachValidation.test.ts` and `sessionDesc.test.ts` is the
   pattern. Derive every date from the anchor or read it off the generated plan;
   never hardcode one. Validate as of the same pinned day the plan was built on.
+  A property test (`*.property.test.ts`, fast-check) generates the anchor
+  instead and pins it inside the property, so a failure shrinks to one date.
 - **Distance has one definition**: `walkTrack` in `src/utils/geo.ts`, exposed as
   `distanceKm` and `flattenTrack`'s `cumKm` (gaps bridged by the straight line).
   Never sum `haversineM` legs anywhere else; ports (`runDigest.mjs`) mirror it.
