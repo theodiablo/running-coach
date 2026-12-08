@@ -7,6 +7,9 @@ import { authErrorMessage } from "./utils/authErrors";
 import { passwordProblem } from "./utils/account";
 import { parkAuthNotice } from "./utils/authNotice";
 import { INPUT_CLS } from "./constants";
+import { Button } from "./components/ui/Button";
+import { Card } from "./components/ui/Card";
+import { Notice } from "./components/ui/Notice";
 
 // The other end of a password-reset link, rendered by App over everything once a recovery
 // callback lands (CLAUDE.md "Auth callbacks"); the link already signed the user in. Its own
@@ -50,24 +53,24 @@ export default function ResetPasswordScreen({ email, onDone }: { email?: string 
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-page flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="flex items-center justify-center gap-2 mb-6">
-          <BrandLogo className="text-orange-400" size={26} />
-          <h1 className="text-xl font-bold text-white">{t("login.brand")}</h1>
+          <BrandLogo className="text-accent-fg" size={26} />
+          <h1 className="text-xl font-bold text-fg">{t("login.brand")}</h1>
         </div>
 
-        <div className="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
+        <Card variant="bordered" padding="lg" elevated>
           <div className="text-center space-y-3 mb-4">
             <div className="mx-auto w-12 h-12 rounded-2xl bg-orange-500/15 flex items-center justify-center">
-              <KeyRound className="text-orange-400" size={24} />
+              <KeyRound className="text-accent-fg" size={24} />
             </div>
-            <h2 className="text-lg font-bold text-white">{t("login.newPassword.title")}</h2>
+            <h2 className="text-lg font-bold text-fg">{t("login.newPassword.title")}</h2>
             {email && (
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-fg-muted">
                 {t("login.newPassword.signedInAs", { email })}{" "}
                 <button type="button" onClick={notMine} disabled={busy}
-                  className="text-orange-400 hover:text-orange-300 underline disabled:opacity-60">
+                  className="text-accent-fg hover:text-accent-fg-soft underline disabled:opacity-60">
                   {t("login.newPassword.notYou")}
                 </button>
               </p>
@@ -84,22 +87,21 @@ export default function ResetPasswordScreen({ email, onDone }: { email?: string 
             {/* The rules double as the error for a weak password, so show them
                 once: as quiet helper text, or as the error pill. */}
             {error
-              ? <p className="text-xs text-red-400 bg-red-500/10 rounded-xl px-3 py-2">{error}</p>
-              : <p className="text-xs text-slate-500">{t("settings.account.passwordRules")}</p>}
-            <button type="submit" disabled={busy}
-              className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-medium py-2.5 rounded-lg transition">
+              ? <Notice tone="error">{error}</Notice>
+              : <p className="text-xs text-fg-faint">{t("settings.account.passwordRules")}</p>}
+            <Button type="submit" fullWidth disabled={busy}>
               {busy && <Loader size={16} className="animate-spin"/>}
               {t("login.newPassword.save")}
-            </button>
+            </Button>
           </form>
 
           {/* The link already signed them in, so this screen must never be a
               trap — on the web there is no back button to escape it with. */}
           <button type="button" onClick={onDone}
-            className="mt-3 w-full text-sm text-slate-400 hover:text-slate-200 underline">
+            className="mt-3 w-full text-sm text-fg-muted hover:text-fg-soft underline">
             {t("login.newPassword.skip")}
           </button>
-        </div>
+        </Card>
       </div>
     </div>
   );

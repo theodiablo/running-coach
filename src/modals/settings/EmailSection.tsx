@@ -4,6 +4,8 @@ import { Mail, Loader } from "lucide-react";
 import { supabase, authRedirectTo } from "../../supabase";
 import { authErrorMessage } from "../../utils/authErrors";
 import { INPUT_CLS } from "../../constants";
+import { Button } from "../../components/ui/Button";
+import { Notice } from "../../components/ui/Notice";
 import type { User } from "@supabase/supabase-js";
 
 // Change the account email: one link to the new address only (double_confirm_changes is off),
@@ -64,34 +66,36 @@ export function EmailSection({ user, showToast }: { user: User; showToast?: (msg
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <Mail size={16} className="text-orange-400 shrink-0"/>
+          <Mail size={16} className="text-accent-fg shrink-0"/>
           <div className="min-w-0">
-            <p className="text-sm text-slate-200">{t("settings.account.emailLabel")}</p>
-            <p className="text-xs text-slate-500 truncate">{user.email}</p>
+            <p className="text-sm text-fg-soft">{t("settings.account.emailLabel")}</p>
+            <p className="text-xs text-fg-faint truncate">{user.email}</p>
           </div>
         </div>
         {/* The visible word alone ("Change") repeats on the password row below,
             so the accessible name spells out which one this is. */}
         <button type="button" onClick={() => { setOpen(o => !o); setError(null); setSent(false); }}
           aria-label={open ? t("settings.account.emailCancelAria") : t("settings.account.emailChangeAria")}
-          className="text-xs text-slate-400 hover:text-slate-200 shrink-0">
+          className="text-xs text-fg-muted hover:text-fg-soft shrink-0">
           {open ? t("common.cancel") : t("settings.account.emailChange")}
         </button>
       </div>
 
       {user.new_email && (
-        <div className="text-xs text-amber-400 bg-amber-500/10 rounded-xl px-3 py-2 space-y-1.5">
-          <p>{t("settings.account.emailPending", { email: user.new_email })}</p>
-          <button type="button" onClick={() => { void recheck(); }} disabled={checking}
-            className="flex items-center gap-1.5 text-amber-300 hover:text-amber-200 disabled:opacity-50">
-            {checking && <Loader size={12} className="animate-spin"/>}
-            {t("settings.account.emailPendingCheck")}
-          </button>
-        </div>
+        <Notice tone="warn">
+          <div className="space-y-1.5">
+            <p>{t("settings.account.emailPending", { email: user.new_email })}</p>
+            <button type="button" onClick={() => { void recheck(); }} disabled={checking}
+              className="flex items-center gap-1.5 text-warn-fg hover:text-amber-200 disabled:opacity-50">
+              {checking && <Loader size={12} className="animate-spin"/>}
+              {t("settings.account.emailPendingCheck")}
+            </button>
+          </div>
+        </Notice>
       )}
 
       {sent && !user.new_email && (
-        <p className="text-xs text-emerald-300 bg-emerald-500/10 rounded-xl px-3 py-2">{t("settings.account.emailSent")}</p>
+        <Notice tone="success">{t("settings.account.emailSent")}</Notice>
       )}
 
       {open && (
@@ -99,14 +103,12 @@ export function EmailSection({ user, showToast }: { user: User; showToast?: (msg
           <input type="email" required value={email} autoComplete="email"
             placeholder={t("settings.account.emailNew")} aria-label={t("settings.account.emailNew")}
             onChange={e => setEmail(e.target.value)} className={INPUT_CLS}/>
-          {error && <p className={"text-xs rounded-xl px-3 py-2 " + (error.tone === "info"
-            ? "text-amber-300 bg-amber-500/10" : "text-red-400 bg-red-500/10")}>{error.text}</p>}
-          <button type="submit" disabled={busy}
-            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 disabled:opacity-50">
+          {error && <Notice tone={error.tone === "info" ? "warn" : "error"}>{error.text}</Notice>}
+          <Button type="submit" variant="secondary" fullWidth disabled={busy}>
             {busy && <Loader size={15} className="animate-spin"/>}
             {t("settings.account.emailSubmit")}
-          </button>
-          <p className="text-xs text-slate-500">{t("settings.account.emailConfirmNote")}</p>
+          </Button>
+          <p className="text-xs text-fg-faint">{t("settings.account.emailConfirmNote")}</p>
         </form>
       )}
     </div>

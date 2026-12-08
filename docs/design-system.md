@@ -50,9 +50,9 @@ the scale.
 
 | Component | Use it for | Notes |
 |---|---|---|
-| `Button` | Any text or icon button | `variant` primary/secondary/outline/ghost/danger, `size` sm/md/lg, `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
-| `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/inset; `padding` none/sm/md/lg. |
-| `Sheet` | Bottom action sheets | Registers `useDismissable` itself; pass the guarded close as `onClose`. Grab handle, safe-area padding and animations built in. |
+| `Button` | Any text or icon button | `variant` primary/secondary/outline/ghost/danger/success (success: a done state, e.g. "Copied"), `size` sm/md/lg, `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
+| `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/inset; `padding` none/sm/md/lg; `elevated` for one floating over the page. |
+| `Sheet` | Bottom action sheets | Registers `useDismissable` itself; pass the guarded close as `onClose`. Grab handle, safe-area padding and animations built in; `width`, `maxHeight`, `spacing` and `handle` cover the existing sheets' variations. A custom header goes in as children. |
 | `Notice` | Inline tinted boxes | `tone` info/accent/warn/error/success; `live` sets `role="alert"` (error) or `status`. |
 | `Field` | Label + control + error | Error renders on the field with `id={id}-err` (never a banner, CLAUDE.md). Controls keep `INPUT_CLS`. |
 

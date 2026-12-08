@@ -4,6 +4,8 @@ import { useDismissable } from "../hooks/useDismissable";
 import { Trash2, AlertTriangle } from "lucide-react";
 import { supabase } from "../supabase";
 import { revokeAppleGrants } from "../auth/appleSignIn";
+import { Button } from "../components/ui/Button";
+import { Notice } from "../components/ui/Notice";
 
 const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || "";
 
@@ -34,41 +36,31 @@ export function DeleteAccountModal({ onSignOut, onClose }: DeleteAccountModalPro
   return (
     <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 animate-overlay-fade"
       style={{ paddingTop: "calc(1rem + var(--safe-top))", paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
-      <div className="bg-slate-800 rounded-2xl p-5 w-full max-w-sm space-y-4 animate-scale-in">
+      <div className="bg-surface rounded-2xl p-5 w-full max-w-sm space-y-4 animate-scale-in">
         <div className="flex items-center gap-3">
           <div className="bg-red-500/20 rounded-full p-2 shrink-0">
-            <AlertTriangle size={20} className="text-red-400"/>
+            <AlertTriangle size={20} className="text-danger-fg"/>
           </div>
           <p className="text-base font-semibold text-slate-100">{t("settings.deleteAccount.title")}</p>
         </div>
 
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-fg-subtle">
           <Trans i18nKey="settings.deleteAccount.body" components={{ bold: <strong className="text-slate-100" /> }} />
         </p>
 
-        {error && (
-          <p className="text-xs text-red-400 bg-red-500/10 rounded-xl px-3 py-2">{error}</p>
-        )}
+        {error && <Notice tone="error">{error}</Notice>}
 
         <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
-            onClick={onClose}
-            disabled={busy}
-            className="py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors disabled:opacity-40"
-          >
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
             {t("common.cancel")}
-          </button>
-          <button
-            onClick={handleDelete}
-            disabled={busy}
-            className="py-2.5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white flex items-center justify-center gap-2 transition-colors disabled:opacity-40"
-          >
+          </Button>
+          <Button variant="danger" onClick={handleDelete} disabled={busy}>
             {busy ? (
               <span className="animate-spin inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full"/>
             ) : (
               <><Trash2 size={14}/>{t("common.delete")}</>
             )}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

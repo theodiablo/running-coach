@@ -16,11 +16,13 @@ type CardProps = Omit<HTMLAttributes<HTMLDivElement>, "className"> & {
   variant?: CardVariant;
   /** Defaults to md for page-level cards, sm for an inset well. */
   padding?: CardPadding;
+  /** Floats over the page (banners, standalone screens). */
+  elevated?: boolean;
   /** Layout and spacing between children only. */
   className?: string;
 };
 
-export function Card({ variant = "default", padding, className, ...rest }: CardProps) {
+export function Card({ variant = "default", padding, elevated, className, ...rest }: CardProps) {
   const pad = padding ?? (variant === "inset" ? "sm" : "md");
-  return <div {...rest} className={cx(VARIANT[variant], PADDING[pad], className)} />;
+  return <div {...rest} className={cx(VARIANT[variant], PADDING[pad], elevated && "shadow-xl", className)} />;
 }

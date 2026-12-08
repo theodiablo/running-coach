@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
-import { useDismissable } from "../hooks/useDismissable";
+import { Sheet } from "../components/ui/Sheet";
 import { describeSession } from "../utils/sessionDesc";
 import { fmt } from "../utils/format";
 import { isCrossTraining } from "../types";
@@ -26,7 +26,6 @@ type ReconcileSheetProps = {
 
 export function ReconcileSheet({ session, runs, canMoveTo, onConfirm, onClose }: ReconcileSheetProps) {
   const { t } = useTranslation();
-  useDismissable(true, onClose);
 
   const [picked, setPicked] = useState(runs[0]?.id || "");
   // The plan's dates feed the coach and the load rules, so a tempo left dated
@@ -45,76 +44,69 @@ export function ReconcileSheet({ session, runs, canMoveTo, onConfirm, onClose }:
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 z-[2000] flex items-end animate-overlay-fade" onClick={onClose}>
-      <div
-        className="w-full bg-slate-800 border-t border-slate-700 rounded-t-2xl p-4 space-y-3 animate-slide-up max-h-[85vh] overflow-y-auto"
-        style={{ paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="w-9 h-1 rounded-full bg-slate-600 mx-auto mb-1"/>
-        <div>
-          <h3 className="text-base font-bold text-white">{t("dashboard.reconcile.title")}</h3>
-          <p className="text-xs text-slate-400 mt-0.5">
-            {describeSession(session) + " · " + t("dashboard.reconcile.scheduled", { date: fmt.sht(session.date) })}
-          </p>
-        </div>
-
-        {/* Real radios, not styled buttons: arrow-key roving focus and the
-            single-tab-stop group are what a screen reader is promised by the
-            role, and the platform already implements both. */}
-        <fieldset className="space-y-2 border-0 p-0 m-0">
-          <legend className="sr-only">{t("dashboard.reconcile.title")}</legend>
-          {runs.map((r, i) => {
-            const on = r.id === picked;
-            return (
-              <label key={r.id}
-                className={"flex items-start gap-3 px-3 py-2.5 rounded-xl border-2 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-orange-400 "
-                  + (on ? "border-orange-500 bg-orange-500/10" : "border-slate-700 bg-slate-900/40 hover:border-slate-600")}>
-                <input type="radio" name="reconcile-run" value={r.id} checked={on}
-                  onChange={() => setPicked(r.id)}
-                  className="w-4 h-4 mt-0.5 accent-orange-500 flex-shrink-0"/>
-                <span className="min-w-0">
-                  <span className="block text-sm text-white font-medium">
-                    {fmt.sht(r.date) + (isCrossTraining(r) ? "" : " · " + r.km + " km")}
-                    {i === 0 && runs.length > 1 && (
-                      <span className="ml-2 align-middle text-2xs font-bold uppercase tracking-wide text-orange-300 border border-orange-500/40 rounded-full px-1.5 py-px">
-                        {t("dashboard.reconcile.closest")}
-                      </span>
-                    )}
-                  </span>
-                  <span className="block text-2xs text-slate-400 mt-0.5">{runLine(r)}</span>
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
-
-        {moves && (
-          <label className="flex items-center gap-3 pt-3 border-t border-slate-700 cursor-pointer">
-            <input type="checkbox" checked={move} onChange={e => setMove(e.target.checked)}
-              className="w-4 h-4 accent-orange-500 flex-shrink-0"/>
-            <span className="text-xs text-slate-300 leading-snug">
-              {t("dashboard.reconcile.move", { date: fmt.sht(run!.date) })}
-            </span>
-          </label>
-        )}
-
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button onClick={onClose}
-            className="py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200">
-            {t("common.cancel")}
-          </button>
-          {/* Disabled rather than silently inert: the candidate list can empty
-              out under an open sheet (the session gets settled elsewhere). */}
-          <button onClick={() => run && onConfirm(run.id, moves && move ? run.date : null)} disabled={!run}
-            className="py-2.5 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 disabled:opacity-40 disabled:hover:bg-orange-500 text-white">
-            {t("dashboard.reconcile.confirm")}
-          </button>
-        </div>
-        <p className="flex items-center justify-center gap-1.5 text-2xs text-slate-500 pt-0.5">
-          <Check size={12}/>{t("dashboard.reconcile.note")}
+    <Sheet onClose={onClose} label={t("dashboard.reconcile.title")} maxHeight="85vh" spacing="loose">
+      <div>
+        <h3 className="text-base font-bold text-fg">{t("dashboard.reconcile.title")}</h3>
+        <p className="text-xs text-fg-muted mt-0.5">
+          {describeSession(session) + " · " + t("dashboard.reconcile.scheduled", { date: fmt.sht(session.date) })}
         </p>
       </div>
-    </div>
+
+      {/* Real radios, not styled buttons: arrow-key roving focus and the
+          single-tab-stop group are what a screen reader is promised by the
+          role, and the platform already implements both. */}
+      <fieldset className="space-y-2 border-0 p-0 m-0">
+        <legend className="sr-only">{t("dashboard.reconcile.title")}</legend>
+        {runs.map((r, i) => {
+          const on = r.id === picked;
+          return (
+            <label key={r.id}
+              className={"flex items-start gap-3 px-3 py-2.5 rounded-xl border-2 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-orange-400 "
+                + (on ? "border-orange-500 bg-orange-500/10" : "border-line bg-slate-900/40 hover:border-line-strong")}>
+              <input type="radio" name="reconcile-run" value={r.id} checked={on}
+                onChange={() => setPicked(r.id)}
+                className="w-4 h-4 mt-0.5 accent-orange-500 flex-shrink-0"/>
+              <span className="min-w-0">
+                <span className="block text-sm text-fg font-medium">
+                  {fmt.sht(r.date) + (isCrossTraining(r) ? "" : " · " + r.km + " km")}
+                  {i === 0 && runs.length > 1 && (
+                    <span className="ml-2 align-middle text-2xs font-bold uppercase tracking-wide text-accent-fg-soft border border-orange-500/40 rounded-full px-1.5 py-px">
+                      {t("dashboard.reconcile.closest")}
+                    </span>
+                  )}
+                </span>
+                <span className="block text-2xs text-fg-muted mt-0.5">{runLine(r)}</span>
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+
+      {moves && (
+        <label className="flex items-center gap-3 pt-3 border-t border-line cursor-pointer">
+          <input type="checkbox" checked={move} onChange={e => setMove(e.target.checked)}
+            className="w-4 h-4 accent-orange-500 flex-shrink-0"/>
+          <span className="text-xs text-fg-subtle leading-snug">
+            {t("dashboard.reconcile.move", { date: fmt.sht(run!.date) })}
+          </span>
+        </label>
+      )}
+
+      <div className="grid grid-cols-2 gap-2 pt-1">
+        <button onClick={onClose}
+          className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft">
+          {t("common.cancel")}
+        </button>
+        {/* Disabled rather than silently inert: the candidate list can empty
+            out under an open sheet (the session gets settled elsewhere). */}
+        <button onClick={() => run && onConfirm(run.id, moves && move ? run.date : null)} disabled={!run}
+          className="py-2.5 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong disabled:opacity-40 disabled:hover:bg-accent text-fg">
+          {t("dashboard.reconcile.confirm")}
+        </button>
+      </div>
+      <p className="flex items-center justify-center gap-1.5 text-2xs text-fg-faint pt-0.5">
+        <Check size={12}/>{t("dashboard.reconcile.note")}
+      </p>
+    </Sheet>
   );
 }

@@ -10,6 +10,8 @@ import {
 } from "../telemetry";
 import { isNative } from "../native";
 import { ConsentScreen } from "./ConsentScreen";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
 
 // First-run opt-in consent (EU/ePrivacy): telemetry stays fully off, storing nothing, until the user chooses.
 // Self-gating: renders nothing unless a telemetry key is set AND the user hasn't decided. Native gets the full-screen
@@ -34,39 +36,33 @@ export function ConsentBanner({ onConsentChange }: ConsentBannerProps) {
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-[60] p-3 sm:p-4 pb-[calc(0.75rem+var(--safe-bottom))] sm:pb-[calc(1rem+var(--safe-bottom))]">
-      <div className="max-w-lg mx-auto bg-slate-800 border border-slate-700 rounded-2xl shadow-xl p-4 space-y-3">
+      <Card variant="bordered" elevated className="max-w-lg mx-auto space-y-3">
         <div className="flex items-center gap-2">
-          <Shield size={15} className="text-orange-400 shrink-0" />
-          <p className="text-sm font-semibold text-slate-200">
+          <Shield size={15} className="text-accent-fg shrink-0" />
+          <p className="text-sm font-semibold text-fg-soft">
             {t("app.consent.title")}
           </p>
         </div>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-fg-muted">
           {t("app.consent.body")}{" "}
           <a
             href={PRIVACY_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-orange-400 hover:text-orange-300 underline"
+            className="text-accent-fg hover:text-accent-fg-soft underline"
           >
             {t("app.consent.privacyPolicy")}
           </a>
         </p>
         <div className="grid grid-cols-2 gap-2">
-          <button
-            onClick={() => choose({ analytics: false, crashes: false })}
-            className="py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors"
-          >
+          <Button variant="secondary" onClick={() => choose({ analytics: false, crashes: false })}>
             {t("app.consent.decline")}
-          </button>
-          <button
-            onClick={() => choose({ analytics: true, crashes: true })}
-            className="py-2.5 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white transition-colors"
-          >
+          </Button>
+          <Button onClick={() => choose({ analytics: true, crashes: true })}>
             {t("app.consent.accept")}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
