@@ -80,9 +80,8 @@ elif command -v terraform >/dev/null 2>&1; then
 fi
 
 # ── CodeRabbit CLI ──────────────────────────────────────────────────────────
-# `coderabbit review --agent` runs before opening a PR (CLAUDE.md). The
-# installer verifies a signed release; optional like Deno, a failure only warns.
-# Auth is the CODERABBIT_API_KEY environment variable, passed with --api-key.
+# Runs the pre-PR review the CodeRabbit connector hands off (CLAUDE.md); no key
+# is stored here. Optional like Deno: a failed install only warns.
 if ! command -v coderabbit >/dev/null 2>&1; then
   log "Installing CodeRabbit CLI"
   cr_tmp=$(mktemp -d)
