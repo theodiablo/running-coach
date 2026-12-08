@@ -79,6 +79,22 @@ elif command -v terraform >/dev/null 2>&1; then
   log "Terraform ready ($(terraform version | head -1))"
 fi
 
+# ── CodeRabbit CLI ──────────────────────────────────────────────────────────
+# Runs the pre-PR review the CodeRabbit connector hands off (CLAUDE.md); no key
+# is stored here. Optional like Deno: a failed install only warns.
+if ! command -v coderabbit >/dev/null 2>&1; then
+  log "Installing CodeRabbit CLI"
+  cr_tmp=$(mktemp -d)
+  if curl -fsSL -o "$cr_tmp/install.sh" https://cli.coderabbit.ai/install.sh \
+      && CI=1 CR_CLI_SKIP_LOGIN=1 CODERABBIT_INSTALL_DIR=/usr/local/bin sh "$cr_tmp/install.sh" >/dev/null 2>&1; then
+    :
+  else
+    log "CodeRabbit CLI install FAILED — skip the pre-PR review"
+  fi
+  rm -rf "$cr_tmp"
+fi
+command -v coderabbit >/dev/null 2>&1 && log "CodeRabbit CLI ready ($(coderabbit --version 2>/dev/null | head -1))"
+
 # ── Playwright ──────────────────────────────────────────────────────────────
 # Chromium is preinstalled in the cloud image (PLAYWRIGHT_BROWSERS_PATH); never
 # download another copy. Only report what the screenshot tooling will find.

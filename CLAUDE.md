@@ -763,6 +763,14 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
   the branch (push to it instead), or the maintainer said to hold off. Fill in
   `.github/pull_request_template.md` — keep its headings, drop the guidance
   comments and any section that doesn't apply.
+- **Review with CodeRabbit before opening a PR**, through the CodeRabbit MCP
+  connector (it needs the connector's review permission; the CLI can't sign in
+  here on its own). Once lint/typecheck/tests are green and the work is
+  committed, `start_code_review` (scope `committed`, base `origin/main`), run
+  the CLI with the handoff it returns, and read the result with
+  `get_code_review`. Verify each finding before acting, fix what holds, re-run
+  lint/tests, and push. Skip it for the trivial/no-op changes exempt above, and
+  skip (say so in the PR body) when it can't run. Never block a PR on it.
 - **Never merge a PR unless explicitly asked.** A typed `/ship`
   (`.claude/skills/ship/`) is that ask, review and release included; a green
   PR alone never is. Production promotion and the update prompt are a
