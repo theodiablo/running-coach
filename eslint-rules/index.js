@@ -258,8 +258,8 @@ const noEmDashJson = {
   },
 };
 
-const ARBITRARY_SIZE = /(?:^|[\s:])(text-\[\d+(?:\.\d+)?(?:px|rem)\])/;
-const ARBITRARY_COLOUR = /(?:^|[\s:])([a-z]+(?:-[a-z]+)*-\[(?:#|rgba?\(|hsla?\(|oklch\()[^\]\s]*\])/;
+const ARBITRARY_SIZE = /(?:^|[\s:])!?(text-\[(?:length:)?\d+(?:\.\d+)?(?:px|rem)\])/;
+const ARBITRARY_COLOUR = /(?:^|[\s:])!?([a-z]+(?:-[a-z]+)*-\[(?:color:)?(?:#|rgba?\(|hsla?\(|oklch\()[^\]]*\])/;
 const noArbitraryDesignValues = {
   meta: {
     type: "suggestion",

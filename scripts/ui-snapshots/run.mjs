@@ -17,11 +17,21 @@ import { screens } from "./screens.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(import.meta.url);
 const { chromium } = (() => {
-  try { return require("playwright"); } catch { return require("/opt/node-tools/node_modules/playwright"); }
+  for (const id of [process.env.PLAYWRIGHT_PATH, "playwright", "/opt/node-tools/node_modules/playwright"].filter(Boolean)) {
+    try { return require(id); } catch { /* try the next */ }
+  }
+  console.error("ui:snapshots needs Playwright: `npm i -D playwright && npx playwright install chromium`, or set PLAYWRIGHT_PATH.");
+  process.exit(2);
 })();
 
 const args = process.argv.slice(2);
-const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
+const opt = (name) => {
+  const i = args.indexOf(name);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (!v || v.startsWith("--")) { console.error(`${name} needs a value`); process.exit(2); }
+  return v;
+};
 const outDir = path.resolve(root, opt("--out") ?? "ui-snapshots/current");
 const compareDir = opt("--compare") ? path.resolve(root, opt("--compare")) : null;
 const verbose = args.includes("--verbose");
@@ -100,6 +110,9 @@ async function settle(page) {
 }
 
 async function main() {
+  // --out is wiped first, so refuse a folder that holds anything but screenshots.
+  const stray = fs.existsSync(outDir) ? fs.readdirSync(outDir).filter((f) => !f.endsWith(".png") && f !== "_diff") : [];
+  if (stray.length) { console.error(`refusing to clear ${outDir}: it holds ${stray.slice(0, 3).join(", ")}`); process.exit(2); }
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
   const vite = await createServer({
@@ -108,9 +121,10 @@ async function main() {
   });
   await vite.listen();
   const base = `http://127.0.0.1:${vite.httpServer.address().port}`;
-  const browser = await chromium.launch();
   const failed = [];
+  let browser;
   try {
+    browser = await chromium.launch();
     const blob = await buildAppState(vite);
     const { key, session, user } = fakeSession(SUPABASE_URL);
     const ctx = { key, session, user, blob: { rc_runs: blob.runs, rc_plan: blob.plan, rc_settings: blob.settings, rc_races: blob.races, rc_stretch_log: blob.stretch } };
@@ -149,7 +163,7 @@ async function main() {
       process.exitCode = bad ? 1 : 0;
     }
   } finally {
-    await browser.close();
+    await browser?.close();
     await vite.close();
   }
   if (failed.length) warn(`${failed.length} screen(s) skipped: ${failed.join(", ")}`);

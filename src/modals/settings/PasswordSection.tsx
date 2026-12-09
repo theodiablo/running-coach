@@ -5,6 +5,7 @@ import { supabase } from "../../supabase";
 import { INPUT_CLS } from "../../constants";
 import { Button } from "../../components/ui/Button";
 import { Notice } from "../../components/ui/Notice";
+import { authErrorMessage, authNoticeTone } from "../../utils/authErrors";
 import { passwordProblem, hasEmailIdentity, socialProviderName } from "../../utils/account";
 import type { User } from "@supabase/supabase-js";
 
@@ -15,20 +16,26 @@ export function PasswordSection({ user, showToast }: { user: User; showToast?: (
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; tone: "warn" | "error" } | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const problem = passwordProblem(pw, confirm);
     if (problem) {
-      setError(t(problem === "mismatch" ? "settings.account.passwordMismatch" : "settings.account.passwordRules"));
+      setError({ text: t(problem === "mismatch" ? "settings.account.passwordMismatch" : "settings.account.passwordRules"), tone: "error" });
       return;
     }
     setBusy(true);
     setError(null);
     const { error: err } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
-    if (err) { setError(err.message || t("settings.account.passwordError")); return; }
+    if (err) {
+      const mapped = authErrorMessage(err);
+      setError(mapped
+        ? { text: t(mapped.key, mapped.vars ?? {}), tone: authNoticeTone(mapped.tone) }
+        : { text: err.message || t("settings.account.passwordError"), tone: "error" });
+      return;
+    }
     setOpen(false);
     setPw("");
     setConfirm("");
@@ -65,7 +72,7 @@ export function PasswordSection({ user, showToast }: { user: User; showToast?: (
           {/* The rules double as the error for a weak password, so show them
               once: as quiet helper text, or as the error pill. */}
           {error
-            ? <Notice tone="error">{error}</Notice>
+            ? <Notice tone={error.tone}>{error.text}</Notice>
             : <p className="text-xs text-fg-faint">{t("settings.account.passwordRules")}</p>}
           <Button type="submit" variant="secondary" fullWidth disabled={busy}>
             {busy && <Loader size={15} className="animate-spin"/>}

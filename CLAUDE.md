@@ -52,7 +52,10 @@ Always re-verify a finding before acting on it; agents report false positives.
 Many conventions here are enforced by project rules (`eslint-rules/`, plus the
 `seams/*` aliases in `eslint.config.js`), and each error message says why. An
 exception is a colocated `// eslint-disable-next-line <rule> -- <reason>`, never
-a config allowlist, and never a bulk `--suppress-*` baseline. Turn a new
+a config allowlist, and never a bulk `--suppress-*` baseline. A whole surface
+with its own design language may be scoped out of a style rule in config
+(`src/marketing/` from `no-arbitrary-design-values`); that is scope, not an
+exception. Turn a new
 mechanical rule into lint rather than prose; cross-file and non-JS checks stay as
 tests (`src/migrationConventions.test.ts` pins the function rules below).
 

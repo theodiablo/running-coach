@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { KeyRound, Loader } from "lucide-react";
 import { BrandLogo } from "./components/BrandLogo";
 import { supabase } from "./supabase";
-import { authErrorMessage } from "./utils/authErrors";
+import { authErrorMessage, authNoticeTone } from "./utils/authErrors";
 import { passwordProblem } from "./utils/account";
 import { parkAuthNotice } from "./utils/authNotice";
 import { INPUT_CLS } from "./constants";
@@ -20,13 +20,13 @@ export default function ResetPasswordScreen({ email, onDone }: { email?: string 
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; tone: "warn" | "error" } | null>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const problem = passwordProblem(pw, confirm);
     if (problem) {
-      setError(t(problem === "mismatch" ? "settings.account.passwordMismatch" : "settings.account.passwordRules"));
+      setError({ text: t(problem === "mismatch" ? "settings.account.passwordMismatch" : "settings.account.passwordRules"), tone: "error" });
       return;
     }
     setBusy(true);
@@ -35,7 +35,9 @@ export default function ResetPasswordScreen({ email, onDone }: { email?: string 
     setBusy(false);
     if (err) {
       const mapped = authErrorMessage(err);
-      setError(mapped ? t(mapped.key, mapped.vars ?? {}) : err.message || t("login.newPassword.error"));
+      setError(mapped
+        ? { text: t(mapped.key, mapped.vars ?? {}), tone: authNoticeTone(mapped.tone) }
+        : { text: err.message || t("login.newPassword.error"), tone: "error" });
       return;
     }
     // Parked, not emitted: RunningCoach owns the only toast and mounts as this
@@ -87,7 +89,7 @@ export default function ResetPasswordScreen({ email, onDone }: { email?: string 
             {/* The rules double as the error for a weak password, so show them
                 once: as quiet helper text, or as the error pill. */}
             {error
-              ? <Notice tone="error">{error}</Notice>
+              ? <Notice tone={error.tone}>{error.text}</Notice>
               : <p className="text-xs text-fg-faint">{t("settings.account.passwordRules")}</p>}
             <Button type="submit" fullWidth disabled={busy}>
               {busy && <Loader size={16} className="animate-spin"/>}

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Mail, Loader } from "lucide-react";
 import { supabase, authRedirectTo } from "../../supabase";
-import { authErrorMessage } from "../../utils/authErrors";
+import { authErrorMessage, authNoticeTone } from "../../utils/authErrors";
 import { INPUT_CLS } from "../../constants";
 import { Button } from "../../components/ui/Button";
 import { Notice } from "../../components/ui/Notice";
@@ -103,7 +103,7 @@ export function EmailSection({ user, showToast }: { user: User; showToast?: (msg
           <input type="email" required value={email} autoComplete="email"
             placeholder={t("settings.account.emailNew")} aria-label={t("settings.account.emailNew")}
             onChange={e => setEmail(e.target.value)} className={INPUT_CLS}/>
-          {error && <Notice tone={error.tone === "info" ? "warn" : "error"}>{error.text}</Notice>}
+          {error && <Notice tone={authNoticeTone(error.tone)}>{error.text}</Notice>}
           <Button type="submit" variant="secondary" fullWidth disabled={busy}>
             {busy && <Loader size={15} className="animate-spin"/>}
             {t("settings.account.emailSubmit")}

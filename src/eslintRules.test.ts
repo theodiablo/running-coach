@@ -102,6 +102,9 @@ tester.run("no-arbitrary-design-values", rule("no-arbitrary-design-values"), {
     { code: 'const a = <p className="md:text-[32px]" />;', errors: [{ messageId: "size" }] },
     { code: 'const a = { row: "border-[#f9731640] bg-slate-800" };', errors: [{ messageId: "colour" }] },
     { code: 'const a = `px-2 ${on ? "x" : "y"} hover:bg-[rgb(1,2,3)]`;', errors: [{ messageId: "colour" }] },
+    { code: 'const a = <p className="!text-[11px] hover:!bg-[#fff]" />;', errors: [{ messageId: "size" }, { messageId: "colour" }] },
+    { code: 'const a = <p className="text-[length:12px] bg-[color:#fff]" />;', errors: [{ messageId: "size" }, { messageId: "colour" }] },
+    { code: 'const a = <p className="bg-[rgba(1, 2, 3, 0.5)]" />;', errors: [{ messageId: "colour" }] },
   ],
 });
 
