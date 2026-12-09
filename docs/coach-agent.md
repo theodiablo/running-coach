@@ -165,6 +165,10 @@ Browser (CoachChat) ──message──▶ Edge Function coach-agent ──▶ m
   edit saved through its warning — `docs/training-plan.md`). Errors that
   exist identically in the baseline are reported as warnings, so the agent can
   still help — it just can't make the plan worse.
+- **A steep build-up the runner kept** (`plan.horizon`, `docs/training-plan.md`
+  "A challenging horizon") is stripped from the plan JSON and stated as a
+  `BUILD-UP:` context line: the runner chose it, so the coach respects it and
+  never adds volume on top; the baseline waiver above keeps it from getting worse.
 - The server reads the plan/runs/Coach memory from `app_state` (source of
   truth), not from the request body; the client calls `flushNow()` first
   (`src/coach.ts`).

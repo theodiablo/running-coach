@@ -72,3 +72,7 @@ export function assessHorizon(
   }
   return check;
 }
+
+// Onboarding's summary already showed the note, so the plan it saves arrives with it read.
+export const seenHorizon = <P extends { horizon?: HorizonCheck }>(plan: P): P =>
+  plan.horizon ? { ...plan, horizon: { ...plan.horizon, dismissed: true } } : plan;

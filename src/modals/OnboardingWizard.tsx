@@ -20,6 +20,7 @@ import {
 import { RaceFormModal } from "./RaceFormModal";
 import { AddRaceCard } from "../components/AddRaceCard";
 import { Confetti } from "../components/Confetti";
+import { HorizonNote } from "../components/HorizonNote";
 import { CoachAvatar } from "../components/CoachAvatar";
 import { onboardingSteps, type OnboardingStep } from "../utils/onboarding";
 import { ReadinessChecklist } from "../components/ReadinessChecklist";
@@ -811,6 +812,11 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     </div>
                   </div>
                 </div>
+                {preview?.horizon && (
+                  <HorizonNote horizon={preview.horizon}
+                    onAddDays={layout => { setAvailMode("custom"); setSess(layout); }}
+                    onGoal={sec => setGoal(sec)}/>
+                )}
                 {/* The one place onboarding signposts the coach. Teaching by
                     example (phrases a runner would actually type) rather than by
                     feature list, and the propose-and-confirm guarantee, which is

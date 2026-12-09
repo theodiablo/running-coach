@@ -216,6 +216,10 @@ const LEVEL_LINE = {
   frequent: "runs 4+× a week, training consistently (~40 km/week, long run ~12 km)",
 };
 
+// plan.horizon (src/utils/horizon.ts): the runner was told the build-up is steep and kept it.
+const HORIZON_LINE = "BUILD-UP: steeper than the week-to-week ramp rule allows, because the race is close for the runner's current fitness. "
+  + "The app told them and they chose to keep this plan: respect that, don't argue them out of it, and never add volume on top.\n";
+
 // A round the validator rejected ("invalid") never reached the working plan.
 const isRejected = (r) => r.outcome === "invalid";
 const pendingEdits = (history) => (history || []).reduce((n, r) => n + (isRejected(r) ? 0 : r.tool_calls?.length || 0), 0);
@@ -226,7 +230,7 @@ const pendingEdits = (history) => (history || []).reduce((n, r) => n + (isReject
 // for steering, and avoids persisting raw content blocks.
 export function buildMessages(context, history, message) {
   const memory = String(context.userContext?.notes || "").trim();
-  const { plan: livePlan, past } = planContext(context.plan, context.today || todayYmd());
+  const { plan: { horizon, ...livePlan }, past } = planContext(context.plan, context.today || todayYmd());
   const ctxBlock =
     `CURRENT PLAN (JSON):\n${JSON.stringify(livePlan)}\n\n` +
     // Omitted entirely when there is none, so a plan with no history stays
@@ -240,6 +244,7 @@ export function buildMessages(context, history, message) {
         (context.goal.goalSec ? `, goal ${Math.round(context.goal.goalSec / 60)} min` : "") + `\n`) +
     raceStatusLine(context.raceStatus) +
     `PLAN STYLE: ${context.plan?.style || "balanced"}\n` +
+    (horizon?.challenging ? HORIZON_LINE : "") +
     // Omitted when unknown so contexts without an age stay byte-identical
     // (golden tests / eval fixtures carry no runnerAge).
     (context.runnerAge ? `RUNNER AGE: ${context.runnerAge}\n` : "") +

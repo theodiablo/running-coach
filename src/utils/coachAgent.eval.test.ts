@@ -322,6 +322,18 @@ const cases = [
     },
   },
   {
+    // The runner kept a steep plan (src/utils/horizon.ts): the model is told in words, not via a raw plan field.
+    name: "a challenging build-up the runner kept reaches the model as a line, and only then",
+    check() {
+      const plan = buildPlan(weeksOut(18), 6600, SESSIONS, 21.1, 0, {});
+      const base = { plan, recentRuns: [], today: ymd(new Date()), goal: {}, report: "is this too much?" };
+      const steep = buildMessages({ ...base, plan: { ...plan, horizon: { challenging: true, dismissed: true } } }, [], null)[0].content;
+      expect(steep).toContain("BUILD-UP: steeper than the week-to-week ramp rule allows");
+      expect(steep).not.toContain('"horizon"');
+      expect(buildMessages(base, [], null)[0].content).not.toContain("BUILD-UP");
+    },
+  },
+  {
     // A follow-up with no new edits must not read as "nothing changed" while earlier edits await Confirm.
     name: "unconfirmed edits from earlier rounds are flagged as pending, never as applied",
     check() {
