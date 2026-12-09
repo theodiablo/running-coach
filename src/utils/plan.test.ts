@@ -937,6 +937,19 @@ describe.each([
       .toEqual(week1Easy({ recentRuns: runs as never }, 84));
   });
 
+  // The whole plan, not only the easy days: a log of short runs is not "I run often".
+  it("logged runs win over the level for the long run too", () => {
+    const runs = habit([3, 3.2, 3.1, 3]);
+    expect(buildPlan(raceIn(84), 6600, DAYS, 21.1, 150, { level: "frequent", recentRuns: runs as never }))
+      .toEqual(buildPlan(raceIn(84), 6600, DAYS, 21.1, 150, { recentRuns: runs as never }));
+  });
+
+  it("the level still stands in until there are three logged runs", () => {
+    const runs = habit([3, 3.2]);
+    const longOf = (opts: object) => buildPlan(raceIn(84), 6600, DAYS, 21.1, 150, opts).weeks[0]!.sessions.find(s => s.type === "LONG")!.km as number;
+    expect(longOf({ level: "frequent", recentRuns: runs })).toBeGreaterThan(longOf({ recentRuns: runs }));
+  });
+
   it.each([[undefined], [null], ["none"], ["bogus"]])("level %s leaves the plan unchanged", (level) => {
     expect(buildPlan(raceIn(84), 6600, DAYS, 21.1, 150, { level: level as never }))
       .toEqual(buildPlan(raceIn(84), 6600, DAYS, 21.1, 150));

@@ -9,6 +9,7 @@ import { runWalkConfig, runwalkRunSec, type RunWalkConfig } from "./runwalk";
 import { FIRST_WEEK_BACK_KM, recoveryRule } from "./recovery";
 import { OPEN_BLOCK_WEEKS, checkpointDesc } from "./openBlocks";
 import { resolveOpenPace } from "./openPace";
+import { assessHorizon, type HorizonCheck } from "./horizon";
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
 import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.mjs";
 import { isCrossTraining } from "../types";
@@ -70,6 +71,7 @@ type BuiltPlan = {
   recovery?: RecoveryWindow;
   openedAfter?: RecoveryWindow;
   goal?: PlanGoal;
+  horizon?: HorizonCheck;
 };
 
 // Everything a style's week composer needs from the buildPlan closure. One
@@ -136,7 +138,23 @@ function trimFloor(s: PlanSession, floorKm: number) {
 
 // `opts` is additive so the positional call sites keep working. Every app call
 // site must pass `style` — omitting it silently rebuilds as "balanced".
+// A race plan whose build-up breaks the ramp rule carries `horizon` (src/utils/horizon.ts).
 export function buildPlan(
+  raceDate: unknown,
+  goalSec: unknown,
+  planSessions?: PlanSessionInput[],
+  distanceKm?: unknown,
+  raceElevation?: unknown,
+  planOpts: BuildPlanOptions = {}
+): BuiltPlan {
+  const built = composePlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, planOpts);
+  if (built.goal) return built;
+  const horizon = assessHorizon(built, { goalSec, planSessions: built.planSessions, distanceKm: Number(built.distanceKm) },
+    (g, ps) => composePlan(raceDate, g, ps, distanceKm, raceElevation, planOpts));
+  return horizon ? { ...built, horizon } : built;
+}
+
+function composePlan(
   raceDate: unknown,
   goalSec: unknown,
   planSessions?: PlanSessionInput[],
@@ -226,17 +244,18 @@ export function buildPlan(
     r => r && r.date && r.date >= cutoff && (r.km ?? 0) > 0 && !isCrossTraining(r));
   const longestRecent = runsInWindow.reduce((m, r) => Math.max(m, r.km ?? 0), 0);
   const fitFloor = Math.min(longestRecent * 0.8, peakLong);
-  // Self-reported level (onboarding) plays the same role as a recent long run
-  // when there's no history yet; real logged runs dominate via fitFloor.
-  const levelFloor = Math.min(levelStartLongKm(planOpts.level), peakLong);
+  // A real habit (3+ logged runs) outranks the self-reported level, which only
+  // stands in until there is one: a log of short runs is not "I run often".
+  const LOGGED_HABIT_MIN_RUNS = 3;
+  const hasHabit = runsInWindow.length >= LOGGED_HABIT_MIN_RUNS;
+  const levelFloor = hasHabit ? 0 : Math.min(levelStartLongKm(planOpts.level), peakLong);
   // Long run ramps linearly from this start to the peak over the pre-taper weeks.
   const startLong = Math.max(shape.floorKm, fitFloor, levelFloor);
   // Where the easy-day line STARTS, the way fitFloor starts the long run — see
   // docs/training-plan.md. Median (not max) of a real habit (not one or two
   // runs); each composer adds its own per-week growth on top and caps the
   // result by that week's long run and the day's time budget.
-  const EASY_FLOOR_MIN_RUNS = 3;
-  const easyFloor = runsInWindow.length >= EASY_FLOOR_MIN_RUNS
+  const easyFloor = hasHabit
     ? median(runsInWindow.map(r => r.km ?? 0)) * 0.8
     : levelEasyKm(planOpts.level); // no habit logged: the self-reported level stands in
   const lastBuildW = N - 4; // 0-based index of the final pre-taper week (peak hits here)

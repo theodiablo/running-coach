@@ -1,4 +1,5 @@
 import type { PlanSessionInput } from "./utils/plan";
+import type { HorizonCheck } from "./utils/horizon";
 
 export type Intent = "race" | "fitness" | "live" | null;
 // "healthconnect" is Android-only, "healthkit" iOS-only; the preference syncs
@@ -289,6 +290,8 @@ export type Plan = Record<string, unknown> & {
   planSessions?: PlanSessionInput[];
   // Methodology style the plan was built with; absent on pre-styles plans.
   style?: string;
+  // Present only when the build-up breaks the ramp rule (src/utils/horizon.ts).
+  horizon?: HorizonCheck;
   weeks: PlanWeek[];
 };
 
