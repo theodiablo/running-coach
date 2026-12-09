@@ -1,7 +1,7 @@
 {
   "notif": {
     "title": "Enregistrement de la sortie",
-    "body": "Touchez pour revenir à Running Coach",
+    "body": "Touche pour revenir à Running Coach",
     "pausedTitle": "Sortie en pause"
   },
   "header": {
@@ -34,7 +34,7 @@
     "stopped": "Sortie terminée, pas encore enregistrée"
   },
   "countdown": {
-    "go": "Partez !"
+    "go": "Pars !"
   },
   "discardConfirm": "Abandonner cette sortie ? Ton parcours enregistré sera perdu.",
   "idleTrimmed": "Hors {{dur}} passées à l'arrêt avant le départ et après l'arrivée.",

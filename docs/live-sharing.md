@@ -649,9 +649,9 @@ worse trade today.
 
 ### French register
 
-The public page says **`tu`** in French, like the app and marketing (switched
-from `vous` in 2026-12 so a visitor who signs up meets one voice on both sides of
-the button). Spanish stays informal throughout.
+The public page says **`tu`** in French, like the app and marketing, so a
+visitor who signs up meets one voice on both sides of the button. Spanish stays
+informal throughout.
 
 ### Not done, deliberately
 

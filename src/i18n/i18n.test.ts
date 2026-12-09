@@ -77,6 +77,14 @@ describe("locale dictionaries", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("fr copy has no vous imperative (-ez)", () => {
+    const vousImperative = /\b\p{L}+ez\b/iu;
+    const notImperative = new Set(["chez", "assez", "nez"]);
+    const offenders = [...stringValues(fr as Tree), ...stringValues(marketingFr as Tree)]
+      .filter(v => (v.match(new RegExp(vousImperative, "giu")) ?? []).some(w => !notImperative.has(w.toLowerCase())));
+    expect(offenders).toEqual([]);
+  });
+
   it("fr marketing addresses the visitor as tu", () => {
     expect(stringValues(marketingFr as Tree).filter(v => /\b(vous|votre|vos)\b/i.test(v))).toEqual([]);
   });

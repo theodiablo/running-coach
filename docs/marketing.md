@@ -71,9 +71,9 @@ ships the code inside the APK.
   Me a Coffee; empty string hides it) — it must only ever render inside the
   marketing chunk (web-only by construction): Apple rejects external payment
   links in the iOS app, so never surface it in native UIs.
-- Marketing copy says `tu` in French, like the app and the public watch page
-  (switched from `vous` in 2026-12: one voice from the first page a visitor
-  sees to the app they sign up for). `src/i18n/i18n.test.ts` pins it.
+- Marketing copy says `tu` in French, like the app and the public watch page:
+  one voice from the first page a visitor sees to the app they sign up for.
+  `src/i18n/i18n.test.ts` pins it.
 
 ## SEO (build-time only)
 
