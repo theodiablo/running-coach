@@ -7,7 +7,7 @@ https://claude.ai/artifact/N5kqtYR7vPTsPgDcK8oH61 (`Watch-Ended`, `Watch-Race`).
 
 | | What | Backend | Ships |
 |---|---|---|---|
-| **D** | Finish recap, then "Start my plan, free" (web) before the store buttons, then Follow | none | PR 1 |
+| **D** | Finish recap, then one primary CTA by platform (Android: the app; iPhone and desktop: "Start my plan, free" on the web), then Follow | `/get` learns explicit targets; no migration | PR 1 |
 | **B** | Race context: race name, progress along its distance, expected finish, plan for the race's next edition | one column, `live-watch` read | PR 2 |
 
 Out of scope: cheers, "Do you run too?", a course line (the catalogue has no
