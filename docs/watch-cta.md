@@ -43,7 +43,7 @@ shells, and the Android uploader.
   (`docs/races.md`). Only officially announced dates exist, so an edition after
   the one raced exists only if the organiser announced it.
 
-## D: finish recap (PR 1, web only)
+## D: finish recap (PR 1: the page, plus `/get`)
 
 ### States
 
@@ -60,10 +60,28 @@ The page's own states do not change; only what **ended** renders does.
   `5:19 /km average` under it (plus `Elev. gain` when known). Built from
   `run.stats` with the `fmt` helpers; no new data. The map already shows the
   whole route with start and finish markers.
-- **CTA card** order is the canvas's: heading, one line, the primary web
-  button, a one-line note, then the two store buttons (compact), visitor's own
-  store first as today. The card sits **above** the stats and chart so it is on
-  screen at 390x844 without scrolling the panel; the chart stays but moves below.
+- **CTA card**: heading, one line, **one primary button chosen by the visitor's
+  platform** (below), a one-line note, then the secondary way in. The card sits
+  **above** the stats and chart so it is on screen at 390x844 without scrolling
+  the panel; the chart stays but moves below.
+- **The primary button depends on the platform** (`visitorPlatform`, which
+  already orders the store buttons). Decided 2026-12, updating `docs/social.md`
+  ("web before the store buttons") for Android:
+
+  | Visitor | Primary | Secondary |
+  |---|---|---|
+  | Android | **Get the app, free** (Play) | text link "Or start your plan in the browser" |
+  | iPhone / iPad | **Start my plan, free** (web) | iPhone beta button |
+  | Desktop | **Start my plan, free** (web) | both store buttons |
+
+  Android goes app-first because the app is the product (GPS recording and live
+  sharing need it), a web sign-up still has to install later, and Play is
+  measurable. iPhone stays web-first only while the app is TestFlight-only
+  (install TestFlight, join the beta, install ours); when the App Store listing
+  exists, iPhone moves to the Android row. Desktop visitors are not on the device
+  that records runs. The note under the button follows the primary (`cta.appNote`
+  on Android, `cta.note` elsewhere). This also gives a clean comparison later:
+  Play installs on Android against web sign-ups on iPhone and desktop.
 - **Follow** becomes the large outline button under the card (the existing
   `FollowControl large`), worded for the moment: "Follow, to see their next run
   here". It keeps its behaviour and storage rules untouched
@@ -89,6 +107,9 @@ Spanish stays informal (`tú`, never `usted`) and region-neutral; no em dashes;
 | `cta.body` | Pick a race and a free plan takes you all the way there. | Choisis une course : un plan gratuit te mène jusqu'à la ligne d'arrivée. | Elige una carrera y un plan gratis te lleva hasta la meta. |
 | `cta.button` | Start my plan, free | Créer mon plan, gratuit | Empezar mi plan, gratis |
 | `cta.note` | Right here in the browser with a free account. Get the app later to record runs. | Directement dans le navigateur, avec un compte gratuit. L'appli viendra ensuite pour enregistrer tes sorties. | Aquí mismo en el navegador, con una cuenta gratis. La app llega después para grabar tus salidas. |
+| `cta.appButton` | Get the app, free | Obtenir l'appli gratuite | Descargar la app gratis |
+| `cta.appNote` | Your plan, GPS tracking and live sharing, in one free app. | Ton plan, le suivi GPS et le partage en direct, dans une appli gratuite. | Tu plan, el GPS y compartir en directo, en una app gratis. |
+| `cta.webLink` | Or start your plan in the browser | Ou commence ton plan dans le navigateur | O empieza tu plan en el navegador |
 | `follow.endedCta` | Follow, to see their next run here | Suivre, pour voir sa prochaine sortie ici | Seguir, para ver aquí su próxima salida |
 
 **No time or effort claims.** The canvas's "in two minutes" is dropped: nothing
@@ -113,11 +134,11 @@ the page feels closer. Spanish was already `tú` everywhere. PR 1 therefore also
 
 ### Where the web CTA lands
 
-`/` with the placement and one intent flag:
+Through `/get` (next section), which redirects to `/` with the watch-page UTMs
+and one intent flag:
 
-`https://run.camboulive.solutions/?utm_source=live_share&utm_medium=watch_page&utm_campaign=race_link&utm_content=ended_web&start=plan`
-
-(relative `/?...` like `siteLink`, so a PR preview or local origin works.)
+`/get?src=watch-ended-web&to=web&start=plan` →
+`https://run.camboulive.solutions/?utm_source=live_share&utm_medium=watch_page&utm_campaign=race_link&utm_content=ended&start=plan`
 
 - **Signed out** (the target visitor): `MarketingGate` opens `LoginScreen` in
   **signup** mode on first render when it sees `start=plan`, so one tap reaches
@@ -143,36 +164,81 @@ the page feels closer. Spanish was already `tú` everywhere. PR 1 therefore also
   normal onboarding: the degrade is graceful by construction.
 - Native builds never run this page (`VITE_NATIVE_BUILD`), so no native work.
 
-### Placement tracking (`storeLinks.ts`)
+### Every outbound conversion goes through `/get`
 
-`PromoPlacement` gains `ended_web`. Existing values keep their meaning, so the
-Play Console series stay continuous; the ended card's store buttons keep
-`ended`. A new `planLink(placement, race?)` builds the `/?...` URL above and,
-like every link here, can never carry the share token (the existing test that
-asserts this grows to cover it).
+The flyer redirect (`docs/store-redirect.md`) already does what this page
+lacks: a server-side count per tap (platform + a `src` slug, **no IP, no user
+agent stored**, so no consent is needed), then a 302. Routing the page's store
+buttons and plan buttons through it counts every tap, including iPhone taps
+(TestFlight ignores query strings, so they are unmeasured today) and web-CTA
+taps from visitors who never accept analytics.
 
-What is and is not measurable, so it is not rediscovered as a bug:
+What goes through it: every **store button** on the page (all placements:
+idle, live, ended, sheet, race) and every **plan button** (web or app). The
+"learn more" and footer site links stay direct (`siteLink`): they are not a
+conversion.
 
-- Play installs by `utm_content`: Play Console (unchanged).
-- iPhone taps: unmeasured (TestFlight ignores query strings). The web CTA is the
-  one measurable path for iOS visitors.
-- Web landings: PostHog's initial UTM person properties, **only for visitors who
-  accept analytics** (the page's cookieless telemetry emits `$pageview` only and
-  never sees a click). A server-side click counter (a `/get`-style redirect) is
-  possible but is a new surface; not proposed.
-- No new telemetry events in PR 1 (`docs/telemetry.md`: `track()` is dead on
-  the public page and consent-gated in the app).
+**`routeScan` (`_shared/storeRedirect.mjs`) grows three things**, with the
+printed flyers' behaviour unchanged (no new param means today's answer, pinned
+by test):
+
+- **`to`**: `auto` (default, the flyers: route by user agent) | `play` | `ios`
+  | `web`. An explicit button goes where it says: a Play button tapped on a
+  desktop still opens Play. The `platform` column stays the *visitor's* device,
+  so that case is visible in the counts.
+- **A campaign profile by `src` prefix.** `watch-*` sends the watch page's own
+  tags (`utm_source=live_share&utm_medium=watch_page&utm_campaign=race_link&utm_content=<placement>`)
+  in Play's `referrer` and on the web URL, so the Play Console series keep
+  their names; every other `src` keeps `utm_medium=qr`. No new param a caller
+  could abuse.
+- **Web pass-through, whitelisted**: `start=plan` and `race=<editionId>` (same
+  validation as `landingIntent`) are appended to the **web** target only;
+  anything else is dropped. The host is fixed, so this is not an open redirect.
+
+`src` slugs are `watch-<placement>-<target>` (`watch-ended-play`,
+`watch-ended-web`, `watch-race-ios`, …), under the 40-character cap.
+`storeLinks.ts` builds them (`getLink(placement, to, intent?)`) and its test
+asserts no link can carry the share token. The page sets `no-referrer`, so
+`/get` never sees the watch URL either.
+
+Edges, so they are not rediscovered as bugs:
+
+- `/get` is a CloudFront behaviour on the production origin only. On a PR
+  preview or a local origin `storeLinks` falls back to today's direct links
+  (the same origin check `edgeWatchUrl` uses).
+- One extra hop through an edge function before the store opens (a cold start
+  can add about a second). Accepted: it is the price of counting.
+- `isBot` drops link-preview fetchers and in-app agents naming WhatsApp,
+  Telegram, Slack or Discord from the **count** (never from the redirect). Watch
+  links travel through exactly those apps, so PR 1 checks real in-app browser
+  agents on both platforms and narrows the pattern if a real tap is dropped.
+- Counts land in `qr_scans` next to the flyers. The weekly digest lists the top
+  20 `src` values, so watch taps show up there; splitting flyers from the watch
+  page in `admin_metrics()` is a small follow-up migration, not part of PR 1.
+
+What is and is not measurable after this:
+
+- **Taps**, by placement, target and visitor platform: `qr_scans` (everyone).
+- **Play installs** by `utm_content`: Play Console (unchanged names).
+- **iPhone installs**: still unmeasured until the App Store listing (then
+  `APP_STORE_PROVIDER_TOKEN`, `docs/store-redirect.md`).
+- **Web sign-ups after a tap**: PostHog's initial UTM person properties, only
+  for visitors who accept analytics.
+- No new telemetry events (`track()` is dead on the public page).
 
 ### Tests (D)
 
-- `storeLinks.test.ts`: `ended_web` placement, `planLink` shape, no token in any
-  link.
+- `storeLinks.test.ts`: slug per placement and target, the preview/local
+  fallback to direct links, no token in any link.
+- `storeRedirect.test.ts`: today's flyer URLs unchanged with no `to`; each `to`
+  override; the `watch-*` profile's tags; the web pass-through keeps only
+  `start=plan` and a valid `race`, drops everything else, and never changes host.
 - `landingIntent.test.ts`: parse, junk rejected, only `start`/`race` stripped,
   UTMs kept, stash round trip, consumed once, storage blocked.
 - `MarketingGate.test.tsx`: `start=plan` opens the signup modal; absent opens
   nothing.
-- `PublicWatch.test.tsx`: ended state shows recap, web CTA before the store
-  buttons, large Follow, no pinned row; live and idle unchanged; a run with no
+- `PublicWatch.test.tsx`: ended state shows recap, the primary button per
+  platform (Android app-first, iPhone and desktop web-first), large Follow, no pinned row; live and idle unchanged; a run with no
   trace; `km: 0`; hrefs contain no token.
 - `i18n.test.ts` passes untouched (register, em dashes, key parity en/fr/es).
 - By hand: 390x844 and desktop, three locales, dark palette, notched device for
@@ -311,9 +377,16 @@ leak `race` by accident; a test pins it.
     so it would be false for everyone this feature serves.
   - The canvas note "Opens the race in the app, or the store if you don't have it
     yet" **cannot be built honestly**: there is no https deep link into the app
-    (see above). The button goes to the web app with the race
-    (`planLink("race_web", next.editionId)`), the store buttons sit under it
-    with `race_store`. A native deep link is deferred, see "Later" below.
+    (see above). The race card follows D's platform split: on iPhone and desktop
+    the button goes to the web app with the race
+    (`/get?src=watch-race-web&to=web&start=plan&race=<next.editionId>`); on
+    Android the primary is the app (`watch-race-play`) with the web link as the
+    secondary. **The race does not travel through Play** (reading the install
+    referrer in the app is not built), so the Android note says where to find
+    it: en `Free. Find the {{race}} in Races once it's installed.`, fr `Gratuite.
+    Retrouve {{race}} dans Courses une fois installée.`, es `Gratis. Encuentra
+    {{race}} en Carreras cuando la instales.` A native deep link is deferred,
+    see "Later" below.
 
 | State | CTA |
 |---|---|
@@ -324,7 +397,8 @@ leak `race` by accident; a test pins it.
 
 ### Landing the race
 
-`planLink("race_web", editionId)` adds `&race=<editionId>`. `landingIntent`
+The web button's `/get` link carries `race=<editionId>`, which `/get` passes
+through to `/`. `landingIntent`
 validates it (`^[a-z0-9][a-z0-9-]{0,159}$`) and stashes it with `start`.
 
 - **Not onboarded**: `OnboardingWizard` pre-selects `intent: "race"` when none is
@@ -353,7 +427,10 @@ degrades to today's page, never to an error:
 | page | old `live-watch` | no `run.race`, today's page |
 | old bundle on another device | any | never writes the column |
 
-PR 1 has no backend dependency and can ship, and be promoted, at any time.
+PR 1 needs no migration. Its one backend piece, the `get` function, deploys on
+merge and is backward compatible: an old page never sends `to`, and a new page
+meeting an old function is routed by user agent and still counted, so no
+pairing breaks a tap.
 
 ### Tests (B)
 
@@ -382,9 +459,13 @@ PR 1 has no backend dependency and can ship, and be promoted, at any time.
 ## PR split
 
 1. **PR 1: D.** `PublicWatch` ended state, `LiveWatchView` recap slot,
-   `AppPromo` ended card, `storeLinks.ts`, `landingIntent.ts` (`start` only),
-   `MarketingGate` signup-on-arrival, en/fr/es copy, tests, docs. Web only, no
-   migration, no function change.
+   `AppPromo` ended card with the platform split, `storeLinks.ts` through
+   `/get`, the `get` function's `to` / profile / pass-through
+   (`_shared/storeRedirect.mjs`), `landingIntent.ts` (`start` only),
+   `MarketingGate` signup-on-arrival, the `tu` register change, en/fr/es copy,
+   tests, docs (`docs/store-redirect.md` too). No migration. The `get` function
+   deploys on merge, before the page reaches production on promotion, and stays
+   backward compatible for the printed flyers.
 2. **PR 2: B.** Migration, publisher, `raceDayEdition` and its wiring,
    `live-watch` + `_shared/liveRace.mjs`, page UI and `raceProgress`, `race`
    in `landingIntent`, onboarding/`RunningCoach` landing, share-panel
@@ -424,3 +505,7 @@ stays the default. If it is built, the web CTA remains the fallback.
    sell the finish line and the start line instead.
 6. **Race-day mode only** in PR 2; runners with a plan and a RACE session are a
    follow-up on the same column.
+7. **Platform split**: Android app-first, iPhone (until the App Store listing)
+   and desktop web-first, for both D and B.
+8. **Every store and plan tap goes through `/get`**, counted server-side;
+   site links stay direct.
