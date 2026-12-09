@@ -1,6 +1,6 @@
 {
   "brand": "Running Coach",
-  "heroLine1": "Préparez votre course,",
+  "heroLine1": "Prépare ta course,",
   "heroLine2": "une semaine réaliste après l'autre.",
   "nav": {
     "features": "Fonctionnalités",
@@ -10,63 +10,63 @@
     "language": "Langue"
   },
   "hero": {
-    "eyebrow": "Préparez votre course, pas seulement votre prochaine sortie",
-    "body": "Choisissez votre course, fixez le chrono visé et obtenez un plan d'entraînement semaine par semaine. En cas d'imprévu, demandez à votre coach : il propose un ajustement prudent en quelques secondes et rien ne change tant que vous ne l'avez pas approuvé.",
+    "eyebrow": "Prépare ta course, pas seulement ta prochaine sortie",
+    "body": "Choisis ta course, fixe ton chrono visé et obtiens un plan d'entraînement semaine par semaine. En cas d'imprévu, demande à ton coach : il propose un ajustement prudent en quelques secondes et rien ne change tant que tu ne l'as pas approuvé.",
     "ctaPrimary": "Commencer gratuitement",
     "ctaSecondary": "J'ai déjà un compte",
-    "freeNote": "Tout ce qu'il vous faut pour vous entraîner est gratuit : plans, suivi GPS, partage en direct, courses et coach, avec une limite d'usage raisonnable par jour afin de préserver la gratuité du service.",
+    "freeNote": "Tout ce qu'il te faut pour t'entraîner est gratuit : plans, suivi GPS, partage en direct, courses et coach, avec une limite d'usage raisonnable par jour afin de préserver la gratuité du service.",
     "iosBeta": "Rejoindre la bêta iOS",
     "android": "Télécharger sur Google Play"
   },
   "stats": {
     "plans": {
       "value": "5 km → Marathon",
-      "label": "des plans calés sur la date de votre course"
+      "label": "des plans calés sur la date de ta course"
     },
     "adapts": {
-      "value": "S'adapte à vous",
-      "label": "votre coach remanie le plan en quelques secondes"
+      "value": "S'adapte à toi",
+      "label": "ton coach remanie le plan en quelques secondes"
     },
     "devices": {
       "value": "Web + iOS + Android",
-      "label": "votre plan sur tous vos appareils"
+      "label": "ton plan sur tous tes appareils"
     }
   },
   "features": {
     "heading": "Tout ce qu'il faut d'ici à la ligne de départ.",
     "sub": "Pas un énième fil d'actualité rempli des sorties des autres. Un plan, un coach et les outils pour aller au bout.",
     "coach": {
-      "title": "Un coach IA qui adapte votre plan",
+      "title": "Un coach IA qui adapte ton plan",
       "alt": "Conversation avec le coach",
-      "body": "Genou douloureux ? Une semaine manquée ? Demandez et votre coach proposera une modification prudente en quelques secondes. Il ajuste le programme sans jamais vous imposer un plan risqué, et rien ne change tant que vous ne l'approuvez pas."
+      "body": "Genou douloureux ? Une semaine manquée ? Demande et ton coach proposera une modification prudente en quelques secondes. Il ajuste le programme sans jamais t'imposer un plan risqué, et rien ne change tant que tu ne l'approuves pas."
     },
     "plan": {
       "title": "Un vrai plan d'entraînement",
       "alt": "Plan d'entraînement",
-      "body": "Base, développement, pic et affûtage, selon la date de votre course, le chrono visé et les jours où vous pouvez vraiment vous entraîner. Choisissez votre méthode : Polarisé 80/20, style Hansons, 3 séances de qualité ou Course/Marche. Pas de boîte noire : ouvrez n'importe quelle séance pour voir exactement comment elle est construite."
+      "body": "Base, développement, pic et affûtage, selon la date de ta course, ton chrono visé et les jours où tu peux vraiment t'entraîner. Choisis ta méthode : Polarisé 80/20, style Hansons, 3 séances de qualité ou Course/Marche. Pas de boîte noire : ouvre n'importe quelle séance pour voir exactement comment elle est construite."
     },
     "track": {
-      "title": "Suivez chaque sortie, en direct",
-      "body": "GPS en direct avec allure, distance et dénivelé sur une carte. Connectez un capteur de fréquence cardiaque sur Android : chaque sortie est classée par zone d'entraînement pour savoir si vous avez forcé. Activez le partage en direct : vos proches vous suivent sur la carte avec un simple lien, sans appli."
+      "title": "Suis chaque sortie, en direct",
+      "body": "GPS en direct avec allure, distance et dénivelé sur une carte. Connecte un capteur de fréquence cardiaque sur Android : chaque sortie est classée par zone d'entraînement pour savoir si tu as forcé. Active le partage en direct : tes proches te suivent sur la carte avec un simple lien, sans appli."
     },
     "races": {
-      "title": "Trouvez votre course",
+      "title": "Trouve ta course",
       "alt": "Catalogue de courses",
-      "body": "Un catalogue collaboratif de courses, du Marathon de Berlin aux épreuves locales de 10 km. Choisissez-en une : votre compte à rebours et votre plan s'y adaptent. Si la vôtre n'y figure pas, ajoutez-la en quelques secondes pour que tout le monde puisse la trouver."
+      "body": "Un catalogue collaboratif de courses, du Marathon de Berlin aux épreuves locales de 10 km. Choisis-en une : ton compte à rebours et ton plan s'y adaptent. Si la tienne n'y figure pas, ajoute-la en quelques secondes pour que tout le monde puisse la trouver."
     },
     "progress": {
-      "title": "Voyez vos efforts s'accumuler",
+      "title": "Vois tes efforts s'accumuler",
       "alt": "Badges de progression",
-      "body": "Historique, statistiques et tendances au même endroit, avec des badges encourageants au fil de vos semaines d'entraînement, de votre premier 5 km au club des 1000 km."
+      "body": "Historique, statistiques et tendances au même endroit, avec des badges encourageants au fil de tes semaines d'entraînement, de ton premier 5 km au club des 1000 km."
     }
   },
   "import": {
-    "title": "Emportez votre historique de sorties avec vous",
-    "body": "Importez vos sorties depuis Strava, Garmin, Zepp ou ailleurs grâce aux fichiers GPX, TCX et CSV. Vous pouvez aussi synchroniser vos sorties terminées directement depuis votre montre : via Apple Health sur iPhone, Health Connect sur Android, ou en connectant votre compte Polar."
+    "title": "Emporte ton historique de sorties avec toi",
+    "body": "Importe tes sorties depuis Strava, Garmin, Zepp ou ailleurs grâce aux fichiers GPX, TCX et CSV. Tu peux aussi synchroniser tes sorties terminées directement depuis ta montre : via Apple Health sur iPhone, Health Connect sur Android, ou en connectant ton compte Polar."
   },
   "cta": {
-    "heading": "Prêt à réaliser votre meilleure course ?",
-    "body": "Créez un compte gratuit et obtenez votre plan d'entraînement en quelques minutes. Tout ce qu'il vous faut pour vous entraîner est inclus, avec une limite d'usage raisonnable par jour pour le coach. L'application Android est disponible sur Google Play et celle pour iOS est en bêta.",
+    "heading": "Envie de réaliser ta meilleure course ?",
+    "body": "Crée un compte gratuit et obtiens ton plan d'entraînement en quelques minutes. Tout ce qu'il te faut pour t'entraîner est inclus, avec une limite d'usage raisonnable par jour pour le coach. L'application Android est disponible sur Google Play et celle pour iOS est en bêta.",
     "primary": "Commencer gratuitement",
     "iosBeta": "Rejoindre la bêta iOS",
     "android": "Télécharger sur Google Play"
@@ -90,8 +90,8 @@
     "row2New": "Facile 25 min",
     "apply": "Appliquer les changements",
     "notNow": "Pas maintenant",
-    "reply2": "Si la douleur persiste, consultez un professionnel avant de reprendre le plan.",
-    "inputPlaceholder": "Écrivez à votre coach…",
+    "reply2": "Si la douleur persiste, consulte un professionnel avant de reprendre le plan.",
+    "inputPlaceholder": "Écris à ton coach…",
     "tiles": {
       "km": "KM",
       "time": "TEMPS",

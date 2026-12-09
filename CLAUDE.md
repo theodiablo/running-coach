@@ -587,13 +587,13 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
   in the commit message, not above the fix. If a comment needs a paragraph, the
   paragraph goes in `docs/` and the comment is the one line that links it.
   Lint caps a comment block at 4 lines.
-- **French and Spanish copy:** French uses informal `tu` (app copy in
-  `src/i18n/`); `vous` is for surfaces read by people who aren't users yet —
-  marketing (`docs/marketing.md`) and the public live-run watch page
-  (`liveShare.public.*`). Spanish stays informal and region-neutral throughout.
+- **French and Spanish copy:** French uses informal `tu` everywhere: the app,
+  marketing and the public watch page, so a visitor meets one voice from the
+  first page to the app (never `vous`). Spanish stays informal (`tú`, never
+  `usted`) and region-neutral throughout.
   Reserve `course` / `carrera` for organized races, `sortie` / `entrenamiento`
   for logged runs. No em dashes (`—`) in either locale (lint);
-  `src/i18n/i18n.test.ts` enforces the `tu`/`vous` split; the register and
+  `src/i18n/i18n.test.ts` enforces `tu`; the register and
   vocabulary rules are on you to keep.
 - **Plain words, one name per thing.** Every screen is read by beginners: plain
   word first, the runner's term second (a style is "Mostly easy" with "Polarized
