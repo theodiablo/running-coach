@@ -117,20 +117,14 @@ measures onboarding length (`docs/marketing.md` holds the copy commitments), so
 the copy sells the destination (the finish line) instead of the effort. Any
 future number must be measured first.
 
-### Register: the watch page speaks `tu`
+### Register: French says `tu` everywhere
 
-Decided 2026-12: the public page drops `vous` for `tu`, the app's own register,
-so a visitor who signs up meets the same voice on both sides of the button, and
-the page feels closer. Spanish was already `tú` everywhere. PR 1 therefore also:
-
-- rewrites the existing French `liveShare.public.*` strings (about 14 use
-  `vous`/`votre`/`vos`: idle card, About sheet, follow list, store notes) to `tu`;
-- removes the `liveShare.public.` exemption in `src/i18n/i18n.test.ts`, so the
-  "app French says `tu`" check covers the watch page too;
-- updates the register rule in `CLAUDE.md` (Conventions) and
-  `docs/live-sharing.md` ("French register");
-- leaves **marketing** (`src/marketing/`, the landing page the web CTA opens on)
-  on `vous`, which its own test still pins, unless that is decided separately.
+Decided 2026-12: the watch page **and marketing** drop `vous` for `tu`, the
+app's own register, so a visitor meets one voice from the live link through the
+landing page to the app. Spanish was already `tú` everywhere. Done ahead of
+this feature in its own PR (#403: the existing strings, the `i18n.test.ts`
+register checks, `CLAUDE.md`, `docs/marketing.md`, `docs/live-sharing.md`), so
+PR 1 only adds new strings, already in `tu`.
 
 ### Where the web CTA lands
 
@@ -462,7 +456,7 @@ pairing breaks a tap.
    `AppPromo` ended card with the platform split, `storeLinks.ts` through
    `/get`, the `get` function's `to` / profile / pass-through
    (`_shared/storeRedirect.mjs`), `landingIntent.ts` (`start` only),
-   `MarketingGate` signup-on-arrival, the `tu` register change, en/fr/es copy,
+   `MarketingGate` signup-on-arrival, en/fr/es copy,
    tests, docs (`docs/store-redirect.md` too). No migration. The `get` function
    deploys on merge, before the page reaches production on promotion, and stays
    backward compatible for the printed flyers.
@@ -499,8 +493,8 @@ stays the default. If it is built, the web CTA remains the fallback.
 2. **Naming the race**: on by default when race-day mode matches, disclosed on
    the share panel and by a one-time notice, no second toggle.
 3. **Unverified races** get no race context until verified.
-4. **Register**: the watch page moves to `tu` in French (with the existing
-   strings); Spanish stays `tú`. Marketing keeps `vous` for now.
+4. **Register**: French says `tu` everywhere, watch page and marketing
+   included (#403); Spanish stays `tú`.
 5. **Copy**: no time claims; "like the one this runner followed" dropped; CTAs
    sell the finish line and the start line instead.
 6. **Race-day mode only** in PR 2; runners with a plan and a RACE session are a
