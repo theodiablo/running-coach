@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import fc from "fast-check";
-import { buildPlan, carryProgress, nextMondayYmd, HISTORY_ID_PREFIX, type BuildPlanOptions } from "./plan";
+import { buildPlan, carryProgress, nextMondayYmd, HISTORY_ID_PREFIX, LONG_RUN_MAX_SEC, type BuildPlanOptions } from "./plan";
 import { validatePlan } from "./coachValidation";
 import { runWalkConfig } from "./runwalk";
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
@@ -78,13 +78,54 @@ describe("buildPlan (properties)", () => {
   });
 
   // Balanced keeps a known back-to-back exposure on adjacent user days (waived by the validator's baseline).
-  // Known gap: under ~16 weeks a from-scratch half/marathon's LONG run alone outgrows the ramp rule,
-  // and the ramp guard never trims the long run, so RAMP_EXCEEDED is only held to longer horizons.
-  it("is validator-clean by construction for every style", () => {
+  it("is validator-clean by construction for every style, ramp aside", () => {
     fc.assert(fc.property(raceArb, r => {
       fc.pre(r.style !== "balanced" || !hasAdjacentDays(r.layout));
       const errors = validatePlan(build(r), { today: r.anchor }).errors as { code: string }[];
-      expect(errors.filter(e => r.weeksOut >= 16 || e.code !== "RAMP_EXCEEDED")).toEqual([]);
+      expect(errors.filter(e => e.code !== "RAMP_EXCEEDED")).toEqual([]);
+    }), RUNS);
+  });
+
+  // Aimed at where challenging plans live: a half or marathon, soon, on few days.
+  const tightArb = raceArb.chain(r => fc.record({
+    weeksOut: fc.integer({ min: 5, max: 10 }),
+    distanceKm: fc.constantFrom(21.1, 42.2),
+    layout: layoutArb.map(l => l.slice(-3)),
+    level: fc.constant(undefined),
+  }).map(t => ({ ...r, ...t })));
+
+  // The runner gets the plan they asked for; a build-up that breaks the ramp rule says so (src/utils/horizon.ts).
+  it("flags a challenging horizon exactly when the build-up breaks the ramp rule", () => {
+    fc.assert(fc.property(fc.oneof(raceArb, tightArb), r => {
+      const plan = build(r);
+      const ramp = (validatePlan(plan, { today: r.anchor }).errors as { code: string }[]).some(e => e.code === "RAMP_EXCEEDED");
+      expect(!!plan.horizon).toBe(ramp);
+    }), RUNS);
+  });
+
+  it("only suggests changes that clear the ramp rule", () => {
+    fc.assert(fc.property(tightArb, r => {
+      const h = build(r).horizon;
+      fc.pre(!!h && (!!h.planSessions || !!h.goalSec));
+      const raceDate = addDays(r.anchor, r.weeksOut * 7);
+      const rebuilt = (goal: number, layout: typeof r.layout) => buildPlan(raceDate, goal, layout, r.distanceKm, r.elevation,
+        { style: r.style, level: r.level, recovery: r.recovery }) as unknown as Plan;
+      const goal = Math.round(r.paceSec * r.distanceKm);
+      if (h!.planSessions) {
+        expect(h!.planSessions.length).toBeGreaterThan(r.layout.length);
+        expect(rebuilt(goal, h!.planSessions).horizon).toBeUndefined();
+      }
+      if (h!.goalSec) {
+        expect(h!.goalSec).toBeGreaterThan(goal);
+        expect(rebuilt(h!.goalSec, r.layout).horizon).toBeUndefined();
+      }
+    }), RUNS);
+  });
+
+  it("never runs a long run past three hours at its own pace", () => {
+    fc.assert(fc.property(raceArb, r => {
+      for (const s of sessions(build(r)).filter(s => s.type === "LONG"))
+        expect(s.km * (s.pace as number)).toBeLessThanOrEqual(LONG_RUN_MAX_SEC + 60);
     }), RUNS);
   });
 

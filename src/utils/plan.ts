@@ -154,6 +154,9 @@ export function buildPlan(
   return horizon ? { ...built, horizon } : built;
 }
 
+// The longest a long run may last (docs/training-plan.md, "Long-run peak").
+export const LONG_RUN_MAX_SEC = 3 * 3600;
+
 function composePlan(
   raceDate: unknown,
   goalSec: unknown,
@@ -231,7 +234,8 @@ function composePlan(
   // hard-capped so an ultra can't generate an absurd long run. Session `minutes` no longer caps it (see PlanView's long-run nudge).
   // (Estimated weekly km at easy pace from the configured minutes lets a style cap the long run as a share of weekly volume, e.g. Hansons.)
   const estWeeklyKm = planSessions.reduce((s, q) => s + q.minutes * 60 / easy, 0);
-  const peakLong = shape.peakLong(dist, estWeeklyKm);
+  // ...and by time on feet: no long run past LONG_RUN_MAX_SEC at the runner's own long-run pace, so a slower goal peaks shorter.
+  const peakLong = Math.min(shape.peakLong(dist, estWeeklyKm), LONG_RUN_MAX_SEC / longP);
 
   // Fitness-aware floor (a generation-time snapshot). The longest run in the last
   // ~5 weeks sets a starting long run so a fit athlete isn't sent back to square

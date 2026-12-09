@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { buildPlan, canRecordSession, carryProgress, findOpenPlanSession, planSessionPrefill, sessionMeta, sessionRecorderActivity } from "./plan";
+import { buildPlan, LONG_RUN_MAX_SEC, canRecordSession, carryProgress, findOpenPlanSession, planSessionPrefill, sessionMeta, sessionRecorderActivity } from "./plan";
 import { overdueByWeek } from "./overdue";
 import type { Plan } from "../types";
 import { ymd } from "./format";
@@ -89,10 +89,23 @@ describe("buildPlan", () => {
     expect(Math.max(...longKms(plan))).toBeGreaterThanOrEqual(16);
   });
 
-  it("targets a marathon long run around 30-32 km", () => {
-    const plan = buildPlan(raceDateInDays(180), 14400, SESSIONS, 42.2, 0);
+  it("targets a marathon long run around 30-32 km when it fits in three hours", () => {
+    const plan = buildPlan(raceDateInDays(180), 10800, SESSIONS, 42.2, 0);
     expect(plan.longRunPeakKm).toBe(32);
     expect(Math.max(...longKms(plan))).toBeGreaterThanOrEqual(28);
+  });
+
+  // Time on feet, not distance: a slower runner's 32 km would be four hours.
+  it.each([14400, 16200, 19800])("caps a %is marathon's long run at three hours of running", (goal) => {
+    const plan = buildPlan(raceDateInDays(180), goal, SESSIONS, 42.2, 0);
+    for (const s of plan.weeks.flatMap(w => w.sessions).filter(s => s.type === "LONG"))
+      expect((s.km as number) * (s.pace as number)).toBeLessThanOrEqual(LONG_RUN_MAX_SEC + 60);
+  });
+
+  it("peaks a slower goal no longer than a faster one", () => {
+    const peak = (goal: number) => buildPlan(raceDateInDays(180), goal, SESSIONS, 42.2, 0).longRunPeakKm;
+    expect(peak(16200)).toBeLessThan(peak(14400));
+    expect(peak(14400)).toBeLessThan(peak(10800));
   });
 
   it("clamps ultra long runs to a sane ceiling (no 150 km long run)", () => {
