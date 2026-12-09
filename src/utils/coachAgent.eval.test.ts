@@ -325,16 +325,23 @@ const cases = [
     // A steep plan (src/utils/horizon.ts) reaches the model in words, not via a raw plan field, and only while it is steep.
     name: "a challenging build-up reaches the model as a line, and only while the weeks ahead break the ramp",
     check() {
-      const plan = buildPlan(weeksOut(6), 14400, [{ dayOffset: 6, minutes: 90 }], 42.2, 0, {});
-      expect(plan.horizon?.challenging).toBe(true);
-      const base = { plan, recentRuns: [], today: ymd(new Date()), goal: {}, report: "is this too much?" };
-      const steep = buildMessages(base, [], null)[0].content;
-      expect(steep).toContain("BUILD-UP: steeper than the week-to-week ramp rule allows");
-      expect(steep).not.toContain('"horizon"');
-      const unflagged = { ...plan, horizon: undefined };
-      expect(buildMessages({ ...base, plan: unflagged }, [], null)[0].content).not.toContain("BUILD-UP");
-      const gentle = buildPlan(weeksOut(18), 6600, SESSIONS, 21.1, 0, {});
-      expect(buildMessages({ ...base, plan: { ...gentle, horizon: { challenging: true } } }, [], null)[0].content).not.toContain("BUILD-UP");
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(new Date("2026-06-17T09:00:00"));
+        const plan = buildPlan(weeksOut(6), 14400, [{ dayOffset: 6, minutes: 90 }], 42.2, 0, {});
+        expect(plan.horizon?.challenging).toBe(true);
+        const base = { plan, recentRuns: [], today: ymd(new Date()), goal: {}, report: "is this too much?" };
+        const steep = buildMessages(base, [], null)[0].content;
+        expect(steep).toContain("BUILD-UP: steeper than the week-to-week ramp rule allows");
+        expect(steep).not.toContain('"horizon"');
+        const unflagged = { ...plan, horizon: undefined };
+        expect(buildMessages({ ...base, plan: unflagged }, [], null)[0].content).not.toContain("BUILD-UP");
+        const gentle = buildPlan(weeksOut(18), 6600, SESSIONS, 21.1, 0, {});
+        expect(buildMessages({ ...base, plan: { ...gentle, horizon: { challenging: true } } }, [], null)[0].content).not.toContain("BUILD-UP");
+        // Once the steep weeks are lived, the line goes with them.
+        const raceDay = plan.weeks.at(-1)!.startDate;
+        expect(buildMessages({ ...base, today: raceDay }, [], null)[0].content).not.toContain("BUILD-UP");
+      } finally { vi.useRealTimers(); }
     },
   },
   {

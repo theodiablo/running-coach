@@ -190,7 +190,8 @@ stored flag only says "this plan was steep": the Plan tab re-checks the weeks
 still ahead (`breaksRamp`) on every read, so the note goes once the steep weeks
 are lived, and works its fixes out against a rebuild *today*
 (`horizonNote` in `RunningCoach.tsx`), since stored ones go stale as the weeks
-shrink. `dismissed` survives a rebuild that is still steep (`carryProgress`).
+shrink; it shows only while that rebuild is steep too, so a break the runner
+made by skipping a session never gets a note with nothing to offer. `dismissed` survives a rebuild that is still steep (`carryProgress`).
 The coach gets a `BUILD-UP:` context line instead of the raw field, under the
 same live re-check (`docs/coach-agent.md`).
 The property tests pin that the ramp breaks exactly when `horizon` is set and

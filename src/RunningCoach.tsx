@@ -897,10 +897,10 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       showToast(t("plan.toast.restored"));
     } });
   };
-  // Re-checked live, with fixes worked out against a rebuild today: stored ones go stale as the weeks pass.
+  // Shown while the weeks ahead still break the ramp AND a rebuild today would too, which is where its fixes come from.
   const horizonNote = useMemo(() => {
     if (!plan?.horizon || plan.horizon.dismissed || !breaksRamp(plan)) return null;
-    return rebuiltPlan(settings, races.participations || [])?.horizon ?? { challenging: true as const };
+    return rebuiltPlan(settings, races.participations || [])?.horizon ?? null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuiltPlan reads exactly these
   }, [plan, settings, races, runs]);
   // Not savePlan: dismissing a heads-up is not a new plan.
