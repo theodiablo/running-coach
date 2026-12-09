@@ -125,7 +125,7 @@ describe("buildPlan (properties)", () => {
   it("never runs a long run past three hours at its own pace", () => {
     fc.assert(fc.property(raceArb, r => {
       for (const s of sessions(build(r)).filter(s => s.type === "LONG"))
-        expect(s.km * (s.pace as number)).toBeLessThanOrEqual(LONG_RUN_MAX_SEC + 60);
+        expect(Number(s.km) * Number(s.pace)).toBeLessThanOrEqual(LONG_RUN_MAX_SEC + 60);
     }), RUNS);
   });
 

@@ -38,6 +38,7 @@
         "npm:eslint-plugin-react-hooks@^7.1.1",
         "npm:eslint-plugin-react-refresh@~0.5.8",
         "npm:eslint@^10.16.0",
+        "npm:fast-check@^4.11.0",
         "npm:globals@^17.15.0",
         "npm:i18next@^27.2.11",
         "npm:jsdom@^31.0.1",
