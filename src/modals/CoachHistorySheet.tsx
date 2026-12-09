@@ -10,7 +10,7 @@ import type { Plan } from "../types";
 // Per-status tag styling. `open` is the only actionable one (resume), so it gets
 // the orange accent + a highlighted row; the rest are read-only transcripts.
 const STATUS_STYLE: Record<TrajectoryStatus, { color: string; row: string }> = {
-  open: { color: "#f97316", row: "border-[#f9731640] bg-[#152238]" },
+  open: { color: "#f97316", row: "border-accent/25 bg-navy-raised" },
   accepted: { color: "#34d399", row: "border-slate-700/60 bg-slate-800/40" },
   abandoned: { color: "#64748b", row: "border-slate-700/60 bg-slate-800/40" },
   no_valid_adjustment: { color: "#64748b", row: "border-slate-700/60 bg-slate-800/40" },
@@ -73,7 +73,7 @@ export function CoachHistorySheet({ currentPlan, onClose, onOpen, showToast }: P
         </div>
         <div className="flex items-baseline justify-between px-4 pb-2 flex-shrink-0">
           <h2 className="text-sm font-semibold text-slate-100">{t("coach.history.title")}</h2>
-          <span className="text-[11px] text-slate-500">{t("coach.history.window")}</span>
+          <span className="text-2xs text-slate-500">{t("coach.history.window")}</span>
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 pb-3 max-w-lg w-full mx-auto">
@@ -108,11 +108,11 @@ export function CoachHistorySheet({ currentPlan, onClose, onOpen, showToast }: P
               >
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-slate-200 truncate">{row.preview || t("coach.title")}</p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">{fmt.sht(row.createdAt.slice(0, 10))}</p>
+                  <p className="text-2xs text-slate-500 mt-0.5">{fmt.sht(row.createdAt.slice(0, 10))}</p>
                 </div>
                 {busy
                   ? <Loader size={14} className="animate-spin text-slate-400 shrink-0" />
-                  : <span className="text-[10px] font-bold uppercase tracking-wide shrink-0" style={{ color: st.color }}>{t("coach.history.status." + row.status)}</span>}
+                  : <span className="text-2xs font-bold uppercase tracking-wide shrink-0" style={{ color: st.color }}>{t("coach.history.status." + row.status)}</span>}
               </button>
             );
           })}

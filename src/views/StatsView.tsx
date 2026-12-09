@@ -338,7 +338,7 @@ function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-semibold">{target.label || t("progress.predictions.yourRace")}</p>
-                          {target.isGoal && <span className="text-[10px] font-bold tracking-wide bg-orange-500 text-white rounded px-1.5 py-0.5">{t("progress.predictions.goalRace")}</span>}
+                          {target.isGoal && <span className="text-2xs font-bold tracking-wide bg-orange-500 text-white rounded px-1.5 py-0.5">{t("progress.predictions.goalRace")}</span>}
                         </div>
                         <p className="text-slate-400 text-xs mt-1">
                           {fmt.sht(target.date)} · {t("progress.predictions.distanceKm", {d: target.distanceKm})}

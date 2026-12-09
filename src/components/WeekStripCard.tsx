@@ -30,7 +30,7 @@ export function WeekStripCard({ plan, runs, today, children }: { plan: Plan | nu
           {w.days.map((d, i) => (
             <span key={d.date} className="flex flex-col items-center gap-1">
               <span className={"w-4 h-4 rounded-full border-[1.5px] " + DOT[d.state] + (d.today ? " ring-2 ring-orange-500/70 ring-offset-1 ring-offset-slate-800" : "")}/>
-              <span className={"text-[10px] " + (d.today ? "text-orange-300 font-semibold" : "text-slate-500")}>{dayName(i)}</span>
+              <span className={"text-2xs " + (d.today ? "text-orange-300 font-semibold" : "text-slate-500")}>{dayName(i)}</span>
             </span>
           ))}
         </div>

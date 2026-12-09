@@ -537,12 +537,12 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     return (
       <div key={wk.weekNumber} className={"rounded-xl border " + wkCardCls}>
         <button onClick={() => setExp(isExp ? null : wk.weekNumber)} className="w-full px-4 py-3 flex items-center gap-2 text-left">
-          <span className={"text-[15px] font-bold flex-shrink-0 " + wkNumCls}>{t("plan.week.label", { number: wk.weekNumber })}</span>
+          <span className={"text-base font-bold flex-shrink-0 " + wkNumCls}>{t("plan.week.label", { number: wk.weekNumber })}</span>
           <span className="text-xs text-slate-400 flex-shrink-0">{fmt.sht(wk.startDate || "")}</span>
-          <span title={phaseLabel} className={"text-[10.5px] font-semibold px-2 py-0.5 rounded-full min-w-0 truncate " + phaseClass(wk.phase)}>{phaseLabel}</span>
+          <span title={phaseLabel} className={"text-2xs font-semibold px-2 py-0.5 rounded-full min-w-0 truncate " + phaseClass(wk.phase)}>{phaseLabel}</span>
           {isCurr && <span className="text-xs text-orange-400 flex-shrink-0">{t("plan.week.now")}</span>}
           {wOpen > 0 && (
-            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 bg-amber-400/15 text-amber-300">
+            <span className="text-2xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 bg-amber-400/15 text-amber-300">
               {t("plan.week.stillOpen", { count: wOpen })}
             </span>
           )}
@@ -632,14 +632,14 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
           <p className="text-sm text-slate-300 mt-1 leading-snug">{summaryLine}</p>
         </div>
         <div>
-          <div className="flex justify-between text-[13px] mb-1.5">
+          <div className="flex justify-between text-sm mb-1.5">
             <span className="text-slate-200 font-semibold">{t("plan.progress.sessions", {done, total: all.length})}</span>
             <span className="text-orange-400 font-bold">{pct + "%"}</span>
           </div>
           <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
             <div className="h-full bg-orange-500 rounded-full transition-[width] duration-300" style={{width: pct + "%"}}/>
           </div>
-          <div className="flex justify-between text-[11px] text-slate-400 mt-2">
+          <div className="flex justify-between text-2xs text-slate-400 mt-2">
             <span>{t("plan.progress.weekOf", {n: curWeekNum, total: weeksTotal})}</span>
             <span>{openPhase
               ? (openPhase.checkpoint ? t("plan.openHeader", {block: openPhase.block, date: dayName((new Date(openPhase.checkpoint + "T12:00:00").getDay() + 6) % 7) + " " + fmt.sht(openPhase.checkpoint)}) : t("plan.openHeaderNoCheckpoint", {block: openPhase.block}))
@@ -680,7 +680,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       {past.length > 0 && (
         <>
           <div className="flex items-center gap-2.5 mt-5 mb-2 px-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{t("plan.pastWeeks")}</span>
+            <span className="text-2xs font-semibold uppercase tracking-wider text-slate-500">{t("plan.pastWeeks")}</span>
             <span className="h-px flex-1 bg-slate-700/60"/>
           </div>
           <div className="space-y-2">{past.map(weekCard)}</div>
@@ -712,7 +712,7 @@ function AccordionSection({ bare, num, title, summary, expanded, onToggle, heade
       <div className="flex items-center gap-3 px-4 py-3.5">
         <button onClick={onToggle} className="flex items-center gap-3 flex-1 min-w-0 text-left">
           <span className="w-6 h-6 rounded-full bg-orange-500 text-slate-900 text-xs font-bold flex items-center justify-center flex-shrink-0">{num}</span>
-          <span className="font-semibold text-slate-100 text-[15px] flex-shrink-0">{title}</span>
+          <span className="font-semibold text-slate-100 text-base flex-shrink-0">{title}</span>
           <span className="flex-1 min-w-0"/>
           {!expanded && summary && <span className="text-xs text-slate-500 truncate min-w-0">{summary}</span>}
           {!(expanded && headerControl) && (

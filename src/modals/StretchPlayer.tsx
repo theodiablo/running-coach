@@ -197,7 +197,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
         </button>
         <div className="flex-1 min-w-0 text-center">
           <p className="text-sm font-semibold truncate">{routineName}</p>
-          {!done && <p className="text-[11px] text-slate-400 tabular-nums">{t("stretch.player.progress", { n: pos.index + 1, total: steps.length })}</p>}
+          {!done && <p className="text-2xs text-slate-400 tabular-nums">{t("stretch.player.progress", { n: pos.index + 1, total: steps.length })}</p>}
         </div>
         <button onClick={() => onVoiceChange(!voice)} aria-pressed={voice}
           aria-label={t("stretch.player.voice")}
@@ -238,7 +238,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
               <StretchFigure move={step.move} side={step.side} animate={running} bg="#1e293b"
                 className="h-full max-h-full aspect-square" label={name(step.move)}/>
               {step.side && (
-                <span className="absolute top-2.5 right-2.5 text-[10.5px] font-bold uppercase tracking-wider text-teal-200 bg-teal-400/15 border border-teal-400/35 rounded-full px-2 py-0.5">
+                <span className="absolute top-2.5 right-2.5 text-2xs font-bold uppercase tracking-wider text-teal-200 bg-teal-400/15 border border-teal-400/35 rounded-full px-2 py-0.5">
                   {t(step.side === "left" ? "stretch.player.left" : "stretch.player.right")}
                 </span>
               )}
@@ -258,7 +258,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                   <span className="text-2xl font-extrabold tabular-nums leading-none">{Math.floor(secLeft / 60)}:{String(secLeft % 60).padStart(2, "0")}</span>
-                  <span className={"text-[10.5px] mt-1 max-w-[76px] leading-tight " + (prep ? "text-amber-300" : "text-slate-400")}>{phaseLabel}</span>
+                  <span className={"text-2xs mt-1 max-w-[76px] leading-tight " + (prep ? "text-amber-300" : "text-slate-400")}>{phaseLabel}</span>
                 </div>
               </div>
               <ul className="space-y-1.5 min-w-0">

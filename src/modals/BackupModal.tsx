@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useDismissable } from "../hooks/useDismissable";
 import { Download } from "lucide-react";
 import { ymd } from "../utils/format";
+import { Button } from "../components/ui/Button";
 
 type BackupData = {
   runs?: unknown[];
@@ -43,28 +44,26 @@ export function BackupModal({data, onClose}: BackupModalProps) {
   return (
     <div className="fixed inset-0 bg-black/70 z-50 flex items-end justify-center p-4 animate-overlay-fade" onClick={onClose}
       style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
-      <div className="bg-slate-800 rounded-2xl w-full max-w-lg border border-slate-700 overflow-hidden animate-slide-up" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center px-4 py-3 border-b border-slate-700">
+      <div className="bg-surface rounded-2xl w-full max-w-lg border border-line overflow-hidden animate-slide-up" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-between items-center px-4 py-3 border-b border-line">
           <div>
             <p className="font-semibold text-sm">{t("settings.backup.modalTitle")}</p>
-            <p className="text-xs text-slate-400">{t("settings.backup.runsCount", { n: data.runs ? data.runs.length : 0 }) + " · " + (data.plan ? t("settings.backup.planSaved") : t("settings.backup.noPlan")) + (data.userContext?.notes ? " · " + t("settings.backup.coachMemory") : "") + (data.routes?.length ? " · " + t("settings.backup.routesCount", { n: data.routes.length }) : "")}</p>
+            <p className="text-xs text-fg-muted">{t("settings.backup.runsCount", { n: data.runs ? data.runs.length : 0 }) + " · " + (data.plan ? t("settings.backup.planSaved") : t("settings.backup.noPlan")) + (data.userContext?.notes ? " · " + t("settings.backup.coachMemory") : "") + (data.routes?.length ? " · " + t("settings.backup.routesCount", { n: data.routes.length }) : "")}</p>
           </div>
-          <button onClick={onClose} aria-label={t("common.close")} className="text-slate-400 hover:text-white text-lg leading-none px-1">x</button>
+          <button onClick={onClose} aria-label={t("common.close")} className="text-fg-muted hover:text-fg text-lg leading-none px-1">x</button>
         </div>
         <div className="p-4 space-y-3">
-          <p className="text-xs text-slate-400">{t("settings.backup.hint")}</p>
+          <p className="text-xs text-fg-muted">{t("settings.backup.hint")}</p>
           <textarea ref={taRef} readOnly value={json} rows={6}
-            className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-slate-300 font-mono resize-none focus:outline-none"
+            className="w-full bg-page border border-line rounded-xl p-3 text-xs text-fg-subtle font-mono resize-none focus:outline-none"
             onFocus={e => e.target.select()}/>
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={tryDownload}
-              className="py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 transition-colors">
+            <Button variant="secondary" onClick={tryDownload}>
               <Download size={15}/>{t("settings.backup.download")}
-            </button>
-            <button onClick={copyJSON}
-              className={"py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors text-white " + (copied ? "bg-emerald-500" : "bg-orange-500 hover:bg-orange-600")}>
+            </Button>
+            <Button variant={copied ? "success" : "primary"} onClick={copyJSON}>
               {copied ? t("settings.backup.copied") : t("settings.backup.copyJson")}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

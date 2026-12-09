@@ -91,7 +91,7 @@ function summarizeHr(events: GeoDiagEvent[]) {
 function EventRow({ e }: { e: GeoDiagEvent }) {
   const big = (e.kind === "native-fix" || e.kind === "fix" || e.kind === "gap") && (e.sinceMs ?? 0) > 60000;
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1 border-t border-slate-700/40 text-[11px]">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1 border-t border-slate-700/40 text-2xs">
       <span className="text-slate-500 tabular-nums">{clock(e.t ?? e.at)}</span>
       <span className={`px-1.5 py-0.5 rounded border font-semibold ${KIND_CLS[e.kind] || KIND_CLS.drop}`}>{e.kind}</span>
       {e.msg && <span className="text-slate-300">{e.msg}</span>}
@@ -142,25 +142,25 @@ function ShellSection({ report, onRefresh }: { report: ShellDiagReport; onRefres
         <button type="button" aria-label="Send shell log to the maintainer" onClick={send} className="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300"><Upload size={13} /></button>
         <button type="button" aria-label="Clear shell log" onClick={wipe} className="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300"><Trash2 size={13} /></button>
       </div>
-      {sent && <p className={`text-[11px] ${sent === "sent" ? "text-emerald-400" : "text-rose-400"}`}>
+      {sent && <p className={`text-2xs ${sent === "sent" ? "text-emerald-400" : "text-rose-400"}`}>
         {SEND_RESULT[sent]}
       </p>}
-      <p className="text-[11px] text-slate-500 -mt-1">
+      <p className="text-2xs text-slate-500 -mt-1">
         Recorded natively, so it survives the WebView dying — which is exactly when the GPS log below
         stops. Always on: no need to have armed anything before the run that went wrong.
       </p>
       {report.verdict && (
-        <p className="text-[11px] leading-snug rounded-lg bg-slate-900/60 border border-slate-700 px-2.5 py-2 text-slate-200">
+        <p className="text-2xs leading-snug rounded-lg bg-slate-900/60 border border-slate-700 px-2.5 py-2 text-slate-200">
           {report.verdict}
         </p>
       )}
-      {report.device && <p className="text-[11px] text-slate-500">{report.device}</p>}
+      {report.device && <p className="text-2xs text-slate-500">{report.device}</p>}
       {rows.length === 0
         ? <p className="text-xs text-slate-500 py-2">Nothing recorded yet.</p>
         : (
           <div className="max-h-64 overflow-y-auto">
             {rows.map((e, i) => (
-              <div key={`${e.at}-${i}`} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1 border-t border-slate-700/40 text-[11px]">
+              <div key={`${e.at}-${i}`} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1 border-t border-slate-700/40 text-2xs">
                 <span className="text-slate-500 tabular-nums">{clock(e.at)}</span>
                 <span className={"px-1.5 py-0.5 rounded border font-semibold " + (SHELL_KIND_CLS[e.kind] || KIND_CLS.drop)}>{e.kind}</span>
                 {e.detail && <span className="text-slate-300 break-all">{e.detail}</span>}
@@ -207,18 +207,18 @@ export function TrackDiagLog({ onHide }: { onHide: () => void }) {
         <button type="button" aria-label="Clear GPS log" onClick={wipe} className="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300"><Trash2 size={13} /></button>
         <button type="button" aria-label="Hide GPS developer log" onClick={hide} className="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300"><EyeOff size={13} /></button>
       </div>
-      <p className="text-[11px] text-slate-500 -mt-1">
+      <p className="text-2xs text-slate-500 -mt-1">
         Fix and heart-beat stream for recent runs. Enabled now — do a run with the screen off, then
         Refresh. A big "max gap while hidden" versus a small "while visible" means fixes stop when the
         screen is off. For HR, "delivery stalls" means the strap kept beating and this app stopped being
         fed; "link dead" means the strap really dropped; "scans throttled" means Android refused the
         re-discovery that would have got it back.
       </p>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-300">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-2xs text-slate-300">
         <span>fixes hidden: <b className="text-amber-300">{s.hiddenFixes}</b> · visible: <b className="text-emerald-300">{s.visibleFixes}</b></span>
         <span>max gap hidden: <b className={s.maxHidden > 60000 ? "text-rose-400" : "text-slate-200"}>{(s.maxHidden / 1000).toFixed(0)}s</b> · visible: <b className="text-slate-200">{(s.maxVisible / 1000).toFixed(0)}s</b></span>
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-300">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-2xs text-slate-300">
         <span>beats delivered: <b className="text-pink-300">{hr.beats}</b></span>
         <span>delivery stalls: <b className={hr.deliveryStalls ? "text-amber-300" : "text-slate-200"}>{hr.deliveryStalls}</b></span>
         <span>link dead: <b className={hr.deadLink ? "text-rose-400" : "text-slate-200"}>{hr.deadLink}</b></span>
@@ -226,8 +226,8 @@ export function TrackDiagLog({ onHide }: { onHide: () => void }) {
         <span>reconnect fails: <b className={hr.connectFails ? "text-rose-400" : "text-slate-200"}>{hr.connectFails}</b></span>
         <span>scans throttled: <b className={hr.scansThrottled ? "text-rose-400" : "text-slate-200"}>{hr.scansThrottled}</b></span>
       </div>
-      {hr.power && <p className="text-[11px] text-slate-300">power regime: <b className="text-cyan-300">{hr.power}</b></p>}
-      {hr.save && <p className="text-[11px] leading-snug rounded-lg bg-slate-900/60 border border-slate-700 px-2.5 py-2 text-slate-200">HR at save: {hr.save}</p>}
+      {hr.power && <p className="text-2xs text-slate-300">power regime: <b className="text-cyan-300">{hr.power}</b></p>}
+      {hr.save && <p className="text-2xs leading-snug rounded-lg bg-slate-900/60 border border-slate-700 px-2.5 py-2 text-slate-200">HR at save: {hr.save}</p>}
       {rows.length === 0
         ? <p className="text-xs text-slate-500 py-2">No events yet. Logging is on — start a run (ideally with the screen off partway), then Refresh.</p>
         : <div className="max-h-96 overflow-y-auto">{rows.map((e, i) => <EventRow key={`${e.at}-${i}`} e={e} />)}</div>}

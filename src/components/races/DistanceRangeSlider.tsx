@@ -12,7 +12,7 @@ export function DistanceRangeSlider({ value, onChange }: Props) {
   return (
     <div>
       <div className="flex items-baseline justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">{t("races.filters.distance")}</span>
+        <span className="text-2xs font-semibold uppercase tracking-widest text-slate-500">{t("races.filters.distance")}</span>
         <span className="text-sm font-bold text-slate-100" aria-live="polite">{rangeLabel(t, value)}</span>
       </div>
       <div className="range-dual relative h-7 mx-1 mt-1">
@@ -26,7 +26,7 @@ export function DistanceRangeSlider({ value, onChange }: Props) {
           aria-label={t("races.filters.longest")} aria-valuetext={stopLabel(t, value.max)}
           onChange={e => onChange(dragThumb(value, "max", Number(e.target.value)))}/>
       </div>
-      <div className="flex justify-between text-[10px] tabular-nums mx-[15px]" aria-hidden="true">
+      <div className="flex justify-between text-2xs tabular-nums mx-[15px]" aria-hidden="true">
         {DISTANCE_STOPS.map((_, i) => (
           <span key={i} className={"w-0 flex justify-center whitespace-nowrap " +
             (!any && i >= value.min && i <= value.max ? "text-orange-300 font-bold" : "text-slate-500")}>

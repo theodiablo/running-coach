@@ -39,14 +39,14 @@ export function FollowSheet(
       onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-labelledby="follow-title"
         onClick={e => e.stopPropagation()}
-        className="w-full md:max-w-md max-h-full overflow-y-auto bg-[#111c33] border-t md:border border-slate-700
+        className="w-full md:max-w-md max-h-full overflow-y-auto bg-navy border-t md:border border-slate-700
           rounded-t-3xl md:rounded-3xl px-5 pt-2.5 md:pt-5 flex flex-col gap-4 animate-scale-in"
         style={{ paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}>
         <div className="md:hidden self-center w-10 h-1 rounded-full bg-slate-700" aria-hidden />
         <div className="flex items-start gap-3">
           <div className="flex-1">
-            <h2 id="follow-title" className="text-[19px] font-extrabold">{t("liveShare.public.follow.title")}</h2>
-            <p className="mt-1 text-[13px] text-slate-400 leading-snug">{t("liveShare.public.follow.body", { max: FOLLOW_MAX })}</p>
+            <h2 id="follow-title" className="text-xl font-extrabold">{t("liveShare.public.follow.title")}</h2>
+            <p className="mt-1 text-sm text-slate-400 leading-snug">{t("liveShare.public.follow.body", { max: FOLLOW_MAX })}</p>
           </div>
           <button onClick={onClose} aria-label={t("liveShare.public.close")}
             className="shrink-0 grid place-items-center w-11 h-11 rounded-full bg-slate-800 text-slate-400 hover:text-slate-200">
@@ -93,7 +93,7 @@ export function FollowControl({ token, large = false }: { token: string; large?:
   const [list, setList] = useFollows();
   const [open, setOpen] = useState(false);
   const followed = list.some(r => r.token === token);
-  const pill = "shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full text-[13px] font-bold";
+  const pill = "shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full text-sm font-bold";
   const big = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold";
 
   if (followed) {

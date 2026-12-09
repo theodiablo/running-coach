@@ -31,7 +31,7 @@ const chipCls = (on: boolean) => CHIP + (on
   ? "bg-orange-500/15 border-orange-500/50 text-orange-300"
   : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500");
 const COUNTRY_PREVIEW = 8;
-const LBL = "text-[11px] font-semibold uppercase tracking-widest text-slate-500";
+const LBL = "text-2xs font-semibold uppercase tracking-widest text-slate-500";
 
 function loadFilters(): RaceFilters {
   try { return readFilters(localStorage.getItem(RACE_FILTERS_KEY)); } catch { return DEFAULT_FILTERS; }
@@ -257,7 +257,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
               ? (group === "past" ? t("races.find.pastRaces") : monthFmt(group + "-01")) : null;
             return (
               <div key={race.id}>
-                {header && <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-500 mt-3 mb-1.5 px-0.5">{header}</p>}
+                {header && <p className="text-2xs font-semibold uppercase tracking-widest text-slate-500 mt-3 mb-1.5 px-0.5">{header}</p>}
                 <RaceRow race={race} editions={editions} onOpen={() => onOpen(race, lead?.id ?? null)}
                   highlightKm={km => !isAnyDistance(f.distance) && kmInRange(km, f.distance)}
                   onList={(race.editions || []).some(e => byId[e.id])}
@@ -279,7 +279,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
 
       <div className="pt-3">
         <AddRaceCard onClick={() => openRaceForm()} subtitle={t("races.find.addSubtitle")}>
-          <p className="text-slate-500 text-[11px] px-1">{t("races.find.userSubmittedNote")}</p>
+          <p className="text-slate-500 text-2xs px-1">{t("races.find.userSubmittedNote")}</p>
         </AddRaceCard>
       </div>
     </div>

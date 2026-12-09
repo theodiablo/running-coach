@@ -55,7 +55,10 @@ Always re-verify a finding before acting on it; agents report false positives.
 Many conventions here are enforced by project rules (`eslint-rules/`, plus the
 `seams/*` aliases in `eslint.config.js`), and each error message says why. An
 exception is a colocated `// eslint-disable-next-line <rule> -- <reason>`, never
-a config allowlist, and never a bulk `--suppress-*` baseline. Turn a new
+a config allowlist, and never a bulk `--suppress-*` baseline. A whole surface
+with its own design language may be scoped out of a style rule in config
+(`src/marketing/` from `no-arbitrary-design-values`); that is scope, not an
+exception. Turn a new
 mechanical rule into lint rather than prose; cross-file and non-JS checks stay as
 tests (`src/migrationConventions.test.ts` pins the function rules below).
 
@@ -670,7 +673,13 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
 - **iOS safe-area insets:** any surface pinned to a screen edge must pad with
   the `--safe-top` / `--safe-bottom` CSS vars (`src/index.css`; 0 on
   web/Android) via inline `calc()`. Verify on a notched device.
-- Tailwind utility classes inline; dark slate palette with orange-500 accents.
+- **Design system** (`docs/design-system.md`): Tailwind utility classes inline,
+  but colours from the semantic tokens in `@theme` (`bg-surface`, `text-fg-muted`,
+  `bg-accent`; exact palette aliases) and buttons, cards, bottom sheets, notices
+  and fields from `src/components/ui/`, whose `className` is layout only. The raw
+  palette in older files is legacy: swap only to an exact alias. Lint rejects
+  arbitrary font sizes and colours. Check visual changes with `npm run
+  ui:snapshots -- --compare <baseline>`; a pure swap must be 0 px.
 - Dates are `YYYY-MM-DD` strings; use `ymd()` and `fmt.*`
   (`src/utils/format.ts`). Parse local dates as `new Date(s + "T00:00:00")`.
 - **Onboarding (`src/modals/OnboardingWizard.tsx`):** branches on
@@ -820,6 +829,7 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
 - `docs/coach-agent.md` — coach architecture, validator, evals, resiliency.
 - `docs/telemetry.md` — analytics/crash-reporting seam and consent.
 - `docs/feedback.md` — the beta feedback button (and why voice input was removed).
+- `docs/design-system.md` — colour/type/radius tokens, the `ui/` primitives, the snapshot harness.
 - `docs/stretching.md` — stretching (free): the research and what copy may claim, routines, poses-as-data figures, Home suggestion rules, the player.
 - `docs/capacity.md` — recorded rate limits (Supabase Auth, SES, edge-function budgets) and what caps throughput.
 - `docs/backups.md` — daily DB backup to S3, retention, restore procedure.

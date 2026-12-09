@@ -91,6 +91,23 @@ tester.run("hr-samples-through-expand", rule("hr-samples-through-expand"), {
   invalid: [{ code: "const s = route.stats.hrSamples;", errors: [{ messageId: "raw" }] }],
 });
 
+tester.run("no-arbitrary-design-values", rule("no-arbitrary-design-values"), {
+  valid: [
+    'const a = <p className="text-2xs text-fg-muted bg-surface" />;',
+    'const a = <p className="shadow-[0_0_24px_rgba(249,115,22,0.55)] w-[34px]" />;',
+    'const a = "see [#123] in the log";',
+  ],
+  invalid: [
+    { code: 'const a = <p className="text-[11px] font-bold" />;', errors: [{ messageId: "size" }] },
+    { code: 'const a = <p className="md:text-[32px]" />;', errors: [{ messageId: "size" }] },
+    { code: 'const a = { row: "border-[#f9731640] bg-slate-800" };', errors: [{ messageId: "colour" }] },
+    { code: 'const a = `px-2 ${on ? "x" : "y"} hover:bg-[rgb(1,2,3)]`;', errors: [{ messageId: "colour" }] },
+    { code: 'const a = <p className="!text-[11px] hover:!bg-[#fff]" />;', errors: [{ messageId: "size" }, { messageId: "colour" }] },
+    { code: 'const a = <p className="text-[length:12px] bg-[color:#fff]" />;', errors: [{ messageId: "size" }, { messageId: "colour" }] },
+    { code: 'const a = <p className="bg-[rgba(1, 2, 3, 0.5)]" />;', errors: [{ messageId: "colour" }] },
+  ],
+});
+
 describe("no-em-dash-json", () => {
   const jsonTester = new RuleTester({ plugins: { json }, language: "json/json" });
   jsonTester.run("no-em-dash-json", rule("no-em-dash-json"), {

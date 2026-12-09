@@ -21,7 +21,7 @@ export function SessionReminderDisclosure({ onAccept, onCancel }: SessionReminde
         </div>
         <div className="p-4 space-y-3 text-sm text-slate-300">
           <p><Trans i18nKey="reminders.disclosure.intro" components={{ bold: <strong /> }} /></p>
-          <ul className="list-disc pl-5 space-y-1 text-[13px] text-slate-400">
+          <ul className="list-disc pl-5 space-y-1 text-sm text-slate-400">
             <li><Trans i18nKey="reminders.disclosure.bullet1" components={{ bold: <strong /> }} /></li>
             <li>{t("reminders.disclosure.bullet2")}</li>
             <li>{t("reminders.disclosure.bullet3")}</li>

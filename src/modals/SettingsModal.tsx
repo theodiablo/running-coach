@@ -80,11 +80,11 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
               <span className="flex items-center gap-2 text-sm font-medium text-orange-300">
                 <MessageSquare size={15}/>{t("feedback.settingsRow")}
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-wide bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded">
+              <span className="text-2xs font-bold uppercase tracking-wide bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded">
                 {t("feedback.badge")}
               </span>
             </button>
-            <p className="text-[11px] text-slate-500 px-1">{t("feedback.settingsHint")}</p>
+            <p className="text-2xs text-slate-500 px-1">{t("feedback.settingsHint")}</p>
           </div>
           {canRate && onRate && (
             <button onClick={onRate}
@@ -92,7 +92,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
               <Star size={15} className="text-orange-400 flex-shrink-0"/>
               <span className="flex-1 min-w-0">
                 <span className="block text-sm font-medium text-slate-200">{t("app.review.settingsRow")}</span>
-                <span className="block text-[11px] text-slate-500">{t("app.review.settingsHint")}</span>
+                <span className="block text-2xs text-slate-500">{t("app.review.settingsHint")}</span>
               </span>
               <ChevronRight size={15} className="text-slate-500 flex-shrink-0"/>
             </button>

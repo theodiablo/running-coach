@@ -22,6 +22,9 @@ export type AuthMessage = {
 const COOLDOWN_SECONDS = /after (\d+) seconds?/i;
 
 // Takes `unknown` so a caller can hand it whatever it caught, without casting.
+/** The Notice tone for an auth message: a cooldown is amber `warn`, never red. */
+export const authNoticeTone = (tone: AuthMessage["tone"]): "warn" | "error" => (tone === "info" ? "warn" : "error");
+
 export function authErrorMessage(err: unknown): AuthMessage | null {
   if (!err || typeof err !== "object") return null;
   const { message: rawMessage, code: rawCode, status } = err as AuthErrorLike;

@@ -64,7 +64,7 @@ export function RunCelebration({ celebration, run, onClose, share }: Props) {
             <Icon size={30} className="text-orange-300" aria-hidden />
           </div>
           {rare && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-amber-400/15 text-amber-300 border border-amber-400/40">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-semibold uppercase tracking-wide bg-amber-400/15 text-amber-300 border border-amber-400/40">
               <Sparkles size={12} aria-hidden />{t("celebration.rareTag")}
             </span>
           )}
@@ -77,7 +77,7 @@ export function RunCelebration({ celebration, run, onClose, share }: Props) {
             <div className="flex items-center gap-3 rounded-xl border border-orange-500/40 bg-orange-500/10 px-4 py-3 text-left animate-slide-up">
               <BadgeGlyph name={badge.badge.Icon} size={26} className="text-orange-300 flex-shrink-0"/>
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-orange-300">{t("celebration.badge.unlocked")}</p>
+                <p className="text-2xs font-semibold uppercase tracking-wide text-orange-300">{t("celebration.badge.unlocked")}</p>
                 <p className="text-sm font-semibold text-white">{badge.badge.label}</p>
                 {badge.more > 0 && <p className="text-xs text-slate-400">{t("celebration.badge.more", { count: badge.more })}</p>}
               </div>

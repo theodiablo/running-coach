@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "ui:snapshots": "node scripts/ui-snapshots/run.mjs",
     "og:image": "node scripts/og-image/generate.mjs",
     "store:icon": "node scripts/store-icon/generate.mjs",
     "ios:dist-cert": "node scripts/ios-dist-cert.mjs",

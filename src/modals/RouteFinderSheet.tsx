@@ -300,7 +300,7 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
                       <span className="text-sm font-semibold text-white">
                         {t("routeFinder.card.candidate", { n: i + 1 })}
                       </span>
-                      {on && <span className="flex items-center gap-1 text-[11px] text-sky-300"><Check size={13} />{t("routeFinder.selected")}</span>}
+                      {on && <span className="flex items-center gap-1 text-2xs text-sky-300"><Check size={13} />{t("routeFinder.selected")}</span>}
                     </div>
                     <div className="mt-1 flex items-center gap-3 text-sm text-slate-300">
                       <span className="font-semibold text-white">{t("routeFinder.card.distance", { km: c.km.toFixed(1) })}</span>
@@ -346,10 +346,10 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
           )}
 
           {/* Safety framing — always visible, factual, not dismissable */}
-          <p className="text-[11px] leading-snug text-amber-200/90 bg-amber-400/10 border border-amber-400/20 rounded-xl px-3 py-2">
+          <p className="text-2xs leading-snug text-amber-200/90 bg-amber-400/10 border border-amber-400/20 rounded-xl px-3 py-2">
             {t("routeFinder.safety")}
           </p>
-          <p className="text-[10px] text-slate-500 leading-snug">{t("routeFinder.attribution")}</p>
+          <p className="text-2xs text-slate-500 leading-snug">{t("routeFinder.attribution")}</p>
         </div>
       </div>
 

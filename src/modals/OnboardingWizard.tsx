@@ -473,7 +473,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                         {locStatus === "locating" ? <Loader size={13} className="animate-spin"/> : <Navigation size={13}/>}
                         {t("races.find.nearMe")}
                       </button>
-                      {nearMe && <span className="text-[11px] text-slate-500 mx-1">{t("races.find.within")}</span>}
+                      {nearMe && <span className="text-2xs text-slate-500 mx-1">{t("races.find.within")}</span>}
                       {nearMe && RADII.map(r => <Chip key={r} active={radius === r} onClick={() => setRadius(r)}>{r} km</Chip>)}
                     </div>
                     {locStatus === "denied" && (
@@ -866,7 +866,7 @@ function LiveLinkStep({ shareOn, onShareOn, onSent, showToast, onContinue }: {
       </div>
       <ShareLinkPanel link={link} active={shareOn} confirmCreate={false} onSent={onSent}/>
       <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950/40 p-3 space-y-1">
-        <p className="text-[10px] uppercase tracking-widest text-slate-500">{t("onboarding.liveLink.previewLabel")}</p>
+        <p className="text-2xs uppercase tracking-widest text-slate-500">{t("onboarding.liveLink.previewLabel")}</p>
         <p className="text-sm font-semibold text-slate-200">{t("onboarding.liveLink.previewTitle")}</p>
         <p className="text-xs text-slate-400">{t("onboarding.liveLink.previewBody")}</p>
       </div>

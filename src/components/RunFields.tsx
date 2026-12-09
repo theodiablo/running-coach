@@ -142,7 +142,7 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
               aria-label={t("log.fields.effort")}
               aria-valuetext={effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortUnset")}
               className="w-full accent-orange-500"/>
-            <div className="flex justify-between text-[10px] text-slate-500 -mt-0.5">
+            <div className="flex justify-between text-2xs text-slate-500 -mt-0.5">
               <span>{t("log.fields.effortEasy")}</span>
               <span>{t("log.fields.effortSteady")}</span>
               <span>{t("log.fields.effortMax")}</span>

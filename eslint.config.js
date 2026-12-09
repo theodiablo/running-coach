@@ -76,6 +76,7 @@ export default defineConfig([
       }],
       'local/build-plan-style': 'error',
       'local/modal-dismissable': 'error',
+      'local/no-arbitrary-design-values': 'error',
       'local/no-parse-or-zero-in-onchange': 'error',
       'local/no-summed-haversine': 'error',
       'local/hr-samples-through-expand': 'error',
@@ -134,6 +135,8 @@ export default defineConfig([
   { files: ['src/utils/plan.ts'], rules: { 'seams/goal-from-settings': 'off' } },
   { files: ['src/utils/bestEfforts.ts', 'src/bestEffortsBackfill.ts'], rules: { 'seams/best-efforts-through-helpers': 'off' } },
   { files: ['src/utils/geo.ts'], rules: { 'local/no-summed-haversine': 'off' } },
+  // The landing page has its own palette and type: docs/marketing.md.
+  { files: ['src/marketing/**'], rules: { 'local/no-arbitrary-design-values': 'off' } },
   {
     files: ['src/**/*.{js,jsx}'],
     plugins: { local },

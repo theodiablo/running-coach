@@ -125,7 +125,7 @@ export function AvailabilityEditor({
           <div className="absolute top-[-3px] h-[14px] w-[3px] rounded-full bg-white shadow transition-[left] duration-300"
             style={{ left: "calc(" + load.pct + "% - 1.5px)" }}/>
         </div>
-        <div className="flex justify-between text-[10px] text-slate-500">
+        <div className="flex justify-between text-2xs text-slate-500">
           <span>{t("plan.avail.load.zone.low")}</span>
           <span className="text-emerald-400">{t("plan.avail.load.zone.good", { dist })}</span>
           <span>{t("plan.avail.load.zone.high")}</span>

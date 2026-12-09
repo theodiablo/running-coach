@@ -46,7 +46,7 @@ export function RunRow({run, dateFmt = fmt.sht, showNotes = false, actions = nul
         <p className="text-white text-sm font-medium flex items-center gap-1.5">
           <span className="truncate">{run.km ? run.km + " km · " + fmt.dur(run.durationSec) : fmt.dur(run.durationSec)}</span>
           {highlight && badgeLabel && (
-            <span className="text-[10px] font-bold uppercase tracking-wide text-orange-300 bg-orange-500/20 px-1.5 py-0.5 rounded-full flex-shrink-0">{badgeLabel}</span>
+            <span className="text-2xs font-bold uppercase tracking-wide text-orange-300 bg-orange-500/20 px-1.5 py-0.5 rounded-full flex-shrink-0">{badgeLabel}</span>
           )}
         </p>
         <p className="text-slate-400 text-xs">

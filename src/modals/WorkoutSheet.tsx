@@ -27,7 +27,7 @@ function UnitSwitch<T extends string>({ value, options, onChange, label }: {
     <span role="radiogroup" aria-label={label} className="mt-1 inline-flex gap-0.5 rounded-md bg-slate-800 p-0.5">
       {options.map(([v, l]) => (
         <button key={v} role="radio" aria-checked={v === value} onClick={() => onChange(v)}
-          className={"rounded px-2 py-0.5 text-[11px] " + (v === value ? "bg-slate-600 text-white" : "text-slate-400")}>{l}</button>
+          className={"rounded px-2 py-0.5 text-2xs " + (v === value ? "bg-slate-600 text-white" : "text-slate-400")}>{l}</button>
       ))}
     </span>
   );
