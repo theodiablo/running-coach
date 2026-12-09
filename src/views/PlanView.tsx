@@ -10,6 +10,7 @@ import { canShowPremiumTeaser } from "../premium";
 import { GoalConfigurator } from "../components/GoalConfigurator";
 import { PlanInfo } from "../components/PlanInfo";
 import { HorizonNote } from "../components/HorizonNote";
+import type { HorizonCheck } from "../utils/horizon";
 import { StylePicker } from "../components/StylePicker";
 import { runWalkConfig, type RunWalkConfig } from "../utils/runwalk";
 import { AvailabilityEditor } from "../components/AvailabilityEditor";
@@ -86,6 +87,7 @@ type PlanViewProps = {
   showToast: (msg: string, type?: string, action?: ToastAction) => void;
   updatePlanDays?: (planSessions: PlanSessionInput[]) => void;
   updateTargetGoal?: (goalSec: number) => void;
+  horizonNote?: HorizonCheck | null;
   dismissHorizon?: () => void;
   planPrefill?: PlanPrefill | null;
   clearPlanPrefill?: () => void;
@@ -109,7 +111,7 @@ type PlanDraftValue = string | number;
 type EditSection = "goal" | "avail" | "style" | null;
 type PendingBuild = { plan: Plan; settings: SettingsState };
 
-export function PlanView({plan, settings, runs, races, savePlan, restorePlan, saveSettings, buildPlan, toggleSess, skipSess, editSession, linkSess, openSettings, openCoach, openTracker, openIndoor, goLog, showToast, planPrefill, clearPlanPrefill, openEditNonce, openChangeNonce, isPremium = false, openWhatsNext, updatePlanDays, updateTargetGoal, dismissHorizon}: PlanViewProps) {
+export function PlanView({plan, settings, runs, races, savePlan, restorePlan, saveSettings, buildPlan, toggleSess, skipSess, editSession, linkSess, openSettings, openCoach, openTracker, openIndoor, goLog, showToast, planPrefill, clearPlanPrefill, openEditNonce, openChangeNonce, isPremium = false, openWhatsNext, updatePlanDays, updateTargetGoal, dismissHorizon, horizonNote}: PlanViewProps) {
   const { t } = useTranslation();
 
   // Plan-card / edit-screen summary strings. Closures so they capture `t`
@@ -663,9 +665,9 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
         )}
       </div>
 
-      {plan.horizon && !plan.horizon.dismissed && !afterRace && !openPhase && dismissHorizon && (
+      {horizonNote && !afterRace && !openPhase && dismissHorizon && (
         <div className="mb-3">
-          <HorizonNote horizon={plan.horizon} onAddDays={updatePlanDays} onGoal={updateTargetGoal} onKeep={dismissHorizon}/>
+          <HorizonNote horizon={horizonNote} onAddDays={updatePlanDays} onGoal={updateTargetGoal} onKeep={dismissHorizon}/>
         </div>
       )}
 

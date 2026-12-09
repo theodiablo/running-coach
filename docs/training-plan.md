@@ -184,10 +184,15 @@ a plan that breaks it carries `plan.horizon` with the changes worked out by
 rebuilding: `planSessions` (3 days, offered only to a 1-2 day runner) and
 `goalSec` (the fastest goal up to 40% slower, in whole minutes), each present
 only if it really clears the rule. A later race is deliberately not offered.
-`HorizonNote` shows it as a dismissible amber heads-up on the Plan tab
-(`dismissed` persists on the plan; a rebuild re-checks) and on onboarding's
-summary, where continuing is the dismissal (`seenHorizon`). The coach gets a
-`BUILD-UP:` context line instead of the raw field (`docs/coach-agent.md`).
+`HorizonNote` shows it as a dismissible amber heads-up on the Plan tab and on
+onboarding's summary, where continuing is the dismissal (`seenHorizon`). The
+stored flag only says "this plan was steep": the Plan tab re-checks the weeks
+still ahead (`breaksRamp`) on every read, so the note goes once the steep weeks
+are lived, and works its fixes out against a rebuild *today*
+(`horizonNote` in `RunningCoach.tsx`), since stored ones go stale as the weeks
+shrink. `dismissed` survives a rebuild that is still steep (`carryProgress`).
+The coach gets a `BUILD-UP:` context line instead of the raw field, under the
+same live re-check (`docs/coach-agent.md`).
 The property tests pin that the ramp breaks exactly when `horizon` is set and
 that every suggestion clears it.
 

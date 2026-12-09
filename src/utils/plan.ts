@@ -963,8 +963,10 @@ type Carried = { flag: PlanProgress; type: string };
 // identity) and "rebuild" (fresh slot ids, so match by calendar date; id-matching once smeared progress onto the wrong days).
 // Rebuilds also PREPEND the weeks the new plan doesn't reach (history block below). `mode` is required on purpose: a
 // defaulting caller would silently get date matching plus the skipped overwrite below.
-export function carryProgress(oldPlan: Plan | null, np: Plan, mode: "rebuild" | "coach"): Plan {
-  if (!oldPlan) return np;
+export function carryProgress(oldPlan: Plan | null, rebuilt: Plan, mode: "rebuild" | "coach"): Plan {
+  if (!oldPlan) return rebuilt;
+  // "Keep my plan" holds while the build-up stays steep; a rebuild that clears it drops the note.
+  const np = oldPlan.horizon?.dismissed && rebuilt.horizon ? { ...rebuilt, horizon: { ...rebuilt.horizon, dismissed: true } } : rebuilt;
   const oldSessions = oldPlan.weeks.flatMap(w => w.sessions);
   const mapWeeks = (fn: (s: StoredSession) => StoredSession): Plan =>
     ({ ...np, weeks: np.weeks.map(w => ({ ...w, sessions: w.sessions.map(fn) })) });

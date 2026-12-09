@@ -44,6 +44,7 @@ export function withMoreDays(planSessions: PlanSessionInput[], distanceKm: numbe
   const out = planSessions.slice();
   const longest = Math.max(...out.map(s => s.minutes));
   const minutes = Math.max(20, Math.min(distanceKm > 7.5 ? 45 : 30, longest - 15));
+  if (minutes >= longest) return out;
   while (out.length < TARGET_DAYS) {
     const d = spareDay(out.map(s => s.dayOffset));
     if (d === null) break;

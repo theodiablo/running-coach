@@ -14,7 +14,7 @@ import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from 
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
 import { buildPlan, carryProgress, type PlanSessionInput } from "./utils/plan";
-import { seenHorizon } from "./utils/horizon";
+import { breaksRamp, seenHorizon } from "./utils/horizon";
 import { applySessionEdit, findSession, lightenRecovery, type SessionEdit } from "./utils/planEdit";
 import { recentRace, goalKind } from "./utils/recovery";
 import { autoStartDue, buildOpenPlan, extendedOpenPlan, extensionDue, openSettingsPatch, raceKey, type OpenChoice } from "./utils/openPlan";
@@ -889,14 +889,20 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const updatePlanDays = (planSessions: PlanSessionInput[]) => {
     const prevSettings = settings, prevPlan = plan;
     const next = { ...settings, planSessions, availabilityMode: "custom" as const, availDays: planSessions.length };
-    saveSettings(next);
     if (!prevPlan || !rebuildPlanWith(next, races.participations || [])) return;
+    saveSettings(next);
     showToast(t("plan.horizon.toastDays"), "ok", { label: t("common.undo"), onClick: () => {
       saveSettings(prevSettings);
       restorePlan(prevPlan);
       showToast(t("plan.toast.restored"));
     } });
   };
+  // Re-checked live, with fixes worked out against a rebuild today: stored ones go stale as the weeks pass.
+  const horizonNote = useMemo(() => {
+    if (!plan?.horizon || plan.horizon.dismissed || !breaksRamp(plan)) return null;
+    return rebuiltPlan(settings, races.participations || [])?.horizon ?? { challenging: true as const };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuiltPlan reads exactly these
+  }, [plan, settings, races, runs]);
   // Not savePlan: dismissing a heads-up is not a new plan.
   const dismissHorizon = () => {
     if (!plan?.horizon) return;
@@ -1485,7 +1491,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const nextSheet = whatsNext ?? (calm && whatsNextDue(phaseInfo, plan, settings.whatsNextFor, todayStr)
     && !autoStartDue({ plan, settings, participations: races.participations || [], runs }, todayStr) ? { variant: "afterRace" as const } : null);
   const nextSheetKm = (nextSheet && "km" in nextSheet ? nextSheet.km : 0) || phaseInfo?.race?.km || Number(settings.distanceKm) || Number(plan?.goal?.distanceKm) || 0;
-  const shared = {publicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, saveRaces, setRaceInPlan, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
+  const shared = {publicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, saveRaces, setRaceInPlan, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
     // A {wNum, sId} link opens the tracker from that plan session so the saved
     // run auto-ticks it; a bare call (or an event from onClick={openTracker})
     // opens it unlinked. Guard on shape so a click event never counts as a link.

@@ -322,15 +322,19 @@ const cases = [
     },
   },
   {
-    // The runner kept a steep plan (src/utils/horizon.ts): the model is told in words, not via a raw plan field.
-    name: "a challenging build-up the runner kept reaches the model as a line, and only then",
+    // A steep plan (src/utils/horizon.ts) reaches the model in words, not via a raw plan field, and only while it is steep.
+    name: "a challenging build-up reaches the model as a line, and only while the weeks ahead break the ramp",
     check() {
-      const plan = buildPlan(weeksOut(18), 6600, SESSIONS, 21.1, 0, {});
+      const plan = buildPlan(weeksOut(6), 14400, [{ dayOffset: 6, minutes: 90 }], 42.2, 0, {});
+      expect(plan.horizon?.challenging).toBe(true);
       const base = { plan, recentRuns: [], today: ymd(new Date()), goal: {}, report: "is this too much?" };
-      const steep = buildMessages({ ...base, plan: { ...plan, horizon: { challenging: true, dismissed: true } } }, [], null)[0].content;
+      const steep = buildMessages(base, [], null)[0].content;
       expect(steep).toContain("BUILD-UP: steeper than the week-to-week ramp rule allows");
       expect(steep).not.toContain('"horizon"');
-      expect(buildMessages(base, [], null)[0].content).not.toContain("BUILD-UP");
+      const unflagged = { ...plan, horizon: undefined };
+      expect(buildMessages({ ...base, plan: unflagged }, [], null)[0].content).not.toContain("BUILD-UP");
+      const gentle = buildPlan(weeksOut(18), 6600, SESSIONS, 21.1, 0, {});
+      expect(buildMessages({ ...base, plan: { ...gentle, horizon: { challenging: true } } }, [], null)[0].content).not.toContain("BUILD-UP");
     },
   },
   {
