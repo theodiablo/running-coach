@@ -22,6 +22,13 @@ marathon, ≤36 km ceiling for ultras), NOT capped by the long-session minutes �
 so it can exceed the configured long-day duration; PlanView shows an honest
 nudge when it does. `plan.longRunPeakKm` exposes the peak for that nudge.
 
+**Long-run peak: also capped by time on feet.** The peak is the smaller of the
+style's distance peak and `LONG_RUN_MAX_SEC` (3 hours) at the runner's own
+long-run pace, because hours, not kilometres, drive the fatigue a long run
+costs: a 3:15 marathoner still peaks at 32 km, a 4:30 one at about 22 km. This
+is also what lets the goal time change the build-up at all: without it the
+long run (which is what breaks the ramp on a short horizon) ignored pace.
+
 ## Phases
 
 Each week carries a `phase` (`BASE` · `BUILD` · `PEAK` · `TAPER` · `RACE` ·
@@ -166,13 +173,29 @@ pre-existing, validator-waived condition the generator must not silently
 rewrite (see the demotion sweep's exemption), and short plans can now reach it
 because they finally have quality sessions to place.
 
-**Known gap: the long run alone can break the rule.** Since the guard never
-trims LONG, a week whose jump is in the long run itself stays over the line. The
-property tests (`src/utils/plan.property.test.ts`) find it on short horizons for
-long races from scratch: a half or marathon in roughly 8-11 weeks, and a
-Run/Walk marathon on one day a week up to about 15 weeks. They hold
-`RAMP_EXCEEDED` only to horizons of 16+ weeks until the generator decides what
-such a plan should do (cap the long run's climb, or say the horizon is short).
+### A challenging horizon
+
+The guard never trims LONG, so a week whose jump is in the long run itself
+stays over the line: a half or marathon close by, for the fitness the plan
+sees, on few days a week. That plan is **built as asked, never capped**: the
+runner may know their legs better than the log does. `buildPlan` checks its
+own output against the ramp rule (`assessHorizon`, `src/utils/horizon.ts`) and
+a plan that breaks it carries `plan.horizon` with the changes worked out by
+rebuilding: `planSessions` (3 days, offered only to a 1-2 day runner) and
+`goalSec` (the fastest goal up to 40% slower, in whole minutes), each present
+only if it really clears the rule. A later race is deliberately not offered.
+`HorizonNote` shows it as a dismissible amber heads-up on the Plan tab and on
+onboarding's summary, where continuing is the dismissal (`seenHorizon`). The
+stored flag only says "this plan was steep": the Plan tab re-checks the weeks
+still ahead (`breaksRamp`) on every read, so the note goes once the steep weeks
+are lived, and works its fixes out against a rebuild *today*
+(`horizonNote` in `RunningCoach.tsx`), since stored ones go stale as the weeks
+shrink; it shows only while that rebuild is steep too, so a break the runner
+made by skipping a session never gets a note with nothing to offer. `dismissed` survives a rebuild that is still steep (`carryProgress`).
+The coach gets a `BUILD-UP:` context line instead of the raw field, under the
+same live re-check (`docs/coach-agent.md`).
+The property tests pin that the ramp breaks exactly when `horizon` is set and
+that every suggestion clears it.
 
 The composers read `isBase`/`isTaper`/`phase` from those same boundaries, and
 `buildW` (the week's index *within the post-base block*) drives the
@@ -603,7 +626,9 @@ is onboarding's one-question self-report ("How much do you run right now?",
 `LevelTiles` in both branches, optional). It substitutes for run history ONLY
 when none exists: `recommendStyle` maps it to a synthetic weekly-km band (real
 logged runs always win) and `buildPlan`'s `opts.level` floors the starting long
-run (`levelStartLongKm`, capped at the race peak) and, below 3 logged runs, the easy-day line (`levelEasyKm`).
+run (`levelStartLongKm`, capped at the race peak) and the easy-day line
+(`levelEasyKm`), both only below 3 logged runs in the window: a real habit
+outranks the self-report, so a log of short runs is not "I run often".
 
 `suggestPlanSessions(distance, level)` (`planStyles.ts`) provides default
 training days — minutes must come from `SessionConfigurator`'s fixed option

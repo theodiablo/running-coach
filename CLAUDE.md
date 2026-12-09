@@ -278,6 +278,11 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   for whole minutes and still read) and `runwalkRatio`
   (`src/utils/sessionSteps.ts`) is the one reader, shared by the prose and the
   guided schedule; sentence figures come from `fmt.interval`.
+  **A steep plan is built as asked, then flagged**: the long run peaks within
+  3 hours at the runner's pace (`LONG_RUN_MAX_SEC`), 3+ logged runs outrank the
+  self-reported level, and a race plan whose build-up still breaks the ramp
+  rule carries `plan.horizon` (`src/utils/horizon.ts`): a heads-up with
+  worked-out fixes, never a cap.
   Detail (opts, long-run scaling, fitness level, suggested days, rebuild
   semantics, the ratio): `docs/training-plan.md`.
 - **Recovery after the race is written by `opts.recovery` (`plan.recovery`);

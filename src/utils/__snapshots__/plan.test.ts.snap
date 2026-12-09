@@ -713,7 +713,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
 {
   "distanceKm": 42.2,
   "goalSec": 14400,
-  "longRunPeakKm": 32,
+  "longRunPeakKm": 25.4,
   "planSessions": [
     {
       "dayOffset": 2,
@@ -787,7 +787,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w2d6",
-          "km": 6.2,
+          "km": 5.8,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -822,7 +822,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w3d6",
-          "km": 7.9,
+          "km": 7.1,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -857,7 +857,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w4d6",
-          "km": 9.7,
+          "km": 8.4,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -892,7 +892,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w5d6",
-          "km": 11.4,
+          "km": 9.7,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -930,7 +930,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w6d6",
-          "km": 13.1,
+          "km": 11,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -965,7 +965,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w7d6",
-          "km": 14.8,
+          "km": 12.3,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1003,7 +1003,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w8d6",
-          "km": 16.5,
+          "km": 13.6,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1038,7 +1038,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w9d6",
-          "km": 18.3,
+          "km": 14.9,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1076,7 +1076,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w10d6",
-          "km": 20,
+          "km": 16.2,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1111,7 +1111,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w11d6",
-          "km": 21.7,
+          "km": 17.5,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1149,7 +1149,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w12d6",
-          "km": 23.4,
+          "km": 18.8,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1184,7 +1184,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w13d6",
-          "km": 25.1,
+          "km": 20.1,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1222,7 +1222,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w14d6",
-          "km": 26.8,
+          "km": 21.4,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1257,7 +1257,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w15d6",
-          "km": 28.6,
+          "km": 22.7,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1295,7 +1295,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w16d6",
-          "km": 30.3,
+          "km": 24,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1330,7 +1330,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w17d6",
-          "km": 32,
+          "km": 25.4,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1365,7 +1365,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w18d6",
-          "km": 27.2,
+          "km": 21.5,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1400,7 +1400,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w19d6",
-          "km": 20.8,
+          "km": 16.5,
           "pace": 426,
           "runId": null,
           "sd": {
@@ -1435,7 +1435,7 @@ exports[`buildPlan balanced output freeze > marathon, default 2 days, from scrat
           "desc": "Long run — easy effort at 7:06/km",
           "done": false,
           "id": "w20d6",
-          "km": 14.4,
+          "km": 11.4,
           "pace": 426,
           "runId": null,
           "sd": {

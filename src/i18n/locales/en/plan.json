@@ -384,5 +384,16 @@
     "light": "A lighter plan",
     "lightSub": "About two easy runs a week",
     "lightShort": "lighter plan"
+  },
+  "horizon": {
+    "title": "A steep build-up",
+    "body": "To be ready by race day, your long run has to grow faster each week than training usually allows. You can still go for it: keep easy runs easy and take an extra rest day if your legs need it.",
+    "helps": "One change would make it gentler:",
+    "noFix": "The race is close, so no single change makes it gentle. Build up carefully.",
+    "addDays_one": "Run {{count}} day a week",
+    "addDays_other": "Run {{count}} days a week",
+    "goal": "Aim for {{time}}",
+    "keep": "Keep my plan",
+    "toastDays": "Plan rebuilt with more days."
   }
 }

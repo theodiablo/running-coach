@@ -9,6 +9,8 @@ import { routeSuggestEnabled } from "../constants";
 import { canShowPremiumTeaser } from "../premium";
 import { GoalConfigurator } from "../components/GoalConfigurator";
 import { PlanInfo } from "../components/PlanInfo";
+import { HorizonNote } from "../components/HorizonNote";
+import type { HorizonCheck } from "../utils/horizon";
 import { StylePicker } from "../components/StylePicker";
 import { runWalkConfig, type RunWalkConfig } from "../utils/runwalk";
 import { AvailabilityEditor } from "../components/AvailabilityEditor";
@@ -83,6 +85,10 @@ type PlanViewProps = {
   openIndoor: (link?: { wNum: number; sId: string; activity?: RunActivity }) => void;
   goLog: (prefill: Partial<Run>) => void;
   showToast: (msg: string, type?: string, action?: ToastAction) => void;
+  updatePlanDays?: (planSessions: PlanSessionInput[]) => void;
+  updateTargetGoal?: (goalSec: number) => void;
+  horizonNote?: HorizonCheck | null;
+  dismissHorizon?: () => void;
   planPrefill?: PlanPrefill | null;
   clearPlanPrefill?: () => void;
   // Bumped when the coach's "change your goal" link is followed: the view opens
@@ -105,7 +111,7 @@ type PlanDraftValue = string | number;
 type EditSection = "goal" | "avail" | "style" | null;
 type PendingBuild = { plan: Plan; settings: SettingsState };
 
-export function PlanView({plan, settings, runs, races, savePlan, restorePlan, saveSettings, buildPlan, toggleSess, skipSess, editSession, linkSess, openSettings, openCoach, openTracker, openIndoor, goLog, showToast, planPrefill, clearPlanPrefill, openEditNonce, openChangeNonce, isPremium = false, openWhatsNext}: PlanViewProps) {
+export function PlanView({plan, settings, runs, races, savePlan, restorePlan, saveSettings, buildPlan, toggleSess, skipSess, editSession, linkSess, openSettings, openCoach, openTracker, openIndoor, goLog, showToast, planPrefill, clearPlanPrefill, openEditNonce, openChangeNonce, isPremium = false, openWhatsNext, updatePlanDays, updateTargetGoal, dismissHorizon, horizonNote}: PlanViewProps) {
   const { t } = useTranslation();
 
   // Plan-card / edit-screen summary strings. Closures so they capture `t`
@@ -658,6 +664,12 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
           </button>
         )}
       </div>
+
+      {horizonNote && !afterRace && !openPhase && dismissHorizon && (
+        <div className="mb-3">
+          <HorizonNote horizon={horizonNote} onAddDays={updatePlanDays} onGoal={updateTargetGoal} onKeep={dismissHorizon}/>
+        </div>
+      )}
 
       {longRunNudge && (
         <div className="w-full mb-3 rounded-xl px-4 py-2.5 text-xs text-amber-200 bg-amber-500/10 border border-amber-500/25 flex gap-2 items-start">
