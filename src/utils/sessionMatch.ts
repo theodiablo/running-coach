@@ -163,3 +163,34 @@ export function releaseRun(plan: Plan | null, runId: string): Plan | null {
     })),
   };
 }
+
+// ── Session progress writers ─────────────────────────────────────────────────
+// The one place done/skipped/runId/date change together, so a `runId` never
+// outlives its `done`. Pure; `RunningCoach` commits the result.
+
+export function patchSession(plan: Plan, wNum: number, sId: string, patch: (s: PlanSession) => PlanSession): Plan {
+  return {
+    ...plan,
+    weeks: plan.weeks.map(w => w.weekNumber !== wNum ? w
+      : { ...w, sessions: w.sessions.map(s => s.id !== sId ? s : patch(s)) }),
+  };
+}
+
+// Unticking releases the run it claimed, or that run stays hidden from every other session.
+export const toggleSession = (plan: Plan, wNum: number, sId: string): Plan =>
+  patchSession(plan, wNum, sId, s => ({ ...s, done: !s.done, skipped: false, runId: s.done ? null : s.runId ?? null }));
+
+// Tick a session off with the run that did it, re-dated to `date` only inside its own week.
+// A run another session already claims is refused (the same plan comes back).
+export function linkSession(plan: Plan, wNum: number, sId: string, runId: string | null, date?: string): Plan {
+  if (runId && claimedElsewhere(plan, runId, wNum, sId)) return plan;
+  const moveTo = date && canMoveSessionTo(plan, wNum, date) ? date : null;
+  return patchSession(plan, wNum, sId, s => ({ ...s, done: true, skipped: false, runId: runId || null, ...(moveTo ? { date: moveTo } : {}) }));
+}
+
+// The inverse of linkSession: `date` puts back the date the link moved it from.
+export const unlinkSession = (plan: Plan, wNum: number, sId: string, date?: string): Plan =>
+  patchSession(plan, wNum, sId, s => ({ ...s, done: false, runId: null, ...(date ? { date } : {}) }));
+
+export const skipSession = (plan: Plan, wNum: number, sId: string): Plan =>
+  patchSession(plan, wNum, sId, s => ({ ...s, skipped: !s.skipped, done: false, runId: null }));

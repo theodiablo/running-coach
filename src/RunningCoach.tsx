@@ -20,7 +20,7 @@ import { autoStartDue, buildOpenPlan, extendedOpenPlan, extensionDue, openSettin
 import { whatsNextDue, type Feeling, type WhatsNextVariant } from "./utils/whatsNext";
 import { blockRecap } from "./utils/blockRecap";
 import type { CoachLinkTarget } from "./utils/coachLinks";
-import { bestSessionForRun, canMoveSessionTo, claimedElsewhere, releaseRun } from "./utils/sessionMatch";
+import { bestSessionForRun, linkSession, patchSession, releaseRun, skipSession, toggleSession, unlinkSession } from "./utils/sessionMatch";
 import { mainRace, planPhase, type MainRace } from "./utils/planPhase";
 import { detectRaceCompletion } from "./utils/raceCompletion";
 import type { SessionWithWeek } from "./utils/overdue";
@@ -1078,49 +1078,27 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     return added;
   };
 
-  // One writer for every session-progress edit, so done/skipped/runId/date can
-  // never drift apart across the handlers below.
-  const patchSess = (wNum: number, sId: string, patch: (s: PlanSession) => PlanSession, allow?: (plan: Plan) => boolean) => {
+  // Every session-progress edit goes through the pure writers in sessionMatch.ts,
+  // so done/skipped/runId/date can never drift apart across the handlers below.
+  const updatePlan = (fn: (plan: Plan) => Plan) => {
     setPlan(prev => {
-      if (!prev || (allow && !allow(prev))) return prev;
-      const p = {...prev,
-        weeks: prev.weeks.map(w => {
-          if (w.weekNumber !== wNum) return w;
-          return {...w, sessions: w.sessions.map(s => s.id !== sId ? s : patch(s))};
-        }),
-      };
+      if (!prev) return prev;
+      const p = fn(prev);
+      if (p === prev) return prev;
       db.set(STORAGE_KEYS.PLAN, p);
       return p;
     });
   };
-
-  // Unticking releases the run it claimed, or the session keeps pointing at a
-  // run that no longer settles it — and that run stays invisible to every other
-  // session's candidate list (src/utils/sessionMatch.ts).
-  const toggleSess = (wNum: number, sId: string) =>
-    patchSess(wNum, sId, s => ({...s, done: !s.done, skipped: false, runId: s.done ? null : s.runId}));
-
-  // Tick a session off AND record which run did it. `date` re-dates the session
-  // to the day the run actually happened — the plan's own dates feed the coach
-  // and the load rules, so a tempo left dated Thursday that the legs did on
-  // Wednesday misstates recovery. Only ever called from a confirmed tap.
-  const linkSess = (wNum: number, sId: string, runId: string | null, date?: string) => {
-    // The containment rule lives with the writer, not only with the sheet that
-    // offers the move: a session re-dated out of its own week would be filed
-    // under a week it no longer falls in (src/utils/sessionMatch.ts).
-    const moveTo = date && canMoveSessionTo(planRef.current, wNum, date) ? date : null;
-    // One run settles one session: a run another session already claims is refused.
-    patchSess(wNum, sId, s => ({...s, done: true, skipped: false, runId: runId || null, ...(moveTo ? {date: moveTo} : {})}),
-      p => !runId || !claimedElsewhere(p, runId, wNum, sId));
-  };
-
-  // The inverse, for the confirmation card's Undo: `date` puts back whatever the
-  // session was dated before the link moved it.
+  const patchSess = (wNum: number, sId: string, patch: (s: PlanSession) => PlanSession) =>
+    updatePlan(p => patchSession(p, wNum, sId, patch));
+  const toggleSess = (wNum: number, sId: string) => updatePlan(p => toggleSession(p, wNum, sId));
+  // Only ever called from a confirmed tap; `date` re-dates the session to the day the run happened.
+  const linkSess = (wNum: number, sId: string, runId: string | null, date?: string) =>
+    updatePlan(p => linkSession(p, wNum, sId, runId, date));
+  // The confirmation card's Undo: `date` puts back the date the link moved it from.
   const unlinkSess = (wNum: number, sId: string, date?: string) =>
-    patchSess(wNum, sId, s => ({...s, done: false, runId: null, ...(date ? {date} : {})}));
-
-  const skipSess = (wNum: number, sId: string) =>
-    patchSess(wNum, sId, s => ({...s, skipped: !s.skipped, done: false, runId: null}));
+    updatePlan(p => unlinkSession(p, wNum, sId, date));
+  const skipSess = (wNum: number, sId: string) => updatePlan(p => skipSession(p, wNum, sId));
 
   // The main race's outcome from outside the recorder (the debrief, Races): the
   // RACE session is ticked and, for a catalogue race, its participation written.
