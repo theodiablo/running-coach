@@ -281,18 +281,24 @@ a link names.
    on the **INSERT only**. A run's race is fixed when the row opens; UPDATEs and
    the native append never carry it, so the Android uploader needs no change.
    `missingColumn()` learns `race_edition_id` and drops it silently on PGRST204
-   (nothing to un-offer in the UI: the page just shows no race). The
-   **unnamed** PGRST204 fallback changes from `share_public` to
-   `race_edition_id`, the newest column and the harmless one to guess: guessing
-   `share_public` fires `onSharePublicUnavailable` and takes the link off the air
-   for the rest of the run. The retry loop's cap goes from 2 to 3 (one per
-   droppable column). A recovered run
+   (nothing to un-offer in the UI: the page just shows no race), with its own
+   module-level latch (`raceEditionColumnMissing`) like the other two columns,
+   so the next run or a recovered one doesn't hit the same error. The
+   **unnamed** PGRST204 fallback returns the newest droppable column **still in
+   this payload**, in the order `race_edition_id` (INSERT only, if not yet
+   dropped), then `share_public`, then `publish_token`, and null when nothing is
+   left: a constant guess would either never drop the real missing column on an
+   UPDATE (which never carries `race_edition_id`) or loop on an already-dropped
+   one. The retry cap is per loop: 3 on INSERT (three droppable columns), 2 on
+   UPDATE. A recovered run
    re-inserts and re-resolves from its own start time, so a restart after
    midnight still names the race.
 3. **Recorder wiring**: the run's start time exists only inside the tracker
    (`rt.runWindow().startedAt`), so `RunningCoach` passes a **resolver**,
    `raceEditionFor(startedAt)` (closing over participations, settings, plan and
-   the notice flag), into `LiveRunTracker`, which calls it on each publish;
+   the notice flag), into `LiveRunTracker`, which reads it through a ref
+   updated on render (so answering the notice and starting in the same handler
+   never inserts from a stale closure) and calls it on each publish;
    `writeRow` uses the result only when it inserts. A recovered run therefore
    resolves from its own start time. Two notices:
    - The share panel gets one line when a race will be named ("Your link will
@@ -313,14 +319,24 @@ a link names.
      `useDismissable`) that says what the link will show; any answer spends it
      (acknowledgement only, no opt-out, per the "no toggle" decision), and
      closing it without answering leaves the flag unset, so the race is simply
-     not named that run and the notice returns on the next one. It **never holds
-     up or cancels a start**: it uses the recorder's deferred-start pattern
-     (`pendingStartRef`, as `HrNudgeSheet` does), and any exit, including
-     dismissal, starts the run. When the HR nudge also applies, the notice comes
-     first and the nudge follows, one sheet at a time. To keep the start line
-     clear, the flag is also spent earlier where possible: on the race-day
-     onboarding `liveLink` step (which already explains the link), so most
-     race-day runners never see it at the start.
+     not named that run and the notice returns on the next one. It uses the
+     recorder's deferred-start pattern (`pendingStartRef`) and follows
+     `HrNudgeSheet`'s precedent exactly: the answer starts the run, while back /
+     Escape abandons the Start (nothing is lost, and the notice shows again on
+     the next Start). **Sheet order** on Start: the background-location
+     prominent disclosure first (Play requires it to lead, `guardedStart` /
+     `acceptDisclosure`), then this notice, then the HR nudge. `pendingStartRef`
+     holds a single deferred function, so the chain is an explicit sequence,
+     one sheet at a time, each step handing the same start on.
+   - **Spent earlier when possible**: on the race-day onboarding `liveLink`
+     step, which gains a general line ("your link can show the race you're
+     running"), since the flag is not tied to one race. Onboarding commits only
+     on completion, so the step sets `live.raceNoticeShown = true` on the
+     onboarding result **only when it actually rendered that line**, and
+     `onboardedSettings` writes `raceNameNoticeSeen: true` from it, never a
+     mid-wizard save. A runner who skips past `liveLink` ("Skip" jumps to the
+     health gate), backs out to a plan branch or abandons onboarding keeps the
+     flag absent, fails closed, and meets the notice at the start instead.
 4. **`live-watch` read** (single `GET`/path read only; the batch is untouched):
    - The ledger-path select adds `race_edition_id`. The existing 42703 branch
      answers `notLive()` for any missing column, which would blank **every**
@@ -451,6 +467,16 @@ unverified contribution (decision 3).
   it and opens that edition's sheet. Nothing is written automatically (the
   sheet's own buttons stay the visitor's choice). The new intent state joins
   the `goHome` reset, as CLAUDE.md requires for navigation intent.
+  (`RunningCoach` calls `setTab("races")`; `goTab` is its name in the `shared`
+  bag.) `RacesView` opens a sheet from a race object, and a linked edition may
+  not be in the runner's catalogue cache, so it first resolves it with
+  `listKnownRaces({ editionIds })`, verified only, then opens.
+- **Which reader acts.** Two readers see the stash: the wizard and the
+  `RunningCoach` reader. The `RunningCoach` reader acts **only when
+  `settings.onboarded`**; the wizard consumes `start` on mount and only
+  **peeks** `race`, which it needs for the pre-pick. An onboarded race-day
+  runner arriving with both `start=plan` and `race=` gets the race's sheet
+  only (its buttons include making it the plan's target), never both prompts.
 - Consumed on first use and cleared on sign-out; a stale stash never opens
   anything in a later session.
 
