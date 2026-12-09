@@ -28,8 +28,9 @@ shells, and the Android uploader.
   `utm_source=live_share&utm_medium=watch_page&utm_campaign=race_link&utm_content=<placement>`,
   TestFlight ignores query strings (unmeasured). The token never rides in a link.
 - Signed-out web visitors at `/` get `MarketingGate`; its CTAs open
-  `LoginScreen` in a modal (`loginMode` `signup` or `signin`). Nothing reads the
-  query string on `/` except PostHog's own UTM capture (consent-gated).
+  `LoginScreen` in a modal (`loginMode` `signup` or `signin`). Nothing reads a
+  plan intent from the query string on `/` today (PostHog captures UTMs,
+  consent-gated; `cloudOauthPreinit` and Supabase read their own `?code=`).
 - There is **no deep link into the app for an https URL**: the shells register
   only the custom scheme `solutions.camboulive.run` (hosts `auth-callback`,
   `*-callback`), App Links / Universal Links are not claimed, and the app has no
@@ -52,7 +53,7 @@ The page's own states do not change; only what **ended** renders does.
 | State | Header | Panel (top to bottom) |
 |---|---|---|
 | Live, paused, quiet | unchanged (dot, title, Follow, Get the app) | unchanged |
-| **Ended, with a route** | flag + "Run finished"; no Follow pill, no Get the app pill (the card below is the pitch) | recap headline, CTA card, Follow, stats, chart |
+| **Ended, with a route** | flag + "Run finished"; no Follow pill, no Get the app pill (the card below is the pitch) | recap headline, CTA card, Follow, then the remaining stats row (elevation) and the chart |
 | **Ended, no usable route** (fewer than 2 points) | same | recap headline only if `km > 0` (else the existing "This run has ended"), CTA card, Follow |
 | Nothing live | unchanged | unchanged (it already carries features and store buttons) |
 
@@ -143,6 +144,11 @@ and one intent flag:
   has one is never ambushed). Without one (a race-day runner, `inRaceDayMode`),
   the intent opens the same "get a plan" prompt that `RaceDayPlanRow` offers,
   once the store is reconciled, so the button never lands on nothing.
+- **Consumed by onboarding too.** A visitor who signs up from this button goes
+  through onboarding, which is where the intent is spent: if they then pick the
+  race-day ("follow my race") branch, the leftover `start` must not reopen the
+  "get a plan" prompt they just declined. `start` is consumed when onboarding
+  begins.
 - **How the flag survives the sign-up round trip.** Google/Apple OAuth leaves
   the page and returns to the origin, so a query-string read at the gate would
   be gone. A pure `src/utils/landingIntent.ts` (`parseLandingIntent`,
@@ -180,13 +186,19 @@ by test):
   | `web`. An explicit button goes where it says: a Play button tapped on a
   desktop still opens Play. The `platform` column stays the *visitor's* device,
   so that case is visible in the counts.
-- **A campaign profile by `src` prefix.** `watch-*` sends the watch page's own
-  tags (`utm_source=live_share&utm_medium=watch_page&utm_campaign=race_link&utm_content=<placement>`)
-  in Play's `referrer` and on the web URL, so the Play Console series keep
-  their names; every other `src` keeps `utm_medium=qr`. No new param a caller
-  could abuse.
+- **A campaign profile by `src` prefix.** For `watch-*`, the Play target is
+  **exactly the URL `playStoreLink(placement)` builds today** (the watch tags
+  appended straight to the listing URL, not wrapped in `referrer=` as the flyers
+  are), so the existing Play Console series keep both their names and the way
+  Play attributes them; a test in `storeRedirect.test.ts` pins the two equal.
+  The web target gets the same tags. Every other `src` keeps the flyers'
+  `utm_medium=qr` in `referrer=`. No new param a caller could abuse.
+- **Parsing rules**: `to` is the source of truth when it disagrees with the
+  target named in the slug; an unknown `to` means `auto`. `utm_content` is taken
+  from the slug only when it is one of the known placements, else omitted.
 - **Web pass-through, whitelisted**: `start=plan` and `race=<editionId>` (same
-  validation as `landingIntent`) are appended to the **web** target only;
+  validation as `landingIntent`: `^[a-z0-9][a-z0-9.-]{0,159}$`, since
+  `addEdition` falls back to `slug-date-21.1` ids on a same-day collision) are appended to the **web** target only;
   anything else is dropped. The host is fixed, so this is not an open redirect.
 
 `src` slugs are `watch-<placement>-<target>` (`watch-ended-play`,
@@ -259,8 +271,8 @@ a link names.
 
 1. **Migration** (`supabase migration new live_runs_race_edition`, never
    hand-timestamped): `alter table public.live_runs add column if not exists
-   race_edition_id text` with a length check (1 to 160, matching
-   `slug-YYYY-MM-DD[-km]`). No foreign key: editions are corrected in place and
+   race_edition_id text` with a named length check
+   (`live_runs_race_edition_id_len`, 1 to 160, matching `slug-YYYY-MM-DD[-km]`). No foreign key: editions are corrected in place and
    occasionally deleted, and a dangling id must simply resolve to nothing. No
    index: it is only ever read off the user's own row. `live_runs` already
    grants the client table-level insert/update and `service_role` all, so no
@@ -269,13 +281,25 @@ a link names.
    on the **INSERT only**. A run's race is fixed when the row opens; UPDATEs and
    the native append never carry it, so the Android uploader needs no change.
    `missingColumn()` learns `race_edition_id` and drops it silently on PGRST204
-   (nothing to un-offer in the UI: the page just shows no race). A recovered run
+   (nothing to un-offer in the UI: the page just shows no race). The
+   **unnamed** PGRST204 fallback changes from `share_public` to
+   `race_edition_id`, the newest column and the harmless one to guess: guessing
+   `share_public` fires `onSharePublicUnavailable` and takes the link off the air
+   for the rest of the run. The retry loop's cap goes from 2 to 3 (one per
+   droppable column). A recovered run
    re-inserts and re-resolves from its own start time, so a restart after
    midnight still names the race.
-3. **Recorder wiring**: `RunningCoach` computes `raceDayEdition(...)` and passes
-   it into `LiveRunTracker`, which hands it to `publishLiveRun`. Two notices:
+3. **Recorder wiring**: the run's start time exists only inside the tracker
+   (`rt.runWindow().startedAt`), so `RunningCoach` passes a **resolver**,
+   `raceEditionFor(startedAt)` (closing over participations, settings, plan and
+   the notice flag), into `LiveRunTracker`, which calls it on each publish;
+   `writeRow` uses the result only when it inserts. A recovered run therefore
+   resolves from its own start time. Two notices:
    - The share panel gets one line when a race will be named ("Your link will
-     show that you are running the {race}"), where the switch is.
+     show that you are running the {race}"), rendered **only from the same
+     gated value the publisher receives** and only for a verified edition (the
+     client catalogue cache carries `verified`), so it never promises a race
+     the page won't show.
    - **A one-time acknowledgement for runners whose sharing is already on.** The
      switch persists (`LIVE_SHARE_KEY`) and is restored on mount, so such a
      runner can start a broadcast without ever opening the panel. A synced flag,
@@ -289,13 +313,20 @@ a link names.
      `useDismissable`) that says what the link will show; any answer spends it
      (acknowledgement only, no opt-out, per the "no toggle" decision), and
      closing it without answering leaves the flag unset, so the race is simply
-     not named that run and the notice returns on the next one.
+     not named that run and the notice returns on the next one. It **never holds
+     up or cancels a start**: it uses the recorder's deferred-start pattern
+     (`pendingStartRef`, as `HrNudgeSheet` does), and any exit, including
+     dismissal, starts the run. When the HR nudge also applies, the notice comes
+     first and the nudge follows, one sheet at a time. To keep the start line
+     clear, the flag is also spent earlier where possible: on the race-day
+     onboarding `liveLink` step (which already explains the link), so most
+     race-day runners never see it at the start.
 4. **`live-watch` read** (single `GET`/path read only; the batch is untouched):
    - The ledger-path select adds `race_edition_id`. The existing 42703 branch
      answers `notLive()` for any missing column, which would blank **every**
      link during the deploy gap, so the new column gets its own handling: on a
-     42703 naming `race_edition_id`, latch `raceColumnMissing`, log once, and
-     re-read without it. The legacy path never names it.
+     42703 naming `race_edition_id`, latch `raceColumnMissing` for five minutes
+     (then probe again), log once, and re-read without it. The legacy path never names it.
    - A visible row (same gates as today: `share_public`, 6h window) is passed to
      the pure `resolveRaceContext` in `supabase/functions/_shared/liveRace.mjs`
      (Deno + Vitest, the `liveWatchBatch.mjs` pattern), fed by two catalogue
@@ -319,13 +350,23 @@ a link names.
      weekly. The date guard is **not** cached: it runs per request against that
      run's `started_at`, so a mismatched run can neither borrow context cached
      for a valid one nor poison it.
+   - **The raw column never leaves the function.** `serveRun` today spreads
+     every selected column except `share_public` into the response
+     (`const { share_public, ...run } = data`), so a naively added
+     `race_edition_id` would be sent to every visitor. The response is instead
+     built by a pure helper in `_shared/liveRace.mjs` (`publicRun(row, race)`)
+     that copies **only** the allowed fields, as `answerEntry` does for the
+     batch, and its test asserts `race_edition_id`, `user_id`, `share_public`
+     and `publish_token` are absent whatever the row holds. The client-side
+     `Omit` type below is a second guard, not the first.
    - Response: `run.race = { name, distanceKm, next: { editionId, date } | null }`,
      present only on a visible run, so it adds no oracle (an invisible run is the
      same `{ live: false }`). It is on `ended` rows too, so the finish recap can
      name the race.
 5. **Types**: `LiveRunRow` gains `race_edition_id?`; `PublicLiveRun` becomes
    `Omit<LiveRunRow, "user_id" | "race_edition_id"> & { race?: PublicRace }`, so
-   the raw column can never type-check onto the wire.
+   the raw column can never type-check onto the wire. `WatchSummary` (the batch
+   type derived from it) omits `race` too, since the batch never sends it.
 
 ### What the watcher may learn
 
@@ -393,7 +434,10 @@ leak `race` by accident; a test pins it.
 
 The web button's `/get` link carries `race=<editionId>`, which `/get` passes
 through to `/`. `landingIntent`
-validates it (`^[a-z0-9][a-z0-9-]{0,159}$`) and stashes it with `start`.
+validates it (`^[a-z0-9][a-z0-9.-]{0,159}$`; a dotted id like
+`…-2026-10-04-21.1` is in the tests) and stashes it with `start`. The client
+pre-picks only a **verified** edition, so a crafted link cannot surface an
+unverified contribution (decision 3).
 
 - **Not onboarded**: `OnboardingWizard` pre-selects `intent: "race"` when none is
   saved, jumps to the race step with the edition already picked (resolved with
@@ -401,9 +445,12 @@ validates it (`^[a-z0-9][a-z0-9-]{0,159}$`) and stashes it with `start`.
   pick uses), goal step next. The intent step stays reachable via Back and the
   health gate is untouched. An id that no longer resolves falls back to the
   normal picker silently.
-- **Onboarded and signed in**: after `isStoreReconciled()`, `RunningCoach` opens
-  the race's `RaceSheet` (read-only; nothing is wishlisted or written on the
-  visitor's behalf), then consumes the intent.
+- **Onboarded and signed in**: `RaceSheet` is mounted only by `RacesView` (it
+  needs that view's handlers), so after `isStoreReconciled()` `RunningCoach`
+  sets a pending-open intent and calls `goTab("races")`; `RacesView` consumes
+  it and opens that edition's sheet. Nothing is written automatically (the
+  sheet's own buttons stay the visitor's choice). The new intent state joins
+  the `goHome` reset, as CLAUDE.md requires for navigation intent.
 - Consumed on first use and cleared on sign-out; a stale stash never opens
   anything in a later session.
 
@@ -457,7 +504,9 @@ pairing breaks a tap.
    `/get`, the `get` function's `to` / profile / pass-through
    (`_shared/storeRedirect.mjs`), `landingIntent.ts` (`start` only),
    `MarketingGate` signup-on-arrival, en/fr/es copy,
-   tests, docs (`docs/store-redirect.md` too). No migration. The `get` function
+   tests, docs (`docs/store-redirect.md` too), and a line in
+   `public/privacy.html` for the `/get` tap count and the `sessionStorage`
+   stash on `/`. Built on #403 (French `tu` everywhere, merged first). No migration. The `get` function
    deploys on merge, before the page reaches production on promotion, and stays
    backward compatible for the printed flyers.
 2. **PR 2: B.** Migration, publisher, `raceDayEdition` and its wiring,
@@ -472,7 +521,10 @@ pairing breaks a tap.
    a runner their link can name the race.**
 
 Docs updated with the code: `docs/live-sharing.md` (Shape table, "The public
-page promotes the app", "What the watcher may learn"), `docs/races.md` (the
+page promotes the app", and a new "What the watcher may learn" section),
+`CLAUDE.md` (a carve-out in the one-time signposts rule: a **disclosure** such
+as `raceNameNoticeSeen` reads absent as unseen and fails closed, the opposite of
+a signpost, so nobody "fixes" it back; in PR 2), `docs/races.md` (the
 page reads verified editions), `docs/social.md` (status; it lives on PR #376's
 branch), this file reduced to what is built.
 
