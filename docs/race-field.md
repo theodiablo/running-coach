@@ -407,13 +407,15 @@ delete from public.race_reports where reason = 'field_name' and created_at < now
   `race_field_members` (it has none today). `openSettings("publicName")` deep-links to it; back from a
   deep link closes settings, back from Account's row returns to Account.
 - **Join sheet** (`src/modals/FieldJoinSheet.tsx`, canvas `Field-Join`):
-  opened by the race page's "Add to my list" (the one automatic ask) and by
-  the card's Join / Change button. Three choices: by name (disabled, with
-  "Set a public name" beside it, when there's none), just count me, not this
-  time; "Show my goal time" only under by name, and only when the race has a
-  goal; it starts off, like every sharing switch in the app. Switching from
-  by name to count says that the runner still counts.
-  Dismissing changes nothing.
+  opened by the race page's "Add to my list" (the one automatic ask), by the
+  card's Join / Change button and by the Home intro. Two choices: "Count me in"
+  and "Not this time". Under "Count me in", a "Show my name" switch (on when the
+  runner already chose a public name, off otherwise); turning it on without a
+  name opens an inline name field there, saying who sees it and what it never
+  sits next to, and saves it through `savePublicName`. "Show my goal time" only
+  shows once the name does, and only when the race has a goal; it starts off,
+  like every sharing switch in the app. Switching from by name to count says
+  that the runner still counts. Dismissing changes nothing.
 - **Race page card** (`src/components/races/RaceFieldCard.tsx` in `RaceSheet`,
   canvas `Field-Count`): only for an upcoming, verified catalogue edition.
   Open: "9 app runners in this field", "You're one of them" when joined.

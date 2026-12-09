@@ -9,7 +9,8 @@
   "toast": {
     "added": "Añadida a tus carreras.",
     "logged": "Carrera registrada 🎉",
-    "reported": "Gracias. El informe se ha enviado para revisión."
+    "reported": "Gracias. El informe se ha enviado para revisión.",
+    "removed": "Carrera quitada de tu lista"
   },
   "empty": {
     "none": "Aún no hay carreras. Elige un objetivo que te motive.",
@@ -267,19 +268,22 @@
       "bodyOpen_other": "{{count}} corredores más de la app se han unido a esta carrera. ¿Te unes?",
       "bodyFirst": "Sé de los primeros corredores de la app en esta carrera. Mostramos el número cuando se unan algunos más.",
       "how": "Cómo aparecer",
-      "named": "Mostrarme como {{name}}",
-      "namedHint": "Tu nombre público, en la lista de corredores de la app",
-      "namedNoName": "Mostrarme con mi nombre",
-      "namedNoNameHint": "Primero necesitas un nombre público",
-      "setName": "Elegir un nombre público",
-      "count": "Solo cuéntame",
-      "countHint": "Suma uno al número, sin nombre",
       "none": "Esta vez no",
       "noneHint": "No se muestra nada sobre ti",
       "goal": "Mostrar mi tiempo objetivo",
       "nameLeaves": "Tu nombre sale de la lista, pero sigues contando. Para salir también de los participantes, elige Esta vez no.",
       "done": "Listo",
-      "footer": "Puedes cambiarlo cuando quieras en la página de la carrera."
+      "footer": "Puedes cambiarlo cuando quieras en la página de la carrera.",
+      "in": "Cuéntame",
+      "inHint": "Sumas uno al número de corredores de la app",
+      "showName": "Mostrar mi nombre",
+      "showAs": "Mostrarme como {{name}}",
+      "showNameHint": "Solo lo ven los corredores de la app que se unieron a esta carrera",
+      "nameWhy": "Elige el nombre que verán los demás corredores de esta carrera, por ejemplo un nombre y una inicial. Nunca aparece junto a tus entrenamientos, rutas, plan o correo, y puedes cambiarlo o quitarlo cuando quieras.",
+      "nameLabel": "Tu nombre público",
+      "namePlaceholder": "Por ejemplo, Alex M.",
+      "nameSave": "Guardar y mostrarlo",
+      "nameCancel": "Cancelar"
     },
     "toast": {
       "error": "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.",
@@ -311,5 +315,11 @@
       "choose": "Elegir cómo aparezco",
       "notNow": "Ahora no"
     }
+  },
+  "removeTarget": {
+    "title": "¿Quitar la carrera que preparas?",
+    "body": "Tu plan sigue preparando {{label}}. Quitarla de tu lista no cambia el plan.",
+    "keep": "Mantenerla",
+    "remove": "Quitar"
   }
 }

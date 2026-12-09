@@ -9,7 +9,8 @@
   "toast": {
     "added": "Ajoutée à tes courses.",
     "logged": "Course enregistrée 🎉",
-    "reported": "Merci. Le signalement a été envoyé."
+    "reported": "Merci. Le signalement a été envoyé.",
+    "removed": "Course retirée de ta liste"
   },
   "empty": {
     "none": "Pas encore de course. Choisis un objectif qui te motive.",
@@ -267,19 +268,22 @@
       "bodyOpen_other": "{{count}} autres coureurs de l'app ont rejoint les participants de cette course. Tu veux les rejoindre ?",
       "bodyFirst": "Sois parmi les premiers coureurs de l'app sur cette course. On affiche le nombre dès que quelques autres ont rejoint.",
       "how": "Comment apparaître",
-      "named": "M'afficher comme {{name}}",
-      "namedHint": "Ton nom public, dans la liste des coureurs de l'app",
-      "namedNoName": "M'afficher avec mon nom",
-      "namedNoNameHint": "Il te faut d'abord un nom public",
-      "setName": "Choisir un nom public",
-      "count": "Me compter, sans mon nom",
-      "countHint": "Ajoute un au nombre, sans nom",
       "none": "Pas cette fois",
       "noneHint": "Rien sur toi n'est affiché",
       "goal": "Afficher mon objectif de temps",
       "nameLeaves": "Ton nom quitte la liste, mais tu restes compté. Pour quitter aussi les participants, choisis Pas cette fois.",
       "done": "Terminé",
-      "footer": "Tu peux changer ça à tout moment sur la page de la course."
+      "footer": "Tu peux changer ça à tout moment sur la page de la course.",
+      "in": "Me compter",
+      "inHint": "Tu ajoutes un au nombre de coureurs de l'app",
+      "showName": "Afficher mon nom",
+      "showAs": "M'afficher comme {{name}}",
+      "showNameHint": "Seuls les coureurs de l'app inscrits à cette course le voient",
+      "nameWhy": "Choisis le nom que les autres coureurs de cette course verront, par exemple un prénom et une initiale. Il n'apparaît jamais à côté de tes sorties, parcours, plan ou e-mail, et tu peux le changer ou le retirer quand tu veux.",
+      "nameLabel": "Ton nom public",
+      "namePlaceholder": "Par exemple, Alex M.",
+      "nameSave": "Enregistrer et l'afficher",
+      "nameCancel": "Annuler"
     },
     "toast": {
       "error": "Impossible d'enregistrer. Vérifie ta connexion et réessaie.",
@@ -311,5 +315,11 @@
       "choose": "Choisir comment j'apparais",
       "notNow": "Pas maintenant"
     }
+  },
+  "removeTarget": {
+    "title": "Retirer la course que tu prépares ?",
+    "body": "Ton plan prépare toujours {{label}}. La retirer de ta liste ne change pas ton plan.",
+    "keep": "La garder",
+    "remove": "Retirer"
   }
 }

@@ -259,7 +259,13 @@ runners, and their public name. Those are server-side consent
 ("Training target", one only). Promote via `promoteEdition`
 (`RunningCoach.tsx`) → prefills PlanView's setup; the plan is built there
 (reusing `buildPlan`), which sets `targetEditionId`. Hand-editing the race in
-PlanView **clears** it (decouple).
+PlanView **clears** it (decouple). `promoteEdition` also lists the race (a
+`wishlist` participation) if it isn't already: My Races lists participations
+only, so a target that isn't one would be trained for yet missing from the tab.
+
+Removing a race goes through the hub's `removeRace`, with an Undo that puts back
+that race alone into the list as it is by then. Removing the training target
+asks first (`RemoveTargetConfirm`), since the plan keeps training for it.
 
 Multi-race plans have no user-facing priority: the plan peaks/tapers for the
 **main** race; other races the user flags with `participation.inPlan` are

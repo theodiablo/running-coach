@@ -23,7 +23,7 @@ const { listKnownRaces } = await import("../../races");
 
 const card = (p: Partial<React.ComponentProps<typeof FieldIntroCard>> = {}) => {
   const props = { candidates: ["e1"], goals: { e1: 6300 }, publicName: "Alex M." as string | null | undefined,
-    onSeen: vi.fn(), onSetName: vi.fn(), showToast: vi.fn(), ...p };
+    onSeen: vi.fn(), onNameSaved: vi.fn(), showToast: vi.fn(), ...p };
   render(<FieldIntroCard {...props}/>);
   return props;
 };
@@ -47,7 +47,7 @@ describe("FieldIntroCard", () => {
 
   it("is spent once seen even when the public name is read after the offer", async () => {
     const props = { candidates: ["e1"], goals: { e1: 6300 }, publicName: undefined as string | null | undefined,
-      onSeen: vi.fn(), onSetName: vi.fn(), showToast: vi.fn() };
+      onSeen: vi.fn(), onNameSaved: vi.fn(), showToast: vi.fn() };
     const { rerender } = render(<FieldIntroCard {...props}/>);
     await flush(); await flush();
     expect(props.onSeen).not.toHaveBeenCalled();
@@ -58,7 +58,7 @@ describe("FieldIntroCard", () => {
 
   it("drops an offer for a list that has since changed", async () => {
     const props = { candidates: ["e1"], goals: {}, publicName: "Alex M." as string | null | undefined,
-      onSeen: vi.fn(), onSetName: vi.fn(), showToast: vi.fn() };
+      onSeen: vi.fn(), onNameSaved: vi.fn(), showToast: vi.fn() };
     const { rerender } = render(<FieldIntroCard {...props}/>);
     expect(await screen.findByText(/Marseille-Cassis/)).toBeInTheDocument();
     h.races = [];
@@ -108,7 +108,7 @@ describe("FieldIntroCard", () => {
   it("opens the join sheet and saves the choice for that race", async () => {
     card();
     fireEvent.click(await screen.findByRole("button", { name: "Choose how I appear" }));
-    fireEvent.click(screen.getByRole("radio", { name: /Just count me/ }));
+    fireEvent.click(screen.getByRole("switch", { name: "Show my name" }));
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(h.setFieldChoice).toHaveBeenCalledWith("u1", "e1", "count", null, null));
     await waitFor(() => expect(screen.queryByText(/Marseille-Cassis/)).toBeNull());

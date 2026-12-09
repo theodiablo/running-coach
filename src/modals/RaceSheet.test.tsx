@@ -12,7 +12,7 @@ const race = (dates: string[], url: string | null = "https://www.zurichmaratobar
 });
 const sheet = (r: CatalogueRace, editionId: string | null = null) => render(
   <RaceSheet race={r} editionId={editionId} byId={{}} settings={{} as SettingsState} runs={[]}
-    addWishlist={vi.fn()} setGoal={vi.fn()} removePart={vi.fn()} promote={vi.fn()} saveResult={vi.fn()} report={vi.fn()} onClose={vi.fn()}/>);
+    addWishlist={vi.fn()} setGoal={vi.fn()} removePart={vi.fn()} promote={vi.fn()} saveResult={vi.fn()} report={vi.fn()} onPublicNameSaved={vi.fn()} onClose={vi.fn()}/>);
 
 describe("RaceSheet · official site", () => {
   it("offers sign-up on the official site of an upcoming race, naming the site", () => {

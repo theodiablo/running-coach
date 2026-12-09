@@ -966,11 +966,29 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     const goalSec = (races.participations || []).find(p => p.editionId === e.id)?.goalSec || null;
     // The outgoing target keeps the goal it was trained for on its own race.
     const outgoing = settings.targetEditionId !== e.id ? settings.targetEditionId : null;
-    const kept = withGoal(races.participations || [], outgoing, Number(settings.goalSec) || 0);
+    const withOutgoing = withGoal(races.participations || [], outgoing, Number(settings.goalSec) || 0);
+    // The race trained for is always on the list: the Races tab lists participations only.
+    const kept = withOutgoing.some(p => p.editionId === e.id) ? withOutgoing : [...withOutgoing, {
+      editionId: e.id, raceId: joined.raceId || "", label: editionLabel({ name: String(joined.name) }, e),
+      raceDate: e.date, distanceKm: e.distanceKm, status: "wishlist", timeSec: null, runId: null, source: "manual", notes: "",
+    }];
     if (kept !== races.participations) commitRaces({ ...races, participations: kept });
     setPlanPrefill({ raceDate: e.date, distanceKm: e.distanceKm, raceElevation: e.elevation || 0, editionId: e.id, label: editionLabel({ name: String(joined.name) }, e), goalSec });
     setTab("plan");
     track("race_target_set", {});
+  };
+
+  // Take a race off the list, with an Undo that puts back that race alone, into the list as it is
+  // by then (racesRef), so a change made in between survives.
+  const removeRace = (editionId: string) => {
+    const removed = (races.participations || []).find(p => p.editionId === editionId);
+    if (!removed) return;
+    saveRaces({ ...races, participations: (races.participations || []).filter(p => p.editionId !== editionId) });
+    showToast(t("races.toast.removed"), "ok", { label: t("common.undo"), onClick: () => {
+      const cur = racesRef.current;
+      if ((cur.participations || []).some(p => p.editionId === editionId)) return;
+      saveRaces({ ...cur, participations: [...(cur.participations || []), removed] });
+    } });
   };
 
   // Race-day auto-detect (src/utils/raceCompletion.ts): a saved run matching a plan race's
@@ -1491,7 +1509,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const nextSheet = whatsNext ?? (calm && whatsNextDue(phaseInfo, plan, settings.whatsNextFor, todayStr)
     && !autoStartDue({ plan, settings, participations: races.participations || [], runs }, todayStr) ? { variant: "afterRace" as const } : null);
   const nextSheetKm = (nextSheet && "km" in nextSheet ? nextSheet.km : 0) || phaseInfo?.race?.km || Number(settings.distanceKm) || Number(plan?.goal?.distanceKm) || 0;
-  const shared = {publicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, saveRaces, setRaceInPlan, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
+  const shared = {publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
     // A {wNum, sId} link opens the tracker from that plan session so the saved
     // run auto-ticks it; a bare call (or an event from onClick={openTracker})
     // opens it unlinked. Guard on shape so a click event never counts as a link.

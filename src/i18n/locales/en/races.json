@@ -9,7 +9,8 @@
   "toast": {
     "added": "Added to your races.",
     "logged": "Race logged 🎉",
-    "reported": "Thanks — reported for review."
+    "reported": "Thanks — reported for review.",
+    "removed": "Race removed from your list"
   },
   "empty": {
     "none": "No races yet — pick a goal to chase.",
@@ -267,19 +268,22 @@
       "bodyOpen_other": "{{count}} other app runners have joined this race's field. Want to join them?",
       "bodyFirst": "Be one of the first app runners in this field. We show the number once a few more have joined.",
       "how": "How to appear",
-      "named": "Show me as {{name}}",
-      "namedHint": "Your public name, in the list of app runners",
-      "namedNoName": "Show me by name",
-      "namedNoNameHint": "You need a public name first",
-      "setName": "Set a public name",
-      "count": "Just count me",
-      "countHint": "Adds one to the number, no name",
       "none": "Not this time",
       "noneHint": "Nothing about you is shown",
       "goal": "Show my goal time",
       "nameLeaves": "Your name leaves the list, but you still count. To leave the field too, choose Not this time.",
       "done": "Done",
-      "footer": "You can change this any time on the race page."
+      "footer": "You can change this any time on the race page.",
+      "in": "Count me in",
+      "inHint": "You add one to the number of app runners",
+      "showName": "Show my name",
+      "showAs": "Show me as {{name}}",
+      "showNameHint": "Only runners from the app who joined this race see it",
+      "nameWhy": "Pick the name other runners in this race will see, like a first name and an initial. It never appears next to your runs, routes, plan or email, and you can change or remove it any time.",
+      "nameLabel": "Your public name",
+      "namePlaceholder": "For example, Alex M.",
+      "nameSave": "Save and show it",
+      "nameCancel": "Cancel"
     },
     "toast": {
       "error": "Couldn't save that. Check your connection and try again.",
@@ -311,5 +315,11 @@
       "choose": "Choose how I appear",
       "notNow": "Not now"
     }
+  },
+  "removeTarget": {
+    "title": "Remove the race you train for?",
+    "body": "Your plan still trains for {{label}}. Removing it from your list doesn't change the plan.",
+    "keep": "Keep it",
+    "remove": "Remove"
   }
 }
