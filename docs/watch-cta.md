@@ -76,25 +76,40 @@ The page's own states do not change; only what **ended** renders does.
 
 ### Copy (`liveShare.public.*`, en / fr / es)
 
-French on this page is **`vous`**; Spanish informal and region-neutral; no
-em dashes; "course" is for races and "sortie" for logged runs
-(`i18n.test.ts` pins the register). New keys; the old `endedTitle` and
-`endedBody` are removed with the card they belonged to:
+French on this page **moves to `tu`**, like the app (see "Register" below);
+Spanish stays informal (`tú`, never `usted`) and region-neutral; no em dashes;
+"course" is for races and "sortie" for logged runs. New keys; the old
+`endedTitle` and `endedBody` are removed with the card they belonged to:
 
-| Key | en | fr (vous) | es |
+| Key | en | fr (tu) | es |
 |---|---|---|---|
 | `recap.headline` | `{{distance}} in {{time}}` | `{{distance}} en {{time}}` | `{{distance}} en {{time}}` |
 | `recap.pace` | `{{pace}} average` | `{{pace}} de moyenne` | `{{pace}} de media` |
-| `cta.title` | Ready for your own finish line? | Et si c'était vous, la prochaine fois ? | ¿Te animas con tu propia meta? |
-| `cta.body` | Pick a race and a free plan takes you all the way there. | Choisissez une course : un plan gratuit vous conduit jusqu'à la ligne d'arrivée. | Elige una carrera y un plan gratis te lleva hasta la meta. |
+| `cta.title` | Ready for your own finish line? | Et si c'était toi la prochaine fois ? | ¿Te animas con tu propia meta? |
+| `cta.body` | Pick a race and a free plan takes you all the way there. | Choisis une course : un plan gratuit te mène jusqu'à la ligne d'arrivée. | Elige una carrera y un plan gratis te lleva hasta la meta. |
 | `cta.button` | Start my plan, free | Créer mon plan, gratuit | Empezar mi plan, gratis |
-| `cta.note` | Right here in the browser with a free account. Get the app later to record runs. | Directement dans le navigateur, avec un compte gratuit. L'appli viendra ensuite pour enregistrer vos sorties. | Aquí mismo en el navegador, con una cuenta gratis. La app llega después para grabar tus salidas. |
-| `follow.endedCta` | Follow, to see their next run here | Suivre, pour voir leur prochaine sortie ici | Seguir, para ver aquí su próxima salida |
+| `cta.note` | Right here in the browser with a free account. Get the app later to record runs. | Directement dans le navigateur, avec un compte gratuit. L'appli viendra ensuite pour enregistrer tes sorties. | Aquí mismo en el navegador, con una cuenta gratis. La app llega después para grabar tus salidas. |
+| `follow.endedCta` | Follow, to see their next run here | Suivre, pour voir sa prochaine sortie ici | Seguir, para ver aquí su próxima salida |
 
 **No time or effort claims.** The canvas's "in two minutes" is dropped: nothing
 measures onboarding length (`docs/marketing.md` holds the copy commitments), so
 the copy sells the destination (the finish line) instead of the effort. Any
 future number must be measured first.
+
+### Register: the watch page speaks `tu`
+
+Decided 2026-12: the public page drops `vous` for `tu`, the app's own register,
+so a visitor who signs up meets the same voice on both sides of the button, and
+the page feels closer. Spanish was already `tú` everywhere. PR 1 therefore also:
+
+- rewrites the existing French `liveShare.public.*` strings (about 14 use
+  `vous`/`votre`/`vos`: idle card, About sheet, follow list, store notes) to `tu`;
+- removes the `liveShare.public.` exemption in `src/i18n/i18n.test.ts`, so the
+  "app French says `tu`" check covers the watch page too;
+- updates the register rule in `CLAUDE.md` (Conventions) and
+  `docs/live-sharing.md` ("French register");
+- leaves **marketing** (`src/marketing/`, the landing page the web CTA opens on)
+  on `vous`, which its own test still pins, unless that is decided separately.
 
 ### Where the web CTA lands
 
@@ -285,9 +300,9 @@ leak `race` by accident; a test pins it.
   - en: title `Be on the {{race}} start line in {{year}}`, body `A free plan,
     built around the {{year}} race date, gets you there.`, button `Get a plan
     for this race`, note `Opens the race in your browser with a free account.`
-  - fr (vous): `Soyez au départ de {{race}} en {{year}}`, `Un plan gratuit, calé sur
-    la date de l'édition {{year}}, pour vous mener jusqu'au départ.`, `Obtenir un plan pour cette
-    course`, `S'ouvre dans votre navigateur, avec un compte gratuit.`
+  - fr (tu): `Sois au départ de {{race}} en {{year}}`, `Un plan gratuit, calé sur
+    la date de l'édition {{year}}, pour te mener jusqu'au départ.`, `Obtenir un plan pour cette
+    course`, `S'ouvre dans ton navigateur, avec un compte gratuit.`
   - es: `Estarás en la salida de {{race}} en {{year}}`, `Un plan gratis, ajustado
     a la fecha de la edición de {{year}}, que te lleva hasta la salida.`, `Conseguir un plan
     para esta carrera`, `Se abre en tu navegador, con una cuenta gratis.`
@@ -403,7 +418,9 @@ stays the default. If it is built, the web CTA remains the fallback.
 2. **Naming the race**: on by default when race-day mode matches, disclosed on
    the share panel and by a one-time notice, no second toggle.
 3. **Unverified races** get no race context until verified.
-4. **Copy**: no time claims; "like the one this runner followed" dropped; CTAs
+4. **Register**: the watch page moves to `tu` in French (with the existing
+   strings); Spanish stays `tú`. Marketing keeps `vous` for now.
+5. **Copy**: no time claims; "like the one this runner followed" dropped; CTAs
    sell the finish line and the start line instead.
-5. **Race-day mode only** in PR 2; runners with a plan and a RACE session are a
+6. **Race-day mode only** in PR 2; runners with a plan and a RACE session are a
    follow-up on the same column.
