@@ -69,17 +69,24 @@ describe("locale dictionaries", () => {
     }
   });
 
-  // French app copy says `tu`. `vous` is only for people who aren't users yet:
-  // the public watch page (and marketing, which lives in its own files).
+  // French says `tu` everywhere: the app, the public watch page and marketing.
   it("fr app copy addresses the runner as tu", () => {
     const offenders = stringEntries(fr as Tree)
-      .filter(([path, value]) => /\b(vous|votre|vos)\b/i.test(value) && !path.startsWith("liveShare.public."))
+      .filter(([, value]) => /\b(vous|votre|vos)\b/i.test(value))
       .map(([path]) => path);
     expect(offenders).toEqual([]);
   });
 
-  it("fr marketing keeps vouvoiement", () => {
-    expect(stringValues(marketingFr as Tree).some(v => /\b(vous|votre|vos)\b/i.test(v))).toBe(true);
+  it("fr copy has no vous imperative (-ez)", () => {
+    const vousImperative = /\b\p{L}+ez\b/iu;
+    const notImperative = new Set(["chez", "assez", "nez"]);
+    const offenders = [...stringValues(fr as Tree), ...stringValues(marketingFr as Tree)]
+      .filter(v => (v.match(new RegExp(vousImperative, "giu")) ?? []).some(w => !notImperative.has(w.toLowerCase())));
+    expect(offenders).toEqual([]);
+  });
+
+  it("fr marketing addresses the visitor as tu", () => {
+    expect(stringValues(marketingFr as Tree).filter(v => /\b(vous|votre|vos)\b/i.test(v))).toEqual([]);
   });
 });
 
