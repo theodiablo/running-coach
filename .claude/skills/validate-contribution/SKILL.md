@@ -63,12 +63,18 @@ commit;
 
 Then re-run step 1's query on the slug and show the rows.
 
-- **Country is required** (`races_country_code`: an uppercase ISO alpha-2
-  code, checked on every UPDATE): a row without one aborts the verify unless
-  the same UPDATE sets it.
-- **Bounds** (`*_field_bounds`): name ≤120, city ≤80, country 2 letters, url
-  ≤300, distance_km in (0, 500], elevation 0–20000. A violation aborts the
-  transaction.
+- **Every rule is re-checked on each UPDATE**, `not valid` or not, so a row
+  that breaks one can't be verified until the same UPDATE fixes it:
+  - **Country** (`races_country_code`): required, from the app's ISO list
+    (`src/utils/country.ts`; no reserved codes such as `TA`).
+  - **URL** (`races_url_host`): http(s) with a real host (a dot and an
+    alphabetic TLD), or null.
+  - **Name/city** (`races_name_city_shape`): trimmed, name ≥3, city ≥2.
+  - **Bounds** (`*_field_bounds`): name ≤120, city ≤80, url ≤300,
+    distance_km in (0, 500], elevation 0–20000.
+- **"It's a different race"**: `races.distinct_from` lists the races the
+  contributor said this one isn't. Read it before merging or rejecting a race
+  as a duplicate (`docs/races.md`, "Duplicates").
 - A changed `distance_km` must stay in the race's `distances` array.
 - A changed date keeps the edition `id` (`<slug>-<old date>`); that's fine.
   A clash with an existing `(race_slug, date, distance_km)` aborts it.

@@ -38,6 +38,9 @@ Always re-verify a finding before acting on it; agents report false positives.
   `.tsx` in jsdom (booting jsdom was most of the suite's wall time); a `.ts`
   suite that needs `window`/`localStorage` opts in with a first-line
   `// @vitest-environment jsdom` docblock.
+  Invariants over generated inputs live in `*.property.test.ts` (fast-check);
+  bias generators toward the edge you are guarding, since uniform random input
+  rarely reaches a corner, and check a new property catches a planted bug.
 - `npm run lint` — ESLint (flat config). Keep it clean. ESLint and `tsc` cache
   under `node_modules/.cache`, so repeat runs are fast. A PostToolUse hook lints
   each file an agent edits.
@@ -170,7 +173,8 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   function must touch something the caller can't (the `auth` schema, another
   user's row) — then revoke `EXECUTE` from `public, anon, authenticated` and
   grant it to `service_role` alone, unless the client is the intended caller
-  (`delete_my_account`, the one accepted lint-0029 finding). Service-role-only
+  (`delete_my_account`, `race_field`, `share_card_count`: the accepted
+  lint-0029 findings, listed in `src/migrationConventions.test.ts`). Service-role-only
   tables pair `enable row level security` (no policies = deny all) with an
   explicit `revoke all ... from anon, authenticated`; the linter's INFO
   `rls_enabled_no_policy` on them is the intent, not a gap. RLS policies call
@@ -241,6 +245,12 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   through GoTrue, whose mailer is transactional-only.
 - **Multi-user:** open public signups — no single-user assumptions; per-user
   isolation via RLS on `app_state` and `profiles`.
+- **The race field is the only cross-user read of runner data, and
+  `race_field()` is its one door** (`security definer`, client-callable,
+  nothing until 3 others joined, no ids). Memberships and the opt-in
+  `profiles.public_name` are server-side consent, never in the blob, and are
+  written by their owner only. Widening what crosses users is a design change
+  with its own security review, never a side effect: `docs/race-field.md`.
 - **Plan building:** `buildPlan(raceDate, goalSec, planSessions, distanceKm,
   raceElevation, opts)` (`src/utils/plan.ts`) is the one plan author. Style
   pace multipliers live in `supabase/functions/_shared/coach/styles.mjs`
@@ -305,6 +315,8 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   `ANCHORS` in `coachValidation.test.ts` and `sessionDesc.test.ts` is the
   pattern. Derive every date from the anchor or read it off the generated plan;
   never hardcode one. Validate as of the same pinned day the plan was built on.
+  A property test (`*.property.test.ts`, fast-check) generates the anchor
+  instead and pins it inside the property, so a failure shrinks to one date.
 - **Distance has one definition**: `walkTrack` in `src/utils/geo.ts`, exposed as
   `distanceKm` and `flattenTrack`'s `cumKm` (gaps bridged by the straight line).
   Never sum `haversineM` legs anywhere else; ports (`runDigest.mjs`) mirror it.
@@ -392,8 +404,11 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   (`getConsent`), each with its own switch, nothing pre-ticked. Anything that
   collects automatically belongs to one of them (never a borrowed consent), and
   a crash-only consent must stay crash-only. Autocapture and session recording
-  stay OFF. Read `docs/telemetry.md` before adding/swapping a provider or an
-  event.
+  stay OFF. The one exception is a **non-personal server counter** (no
+  user/device/run/session id, no free text or location, enums only, read only
+  as aggregates via `admin_metrics()`): it counts everyone without consent, and
+  its definition and list live in `docs/telemetry.md`. Read `docs/telemetry.md`
+  before adding/swapping a provider, an event or a counter.
 
 ## Native platforms (Capacitor shells)
 - **One bundle serves web + both shells**; `isNative`
@@ -577,13 +592,13 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
   in the commit message, not above the fix. If a comment needs a paragraph, the
   paragraph goes in `docs/` and the comment is the one line that links it.
   Lint caps a comment block at 4 lines.
-- **French and Spanish copy:** French uses informal `tu` (app copy in
-  `src/i18n/`); `vous` is for surfaces read by people who aren't users yet —
-  marketing (`docs/marketing.md`) and the public live-run watch page
-  (`liveShare.public.*`). Spanish stays informal and region-neutral throughout.
+- **French and Spanish copy:** French uses informal `tu` everywhere: the app,
+  marketing and the public watch page, so a visitor meets one voice from the
+  first page to the app (never `vous`). Spanish stays informal (`tú`, never
+  `usted`) and region-neutral throughout.
   Reserve `course` / `carrera` for organized races, `sortie` / `entrenamiento`
   for logged runs. No em dashes (`—`) in either locale (lint);
-  `src/i18n/i18n.test.ts` enforces the `tu`/`vous` split; the register and
+  `src/i18n/i18n.test.ts` enforces `tu`; the register and
   vocabulary rules are on you to keep.
 - **Plain words, one name per thing.** Every screen is read by beginners: plain
   word first, the runner's term second (a style is "Mostly easy" with "Polarized
@@ -676,7 +691,9 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
   `coachOverdueIntroSeen` (the explainer on the first overdue card) are both
   written `false` when onboarding completes and `true` once shown — so they only
   ever reach accounts that onboarded after they shipped, and an existing runner
-  is never ambushed mid-training. Any future one-time hint follows this: seed at
+  is never ambushed mid-training. The one deliberate exception is a *feature
+  intro* meant for existing runners (`raceFieldIntroSeen`: absent = show, last in
+  Home's slot; `docs/race-field.md`). Any future one-time hint follows this: seed at
   onboarding, mark seen the moment it *actually* has been, and read `=== false`,
   never `!flag`. Copy captured at mount (`Dashboard`) so persisting "seen" can't
   yank it out from under the reader. "Actually" is the load-bearing word, and it
@@ -692,7 +709,12 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
   `prefill` prop and an `onSaved` callback (fires only on a real manual save),
   used to log a run straight from a plan session and auto-tick it; a prefilled
   arrival says which session it will tick off rather than doing it silently.
-  A plan session offers the same two verbs everywhere (Dashboard card and
+  A run a device measured (`isRecordedArrival`: tracker, indoor, watch import)
+  goes to `RunReview` instead: the measurement is shown, not asked; changing it
+  is a deliberate "Correct a number" step that warns on an impossible pace
+  (`paceWarning`, never blocks); and it asks only what the runner knows (kind of
+  run, effort, notes). The recorders' stopped-screen button is "Continue", so
+  "Save run" is pressed once. A plan session offers the same two verbs everywhere (Dashboard card and
   `PlanSessionRow`): **Start run** opens a recorder, **I did it** opens
   `DidItSheet` (add the run's details → the form, pick a saved run →
   `ReconcileSheet`, just tick it off) — a new surface must not invent a third
@@ -746,6 +768,13 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
   the branch (push to it instead), or the maintainer said to hold off. Fill in
   `.github/pull_request_template.md` — keep its headings, drop the guidance
   comments and any section that doesn't apply.
+- **Review with CodeRabbit before opening a PR:** once lint/typecheck/tests are
+  green and the work is committed, run `coderabbit review --agent --committed
+  --base origin/main --api-key "$CODERABBIT_API_KEY"` (2-15 min: keep it running
+  or background it). Verify each finding before acting, as with sub-agents, fix
+  what holds, re-run lint/tests, and push. Skip it for the trivial/no-op changes
+  exempt above, and skip (say so in the PR body) when it can't run: CLI missing,
+  `CODERABBIT_API_KEY` unset, expired or rate-limited. Never block a PR on it.
 - **Never merge a PR unless explicitly asked.** A typed `/ship`
   (`.claude/skills/ship/`) is that ask, review and release included; a green
   PR alone never is. Production promotion and the update prompt are a
@@ -780,7 +809,8 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
 - `docs/watch-cta.md` — design for the public watch page's finish recap, web CTA and race context (not built until approved).
 - `docs/guided-workouts.md` — the recorder's "Today's run" + audio guidance (free): workout spec, compiler+engine, status callouts, cue seams, native step engines.
 - `docs/reminders.md` — retention loop: overdue sessions, scheduled session reminders.
-- `docs/social.md` — deferred social assessment (post-run share card, leaderboards).
+- `docs/social.md` — social features: what is decided (share card, watch-page CTA, race field), what is rejected and why (rankings, leaderboards).
+- `docs/share-card.md` — post-run share card: Canvas 2D rendering, pre-selection, route masking, web/native sharing, analytics.
 - `docs/races.md` — race catalogue (server-side search, filters, race page and goals), contributions, badges.
 - `docs/race-crawler.md` — the scheduled catalogue crawler: sources, curated policy, matching.
 - `docs/best-efforts.md` — best-effort extraction, PB ranking, post-run reward.

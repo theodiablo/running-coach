@@ -20,7 +20,7 @@ import { autoStartDue, buildOpenPlan, extendedOpenPlan, extensionDue, openSettin
 import { whatsNextDue, type Feeling, type WhatsNextVariant } from "./utils/whatsNext";
 import { blockRecap } from "./utils/blockRecap";
 import type { CoachLinkTarget } from "./utils/coachLinks";
-import { bestSessionForRun, canMoveSessionTo, claimedElsewhere, releaseRun } from "./utils/sessionMatch";
+import { bestSessionForRun, linkSession, patchSession, releaseRun, skipSession, toggleSession, unlinkSession } from "./utils/sessionMatch";
 import { mainRace, planPhase, type MainRace } from "./utils/planPhase";
 import { detectRaceCompletion } from "./utils/raceCompletion";
 import type { SessionWithWeek } from "./utils/overdue";
@@ -77,9 +77,13 @@ import { RACE_DAY_SOURCE } from "./utils/raceDay";
 import { Dashboard } from "./views/Dashboard";
 import { PlanView } from "./views/PlanView";
 import { LogView } from "./views/LogView";
+import { RunReview } from "./views/RunReview";
+import { isRecordedArrival, type RunPrefill } from "./utils/runPrefill";
 import { RacesView } from "./views/RacesView";
 import { ProgressView } from "./views/ProgressView";
 import { BottomNav } from "./components/BottomNav";
+import { createFieldReconciler, leavePendingFields, noteListedEditions, syncFieldGoal } from "./raceField";
+import { usePublicName } from "./hooks/usePublicName";
 import { coachSessionKey, isCrossTraining } from "./types";
 import type {
   CatalogueRace,
@@ -186,7 +190,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // race-first variant (a live-first runner's race just ran) or the manual one.
   // Home opens the post-race variant itself, derived from the plan phase below.
   const [whatsNext, setWhatsNext] = useState<{ variant: WhatsNextVariant; label?: string; km?: number } | null>(null);
-  const [logPrefill,  setLogPrefill]  = useState<(Partial<Run> & { session?: SessionWithWeek | null; sessionOffered?: boolean }) | null>(null);
+  const [logPrefill,  setLogPrefill]  = useState<RunPrefill | null>(null);
   const [prefillVer,  setPrefillVer]  = useState(0);
   const [logImportOpen, setLogImportOpen] = useState(false);
   const [showBackup,  setShowBackup]  = useState(false);
@@ -261,11 +265,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const [trackerFindKm, setTrackerFindKm] = useState<number | undefined>(undefined);
   // The full session row behind trackerLink — the link only carries ids (for
   // the save prefill); the tracker's guided-workout mode needs the row itself.
-  const trackerSession = useMemo(() => {
-    if (!trackerLink || !plan?.weeks) return null;
-    const wk = plan.weeks.find(w => w.weekNumber === trackerLink.wNum);
-    return wk?.sessions?.find(s => s.id === trackerLink.sId) ?? null;
-  }, [trackerLink, plan]);
+  const linkedRow = (link: { wNum: number; sId: string } | null) =>
+    link && plan?.weeks ? plan.weeks.find(w => w.weekNumber === link.wNum)?.sessions?.find(s => s.id === link.sId) ?? null : null;
+  const trackerSession = linkedRow(trackerLink);
+  // The indoor finish screen's share card reads it the same way.
+  const indoorSession = linkedRow(indoorLink);
   const [backupRoutes,setBackupRoutes]= useState<RouteBackup[]>([]);
   // Personal races layer (wishlist / completed + seen-badge set). seenBadges is
   // null until first-run seeding so we can tell "never computed" from "none".
@@ -351,7 +355,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Shared race catalogue (fetched, NOT in the blob). [] until it loads / on a
   // failed fetch — the app renders regardless.
   const [catalogue,   setCatalogue]   = useState<CatalogueRace[]>([]);
-  const [showRaceForm,setShowRaceForm]= useState(false);
+  // Open with what to do when the runner picks an already-listed race over adding theirs.
+  const [raceForm,setRaceForm]= useState<{ onPicked?: (race: CatalogueRace, editionId: string | null) => void } | null>(null);
+  const showRaceForm = !!raceForm;
   const [detailRun,   setDetailRun]   = useState<Run | null>(null);
   const [showCoach,   setShowCoach]   = useState(false);
   // Set when the coach is opened about a specific plan session (see openCoach) so
@@ -676,6 +682,43 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // A slow or offline boot reconciles after loading; the automation's once-per-boot turn is then.
   useEffect(() => subscribeStoreReconciled(() => planAutomationRef.current()), []);
 
+  // Race field (docs/race-field.md). The public name lives on profiles, never in the blob;
+  // undefined = not read (yet, or the read failed).
+  const uid = user?.id ?? null;
+  const { publicName, setPublicName, reloadPublicName } = usePublicName(uid);
+  // A race that leaves the list on this device owes its membership a delete, retried until
+  // it lands (docs/race-field.md). Never before the store is loaded and reconciled.
+  const listedIds = () => (racesRef.current.participations || []).map(p => p.editionId).filter((id): id is string => !!id);
+  const fieldReconciler = useRef<ReturnType<typeof createFieldReconciler> | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    const rec = createFieldReconciler(async () => {
+      if (!isStoreLoaded() || !isStoreReconciled()) return true;
+      return leavePendingFields(uid, listedIds);
+    });
+    fieldReconciler.current = rec;
+    const onVisible = () => { if (document.visibilityState === "visible") rec.run(); };
+    window.addEventListener("online", rec.run);
+    document.addEventListener("visibilitychange", onVisible);
+    const unsub = subscribeStoreReconciled(rec.run);
+    return () => {
+      rec.stop(); unsub();
+      window.removeEventListener("online", rec.run);
+      document.removeEventListener("visibilitychange", onVisible);
+      fieldReconciler.current = null;
+    };
+  }, [uid]);
+  const listedEditions = (races.participations || []).map(p => p.editionId).filter(Boolean).sort().join(",");
+  const prevListed = useRef<string[] | null>(null);
+  useEffect(() => {
+    if (loading || !uid) return;
+    const now = listedEditions ? listedEditions.split(",") : [];
+    const prev = prevListed.current;
+    prevListed.current = now;
+    noteListedEditions(uid, prev ? prev.filter(id => !now.includes(id)) : [], now);
+    fieldReconciler.current?.run();
+  }, [listedEditions, loading, uid]);
+
   const savePlan     = (p: Plan) => { setPlan(p); db.set(STORAGE_KEYS.PLAN, p); track("plan_generated", {}); };
   const restorePlan  = (p: Plan) => { setPlan(p); db.set(STORAGE_KEYS.PLAN, p); };
   // Complete a cloud provider's OAuth return (no-op on a normal load or unconfigured provider).
@@ -831,7 +874,10 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     const parts = withGoal(races.participations || [], settings.targetEditionId, goalSec);
     if (parts !== races.participations) commitRaces({ ...races, participations: parts });
     const rebuilt = !!plan && goalKind(plan) === "race" && rebuildPlanWith(next, parts);
+    const fieldEdition = settings.targetEditionId;
+    if (uid && fieldEdition) void syncFieldGoal(uid, fieldEdition, goalSec);
     showToast(t(rebuilt ? "races.goal.planUpdated" : "races.goal.saved"), "ok", { label: t("common.undo"), onClick: () => {
+      if (uid && fieldEdition) void syncFieldGoal(uid, fieldEdition, Number(prevSettings.goalSec) || null);
       saveSettings(prevSettings);
       commitRaces(prevRaces);
       if (rebuilt && prevPlan) restorePlan(prevPlan);
@@ -1032,49 +1078,27 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     return added;
   };
 
-  // One writer for every session-progress edit, so done/skipped/runId/date can
-  // never drift apart across the handlers below.
-  const patchSess = (wNum: number, sId: string, patch: (s: PlanSession) => PlanSession, allow?: (plan: Plan) => boolean) => {
+  // Every session-progress edit goes through the pure writers in sessionMatch.ts,
+  // so done/skipped/runId/date can never drift apart across the handlers below.
+  const updatePlan = (fn: (plan: Plan) => Plan) => {
     setPlan(prev => {
-      if (!prev || (allow && !allow(prev))) return prev;
-      const p = {...prev,
-        weeks: prev.weeks.map(w => {
-          if (w.weekNumber !== wNum) return w;
-          return {...w, sessions: w.sessions.map(s => s.id !== sId ? s : patch(s))};
-        }),
-      };
+      if (!prev) return prev;
+      const p = fn(prev);
+      if (p === prev) return prev;
       db.set(STORAGE_KEYS.PLAN, p);
       return p;
     });
   };
-
-  // Unticking releases the run it claimed, or the session keeps pointing at a
-  // run that no longer settles it — and that run stays invisible to every other
-  // session's candidate list (src/utils/sessionMatch.ts).
-  const toggleSess = (wNum: number, sId: string) =>
-    patchSess(wNum, sId, s => ({...s, done: !s.done, skipped: false, runId: s.done ? null : s.runId}));
-
-  // Tick a session off AND record which run did it. `date` re-dates the session
-  // to the day the run actually happened — the plan's own dates feed the coach
-  // and the load rules, so a tempo left dated Thursday that the legs did on
-  // Wednesday misstates recovery. Only ever called from a confirmed tap.
-  const linkSess = (wNum: number, sId: string, runId: string | null, date?: string) => {
-    // The containment rule lives with the writer, not only with the sheet that
-    // offers the move: a session re-dated out of its own week would be filed
-    // under a week it no longer falls in (src/utils/sessionMatch.ts).
-    const moveTo = date && canMoveSessionTo(planRef.current, wNum, date) ? date : null;
-    // One run settles one session: a run another session already claims is refused.
-    patchSess(wNum, sId, s => ({...s, done: true, skipped: false, runId: runId || null, ...(moveTo ? {date: moveTo} : {})}),
-      p => !runId || !claimedElsewhere(p, runId, wNum, sId));
-  };
-
-  // The inverse, for the confirmation card's Undo: `date` puts back whatever the
-  // session was dated before the link moved it.
+  const patchSess = (wNum: number, sId: string, patch: (s: PlanSession) => PlanSession) =>
+    updatePlan(p => patchSession(p, wNum, sId, patch));
+  const toggleSess = (wNum: number, sId: string) => updatePlan(p => toggleSession(p, wNum, sId));
+  // Only ever called from a confirmed tap; `date` re-dates the session to the day the run happened.
+  const linkSess = (wNum: number, sId: string, runId: string | null, date?: string) =>
+    updatePlan(p => linkSession(p, wNum, sId, runId, date));
+  // The confirmation card's Undo: `date` puts back the date the link moved it from.
   const unlinkSess = (wNum: number, sId: string, date?: string) =>
-    patchSess(wNum, sId, s => ({...s, done: false, runId: null, ...(date ? {date} : {})}));
-
-  const skipSess = (wNum: number, sId: string) =>
-    patchSess(wNum, sId, s => ({...s, skipped: !s.skipped, done: false, runId: null}));
+    updatePlan(p => unlinkSession(p, wNum, sId, date));
+  const skipSess = (wNum: number, sId: string) => updatePlan(p => skipSession(p, wNum, sId));
 
   // The main race's outcome from outside the recorder (the debrief, Races): the
   // RACE session is ticked and, for a catalogue race, its participation written.
@@ -1230,7 +1254,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     </div>
   );
 
-  // Always remounts LogView (prefillVer is its key) so a bare goLog() can pull it back to the
+  // Always remounts the log screen (prefillVer is its key) so a bare goLog() can pull it back to the
   // form. A recorder hand-off carries the session this run most likely settles
   // (src/utils/sessionMatch.ts): an OFFER the log form lets the runner decline, never a silent
   // plan edit. An explicit link (Start run from a plan row) is already chosen, not an offer.
@@ -1250,7 +1274,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     return chosen ? { session: chosen, sessionOffered: false } : offeredSession(run);
   };
 
-  const goLog = (prefill?: Partial<Run> & { session?: SessionWithWeek | null; sessionOffered?: boolean }) => { setLogPrefill(prefill || null); setLogImportOpen(false); setTab("log"); setPrefillVer(v => v + 1); };
+  const goLog = (prefill?: RunPrefill) => { setLogPrefill(prefill || null); setLogImportOpen(false); setTab("log"); setPrefillVer(v => v + 1); };
   // Land on the Log tab with the file-import panel open (Settings ->
   // Integrations vendor guides). Bumps prefillVer so LogView remounts and reads
   // openImport as initial state even when already on the Log tab.
@@ -1352,7 +1376,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // never counts as a page, the same shape openTracker/openCoach use.
   const openSettings = (page?: unknown) => {
     saveUserContext(userContextRef.current);
-    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" ? page : null);
+    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" ? page : null);
     setShowSettings(true);
   };
   // Leaving settings FOR another full-screen flow (backup, restore, coach,
@@ -1361,6 +1385,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const leaveSettings = () => { resumeRecorderRef.current = null; setShowSettings(false); };
   const closeSettings = () => {
     setShowSettings(false);
+    reloadPublicName();
     const resume = resumeRecorderRef.current;
     resumeRecorderRef.current = null;
     if (resume === "tracker") setShowTracker(true);
@@ -1419,6 +1444,15 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       enabled: settings.stretchSuggest !== false, dismissedOn: settings.stretchDismissed });
     if (s?.routine === "cooldown" && !recorderOpen) setStretchOpen({ target: s, afterRun: true });
   };
+  // The link is whatever the save screen ended up with: the session the runner arrived on,
+  // or the offered one they didn't decline.
+  const onLogSaved = (saved: Run[], link: { wNum: number; sId: string } | null) => {
+    if (link) linkSess(link.wNum, link.sId, saved[0]?.id || null);
+    // A saved single-run import review (prefill carries the provider extId) confirms the cloud page.
+    if (logPrefill?.extId) commitCloudScans();
+    if (logPrefill?.source === "gps") offerStretchAfterRun(saved);
+  };
+  const onLogDone = () => { setLogPrefill(null); setTab("dash"); };
   // "What's next?": the post-race trigger is derived from where the runner
   // stands (and waits for anything else that is up); the race-first and manual
   // variants are opened by state. An answer of any kind spends the trigger.
@@ -1430,7 +1464,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const nextSheet = whatsNext ?? (calm && whatsNextDue(phaseInfo, plan, settings.whatsNextFor, todayStr)
     && !autoStartDue({ plan, settings, participations: races.participations || [], runs }, todayStr) ? { variant: "afterRace" as const } : null);
   const nextSheetKm = (nextSheet && "km" in nextSheet ? nextSheet.km : 0) || phaseInfo?.race?.km || Number(settings.distanceKm) || Number(plan?.goal?.distanceKm) || 0;
-  const shared = {reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, saveRaces, setRaceInPlan, promoteEdition, previewTargetGoal, updateTargetGoal, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: () => setShowRaceForm(true),
+  const shared = {publicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, saveRaces, setRaceInPlan, promoteEdition, previewTargetGoal, updateTargetGoal, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
     // A {wNum, sId} link opens the tracker from that plan session so the saved
     // run auto-ticks it; a bare call (or an event from onClick={openTracker})
     // opens it unlinked. Guard on shape so a click event never counts as a link.
@@ -1526,14 +1560,14 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         </ChunkLoadBoundary>
       )}
       {showTracker && <LiveRunTracker showToast={showToast} hrMethod={settings.hrMethod} hrOptOut={settings.hrOptOut}
-        initialFindKm={trackerFindKm} session={trackerSession} runs={runs} isPremium={isPremium} onRefreshPremium={onRefreshPremium}
+        initialFindKm={trackerFindKm} session={trackerSession} runs={runs} plan={plan} participations={races.participations} isPremium={isPremium} onRefreshPremium={onRefreshPremium}
         settings={settings} onSettingsPatch={patchSettings}
         minimized={recorderMinimized} onMinimize={() => setRecorderMinimized(true)} onRestore={() => setRecorderMinimized(false)}
         onConfigureHr={page => configureHrFrom("tracker", page)}
         onDeclineHr={() => saveSettings({ ...settings, hrOptOut: true })}
         onFinish={prefill => { setShowTracker(false); setRecorderMinimized(false); goLog({ ...prefill, ...chosenOrOffered(trackerLink, prefill) }); setTrackerLink(null); setTrackerFindKm(undefined); }}
         onClose={() => { setShowTracker(false); setRecorderMinimized(false); setTrackerLink(null); setTrackerFindKm(undefined); }}/>}
-      {showIndoor && <IndoorTracker showToast={showToast} settings={settings} runs={runs} initialActivity={indoorLink?.activity}
+      {showIndoor && <IndoorTracker showToast={showToast} settings={settings} runs={runs} plan={plan} participations={races.participations} session={indoorSession} initialActivity={indoorLink?.activity}
         minimized={recorderMinimized} onMinimize={() => setRecorderMinimized(true)} onRestore={() => setRecorderMinimized(false)}
         onConfigureHr={page => configureHrFrom("indoor", page)}
         onDeclineHr={() => saveSettings({ ...settings, hrOptOut: true })}
@@ -1550,6 +1584,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       {showSettings && <SettingsModal
         settings={settings} saveSettings={saveSettings} userContext={userContext} saveUserContext={saveUserContext} showToast={showToast}
         scanImportsNow={shared.scanImportsNow} user={user} plan={plan} initialPage={settingsPage ?? undefined}
+        publicName={publicName} onPublicNameSaved={setPublicName}
         canRate={!!reviewChannel?.link} onRate={review.rateFromSettings}
         onBackup={()  => { leaveSettings(); exportData(); }}
         onRestore={() => { leaveSettings(); setShowRestore(true); }}
@@ -1579,8 +1614,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       {showRaceForm && <RaceFormModal
         addRace={addRace} addEdition={addEdition}
         onContributed={refreshCatalogue} showToast={showToast} onCreated={undefined}
-        onClose={() => setShowRaceForm(false)}/>}
-      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} onClose={() => setDetailRun(null)}/>}
+        onUseExisting={raceForm?.onPicked} onClose={() => setRaceForm(null)}/>}
+      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onClose={() => setDetailRun(null)}/>}
       {achievement && <RunAchievementSheet {...achievement} onClose={() => setAchievement(null)}/>}
       <StorePrompts calm={calm && !nextSheet} update={availableUpdate} runs={runs}
         reviewChannel={reviewChannel} reviewState={settings.reviewPrompt} reviewMoment={review.moment} onMomentSpent={review.spendMoment}/>
@@ -1653,17 +1688,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         {tab === "dash"  && <Dashboard  {...shared}/>}
         {tab === "plan"  && <PlanView   {...shared} planPrefill={planPrefill} clearPlanPrefill={() => setPlanPrefill(null)}
           openEditNonce={planEditNonce} openChangeNonce={planChangeNonce}/>}
-        {tab === "log"   && <LogView    {...shared} key={prefillVer} prefill={logPrefill} openImport={logImportOpen}
-          onSaved={(saved, link) => {
-            // The link is whatever the form ended up with: the session the
-            // runner arrived on, or the offered one they didn't decline.
-            if (link) linkSess(link.wNum, link.sId, saved[0]?.id || null);
-            // A saved single-run import review (prefill carries the provider
-            // extId) confirms the cloud page — release its deferred ack.
-            if (logPrefill?.extId) commitCloudScans();
-            if (logPrefill?.source === "gps") offerStretchAfterRun(saved);
-          }}
-          onDone={() => { setLogPrefill(null); setTab("dash"); }}/>}
+        {tab === "log" && (isRecordedArrival(logPrefill)
+          ? <RunReview addRuns={addRuns} key={prefillVer} prefill={logPrefill!} onSaved={onLogSaved} onDone={onLogDone}/>
+          : <LogView {...shared} key={prefillVer} prefill={logPrefill} openImport={logImportOpen} onSaved={onLogSaved} onDone={onLogDone}/>)}
         {tab === "races" && <RacesView {...shared}/>}
         {tab === "progress" && <ProgressView {...shared} initialSub={progressSub} navKey={progressNonce}/>}
       </div>

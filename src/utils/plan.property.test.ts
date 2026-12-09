@@ -1,0 +1,203 @@
+import { describe, it, expect, afterEach, vi } from "vitest";
+import fc from "fast-check";
+import { buildPlan, carryProgress, nextMondayYmd, HISTORY_ID_PREFIX, type BuildPlanOptions } from "./plan";
+import { validatePlan } from "./coachValidation";
+import { runWalkConfig } from "./runwalk";
+// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
+import { addDays as addDaysJs } from "../../supabase/functions/_shared/coach/weeks.mjs";
+import type { Plan } from "../types";
+
+// Generated counterparts of coachValidation.test.ts's fixed matrix: the clock,
+// the race, the runner and the layout all vary, so a plan shape only reachable
+// on one weekday or one horizon gets found and shrunk to its smallest case.
+const addDays = addDaysJs as (ymd: string, n: number) => string;
+const RUNS = { numRuns: 60 };
+const STYLES = ["balanced", "polarized", "runwalk", "lowfreq", "hansons"] as const;
+
+afterEach(() => { vi.useRealTimers(); });
+const pinClock = (anchor: string) => vi.setSystemTime(new Date(anchor + "T09:00:00"));
+
+// Any day over three years: every weekday, both DST changes, a leap day.
+const anchorArb = fc.integer({ min: 0, max: 3 * 365 }).map(n => addDays("2026-01-01", n));
+
+const layoutArb = fc.uniqueArray(fc.integer({ min: 0, max: 6 }), { minLength: 1, maxLength: 6 })
+  .chain(days => fc.tuple(...days.map(() => fc.integer({ min: 30, max: 120 })))
+    .map(mins => days.sort((a, b) => a - b).map((dayOffset, i) => ({ dayOffset, minutes: mins[i] }))));
+// Sunday and the next Monday are adjacent too.
+const hasAdjacentDays = (layout: { dayOffset: number }[]) =>
+  layout.some(a => layout.some(b => (b.dayOffset - a.dayOffset + 7) % 7 === 1));
+
+const raceArb = fc.record({
+  anchor: anchorArb,
+  weeksOut: fc.integer({ min: 8, max: 30 }),
+  distanceKm: fc.constantFrom(5, 10, 21.1, 42.2),
+  paceSec: fc.integer({ min: 240, max: 480 }),
+  elevation: fc.constantFrom(0, 0, 150, 600),
+  layout: layoutArb,
+  style: fc.constantFrom(...STYLES),
+  level: fc.constantFrom(undefined, "occasional", "regular", "frequent"),
+  recovery: fc.boolean(),
+});
+type RaceInput = typeof raceArb extends fc.Arbitrary<infer T> ? T : never;
+
+const build = (r: RaceInput, extra: BuildPlanOptions = {}) => {
+  pinClock(r.anchor);
+  const raceDate = addDays(r.anchor, r.weeksOut * 7);
+  const opts: BuildPlanOptions = { style: r.style, level: r.level, recovery: r.recovery, ...extra };
+  return buildPlan(raceDate, Math.round(r.paceSec * r.distanceKm), r.layout, r.distanceKm, r.elevation, opts) as unknown as Plan;
+};
+const sessions = (p: Plan) => p.weeks.flatMap(w => w.sessions);
+
+describe("buildPlan (properties)", () => {
+  it("lays out contiguous Monday weeks from the next Monday, each holding only its own days", () => {
+    fc.assert(fc.property(raceArb, r => {
+      const plan = build(r);
+      expect(plan.weeks[0].startDate).toBe(nextMondayYmd(new Date(r.anchor + "T09:00:00")));
+      plan.weeks.forEach((w, i) => {
+        expect(w.weekNumber).toBe(i + 1);
+        expect(new Date(w.startDate + "T00:00:00").getDay()).toBe(1);
+        if (i) expect(w.startDate).toBe(addDays(plan.weeks[i - 1].startDate!, 7));
+        // Past the 24-week cap the race sits beyond its placeholder week, which the validator exempts too.
+        for (const s of w.sessions) {
+          if (s.type === "RACE") expect(s.date >= w.startDate!).toBe(true);
+          else expect(s.date >= w.startDate! && s.date < addDays(w.startDate!, 7)).toBe(true);
+          expect(typeof s.km === "number" && Number.isFinite(s.km) && s.km >= 0).toBe(true);
+        }
+      });
+      const ids = sessions(plan).map(s => s.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }), RUNS);
+  });
+
+  it("puts the race on race day, once", () => {
+    fc.assert(fc.property(raceArb, r => {
+      const plan = build(r);
+      const races = sessions(plan).filter(s => s.type === "RACE");
+      expect(races.map(s => s.date)).toEqual([addDays(r.anchor, r.weeksOut * 7)]);
+    }), RUNS);
+  });
+
+  // Balanced keeps a known back-to-back exposure on adjacent user days (waived by the validator's baseline).
+  // Known gap: under ~16 weeks a from-scratch half/marathon's LONG run alone outgrows the ramp rule,
+  // and the ramp guard never trims the long run, so RAMP_EXCEEDED is only held to longer horizons.
+  it("is validator-clean by construction for every style", () => {
+    fc.assert(fc.property(raceArb, r => {
+      fc.pre(r.style !== "balanced" || !hasAdjacentDays(r.layout));
+      const errors = validatePlan(build(r), { today: r.anchor }).errors as { code: string }[];
+      expect(errors.filter(e => r.weeksOut >= 16 || e.code !== "RAMP_EXCEEDED")).toEqual([]);
+    }), RUNS);
+  });
+
+  it("never hands a run/walk runner an interval longer than their own ceiling", () => {
+    const ceiling = fc.record({ runWalkRunSec: fc.integer({ min: 30, max: 600 }), runWalkWalkSec: fc.integer({ min: 30, max: 180 }) });
+    fc.assert(fc.property(raceArb, ceiling, (r, runWalk) => {
+      const plan = build({ ...r, style: "runwalk" }, { runWalk });
+      for (const s of sessions(plan)) {
+        const sd = s.sd as { runSec?: number; runMin?: number } | undefined;
+        const runSec = sd?.runSec ?? (sd?.runMin != null ? sd.runMin * 60 : null);
+        if (runSec != null) expect(runSec).toBeLessThanOrEqual(runWalkConfig(runWalk).runSec);
+      }
+    }), RUNS);
+  });
+});
+
+// ── carryProgress ────────────────────────────────────────────────────────────
+// An old plan with arbitrary progress on it, rebuilt some days later with possibly different days.
+
+const FLAGS = ["none", "none", "done", "linked", "skipped"] as const;
+const rebuildArb = raceArb.chain(r => fc.record({
+  r: fc.constant(r),
+  laterDays: fc.integer({ min: 0, max: Math.min(70, (r.weeksOut - 1) * 7) }),
+  newLayout: fc.oneof(fc.constant(r.layout), layoutArb),
+  flags: fc.array(fc.constantFrom(...FLAGS), { minLength: 1, maxLength: 64 }),
+}));
+type Rebuild = typeof rebuildArb extends fc.Arbitrary<infer T> ? T : never;
+
+function withProgress(plan: Plan, flags: Rebuild["flags"]): Plan {
+  let n = 0;
+  return { ...plan, weeks: plan.weeks.map(w => ({ ...w, sessions: w.sessions.map(s => {
+    const f = flags[n++ % flags.length];
+    if (f === "done") return { ...s, done: true };
+    if (f === "linked") return { ...s, done: true, runId: "run-" + n };
+    if (f === "skipped") return { ...s, skipped: true };
+    return s;
+  }) })) };
+}
+
+describe("carryProgress rebuild (properties)", () => {
+  // build() derives the race date from anchor + weeksOut, so a rebuild keeps the old race by passing it in.
+  const rebuildAt = (x: Rebuild) => {
+    const raceDate = addDays(x.r.anchor, x.r.weeksOut * 7);
+    const old = withProgress(build(x.r), x.flags);
+    const today = addDays(x.r.anchor, x.laterDays);
+    pinClock(today);
+    const np = buildPlan(raceDate, Math.round(x.r.paceSec * x.r.distanceKm), x.newLayout, x.r.distanceKm, x.r.elevation,
+      { style: x.r.style, level: x.r.level, recovery: x.r.recovery }) as unknown as Plan;
+    return { old, np, today, carried: carryProgress(old, np, "rebuild") };
+  };
+
+  it("joins kept history onto the new plan as one contiguous, renumbered run of weeks", () => {
+    fc.assert(fc.property(rebuildArb, x => {
+      const { carried, np } = rebuildAt(x);
+      const history = carried.weeks.length - np.weeks.length;
+      expect(history).toBeGreaterThanOrEqual(0);
+      expect(history).toBeLessThanOrEqual(8);
+      carried.weeks.forEach((w, i) => {
+        expect(w.weekNumber).toBe(i + 1);
+        if (i) expect(w.startDate).toBe(addDays(carried.weeks[i - 1].startDate!, 7));
+        for (const s of w.sessions) {
+          const prefixed = s.id.startsWith(HISTORY_ID_PREFIX);
+          expect(prefixed).toBe(i < history);
+          expect(s.id.startsWith(HISTORY_ID_PREFIX + HISTORY_ID_PREFIX)).toBe(false);
+        }
+      });
+      const ids = sessions(carried).map(s => s.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }), RUNS);
+  });
+
+  it("never leaves a runId without its done, nor a done weeks ahead of today", () => {
+    fc.assert(fc.property(rebuildArb, x => {
+      const { carried, today } = rebuildAt(x);
+      for (const s of sessions(carried)) {
+        if (s.runId) expect(s.done).toBe(true);
+        if (s.done && !s.id.startsWith(HISTORY_ID_PREFIX)) expect(s.date <= addDays(today, 7)).toBe(true);
+      }
+    }), RUNS);
+  });
+
+  // Matching is by calendar date: a day that held one session before and holds one now keeps its progress.
+  it("carries progress by date onto the day it was made", () => {
+    fc.assert(fc.property(rebuildArb, x => {
+      const { old, carried, today } = rebuildAt(x);
+      const oneOn = (p: Plan, date: string) => sessions(p).filter(s => s.date === date && !s.id.startsWith(HISTORY_ID_PREFIX));
+      for (const n of sessions(carried).filter(s => !s.id.startsWith(HISTORY_ID_PREFIX))) {
+        const before = oneOn(old, n.date), now = oneOn(carried, n.date);
+        if (before.length !== 1 || now.length !== 1 || (before[0].type === "RACE") !== (n.type === "RACE")) continue;
+        const o = before[0];
+        const done = !!o.done && o.date <= addDays(today, 7);
+        expect({ done: !!n.done, skipped: !!n.skipped, runId: n.runId ?? null })
+          .toEqual({ done, skipped: !!o.skipped, runId: done ? o.runId ?? null : null });
+      }
+    }), RUNS);
+  });
+
+  it("keeps lived weeks verbatim, ids aside", () => {
+    fc.assert(fc.property(rebuildArb, x => {
+      const { old, np, carried } = rebuildAt(x);
+      const history = carried.weeks.slice(0, carried.weeks.length - np.weeks.length);
+      const byStart = new Map(old.weeks.map(w => [w.startDate, w]));
+      for (const w of history) {
+        const o = byStart.get(w.startDate)!;
+        expect(w.sessions.map(s => ({ ...s, id: s.id.slice(HISTORY_ID_PREFIX.length) }))).toEqual(o.sessions);
+      }
+    }), RUNS);
+  });
+
+  it("is idempotent: carrying the result again onto the same rebuild changes nothing", () => {
+    fc.assert(fc.property(rebuildArb, x => {
+      const { np, carried } = rebuildAt(x);
+      expect(carryProgress(carried, np, "rebuild")).toEqual(carried);
+    }), RUNS);
+  });
+});

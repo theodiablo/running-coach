@@ -649,11 +649,9 @@ worse trade today.
 
 ### French register
 
-The public page is read by strangers, not by users of the app, so
-`liveShare.public.*` uses **`vous`** — the marketing convention, not the app's
-`tu`. The runner-facing `liveShare.link.*` keys stay on `tu`. Spanish stays
-informal throughout. The shared `liveShare.watch.*` copy is register-neutral in
-French on purpose, because both surfaces render it.
+The public page says **`tu`** in French, like the app and marketing, so a
+visitor who signs up meets one voice on both sides of the button. Spanish stays
+informal throughout.
 
 ### Not done, deliberately
 

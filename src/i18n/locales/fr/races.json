@@ -96,16 +96,19 @@
     "city": "Ville",
     "cityPlaceholder": "Lyon",
     "country": "Pays",
-    "countryPlaceholder": "FR",
+    "countryPlaceholder": "Tape pour chercher",
+    "countryNoMatch": "Aucun pays ne correspond",
     "officialSite": "Site officiel (facultatif)",
-    "officialSitePlaceholder": "https://…",
+    "officialSitePlaceholder": "www.exemple.com",
     "location": "Lieu (pour « courses près de moi »)",
     "locationSet": "Lieu défini ✓",
+    "locationHint": "Place le départ sur la carte pour remplir le pays et la ville.",
+    "locating": "Recherche du lieu",
     "setLocation": "Définir le lieu sur la carte",
     "date": "Date",
     "distanceKm": "Distance (km)",
     "distanceKmPlaceholder": "42,2",
-    "elevation": "Déniv. (m)",
+    "elevation": "Dénivelé positif (m)",
     "elevationPlaceholder": "0",
     "disclaimer": "Tout le monde peut ajouter des courses ; elles restent marquées comme non vérifiées jusqu'à validation par un mainteneur. Confirme toujours la date sur le site officiel avant de planifier autour.",
     "addedToast": "Merci ! La course est visible par tout le monde et restera non vérifiée jusqu'à sa relecture.",
@@ -113,8 +116,25 @@
     "errors": {
       "dateDistance": "Une date et une distance sont requises.",
       "name": "Le nom de la course est requis.",
-      "country": "Le pays est requis : son code à deux lettres, p. ex. FR ou ES.",
-      "save": "Impossible d'enregistrer cette course. Réessaie."
+      "country": "Choisis un pays.",
+      "save": "Impossible d'enregistrer cette course. Réessaie.",
+      "url": "Ça ne ressemble pas à une adresse web. Essaie par exemple www.exemple.com.",
+      "dateRange": "Choisis une date entre il y a un an et dans deux ans.",
+      "city": "Écris le nom complet de la ville."
+    },
+    "urlPreview": "Le lien ira vers {{url}}",
+    "pinCountry": "Ton repère est en {{country}}.",
+    "usePinCountry": "Choisir {{country}}",
+    "climbHigh": "Ça fait beaucoup de dénivelé pour cette distance. Le dénivelé positif, c'est le total des mètres grimpés, pas l'altitude.",
+    "dupe": {
+      "title": "C'est ta course ?",
+      "body": "On dirait qu'elle est déjà répertoriée. L'utiliser garde les dates et les résultats de tout le monde au même endroit.",
+      "blockingBody": "Cette course est déjà répertoriée pour ce jour-là.",
+      "use": "Oui, utiliser cette course",
+      "addDate": "Oui, ajouter ma date",
+      "different": "Non, c'est une autre course",
+      "back": "Retour au formulaire",
+      "usedToast": "Elle est déjà répertoriée. Retrouve-la dans Trouver une course."
     }
   },
   "picker": {
@@ -226,5 +246,70 @@
     "savedListedToast": "Objectif enregistré et course ajoutée à ta liste.",
     "short": "objectif {{time}}",
     "cleared": "Objectif retiré."
+  },
+  "field": {
+    "card": {
+      "title": "Coureurs de l'app sur cette course",
+      "count_one": "{{count}} coureur de l'app sur cette course",
+      "count_other": "{{count}} coureurs de l'app sur cette course",
+      "youreIn": "Tu en fais partie",
+      "body": "Même ligne de départ. Les coureurs inscrits voient qui a choisi d'afficher son nom.",
+      "waiting": "C'est noté. On affichera le nombre quand quelques coureurs de l'app de plus se seront inscrits.",
+      "invite": "Découvre combien de coureurs de l'app font cette course. Tu choisis comment tu apparais.",
+      "join": "Rejoindre les participants",
+      "change": "Changer ma façon d'apparaître",
+      "bodyJoined": "Même ligne de départ. Un nom n'apparaît que pour un coureur qui a choisi d'afficher le sien.",
+      "seeList": "Voir qui court"
+    },
+    "join": {
+      "title": "Courir avec d'autres coureurs de l'app",
+      "bodyOpen_one": "{{count}} autre coureur de l'app a rejoint les participants de cette course. Tu veux le rejoindre ?",
+      "bodyOpen_other": "{{count}} autres coureurs de l'app ont rejoint les participants de cette course. Tu veux les rejoindre ?",
+      "bodyFirst": "Sois parmi les premiers coureurs de l'app sur cette course. On affiche le nombre dès que quelques autres ont rejoint.",
+      "how": "Comment apparaître",
+      "named": "M'afficher comme {{name}}",
+      "namedHint": "Ton nom public, dans la liste des coureurs de l'app",
+      "namedNoName": "M'afficher avec mon nom",
+      "namedNoNameHint": "Il te faut d'abord un nom public",
+      "setName": "Choisir un nom public",
+      "count": "Me compter, sans mon nom",
+      "countHint": "Ajoute un au nombre, sans nom",
+      "none": "Pas cette fois",
+      "noneHint": "Rien sur toi n'est affiché",
+      "goal": "Afficher mon objectif de temps",
+      "nameLeaves": "Ton nom quitte la liste, mais tu restes compté. Pour quitter aussi les participants, choisis Pas cette fois.",
+      "done": "Terminé",
+      "footer": "Tu peux changer ça à tout moment sur la page de la course."
+    },
+    "toast": {
+      "error": "Impossible d'enregistrer. Vérifie ta connexion et réessaie.",
+      "limit": "Tu es déjà inscrit sur 30 courses à venir. Quittes-en une pour rejoindre celle-ci.",
+      "closed": "Cette course n'accueille pas de nouveaux participants."
+    },
+    "list": {
+      "title": "Qui court",
+      "near_one": "{{count}} autre vise à peu près ton temps",
+      "near_other": "{{count}} autres visent à peu près ton temps",
+      "you": "(toi)",
+      "goal": "Objectif {{time}}",
+      "report": "Signaler le nom {{name}}",
+      "unnamed_one": "Et {{count}} autre inscrit sans nom.",
+      "unnamed_other": "Et {{count}} autres inscrits sans nom.",
+      "reportConfirm": "Signaler le nom « {{name}} » ? On vérifie le nom, pas la personne, et on le retire s'il pose problème.",
+      "reportCancel": "Annuler",
+      "reportSend": "Signaler",
+      "reported": "Merci. On va regarder ce nom.",
+      "appearAs": "Tu apparais comme {{name}}",
+      "appearCount": "Tu es compté, sans ton nom",
+      "footer": "Seuls les coureurs inscrits à cette course voient cette liste."
+    },
+    "intro": {
+      "titleOpen_one": "{{count}} autre coureur de l'app prépare {{race}}",
+      "titleOpen_other": "{{count}} autres coureurs de l'app préparent {{race}}",
+      "titleFirst": "Sois parmi les premiers coureurs de l'app inscrits à {{race}}",
+      "body": "Nouveau : vois qui, dans l'app, prépare la même ligne de départ. Tu choisis comment tu apparais : avec ton nom, juste dans le nombre, ou pas du tout.",
+      "choose": "Choisir comment j'apparais",
+      "notNow": "Pas maintenant"
+    }
   }
 }

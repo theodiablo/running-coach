@@ -36,6 +36,8 @@ export const emptyRunForm = (date: string): RunFormValues => ({
 // while typing — which is what removes the old "seconds alone isn't a duration"
 // dead end: every digit string is a duration.
 const DUR_MAX_DIGITS = 6;
+// What six digits can hold. Clamped, because 99:60:00 is 100 h, and 100 h would wrap to 0:00 in six digits.
+export const DUR_MAX_SEC = 99 * 3600 + 59 * 60 + 59;
 
 export const normalizeDur = (raw: string) =>
   raw.replace(/\D/g, "").slice(-DUR_MAX_DIGITS).replace(/^0+(?=\d)/, "");
@@ -46,7 +48,7 @@ export const durToSec = (digits: string): number => {
 };
 
 export const secToDur = (sec: number): string => {
-  const s = Math.max(0, Math.round(sec));
+  const s = Math.min(DUR_MAX_SEC, Math.max(0, Math.round(sec)));
   if (!s) return "";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), rest = s % 60;
   const digits = h
@@ -117,6 +119,23 @@ export const runFormErrors = (f: RunFormValues): RunFormErrors => ({
   // into the seconds box failed with every box visibly filled in.
   duration: durToSec(f.dur) <= 0,
 });
+
+// Sec/km bounds outside which a running pace is almost certainly a typo, not a run: faster than
+// any human over a distance, or slower than a walk. Warns on the field, never blocks the save.
+export const PACE_FASTEST_SEC = 150;
+export const PACE_SLOWEST_SEC = 20 * 60;
+
+export type PaceWarning = { kind: "fast" | "slow"; pace: number };
+
+export const paceWarning = (f: Pick<RunFormValues, "type" | "km" | "dur">): PaceWarning | null => {
+  const km = parseFloat(f.km), sec = durToSec(f.dur);
+  if (f.type === "OTHER" || !(km > 0) || !(sec > 0)) return null;
+  const pace = sec / km;
+  if (pace < PACE_FASTEST_SEC) return { kind: "fast", pace };
+  // A hike or a slow walk can honestly be slower than this; only a run can't.
+  if (pace > PACE_SLOWEST_SEC && f.type !== "WALK") return { kind: "slow", pace };
+  return null;
+};
 
 export const runFormComplete = (f: RunFormValues) => {
   const e = runFormErrors(f);

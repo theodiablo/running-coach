@@ -47,6 +47,8 @@ export type SettingsState = Record<string, unknown> & {
   // runner mid-training who already knows where the coach is.
   coachIntroSeen?: boolean;
   coachOverdueIntroSeen?: boolean;
+  // The race field's Home intro: absent = not yet shown (deliberately reaches existing runners).
+  raceFieldIntroSeen?: boolean;
   feedbackIntroSeen?: boolean;
   // Set the first time this account goes on air; its other sessions hold a Realtime channel only then.
   liveShareUsed?: boolean;
@@ -160,7 +162,8 @@ export type SessionSd = {
 
 // Settings sub-pages (the hub's rows) — named here because views deep-link
 // into them through the shared bag's openSettings.
-export type SettingsPage = "account" | "integrations" | "training" | "help";
+// publicName is reached from Account, never listed in the hub.
+export type SettingsPage = "account" | "integrations" | "training" | "help" | "publicName";
 
 export type Run = Record<string, unknown> & {
   id?: string;

@@ -635,7 +635,15 @@ describe("apply: cleanName", () => {
     ["Pl. de Espańa, Fonelas", "Fonelas"],
     ["ALCOI", "Alcoi"],
     ["Spain", ""],
+    ["Y", ""],
   ])("city %s", (raw, clean) => expect(cleanCity(raw, "ES")).toBe(clean));
+
+  it("never ends a name or city cut to length on a space (races_name_city_shape)", () => {
+    const long = "Trail " + "a".repeat(113) + " b";
+    expect(cleanName(long)).toHaveLength(119);
+    expect(cleanName(long)).toBe(cleanName(long).trim());
+    expect(cleanCity("C".repeat(79) + " d", "ES")).toBe("C".repeat(79));
+  });
 });
 
 describe("apply: webUrl", () => {
@@ -644,6 +652,10 @@ describe("apply: webUrl", () => {
     ["http://vinyolsmarato.cat/", "http://vinyolsmarato.cat/"],
     ["javascript:alert(1)", null],
     ["", null],
+    ["https://192.168.0.1/race", null],
+    ["https://example.com./", null],
+    ["https://user@example.com/", null],
+    ["http://localhost/", null],
   ])("%s", (raw, url) => expect(webUrl(raw)).toBe(url));
 });
 
@@ -656,6 +668,17 @@ describe("apply: plan", () => {
     why: "",
     candidate: candidate({ source: "rockthesport", firstHand: true, name: "XII Mitja Marató Ripoll 2027", city: "Ripoll", ...c }),
     ...over,
+  });
+
+  // The catalogue's constraints apply to the crawler too, and one refused row aborts the week's whole write.
+  it.each([
+    [{ name: "XC" }, "name too short"],
+    [{ country: "IC" }, "no country a race can be in (IC)"],
+    [{ country: "" }, "no country a race can be in (none)"],
+  ])("sends %o to review rather than writing it", (c, note) => {
+    const w = plan(proposal({}, c), CATALOGUE, taken());
+    expect(w.race).toBeUndefined();
+    expect(w.ledger).toMatchObject({ status: "review", note });
   });
 
   it("adds a clean first-hand new race with one edition at its headline distance", () => {
