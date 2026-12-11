@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation, Trans } from "react-i18next";
+import type { TFunction } from "i18next";
 import { TrendingUp } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid, ReferenceLine } from "recharts";
 import { VERT_COST } from "../constants";
@@ -249,7 +250,7 @@ function EstimatePair({bt, ht, km}: {bt: number; ht: number | null; km: number})
 }
 
 // "1:01 over" / "3:20 to spare" — the direction stated, never a bare signed number.
-const gapLabel = (diffSec: number, t: (k: string, v?: Record<string, unknown>) => string) =>
+const gapLabel = (diffSec: number, t: TFunction) =>
   Math.abs(diffSec) < 30
     ? t("progress.predictions.gapLevel")
     : t("progress.predictions." + (diffSec > 0 ? "gapOver" : "gapUnder"), {d: fmt.dur(Math.abs(diffSec))});
@@ -337,7 +338,7 @@ function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-semibold">{target.label || t("progress.predictions.yourRace")}</p>
-                          {target.isGoal && <span className="text-[10px] font-bold tracking-wide bg-orange-500 text-white rounded px-1.5 py-0.5">{t("progress.predictions.goalRace")}</span>}
+                          {target.isGoal && <span className="text-2xs font-bold tracking-wide bg-orange-500 text-white rounded px-1.5 py-0.5">{t("progress.predictions.goalRace")}</span>}
                         </div>
                         <p className="text-slate-400 text-xs mt-1">
                           {fmt.sht(target.date)} · {t("progress.predictions.distanceKm", {d: target.distanceKm})}

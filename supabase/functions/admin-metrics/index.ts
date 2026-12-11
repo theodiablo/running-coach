@@ -2,7 +2,7 @@
 // JWT for the digest): the weekly workflow POSTs `x-admin-digest-secret` and gets the digest emailed; a signed-in
 // ADMIN_USER_ID session at aal2 (MFA) gets the JSON. Everyone else gets 403. docs/product-metrics.md.
 
-import { createClient } from "npm:@supabase/supabase-js@2.117.3";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { estimateCost, formatDigest, isAdminCaller, safeEqual } from "../_shared/adminMetrics.mjs";
 import { queryPostHog, recentCrashesSql } from "../_shared/crashes.mjs";
 import { canSendEmail, emailMaintainer } from "../_shared/sesEmail.ts";
@@ -46,7 +46,7 @@ async function digest(req: Request) {
   }
   const [metrics, crashes] = await Promise.all([loadMetrics(), loadCrashes()]);
   const { subject, text } = formatDigest(metrics, { crashes });
-  if (!canSendEmail()) return json({ error: "no SES credentials configured" }, 503);
+  if (!canSendEmail()) return json({ error: "SES credentials or MAINTAINER_EMAIL not configured" }, 503);
   return (await emailMaintainer(subject, text)) ? json({ ok: true }) : json({ error: "send failed" }, 502);
 }
 

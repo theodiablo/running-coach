@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") return json({ error: "bad request" }, 400);
-    if (!canSendEmail()) return json({ error: "no SES credentials configured" }, 503);
+    if (!canSendEmail()) return json({ error: "SES credentials or MAINTAINER_EMAIL not configured" }, 503);
     const { subject, text } = formatCrashAlert(body);
     return (await emailMaintainer(subject, text)) ? json({ ok: true }) : json({ error: "send failed" }, 502);
   } catch (err) {

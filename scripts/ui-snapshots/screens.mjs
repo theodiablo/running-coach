@@ -1,0 +1,36 @@
+// Each screen: `run` navigates via real clicks, `after` returns the app to Home. `signedOut` screens use a session-less context.
+const btn = (page, name, opts = {}) => page.getByRole("button", { name, ...opts });
+const tab = (page, name) => btn(page, name).last();
+const home = async ({ page, base }) => { await page.goto(base); await page.getByText("Up next", { exact: false }).first().waitFor({ timeout: 15000 }); };
+const resetHome = async ({ page, settle }) => {
+  await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+  await btn(page, "Running Coach").first().click(); await settle();
+};
+const settingsPage = (label) => async ({ page, settle }) => {
+  await btn(page, "Settings", { exact: true }).click(); await settle();
+  await btn(page, new RegExp(`^${label}`)).first().click(); await settle();
+};
+
+const signedIn = [
+  { name: "01-home", fullPage: true, run: home },
+  { name: "02-plan", fullPage: true, run: async (c) => { await tab(c.page, "Plan").click(); await c.settle(); } },
+  { name: "03-races", fullPage: true, run: async (c) => { await tab(c.page, "Races").click(); await c.settle(); } },
+  { name: "04-progress-history", fullPage: true, run: async (c) => { await tab(c.page, "Progress").click(); await btn(c.page, "History").click(); await c.settle(); } },
+  { name: "05-progress-stats", fullPage: true, run: async (c) => { await tab(c.page, "Progress").click(); await btn(c.page, "Stats").click(); await c.settle(); } },
+  { name: "06-progress-badges", fullPage: true, run: async (c) => { await tab(c.page, "Progress").click(); await btn(c.page, "Badges").click(); await c.settle(); } },
+  { name: "07-record-sheet", run: async (c) => { await btn(c.page, "Add a run").click(); await c.page.getByText("Enter it manually").waitFor(); } },
+  { name: "08-log-manual", fullPage: true, run: async (c) => { await btn(c.page, "Add a run").click(); await c.page.getByText("Enter it manually").click(); await c.page.getByRole("button", { name: "Save run" }).waitFor(); } },
+  { name: "09-settings-hub", run: async (c) => { await btn(c.page, "Settings", { exact: true }).click(); await c.page.getByText("Sign out").waitFor(); } },
+  { name: "10-settings-account", run: settingsPage("Account") },
+  { name: "11-settings-integrations", run: settingsPage("Integrations") },
+  { name: "12-plan-change-sheet", run: async (c) => { await tab(c.page, "Plan").click(); await c.settle(); await btn(c.page, "Change my plan").click(); await c.settle(); } },
+  { name: "13-plan-did-it-sheet", run: async (c) => { await tab(c.page, "Plan").click(); await c.settle(); await btn(c.page, "I did it").first().click(); await c.settle(); } },
+  { name: "14-run-edit", run: async (c) => { await tab(c.page, "Progress").click(); await btn(c.page, "History").click(); await c.settle(); await btn(c.page, "Edit run").first().click(); await c.settle(); } },
+].map((s) => ({ ...s, after: resetHome }));
+
+const signedOut = [
+  { name: "20-marketing-top", signedOut: true, run: async ({ page, base }) => { await page.goto(base); await page.getByRole("button", { name: "Log in" }).waitFor({ timeout: 15000 }); } },
+  { name: "21-login", signedOut: true, run: async ({ page, settle }) => { await btn(page, "Log in").first().click(); await page.getByRole("textbox").first().waitFor(); await settle(); } },
+];
+
+export const screens = [...signedIn, ...signedOut];

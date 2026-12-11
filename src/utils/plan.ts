@@ -9,6 +9,7 @@ import { runWalkConfig, runwalkRunSec, type RunWalkConfig } from "./runwalk";
 import { FIRST_WEEK_BACK_KM, recoveryRule } from "./recovery";
 import { OPEN_BLOCK_WEEKS, checkpointDesc } from "./openBlocks";
 import { resolveOpenPace } from "./openPace";
+import { assessHorizon, type HorizonCheck } from "./horizon";
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
 import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.mjs";
 import { isCrossTraining } from "../types";
@@ -70,6 +71,7 @@ type BuiltPlan = {
   recovery?: RecoveryWindow;
   openedAfter?: RecoveryWindow;
   goal?: PlanGoal;
+  horizon?: HorizonCheck;
 };
 
 // Everything a style's week composer needs from the buildPlan closure. One
@@ -136,7 +138,26 @@ function trimFloor(s: PlanSession, floorKm: number) {
 
 // `opts` is additive so the positional call sites keep working. Every app call
 // site must pass `style` — omitting it silently rebuilds as "balanced".
+// A race plan whose build-up breaks the ramp rule carries `horizon` (src/utils/horizon.ts).
 export function buildPlan(
+  raceDate: unknown,
+  goalSec: unknown,
+  planSessions?: PlanSessionInput[],
+  distanceKm?: unknown,
+  raceElevation?: unknown,
+  planOpts: BuildPlanOptions = {}
+): BuiltPlan {
+  const built = composePlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, planOpts);
+  if (built.goal) return built;
+  const horizon = assessHorizon(built, { goalSec, planSessions: built.planSessions, distanceKm: Number(built.distanceKm) },
+    (g, ps) => composePlan(raceDate, g, ps, distanceKm, raceElevation, planOpts));
+  return horizon ? { ...built, horizon } : built;
+}
+
+// The longest a long run may last (docs/training-plan.md, "Long-run peak").
+export const LONG_RUN_MAX_SEC = 3 * 3600;
+
+function composePlan(
   raceDate: unknown,
   goalSec: unknown,
   planSessions?: PlanSessionInput[],
@@ -213,7 +234,8 @@ export function buildPlan(
   // hard-capped so an ultra can't generate an absurd long run. Session `minutes` no longer caps it (see PlanView's long-run nudge).
   // (Estimated weekly km at easy pace from the configured minutes lets a style cap the long run as a share of weekly volume, e.g. Hansons.)
   const estWeeklyKm = planSessions.reduce((s, q) => s + q.minutes * 60 / easy, 0);
-  const peakLong = shape.peakLong(dist, estWeeklyKm);
+  // ...and by time on feet: no long run past LONG_RUN_MAX_SEC at the runner's own long-run pace, so a slower goal peaks shorter.
+  const peakLong = Math.min(shape.peakLong(dist, estWeeklyKm), LONG_RUN_MAX_SEC / longP);
 
   // Fitness-aware floor (a generation-time snapshot). The longest run in the last
   // ~5 weeks sets a starting long run so a fit athlete isn't sent back to square
@@ -226,17 +248,18 @@ export function buildPlan(
     r => r && r.date && r.date >= cutoff && (r.km ?? 0) > 0 && !isCrossTraining(r));
   const longestRecent = runsInWindow.reduce((m, r) => Math.max(m, r.km ?? 0), 0);
   const fitFloor = Math.min(longestRecent * 0.8, peakLong);
-  // Self-reported level (onboarding) plays the same role as a recent long run
-  // when there's no history yet; real logged runs dominate via fitFloor.
-  const levelFloor = Math.min(levelStartLongKm(planOpts.level), peakLong);
+  // A real habit (3+ logged runs) outranks the self-reported level, which only
+  // stands in until there is one: a log of short runs is not "I run often".
+  const LOGGED_HABIT_MIN_RUNS = 3;
+  const hasHabit = runsInWindow.length >= LOGGED_HABIT_MIN_RUNS;
+  const levelFloor = hasHabit ? 0 : Math.min(levelStartLongKm(planOpts.level), peakLong);
   // Long run ramps linearly from this start to the peak over the pre-taper weeks.
   const startLong = Math.max(shape.floorKm, fitFloor, levelFloor);
   // Where the easy-day line STARTS, the way fitFloor starts the long run — see
   // docs/training-plan.md. Median (not max) of a real habit (not one or two
   // runs); each composer adds its own per-week growth on top and caps the
   // result by that week's long run and the day's time budget.
-  const EASY_FLOOR_MIN_RUNS = 3;
-  const easyFloor = runsInWindow.length >= EASY_FLOOR_MIN_RUNS
+  const easyFloor = hasHabit
     ? median(runsInWindow.map(r => r.km ?? 0)) * 0.8
     : levelEasyKm(planOpts.level); // no habit logged: the self-reported level stands in
   const lastBuildW = N - 4; // 0-based index of the final pre-taper week (peak hits here)
@@ -922,7 +945,7 @@ const KEEP_HISTORY_WEEKS = 8;
 
 // Retained history keeps its ids out of the rebuilt plan's way: buildPlan numbers weeks from 1, so an old "w1d2" and a fresh
 // one would collide (coach DUPLICATE_ID, shared React key). Applied once; a re-carry doesn't stack another prefix.
-const HISTORY_ID_PREFIX = "past-";
+export const HISTORY_ID_PREFIX = "past-";
 const historyId = (id: string) => id.startsWith(HISTORY_ID_PREFIX) ? id : HISTORY_ID_PREFIX + id;
 
 // A done flag may legitimately sit a little ahead of today — ticking Saturday's
@@ -940,8 +963,10 @@ type Carried = { flag: PlanProgress; type: string };
 // identity) and "rebuild" (fresh slot ids, so match by calendar date; id-matching once smeared progress onto the wrong days).
 // Rebuilds also PREPEND the weeks the new plan doesn't reach (history block below). `mode` is required on purpose: a
 // defaulting caller would silently get date matching plus the skipped overwrite below.
-export function carryProgress(oldPlan: Plan | null, np: Plan, mode: "rebuild" | "coach"): Plan {
-  if (!oldPlan) return np;
+export function carryProgress(oldPlan: Plan | null, rebuilt: Plan, mode: "rebuild" | "coach"): Plan {
+  if (!oldPlan) return rebuilt;
+  // "Keep my plan" holds while the build-up stays steep; a rebuild that clears it drops the note.
+  const np = oldPlan.horizon?.dismissed && rebuilt.horizon ? { ...rebuilt, horizon: { ...rebuilt.horizon, dismissed: true } } : rebuilt;
   const oldSessions = oldPlan.weeks.flatMap(w => w.sessions);
   const mapWeeks = (fn: (s: StoredSession) => StoredSession): Plan =>
     ({ ...np, weeks: np.weeks.map(w => ({ ...w, sessions: w.sessions.map(fn) })) });

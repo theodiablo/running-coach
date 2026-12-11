@@ -46,7 +46,7 @@ export function CoachUsageRing({ usage }: { usage: CoachUsage }) {
 
   return (
     <div className="relative flex items-center gap-1.5 animate-pop">
-      {label && <span className="text-[11px] font-medium" style={{ color }}>{label}</span>}
+      {label && <span className="text-2xs font-medium" style={{ color }}>{label}</span>}
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
@@ -70,16 +70,16 @@ export function CoachUsageRing({ usage }: { usage: CoachUsage }) {
           >
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-xs font-semibold text-slate-100">{t("coach.usage.detail.title")}</span>
-              <span className="text-[11px] text-slate-500">{t("coach.usage.detail.resets")}</span>
+              <span className="text-2xs text-slate-500">{t("coach.usage.detail.resets")}</span>
             </div>
             <div className="mt-2 h-1.5 rounded-full bg-slate-700 overflow-hidden">
               <div className="h-full rounded-full" style={{ width: `${Math.round(fraction * 100)}%`, background: color }} />
             </div>
-            <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+            <div className="mt-1.5 flex items-center justify-between gap-2 text-2xs">
               <span className="text-slate-400">{t("coach.usage.detail.dailyRequests")}</span>
               <span className="text-slate-300 font-medium">{t("coach.usage.detail.used", { used: usage.used, limit: usage.limit })}</span>
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{t("coach.usage.detail.freeActions")}</p>
+            <p className="mt-2 text-2xs leading-relaxed text-slate-500">{t("coach.usage.detail.freeActions")}</p>
           </div>
         </>
       )}

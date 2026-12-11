@@ -165,8 +165,9 @@ choice either way.
   on every tab switch and on the header brand-mark reset (`homeNonce`), and a
   ref would re-fire on each, inflating the metric. So it reads as
   "how many people are carrying open sessions and how many" — and
-  `overdue_resolved` `{action:"done"|"skip"|"coach"}` when one of the card's
-  actions is used (`src/views/Dashboard.tsx`). Counts and an enum only, never a
+  `overdue_resolved` `{action:"done"|"skip"|"change"}` when one of the card's
+  actions is used (`"change"` replaced `"coach"` when "Adjust my plan" began
+  opening the Change my plan sheet) (`src/views/Dashboard.tsx`). Counts and an enum only, never a
   session date or description. These two are the retention loop's own metric:
   the point of the feature is that a backlog gets resolved rather than silently
   abandoned.
@@ -178,19 +179,35 @@ choice either way.
   `runPlanAutomation` appends the next blocks; `open_plan_autostarted`
   `{hadRuns:boolean}` when it starts a plan for a runner who never answered
   (`src/RunningCoach.tsx`). Enums only, never a race or a time.
+- "Change my plan" (`docs/training-plan.md`): `plan_change_opened`
+  `{source:"plan"|"overdue"}` when the sheet is opened, and
+  `plan_change_picked` `{choice:"goal"|"avail"|"style"|"session"|"coach"}`
+  for the answer (`src/views/PlanView.tsx`, `src/RunningCoach.tsx`). Enums
+  only. It answers whether runners now find how to change their plan, and
+  which change they come for.
 - `debrief_answered` `{answer:"ran"|"didnt"|"moved"|"feel"}` — the post-race
   debrief card on Home (`src/views/Dashboard.tsx`, `docs/training-plan.md`).
   An enum only: never the time, the race or the effort chosen.
 - `plan_session_edited` `{action:"update"|"add"|"delete", warnings, moved?,
   swapped?, retyped?, resized?}` — a manual plan edit (`docs/training-plan.md`).
   `warnings` is how many validator heads-ups the runner saved through.
+- `did_it_picked` `{choice:"details"|"saved"|"tick"}` — the answer to "I did
+  it" on a plan session (`src/modals/DidItSheet.tsx`, Home and Plan): add the
+  run's details, pick a saved run, or just tick it off. An enum only. It
+  replaced three buttons on the card, so it says which of them was needed.
 - `session_reconciled` `{moved, gap}` — a run already in the log was named as
-  the one that settled a plan session ("I already ran this", `ReconcileSheet`).
+  the one that settled a plan session ("I did it" → "Pick a run I already
+  saved", or an overdue row's link; `ReconcileSheet`).
   `gap` is the whole-day distance between the run and the session (0-3, see
   `MATCH_WINDOW_DAYS`) and `moved` whether the session was re-dated onto the
   run's day. A boolean and a small integer only — never a date or a description.
   It measures whether the reconcile route is used at all, and how far off the
   plan real training days fall.
+- Share card (`docs/share-card.md`): `share_card_opened` `{entry, preselected}`
+  when the builder mounts, and `share_card_shared` `{entry, preselected, chosen,
+  event, prepMs, writeMs, waitMs, sheetMs}` on each hand-off
+  (`src/share/shareEvents.ts`). Enums and millisecond timings only, never run
+  data. The timings say where a slow Share spends its time ("Speed").
 - `live_run_started` `{}` — fired the moment a live GPS tracking session
   actually begins (after the disclosure / permission / HR gates and the
   countdown, never on Resume) — `src/modals/LiveRunTracker.tsx`. Pairs with
@@ -220,10 +237,10 @@ choice either way.
   runner resolves the tracker's resume card (`src/modals/LiveRunTracker.tsx`).
   Measures how often recordings are interrupted and whether recovery works.
 - Coach agent events: `coach_opened`
-  `{source:"header"|"dashboard"|"plan_session"|"settings"|"other"}` when the
+  `{source:"header"|"dashboard"|"plan_session"|"change_plan"|"settings"|"recovery"|"other"}` when the
   chat is opened, fired in the hub's one `openCoach` seam
   (`src/RunningCoach.tsx`) so every entry point is counted the same way — it's
-  how the header button's pull is compared against the dashboard card and the
+  how the header button's pull is compared against the Change my plan sheet and the
   per-session "Ask coach". Pairs with `coach_message_sent` as an
   open→first-message funnel (an open with no message is an abandoned chat).
   `coach_message_sent` `{followUp}` when the user sends a
@@ -257,6 +274,39 @@ choice either way.
   sell — but it is **dormant today**: premium entry points are hidden from free
   users (`canShowPremiumTeaser === false`), so this fires ~never until the tier
   is unveiled. Don't read the silence as no demand. See `docs/monetization.md`.
+- Store prompts (`docs/release.md`, "Store prompts"): `app_update_prompted`
+  `{outcome:"accepted"|"declined"|"failed"|"unavailable"}` when Play's flexible
+  update dialog was opened (`src/components/StorePrompts.tsx`);
+  `review_card_shown` `{ask}` when the Android review card is first on screen
+  and `review_card_answered` `{answer:"review"|"later"|"never", ask}`;
+  `review_requested` `{ask}` when Apple's review sheet was asked for on iOS,
+  which never says whether it showed, so it counts asks, not reviews
+  (`src/RunningCoach.tsx`). `ask` is 1-4.
+- Sign-in (`src/auth/authTelemetry.ts`, fired from `src/LoginScreen.tsx` and
+  the native callback in `src/App.tsx`): `auth_started` `{method}`,
+  `auth_completed` `{method}`, `auth_failed` `{method, stage, code}` and
+  `auth_cancelled` `{method, loaded?, secs?}`. `method` is `password` |
+  `signup` | `google` | `apple` | `apple_native` | `deeplink` (a native callback
+  no in-app tap started: an email link, or one that outlived an app restart).
+  `stage` is where it broke: `request` (the call to Supabase, or the native
+  Apple sheet), `browser` (the in-app browser wouldn't open), `provider` (the
+  callback came back carrying an error), `exchange` (the PKCE code was refused).
+  `code` is GoTrue's own snake_case error code, else `network` / `timeout` (the
+  request never got an answer) / `http_<status>` / `unknown` — never the message,
+  which can echo an address. `auth_cancelled` on the browser flow is iOS-only:
+  the user closed SFSafariViewController themselves, with `loaded` (its first
+  page finished loading, successfully or not) and `secs` it was open (capped at
+  600), so "never got a page" reads apart from "saw Google and gave up". Android
+  hands OAuth to the system browser, which reports nothing back (its callback is
+  still credited to the provider tapped). `apple_native` starts only once the
+  sheet answers; a device that can't show it falls back to the browser flow and
+  counts as `apple`. A web OAuth
+  completion isn't counted (the page itself redirects); a `signup` completes
+  when the confirmation mail is sent. Events fired before sign-in are anonymous
+  and join the account's person when `identifyUser` runs, so one failed attempt
+  can be read in the context of the account that eventually got in. Like every
+  event they need analytics consent; on native the consent screen comes before
+  the login screen, so the choice has been made by the time any of these fire.
 - Settings → Privacy toggles, one per channel (read/write consent directly) —
   `src/modals/settings/AccountPage.tsx`.
 
@@ -284,6 +334,75 @@ as a function secret for the digest and as a repo secret / variable for the
 gate. Unset, both skip with a note rather than fail. The queries and texts are
 one module, `_shared/crashes.mjs`; a native report is tied to its build by the
 `App: x.y.z (<build>)` line `ErrorBoundary` writes into `trace`.
+
+## Non-personal server counters
+
+The consent model above covers everything that **collects about a person**. A
+small class of server-side tallies collects about the **product** instead, and
+they run without either consent, so every user is counted and the weekly digest
+(`docs/product-metrics.md`) reads database truth rather than an opt-in slice.
+Measuring the opt-in slice through PostHog undercounts by an unknown, shifting
+fraction, and that is the reason to build a counter at all. So gating a counter
+on consent defeats it, and a table that would need consent isn't a counter.
+
+A table qualifies only if **all five** hold:
+
+- **No user, device, run or session id.** No column (and no combination of
+  columns) points back at an account, an install, a run or a visit. A flag kept
+  in memory for one screen visit (`first_share`) is fine; a stored key for it is
+  an identifier in all but name.
+- **No free text and no location.** No IP, user agent, coordinates, race name,
+  note or anything typed.
+- **Only enumerated values.** Every column is a date or timestamp, a boolean, a
+  count, or a `check (... in (...))` enum (or, for an unauthenticated public endpoint, a
+  tight `check` pattern like `qr_scans.src`). A new value means a migration.
+- **Aggregate reads only.** RLS on, no `select` for `anon`/`authenticated`;
+  rows leave the database only as counts through `admin_metrics()` (service
+  role).
+- **No instants and no order for a signed-in writer.** Every authenticated
+  request reaches Supabase's request log with its user and time, so any stored
+  row that keeps the moment it was written (a timestamp) or its place in a
+  sequence (an identity id, the heap's insert order) can be lined up with that
+  log, row by row. So a counter the app writes stores **daily totals**, one row
+  per day and combination of values with a count `n`, raised by a `security
+  definer` function the client calls (`share_card_count`): the caller can add
+  one to a total, and can't read, insert, order or date a row. What is left is
+  Postgres's own bookkeeping (a total's `xmin`, dead row versions until vacuum,
+  the WAL), so **for the request log's retention**, someone holding both the
+  database (or its WAL) and the log can attribute a total's latest increment,
+  the whole event where `n = 1`, and on a day with few callers a day's totals by
+  elimination. Once the log expires, nothing joins back. A counter with no
+  signed-in writer (`qr_scans`, written by the public `get` function with no
+  account behind the request) may keep event rows and a full `created_at`; its
+  invocation log carries an IP for the log's retention, not an account.
+
+Writes are best-effort: a failed write is dropped silently (no retry queue,
+never a toast, never blocking the action it counts), so the counts are
+approximate, and since any signed-in client can add to them they can be
+inflated. Daily totals bound the live rows to one per day and combination,
+however many calls arrive; a flood still costs write I/O, WAL and dead row
+versions until vacuum, not table growth. The digest says "approximate". The request itself,
+like every API call, still reaches Supabase's request logs with its caller for
+their retention: the counter is non-personal as stored, not invisible in
+transit, and the path names the function (`/rest/v1/rpc/share_card_count`),
+so the log alone says that a user opened the share builder and roughly when.
+
+**Under it today:**
+
+| Table | Written by | Counts |
+| --- | --- | --- |
+| `qr_scans` | the public `get` edge function (`docs/store-redirect.md`) | flyer and share-link visits by platform and `src` tag |
+| `share_card_counts` | the share builder, through `share_card_count()` as `authenticated` (`docs/share-card.md`, "Analytics") | daily totals of builder opens, hand-offs and closes, by entry point, platform and style |
+
+**Not under it:** `live_broadcasts` keeps `user_id` (it dedupes a re-published
+run and counts runners), so it fails the first rule. It is a usage ledger read
+only through `admin_metrics()` and disclosed in `public/privacy.html` (*Sharing
+a run live*), not a non-personal counter, and nothing in this section covers it.
+
+Anything that fails a rule goes through a consent channel (PostHog, consent
+gated) or is a personal-data ledger disclosed in the privacy policy; it never
+borrows this exception. Adding a table here means adding it to this list in the
+same PR as its migration.
 
 ## Cookieless public pages
 

@@ -1,10 +1,11 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Plus } from "lucide-react";
+import { AlertTriangle, ChevronDown, Plus } from "lucide-react";
 import { INPUT_CLS, LABEL_CLS } from "../constants";
 import { RUN_ACTIVITIES } from "../types";
+import { DurationInput } from "./DurationInput";
 import { fmt } from "../utils/format";
-import { EFFORT_UNSET, canonicalDur, durToSec, formatDur, normalizeDur, type RunFormErrors, type RunFormValues } from "../utils/runForm";
+import { EFFORT_UNSET, durToSec, paceWarning, type RunFormErrors, type RunFormValues } from "../utils/runForm";
 
 const RUN_TYPES = ["EASY", "TEMPO", "LONG", "INTERVALS", "RACE", "WALK", "OTHER"];
 
@@ -44,24 +45,14 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
   const sec = durToSec(f.dur);
   const km = parseFloat(f.km);
   const pace = !isCross && km > 0 && sec > 0 ? sec / km : 0;
+  const warning = paceWarning(f);
 
   const effort = Number(f.effort);
 
-  const durRef = useRef<HTMLInputElement | null>(null);
   // Ids are scoped per form instance so the Log view and an open Edit modal
   // can't collide on them, which would point a label at the wrong input.
   const fid = (name: string) => (phScope === "log.edit" ? "edit-" : "log-") + name;
   const durId = fid("dur");
-  // React restores the caret by index, landing before a colon the format just
-  // inserted; put it back at the end once the value settles. A range selected in
-  // the meantime (select-all then retype) is left alone, or the replacement would
-  // become an append.
-  const pinEnd = () => requestAnimationFrame(() => {
-    const el = durRef.current;
-    if (!el || el.selectionStart !== el.selectionEnd) return;
-    el.setSelectionRange(el.value.length, el.value.length);
-  });
-
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
@@ -95,35 +86,23 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
         </div>
       )}
       <div data-field="duration"><label className={LABEL_CLS} htmlFor={durId}>{t("log.fields.duration")}</label>
-        {/* One masked field, not three boxes: digits fill from the right, so a
-            time is typed in the order a watch face shows it. Editing is
-            append/backspace only — the caret is pinned to the end, which is
-            what keeps this free of caret arithmetic. */}
-        <input id={durId} type="text" inputMode="numeric" autoComplete="off"
-          placeholder={t("log.fields.durationPh")} value={formatDur(f.dur)}
+        <DurationInput id={durId} value={f.dur} onChange={v => set("dur", v)}
+          placeholder={t("log.fields.durationPh")}
           aria-invalid={errors?.duration || undefined}
           aria-describedby={errors?.duration ? durId + "-err" : durId + "-hint"}
-          // Settled on blur, not per digit: mid-entry "1571" is half of 1:57:13, not 15:71.
-          onChange={e => { set("dur", normalizeDur(e.target.value)); pinEnd(); }}
-          onBlur={() => { const c = canonicalDur(f.dur); if (c !== f.dur) set("dur", c); }}
-          onKeyDown={e => {
-            // Only intercept when the caret is a point. Over a selection the
-            // browser's own delete is what makes select-all-then-retype work,
-            // and popping one digit instead would be actively wrong.
-            const el = e.currentTarget;
-            if (e.key !== "Backspace" || el.selectionStart !== el.selectionEnd) return;
-            e.preventDefault();
-            set("dur", f.dur.slice(0, -1));
-          }}
-          onFocus={pinEnd} onClick={pinEnd}
-          ref={durRef}
           className={errCls(errors?.duration) + " text-lg font-semibold tabular-nums text-center"}/>
         {errors?.duration
           ? <p id={durId + "-err"} className="text-xs text-red-300 mt-1.5">{t("log.validation.duration")}</p>
           : !f.dur && <p id={durId + "-hint"} className="text-xs text-slate-500 mt-1.5">{t("log.fields.durationHint")}</p>}
       </div>
 
-      {pace > 0 && (
+      {warning && (
+        <p role="status" className="flex gap-2 text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2.5">
+          <AlertTriangle size={14} className="shrink-0 mt-0.5"/>
+          {t(warning.kind === "fast" ? "log.fields.paceFast" : "log.fields.paceSlow", { pace: fmt.pace(warning.pace) })}
+        </p>
+      )}
+      {pace > 0 && !warning && (
         <div className="flex items-baseline justify-between rounded-xl bg-orange-500/10 border border-orange-500/25 px-4 py-2.5">
           <span className="text-xs text-slate-400">{t("log.fields.paceLabel")}</span>
           <span className="text-base font-bold text-orange-300 tabular-nums">{fmt.pace(pace)}/km</span>
@@ -163,7 +142,7 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
               aria-label={t("log.fields.effort")}
               aria-valuetext={effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortUnset")}
               className="w-full accent-orange-500"/>
-            <div className="flex justify-between text-[10px] text-slate-500 -mt-0.5">
+            <div className="flex justify-between text-2xs text-slate-500 -mt-0.5">
               <span>{t("log.fields.effortEasy")}</span>
               <span>{t("log.fields.effortSteady")}</span>
               <span>{t("log.fields.effortMax")}</span>

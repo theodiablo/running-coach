@@ -364,7 +364,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
         {viewingClosed ? (
           <div className="flex items-center gap-1 min-w-0">
             <button onClick={() => setShowHistory(true)} aria-label={t("common.back")} className="text-slate-400 hover:text-white p-1.5"><ArrowLeft size={18}/></button>
-            <span className="text-[10px] font-bold uppercase tracking-wide"
+            <span className="text-2xs font-bold uppercase tracking-wide"
               style={{ color: viewingClosed === "accepted" ? "#34d399" : "#64748b" }}>
               {t("coach.history.status." + viewingClosed)}
             </span>
@@ -495,7 +495,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
             restores msgs.length > 1) must still surface the privacy notice
             until the user dismisses it on this device. */}
         {showDetailNotice && (
-          <div className="flex items-start gap-2 text-[11px] text-slate-400 bg-slate-800/60 border border-slate-700/60 rounded-lg px-3 py-2">
+          <div className="flex items-start gap-2 text-2xs text-slate-400 bg-slate-800/60 border border-slate-700/60 rounded-lg px-3 py-2">
             <span className="flex-1">{t("coach.detailNotice.text")}</span>
             <button onClick={dismissDetailNotice}
               className="text-slate-300 hover:text-white font-medium shrink-0">
@@ -513,7 +513,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
 
       <div className="border-t border-slate-800 p-3 flex-shrink-0" style={{paddingBottom:"calc(0.75rem + var(--safe-bottom))"}}>
         <div className="max-w-lg mx-auto flex items-end gap-2 mb-2">
-          <div className="flex-1 text-[11px] text-slate-500">
+          <div className="flex-1 text-2xs text-slate-500">
             {/* Children stay in one text flow so the <1>/<3> element indices in the
                 dictionary string line up with the two anchors. */}
             <Trans i18nKey="coach.footer">Your coach uses your message, plan, recent runs, and saved memory to answer. See our <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-orange-300 underline underline-offset-2">privacy policy</a> and <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-orange-300 underline underline-offset-2">safety note</a>.</Trans>
@@ -522,7 +522,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
         </div>
         {viewingClosed ? (
           <div className="max-w-lg mx-auto">
-            <p className="text-[11px] text-slate-500 mb-2 text-center">{t("coach.history.readOnly")}</p>
+            <p className="text-2xs text-slate-500 mb-2 text-center">{t("coach.history.readOnly")}</p>
             <button onClick={startNewChat}
               className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
               {t("coach.history.startNew")}
@@ -531,7 +531,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
         ) : (
           <>
             {exhausted && (
-              <p className="max-w-lg mx-auto text-[11px] text-amber-400 mb-2">{t("coach.usage.limitReached")}</p>
+              <p className="max-w-lg mx-auto text-2xs text-amber-400 mb-2">{t("coach.usage.limitReached")}</p>
             )}
             <div className="max-w-lg mx-auto flex gap-2">
               <input id="coach-message" name="coach-message" ref={inputRef} aria-label={t("coach.input.aria")} value={input} onChange={e => setInput(e.target.value)} maxLength={4000}

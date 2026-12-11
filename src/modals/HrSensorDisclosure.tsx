@@ -2,7 +2,7 @@ import { useTranslation, Trans } from "react-i18next";
 import { useDismissable } from "../hooks/useDismissable";
 import { HeartPulse } from "lucide-react";
 import { PRIVACY_URL } from "../constants";
-import { ModalOverlay, ConfirmButtons } from "../components/ModalPrimitives";
+import { ModalOverlay, PermissionPrimerButtons } from "../components/ModalPrimitives";
 import { BetaBadge } from "../components/BetaBadge";
 
 type HrSensorDisclosureProps = { onAccept: () => void; onCancel: () => void };
@@ -29,12 +29,12 @@ export function HrSensorDisclosure({ onAccept, onCancel }: HrSensorDisclosurePro
           <p>
             <Trans i18nKey="settings.hrDisclosure.intro" components={{ bold: <strong /> }} />
           </p>
-          <ul className="list-disc pl-5 space-y-1 text-[13px] text-slate-400">
+          <ul className="list-disc pl-5 space-y-1 text-sm text-slate-400">
             <li><Trans i18nKey="settings.hrDisclosure.bullet1" components={{ bold: <strong /> }} /></li>
             <li>{t("settings.hrDisclosure.bullet2")}</li>
             <li>{t("settings.hrDisclosure.bullet3")}</li>
           </ul>
-          <p className="text-[13px] text-slate-400">
+          <p className="text-sm text-slate-400">
             <Trans
               i18nKey="settings.hrDisclosure.policy"
               components={{
@@ -45,7 +45,7 @@ export function HrSensorDisclosure({ onAccept, onCancel }: HrSensorDisclosurePro
               }}
             />
           </p>
-          <ConfirmButtons cancelLabel={t("common.notNow")} acceptLabel={t("settings.hrDisclosure.accept")}
+          <PermissionPrimerButtons cancelLabel={t("common.notNow")} acceptLabel={t("settings.hrDisclosure.accept")}
             onCancel={onCancel} onAccept={onAccept} />
         </div>
       </div>

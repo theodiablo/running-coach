@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { KeyRound, Loader } from "lucide-react";
 import { supabase } from "../../supabase";
 import { INPUT_CLS } from "../../constants";
+import { Button } from "../../components/ui/Button";
+import { Notice } from "../../components/ui/Notice";
+import { authErrorMessage, authNoticeTone } from "../../utils/authErrors";
 import { passwordProblem, hasEmailIdentity, socialProviderName } from "../../utils/account";
 import type { User } from "@supabase/supabase-js";
 
@@ -13,20 +16,26 @@ export function PasswordSection({ user, showToast }: { user: User; showToast?: (
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; tone: "warn" | "error" } | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const problem = passwordProblem(pw, confirm);
     if (problem) {
-      setError(t(problem === "mismatch" ? "settings.account.passwordMismatch" : "settings.account.passwordRules"));
+      setError({ text: t(problem === "mismatch" ? "settings.account.passwordMismatch" : "settings.account.passwordRules"), tone: "error" });
       return;
     }
     setBusy(true);
     setError(null);
     const { error: err } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
-    if (err) { setError(err.message || t("settings.account.passwordError")); return; }
+    if (err) {
+      const mapped = authErrorMessage(err);
+      setError(mapped
+        ? { text: t(mapped.key, mapped.vars ?? {}), tone: authNoticeTone(mapped.tone) }
+        : { text: err.message || t("settings.account.passwordError"), tone: "error" });
+      return;
+    }
     setOpen(false);
     setPw("");
     setConfirm("");
@@ -37,17 +46,17 @@ export function PasswordSection({ user, showToast }: { user: User; showToast?: (
     <div className="space-y-2 pt-3 border-t border-slate-700/60">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <KeyRound size={16} className="text-orange-400 shrink-0"/>
+          <KeyRound size={16} className="text-accent-fg shrink-0"/>
           <div className="min-w-0">
-            <p className="text-sm text-slate-200">{t("settings.account.passwordLabel")}</p>
-            {!hasPassword && <p className="text-xs text-slate-500">{t("settings.account.passwordSetDesc", { provider: socialProviderName(user) })}</p>}
+            <p className="text-sm text-fg-soft">{t("settings.account.passwordLabel")}</p>
+            {!hasPassword && <p className="text-xs text-fg-faint">{t("settings.account.passwordSetDesc", { provider: socialProviderName(user) })}</p>}
           </div>
         </div>
         {/* See the matching note in EmailSection: "Change" appears twice on
             this page, so the accessible name says which. */}
         <button type="button" onClick={() => { setOpen(o => !o); setError(null); }}
           aria-label={open ? t("settings.account.passwordCancelAria") : (hasPassword ? t("settings.account.passwordChangeAria") : t("settings.account.passwordSet"))}
-          className="text-xs text-slate-400 hover:text-slate-200 shrink-0">
+          className="text-xs text-fg-muted hover:text-fg-soft shrink-0">
           {open ? t("common.cancel") : (hasPassword ? t("settings.account.passwordChange") : t("settings.account.passwordSet"))}
         </button>
       </div>
@@ -63,13 +72,12 @@ export function PasswordSection({ user, showToast }: { user: User; showToast?: (
           {/* The rules double as the error for a weak password, so show them
               once: as quiet helper text, or as the error pill. */}
           {error
-            ? <p className="text-xs text-red-400 bg-red-500/10 rounded-xl px-3 py-2">{error}</p>
-            : <p className="text-xs text-slate-500">{t("settings.account.passwordRules")}</p>}
-          <button type="submit" disabled={busy}
-            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 disabled:opacity-50">
+            ? <Notice tone={error.tone}>{error.text}</Notice>
+            : <p className="text-xs text-fg-faint">{t("settings.account.passwordRules")}</p>}
+          <Button type="submit" variant="secondary" fullWidth disabled={busy}>
             {busy && <Loader size={15} className="animate-spin"/>}
             {hasPassword ? t("settings.account.passwordChange") : t("settings.account.passwordSet")}
-          </button>
+          </Button>
         </form>
       )}
     </div>

@@ -524,7 +524,7 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
           </button>
         )}
         {!MAP_KEY && (
-          <div className="absolute bottom-1 left-1 right-1 z-[400] text-[10px] text-amber-300 bg-slate-900/80 rounded px-1.5 py-0.5 pointer-events-none">
+          <div className="absolute bottom-1 left-1 right-1 z-[400] text-2xs text-amber-300 bg-slate-900/80 rounded px-1.5 py-0.5 pointer-events-none">
             {t("tracker.map.noKey")}
           </div>
         )}

@@ -59,12 +59,12 @@ export function GuidedWorkoutPanel({ display, live, hr }: GuidedWorkoutPanelProp
         {display.detail && <span className="text-xs text-slate-400 truncate">{display.detail}</span>}
         <span className="flex-1" />
         {verdict && (
-          <span className={"text-[11px] font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 border " + verdict.cls}>
+          <span className={"text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 border " + verdict.cls}>
             {t(verdict.key)}
           </span>
         )}
         {live && display.hrHigh && (
-          <span className="text-[11px] font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 border bg-red-500/15 border-red-500/40 text-red-300">
+          <span className="text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 border bg-red-500/15 border-red-500/40 text-red-300">
             {t("tracker.guided.hrHigh")}
           </span>
         )}
@@ -72,13 +72,13 @@ export function GuidedWorkoutPanel({ display, live, hr }: GuidedWorkoutPanelProp
       {remaining != null && (
         <div className="flex items-end gap-2.5">
           <p className="text-3xl font-bold text-white leading-none tabular-nums">{remaining}</p>
-          {live && <p className="text-[11px] text-slate-400 uppercase tracking-wide pb-0.5">{t("tracker.guided.left")}</p>}
-          {targets && <p className="ml-auto text-[11px] text-slate-400 pb-0.5">{targets}</p>}
+          {live && <p className="text-2xs text-slate-400 uppercase tracking-wide pb-0.5">{t("tracker.guided.left")}</p>}
+          {targets && <p className="ml-auto text-2xs text-slate-400 pb-0.5">{targets}</p>}
         </div>
       )}
-      {remaining == null && targets && <p className="text-[11px] text-slate-400">{t("tracker.guided.target", { targets })}</p>}
+      {remaining == null && targets && <p className="text-2xs text-slate-400">{t("tracker.guided.target", { targets })}</p>}
       {display.nextLabel && (
-        <p className="text-[11px] text-slate-500">{t("tracker.guided.next", { step: display.nextLabel })}</p>
+        <p className="text-2xs text-slate-500">{t("tracker.guided.next", { step: display.nextLabel })}</p>
       )}
     </div>
   );

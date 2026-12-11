@@ -159,7 +159,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               {this.state.showDetails ? t("app.crash.hideTrace") : t("app.crash.showTrace")}
             </button>
             {this.state.showDetails && (
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-950 border border-slate-700 p-3 text-[11px] text-slate-300 text-left">
+              <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-950 border border-slate-700 p-3 text-2xs text-slate-300 text-left">
                 {this.traceText()}
               </pre>
             )}

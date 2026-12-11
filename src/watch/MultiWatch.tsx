@@ -150,7 +150,7 @@ function StatusLine({ data, state }: { data: RunnerData; state: LiveRowState }) 
   const fresh = freshness(state);
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" aria-hidden />{fresh ? t(fresh.key, fresh.params) : ""}
+      <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" aria-hidden />{fresh ? t(fresh.key, fresh.params ?? {}) : ""}
     </span>
   );
 }
@@ -255,12 +255,12 @@ export default function MultiWatch() {
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
           </span>
         ) : <Users size={15} className="text-slate-400 shrink-0" aria-hidden />}
-        <span className="text-[15px] font-bold truncate">
+        <span className="text-base font-bold truncate">
           {list.length ? t("liveShare.public.multi.header", { count: list.length, live: liveCount }) : t("liveShare.public.multi.headerNone")}
         </span>
       </div>
       <button onClick={() => setAbout(true)}
-        className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-orange-500/50 text-orange-400 hover:text-orange-300 text-[13px] font-bold">
+        className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-orange-500/50 text-orange-400 hover:text-orange-300 text-sm font-bold">
         <BrandLogo size={9} />{t("liveShare.public.getApp")}
       </button>
     </header>
@@ -277,16 +277,16 @@ export default function MultiWatch() {
         {header}
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-5xl mx-auto px-4 py-5 md:px-12 md:py-16 grid gap-6 md:grid-cols-2 md:gap-12 md:items-center">
-            <section className="rounded-[20px] md:rounded-3xl border border-slate-800 bg-[#111c33] px-5 py-7 md:px-10 md:py-12 flex flex-col gap-4">
+            <section className="rounded-[20px] md:rounded-3xl border border-slate-800 bg-navy px-5 py-7 md:px-10 md:py-12 flex flex-col gap-4">
               <div className="flex flex-col items-center gap-2.5 text-center">
                 <div className="grid place-items-center w-16 h-16 rounded-full bg-slate-800 text-slate-400"><Users size={28} aria-hidden /></div>
-                <h1 className="text-[22px] md:text-3xl font-extrabold tracking-tight">{t("liveShare.public.multi.emptyTitle")}</h1>
+                <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">{t("liveShare.public.multi.emptyTitle")}</h1>
                 <p className="text-sm leading-relaxed text-slate-300 max-w-sm">{t("liveShare.public.multi.emptyBody")}</p>
               </div>
               <AddRunner onToken={setAdding} />
             </section>
             <section className="flex flex-col gap-4 px-1 md:gap-5">
-              <h2 className="text-xl md:text-[32px] font-extrabold leading-tight">{t("liveShare.public.headline")}</h2>
+              <h2 className="text-xl md:text-3xl font-extrabold leading-tight">{t("liveShare.public.headline")}</h2>
               <AppFeatures />
               <div className="md:max-w-sm"><StoreButtons platform={platform} placement="idle" /></div>
             </section>
@@ -333,13 +333,13 @@ export default function MultiWatch() {
                     </span>
                     <span className="min-w-0">
                       <span className={"block truncate text-sm font-bold " + (data.run ? "" : "text-slate-500")}>{name}</span>
-                      <span className="block truncate text-[11.5px] text-slate-400"><StatusLine data={data} state={state} /></span>
+                      <span className="block truncate text-2xs text-slate-400"><StatusLine data={data} state={state} /></span>
                     </span>
                     <span className="text-right tabular-nums">
                       {data.run ? (
                         <>
-                          <span className="block text-[15px] font-bold">{(data.run.stats.km ?? 0).toFixed(1)}</span>
-                          <span className="block text-[11px] text-slate-400">{t("liveShare.public.multi.km")}</span>
+                          <span className="block text-base font-bold">{(data.run.stats.km ?? 0).toFixed(1)}</span>
+                          <span className="block text-2xs text-slate-400">{t("liveShare.public.multi.km")}</span>
                         </>
                       ) : <span className="text-slate-600">–</span>}
                     </span>
@@ -394,7 +394,7 @@ export default function MultiWatch() {
 
               <AddRunner onToken={token => (list.some(r => r.token === token) ? pick(token, false) : setAdding(token))} />
 
-              <div className="flex items-center justify-between gap-3 text-[11px] text-slate-500">
+              <div className="flex items-center justify-between gap-3 text-2xs text-slate-500">
                 <span>{t("liveShare.public.multi.savedHere")}</span>
                 {confirm !== "forget" && (
                   <button type="button" onClick={() => setConfirm("forget")} className="shrink-0 min-h-9 px-1 underline underline-offset-2 hover:text-slate-300">

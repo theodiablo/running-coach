@@ -16,7 +16,7 @@ export function PredictionsInfoBody() {
         <p>
           {t("progress.predictions.info.riegelP1")}
         </p>
-        <p className="font-mono text-slate-300 text-[11px] bg-slate-900/60 rounded-lg p-2">
+        <p className="font-mono text-slate-300 text-2xs bg-slate-900/60 rounded-lg p-2">
           <Trans i18nKey="progress.predictions.info.riegelFormula" components={[<sup/>]}/>
         </p>
         <p>

@@ -2,10 +2,10 @@
 // contribution, report, or coach-feedback flag is written. Never on the
 // critical path; a no-op without SES credentials. Details: docs/races.md.
 
-import { createClient } from "npm:@supabase/supabase-js@2.117.3";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { AwsClient } from "npm:aws4fetch@1.0.20";
 
-const MAINTAINER_EMAIL = Deno.env.get("MAINTAINER_EMAIL") ?? "theo.camboulive.dev@gmail.com";
+const MAINTAINER_EMAIL = Deno.env.get("MAINTAINER_EMAIL") ?? "";
 const FROM_EMAIL = Deno.env.get("FROM_EMAIL") ?? "Running Coach <noreply@camboulive.solutions>";
 const SES_REGION = Deno.env.get("SES_REGION") ?? "eu-west-1";
 const CONFIG_SET = Deno.env.get("SES_CONFIG_SET") ?? "runapp-notify";
@@ -127,6 +127,15 @@ async function notificationContext(admin: DbClient, userId: string, payload: Rec
       .eq("reporter_id", userId)
       .maybeSingle());
     if (!data) return null;
+    if (data.reason === "field_name") {
+      return {
+        kind,
+        reference: data.id,
+        maintainerSubject: "Running Coach - race field name report",
+        maintainerText: `A user reported a public name in a race field.\n\nReporter row owner: ${userId}\n\nReport: ${data.id}\nEdition: ${data.edition_id ?? ""}\nName (as reported): ${data.note ?? ""}\nCreated: ${data.created_at}\n\nModerate by name text (docs/race-field.md, "Name abuse and moderation"), then delete the report.`,
+        thanksName: null,
+      };
+    }
     return {
       kind,
       reference: data.id,
@@ -232,7 +241,8 @@ Deno.serve(async (req) => {
 
     // 1) Maintainer notice. The email body is built from validated DB rows, not
     // from arbitrary caller-controlled notification payloads.
-    await sendEmail(
+    if (!MAINTAINER_EMAIL) console.warn("MAINTAINER_EMAIL is not set: maintainer notice skipped");
+    if (MAINTAINER_EMAIL) await sendEmail(
       MAINTAINER_EMAIL,
       context.maintainerSubject,
       `Contributor: ${user.email ?? "unknown"}\n\n${context.maintainerText}`,

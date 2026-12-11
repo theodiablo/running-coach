@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { PartyPopper, Sparkles, Trophy } from "lucide-react";
+import { PartyPopper, Share2, Sparkles, Trophy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Confetti } from "../components/Confetti";
 import { EffortRow } from "../components/EffortRow";
+import { BadgeGlyph } from "../components/Badge";
 import { useDismissable } from "../hooks/useDismissable";
 import { fmt } from "../utils/format";
 import { isPersonalBest } from "../utils/bestEfforts";
 import type { Celebration } from "../utils/runCelebration";
 import type { Run } from "../types";
+import { ShareCardGate } from "./ShareCardGate";
+import type { ShareCardProps } from "./ShareCardSheet";
+import { canShareImage } from "../share/shareImage";
 
 // Long enough to read a headline and one line; best-effort rows wait for a tap.
 const AUTO_CLOSE_MS = 4000;
@@ -18,17 +22,22 @@ type Props = {
   celebration: Celebration;
   run: Run;
   onClose: () => void;
+  // What the share builder needs beyond the run; absent = no Share action.
+  share?: Omit<ShareCardProps, "run" | "onClose" | "entry">;
 };
 
 // The moment between Finish and the run summary. docs/run-celebration.md.
-export function RunCelebration({ celebration, run, onClose }: Props) {
+export function RunCelebration({ celebration, run, onClose, share }: Props) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; });
   const [armed, setArmed] = useState(false);
-  const { headline, fact, efforts, confetti, rare } = celebration;
-  const lingers = efforts.length > 0;
+  const { headline, fact, efforts, confetti, rare, badge } = celebration;
+  const [sharing, setSharing] = useState(false);
+  const [shared, setShared] = useState(false);
+  // A best effort, an unlocked badge or an opened share builder waits for a tap; anything else closes itself.
+  const lingers = efforts.length > 0 || badge?.kind === "unlocked" || shared;
 
   useEffect(() => {
     const arm = setTimeout(() => setArmed(true), ARM_MS);
@@ -47,7 +56,7 @@ export function RunCelebration({ celebration, run, onClose }: Props) {
     <>
       {confetti && <Confetti />}
       <div role="dialog" aria-modal="true" aria-labelledby="run-celebration-title"
-        onClick={() => { if (armed) onClose(); }}
+        onClick={() => { if (armed && !sharing) onClose(); }}
         className="fixed inset-0 z-[2000] bg-slate-950/95 flex items-center justify-center px-6 animate-overlay-fade"
         style={{ paddingTop: "calc(1.5rem + var(--safe-top))", paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}>
         <div className="max-w-sm w-full text-center space-y-4">
@@ -55,7 +64,7 @@ export function RunCelebration({ celebration, run, onClose }: Props) {
             <Icon size={30} className="text-orange-300" aria-hidden />
           </div>
           {rare && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-amber-400/15 text-amber-300 border border-amber-400/40">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-semibold uppercase tracking-wide bg-amber-400/15 text-amber-300 border border-amber-400/40">
               <Sparkles size={12} aria-hidden />{t("celebration.rareTag")}
             </span>
           )}
@@ -64,10 +73,31 @@ export function RunCelebration({ celebration, run, onClose }: Props) {
           </h2>
           {fact && <p className="text-base font-medium text-orange-200 animate-slide-up">{t(fact.key, fact.vars)}</p>}
           <p className="text-sm text-slate-400 tabular-nums">{summary}</p>
+          {badge && (badge.kind === "unlocked" ? (
+            <div className="flex items-center gap-3 rounded-xl border border-orange-500/40 bg-orange-500/10 px-4 py-3 text-left animate-slide-up">
+              <BadgeGlyph name={badge.badge.Icon} size={26} className="text-orange-300 flex-shrink-0"/>
+              <div className="min-w-0">
+                <p className="text-2xs font-semibold uppercase tracking-wide text-orange-300">{t("celebration.badge.unlocked")}</p>
+                <p className="text-sm font-semibold text-white">{badge.badge.label}</p>
+                {badge.more > 0 && <p className="text-xs text-slate-400">{t("celebration.badge.more", { count: badge.more })}</p>}
+              </div>
+            </div>
+          ) : (
+            <p className="flex items-center justify-center gap-1.5 text-sm text-slate-300">
+              <BadgeGlyph name={badge.badge.Icon} size={15} className="text-orange-300 flex-shrink-0"/>
+              {t("celebration.badge.closer", { label: badge.badge.label, hint: badge.badge.hint })}
+            </p>
+          ))}
           {lingers && (
             <div className="space-y-2 text-left">
               {efforts.map(e => <EffortRow key={e.key} effort={e} />)}
             </div>
+          )}
+          {share && canShareImage() && (
+            <button type="button" onClick={e => { e.stopPropagation(); setShared(true); setSharing(true); }}
+              className="w-full py-3 rounded-xl text-sm font-semibold border border-orange-500/50 bg-orange-500/10 text-orange-300 flex items-center justify-center gap-2">
+              <Share2 size={16} aria-hidden />{t("shareCard.open")}
+            </button>
           )}
           {lingers ? (
             <button onClick={e => { e.stopPropagation(); if (armed) onClose(); }}
@@ -79,6 +109,7 @@ export function RunCelebration({ celebration, run, onClose }: Props) {
           )}
         </div>
       </div>
+      {sharing && share && <ShareCardGate {...share} entry="finish" run={run} onClose={() => setSharing(false)} />}
     </>
   );
 }

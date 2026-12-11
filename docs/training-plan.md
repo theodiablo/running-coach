@@ -22,6 +22,13 @@ marathon, ≤36 km ceiling for ultras), NOT capped by the long-session minutes �
 so it can exceed the configured long-day duration; PlanView shows an honest
 nudge when it does. `plan.longRunPeakKm` exposes the peak for that nudge.
 
+**Long-run peak: also capped by time on feet.** The peak is the smaller of the
+style's distance peak and `LONG_RUN_MAX_SEC` (3 hours) at the runner's own
+long-run pace, because hours, not kilometres, drive the fatigue a long run
+costs: a 3:15 marathoner still peaks at 32 km, a 4:30 one at about 22 km. This
+is also what lets the goal time change the build-up at all: without it the
+long run (which is what breaks the ramp on a short horizon) ignored pace.
+
 ## Phases
 
 Each week carries a `phase` (`BASE` · `BUILD` · `PEAK` · `TAPER` · `RACE` ·
@@ -165,6 +172,30 @@ short-horizon plans that were dirty before it existed. It does **not** touch
 pre-existing, validator-waived condition the generator must not silently
 rewrite (see the demotion sweep's exemption), and short plans can now reach it
 because they finally have quality sessions to place.
+
+### A challenging horizon
+
+The guard never trims LONG, so a week whose jump is in the long run itself
+stays over the line: a half or marathon close by, for the fitness the plan
+sees, on few days a week. That plan is **built as asked, never capped**: the
+runner may know their legs better than the log does. `buildPlan` checks its
+own output against the ramp rule (`assessHorizon`, `src/utils/horizon.ts`) and
+a plan that breaks it carries `plan.horizon` with the changes worked out by
+rebuilding: `planSessions` (3 days, offered only to a 1-2 day runner) and
+`goalSec` (the fastest goal up to 40% slower, in whole minutes), each present
+only if it really clears the rule. A later race is deliberately not offered.
+`HorizonNote` shows it as a dismissible amber heads-up on the Plan tab and on
+onboarding's summary, where continuing is the dismissal (`seenHorizon`). The
+stored flag only says "this plan was steep": the Plan tab re-checks the weeks
+still ahead (`breaksRamp`) on every read, so the note goes once the steep weeks
+are lived, and works its fixes out against a rebuild *today*
+(`horizonNote` in `RunningCoach.tsx`), since stored ones go stale as the weeks
+shrink; it shows only while that rebuild is steep too, so a break the runner
+made by skipping a session never gets a note with nothing to offer. `dismissed` survives a rebuild that is still steep (`carryProgress`).
+The coach gets a `BUILD-UP:` context line instead of the raw field, under the
+same live re-check (`docs/coach-agent.md`).
+The property tests pin that the ramp breaks exactly when `horizon` is set and
+that every suggestion clears it.
 
 The composers read `isBase`/`isTaper`/`phase` from those same boundaries, and
 `buildW` (the week's index *within the post-base block*) drives the
@@ -390,7 +421,7 @@ from by a human and needs no such corroboration.
 
 It only ever **proposes**. Two surfaces apply it, both by a confirmed tap:
 
-- **At save time** (`offeredSession` in `RunningCoach`, rendered by `LogView`).
+- **At save time** (`offeredSession` in `RunningCoach`, rendered by `RunReview`; `useSessionLink` is shared with `LogView`).
   Every hand-off carries the session as a **whole row** (`prefill.session`) plus
   `sessionOffered`, which says whether the app matched it or the runner chose
   it; an offer gets a "Not this one" that saves the run alone. The row rather
@@ -402,8 +433,9 @@ It only ever **proposes**. Two surfaces apply it, both by a confirmed tap:
   cross-training's *synthetic* km (`buildPlan` mints one to satisfy the coach
   validator), so anything reading it for display must go through
   `isCrossTraining` first.
-- **After the fact** (`ReconcileSheet`, from the next-session card's "I already
-  ran this" and from an overdue row's link button — the same case one day
+- **After the fact** (`ReconcileSheet`, from "I did it" → "Pick a run I already
+  saved" on the next-session card and on a Plan row (`DidItSheet`), and from an
+  overdue row's link button — the same case one day
   later, whose only other action is the evidence-free tick this replaces).
   Ranked candidates, best preselected, nothing applied until "Count it".
 
@@ -473,14 +505,35 @@ no `Date` or i18n work, so it lives in `_shared/coach/phase.mjs` and
   needs a date after today (`min`, an inline message, and `canBuild`);
   onboarding's race step enforces the same.
 
+## Changing the plan: one door
+
+Every way the runner changes their plan starts from one question, asked by
+`ChangePlanSheet` (`src/modals/`): *what do you want to change?* Race or goal,
+running days, how hard it feels (the style), just one session, or something
+else (the coach, `CoachSource` `"change_plan"`). It is RecordSheet's pattern:
+one sheet that sorts the intent, each answer leading somewhere single-purpose.
+
+- The Plan tab heads the plan with one sentence (what it's for, the goal, the
+  days, the style) and a **Change my plan** button. Home's door ("Adjust my plan"
+  on overdue sessions) opens the Plan tab on the same sheet through the hub's `openChangePlan` (`openChangeNonce`).
+- Goal, days and style each open the existing editor showing **only that part**
+  (`solo` in `PlanView`); the first-time setup and a promote ("Set as target")
+  still walk all three. The rebuild preview and its Apply are unchanged.
+- "Just one session" leaves a hint over the weeks; every editable session shows
+  a visible **Change** (no longer hidden in the ⋯ menu).
+- A new door that changes the plan opens this sheet; it doesn't invent its own
+  route into the editor. A door that already carries the answer (a promote, the
+  coach's `app:goal` link, the debrief's "It was moved") may go straight to the
+  editor.
+
 ## Manual edits
 
 The runner can edit their own plan: move a session (or swap it with the one on
 the day they pick), change its type or distance, delete it, or add one. It is
 free for everyone: the coach is for judgment, not calendar shuffling, and a
 change of day should not cost a coach round. `src/utils/planEdit.ts` is the one
-set of operations and `SessionEditSheet` the one surface (the Plan tab's
-session ⋯ menu, and "Add a session" under each live week); `editSession` in
+set of operations and `SessionEditSheet` the one surface (each session's
+**Change** button, and "Add a session" under each live week); `editSession` in
 `RunningCoach.tsx` applies them, with an Undo toast.
 
 - **Warn, never block, on training rules.** `editIssues` runs the shared
@@ -573,7 +626,9 @@ is onboarding's one-question self-report ("How much do you run right now?",
 `LevelTiles` in both branches, optional). It substitutes for run history ONLY
 when none exists: `recommendStyle` maps it to a synthetic weekly-km band (real
 logged runs always win) and `buildPlan`'s `opts.level` floors the starting long
-run (`levelStartLongKm`, capped at the race peak) and, below 3 logged runs, the easy-day line (`levelEasyKm`).
+run (`levelStartLongKm`, capped at the race peak) and the easy-day line
+(`levelEasyKm`), both only below 3 logged runs in the window: a real habit
+outranks the self-report, so a log of short runs is not "I run often".
 
 `suggestPlanSessions(distance, level)` (`planStyles.ts`) provides default
 training days — minutes must come from `SessionConfigurator`'s fixed option

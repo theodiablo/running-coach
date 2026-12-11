@@ -131,7 +131,7 @@ function OneRunnerWatch({ token }: { token: string }) {
   const ended = run?.status === "ended";
   const getApp = (
     <button onClick={() => setAbout(true)}
-      className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-orange-500/50 text-orange-400 hover:text-orange-300 text-[13px] font-bold">
+      className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-orange-500/50 text-orange-400 hover:text-orange-300 text-sm font-bold">
       <BrandLogo size={9} />{t("liveShare.public.getApp")}
     </button>
   );
@@ -146,14 +146,14 @@ function OneRunnerWatch({ token }: { token: string }) {
           <div className="flex items-center gap-2 min-w-0">
             {ended ? <Flag size={15} className="text-slate-500" />
               : <LiveWatchDot ended={status?.ended ?? false} paused={status?.paused ?? false} />}
-            <span className="text-[15px] font-bold truncate">
+            <span className="text-base font-bold truncate">
               {t(ended ? "liveShare.public.finished" : "liveShare.public.title")}
             </span>
           </div>
         ) : (
           <div className="flex items-center gap-2 min-w-0 text-orange-500">
             <BrandLogo size={16} />
-            <span translate="no" className="text-[15px] font-bold text-slate-100 truncate">Running Coach</span>
+            <span translate="no" className="text-base font-bold text-slate-100 truncate">Running Coach</span>
           </div>
         )}
         {run ? <div className="flex items-center gap-2"><FollowControl token={token} />{getApp}</div> : settled && (
@@ -180,7 +180,7 @@ function OneRunnerWatch({ token }: { token: string }) {
       ) : (
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-5xl mx-auto px-4 py-5 md:px-12 md:py-16 grid gap-6 md:grid-cols-2 md:gap-12 md:items-center">
-            <section className="rounded-[20px] md:rounded-3xl border border-slate-800 bg-[#111c33] px-5 py-7 md:px-10 md:py-12 text-center flex flex-col items-center gap-2.5">
+            <section className="rounded-[20px] md:rounded-3xl border border-slate-800 bg-navy px-5 py-7 md:px-10 md:py-12 text-center flex flex-col items-center gap-2.5">
               <div className="grid place-items-center w-16 h-16 md:w-20 md:h-20 rounded-full bg-slate-800 text-slate-400">
                 <Radio size={28} aria-hidden />
               </div>
@@ -188,7 +188,7 @@ function OneRunnerWatch({ token }: { token: string }) {
                   one that is over. That indistinguishability is what makes
                   guessing URLs pointless — and it is also the honest answer for
                   a link shared the night before a race. */}
-              <h1 className="mt-1.5 text-[22px] md:text-3xl font-extrabold tracking-tight">{t("liveShare.public.nothing")}</h1>
+              <h1 className="mt-1.5 text-2xl md:text-3xl font-extrabold tracking-tight">{t("liveShare.public.nothing")}</h1>
               <p className="text-sm md:text-base leading-relaxed text-slate-300 max-w-sm">{t("liveShare.public.nothingHint")}</p>
               <div className="mt-3"><FollowControl token={token} large /></div>
               {unreachable ? (
@@ -205,7 +205,7 @@ function OneRunnerWatch({ token }: { token: string }) {
             <section className="flex flex-col gap-4 px-1 md:gap-5">
               <div className="space-y-1.5">
                 <p className="text-xs font-bold uppercase tracking-widest text-orange-400">{t("liveShare.public.eyebrow")}</p>
-                <h2 className="text-xl md:text-[32px] font-extrabold leading-tight">{t("liveShare.public.headline")}</h2>
+                <h2 className="text-xl md:text-3xl font-extrabold leading-tight">{t("liveShare.public.headline")}</h2>
               </div>
               <AppFeatures />
               <div className="md:max-w-sm"><StoreButtons platform={platform} placement="idle" /></div>

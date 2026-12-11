@@ -16,15 +16,15 @@ export function BlockRecap({ recap }: { recap: Recap }) {
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className={TILE}>
           <p className="text-lg font-bold text-orange-300">{t("whatsNext.recap.sessionsValue", { done: recap.sessionsDone, planned: recap.sessionsPlanned })}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">{t("whatsNext.recap.sessions")}</p>
+          <p className="text-2xs text-slate-400 mt-0.5">{t("whatsNext.recap.sessions")}</p>
         </div>
         <div className={TILE}>
           <p className="text-lg font-bold text-orange-300">{t("whatsNext.recap.km", { km: recap.km })}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">{t("whatsNext.recap.distance")}</p>
+          <p className="text-2xs text-slate-400 mt-0.5">{t("whatsNext.recap.distance")}</p>
         </div>
         <div className={TILE}>
           <p className="text-lg font-bold text-orange-300">{t("whatsNext.recap.km", { km: recap.longestKm })}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">{t("whatsNext.recap.longest")}</p>
+          <p className="text-2xs text-slate-400 mt-0.5">{t("whatsNext.recap.longest")}</p>
         </div>
       </div>
       {pace && (
@@ -32,8 +32,8 @@ export function BlockRecap({ recap }: { recap: Recap }) {
           <p className="text-lg font-bold text-orange-300">
             {t("whatsNext.recap.easyPaceValue", { from: fmt.pace(pace.from), to: fmt.pace(pace.to) })}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">{t("whatsNext.recap.easyPace")}</p>
-          <p className="text-[11px] text-slate-500 mt-0.5">
+          <p className="text-2xs text-slate-400 mt-0.5">{t("whatsNext.recap.easyPace")}</p>
+          <p className="text-2xs text-slate-500 mt-0.5">
             {pace.atHr != null ? t("whatsNext.recap.easyPaceHr", { hr: pace.atHr }) : t("whatsNext.recap.easyPaceNoHr")}
           </p>
         </div>

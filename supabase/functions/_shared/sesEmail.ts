@@ -2,7 +2,7 @@
 
 import { AwsClient } from "npm:aws4fetch@1.0.20";
 
-const MAINTAINER_EMAIL = Deno.env.get("MAINTAINER_EMAIL") ?? "theo.camboulive.dev@gmail.com";
+const MAINTAINER_EMAIL = Deno.env.get("MAINTAINER_EMAIL") ?? "";
 const FROM_EMAIL = Deno.env.get("FROM_EMAIL") ?? "Running Coach <noreply@camboulive.solutions>";
 const SES_REGION = Deno.env.get("SES_REGION") ?? "eu-west-1";
 const CONFIG_SET = Deno.env.get("SES_CONFIG_SET") ?? "runapp-notify";
@@ -18,10 +18,11 @@ const aws = SES_ACCESS_KEY_ID && SES_SECRET_ACCESS_KEY
     })
   : null;
 
-export const canSendEmail = () => aws !== null;
+// Both the SES credentials and the MAINTAINER_EMAIL function secret.
+export const canSendEmail = () => aws !== null && MAINTAINER_EMAIL !== "";
 
 export async function emailMaintainer(subject: string, text: string): Promise<boolean> {
-  if (!aws) return false;
+  if (!aws || !MAINTAINER_EMAIL) return false;
   const res = await aws.fetch(`https://email.${SES_REGION}.amazonaws.com/v2/email/outbound-emails`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

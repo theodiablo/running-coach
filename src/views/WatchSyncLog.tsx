@@ -27,7 +27,7 @@ const when = (ms: number) => { try { return new Date(ms).toLocaleString(); } cat
 
 function SessionRow({ s }: { s: ScanLogSession }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 border-t border-slate-700/40 text-[11px]">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 border-t border-slate-700/40 text-2xs">
       <span className={`px-1.5 py-0.5 rounded border font-semibold ${OUTCOME_CLS[s.outcome] || OUTCOME_CLS.invalid}`}>{s.outcome}</span>
       <span className="text-slate-300">{exLabel(s.exerciseType)}</span>
       <span className="text-slate-400">{km(s.distanceM)}</span>
@@ -47,17 +47,17 @@ function EntryCard({ e }: { e: ScanLogEntry }) {
         {e.sessions.length ? (open ? <ChevronDown size={14} /> : <ChevronRight size={14} />) : <span className="w-[14px]" />}
         <div className="flex-1 min-w-0">
           <div className="text-xs text-slate-300">{when(e.at)} · <span className="text-slate-400">{e.trigger}</span> · {e.days}d</div>
-          <div className="text-[11px] text-slate-400">
+          <div className="text-2xs text-slate-400">
             {e.rawCount} session{e.rawCount === 1 ? "" : "s"} → <span className="text-emerald-300">{e.importedCount} imported</span>
           </div>
         </div>
         {problem && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded border bg-rose-500/15 text-rose-300 border-rose-500/30 shrink-0">
+          <span className="text-2xs px-1.5 py-0.5 rounded border bg-rose-500/15 text-rose-300 border-rose-500/30 shrink-0">
             {e.error ? "error" : e.availability !== "Available" ? e.availability : "no permission"}
           </span>
         )}
       </button>
-      {e.error && <p className="text-[11px] text-rose-300 mt-1 break-words">{e.error}</p>}
+      {e.error && <p className="text-2xs text-rose-300 mt-1 break-words">{e.error}</p>}
       {open && e.sessions.map(s => <SessionRow key={s.id} s={s} />)}
     </div>
   );
@@ -81,7 +81,7 @@ export function WatchSyncLog({ onHide }: { onHide: () => void }) {
         <button type="button" aria-label="Clear log" onClick={wipe} className="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300"><Trash2 size={13} /></button>
         <button type="button" aria-label="Hide developer log" onClick={hide} className="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300"><EyeOff size={13} /></button>
       </div>
-      <p className="text-[11px] text-slate-500 -mt-1">
+      <p className="text-2xs text-slate-500 -mt-1">
         Every Health Connect scan and why each session was kept or dropped. An imported run with an amber
         "no elevation" means the watch app never wrote elevation to Health Connect (nothing the app can recover).
       </p>

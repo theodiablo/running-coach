@@ -87,5 +87,5 @@ export function Stepper({ name, value, onStep, muted, children }: {
 }
 
 export function SheetLabel({ children }: { children: ReactNode }) {
-  return <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 pt-1">{children}</p>;
+  return <p className="text-2xs font-semibold uppercase tracking-wide text-slate-400 pt-1">{children}</p>;
 }

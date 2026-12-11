@@ -185,6 +185,16 @@ platform and is not included, so a restore into a new project leaves rows whose
 own project-level backup/PITR, and treat these dumps as the table-level safety
 net they are.
 
+**Before a restored database serves any app traffic** (either kind: these dumps or
+Supabase PITR), clear the race field's consent state, since a snapshot brings back
+public names and by-name memberships runners may have withdrawn after it
+(`docs/race-field.md`). Run it as the last restore step, then let runners re-join:
+
+```sql
+delete from public.race_field_members;
+update public.profiles set public_name = null where public_name is not null;
+```
+
 ## Related
 
 - `src/db.ts` — the single-blob store and the write-gate that keeps a failed

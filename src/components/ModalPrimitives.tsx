@@ -2,6 +2,9 @@
 // nudges): backdrop/positioning and the accept/cancel button pair, so styling and
 // z-index fixes land in one place.
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { isIos } from "../native";
+import { Button } from "./ui/Button";
 
 type ModalOverlayProps = { children: ReactNode };
 type ConfirmButtonsProps = {
@@ -26,14 +29,21 @@ export function ModalOverlay({ children }: ModalOverlayProps) {
 export function ConfirmButtons({ onCancel, onAccept, cancelLabel, acceptLabel }: ConfirmButtonsProps) {
   return (
     <div className="grid grid-cols-2 gap-2 pt-1">
-      <button onClick={onCancel}
-        className="py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200">
-        {cancelLabel}
-      </button>
-      <button onClick={onAccept}
-        className="py-2.5 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white">
-        {acceptLabel}
-      </button>
+      <Button variant="secondary" onClick={onCancel}>{cancelLabel}</Button>
+      <Button onClick={onAccept}>{acceptLabel}</Button>
+    </div>
+  );
+}
+
+// The buttons under a screen that explains a permission before the OS prompt. iOS gets one
+// "Continue" that always leads to the prompt (App Review 5.1.1(iv): no "Allow", no way to defer);
+// Android keeps the accept/decline pair Google Play's prominent disclosure needs. docs/release.md.
+export function PermissionPrimerButtons({ onCancel, onAccept, cancelLabel, acceptLabel }: ConfirmButtonsProps) {
+  const { t } = useTranslation();
+  if (!isIos) return <ConfirmButtons onCancel={onCancel} onAccept={onAccept} cancelLabel={cancelLabel} acceptLabel={acceptLabel} />;
+  return (
+    <div className="pt-1">
+      <Button fullWidth onClick={onAccept}>{t("common.continue")}</Button>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LogOut, MessageSquare } from "lucide-react";
+import { ChevronRight, LogOut, MessageSquare, Star } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
 import { SettingsHub } from "./settings/SettingsHub";
 import { SubPage } from "./settings/SubPage";
@@ -8,10 +8,13 @@ import { AccountPage } from "./settings/AccountPage";
 import { IntegrationsPage } from "./settings/IntegrationsPage";
 import { TrainingProfilePage } from "./settings/TrainingProfilePage";
 import { HelpPage } from "./settings/HelpPage";
+import { PublicNamePage } from "./settings/PublicNamePage";
 import type { User } from "@supabase/supabase-js";
 import type { Plan, SettingsPage, SettingsState, UserContextState } from "../types";
 
 type SettingsModalProps = {
+  canRate?: boolean;
+  onRate?: () => void;
   settings: SettingsState;
   saveSettings: (settings: SettingsState) => void;
   userContext: UserContextState;
@@ -36,20 +39,27 @@ type SettingsModalProps = {
   // the plan builder's means Training profile), and the hub menu is a dead end
   // for someone who was told to "set up" something in particular.
   initialPage?: SettingsPage;
+  publicName?: string | null;
+  onPublicNameSaved?: (name: string | null) => void;
 };
 
 // Settings is a hub: the root is a menu and every control lives on a sub-page. A sub-page
 // mounts on top and registers its OWN dismiss handler, so back/Escape pops one level.
 // Flows that replace the whole screen (backup, restore, delete account, coach) close
 // settings first; RunningCoach wires their handlers that way.
-export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan}: SettingsModalProps) {
+export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, canRate = false, onRate, publicName, onPublicNameSaved}: SettingsModalProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
   const [page, setPage] = useState<SettingsPage | null>(initialPage ?? null);
   // Back out of a deep-linked page and settings closes: the page was reached
   // from somewhere else (a recorder's "connect a sensor"), so back belongs to
   // that caller, not to a hub menu the user never passed through.
-  const leavePage = () => { if (initialPage) onClose(); else setPage(null); };
+  // Public name sits under Account, so its back returns there unless it was the deep link.
+  const leavePage = () => {
+    if (page === "publicName" && initialPage !== "publicName") setPage("account");
+    else if (initialPage) onClose();
+    else setPage(null);
+  };
 
   return (
     <div className="fixed inset-0 bg-slate-900 z-50 flex flex-col animate-slide-up">
@@ -70,12 +80,23 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
               <span className="flex items-center gap-2 text-sm font-medium text-orange-300">
                 <MessageSquare size={15}/>{t("feedback.settingsRow")}
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-wide bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded">
+              <span className="text-2xs font-bold uppercase tracking-wide bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded">
                 {t("feedback.badge")}
               </span>
             </button>
-            <p className="text-[11px] text-slate-500 px-1">{t("feedback.settingsHint")}</p>
+            <p className="text-2xs text-slate-500 px-1">{t("feedback.settingsHint")}</p>
           </div>
+          {canRate && onRate && (
+            <button onClick={onRate}
+              className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-left transition-colors">
+              <Star size={15} className="text-orange-400 flex-shrink-0"/>
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-medium text-slate-200">{t("app.review.settingsRow")}</span>
+                <span className="block text-2xs text-slate-500">{t("app.review.settingsHint")}</span>
+              </span>
+              <ChevronRight size={15} className="text-slate-500 flex-shrink-0"/>
+            </button>
+          )}
           {onSignOut && (
             <button onClick={onSignOut}
               className="w-full py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center gap-2 transition-colors">
@@ -87,11 +108,15 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
 
       {/* key: a fresh mount per page so the slide-up enter animation re-fires. */}
       {page && (
-        <SubPage key={page} title={t(`settings.hub.${page}.title`)} onBack={leavePage}>
+        <SubPage key={page} title={t(page === "publicName" ? "settings.publicName.title" : `settings.hub.${page}.title`)} onBack={leavePage}>
           {page === "account" && (
             <AccountPage settings={settings} saveSettings={saveSettings} user={user}
               onBackup={onBackup} onRestore={onRestore}
-              onDeleteAccount={onDeleteAccount} showToast={showToast}/>
+              onDeleteAccount={onDeleteAccount} showToast={showToast}
+              publicName={publicName} onOpenPublicName={onPublicNameSaved ? () => setPage("publicName") : undefined}/>
+          )}
+          {page === "publicName" && onPublicNameSaved && (
+            <PublicNamePage publicName={publicName} onSaved={onPublicNameSaved} showToast={showToast}/>
           )}
           {page === "integrations" && (
             <IntegrationsPage settings={settings} saveSettings={saveSettings}

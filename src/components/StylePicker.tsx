@@ -19,7 +19,7 @@ function RatioRow({ label, value, options, onChange }: {
 }) {
   return (
     <div>
-      <p className="text-[11px] text-slate-400 mb-1.5">{label}</p>
+      <p className="text-2xs text-slate-400 mb-1.5">{label}</p>
       <div className="flex flex-wrap gap-1.5">
         {options.map(sec => (
           <button key={sec} type="button" onClick={() => onChange(sec)}
@@ -51,7 +51,7 @@ export function StylePicker({ value, onChange, recommended, runWalk, onRunWalkCh
               <div className="flex items-center gap-2">
                 <span className={"text-sm font-semibold " + (selected ? "text-orange-300" : "text-white")}>{meta.label}</span>
                 {recommended === id && (
-                  <span className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 flex-shrink-0">
+                  <span className="text-2xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 flex-shrink-0">
                     {t("styles.recommended")}
                   </span>
                 )}
@@ -65,7 +65,7 @@ export function StylePicker({ value, onChange, recommended, runWalk, onRunWalkCh
                   options={RUNWALK_RUN_OPTIONS} onChange={sec => onRunWalkChange({ ...runWalk, runSec: sec })}/>
                 <RatioRow label={t("styles.runWalk.walkLabel")} value={runWalk.walkSec}
                   options={RUNWALK_WALK_OPTIONS} onChange={sec => onRunWalkChange({ ...runWalk, walkSec: sec })}/>
-                <p className="text-[11px] text-slate-500 leading-snug">{t("styles.runWalk.note")}</p>
+                <p className="text-2xs text-slate-500 leading-snug">{t("styles.runWalk.note")}</p>
               </div>
             )}
           </div>
