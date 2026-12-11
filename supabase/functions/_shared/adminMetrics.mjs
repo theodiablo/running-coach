@@ -3,6 +3,7 @@
 // (src/utils/adminMetrics.test.ts). docs/product-metrics.md.
 
 import { jwtClaims } from "./appleAuth.mjs";
+import { formatCrashSection } from "./crashes.mjs";
 
 // USD per million tokens, Anthropic list price. Ignores prompt caching, so the
 // figure is an estimate; a model missing here is reported as unpriced, never
@@ -105,7 +106,7 @@ function shareCardSection(s) {
   ];
 }
 
-export function formatDigest(m) {
+export function formatDigest(m, { crashes = null } = {}) {
   const day = String(m.generated_at).slice(0, 10);
   const cost = Object.fromEntries(["7d", "30d"].map((w) => [w, estimateCost(m.coach.tokens?.[w])]));
   // Only models used lately: an old provider's all-time turns aren't news every week.
@@ -147,6 +148,7 @@ export function formatDigest(m) {
     ...(m.qr ? storeLinkSection(m.qr) : []),
     ...(m.share_card ? shareCardSection(m.share_card) : []),
     ...(m.live ? liveSection(m.live) : []),
+    ...formatCrashSection(crashes),
     "",
     "Right now",
     row("Plans", `${m.plans.total} (${m.plans.upcoming_race} with a race ahead)`),

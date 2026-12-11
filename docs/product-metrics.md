@@ -67,6 +67,11 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   Counts are approximate (best-effort writes, any signed-in client can add to
   them, and today's counts wait for tomorrow's digest); `since` (not mailed) is
   where the history starts. The digest omits the section when the field is absent.
+- **Crashes** come from PostHog, not the database: this week's crash types from
+  opt-in reports, `NEW` when first seen this week, with the builds that sent
+  them. The digest omits the section unless the function has
+  `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID`, and says so when the
+  query fails (`docs/telemetry.md`, "Hearing about crashes").
 
 ## The edge function (`admin-metrics`)
 
