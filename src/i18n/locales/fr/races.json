@@ -279,7 +279,7 @@
       "showName": "Afficher mon nom",
       "showAs": "M'afficher comme {{name}}",
       "showNameHint": "Seuls les coureurs de l'app inscrits à cette course le voient",
-      "nameWhy": "Choisis le nom que les autres coureurs de cette course verront, par exemple un prénom et une initiale. Il n'apparaît jamais à côté de tes sorties, parcours, plan ou e-mail, et tu peux le changer ou le retirer quand tu veux.",
+      "nameWhy": "Choisis le nom que les autres coureurs de cette course verront, par exemple un prénom et une initiale. Il n'apparaît jamais à côté de tes sorties, parcours, plan ou e-mail. C'est un seul nom pour toutes les courses où tu choisis de l'afficher, et tu peux le changer ou le retirer quand tu veux dans les Paramètres.",
       "nameLabel": "Ton nom public",
       "namePlaceholder": "Par exemple, Alex M.",
       "nameSave": "Enregistrer et l'afficher",

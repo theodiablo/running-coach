@@ -262,9 +262,12 @@ runners, and their public name. Those are server-side consent
 PlanView **clears** it (decouple). `promoteEdition` also lists the race (a
 `wishlist` participation) if it isn't already: My Races lists participations
 only, so a target that isn't one would be trained for yet missing from the tab.
+It lists on the tap, so a setup cancelled before building leaves a wishlist race.
 
 Removing a race goes through the hub's `removeRace`, with an Undo that puts back
-that race alone into the list as it is by then. Removing the training target
+that race alone into the list as it is by then. Both sides commit without a badge
+reconcile (`commitRaces`): neither can unlock one, and a reconcile off stale runs
+could rewrite `seenBadges`. Removing the training target
 asks first (`RemoveTargetConfirm`), since the plan keeps training for it.
 
 Multi-race plans have no user-facing priority: the plan peaks/tapers for the

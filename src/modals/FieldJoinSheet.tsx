@@ -86,7 +86,7 @@ export function FieldJoinSheet({ publicName, current, others, hasGoal, onNameSav
 
       <div role="radiogroup" aria-label={t("races.field.join.how")} className="space-y-2">
         {option(inField, t("races.field.join.in"), t("races.field.join.inHint"), () => setInField(true))}
-        {option(!inField, t("races.field.join.none"), t("races.field.join.noneHint"), () => setInField(false))}
+        {option(!inField, t("races.field.join.none"), t("races.field.join.noneHint"), () => { setInField(false); setSettingName(false); setDraft(""); })}
       </div>
 
       {inField && (
@@ -106,9 +106,9 @@ export function FieldJoinSheet({ publicName, current, others, hasGoal, onNameSav
               <p className="text-xs text-fg-subtle leading-relaxed">{t("races.field.join.nameWhy")}</p>
               <input value={draft} onChange={e => setDraft(e.target.value)} autoComplete="nickname" autoFocus
                 aria-label={t("races.field.join.nameLabel")} placeholder={t("races.field.join.namePlaceholder")}
-                aria-invalid={!!issue} className={INPUT_CLS}/>
-              {issue && <p className="text-xs text-amber-300">{t("settings.publicName.issue." + issue)}</p>}
-              {nameFailed && <p className="text-xs text-amber-300">{t("settings.publicName.error")}</p>}
+                aria-invalid={!!issue} aria-describedby={issue || nameFailed ? "field-name-issue" : undefined} className={INPUT_CLS}/>
+              {issue && <p id="field-name-issue" className="text-xs text-amber-300">{t("settings.publicName.issue." + issue)}</p>}
+              {nameFailed && !issue && <p id="field-name-issue" className="text-xs text-amber-300">{t("settings.publicName.error")}</p>}
               <div className="flex gap-2">
                 <Button variant="secondary" size="sm" onClick={() => { setSettingName(false); setDraft(""); }}>
                   {t("races.field.join.nameCancel")}

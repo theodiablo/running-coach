@@ -279,7 +279,7 @@
       "showName": "Show my name",
       "showAs": "Show me as {{name}}",
       "showNameHint": "Only runners from the app who joined this race see it",
-      "nameWhy": "Pick the name other runners in this race will see, like a first name and an initial. It never appears next to your runs, routes, plan or email, and you can change or remove it any time.",
+      "nameWhy": "Pick the name other runners in this race will see, like a first name and an initial. It never appears next to your runs, routes, plan or email. It is one name for every race where you choose to show it, and you can change or remove it any time in Settings.",
       "nameLabel": "Your public name",
       "namePlaceholder": "For example, Alex M.",
       "nameSave": "Save and show it",

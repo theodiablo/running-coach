@@ -134,6 +134,17 @@ describe("RaceFieldCard", () => {
     await waitFor(() => expect(props.onNameSaved).toHaveBeenCalledWith("Sam K."));
   });
 
+  it("lets the runner say Not this time with the name setup open", async () => {
+    h.field = { open: false, joined: false, count: null, named: [] };
+    card({ ask: true, publicName: null });
+    fireEvent.click(await screen.findByRole("switch", { name: "Show my name" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Not this time/ }));
+    const done = screen.getByRole("button", { name: "Done" });
+    expect(done).toBeEnabled();
+    fireEvent.click(done);
+    await waitFor(() => expect(h.setFieldChoice).toHaveBeenCalledWith("u1", "e1", "none", null, null));
+  });
+
   it("joins count-only without a public name when the runner skips setting one", async () => {
     h.field = { open: false, joined: false, count: null, named: [] };
     card({ ask: true, publicName: null });

@@ -958,9 +958,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     setCatalogue([...await loadCatalogue({ editionIds: referencedEditionIds(races.participations, settings, plan), userId: currentUserId() })]);
   };
 
-  // Promote a catalogue edition to the training target: stash the prefill and open PlanView's
-  // setup. Nothing is committed until the user picks a goal and builds (PlanView sets
-  // targetEditionId), so no unrealistic auto-goal is left behind.
+  // Promote a catalogue edition to the training target: list it, stash the prefill and open
+  // PlanView's setup. The target itself waits for the build (PlanView sets targetEditionId),
+  // so no unrealistic auto-goal is left behind; a cancelled setup leaves a wishlist race.
   const promoteEdition = (joined: JoinedEdition | Promotable) => {
     const e = joined.edition;
     const goalSec = (races.participations || []).find(p => p.editionId === e.id)?.goalSec || null;
@@ -981,13 +981,15 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Take a race off the list, with an Undo that puts back that race alone, into the list as it is
   // by then (racesRef), so a change made in between survives.
   const removeRace = (editionId: string) => {
-    const removed = (races.participations || []).find(p => p.editionId === editionId);
+    const before = racesRef.current;
+    const removed = (before.participations || []).find(p => p.editionId === editionId);
     if (!removed) return;
-    saveRaces({ ...races, participations: (races.participations || []).filter(p => p.editionId !== editionId) });
+    // Neither side can unlock a badge, so no reconcile: a stale one could rewrite seenBadges.
+    commitRaces({ ...before, participations: (before.participations || []).filter(p => p.editionId !== editionId) });
     showToast(t("races.toast.removed"), "ok", { label: t("common.undo"), onClick: () => {
       const cur = racesRef.current;
       if ((cur.participations || []).some(p => p.editionId === editionId)) return;
-      saveRaces({ ...cur, participations: [...(cur.participations || []), removed] });
+      commitRaces({ ...cur, participations: [...(cur.participations || []), removed] });
     } });
   };
 
