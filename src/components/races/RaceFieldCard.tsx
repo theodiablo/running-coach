@@ -19,13 +19,13 @@ type RaceFieldCardProps = {
   publicName: string | null | undefined;
   goalSec: number | null;
   onAsked: () => void;
-  onSetName: () => void;
+  onNameSaved: (name: string) => void;
   showToast?: (msg: string, type?: string) => void;
 };
 
 type Loaded = { editionId: string; field: RaceFieldState | null; mine: MyMembership | null | undefined };
 
-export function RaceFieldCard({ editionId, listed, ask, publicName, goalSec, onAsked, onSetName, showToast }: RaceFieldCardProps) {
+export function RaceFieldCard({ editionId, listed, ask, publicName, goalSec, onAsked, onNameSaved, showToast }: RaceFieldCardProps) {
   const { t } = useTranslation();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [nonce, setNonce] = useState(0);
@@ -107,7 +107,7 @@ export function RaceFieldCard({ editionId, listed, ask, publicName, goalSec, onA
       )}
       {sheet && canChange && (
         <FieldJoinSheet publicName={publicName ?? null} current={mine ?? null} others={others} hasGoal={!!goalSec}
-          onSetName={() => { closeSheet(); onSetName(); }} onDone={save} onClose={closeSheet}/>
+          onNameSaved={onNameSaved} onDone={save} onClose={closeSheet}/>
       )}
     </div>
   );

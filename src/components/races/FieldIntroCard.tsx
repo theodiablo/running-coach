@@ -17,13 +17,13 @@ type FieldIntroCardProps = {
   goals: Record<string, number | null>;
   publicName: string | null | undefined;
   onSeen: () => void;
-  onSetName: () => void;
+  onNameSaved: (name: string) => void;
   showToast: (msg: string, type?: string) => void;
 };
 
 type Offer = { key: string; editionId: string; name: string; others: number | null };
 
-export function FieldIntroCard({ candidates, goals, publicName, onSeen, onSetName, showToast }: FieldIntroCardProps) {
+export function FieldIntroCard({ candidates, goals, publicName, onSeen, onNameSaved, showToast }: FieldIntroCardProps) {
   const { t } = useTranslation();
   const [offer, setOffer] = useState<Offer | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -95,7 +95,7 @@ export function FieldIntroCard({ candidates, goals, publicName, onSeen, onSetNam
       </div>
       {sheet && (
         <FieldJoinSheet publicName={publicName ?? null} current={null} others={shown.others} hasGoal={!!goalSec}
-          onSetName={() => { close(); onSetName(); }} onDone={save} onClose={close}/>
+          onNameSaved={onNameSaved} onDone={save} onClose={close}/>
       )}
     </div>
   );

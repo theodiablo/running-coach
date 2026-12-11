@@ -34,7 +34,7 @@ type Props = {
   updateTargetGoal?: (goalSec: number) => void;
   // Race field (docs/race-field.md): the runner's public name and the door to setting it.
   publicName?: string | null;
-  onSetPublicName?: () => void;
+  onPublicNameSaved: (name: string) => void;
   showToast?: (msg: string, type?: string) => void;
   onClose: () => void;
 };
@@ -53,7 +53,7 @@ function editionsOf(race: CatalogueRace | JoinedRace): CatalogueEdition[] {
 }
 
 // The race page: one edition's details, the runner's goal for it, and what they can do with it.
-export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWishlist, setGoal, removePart, promote, saveResult, report, previewTargetGoal, updateTargetGoal, publicName, onSetPublicName, showToast, onClose }: Props) {
+export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWishlist, setGoal, removePart, promote, saveResult, report, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, showToast, onClose }: Props) {
   const { t, i18n } = useTranslation();
   useDismissable(true, onClose);
   const today = ymd(new Date());
@@ -234,7 +234,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
           <Section>
             <RaceFieldCard editionId={ed.id} listed={!!part} ask={askField === ed.id && !!part} publicName={publicName}
               goalSec={savedGoal || null} onAsked={() => setAskField(null)}
-              onSetName={() => onSetPublicName?.()} showToast={showToast}/>
+              onNameSaved={onPublicNameSaved} showToast={showToast}/>
           </Section>
         )}
 

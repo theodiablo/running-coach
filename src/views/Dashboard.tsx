@@ -47,6 +47,7 @@ type DashboardProps = {
   settings: SettingsState;
   races: RacesState | null;
   publicName?: string | null;
+  onPublicNameSaved?: (name: string | null) => void;
   goTab: (tab: string) => void;
   goProgress: (sub: string) => void;
   goLog: (prefill: Partial<Run>) => void;
@@ -111,7 +112,7 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
@@ -487,7 +488,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
         <FieldIntroCard candidates={fieldIntro} publicName={publicName}
           goals={Object.fromEntries((races?.participations || []).filter(p => p.editionId).map(p => [String(p.editionId), p.goalSec ?? null]))}
           onSeen={() => { if (settings.raceFieldIntroSeen !== true) saveSettings({ ...settings, raceFieldIntroSeen: true }); }}
-          onSetName={() => openSettings("publicName")} showToast={showToast}/>
+          onNameSaved={name => onPublicNameSaved?.(name)} showToast={showToast}/>
       )}
       {slot === "stretch" && stretch && openStretch && saveSettings && (
         <StretchBanner suggestion={stretch} onStart={() => openStretch(stretch)}

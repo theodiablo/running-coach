@@ -18,6 +18,7 @@ import { FindPanel } from "../components/races/FindPanel";
 import { ResultForm } from "../components/races/RaceForms";
 import type { JoinedRace } from "../components/races/RaceForms";
 import { RaceSheet } from "../modals/RaceSheet";
+import { RemoveTargetConfirm } from "../components/races/RemoveTargetConfirm";
 import type { CatalogueRace, JoinedEdition, Participation, Plan, RacesState, Run, SettingsState } from "../types";
 
 const SEGMENTS = [["mine", "races.segments.mine"], ["find", "races.segments.find"]];
@@ -32,6 +33,7 @@ type RacesViewProps = {
   settings: SettingsState;
   promoteEdition: (joined: JoinedRace | JoinedEdition) => void;
   setRaceInPlan: (editionId: string, inPlan: boolean) => void;
+  removeRace: (editionId: string) => void;
   addRuns: (runs: Run[], opts?: { skipDetect?: boolean }) => void;
   showToast: (msg: string, type?: string) => void;
   openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => void;
@@ -43,7 +45,7 @@ type RacesViewProps = {
   updateTargetGoal?: (goalSec: number) => void;
   // undefined = not read yet (or the read failed).
   publicName?: string | null;
-  openSettings?: (page?: unknown) => void;
+  onPublicNameSaved: (name: string | null) => void;
 };
 type OpenRace = { race: CatalogueRace | JoinedRace; editionId: string | null };
 
@@ -58,11 +60,12 @@ function resolveJoined(part: Participation): JoinedRace | JoinedEdition {
   };
 }
 
-export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, addRuns, showToast, openRaceForm, runs, plan, settleRace, previewTargetGoal, updateTargetGoal, publicName, openSettings }: RacesViewProps) {
+export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, removeRace, addRuns, showToast, openRaceForm, runs, plan, settleRace, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved }: RacesViewProps) {
   const { t } = useTranslation();
   const [seg, setSeg] = useState<Segment>("mine");
   const [logFor, setLogFor] = useState<string | null>(null); // editionId being logged
   const [open, setOpen] = useState<OpenRace | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState<Participation | null>(null);
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const todayStr = ymd(today);
@@ -87,7 +90,12 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
     writeParts(next);
   };
 
-  const removePart = (editionId?: string | null) => writeParts(parts.filter(p => p.editionId !== editionId));
+  const removePart = (editionId?: string | null) => {
+    const p = parts.find(x => x.editionId === editionId);
+    if (!p?.editionId) return;
+    if (p.editionId === settings.targetEditionId && p.status === "wishlist") setConfirmRemove(p);
+    else removeRace(p.editionId);
+  };
   const findRace = (raceId: string): CatalogueRace | null => knownRaces().find(r => r.id === raceId) || null;
 
   const addWishlist = (joined: JoinedRace | JoinedEdition) => {
@@ -300,8 +308,13 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
         <RaceSheet race={open.race} editionId={open.editionId} byId={byId} settings={settings} plan={plan} runs={runs || []}
           addWishlist={addWishlist} setGoal={setGoal} removePart={id => removePart(id)} promote={setTarget}
           saveResult={saveResult} report={report} previewTargetGoal={previewTargetGoal} updateTargetGoal={updateTargetGoal}
-          publicName={publicName} onSetPublicName={() => openSettings?.("publicName")} showToast={showToast}
+          publicName={publicName} onPublicNameSaved={onPublicNameSaved} showToast={showToast}
           onClose={() => setOpen(null)}/>
+      )}
+      {confirmRemove?.editionId && (
+        <RemoveTargetConfirm label={confirmRemove.label || tGlobal("races.fallbackName")}
+          onCancel={() => setConfirmRemove(null)}
+          onConfirm={() => { removeRace(String(confirmRemove.editionId)); setConfirmRemove(null); }}/>
       )}
     </div>
   );

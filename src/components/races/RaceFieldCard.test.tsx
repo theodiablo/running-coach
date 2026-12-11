@@ -7,6 +7,11 @@ const h = vi.hoisted(() => ({
   mine: null as MyMembership | null | undefined,
   setFieldChoice: vi.fn(),
   reportRace: vi.fn(),
+  savePublicName: vi.fn(),
+}));
+vi.mock("../../publicName", async (orig) => ({
+  ...(await orig<typeof import("../../publicName")>()),
+  savePublicName: h.savePublicName,
 }));
 vi.mock("../../db", () => ({ currentUserId: () => "u1" }));
 vi.mock("../../races", () => ({ reportRace: h.reportRace }));
@@ -23,7 +28,7 @@ const { fetchRaceField } = await import("../../raceField");
 type CardProps = Partial<React.ComponentProps<typeof RaceFieldCard>>;
 const card = (p: CardProps = {}) => {
   const props = { editionId: "e1", listed: true, ask: false, publicName: "Alex M.", goalSec: 6300,
-    onAsked: vi.fn(), onSetName: vi.fn(), showToast: vi.fn(), ...p };
+    onAsked: vi.fn(), onNameSaved: vi.fn(), showToast: vi.fn(), ...p };
   render(<RaceFieldCard {...props}/>);
   return props;
 };
@@ -89,12 +94,14 @@ describe("RaceFieldCard", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("asks once when the race was just added, goal off until turned on", async () => {
+  it("asks once when the race was just added: in, by the name already chosen, goal off until turned on", async () => {
     h.field = { open: true, joined: false, count: 8, named: [] };
     const props = card({ ask: true });
     expect(await screen.findByRole("dialog", { name: "Running with others from the app" })).toBeInTheDocument();
     expect(screen.getByText(/8 other app runners have joined/)).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /Show me as Alex M\./ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: /Count me in/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: "Show my name" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("Show me as Alex M.")).toBeInTheDocument();
     const goal = screen.getByRole("switch", { name: "Show my goal time" });
     expect(goal).toHaveAttribute("aria-checked", "false");
     fireEvent.click(goal);
@@ -103,24 +110,45 @@ describe("RaceFieldCard", () => {
     await waitFor(() => expect(props.onAsked).toHaveBeenCalled());
   });
 
-  it("can't join by name without a public name, and points to setting one", async () => {
-    h.field = { open: false, joined: false, count: null, named: [] };
-    const props = card({ ask: true, publicName: null });
-    const named = await screen.findByRole("radio", { name: /Show me by name/ });
-    expect(named).toBeDisabled();
-    expect(screen.getByRole("radio", { name: /Just count me/ })).toHaveAttribute("aria-checked", "true");
-    expect(screen.queryByRole("switch")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Set a public name" }));
-    expect(props.onSetName).toHaveBeenCalled();
-  });
-
-  it("offers the goal only under the named choice", async () => {
+  it("counts without a name once the name switch is off, and offers no goal then", async () => {
     h.field = { open: false, joined: false, count: null, named: [] };
     card({ ask: true });
-    expect(await screen.findByRole("switch", { name: "Show my goal time" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: /Just count me/ }));
-    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(await screen.findByRole("switch", { name: "Show my name" }));
+    expect(screen.queryByRole("switch", { name: "Show my goal time" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(h.setFieldChoice).toHaveBeenCalledWith("u1", "e1", "count", null, null));
+  });
+
+  it("sets up a public name right in the sheet, saying where it shows", async () => {
+    h.field = { open: false, joined: false, count: null, named: [] };
+    h.savePublicName.mockResolvedValue(true);
+    const props = card({ ask: true, publicName: null });
+    const name = await screen.findByRole("switch", { name: "Show my name" });
+    expect(name).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(name);
+    expect(screen.getByText(/never appears next to your runs, routes, plan or email/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Your public name"), { target: { value: "  Sam  K. " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save and show it" }));
+    await waitFor(() => expect(h.savePublicName).toHaveBeenCalledWith("u1", "Sam K."));
+    await waitFor(() => expect(props.onNameSaved).toHaveBeenCalledWith("Sam K."));
+  });
+
+  it("lets the runner say Not this time with the name setup open", async () => {
+    h.field = { open: false, joined: false, count: null, named: [] };
+    card({ ask: true, publicName: null });
+    fireEvent.click(await screen.findByRole("switch", { name: "Show my name" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Not this time/ }));
+    const done = screen.getByRole("button", { name: "Done" });
+    expect(done).toBeEnabled();
+    fireEvent.click(done);
+    await waitFor(() => expect(h.setFieldChoice).toHaveBeenCalledWith("u1", "e1", "none", null, null));
+  });
+
+  it("joins count-only without a public name when the runner skips setting one", async () => {
+    h.field = { open: false, joined: false, count: null, named: [] };
+    card({ ask: true, publicName: null });
+    fireEvent.click(await screen.findByRole("button", { name: "Done" }));
     await waitFor(() => expect(h.setFieldChoice).toHaveBeenCalledWith("u1", "e1", "count", null, null));
   });
 
