@@ -681,7 +681,8 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
 - **Design system** (`docs/design-system.md`): Tailwind utility classes inline,
   but colours from the semantic tokens in `@theme` (`bg-surface`, `text-fg-muted`,
   `bg-accent`; exact palette aliases) and buttons, cards, bottom sheets, notices
-  and fields from `src/components/ui/`, whose `className` is layout only. The raw
+  and fields from `src/components/ui/`, whose `className` is layout only; every
+  primitive and variant is on the gallery (`/?ds` in dev and PR previews). The raw
   palette in older files is legacy: swap only to an exact alias. Lint rejects
   arbitrary font sizes and colours. Check visual changes with `npm run
   ui:snapshots -- --compare <baseline>`; a pure swap must be 0 px.

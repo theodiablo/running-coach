@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Check, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { StretchFigure } from "../components/StretchFigure";
-import { ConfirmButtons, ModalOverlay } from "../components/ModalPrimitives";
+import { ConfirmButtons } from "../components/ModalPrimitives";
+import { Modal } from "../components/ui/Modal";
 import { useDismissable } from "../hooks/useDismissable";
 import { useKeepAwake } from "../hooks/useKeepAwake";
 import { primeStretchCues, releaseCues, stretchCue } from "../cues";
@@ -37,16 +38,13 @@ const RING_C = 2 * Math.PI * RING_R;
 
 function LeaveConfirm({ onStop, onKeep }: { onStop: () => void; onKeep: () => void }) {
   const { t } = useTranslation();
-  useDismissable(true, onKeep);
   return (
-    <ModalOverlay>
-      <div className="bg-slate-800 rounded-2xl p-5 max-w-sm w-full space-y-3">
-        <h3 className="text-lg font-bold text-white">{t("stretch.player.leaveTitle")}</h3>
-        <p className="text-sm text-slate-300">{t("stretch.player.leaveBody")}</p>
-        <ConfirmButtons onCancel={onKeep} onAccept={onStop}
-          cancelLabel={t("stretch.player.leaveKeep")} acceptLabel={t("stretch.player.leaveStop")}/>
-      </div>
-    </ModalOverlay>
+    <Modal onClose={onKeep} label={t("stretch.player.leaveTitle")} padding="lg">
+      <h3 className="text-lg font-bold text-fg">{t("stretch.player.leaveTitle")}</h3>
+      <p className="text-sm text-fg-subtle">{t("stretch.player.leaveBody")}</p>
+      <ConfirmButtons onCancel={onKeep} onAccept={onStop}
+        cancelLabel={t("stretch.player.leaveKeep")} acceptLabel={t("stretch.player.leaveStop")}/>
+    </Modal>
   );
 }
 

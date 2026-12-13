@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, Upload, Trash2, Shield, Link2, RefreshCw, Loader, Copy, Check, ChevronRight, Users } from "lucide-react";
+import { Segmented } from "../../components/ui/Segmented";
 import { LANGS, setLocale, currentLang, isLangId, type LangId } from "../../i18n";
 import { INPUT_CLS, PRIVACY_URL, DISCLAIMER_URL } from "../../constants";
 import { getConsent, setConsent, getCrashConsent, setCrashConsent } from "../../telemetry";
@@ -125,16 +126,8 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
         )}
         <div>
           <label className="text-xs text-slate-400 block mb-1.5">{t("settings.language.label")}</label>
-          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("settings.language.label")}>
-            {LANGS.map(l => (
-              <button key={l.id} type="button" onClick={() => pickLang(l.id)}
-                role="radio" aria-checked={lang === l.id}
-                className={"py-2 rounded-xl text-sm font-semibold transition-colors " +
-                  (lang === l.id ? "bg-orange-500 text-white" : "bg-slate-700 hover:bg-slate-600 text-slate-200")}>
-                {l.label}
-              </button>
-            ))}
-          </div>
+          <Segmented label={t("settings.language.label")} value={lang} onChange={pickLang}
+            options={LANGS.map(l => ({ value: l.id, label: l.label }))}/>
         </div>
       </div>
 

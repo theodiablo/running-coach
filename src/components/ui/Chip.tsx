@@ -1,0 +1,31 @@
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { cx } from "./cx";
+
+export type ChipVariant = "tint" | "solid";
+
+const BASE = "inline-flex items-center justify-center gap-1.5 border font-semibold transition-colors "
+  + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg "
+  + "disabled:opacity-50 disabled:pointer-events-none";
+
+const ON: Record<ChipVariant, string> = {
+  tint: "bg-accent/15 border-accent/50 text-accent-fg-soft",
+  solid: "bg-accent border-accent text-fg",
+};
+const OFF = "bg-surface border-line text-fg-subtle hover:border-line-hover";
+
+const SIZE = { pill: "px-3 py-1 rounded-full text-xs", sm: "px-2.5 py-1.5 rounded-lg text-xs", md: "px-3 min-h-11 rounded-xl text-sm" };
+
+type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children" | "aria-pressed"> & {
+  /** Shown in colour, not only in the label (CLAUDE.md, on/off controls). */
+  on: boolean;
+  variant?: ChipVariant;
+  size?: keyof typeof SIZE;
+  /** Layout only. */
+  className?: string;
+  children: ReactNode;
+};
+
+/** A toggle or filter pill. Announces its state through aria-pressed. */
+export function Chip({ on, variant = "tint", size = "sm", className, type = "button", ...rest }: ChipProps) {
+  return <button type={type} aria-pressed={on} {...rest} className={cx(BASE, on ? ON[variant] : OFF, SIZE[size], className)} />;
+}

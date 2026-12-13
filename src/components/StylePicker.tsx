@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { STYLE_IDS, styleMeta, type StyleId } from "../utils/planStyles";
 import { RUNWALK_RUN_OPTIONS, RUNWALK_WALK_OPTIONS, type RunWalkConfig } from "../utils/runwalk";
 import { fmt } from "../utils/format";
+import { Chip } from "./ui/Chip";
 
 // Radio-card picker for the training style, shared by PlanView's forms and the onboarding
 // wizard. `recommended` tags the profile-derived suggestion from recommendStyle. The Run/Walk
@@ -22,13 +23,9 @@ function RatioRow({ label, value, options, onChange }: {
       <p className="text-2xs text-slate-400 mb-1.5">{label}</p>
       <div className="flex flex-wrap gap-1.5">
         {options.map(sec => (
-          <button key={sec} type="button" onClick={() => onChange(sec)}
-            aria-pressed={sec === value}
-            className={"px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors " + (sec === value
-              ? "bg-orange-500 border-orange-500 text-white"
-              : "bg-slate-800 border-slate-600 text-slate-300 hover:border-slate-500")}>
+          <Chip key={sec} variant="solid" on={sec === value} onClick={() => onChange(sec)}>
             {fmt.interval(sec)}
-          </button>
+          </Chip>
         ))}
       </div>
     </div>

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useDismissable } from "../hooks/useDismissable";
-import { ModalOverlay, ConfirmButtons } from "./ModalPrimitives";
+import { ConfirmButtons } from "./ModalPrimitives";
+import { Modal } from "./ui/Modal";
 
 // The parts both recorders (LiveRunTracker, IndoorTracker) render identically.
 // They stay separate screens on purpose — see IndoorTracker's header comment —
@@ -125,15 +125,12 @@ export function DiscardConfirm({ message, onCancel, onAccept }: {
   message: string; onCancel: () => void; onAccept: () => void;
 }) {
   const { t } = useTranslation();
-  useDismissable(true, onCancel);
   return (
-    <ModalOverlay>
-      <div className="bg-slate-800 rounded-2xl w-full max-w-sm border border-slate-700 p-4 space-y-3">
-        <p className="text-sm text-slate-200">{message}</p>
-        <ConfirmButtons cancelLabel={t("common.cancel")} acceptLabel={t("tracker.controls.discard")}
-          onCancel={onCancel} onAccept={onAccept} />
-      </div>
-    </ModalOverlay>
+    <Modal onClose={onCancel} label={message}>
+      <p className="text-sm text-fg-soft">{message}</p>
+      <ConfirmButtons cancelLabel={t("common.cancel")} acceptLabel={t("tracker.controls.discard")}
+        onCancel={onCancel} onAccept={onAccept} />
+    </Modal>
   );
 }
 

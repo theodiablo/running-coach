@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeftRight, CalendarDays, Flag, Gauge } from "lucide-react";
 import { Sheet } from "../components/ui/Sheet";
+import { RowButton } from "../components/ui/RowButton";
 import { CoachAvatar } from "../components/CoachAvatar";
 
 export type ChangePlanChoice = "goal" | "avail" | "style" | "session" | "coach";
@@ -21,14 +22,7 @@ export function ChangePlanSheet({ openPlan = false, onPick, onClose }: ChangePla
 
   const pick = (choice: ChangePlanChoice) => () => { onClose(); onPick(choice); };
   const row = (choice: ChangePlanChoice, icon: ReactNode, title: string, sub: string) => (
-    <button key={choice} onClick={pick(choice)}
-      className="w-full flex items-center gap-3 bg-slate-700/60 hover:bg-raised border border-line-strong text-slate-100 px-4 py-3 rounded-xl text-left transition-colors">
-      <span className="w-5 flex justify-center flex-shrink-0">{icon}</span>
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold">{title}</span>
-        <span className="block text-xs text-fg-muted">{sub}</span>
-      </span>
-    </button>
+    <RowButton key={choice} variant="boxed" onClick={pick(choice)} icon={icon} title={title} description={sub}/>
   );
 
   return (

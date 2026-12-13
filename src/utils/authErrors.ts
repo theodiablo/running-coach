@@ -21,10 +21,10 @@ export type AuthMessage = {
 // "For security purposes, you can only request this after 52 seconds."
 const COOLDOWN_SECONDS = /after (\d+) seconds?/i;
 
-// Takes `unknown` so a caller can hand it whatever it caught, without casting.
 /** The Notice tone for an auth message: a cooldown is amber `warn`, never red. */
 export const authNoticeTone = (tone: AuthMessage["tone"]): "warn" | "error" => (tone === "info" ? "warn" : "error");
 
+// Takes `unknown` so a caller can hand it whatever it caught, without casting.
 export function authErrorMessage(err: unknown): AuthMessage | null {
   if (!err || typeof err !== "object") return null;
   const { message: rawMessage, code: rawCode, status } = err as AuthErrorLike;

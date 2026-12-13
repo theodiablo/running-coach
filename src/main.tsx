@@ -26,12 +26,17 @@ const PublicWatch = import.meta.env.VITE_NATIVE_BUILD
 const watchToken = PublicWatch ? parseWatchToken(window.location.pathname) : null
 // `/watch/` is the follow list: the same public page, with no token.
 const watchPage = !!PublicWatch && (watchToken !== null || isWatchListPath(window.location.pathname))
+// `?ds`: the design-system gallery, in dev and PR previews only (folded out of production and native).
+const Gallery = (import.meta.env.DEV || import.meta.env.VITE_APP_ENV === 'preview') && !import.meta.env.VITE_NATIVE_BUILD
+  ? lazy(() => import('./ds/Gallery'))
+  : null
+const galleryPage = !!Gallery && new URLSearchParams(window.location.search).has('ds')
 
 // Start telemetry (no-op until a provider is wired in and the user consents)
 // and catch foreground errors that escape React. Both honour the consent flag.
 // The public watch page instead counts anonymous, storage-free pageviews.
 if (watchPage) initPublicPageTelemetry()
-else initTelemetry()
+else if (!galleryPage) initTelemetry()
 installGlobalErrorHandlers()
 
 const root = document.getElementById('root')
@@ -41,7 +46,11 @@ if (!root) throw new Error('Root element not found')
 // visitor lands on the marketing page, which is a worse answer than the run
 // they clicked for, but it is an answer.
 const tree = () =>
-  watchPage && PublicWatch ? (
+  galleryPage && Gallery ? (
+    <Suspense fallback={<div className="h-screen bg-page" />}>
+      <Gallery />
+    </Suspense>
+  ) : watchPage && PublicWatch ? (
     <ChunkLoadBoundary fallback={<App />}>
       <Suspense fallback={<div className="h-screen bg-slate-900" />}>
         <PublicWatch token={watchToken} />
