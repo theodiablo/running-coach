@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MOVE_POSTURE, ROUTINES, cooldownFor } from "../stretch/routines";
-import { PREP_SEC, backTarget, isSideSwitch, positionAt, prepSec, routineMinutes, routineSteps, stepStartMs, totalMs } from "./stretchEngine";
+import { MOVE_MUSCLES, MOVE_POSTURE, ROUTINES, ROUTINE_VARIANTS, RUNNING_MUSCLES, cooldownFor, nextVariant, routineVariant } from "../stretch/routines";
+import type { CooldownFocus, Routine } from "../stretch/routines";
+import { POSTURE_LEVEL, PREP_SEC, backTarget, isSideSwitch, positionAt, prepSec, routineMinutes, routineSteps, stepStartMs, totalMs } from "./stretchEngine";
 
 describe("routineSteps", () => {
   it("splits two-sided moves into left then right", () => {
@@ -27,9 +28,13 @@ describe("routineSteps", () => {
   });
 
   it("gives the rest day its own moves, not the cool-down again", () => {
-    const moves = (id: keyof typeof ROUTINES) => new Set(ROUTINES[id].items.map(i => i.move));
-    const shared = [...moves("restday")].filter(m => moves("cooldown").has(m));
-    expect(shared.length).toBeLessThanOrEqual(1);
+    const moves = (r: Routine) => new Set(r.items.map(i => i.move));
+    for (const rest of ROUTINE_VARIANTS.restday) {
+      for (const cool of ROUTINE_VARIANTS.cooldown) {
+        const shared = [...moves(rest)].filter(m => moves(cool).has(m));
+        expect(shared.length, `${rest.variant} rest day vs ${cool.variant} cool-down`).toBeLessThanOrEqual(moves(rest).size / 2);
+      }
+    }
   });
 });
 
@@ -56,12 +61,60 @@ describe("prep time", () => {
   });
 });
 
+const ALL_VARIANTS = Object.values(ROUTINE_VARIANTS).flat();
+const FOCUSES: CooldownFocus[] = ["standard", "hills", "hard"];
+const muscles = (r: Routine) => new Set([...r.items, ...(r.tail ?? [])].flatMap(i => MOVE_MUSCLES[i.move]));
+
 describe("routine order", () => {
-  const LEVEL = { stand: 0, kneel: 1, lie: 2 };
   // Each round only goes down toward the floor: getting back up mid-routine costs prep and breaks the flow.
-  it.each(Object.values(ROUTINES))("$id never gets back up within a round", r => {
-    const levels = r.items.map(i => LEVEL[MOVE_POSTURE[i.move]]);
+  const downOnly = (r: Routine) => {
+    const levels = r.items.map(i => POSTURE_LEVEL[MOVE_POSTURE[i.move]]);
     expect(levels).toEqual([...levels].sort((a, b) => a - b));
+  };
+  it.each(ALL_VARIANTS)("$id ($variant) never gets back up within a round", downOnly);
+  it.each(ROUTINE_VARIANTS.cooldown.flatMap(r => FOCUSES.map(f => [r.variant, f] as const)))("the %s cool-down tuned for %s stays down-only", (v, f) => {
+    downOnly(cooldownFor(f, v));
+  });
+});
+
+describe("versions", () => {
+  it.each(ROUTINE_VARIANTS.cooldown)("the $variant cool-down stretches every muscle running works hardest", r => {
+    for (const m of RUNNING_MUSCLES) expect(muscles(r)).toContain(m);
+  });
+
+  it.each(ALL_VARIANTS)("$id ($variant) drops no muscle its original covers", r => {
+    for (const m of muscles(ROUTINES[r.id])) expect(muscles(r)).toContain(m);
+  });
+
+  // A version that is mostly the same moves isn't variety.
+  it("no two versions of a routine share more than half their moves", () => {
+    const moves = (r: Routine) => new Set(r.items.map(i => i.move));
+    for (const variants of Object.values(ROUTINE_VARIANTS)) {
+      variants.forEach((a, i) => variants.slice(i + 1).forEach(b => {
+        const shared = [...moves(a)].filter(m => moves(b).has(m)).length;
+        expect(shared, `${a.id}: ${a.variant} vs ${b.variant}`).toBeLessThanOrEqual(Math.min(moves(a).size, moves(b).size) / 2);
+      }));
+    }
+  });
+
+  it("stays within a few minutes of the original, so the banner's promise holds", () => {
+    for (const r of ALL_VARIANTS) {
+      expect(Math.abs(routineMinutes(r) - routineMinutes(ROUTINES[r.id])), `${r.id} ${r.variant}`).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("rotates to the version after the last one done, the original for a first or a pre-version entry", () => {
+    const e = (routine: string, at: number, variant?: string) => ({ routine, at, variant });
+    expect(nextVariant("cooldown", [])).toBe("classic");
+    expect(nextVariant("cooldown", [e("cooldown", 1)])).toBe("standing");
+    expect(nextVariant("cooldown", [e("cooldown", 2, "mix"), e("cooldown", 1, "floor")])).toBe("classic");
+    expect(nextVariant("cooldown", [e("cooldown", 1, "floor"), e("restday", 5, "wall")])).toBe("mix");
+    expect(nextVariant("warmup", [e("warmup", 1, "classic")])).toBe("classic");
+  });
+
+  it("reads an unknown version as the original", () => {
+    expect(routineVariant("cooldown", "nope")).toBe(ROUTINES.cooldown);
+    expect(routineVariant("cooldown", undefined)).toBe(ROUTINES.cooldown);
   });
 });
 
@@ -90,6 +143,14 @@ describe("cooldownFor", () => {
     const items = cooldownFor("hills").items;
     expect(items.slice(0, 2).map(i => [i.move, i.sec])).toEqual([["calfWall", 45], ["calfBent", 45]]);
     expect(items).toHaveLength(6);
+  });
+
+  it("tunes every version, not only the original", () => {
+    const hills = cooldownFor("hills", "floor").items;
+    expect(hills[0]).toMatchObject({ move: "downDog", sec: 45 });
+    const hard = Object.fromEntries(cooldownFor("hard", "standing").items.map(i => [i.move, i.sec]));
+    expect(hard).toMatchObject({ standingHam: 45, quad: 30, calfBent: 30 });
+    expect(cooldownFor("standard", "mix").variant).toBe("mix");
   });
 
   it("gives hips and hamstrings longer after a hard session", () => {

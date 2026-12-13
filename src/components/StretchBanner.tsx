@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { PersonStanding, X } from "lucide-react";
-import { ROUTINES, cooldownFor } from "../stretch/routines";
+import { cooldownFor, routineVariant } from "../stretch/routines";
 import { routineMinutes } from "../utils/stretchEngine";
 import type { StretchSuggestion } from "../utils/stretchSuggest";
 
@@ -16,8 +16,8 @@ export function StretchBanner({ suggestion: s, onStart, onDismiss }: StretchBann
   const { t } = useTranslation();
   const km = s.km.toFixed(1);
   const title = s.routine === "cooldown"
-    ? t("stretch.banner.cooldownTitle", { min: routineMinutes(cooldownFor(s.focus)) })
-    : t("stretch.banner.recoveryTitle", { min: routineMinutes(ROUTINES.recovery) });
+    ? t("stretch.banner.cooldownTitle", { min: routineMinutes(cooldownFor(s.focus, s.variant)) })
+    : t("stretch.banner.recoveryTitle", { min: routineMinutes(routineVariant("recovery", s.variant)) });
   const subtitle = s.routine === "cooldown"
     ? t(s.focus === "hills" ? "stretch.banner.cooldownHills" : s.focus === "hard" ? "stretch.banner.cooldownHard" : "stretch.banner.cooldownStandard", { km })
     : s.race ? t("stretch.banner.recoveryRace") : t("stretch.banner.recoveryLong", { km });

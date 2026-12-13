@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { InfoButton, InfoSection } from "./InfoButton";
 
 const RESEARCH = [1, 2, 3, 4, 5, 6, 7, 8] as const;
-const METHOD = [1, 2, 3, 4, 5, 6] as const;
+const METHOD = [1, 2, 3, 4, 5, 6, 7] as const;
 
 // The stretching FAQ: the research, then how the app applies it. Shown in the
 // routine sheet's info panel and in Settings → Help & FAQ.

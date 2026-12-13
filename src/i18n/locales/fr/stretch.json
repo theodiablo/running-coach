@@ -35,7 +35,47 @@
     "restday": {
       "name": "Étirements du jour de repos",
       "when": "Un jour de repos, quand tu as un peu plus de temps",
-      "why": "Des étirements au sol absents du retour au calme, en deux séries de 30 s : environ une minute par muscle, ce qui améliore l'amplitude de mouvement au fil des semaines."
+      "why": "Deux tours de 30 s par étirement : environ une minute par muscle, ce qui améliore l'amplitude au fil des semaines."
+    }
+  },
+  "variants": {
+    "cooldown": {
+      "classic": {
+        "name": "Classique",
+        "desc": "Les six d'origine : mollets, cuisses, hanches et ischio-jambiers."
+      },
+      "standing": {
+        "name": "Debout",
+        "desc": "Tout debout, rien au sol. Pratique dehors ou sous la pluie."
+      },
+      "floor": {
+        "name": "Au sol",
+        "desc": "À genoux et assis, quand tu as un tapis ou de l'herbe."
+      },
+      "mix": {
+        "name": "Mélange",
+        "desc": "Commence au mur, finit au sol, avec d'autres mouvements pour les mêmes muscles."
+      }
+    },
+    "recovery": {
+      "classic": {
+        "name": "Classique",
+        "desc": "Des mouvements doux, des mollets jusqu'au dos."
+      },
+      "hips": {
+        "name": "Hanches",
+        "desc": "Plus de temps sur les hanches et les fessiers."
+      }
+    },
+    "restday": {
+      "classic": {
+        "name": "Classique",
+        "desc": "Chien tête en bas, pigeon et deux étirements allongés."
+      },
+      "wall": {
+        "name": "Mur et sol",
+        "desc": "Un étirement du mollet au mur, puis trois au sol."
+      }
     }
   },
   "moves": {
@@ -150,6 +190,55 @@
       "cue1": "Sur le côté, tête posée sur le bras",
       "cue2": "Ramène le talon du dessus vers la fesse",
       "cue3": "Genoux serrés, hanche poussée vers l'avant"
+    },
+    "calfToeWall": {
+      "name": "Mollet, orteils contre le mur",
+      "target": "Mollet, tendon d'Achille",
+      "cue1": "Talon au sol, orteils relevés contre le mur",
+      "cue2": "Garde cette jambe tendue",
+      "cue3": "Rapproche les hanches du mur"
+    },
+    "standingHam": {
+      "name": "Ischio-jambiers debout",
+      "target": "Arrière de la cuisse",
+      "cue1": "Talon avant au sol, orteils relevés, jambe tendue",
+      "cue2": "Plie le genou arrière et recule les fesses",
+      "cue3": "Penche-toi depuis les hanches, dos plat"
+    },
+    "standFigureFour": {
+      "name": "Figure en 4 debout",
+      "target": "Fessiers, extérieur de la hanche",
+      "cue1": "Cheville posée sur l'autre genou",
+      "cue2": "Descends comme pour t'asseoir sur une chaise",
+      "cue3": "Une main au mur si tu vacilles"
+    },
+    "lizard": {
+      "name": "Lézard",
+      "target": "Devant de la hanche, intérieur de la cuisse",
+      "cue1": "Pied avant écarté, genou arrière au sol",
+      "cue2": "Mains au sol à l'intérieur du pied avant",
+      "cue3": "Laisse descendre les hanches, sans rebonds"
+    },
+    "couch": {
+      "name": "Étirement du canapé",
+      "target": "Devant de la cuisse, devant de la hanche",
+      "cue1": "Genou arrière près du mur, tibia contre le mur",
+      "cue2": "Serre le fessier, redresse-toi",
+      "cue3": "Trop intense ? Éloigne le genou du mur"
+    },
+    "seatedHam": {
+      "name": "Ischio-jambiers assis",
+      "target": "Arrière de la cuisse",
+      "cue1": "Une jambe tendue, l'autre pied contre son genou",
+      "cue2": "Penche-toi depuis les hanches",
+      "cue3": "Attrape le tibia, pas besoin d'aller aux orteils"
+    },
+    "figureFour": {
+      "name": "Figure en 4 allongé",
+      "target": "Fessiers, extérieur de la hanche",
+      "cue1": "Sur le dos, cheville posée sur l'autre genou",
+      "cue2": "Ramène cette cuisse vers la poitrine",
+      "cue3": "Tête et épaules restent au sol"
     }
   },
   "sheet": {
@@ -172,7 +261,8 @@
     "whyCooldownHard": "{{km}} km intenses, donc les hanches et les ischio-jambiers ont droit à 45 s.",
     "whyRecovery": "Des mouvements doux pour le lendemain d'une grosse sortie. Rien n'est tenu à fond.",
     "weekNone": "Aucune séance pour l'instant cette semaine",
-    "tapToPreview": "Touche un étirement pour voir comment le faire"
+    "tapToPreview": "Touche un étirement pour voir comment le faire",
+    "versions": "Versions"
   },
   "preview": {
     "how": "Comment faire",
@@ -279,6 +369,8 @@
     "n5": "Avant une séance intense, les maintiens longs te ralentissent un peu, pas les exercices dynamiques. L'échauffement n'est donc que du mouvement, à faire après quelques minutes de footing tranquille.",
     "m6": "Pourquoi pas de compteur de jours d'affilée ?",
     "n6": "L'objectif est de 2 ou 3 séances par semaine, pas tous les jours sans faute. Manquer un jour n'annule rien : l'app compte ta semaine et n'affiche jamais de compteur remis à zéro.",
+    "m7": "Pourquoi c'est différent à chaque fois ?",
+    "n7": "Le retour au calme, la séance de récupération et l'étirement du jour de repos existent chacun en plusieurs versions. À chaque fois, l'appli te propose la version qui suit celle que tu as faite la dernière fois, pour ne pas répéter les mêmes mouvements tous les jours. Chaque retour au calme couvre toujours les mollets, le devant de la cuisse, le devant de la hanche, l'arrière de la cuisse et les fessiers. Tu peux choisir une autre version avant de commencer.",
     "sources": "Sources : prise de position de l'ACSM (2011), Behm et al. (2016), Herbert et al. (2011, Cochrane), Afonso et al. (2021), Lauersen et al. (2014)."
   },
   "loadError": "Impossible d'ouvrir les étirements. Vérifie ta connexion et réessaie."

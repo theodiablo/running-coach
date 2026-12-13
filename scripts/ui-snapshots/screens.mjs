@@ -26,6 +26,7 @@ const signedIn = [
   { name: "12-plan-change-sheet", run: async (c) => { await tab(c.page, "Plan").click(); await c.settle(); await btn(c.page, "Change my plan").click(); await c.settle(); } },
   { name: "13-plan-did-it-sheet", run: async (c) => { await tab(c.page, "Plan").click(); await c.settle(); await btn(c.page, "I did it").first().click(); await c.settle(); } },
   { name: "14-run-edit", run: async (c) => { await tab(c.page, "Progress").click(); await btn(c.page, "History").click(); await c.settle(); await btn(c.page, "Edit run").first().click(); await c.settle(); } },
+  { name: "15-stretch-cooldown", run: async (c) => { await btn(c.page, /^Stretching/).first().click(); await c.settle(); await btn(c.page, /^Cool-down/).click(); await c.page.getByRole("group", { name: "Versions" }).waitFor(); await c.settle(); } },
 ].map((s) => ({ ...s, after: resetHome }));
 
 const signedOut = [

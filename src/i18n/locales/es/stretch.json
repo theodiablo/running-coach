@@ -35,7 +35,47 @@
     "restday": {
       "name": "Estiramientos del día de descanso",
       "when": "Un día libre, cuando tienes algo más de tiempo",
-      "why": "Estiramientos en el suelo que no están en la vuelta a la calma, en dos rondas de 30 s: cerca de un minuto por músculo, que es lo que mejora el rango de movimiento con el paso de las semanas."
+      "why": "Dos rondas de 30 s por estiramiento: cerca de un minuto por músculo, que es lo que mejora la movilidad con las semanas."
+    }
+  },
+  "variants": {
+    "cooldown": {
+      "classic": {
+        "name": "Clásica",
+        "desc": "Los seis de siempre: gemelos, muslos, caderas e isquiotibiales."
+      },
+      "standing": {
+        "name": "De pie",
+        "desc": "Todo de pie, nada en el suelo. Práctica al aire libre o con lluvia."
+      },
+      "floor": {
+        "name": "En el suelo",
+        "desc": "De rodillas y sentado, para cuando tienes una esterilla o césped."
+      },
+      "mix": {
+        "name": "Mezcla",
+        "desc": "Empieza en la pared y acaba en el suelo, con otros movimientos para los mismos músculos."
+      }
+    },
+    "recovery": {
+      "classic": {
+        "name": "Clásica",
+        "desc": "Movimientos suaves, de los gemelos a la espalda."
+      },
+      "hips": {
+        "name": "Caderas",
+        "desc": "Más tiempo para caderas y glúteos."
+      }
+    },
+    "restday": {
+      "classic": {
+        "name": "Clásica",
+        "desc": "Perro boca abajo, paloma y dos estiramientos tumbado."
+      },
+      "wall": {
+        "name": "Pared y suelo",
+        "desc": "Un estiramiento de gemelo en la pared y luego tres en el suelo."
+      }
     }
   },
   "moves": {
@@ -150,6 +190,55 @@
       "cue1": "De lado, cabeza apoyada en el brazo",
       "cue2": "Lleva el talón de arriba hacia el glúteo",
       "cue3": "Rodillas juntas, cadera hacia delante"
+    },
+    "calfToeWall": {
+      "name": "Gemelo con la punta en la pared",
+      "target": "Gemelo, tendón de Aquiles",
+      "cue1": "Talón en el suelo, punta del pie contra la pared",
+      "cue2": "Mantén esa pierna recta",
+      "cue3": "Acerca la cadera a la pared"
+    },
+    "standingHam": {
+      "name": "Isquiotibiales de pie",
+      "target": "Parte trasera del muslo",
+      "cue1": "Talón delantero en el suelo, punta arriba, pierna recta",
+      "cue2": "Dobla la rodilla de atrás y echa la cadera atrás",
+      "cue3": "Inclínate desde la cadera, espalda recta"
+    },
+    "standFigureFour": {
+      "name": "Figura de 4 de pie",
+      "target": "Glúteos, parte externa de la cadera",
+      "cue1": "Tobillo sobre la otra rodilla",
+      "cue2": "Baja como si te sentaras en una silla",
+      "cue3": "Apoya una mano en la pared si pierdes el equilibrio"
+    },
+    "lizard": {
+      "name": "Lagarto",
+      "target": "Parte delantera de la cadera, cara interna del muslo",
+      "cue1": "Pie delantero abierto, rodilla de atrás en el suelo",
+      "cue2": "Manos en el suelo por dentro del pie delantero",
+      "cue3": "Deja que baje la cadera, sin rebotes"
+    },
+    "couch": {
+      "name": "Estiramiento del sofá",
+      "target": "Parte delantera del muslo y de la cadera",
+      "cue1": "Rodilla de atrás junto a la pared, espinilla contra la pared",
+      "cue2": "Aprieta el glúteo y siéntate erguido",
+      "cue3": "¿Demasiado? Aleja la rodilla de la pared"
+    },
+    "seatedHam": {
+      "name": "Isquiotibiales sentado",
+      "target": "Parte trasera del muslo",
+      "cue1": "Una pierna recta, el otro pie junto a su rodilla",
+      "cue2": "Inclínate hacia delante desde la cadera",
+      "cue3": "Llega a la espinilla, no hace falta tocar los dedos"
+    },
+    "figureFour": {
+      "name": "Figura de 4 tumbado",
+      "target": "Glúteos, parte externa de la cadera",
+      "cue1": "Boca arriba, tobillo sobre la otra rodilla",
+      "cue2": "Lleva ese muslo hacia el pecho",
+      "cue3": "Cabeza y hombros en el suelo"
     }
   },
   "sheet": {
@@ -172,7 +261,8 @@
     "whyCooldownHard": "{{km}} km intensos, así que las caderas y los isquiotibiales se llevan 45 s.",
     "whyRecovery": "Movimientos suaves para el día después de un entrenamiento fuerte. Nada se mantiene con fuerza.",
     "weekNone": "Aún no hay sesiones esta semana",
-    "tapToPreview": "Toca un estiramiento para ver cómo se hace"
+    "tapToPreview": "Toca un estiramiento para ver cómo se hace",
+    "versions": "Versiones"
   },
   "preview": {
     "how": "Cómo se hace",
@@ -279,6 +369,8 @@
     "n5": "Antes de una sesión intensa, mantener posturas largas te hace un poco más lento y los ejercicios dinámicos no. Por eso el calentamiento es solo movimiento, y se hace tras unos minutos de trote suave.",
     "m6": "¿Por qué no hay rachas?",
     "n6": "El objetivo son 2 o 3 sesiones por semana, no todos los días sin falta. Saltarte un día no deshace nada, así que la app cuenta tu semana y nunca muestra una racha rota.",
+    "m7": "¿Por qué cambia cada vez?",
+    "n7": "La vuelta a la calma, la sesión de recuperación y el estiramiento del día de descanso tienen varias versiones. Cada vez, la app te propone la versión que sigue a la que hiciste la última vez, para no repetir los mismos movimientos todos los días. Toda vuelta a la calma cubre siempre gemelos, parte delantera del muslo, parte delantera de la cadera, parte trasera del muslo y glúteos. Puedes elegir otra versión antes de empezar.",
     "sources": "Fuentes: postura oficial del ACSM (2011), Behm et al. (2016), Herbert et al. (2011, Cochrane), Afonso et al. (2021), Lauersen et al. (2014)."
   },
   "loadError": "No se pudieron abrir los estiramientos. Comprueba tu conexión e inténtalo de nuevo."

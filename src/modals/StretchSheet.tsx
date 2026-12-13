@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { StretchFigure } from "../components/StretchFigure";
 import { StretchInfo } from "../components/StretchInfo";
 import { useDismissable } from "../hooks/useDismissable";
-import { ROUTINES, ROUTINE_ORDER, cooldownFor, itemTime } from "../stretch/routines";
-import type { Routine, RoutineId, RoutineItem } from "../stretch/routines";
+import { ROUTINE_ORDER, ROUTINE_VARIANTS, cooldownFor, itemTime, nextVariant, routineVariant } from "../stretch/routines";
+import type { CooldownFocus, Routine, RoutineId, RoutineItem, VariantId } from "../stretch/routines";
 import type { StretchLogEntry, StretchSuggestion } from "../utils/stretchSuggest";
 import { routineMinutes } from "../utils/stretchEngine";
 import { StretchPlayer } from "./StretchPlayer";
@@ -21,12 +21,38 @@ type StretchSheetProps = {
   log: StretchLogEntry[];
   voice: boolean;
   onVoiceChange: (on: boolean) => void;
-  onComplete: (routine: RoutineId, sec: number) => void;
+  onComplete: (routine: RoutineId, variant: VariantId, sec: number) => void;
   onClose: () => void;
 };
 
-const routineFor = (target: StretchTarget): Routine =>
-  target.routine === "cooldown" ? cooldownFor(target.focus) : ROUTINES.recovery;
+type Selection = { id: RoutineId; variant: VariantId };
+
+const routineFor = (sel: Selection, focus: CooldownFocus): Routine =>
+  sel.id === "cooldown" ? cooldownFor(focus, sel.variant) : routineVariant(sel.id, sel.variant);
+
+const CHIP = "px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ";
+const chipCls = (on: boolean) => CHIP + (on
+  ? "bg-teal-500/10 border-teal-500/40 text-teal-300"
+  : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500");
+
+/** The versions of one routine: the same muscles, other moves. */
+function VariantPicker({ id, value, onChange }: { id: RoutineId; value: VariantId; onChange: (v: VariantId) => void }) {
+  const { t } = useTranslation();
+  const all = ROUTINE_VARIANTS[id];
+  if (all.length < 2) return null;
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("stretch.sheet.versions")}>
+        {all.map(r => (
+          <button key={r.variant} onClick={() => onChange(r.variant)} aria-pressed={r.variant === value} className={chipCls(r.variant === value)}>
+            {t(`stretch.variants.${id}.${r.variant}.name`)}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-slate-400">{t(`stretch.variants.${id}.${value}.desc`)}</p>
+    </div>
+  );
+}
 
 function WeekLine({ count, onHistory }: { count: number; onHistory?: () => void }) {
   const { t } = useTranslation();
@@ -66,8 +92,11 @@ function ItemRow({ item, onOpen }: { item: RoutineItem; onOpen: () => void }) {
 // on top. Lazily loaded (docs/stretching.md).
 export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onComplete, onClose }: StretchSheetProps) {
   const { t } = useTranslation();
-  const [selected, setSelected] = useState<Routine | null>(() => (target ? routineFor(target) : null));
+  const [selection, setSelection] = useState<Selection | null>(() => (target ? { id: target.routine, variant: target.variant } : null));
   const [viaTarget, setViaTarget] = useState(!!target);
+  const focus: CooldownFocus = viaTarget && target?.routine === "cooldown" ? target.focus : "standard";
+  const selected = useMemo(() => (selection ? routineFor(selection, focus) : null), [selection, focus]);
+  const setSelected = (id: RoutineId | null) => setSelection(id ? { id, variant: nextVariant(id, log) } : null);
   const [playing, setPlaying] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
   const [history, setHistory] = useState(false);
@@ -114,6 +143,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
                 <p className="text-sm text-slate-400">{t(`stretch.routines.${selected.id}.when`)}</p>
               </div>
               {why && <p className="text-sm text-slate-300 bg-slate-800 rounded-xl px-3 py-2.5">{why}</p>}
+              <VariantPicker id={selected.id} value={selected.variant} onChange={variant => setSelection({ id: selected.id, variant })}/>
               <div>
                 <p className="text-xs text-slate-500 mb-1">{t("stretch.sheet.tapToPreview")}</p>
                 {(selected.rounds ?? 1) > 1 && (
@@ -140,9 +170,9 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
               <p className="text-sm text-slate-400">{t("stretch.sheet.subtitle")}</p>
               <div className="space-y-2.5">
                 {ROUTINE_ORDER.map(id => {
-                  const r = ROUTINES[id];
+                  const r = routineVariant(id, nextVariant(id, log));
                   return (
-                    <button key={id} onClick={() => setSelected(r)}
+                    <button key={id} onClick={() => setSelected(id)}
                       className="w-full flex items-center gap-3 bg-slate-800 hover:bg-slate-700/70 rounded-2xl p-3.5 text-left transition-colors">
                       <StretchFigure move={r.items[0].move} crop bg="#0f172a" className="w-12 h-12 rounded-xl bg-slate-900 shrink-0"/>
                       <span className="flex-1 min-w-0">
@@ -186,7 +216,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
 
       {playing && selected && (
         <StretchPlayer routine={selected} voice={voice} onVoiceChange={onVoiceChange} weekCount={weekCount}
-          onComplete={sec => onComplete(selected.id, sec)} onClose={() => setPlaying(false)} onFinish={onClose}/>
+          onComplete={sec => onComplete(selected.id, selected.variant, sec)} onClose={() => setPlaying(false)} onFinish={onClose}/>
       )}
     </div>
   );
