@@ -7,17 +7,17 @@ import type { MoveId, Posture, Routine } from "../stretch/routines";
 
 /** Prep before a move in the same posture as the last one (or the other side). */
 export const PREP_SEC = 5;
-/** Extra prep per level crossed: standing to kneeling is one, standing to lying two. */
+/** Extra prep per level crossed: standing to kneeling (or sitting) is one, standing to lying two. */
 export const PREP_PER_LEVEL_SEC = 5;
-const LEVEL: Record<Posture, number> = { stand: 0, kneel: 1, lie: 2 };
+export const POSTURE_LEVEL: Record<Posture, number> = { stand: 0, kneel: 1, sit: 1, lie: 2 };
 
 export type StretchSide = "left" | "right";
 export type StretchStep = { move: MoveId; sec: number; side: StretchSide | null; prepSec: number };
 
 /** Seconds to get from one move into the next; a routine starts standing. */
 export function prepSec(from: MoveId | null, to: MoveId): number {
-  const a = from ? LEVEL[MOVE_POSTURE[from]] : LEVEL.stand;
-  return PREP_SEC + PREP_PER_LEVEL_SEC * Math.abs(LEVEL[MOVE_POSTURE[to]] - a);
+  const a = from ? POSTURE_LEVEL[MOVE_POSTURE[from]] : POSTURE_LEVEL.stand;
+  return PREP_SEC + PREP_PER_LEVEL_SEC * Math.abs(POSTURE_LEVEL[MOVE_POSTURE[to]] - a);
 }
 
 export function routineSteps(r: Routine): StretchStep[] {

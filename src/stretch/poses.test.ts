@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { POSES, isMoving, mirrorFor } from "./poses";
 import type { Chain, Pose, PoseDef, Pt } from "./poses";
-import { MOVE_KIND, ROUTINES } from "./routines";
+import { MOVE_KIND, ROUTINE_VARIANTS } from "./routines";
 
 const segDist = ([px, py]: Pt, [ax, ay]: Pt, [bx, by]: Pt) => {
   const dx = bx - ax, dy = by - ay;
@@ -33,7 +33,7 @@ describe("stretch figures", () => {
   });
 
   it("gives every two-sided hold a target to show which leg works", () => {
-    const twoSided = new Set(Object.values(ROUTINES).flatMap(r => [...r.items, ...(r.tail ?? [])]).filter(i => i.sides === 2).map(i => i.move));
+    const twoSided = new Set(Object.values(ROUTINE_VARIANTS).flat().flatMap(r => [...r.items, ...(r.tail ?? [])]).filter(i => i.sides === 2).map(i => i.move));
     for (const id of twoSided) {
       if (MOVE_KIND[id] === "hold") expect(frames(id)[0].target?.length).toBeGreaterThan(0);
     }

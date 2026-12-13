@@ -64,7 +64,7 @@ import { RecordSheet } from "./modals/RecordSheet";
 import { appendStretchLog, readStretchLog, stretchSuggestion, stretchesThisWeek } from "./utils/stretchSuggest";
 import type { StretchLogEntry } from "./utils/stretchSuggest";
 import type { StretchTarget } from "./modals/StretchSheet";
-import type { RoutineId } from "./stretch/routines";
+import type { RoutineId, VariantId } from "./stretch/routines";
 import { LiveWatchModal } from "./modals/LiveWatchModal";
 import { RunDetailModal } from "./modals/RunDetailModal";
 import { RunAchievementSheet } from "./modals/RunAchievementSheet";
@@ -1469,14 +1469,14 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (settings.coachIntroSeen === false) markCoachIntroSeen();
     track("coach_opened", { source: source || (ctx ? "plan_session" : "other") });
   };
-  const logStretch = (routine: RoutineId, sec: number) => {
+  const logStretch = (routine: RoutineId, variant: VariantId, sec: number) => {
     const now = new Date();
-    const next = appendStretchLog(stretchLog, { date: ymd(now), at: now.getTime(), routine, sec });
+    const next = appendStretchLog(stretchLog, { date: ymd(now), at: now.getTime(), routine, variant, sec });
     setStretchLog(next);
     db.set(STORAGE_KEYS.STRETCH_LOG, next);
     const reconciled = reconcileBadges(runs, races, next);
     if (reconciled !== races) commitRaces(reconciled);
-    track("stretch_completed", { routine });
+    track("stretch_completed", { routine, variant });
   };
   // Premium affordances show when the tier is unveiled too; a free tap re-reads the
   // entitlement first (an offline sign-in reads as free) and only then gets the teaser.

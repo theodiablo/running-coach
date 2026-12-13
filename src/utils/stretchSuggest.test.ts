@@ -21,7 +21,12 @@ const suggest = (runs: Run[], extra: Partial<Parameters<typeof stretchSuggestion
 
 describe("stretchSuggestion: after a run today", () => {
   it("offers the cool-down", () => {
-    expect(suggest([run({})])).toEqual({ routine: "cooldown", focus: "standard", km: 10 });
+    expect(suggest([run({})])).toEqual({ routine: "cooldown", variant: "classic", focus: "standard", km: 10 });
+  });
+
+  it("offers the version after the last cool-down done, not the same one again", () => {
+    const yesterday = { ...logAt(new Date(NOW.getTime() - 24 * 3600e3)), variant: "standing" as const };
+    expect(suggest([run({})], { log: [yesterday] })).toMatchObject({ routine: "cooldown", variant: "floor" });
   });
 
   it("ignores a short run and cross-training", () => {
@@ -67,7 +72,7 @@ describe("stretchSuggestion: after a run today", () => {
 
 describe("stretchSuggestion: the day after a big run", () => {
   it("offers recovery after yesterday's long run", () => {
-    expect(suggest([run({ date: YESTERDAY, type: "LONG", km: 18 })])).toEqual({ routine: "recovery", km: 18, race: false });
+    expect(suggest([run({ date: YESTERDAY, type: "LONG", km: 18 })])).toEqual({ routine: "recovery", variant: "classic", km: 18, race: false });
   });
 
   it("counts a 90-minute run and a race as big", () => {
@@ -108,6 +113,8 @@ describe("stretch log", () => {
     const good = logAt(NOW);
     expect(readStretchLog([good, null, { date: 1 }, "x"])).toEqual([good]);
     expect(readStretchLog({})).toEqual([]);
+    const versioned = { ...good, variant: "mix" };
+    expect(readStretchLog([versioned, { ...good, variant: 3 }])).toEqual([versioned]);
   });
 
   it("keeps only the newest entries", () => {

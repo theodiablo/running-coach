@@ -33,7 +33,7 @@ describe("Dashboard stretch banner", () => {
     expect(screen.getByText("Cool down · 7 min")).toBeInTheDocument();
     expect(screen.getByText("After your 10.2 km. Calves, quads and hips.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Start"));
-    expect(p.openStretch).toHaveBeenCalledWith({ routine: "cooldown", focus: "standard", km: 10.2 });
+    expect(p.openStretch).toHaveBeenCalledWith({ routine: "cooldown", variant: "classic", focus: "standard", km: 10.2 });
   });
 
   it("shows for a free account too", () => {
