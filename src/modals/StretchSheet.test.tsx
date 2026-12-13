@@ -43,6 +43,27 @@ describe("StretchSheet", () => {
     expect(screen.getByRole("img", { name: "Toes-up wall calf stretch" })).toBeInTheDocument();
   });
 
+  it("logs the version that was played", () => {
+    vi.useFakeTimers();
+    try {
+      const p = setup({ routine: "cooldown", variant: "classic", focus: "standard", km: 8 });
+      fireEvent.click(screen.getByRole("button", { name: "Mix" }));
+      fireEvent.click(screen.getByRole("button", { name: "Start" }));
+      fireEvent.click(screen.getAllByRole("button", { name: "Start" }).at(-1)!);
+      act(() => { vi.advanceTimersByTime(20 * 60e3); });
+      expect(p.onComplete).toHaveBeenCalledWith("cooldown", "mix", expect.any(Number));
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("drops a suggestion's tuning once back on the list", () => {
+    setup({ routine: "cooldown", variant: "standing", focus: "hills", km: 12 });
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("45 s each side");
+    fireEvent.click(screen.getByText("All routines"));
+    fireEvent.click(screen.getByText("Cool-down"));
+    expect(screen.getByRole("button", { name: "Classic" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("30 s each side");
+  });
+
   it("opens a routine from the list on the version after the last one done", () => {
     setup(null, [{ date: "2026-03-09", at: 1, routine: "cooldown", variant: "classic", sec: 420 }]);
     fireEvent.click(screen.getByText("Cool-down"));

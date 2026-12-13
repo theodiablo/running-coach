@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MOVE_MUSCLES, MOVE_POSTURE, ROUTINES, ROUTINE_VARIANTS, RUNNING_MUSCLES, cooldownFor, nextVariant, routineVariant } from "../stretch/routines";
 import type { CooldownFocus, Routine } from "../stretch/routines";
+import stretchCopy from "../i18n/locales/en/stretch.json";
 import { POSTURE_LEVEL, PREP_SEC, backTarget, isSideSwitch, positionAt, prepSec, routineMinutes, routineSteps, stepStartMs, totalMs } from "./stretchEngine";
 
 describe("routineSteps", () => {
@@ -110,6 +111,14 @@ describe("versions", () => {
     expect(nextVariant("cooldown", [e("cooldown", 2, "mix"), e("cooldown", 1, "floor")])).toBe("classic");
     expect(nextVariant("cooldown", [e("cooldown", 1, "floor"), e("restday", 5, "wall")])).toBe("mix");
     expect(nextVariant("warmup", [e("warmup", 1, "classic")])).toBe("classic");
+  });
+
+  it("names and describes every version the picker can show (es/fr parity is the i18n test's)", () => {
+    const copy = stretchCopy.variants as Record<string, Record<string, { name: string; desc: string }>>;
+    for (const [id, variants] of Object.entries(ROUTINE_VARIANTS)) {
+      if (variants.length < 2) continue;
+      for (const r of variants) expect(copy[id]?.[r.variant], `${id}.${r.variant}`).toMatchObject({ name: expect.any(String), desc: expect.any(String) });
+    }
   });
 
   it("reads an unknown version as the original", () => {
