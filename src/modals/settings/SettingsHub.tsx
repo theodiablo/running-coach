@@ -18,7 +18,7 @@ export function SettingsHub({ onOpen }: { onOpen: (page: SettingsPage) => void }
     <div className="bg-slate-800 rounded-2xl divide-y divide-slate-700/60 overflow-hidden">
       {ROWS.map(({ page, Icon }) => (
         <RowButton key={page} onClick={() => onOpen(page)}
-          icon={<Icon size={18} className="text-orange-400"/>}
+          icon={<Icon size={18} className="text-accent-fg"/>}
           title={t(`settings.hub.${page}.title`)} description={t(`settings.hub.${page}.desc`)}/>
       ))}
     </div>

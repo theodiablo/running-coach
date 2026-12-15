@@ -23,7 +23,7 @@ export function Page({ title, onBack, layer = "base", action, children }: PagePr
     <div className={cx("fixed inset-0 bg-page flex flex-col animate-slide-up", layer === "over" ? "z-[60]" : "z-50")}>
       <header className="flex items-center gap-2 px-4 border-b border-line-subtle shrink-0"
         style={{ height: "calc(44px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
-        <button type="button" onClick={onBack} aria-label={t("common.back")} className="text-fg-muted hover:text-fg -ml-1 p-1">
+        <button type="button" onClick={onBack} aria-label={t("common.back")} className="text-fg-muted hover:text-fg -ml-1 p-1 rounded-lg focus-visible:outline-2 focus-visible:outline-accent-fg">
           <ChevronLeft size={20} />
         </button>
         <span className="text-sm font-semibold flex-1 min-w-0 truncate">{title}</span>

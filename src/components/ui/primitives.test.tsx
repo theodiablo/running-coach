@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { dismissTop } from "../../utils/backDismiss";
 import { Chip } from "./Chip";
 import { Modal } from "./Modal";
+import { Page } from "./Page";
 import { RadioRow } from "./RowButton";
 import { Segmented } from "./Segmented";
 
@@ -20,13 +21,35 @@ describe("ui primitives", () => {
     render(<Segmented label="Units" value="km" onChange={onChange} options={[{ value: "km", label: "km" }, { value: "mi", label: "mi" }]} />);
     expect(screen.getByRole("radiogroup", { name: "Units" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "km" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "mi" }).getAttribute("aria-checked")).toBe("false");
     fireEvent.click(screen.getByRole("radio", { name: "mi" }));
     expect(onChange).toHaveBeenCalledWith("mi");
   });
 
+  it("Segmented is one tab stop and arrow keys pick the next cell", () => {
+    const onChange = vi.fn();
+    const opts = [{ value: "a", label: "A" }, { value: "b", label: "B" }, { value: "c", label: "C" }] as const;
+    render(<Segmented label="Pick" value="a" onChange={onChange} options={opts} />);
+    expect(screen.getAllByRole("radio").map(r => r.tabIndex)).toEqual([0, -1, -1]);
+    fireEvent.keyDown(screen.getByRole("radio", { name: "A" }), { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("b");
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "B" }));
+    fireEvent.keyDown(screen.getByRole("radio", { name: "A" }), { key: "ArrowLeft" });
+    expect(onChange).toHaveBeenLastCalledWith("c");
+  });
+
   it("RadioRow is a radio", () => {
-    render(<RadioRow checked title="Count me in" />);
+    render(<><RadioRow checked title="Count me in" /><RadioRow checked={false} title="Just me" /></>);
     expect(screen.getByRole("radio", { name: "Count me in" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Just me" }).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("Page's back button and Android back both leave it", () => {
+    const onBack = vi.fn();
+    render(<Page title="Account" onBack={onBack}><p>body</p></Page>);
+    fireEvent.click(screen.getByRole("button", { name: /back/i }));
+    act(() => { dismissTop(); });
+    expect(onBack).toHaveBeenCalledTimes(2);
   });
 
   it("Modal is a named dialog that back closes", () => {
