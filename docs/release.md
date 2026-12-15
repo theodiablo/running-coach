@@ -242,6 +242,9 @@ the build to finish processing, TestFlight's own beta pass included. **Name
 the `version` when dispatching right after a release**: a blank one means the
 newest build App Store Connect already lists, which until the new upload
 appears is the previous release. A build Apple marked FAILED/INVALID stops it.
+The `/builds` list sometimes leaves out a build's TestFlight state, so the
+script then reads `/builds/{id}/buildBetaDetail` directly, and an unknown state
+counts as still processing, never as ready.
 
 - **`testflight`**: submits for Beta App Review when the build is
   `READY_FOR_BETA_SUBMISSION` and an external group is involved, sets "What

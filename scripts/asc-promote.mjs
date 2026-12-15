@@ -62,7 +62,17 @@ export function buildReadiness(b, target) {
   if (target !== "testflight") return "ready";
   const states = [b.internalBuildState, b.externalBuildState];
   if (states.includes("PROCESSING_EXCEPTION")) throw new Error(`TestFlight processing failed for build ${buildLabel(b)}.`);
+  if (!hasBetaDetail(b)) return "wait";
   return states.includes("PROCESSING") ? "wait" : "ready";
+}
+
+/** The `/builds` include sometimes omits a build's beta detail; an unknown TestFlight state is not a ready one. */
+export const hasBetaDetail = (b) => b.internalBuildState !== undefined || b.externalBuildState !== undefined;
+
+/** Folds a `GET /builds/{id}/buildBetaDetail` response into a normalized build. */
+export function withBetaDetail(b, detail) {
+  const a = detail?.data?.attributes;
+  return a ? { ...b, internalBuildState: a.internalBuildState, externalBuildState: a.externalBuildState } : b;
 }
 
 /** The build to promote: newest unexpired upload matching the optional version/build number. */
@@ -221,13 +231,24 @@ async function main(env) {
 
   const deadline = Date.now() + waitMin * 60_000;
   let build;
+  let loggedDetail = false;
   for (;;) {
     build = pickBuild(normalizeBuilds(await call("GET", `/builds?${query}`)), { version, build: buildNumber });
+    if (build && target === "testflight" && build.processingState === "VALID" && !hasBetaDetail(build)) {
+      const detail = await optional(`/builds/${build.id}/buildBetaDetail`);
+      if (!loggedDetail) console.log(`Beta detail missing from /builds; direct read: ${JSON.stringify(detail?.data ?? null)}`);
+      loggedDetail = true;
+      build = withBetaDetail(build, detail);
+    }
     if (build && buildReadiness(build, target) === "ready" && build.version) break;
     if (Date.now() > deadline) {
-      throw new Error(build ? `Build ${buildLabel(build)} is still processing after ${waitMin} min.` : `${wanted} hasn't reached App Store Connect after ${waitMin} min.`);
+      if (!build) throw new Error(`${wanted} hasn't reached App Store Connect after ${waitMin} min.`);
+      const why = target === "testflight" && build.processingState === "VALID" && !hasBetaDetail(build) ? "has no TestFlight state" : "is still processing";
+      throw new Error(`Build ${buildLabel(build)} ${why} after ${waitMin} min.`);
     }
-    console.log(build ? `Build ${buildLabel(build)} is processing; waiting...` : `Waiting for ${wanted} to reach App Store Connect...`);
+    console.log(!build ? `Waiting for ${wanted} to reach App Store Connect...`
+      : hasBetaDetail(build) || target !== "testflight" ? `Build ${buildLabel(build)} is processing; waiting...`
+        : `Build ${buildLabel(build)} has no TestFlight state yet; waiting...`);
     await sleep(60_000);
   }
   console.log(`Promoting build ${buildLabel(build)} to ${target}.`);
