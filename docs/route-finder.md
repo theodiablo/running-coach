@@ -31,7 +31,8 @@ ONLY from the `route-suggest` edge function; the client never talks to ORS.
 - **Hosted ORS lives at `https://api.heigit.org/openrouteservice`** (the
   default). The old `api.openrouteservice.org` answers `410 Deprecated HeiGIT API
   URL` since 2026-11-24, which surfaced only as every seed failing and the charge
-  being refunded. The same keys work on both hosts.
+  being refunded. Existing keys work unchanged on the new host, and an
+  `ORS_BASE_URL` override must include any path prefix its host needs.
 
 Round-trip engines drop pseudo-via-points on a circle with randomness, and ORS
 in particular **systematically overshoots** the requested `length` (typically
