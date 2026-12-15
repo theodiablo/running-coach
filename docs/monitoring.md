@@ -1,10 +1,20 @@
-# Monitoring: the daily Supabase log scan
+# Monitoring: the daily Supabase log scan and its triage
 
-`.github/workflows/log-scan.yml` runs `scripts/log-scan.sh` every morning. It
-queries the last 24 hours of Supabase logs and the security advisors, and stays
-**silent on a quiet day**: it fails (so GitHub emails you) only when something
-crosses a threshold. No AI runs unless it alerts; then ask Claude to investigate
-that run, with the Supabase connector.
+Two layers, both daily:
+
+1. **The scan** (`.github/workflows/log-scan.yml` → `scripts/log-scan.sh`,
+   06:13 UTC) queries the last 24 hours of Supabase logs and the security
+   advisors and stays **silent on a quiet day**: it fails (so GitHub emails
+   you) only when something crosses a threshold.
+2. **The triage** (a Claude scheduled task, ~07:23 UTC, see **Daily triage**)
+   runs the same `log-scan.sql` through the Supabase connector, investigates
+   every row with the full log messages, and opens a fix PR for what it can
+   fix. It reads the logs itself, so it still works when the scan's token has
+   expired, and it says so when it has.
+
+A red scan that nobody reads is no monitoring: the scan was red for a month
+(an expired token) while `route-suggest` failed on every call. The triage is
+what turns a red run into a PR or a message.
 
 Daily is the floor, not a preference: the logs endpoint reaches back at most 24
 hours, and on the free plan that is all Supabase keeps.
@@ -25,7 +35,7 @@ password reset, no 5xx, no 429s, no failed sign-ins).
 | Edge function 5xx | 1 | A function is failing for real callers (coach, imports, live sharing). |
 | Function lifecycle event other than Boot/Shutdown/Log | 1 | A boot failure or uncaught crash, often a broken deploy. |
 | Other gateway 5xx (REST, realtime, storage) | 3 per path | Database or platform trouble; a lone blip is noise. |
-| `console.error` in a function | 10 per function | Clients hanging up log a few `connection closed before message completed` a day. |
+| `console.error` in a function | 1 per function (10 for client hang-ups) | A dead upstream API (openrouteservice, Polar, Suunto) still answers the app 200, so the function's own error line is its only trace: `route-suggest` failed this way for three weeks at 5 lines a day. Clients hanging up log a few `connection closed before message completed` a day, which keep the old threshold. |
 | Function call of 30 s or more | 3 per function | Drifting toward the wall-clock limit before it starts timing out. |
 | Postgres `FATAL`/`PANIC` | 1 | Always worth a look. |
 | Postgres `ERROR`, new SQLSTATE | 1 | A kind of error not seen daily: often a grant or RLS mistake after a migration. |
@@ -96,3 +106,25 @@ row, ask Claude to investigate that run: the Supabase connector's
 `query_logs` reads the same stream with full messages, which stay out of the
 public summary. Locally: `SUPABASE_LOGS_TOKEN=... SUPABASE_PROJECT_REF=...
 bash scripts/log-scan.sh`.
+
+## Daily triage
+
+A Claude scheduled task (fresh session each day, Supabase connector only,
+push notification) does what a person would do with a red scan:
+
+- Checks the latest scan run. A run that died on `Log query failed` means the
+  token expired: it tells you to rotate it (setup step 1), since only you can.
+- Runs `scripts/log-scan.sql` over the last 24 hours with `query_logs`, plus
+  the security advisors, and digs into each row with full messages.
+- **Our bug or a third party's change** (an upstream API moved, a key
+  revoked, a broken deploy): fixes it on a `claude/log-triage-*` branch
+  following `CLAUDE.md`, and opens a PR. It never merges; `/ship` does.
+- **Noise:** tunes the threshold in `log-scan.sql` (and the table above) in a PR.
+- **Abuse or a security finding:** reports only; it never changes auth, RLS
+  or secrets on its own.
+- **Quiet day:** ends silently.
+
+It checks for an open triage PR before opening another, and its PRs carry
+counts and causes only, never log messages, addresses or user ids. The task
+lives in the account's scheduled tasks (claude.ai/code), not in this repo:
+change its prompt there.
