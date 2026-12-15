@@ -26,16 +26,23 @@ describe("ui primitives", () => {
     expect(onChange).toHaveBeenCalledWith("mi");
   });
 
-  it("Segmented is one tab stop and arrow keys pick the next cell", () => {
+  it("Segmented is one tab stop; arrows move focus without picking", () => {
     const onChange = vi.fn();
     const opts = [{ value: "a", label: "A" }, { value: "b", label: "B" }, { value: "c", label: "C" }] as const;
     render(<Segmented label="Pick" value="a" onChange={onChange} options={opts} />);
     expect(screen.getAllByRole("radio").map(r => r.tabIndex)).toEqual([0, -1, -1]);
     fireEvent.keyDown(screen.getByRole("radio", { name: "A" }), { key: "ArrowRight" });
-    expect(onChange).toHaveBeenLastCalledWith("b");
     expect(document.activeElement).toBe(screen.getByRole("radio", { name: "B" }));
     fireEvent.keyDown(screen.getByRole("radio", { name: "A" }), { key: "ArrowLeft" });
-    expect(onChange).toHaveBeenLastCalledWith("c");
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "C" }));
+    fireEvent.keyDown(screen.getByRole("radio", { name: "C" }), { key: "ArrowLeft", altKey: true });
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "C" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("Segmented stays reachable by Tab when the value matches no option", () => {
+    render(<Segmented label="Pick" value="" onChange={() => {}} options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} />);
+    expect(screen.getAllByRole("radio").map(r => r.tabIndex)).toEqual([0, -1]);
   });
 
   it("RadioRow is a radio", () => {

@@ -58,7 +58,7 @@ the scale.
 | `Notice` | Inline tinted boxes | `tone` info/accent/warn/error/success; `live` sets `role="alert"` (error) or `status`. An auth message's tone goes through `authNoticeTone` (its `info` is the amber cooldown, Notice `warn`). |
 | `Field` | Label + control + error | Error renders on the field with `id={id}-err` (never a banner, CLAUDE.md). Controls keep `INPUT_CLS`. |
 | `Chip` | Toggle and filter pills | `on` (required, sets `aria-pressed`, shows the state in colour); `variant` tint (filters) / solid (a picked value); `size` pill (rounded filter pill) / sm / md (44px tall, touch target). |
-| `Segmented` | One-of-N as equal cells (language, units) | A `radiogroup`: one tab stop, arrow keys move and select; `label` names the group. |
+| `Segmented` | One-of-N as equal cells (language, units) | A `radiogroup` with one tab stop: arrow keys move focus, Space/Enter picks (a pick can be costly, e.g. switching language); `label` names the group. |
 | `RowButton` | A row that opens something or picks an action | `variant` list (flush, inside a `Card padding="none"`, chevron by default) / boxed (a standalone choice in a sheet); `icon`, `title`, `description`, `trailing` (null for none). |
 | `RadioRow` | One option of a radiogroup with a hint | Wrap the set in `role="radiogroup"` + `aria-label`. Each row is its own tab stop (no arrow keys yet). |
 | `Modal` | Centered dialogs: confirms, disclosures, announcements | Wraps `ModalOverlay`, registers `useDismissable`, sets `role="dialog"`; `onClose={null}` only for a gate that must be answered. `width` sm/lg (lg scrolls at 85vh), `padding` md/lg/none. |
