@@ -63,3 +63,19 @@ describe("log-scan accepted lints", () => {
     expect([...accepted].sort()).toEqual([...allowed].sort());
   });
 });
+
+// log-scan.sh strips spaces after commas and inside parens to keep the GET URL short.
+describe("log-scan query size", () => {
+  const flat = sql.split("\n").filter((l) => !/^\s*--/.test(l)).join(" ").replace(/\s+/g, " ");
+  const compact = flat.replace(/, /g, ",").replace(/\( /g, "(").replace(/ \)/g, ")");
+
+  it("holds no string literal the compaction would change", () => {
+    const literals = [...flat.matchAll(/'([^']*)'/g)].map((m) => m[1]);
+    expect(literals.length).toBeGreaterThan(0);
+    expect(literals.filter((l) => /, |\( | \)/.test(l))).toEqual([]);
+  });
+
+  it("stays well under the URL size the logs API refused", () => {
+    expect(encodeURIComponent(compact).length).toBeLessThan(9500);
+  });
+});

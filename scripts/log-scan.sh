@@ -24,8 +24,9 @@ get() {
 
 end="$(date -u +%Y-%m-%dT%H:%M:00Z)"
 start="$(date -u -d "$end - 24 hours" +%Y-%m-%dT%H:%M:00Z)"
-# Comments and whitespace out: the query travels in the URL of a GET.
-sql="$(grep -v '^[[:space:]]*--' "$here/log-scan.sql" | tr -s ' \n' ' ')"
+# Comments and whitespace out: the query travels in the URL of a GET, which answers 503
+# near 9.8 KB encoded. No string literal may hold ", " "( " or " )" (src/logScan.test.ts).
+sql="$(grep -v '^[[:space:]]*--' "$here/log-scan.sql" | tr -s ' \n' ' ' | sed -e 's/, /,/g' -e 's/( /(/g' -e 's/ )/)/g')"
 
 logs="$(get "$api/analytics/endpoints/logs" \
   --data-urlencode "sql=$sql" \
