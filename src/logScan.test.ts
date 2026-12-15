@@ -44,3 +44,22 @@ describe("log-scan route labels", () => {
     expect(missingFrom(tables, gateway[0])).toEqual([]);
   });
 });
+
+// The scan's accepted lint-0029 findings are exactly the client-callable definers
+// migrationConventions.test.ts allows; drift reads as a new security finding every day.
+describe("log-scan accepted lints", () => {
+  const read = (...p: string[]) => readFileSync(join(root, ...p), "utf8");
+  const accepted = new Set(
+    [...read("scripts", "log-scan.sh").matchAll(/authenticated_security_definer_function_executable:public\.(\w+)\(/g)]
+      .map((m) => m[1]),
+  );
+  const allowed = new Set(
+    [...(read("src", "migrationConventions.test.ts").match(/CLIENT_CALLABLE_DEFINERS = new Set\(\[([^\]]*)\]/)?.[1] ?? "")
+      .matchAll(/"(\w+)"/g)].map((m) => m[1]),
+  );
+
+  it("matches the client-callable security definer functions", () => {
+    expect(allowed.size).toBeGreaterThan(0);
+    expect([...accepted].sort()).toEqual([...allowed].sort());
+  });
+});
