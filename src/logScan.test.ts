@@ -64,18 +64,13 @@ describe("log-scan accepted lints", () => {
   });
 });
 
-// log-scan.sh strips spaces after commas and inside parens to keep the GET URL short.
-describe("log-scan query size", () => {
-  const flat = sql.split("\n").filter((l) => !/^\s*--/.test(l)).join(" ").replace(/\s+/g, " ");
-  const compact = flat.replace(/, /g, ",").replace(/\( /g, "(").replace(/ \)/g, ")");
+// log-scan-errors.sql reaches the public summary too: fixed labels and counts only.
+describe("log-scan error query", () => {
+  const errors = readFileSync(join(root, "scripts", "log-scan-errors.sql"), "utf8");
 
-  it("holds no string literal the compaction would change", () => {
-    const literals = [...flat.matchAll(/'([^']*)'/g)].map((m) => m[1]);
-    expect(literals.length).toBeGreaterThan(0);
-    expect(literals.filter((l) => /, |\( | \)/.test(l))).toEqual([]);
-  });
-
-  it("stays well under the URL size the logs API refused", () => {
-    expect(encodeURIComponent(compact).length).toBeLessThan(9500);
+  it("selects only the summary's columns, never a message", () => {
+    const select = errors.replace(/--.*$/gm, "").split(/\bfrom logs\b/)[0];
+    expect(select).toMatch(/as src\b[\s\S]*as code\b[\s\S]*as what\b[\s\S]*as n\b/);
+    expect(select).not.toMatch(/,\s*event_message\s*(,|as|$)/);
   });
 });

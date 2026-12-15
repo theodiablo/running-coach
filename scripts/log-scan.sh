@@ -24,25 +24,32 @@ get() {
 
 end="$(date -u +%Y-%m-%dT%H:%M:00Z)"
 start="$(date -u -d "$end - 24 hours" +%Y-%m-%dT%H:%M:00Z)"
-# Comments and whitespace out: the query travels in the URL of a GET, which answers 503
-# near 9.8 KB encoded. No string literal may hold ", " "( " or " )" (src/logScan.test.ts).
-sql="$(grep -v '^[[:space:]]*--' "$here/log-scan.sql" | tr -s ' \n' ' ' | sed -e 's/, /,/g' -e 's/( /(/g' -e 's/ )/)/g')"
-
-logs="$(get "$api/analytics/endpoints/logs" \
-  --data-urlencode "sql=$sql" \
-  --data-urlencode "iso_timestamp_start=$start" \
-  --data-urlencode "iso_timestamp_end=$end")" || {
-  echo "::error::Log query failed (token expired or missing a scope?)"
-  exit 1
-}
-if [ "$(jq -r '.error // empty | tostring' <<<"$logs")" != "" ]; then
-  echo "::error::Log query error: $(jq -c '.error' <<<"$logs")"
-  exit 1
-fi
+# Each query travels in the URL of a GET, so comments and whitespace go. log-scan.sql is
+# the main scan; log-scan-errors.sql runs apart so a failure there can't blind it.
+failed=()
+anomalies="[]"
+for q in log-scan log-scan-errors; do
+  sql="$(grep -v '^[[:space:]]*--' "$here/$q.sql" | tr -s ' \n' ' ')"
+  if ! logs="$(get "$api/analytics/endpoints/logs" \
+    --data-urlencode "sql=$sql" \
+    --data-urlencode "iso_timestamp_start=$start" \
+    --data-urlencode "iso_timestamp_end=$end")"; then
+    # 401/403 above: the token (docs/monitoring.md, Setup 1). 5xx: the query or Supabase.
+    echo "::error::$q.sql: log query failed (HTTP status above)"
+    failed+=("$q")
+    continue
+  fi
+  if [ "$(jq -r '.error // empty | tostring' <<<"$logs")" != "" ]; then
+    echo "::error::$q.sql: log query error: $(jq -c '.error' <<<"$logs")"
+    failed+=("$q")
+    continue
+  fi
+  anomalies="$(jq -c --argjson acc "$anomalies" '$acc + (.result // [])' <<<"$logs")"
+done
 # Every cell reaches public Markdown: keep a safe charset only, and cap its length.
-anomalies="$(jq -c '.result // []
-  | map(with_entries(.value |= (tostring | gsub("[^A-Za-z0-9 _./:+=>-]"; "?") | .[0:80])))
-  | sort_by(-(.n | tonumber))' <<<"$logs")"
+anomalies="$(jq -c '
+  map(with_entries(.value |= (tostring | gsub("[^A-Za-z0-9 _./:+=>-]"; "?") | .[0:80])))
+  | sort_by(-(.n | tonumber))' <<<"$anomalies")"
 n_anomalies="$(jq 'length' <<<"$anomalies")"
 
 # Experimental endpoint: a failure here warns rather than alerts.
@@ -66,7 +73,11 @@ n_lints="$(jq 'length' <<<"$new_lints")"
   echo
   echo "Window: \`$start\` to \`$end\`"
   echo
-  if [ "$n_anomalies" = "0" ] && [ "$n_lints" = "0" ]; then
+  if [ "${#failed[@]}" != "0" ]; then
+    echo "Query failed: ${failed[*]} (see the job log)."
+    echo
+  fi
+  if [ "$n_anomalies" = "0" ] && [ "$n_lints" = "0" ] && [ "${#failed[@]}" = "0" ]; then
     echo "Nothing above threshold."
   fi
   if [ "$n_anomalies" != "0" ]; then
@@ -82,6 +93,9 @@ n_lints="$(jq 'length' <<<"$new_lints")"
   fi
 } >> "$summary"
 
+if [ "${#failed[@]}" != "0" ]; then
+  exit 1
+fi
 if [ "$n_anomalies" != "0" ] || [ "$n_lints" != "0" ]; then
   echo "::error::Supabase needs a look: $n_anomalies log anomaly row(s), $n_lints new advisor finding(s). See the job summary."
   exit 1
