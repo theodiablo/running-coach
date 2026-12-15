@@ -7,7 +7,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { isPremiumActive } from "../_shared/premium.mjs";
 
 const ORS_API_KEY = Deno.env.get("ORS_API_KEY");
-const ORS_BASE = Deno.env.get("ORS_BASE_URL") ?? "https://api.openrouteservice.org";
+// Hosted ORS needs the /openrouteservice segment and no trailing slash (docs/route-finder.md).
+const ORS_BASE = (Deno.env.get("ORS_BASE_URL") || "https://api.heigit.org/openrouteservice").replace(/\/+$/, "");
 const LIMIT_PER_DAY = Number(Deno.env.get("ROUTE_SUGGEST_LIMIT_PER_DAY") ?? 30);
 const MAX_CANDIDATES = 5; // hard cap on ORS calls per generation (quota guard)
 // ORS loops come back systematically LONGER than requested (+20-40%, varies by area). Request
