@@ -7,7 +7,7 @@ Two layers, both daily:
    advisors and stays **silent on a quiet day**: it fails (so GitHub emails
    you) only when something crosses a threshold.
 2. **The triage** (a Claude scheduled task, ~07:23 UTC, see **Daily triage**)
-   runs the same `log-scan.sql` through the Supabase connector, investigates
+   runs the same two SQL files through the Supabase connector, investigates
    every row with the full log messages, and opens a fix PR for what it can
    fix. It reads the logs itself, so it still works when the scan's token has
    expired, and it says so when it has.
@@ -21,7 +21,9 @@ hours, and on the free plan that is all Supabase keeps.
 
 ## What it alerts on
 
-All thresholds live in `scripts/log-scan.sql`, which returns only anomaly rows.
+All thresholds live in `scripts/log-scan.sql` and `scripts/log-scan-errors.sql`,
+which return only anomaly rows. They run as two queries, so one failing (a
+logs-API timeout, 5xx) never blinds the other; the log names which failed.
 Each sits well above a normal day (baselines from November 2026: ~400
 successful API calls, ~70 coach calls from a couple of addresses, 1 signup, 1
 password reset, no 5xx, no 429s, no failed sign-ins).
@@ -35,7 +37,7 @@ password reset, no 5xx, no 429s, no failed sign-ins).
 | Edge function 5xx | 1 | A function is failing for real callers (coach, imports, live sharing). |
 | Function lifecycle event other than Boot/Shutdown/Log | 1 | A boot failure or uncaught crash, often a broken deploy. |
 | Other gateway 5xx (REST, realtime, storage) | 3 per path | Database or platform trouble; a lone blip is noise. |
-| `console.error` in a function | 1 per function (10 for client hang-ups) | A dead upstream API (openrouteservice, Polar, Suunto) still answers the app 200, so the function's own error line is its only trace: `route-suggest` failed this way for three weeks at 5 lines a day. Clients hanging up log a few `connection closed before message completed` a day, which keep the old threshold. |
+| `console.error` in a function (`log-scan-errors.sql`, its own query) | 1 per function (10 for client hang-ups) | A dead upstream API (openrouteservice, Polar, Suunto) still answers the app 200, so the function's own error line is its only trace: `route-suggest` failed this way for three weeks at 5 lines a day. Clients hanging up log a few `connection closed before message completed` a day, which keep the old threshold. |
 | Function call of 30 s or more | 3 per function | Drifting toward the wall-clock limit before it starts timing out. |
 | Postgres `FATAL`/`PANIC` | 1 | Always worth a look. |
 | Postgres `ERROR`, new SQLSTATE | 1 | A kind of error not seen daily: often a grant or RLS mistake after a migration. |
@@ -71,7 +73,7 @@ subscription. Postgres refuses them (`42501 permission denied`; realtime's
 filter check raises `P0001 invalid column for filter user_id`), and the gateway
 returns 401. Correct refusals, but the app shouldn't be syncing without a session.
 
-Tune by editing the SQL (a threshold, or a SQLSTATE moved into the known list),
+Tune by editing either SQL file (a threshold, or a SQLSTATE moved into the known list),
 or `ACCEPTED_LINTS` once a finding is reviewed (its lint-0029 entries must
 match `CLIENT_CALLABLE_DEFINERS` in `src/migrationConventions.test.ts`, which
 `src/logScan.test.ts` enforces). Output is counts and codes only:
@@ -82,10 +84,8 @@ label from fixed lists in the SQL (API, then table, auth endpoint or function),
 and anything else reads `other`. A new table or edge function goes on those
 lists, which `src/logScan.test.ts` enforces. `log-scan.sh` also keeps only a safe
 charset in every cell. The query travels
-in a GET URL: the script strips comments and whitespace and the spaces after commas and inside parentheses, so no string literal may
-contain those; about 9.1 KB URL-encoded. The API answered 503 to a 9.8 KB
-query, and `src/logScan.test.ts` holds it under 9.5 KB, so
-keep new branches lean.
+in a GET URL: the script strips comments and whitespace (about 9.6 KB encoded for
+`log-scan.sql`), so keep new branches lean.
 
 ## Setup
 
@@ -118,7 +118,8 @@ push notification) does what a person would do with a red scan:
 
 - Checks the latest scan run. A run that died on `Log query failed` means the
   token expired: it tells you to rotate it (setup step 1), since only you can.
-- Runs `scripts/log-scan.sql` over the last 24 hours with `query_logs`, plus
+- Runs `scripts/log-scan.sql` and `scripts/log-scan-errors.sql` over the last
+  24 hours with `query_logs`, plus
   the security advisors, and digs into each row with full messages.
 - **Our bug or a third party's change** (an upstream API moved, a key
   revoked, a broken deploy): fixes it on a `claude/log-triage-*` branch
