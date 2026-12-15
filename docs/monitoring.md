@@ -82,7 +82,9 @@ label from fixed lists in the SQL (API, then table, auth endpoint or function),
 and anything else reads `other`. A new table or edge function goes on those
 lists, which `src/logScan.test.ts` enforces. `log-scan.sh` also keeps only a safe
 charset in every cell. The query travels
-in a GET URL: the script strips comments and whitespace (about 10 KB URL-encoded; the logs API has accepted that), so
+in a GET URL: the script strips comments and whitespace and the spaces after commas and inside parentheses, so no string literal may
+contain those; about 9.1 KB URL-encoded. The API answered 503 to a 9.8 KB
+query, and `src/logScan.test.ts` holds it under 9.5 KB, so
 keep new branches lean.
 
 ## Setup
