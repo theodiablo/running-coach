@@ -28,6 +28,10 @@ ONLY from the `route-suggest` edge function; the client never talks to ORS.
   GraphHopper fork) or BRouter (MIT) later means repointing THAT one function;
   the request/response contract the client sees never changes, so the app is
   untouched. `ORS_BASE_URL` already lets you point at a self-hosted ORS.
+- **Hosted ORS lives at `https://api.heigit.org/openrouteservice`** (the
+  default). The old `api.openrouteservice.org` answers `410 Deprecated HeiGIT API
+  URL` since 2026-11-24, which surfaced only as every seed failing and the charge
+  being refunded. The same keys work on both hosts.
 
 Round-trip engines drop pseudo-via-points on a circle with randomness, and ORS
 in particular **systematically overshoots** the requested `length` (typically
