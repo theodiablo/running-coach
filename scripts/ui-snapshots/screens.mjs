@@ -34,4 +34,16 @@ const signedOut = [
   { name: "21-login", signedOut: true, run: async ({ page, settle }) => { await btn(page, "Log in").first().click(); await page.getByRole("textbox").first().waitFor(); await settle(); } },
 ];
 
-export const screens = [...signedIn, ...signedOut];
+// The design-system gallery (`?ds`): every primitive variant, so a token or ui/ change shows up here first.
+const gallery = async ({ page, base }) => { await page.goto(`${base}/?ds`); await page.getByRole("heading", { name: "Design system" }).waitFor({ timeout: 15000 }); };
+const overlay = (name) => async (c) => { await gallery(c); await btn(c.page, name, { exact: true }).click(); await c.settle(); };
+const ds = [
+  { name: "30-ds-gallery", fullPage: true, run: gallery },
+  { name: "31-ds-sheet", run: overlay("Sheet") },
+  { name: "32-ds-modal", run: overlay("Modal") },
+  { name: "33-ds-page", run: overlay("Page") },
+].map((s) => ({ ...s, signedOut: true }));
+
+// Each group's starting point, run before its first screen so `--only` can pick any one of them.
+export const groupStart = { signedIn: home, signedOut: null };
+export const screens = [...signedIn, ...signedOut, ...ds];

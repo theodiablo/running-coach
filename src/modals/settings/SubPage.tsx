@@ -1,34 +1,7 @@
-import { useTranslation } from "react-i18next";
-import { ChevronLeft } from "lucide-react";
-import { useDismissable } from "../../hooks/useDismissable";
+import type { ReactNode } from "react";
+import { Page } from "../../components/ui/Page";
 
-// Shared shell for a Settings sub-page, rendered over the hub (z-[60] over z-50).
-// Registering the dismiss handler HERE makes Android back / Escape pop one level at a
-// time: the hub registered first, this mounts second, and the stack is LIFO.
-type SubPageProps = {
-  title: string;
-  onBack: () => void;
-  children: React.ReactNode;
-};
-
-export function SubPage({ title, onBack, children }: SubPageProps) {
-  const { t } = useTranslation();
-  useDismissable(true, onBack);
-  return (
-    <div className="fixed inset-0 bg-slate-900 z-[60] flex flex-col animate-slide-up">
-      <header className="flex items-center gap-2 px-4 border-b border-slate-800 shrink-0"
-        style={{height:"calc(44px + var(--safe-top))", paddingTop:"var(--safe-top)"}}>
-        <button onClick={onBack} aria-label={t("common.back")}
-          className="text-slate-400 hover:text-white -ml-1 p-1">
-          <ChevronLeft size={20}/>
-        </button>
-        <span className="text-sm font-semibold">{title}</span>
-      </header>
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-lg mx-auto p-4 space-y-5" style={{paddingBottom:"calc(1rem + var(--safe-bottom))"}}>
-          {children}
-        </div>
-      </div>
-    </div>
-  );
+// A settings sub-page stacks over the hub, so back pops one level.
+export function SubPage({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
+  return <Page title={title} onBack={onBack} layer="over">{children}</Page>;
 }

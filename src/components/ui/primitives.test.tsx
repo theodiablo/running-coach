@@ -1,0 +1,74 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { dismissTop } from "../../utils/backDismiss";
+import { Chip } from "./Chip";
+import { Modal } from "./Modal";
+import { Page } from "./Page";
+import { RadioRow } from "./RowButton";
+import { Segmented } from "./Segmented";
+
+afterEach(cleanup);
+
+describe("ui primitives", () => {
+  it("Chip announces its state", () => {
+    render(<><Chip on>On</Chip><Chip on={false}>Off</Chip></>);
+    expect(screen.getByRole("button", { name: "On" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Off" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("Segmented is a radiogroup that reports the picked value", () => {
+    const onChange = vi.fn();
+    render(<Segmented label="Units" value="km" onChange={onChange} options={[{ value: "km", label: "km" }, { value: "mi", label: "mi" }]} />);
+    expect(screen.getByRole("radiogroup", { name: "Units" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "km" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "mi" }).getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByRole("radio", { name: "mi" }));
+    expect(onChange).toHaveBeenCalledWith("mi");
+  });
+
+  it("Segmented is one tab stop; arrows move focus without picking", () => {
+    const onChange = vi.fn();
+    const opts = [{ value: "a", label: "A" }, { value: "b", label: "B" }, { value: "c", label: "C" }] as const;
+    render(<Segmented label="Pick" value="a" onChange={onChange} options={opts} />);
+    expect(screen.getAllByRole("radio").map(r => r.tabIndex)).toEqual([0, -1, -1]);
+    fireEvent.keyDown(screen.getByRole("radio", { name: "A" }), { key: "ArrowRight" });
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "B" }));
+    fireEvent.keyDown(screen.getByRole("radio", { name: "A" }), { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "C" }));
+    fireEvent.keyDown(screen.getByRole("radio", { name: "C" }), { key: "ArrowLeft", altKey: true });
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "C" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("Segmented stays reachable by Tab when the value matches no option", () => {
+    render(<Segmented label="Pick" value="" onChange={() => {}} options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} />);
+    expect(screen.getAllByRole("radio").map(r => r.tabIndex)).toEqual([0, -1]);
+  });
+
+  it("RadioRow is a radio", () => {
+    render(<><RadioRow checked title="Count me in" /><RadioRow checked={false} title="Just me" /></>);
+    expect(screen.getByRole("radio", { name: "Count me in" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Just me" }).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("Page's back button and Android back both leave it", () => {
+    const onBack = vi.fn();
+    render(<Page title="Account" onBack={onBack}><p>body</p></Page>);
+    fireEvent.click(screen.getByRole("button", { name: /back/i }));
+    act(() => { dismissTop(); });
+    expect(onBack).toHaveBeenCalledTimes(2);
+  });
+
+  it("Modal is a named dialog that back closes", () => {
+    const onClose = vi.fn();
+    render(<Modal onClose={onClose} label="Discard?"><p>body</p></Modal>);
+    expect(screen.getByRole("dialog", { name: "Discard?" })).toBeTruthy();
+    act(() => { dismissTop(); });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("a gate Modal registers nothing for back to close", () => {
+    render(<Modal onClose={null} label="Gate"><p>body</p></Modal>);
+    expect(dismissTop()).toBe(false);
+  });
+});

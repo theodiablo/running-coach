@@ -43,8 +43,10 @@ the scale.
 - Cards, sheets, modals: `rounded-2xl` (bottom sheets `rounded-t-2xl`).
 - Inputs, primary buttons, nested panels and wells: `rounded-xl`.
 - Compact and icon buttons, segmented-control containers: `rounded-lg`.
-- Segmented items, static tags: `rounded-md`.
-- Chips, pills, avatars, toggles: `rounded-full`.
+- Items inside a segmented container, static tags: `rounded-md`. `Segmented`
+  cells are separate buttons, so `rounded-xl`.
+- Filter pills, avatars, switches: `rounded-full` (`Chip size="pill"`). Toggle chips
+  follow their size: `rounded-lg` (sm), `rounded-xl` (md).
 
 ## Primitives (`src/components/ui/`)
 
@@ -55,6 +57,12 @@ the scale.
 | `Sheet` | Bottom action sheets | Registers `useDismissable` itself; pass the guarded close as `onClose`. Grab handle, safe-area padding and animations built in; `width`, `maxHeight`, `spacing` and `handle` cover the existing sheets' variations. A custom header goes in as children. |
 | `Notice` | Inline tinted boxes | `tone` info/accent/warn/error/success; `live` sets `role="alert"` (error) or `status`. An auth message's tone goes through `authNoticeTone` (its `info` is the amber cooldown, Notice `warn`). |
 | `Field` | Label + control + error | Error renders on the field with `id={id}-err` (never a banner, CLAUDE.md). Controls keep `INPUT_CLS`. |
+| `Chip` | Toggle and filter pills | `on` (required, sets `aria-pressed`, shows the state in colour); `variant` tint (filters) / solid (a picked value); `size` pill (rounded filter pill) / sm / md (44px tall, touch target). |
+| `Segmented` | One-of-N as equal cells (language, units) | A `radiogroup` with one tab stop: arrow keys move focus, Space/Enter picks (a pick can be costly, e.g. switching language); `label` names the group. |
+| `RowButton` | A row that opens something or picks an action | `variant` list (flush, inside a `Card padding="none"`, chevron by default) / boxed (a standalone choice in a sheet); `icon`, `title`, `description`, `trailing` (null for none). |
+| `RadioRow` | One option of a radiogroup with a hint | Wrap the set in `role="radiogroup"` + `aria-label`. Each row is its own tab stop (no arrow keys yet). |
+| `Modal` | Centered dialogs: confirms, disclosures, announcements | Wraps `ModalOverlay`, registers `useDismissable`, sets `role="dialog"`; `onClose={null}` only for a gate that must be answered. `width` sm/lg (lg scrolls at 85vh), `padding` md/lg/none. |
+| `Page` | Full-screen surfaces with a back header | Registers `useDismissable(onBack)`, safe areas, width-capped scrolling body; `layer="over"` stacks above another page (settings sub-pages use it through `SubPage`). |
 
 `className` on a primitive is for layout only (width, margins, flex, spacing
 between children). There is no class merging, so a colour, padding or radius
@@ -64,6 +72,16 @@ Add a variant.
 Out of scope for primitives (bespoke for a reason): the recorders
 (`RecorderChrome`, `HoldCtrl`, their layout invariants), `BottomNav` and its FAB,
 map floaters, `OnboardingWizard`, the marketing page, the public watch pages.
+
+## The gallery
+
+Every token and primitive variant on one page: run `npm run dev` and open
+`/?ds`, or append `?ds` to a PR preview URL (`.../index.html?ds`). It is
+compiled into dev and preview builds only (`import.meta.env.DEV` or
+`VITE_APP_ENV=preview`, which includes the debug APKs, where `?ds` is
+unreachable), never production or store builds, and starts no telemetry. A new primitive or variant goes into `src/ds/Gallery.tsx` in the
+same change; the snapshot harness renders it (`30-ds-*`), so it is also the
+visual regression check for the primitives themselves.
 
 ## Lint
 
@@ -75,7 +93,7 @@ sizes (`w-[34px]`) are still allowed.
 
 ## Checking a visual change
 
-`npm run ui:snapshots` renders 16 signed-in and signed-out screens against a
+`npm run ui:snapshots` renders the main signed-in and signed-out screens plus the gallery against a
 mocked Supabase with a pinned clock (`scripts/ui-snapshots/`). Take a baseline
 before the change, then compare:
 
@@ -87,4 +105,6 @@ npm run ui:snapshots -- --out /tmp/after --compare /tmp/before
 A pure token or primitive swap must report 0 changed pixels; anything else is
 a design change to review in `<out>/_diff`. Navigation clicks English labels,
 so a copy change in `src/i18n/locales/en` can skip a screen (logged as a
-warning). Use full runs: `--only` can time out on a cold dev server.
+warning). `--only 02-plan,30-ds-gallery` renders a subset (each group starts
+from its own entry point, so any screen can run alone); `--verbose` logs every
+mocked request and page error.

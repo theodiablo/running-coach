@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { FIXED_ISO, USER_ID, buildAppState, fakeSession } from "./fixtures.mjs";
 import { compareDirs } from "./compare.mjs";
-import { screens } from "./screens.mjs";
+import { groupStart, screens } from "./screens.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(import.meta.url);
@@ -130,12 +130,13 @@ async function main() {
     const ctx = { key, session, user, blob: { rc_runs: blob.runs, rc_plan: blob.plan, rc_settings: blob.settings, rc_races: blob.races, rc_stretch_log: blob.stretch } };
 
     // Warm Vite's dep optimizer so a mid-run "optimized dependencies changed" reload can't hit a screenshot.
-    { const w = await newContext(browser, base, { signedIn: true, ctx }); await w.page.goto(base); await settle(w.page); await w.page.waitForTimeout(1500); await w.context.close(); }
+    { const w = await newContext(browser, base, { signedIn: true, ctx }); await groupStart.signedIn({ page: w.page, base }); await settle(w.page); await w.page.waitForTimeout(1500); await w.context.close(); }
 
     for (const group of ["signedIn", "signedOut"]) {
       const list = screens.filter((s) => (s.signedOut ? "signedOut" : "signedIn") === group && (!only || only.includes(s.name)));
       if (!list.length) continue;
       const { context, page } = await newContext(browser, base, { signedIn: group === "signedIn", ctx });
+      if (groupStart[group]) { await groupStart[group]({ page, base }); await settle(page); }
       for (const s of list) {
         try {
           await s.run({ page, base, settle: () => settle(page) });

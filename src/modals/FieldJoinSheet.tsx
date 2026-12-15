@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Loader } from "lucide-react";
 import { Sheet } from "../components/ui/Sheet";
 import { Button } from "../components/ui/Button";
+import { RadioRow } from "../components/ui/RowButton";
 import { ToggleSwitch } from "../components/ToggleSwitch";
 import { INPUT_CLS } from "../constants";
 import { currentUserId } from "../db";
@@ -64,15 +65,7 @@ export function FieldJoinSheet({ publicName, current, others, hasGoal, onNameSav
   };
 
   const option = (on: boolean, title: string, hint: string, pick: () => void) => (
-    <button type="button" role="radio" aria-checked={on} onClick={pick}
-      className={"w-full flex items-center gap-3 min-h-[56px] px-3.5 py-2.5 rounded-xl border text-left transition-colors "
-        + (on ? "border-orange-500 bg-orange-500/10" : "border-line-strong hover:border-line-hover")}>
-      <span className={"shrink-0 w-5 h-5 rounded-full box-border " + (on ? "border-[6px] border-orange-500" : "border-2 border-line-hover")}/>
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold text-slate-100">{title}</span>
-        <span className="block text-xs text-fg-muted">{hint}</span>
-      </span>
-    </button>
+    <RadioRow checked={on} onClick={pick} title={title} description={hint}/>
   );
 
   return (
@@ -90,7 +83,7 @@ export function FieldJoinSheet({ publicName, current, others, hasGoal, onNameSav
       </div>
 
       {inField && (
-        <div className="rounded-xl bg-slate-900/60 px-3.5 py-2.5 space-y-2.5">
+        <div className="rounded-xl bg-page/60 px-3.5 py-2.5 space-y-2.5">
           <div className="flex items-center gap-3">
             <span className="flex-1 min-w-0">
               <span className="block text-sm text-fg-soft">

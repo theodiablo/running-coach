@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { HeartPulse } from "lucide-react";
-import { useDismissable } from "../hooks/useDismissable";
-import { ModalOverlay, ConfirmButtons } from "./ModalPrimitives";
+import { ConfirmButtons } from "./ModalPrimitives";
+import { Modal } from "./ui/Modal";
 import { BetaBadge } from "./BetaBadge";
 import type { HrNudgeChoice } from "../utils/hrNudge";
 
@@ -18,7 +18,6 @@ export function HrNudgeSheet({ choice, onDismiss, onConfigure, onDecline }: {
 }) {
   const { t } = useTranslation();
   // Back/Escape cancel outright — unlike "Not now", which goes on to start.
-  useDismissable(true, () => onDismiss(false));
   const copy = {
     auth:   { title: t("tracker.hrNudge.authTitle"),   body: t("tracker.hrNudge.authBody"),   acceptLabel: t("tracker.hrNudge.authAccept") },
     hkAuth: { title: t("tracker.hrNudge.hkAuthTitle"), body: t("tracker.hrNudge.hkAuthBody"), acceptLabel: t("tracker.hrNudge.authAccept") },
@@ -27,27 +26,25 @@ export function HrNudgeSheet({ choice, onDismiss, onConfigure, onDecline }: {
   }[choice.id];
 
   return (
-    <ModalOverlay>
-      <div className="bg-slate-800 rounded-2xl w-full max-w-sm border border-slate-700 p-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <HeartPulse size={16} className="text-orange-400" />
-          <p className="font-semibold text-sm">{copy.title}</p>
-          <BetaBadge label={t("tracker.hrNudge.newBeta")} />
-        </div>
-        <p className="text-sm text-slate-300">{copy.body}</p>
-        <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs leading-snug text-amber-100">
-          {t("tracker.hrNudge.betaWarning")}
-        </p>
-        <ConfirmButtons cancelLabel={t("common.notNow")} acceptLabel={copy.acceptLabel}
-          onCancel={() => onDismiss(true)}
-          onAccept={() => { onDismiss(false); onConfigure?.(); }} />
-        {choice.allowOptOut && (
-          <button onClick={() => { onDismiss(true); onDecline?.(); }}
-            className="w-full text-center text-xs text-slate-500 hover:text-slate-300">
-            {t("tracker.hrNudge.optOut")}
-          </button>
-        )}
+    <Modal onClose={() => onDismiss(false)} label={copy.title}>
+      <div className="flex items-center gap-2">
+        <HeartPulse size={16} className="text-accent-fg" />
+        <p className="font-semibold text-sm">{copy.title}</p>
+        <BetaBadge label={t("tracker.hrNudge.newBeta")} />
       </div>
-    </ModalOverlay>
+      <p className="text-sm text-fg-subtle">{copy.body}</p>
+      <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs leading-snug text-amber-100">
+        {t("tracker.hrNudge.betaWarning")}
+      </p>
+      <ConfirmButtons cancelLabel={t("common.notNow")} acceptLabel={copy.acceptLabel}
+        onCancel={() => onDismiss(true)}
+        onAccept={() => { onDismiss(false); onConfigure?.(); }} />
+      {choice.allowOptOut && (
+        <button onClick={() => { onDismiss(true); onDecline?.(); }}
+          className="w-full text-center text-xs text-fg-faint hover:text-fg-subtle">
+          {t("tracker.hrNudge.optOut")}
+        </button>
+      )}
+    </Modal>
   );
 }

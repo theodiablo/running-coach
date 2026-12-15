@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Chip } from "../ui/Chip";
 import { useTranslation } from "react-i18next";
 import { Loader, Navigation, Search, SlidersHorizontal, X } from "lucide-react";
 import { INPUT_CLS, RACE_FILTERS_KEY } from "../../constants";
@@ -109,10 +110,9 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
           </button>
         )}
         {myStop != null && (
-          <button onClick={() => setFilters({ distance: myOn ? ANY_DISTANCE : { min: myStop, max: myStop } })}
-            aria-pressed={myOn} className={chipCls(myOn)}>
+          <Chip size="pill" on={myOn} className="shrink-0 whitespace-nowrap" onClick={() => setFilters({ distance: myOn ? ANY_DISTANCE : { min: myStop, max: myStop } })}>
             {t("races.filters.myDistance", { km: myDistanceKm })}
-          </button>
+          </Chip>
         )}
         {f.terrain && (
           <button onClick={() => setFilters({ terrain: null })} className={chipCls(true)}
@@ -166,9 +166,9 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
             <p className={LBL + " mb-1.5"}>{t("races.filters.when")}</p>
             <div className="flex flex-wrap gap-1.5">
               {WHEN_MONTHS.map(m => (
-                <button key={m} onClick={() => setFilters({ when: f.when === m ? null : m })} aria-pressed={f.when === m} className={chipCls(f.when === m)}>
+                <Chip key={m} size="pill" on={f.when === m} className="shrink-0 whitespace-nowrap" onClick={() => setFilters({ when: f.when === m ? null : m })}>
                   {t("races.filters.when" + m)}
-                </button>
+                </Chip>
               ))}
             </div>
           </div>
@@ -179,9 +179,9 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
               {shownCountries.map(c => {
                 const on = f.countries.includes(c.country);
                 return (
-                  <button key={c.country} onClick={() => toggleCountry(c.country)} aria-pressed={on} className={chipCls(on)}>
-                    {name(c.country)}{c.races > 0 && <span className={on ? "text-orange-300/70" : "text-slate-500"}>{c.races}</span>}
-                  </button>
+                  <Chip key={c.country} size="pill" on={on} className="shrink-0 whitespace-nowrap" onClick={() => toggleCountry(c.country)}>
+                    {name(c.country)}{c.races > 0 && <span className={on ? "text-accent-fg-soft/70" : "text-fg-faint"}>{c.races}</span>}
+                  </Chip>
                 );
               })}
               {countries == null && <Loader size={14} className="animate-spin text-slate-500 self-center"/>}
@@ -196,12 +196,11 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
           <div>
             <p className={LBL + " mb-1.5"}>{t("races.find.nearMe")}</p>
             <div className="flex flex-wrap items-center gap-1.5">
-              <button onClick={() => void near.toggleNearMe()} disabled={near.status === "locating"} aria-pressed={near.nearMe}
-                className={chipCls(near.nearMe) + " disabled:opacity-60"}>
+              <Chip size="pill" on={near.nearMe} className="shrink-0 whitespace-nowrap" onClick={() => void near.toggleNearMe()} disabled={near.status === "locating"}>
                 {near.status === "locating" ? <Loader size={12} className="animate-spin"/> : <Navigation size={12}/>}{t("races.find.nearMe")}
-              </button>
+              </Chip>
               {near.nearMe && RADII.map(r => (
-                <button key={r} onClick={() => near.setRadius(r)} aria-pressed={near.radius === r} className={chipCls(near.radius === r)}>{r} km</button>
+                <Chip key={r} size="pill" on={near.radius === r} className="shrink-0 whitespace-nowrap" onClick={() => near.setRadius(r)}>{r} km</Chip>
               ))}
             </div>
             {near.status === "denied" && <p className="text-xs text-red-400 mt-1.5">{t("races.find.locationDenied")}</p>}
