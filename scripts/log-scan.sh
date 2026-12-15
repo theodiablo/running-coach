@@ -15,6 +15,8 @@ summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 # The API lists one lint per finding with its own metadata; a grouped shape
 # (findings[]) is read too.
 ACCEPTED_LINTS='authenticated_security_definer_function_executable:delete_my_account
+authenticated_security_definer_function_executable:race_field
+authenticated_security_definer_function_executable:share_card_count
 auth_leaked_password_protection:Auth'
 
 get() {

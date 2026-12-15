@@ -12,8 +12,8 @@ Two layers, both daily:
    fix. It reads the logs itself, so it still works when the scan's token has
    expired, and it says so when it has.
 
-A red scan that nobody reads is no monitoring: the scan was red for a month
-(an expired token) while `route-suggest` failed on every call. The triage is
+A red scan that nobody reads is no monitoring: the scan was red from late
+November (an expired token) while `route-suggest` failed on every call. The triage is
 what turns a red run into a PR or a message.
 
 Daily is the floor, not a preference: the logs endpoint reaches back at most 24
@@ -72,7 +72,9 @@ filter check raises `P0001 invalid column for filter user_id`), and the gateway
 returns 401. Correct refusals, but the app shouldn't be syncing without a session.
 
 Tune by editing the SQL (a threshold, or a SQLSTATE moved into the known list),
-or `ACCEPTED_LINTS` once a finding is reviewed. Output is counts and codes only:
+or `ACCEPTED_LINTS` once a finding is reviewed (its lint-0029 entries must
+match `CLIENT_CALLABLE_DEFINERS` in `src/migrationConventions.test.ts`, which
+`src/logScan.test.ts` enforces). Output is counts and codes only:
 this repo's Actions summaries are public, so never add a column with a message,
 an IP, a user id or a name (audit lines carry display names). A request path is
 attacker-chosen text, so it never reaches the summary as written: it maps to a
@@ -80,7 +82,7 @@ label from fixed lists in the SQL (API, then table, auth endpoint or function),
 and anything else reads `other`. A new table or edge function goes on those
 lists, which `src/logScan.test.ts` enforces. `log-scan.sh` also keeps only a safe
 charset in every cell. The query travels
-in a GET URL: the script strips comments and whitespace (about 8 KB encoded), so
+in a GET URL: the script strips comments and whitespace (about 10 KB URL-encoded; the logs API has accepted that), so
 keep new branches lean.
 
 ## Setup
