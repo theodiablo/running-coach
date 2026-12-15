@@ -37,7 +37,10 @@ decides". Keep the two in step when a rule below changes.
   stretched muscle (drawn teal, always on a near limb). A figure facing right
   shows its **right** side, so the unmirrored drawing is the right-side stretch
   and the left side is drawn mirrored (`mirrorFor`); getting this backwards
-  shows the wrong leg for every two-sided move. Drills have two key frames with identical shapes,
+  shows the wrong leg for every two-sided move. The one front view is
+  `standFigureFour` (side-on, its crossed shin points into the page and the "4"
+  vanishes); it keeps the rule: unmirrored, the crossed leg is the runner's
+  right, on the viewer's left. Drills have two key frames with identical shapes,
   interpolated by `poseAt`. No image files: ~1 KB a pose, nothing to translate,
   works offline. `src/components/StretchFigure.tsx` is the one renderer.
 - `src/stretch/routines.ts`: the moves and the four routines (cool-down,
