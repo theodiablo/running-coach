@@ -62,7 +62,17 @@ export function buildReadiness(b, target) {
   if (target !== "testflight") return "ready";
   const states = [b.internalBuildState, b.externalBuildState];
   if (states.includes("PROCESSING_EXCEPTION")) throw new Error(`TestFlight processing failed for build ${buildLabel(b)}.`);
+  if (!hasBetaDetail(b)) return "wait";
   return states.includes("PROCESSING") ? "wait" : "ready";
+}
+
+/** The `/builds` include sometimes omits a build's beta detail; an unknown TestFlight state is not a ready one. */
+export const hasBetaDetail = (b) => b.internalBuildState !== undefined || b.externalBuildState !== undefined;
+
+/** Folds a `GET /builds/{id}/buildBetaDetail` response into a normalized build. */
+export function withBetaDetail(b, detail) {
+  const a = detail?.data?.attributes;
+  return a ? { ...b, internalBuildState: a.internalBuildState, externalBuildState: a.externalBuildState } : b;
 }
 
 /** The build to promote: newest unexpired upload matching the optional version/build number. */
@@ -223,11 +233,16 @@ async function main(env) {
   let build;
   for (;;) {
     build = pickBuild(normalizeBuilds(await call("GET", `/builds?${query}`)), { version, build: buildNumber });
+    if (build && target === "testflight" && build.processingState === "VALID" && !hasBetaDetail(build)) {
+      build = withBetaDetail(build, await optional(`/builds/${build.id}/buildBetaDetail`));
+    }
     if (build && buildReadiness(build, target) === "ready" && build.version) break;
     if (Date.now() > deadline) {
       throw new Error(build ? `Build ${buildLabel(build)} is still processing after ${waitMin} min.` : `${wanted} hasn't reached App Store Connect after ${waitMin} min.`);
     }
-    console.log(build ? `Build ${buildLabel(build)} is processing; waiting...` : `Waiting for ${wanted} to reach App Store Connect...`);
+    console.log(!build ? `Waiting for ${wanted} to reach App Store Connect...`
+      : hasBetaDetail(build) || target !== "testflight" ? `Build ${buildLabel(build)} is processing; waiting...`
+        : `Build ${buildLabel(build)} has no TestFlight state yet; waiting...`);
     await sleep(60_000);
   }
   console.log(`Promoting build ${buildLabel(build)} to ${target}.`);

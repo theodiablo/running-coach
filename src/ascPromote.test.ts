@@ -8,7 +8,7 @@ interface Build {
 }
 interface Group { id: string; name: string; isInternalGroup: boolean }
 interface Version { id: string; versionString: string; appStoreState?: string; appVersionState?: string; buildId?: string }
-const { normalizeBuilds, buildReadiness, pickBuild, pickGroups, planAppStoreVersion, pickSubmission, hasReleased, notesFromInput } = promote as {
+const { normalizeBuilds, buildReadiness, pickBuild, pickGroups, planAppStoreVersion, pickSubmission, hasReleased, notesFromInput, hasBetaDetail, withBetaDetail } = promote as {
   normalizeBuilds: (page: unknown) => Build[];
   buildReadiness: (b: Build, target: string) => "wait" | "ready";
   pickSubmission: (s: { id: string; attributes: { state: string } }[]) => { id: string } | undefined;
@@ -17,6 +17,8 @@ const { normalizeBuilds, buildReadiness, pickBuild, pickGroups, planAppStoreVers
   planAppStoreVersion: (v: Version[], s: string, buildId: string) => { action: string; version?: Version };
   hasReleased: (v: Version[]) => boolean;
   notesFromInput: (t?: string) => string | undefined;
+  hasBetaDetail: (b: Build) => boolean;
+  withBetaDetail: (b: Build, detail: unknown) => Build;
 };
 
 describe("normalizeBuilds", () => {
@@ -51,6 +53,10 @@ describe("buildReadiness", () => {
     expect(buildReadiness(beta, "testflight")).toBe("wait");
     expect(buildReadiness(beta, "production")).toBe("ready");
     expect(buildReadiness({ ...beta, externalBuildState: "READY_FOR_BETA_SUBMISSION" }, "testflight")).toBe("ready");
+  });
+  it("waits rather than ships when the TestFlight state is unknown", () => {
+    expect(buildReadiness(base, "testflight")).toBe("wait");
+    expect(buildReadiness(base, "production")).toBe("ready");
   });
   it("stops on a build Apple refused", () => {
     expect(() => buildReadiness({ ...base, processingState: "INVALID" }, "production")).toThrow(/INVALID/);
@@ -138,5 +144,18 @@ describe("notesFromInput", () => {
     expect(notesFromInput("a\\nb")).toBe("a\nb");
     expect(notesFromInput("  ")).toBeUndefined();
     expect(() => notesFromInput("x".repeat(4001))).toThrow(/4000/);
+  });
+});
+
+describe("withBetaDetail", () => {
+  const base: Build = { id: "b", build: "1", version: "1.5.0", uploadedDate: "", processingState: "VALID", expired: false };
+  it("fills the beta states the /builds include left out", () => {
+    const b = withBetaDetail(base, { data: { attributes: { internalBuildState: "IN_BETA_TESTING", externalBuildState: "READY_FOR_BETA_SUBMISSION" } } });
+    expect(hasBetaDetail(base)).toBe(false);
+    expect(hasBetaDetail(b)).toBe(true);
+    expect(buildReadiness(b, "testflight")).toBe("ready");
+  });
+  it("leaves the build unknown when the detail is missing too", () => {
+    expect(withBetaDetail(base, { data: null })).toBe(base);
   });
 });
