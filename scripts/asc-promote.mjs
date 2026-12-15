@@ -231,14 +231,20 @@ async function main(env) {
 
   const deadline = Date.now() + waitMin * 60_000;
   let build;
+  let loggedDetail = false;
   for (;;) {
     build = pickBuild(normalizeBuilds(await call("GET", `/builds?${query}`)), { version, build: buildNumber });
     if (build && target === "testflight" && build.processingState === "VALID" && !hasBetaDetail(build)) {
-      build = withBetaDetail(build, await optional(`/builds/${build.id}/buildBetaDetail`));
+      const detail = await optional(`/builds/${build.id}/buildBetaDetail`);
+      if (!loggedDetail) console.log(`Beta detail missing from /builds; direct read: ${JSON.stringify(detail?.data ?? null)}`);
+      loggedDetail = true;
+      build = withBetaDetail(build, detail);
     }
     if (build && buildReadiness(build, target) === "ready" && build.version) break;
     if (Date.now() > deadline) {
-      throw new Error(build ? `Build ${buildLabel(build)} is still processing after ${waitMin} min.` : `${wanted} hasn't reached App Store Connect after ${waitMin} min.`);
+      if (!build) throw new Error(`${wanted} hasn't reached App Store Connect after ${waitMin} min.`);
+      const why = target === "testflight" && build.processingState === "VALID" && !hasBetaDetail(build) ? "has no TestFlight state" : "is still processing";
+      throw new Error(`Build ${buildLabel(build)} ${why} after ${waitMin} min.`);
     }
     console.log(!build ? `Waiting for ${wanted} to reach App Store Connect...`
       : hasBetaDetail(build) || target !== "testflight" ? `Build ${buildLabel(build)} is processing; waiting...`

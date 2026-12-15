@@ -57,6 +57,7 @@ describe("buildReadiness", () => {
   it("waits rather than ships when the TestFlight state is unknown", () => {
     expect(buildReadiness(base, "testflight")).toBe("wait");
     expect(buildReadiness(base, "production")).toBe("ready");
+    expect(buildReadiness({ ...base, internalBuildState: "IN_BETA_TESTING" }, "testflight")).toBe("ready");
   });
   it("stops on a build Apple refused", () => {
     expect(() => buildReadiness({ ...base, processingState: "INVALID" }, "production")).toThrow(/INVALID/);
