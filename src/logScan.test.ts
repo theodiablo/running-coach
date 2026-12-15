@@ -50,12 +50,12 @@ describe("log-scan route labels", () => {
 describe("log-scan accepted lints", () => {
   const read = (...p: string[]) => readFileSync(join(root, ...p), "utf8");
   const accepted = new Set(
-    [...read("scripts", "log-scan.sh").matchAll(/authenticated_security_definer_function_executable:([a-z_]+)/g)]
+    [...read("scripts", "log-scan.sh").matchAll(/authenticated_security_definer_function_executable:public\.(\w+)\(/g)]
       .map((m) => m[1]),
   );
   const allowed = new Set(
     [...(read("src", "migrationConventions.test.ts").match(/CLIENT_CALLABLE_DEFINERS = new Set\(\[([^\]]*)\]/)?.[1] ?? "")
-      .matchAll(/"([a-z_]+)"/g)].map((m) => m[1]),
+      .matchAll(/"(\w+)"/g)].map((m) => m[1]),
   );
 
   it("matches the client-callable security definer functions", () => {

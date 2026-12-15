@@ -11,12 +11,11 @@ here="$(cd "$(dirname "$0")" && pwd)"
 api="https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_REF:?}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 
-# WARN/ERROR findings already reviewed, as lint:object. INFO lints are not checked.
-# The API lists one lint per finding with its own metadata; a grouped shape
-# (findings[]) is read too.
-ACCEPTED_LINTS='authenticated_security_definer_function_executable:delete_my_account
-authenticated_security_definer_function_executable:race_field
-authenticated_security_definer_function_executable:share_card_count
+# WARN/ERROR findings already reviewed, as lint:schema.object(args), so a new overload
+# or schema still alerts. INFO lints are not checked. A grouped shape (findings[]) is read too.
+ACCEPTED_LINTS='authenticated_security_definer_function_executable:public.delete_my_account()
+authenticated_security_definer_function_executable:public.race_field(p_edition_id text)
+authenticated_security_definer_function_executable:public.share_card_count(p_event text, p_entry text, p_preselected text, p_chosen text, p_platform text, p_first_share boolean)
 auth_leaked_password_protection:Auth'
 
 get() {
@@ -52,8 +51,10 @@ if advisors="$(get "$api/advisors/security")"; then
     ($accepted | split("\n")) as $ok
     | [.lints[]? | select(.level != "INFO") as $l
        | ($l.findings // [$l])[]
-       | "\($l.level) \($l.name):\(.metadata.name // .metadata.entity // "")"
-       | select((split(" ")[1]) as $k | $ok | index($k) | not)]' <<<"$advisors")"
+       | .metadata as $m
+       | "\($l.name):\(if $m.schema then "\($m.schema)." else "" end)\($m.name // $m.entity // "")\(if $m.arguments != null then "(\($m.arguments))" else "" end)"
+       | select(. as $k | $ok | index($k) | not)
+       | "\($l.level) \(.)"]' <<<"$advisors")"
 else
   echo "::warning::Security advisors unavailable; logs were still scanned."
 fi
