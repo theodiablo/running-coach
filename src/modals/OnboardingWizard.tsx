@@ -28,6 +28,9 @@ import { ShareLinkPanel } from "../components/ShareLinkPanel";
 import { ToggleSwitch } from "../components/ToggleSwitch";
 import { useShareLink } from "../hooks/useShareLink";
 import { isAndroid, isNative } from "../native";
+import { SIGNUP_SOURCES, countSignupSource, type SignupSource } from "../utils/signupSource";
+import { RadioRow } from "../components/ui/RowButton";
+import { Button } from "../components/ui/Button";
 import { useBlePairing, type BleDevice } from "../hooks/useBlePairing";
 import { BleScanList } from "../components/BleScanList";
 import { editionLabel, findEdition } from "../utils/races";
@@ -108,6 +111,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   // summary and completion read them uniformly (the fitness branch synthesizes a
   // target date + distance + goal when leaving the training step).
   const [name,          setName] = useState(settings.name || "");
+  // Never saved with the account: counted once, anonymously, when onboarding completes.
+  const [source, setSource] = useState<SignupSource | null>(null);
   const [raceDate,      setRaceDate] = useState(settings.raceDate || "");
   const [distanceKm,    setDist] = useState<string | number>(settings.distanceKm || "");
   const [raceElevation, setElev] = useState<string | number>(settings.raceElevation || 0);
@@ -234,6 +239,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   };
   const back = () => { if (stepIdx > 0) go(seq[stepIdx - 1]); };
   const skip = () => go("health");
+  const answerSource = (s: SignupSource | null) => { setSource(s); go("intent"); };
 
   const estimateHR = () => {
     if (!tanakaMax) { setMaxHRHint(t("onboarding.hr.enterBirthYear")); return; }
@@ -284,6 +290,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   // The derived age rides along so old app versions keep a consistent `age`.
   const complete = () => {
     const healthAck = {v: DISCLAIMER_VERSION, at: new Date().toISOString()};
+    countSignupSource(source);
     if (live) {
       try { localStorage.setItem(LIVE_SHARE_KEY, shareOn ? "1" : "0"); } catch { /* quota — non-fatal */ }
       onComplete({name: trimmedName, plan: null, hr: null, hrMethod: null, healthAck,
@@ -388,14 +395,29 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               <div className="space-y-2">
                 <input autoFocus type="text" value={name} maxLength={40}
                   onChange={e => setName(e.target.value)}
-                  onKeyDown={e => { if (e.key === "Enter") go("intent", {name: trimmedName}); }}
+                  onKeyDown={e => { if (e.key === "Enter") go("source", {name: trimmedName}); }}
                   placeholder={t("onboarding.welcome.namePlaceholder")}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm text-white text-center focus:outline-none focus:border-orange-400 placeholder-slate-500"/>
-                <button onClick={() => go("intent", {name: trimmedName})}
+                <button onClick={() => go("source", {name: trimmedName})}
                   className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
                   {t("onboarding.getStarted")}
                 </button>
               </div>
+            </div>
+          )}
+
+          {cur === "source" && (
+            <div className="space-y-5">
+              <div>
+                <p className="font-bold text-lg">{t("onboarding.source.title")}</p>
+                <p className="text-sm text-slate-400 mt-1">{t("onboarding.source.subtitle")}</p>
+              </div>
+              <div className="space-y-2" role="radiogroup" aria-label={t("onboarding.source.title")}>
+                {SIGNUP_SOURCES.map(s => (
+                  <RadioRow key={s} title={t("onboarding.source.options." + s)} checked={source === s} onClick={() => answerSource(s)}/>
+                ))}
+              </div>
+              <Button variant="ghost" fullWidth onClick={() => answerSource(null)}>{t("onboarding.source.skip")}</Button>
             </div>
           )}
 

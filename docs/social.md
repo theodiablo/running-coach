@@ -89,10 +89,21 @@ Decided by the maintainer, in this order:
 
 1. **Finish screen: the card is on the screen and the screen waits** (built,
    `docs/run-celebration.md`). Share is the primary button.
-2. **A source on every sign-up** (next; design open). Which link a new account
-   came from, as an anonymous count in the weekly digest. How the source
-   survives the sign-in round trip without storage that needs consent is the
-   open question.
+2. **A source on every sign-up**, as an anonymous count in the weekly digest,
+   in two parts:
+   - **Asked** (built): one optional onboarding question, "How did you find
+     Running Coach?", right after the welcome screen. One tap answers and moves
+     on; the answer is counted once when onboarding completes
+     (`signup_source_counts`, `docs/product-metrics.md`) and is never saved with
+     the account. It works the same on every platform and is the only thing
+     that sees word of mouth.
+   - **Carried** (next, not built): the `src` word of the link that brought the
+     visitor, passed through sign-up. Shared links mostly open on phones, where
+     `/get` sends Android to Play (the install referrer carries it: needs a
+     native plugin and a store release) and iPhone to TestFlight (which drops
+     it), so until the App Store listing exists this measures desktop web and
+     Android only. On the web it must survive the OAuth round trip without
+     storage kept for measurement, which would need consent.
 3. **Cheers, delivered at the finish** (agreed in principle, not designed).
    Watchers tap a cheer on the watch page; the runner sees the total on the
    finish screen, never during the run, where it would interrupt. No code

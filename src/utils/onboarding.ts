@@ -1,21 +1,21 @@
 // Onboarding flow shape, pure so branch sequencing is unit-testable. Branches on `intent`:
 // race (picker + goal), getting started (training-only), live-follow (no plan: race,
-// device readiness, share link). All branches share an
-// identical [welcome, intent] prefix and the health gate; plan branches end on a summary.
+// device readiness, share link). All branches share an identical
+// [welcome, source, intent] prefix and the health gate; plan branches end on a summary.
 import type { HealthAck, HrMethod, Intent, SettingsState } from "../types";
 
 export type OnboardingStep =
-  | "welcome" | "intent" | "race" | "raceGoal" | "training" | "hr" | "health" | "summary"
+  | "welcome" | "source" | "intent" | "race" | "raceGoal" | "training" | "hr" | "health" | "summary"
   | "liveRace" | "liveReady" | "liveLink";
 
 // `android`: only Android has readiness rows past location (iOS asks for location when the
 // recorder opens, and a skippable checklist before an OS prompt fails App Review 5.1.1(iv)).
 export function onboardingSteps(intent: Intent | string | undefined, { android = false }: { android?: boolean } = {}): OnboardingStep[] {
-  if (intent === "live") return ["welcome", "intent", "liveRace", ...(android ? ["liveReady" as const] : []), "liveLink", "health"];
+  if (intent === "live") return ["welcome", "source", "intent", "liveRace", ...(android ? ["liveReady" as const] : []), "liveLink", "health"];
   const tail: OnboardingStep[] = ["hr", "health", "summary"];
-  if (intent === "fitness") return ["welcome", "intent", "training", ...tail];
+  if (intent === "fitness") return ["welcome", "source", "intent", "training", ...tail];
   // Default (intent unset or "race") — the race branch.
-  return ["welcome", "intent", "race", "raceGoal", ...tail];
+  return ["welcome", "source", "intent", "race", "raceGoal", ...tail];
 }
 
 export type OnboardingResult = {

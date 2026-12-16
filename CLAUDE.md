@@ -176,8 +176,9 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   function must touch something the caller can't (the `auth` schema, another
   user's row) — then revoke `EXECUTE` from `public, anon, authenticated` and
   grant it to `service_role` alone, unless the client is the intended caller
-  (`delete_my_account`, `race_field`, `share_card_count`: the accepted
-  lint-0029 findings, listed in `src/migrationConventions.test.ts`). Service-role-only
+  (`delete_my_account`, `race_field`, `share_card_count`,
+  `signup_source_count`: the accepted lint-0029 findings, listed in
+  `src/migrationConventions.test.ts`). Service-role-only
   tables pair `enable row level security` (no policies = deny all) with an
   explicit `revoke all ... from anon, authenticated`; the linter's INFO
   `rls_enabled_no_policy` on them is the intent, not a gap. RLS policies call
@@ -698,9 +699,12 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
   puts Home in race-day mode until a plan exists (`src/utils/raceDay.ts`,
   `docs/live-sharing.md`). The `"fitness"` branch builds a `block` plan (no race
   date, 4-week blocks, no recovery tail) and asks no horizon. The screening
-  answer is GDPR health data — never persisted. Progress persists per-step via
-  `onSaveProgress`, capped at the health step; clear `onboardStep`/`intent` on
-  complete/skip, and set `onboarded: true` on any first-run completion/dismissal.
+  answer is GDPR health data — never persisted. Nor is the optional "How did you
+  find us?" answer: it is counted once at completion as an anonymous daily total
+  (`countSignupSource`), never in progress saves or the blob. Progress persists
+  per-step via `onSaveProgress`, capped at the health step; clear
+  `onboardStep`/`intent` on complete/skip, and set `onboarded: true` on any
+  first-run completion/dismissal.
 - **One-time signposts are seeded `false`, and absent means never show.**
   `coachIntroSeen` (the `Coachmark` pointing at the header's Coach pill) and
   `coachOverdueIntroSeen` (the explainer on the first overdue card) are both
