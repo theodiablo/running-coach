@@ -93,10 +93,11 @@ Deno.serve(async (req) => {
 
     for (const garminId of note.deregistered) {
       for (const userId of users.get(garminId) || []) {
-        const { error: connErr } = await admin.from("integration_connections").delete().eq("user_id", userId).eq("provider", "garmin");
-        if (connErr) throw connErr;
+        // Staged traces first, so a failure never strands location data behind a deleted connection.
         const { error: stagedErr } = await admin.from("integration_staged_workouts").delete().eq("user_id", userId).eq("provider", "garmin");
         if (stagedErr) throw stagedErr;
+        const { error: connErr } = await admin.from("integration_connections").delete().eq("user_id", userId).eq("provider", "garmin");
+        if (connErr) throw connErr;
       }
     }
 

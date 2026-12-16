@@ -156,7 +156,7 @@ connection is labelled "Garmin Connect" in full.
   deregisters the Garmin account for all of them.
 - **Account deletion deregisters first** (`deregisterGarmin`, best effort),
   like Apple's grant revocation.
-- **Token refresh**: only `invalid_grant` flags a connection for reconnecting,
+- **Token refresh**: `invalid_grant` (or a bare 400 that isn't `invalid_client`) flags a connection for reconnecting,
   and the flag is a compare-and-swap on the refresh token. `sync` refreshes
   once per scan, on its first page.
 

@@ -84,8 +84,8 @@ async function getFreshToken(
     tok = await tokenRequest({ grant_type: "refresh_token", refresh_token: attempted });
   } catch (err) {
     const e = err as Error & { oauthError?: string; status?: number };
-    // Only a revoked grant flags the user: invalid_client (a bad secret) would otherwise flag everyone.
-    if (e.oauthError !== "invalid_grant") throw err;
+    // A revoked grant flags the user; invalid_client (a bad secret) would otherwise flag everyone.
+    if (e.oauthError !== "invalid_grant" && (e.status !== 400 || e.oauthError === "invalid_client")) throw err;
     const { data, error: connErr } = await admin.from("integration_connections")
       .select(ROW_COLS).eq("user_id", userId).eq("provider", "garmin").maybeSingle();
     if (connErr) throw connErr;
@@ -166,8 +166,11 @@ Deno.serve(async (req) => {
       return data as ConnectionRow | null;
     };
     const dropAll = async () => {
-      await admin.from("integration_connections").delete().eq("user_id", user.id).eq("provider", "garmin");
-      await admin.from("integration_staged_workouts").delete().eq("user_id", user.id).eq("provider", "garmin");
+      // Staged traces first: a failure after it still leaves the row to retry the disconnect from.
+      const { error: stagedErr } = await admin.from("integration_staged_workouts").delete().eq("user_id", user.id).eq("provider", "garmin");
+      if (stagedErr) throw stagedErr;
+      const { error: connErr } = await admin.from("integration_connections").delete().eq("user_id", user.id).eq("provider", "garmin");
+      if (connErr) throw connErr;
     };
 
     if (action === "status") {

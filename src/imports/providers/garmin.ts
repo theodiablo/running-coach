@@ -160,7 +160,7 @@ async function scan(runs: Run[]): Promise<ImportedRun[]> {
       progress(out.length, false);
       // Every record unreadable: a payload-shape change, not a page of zero-distance starts. Keep it staged for the fix.
       if (res.workouts.length >= ANOMALY_MIN_FETCHED && unrecognised === res.workouts.length) {
-        console.warn(`garmin scan: page mapped 0/${res.workouts.length} workouts — possible schema mismatch, not acking`);
+        console.warn(`garmin scan: page had ${unrecognised}/${res.workouts.length} unrecognised workouts — possible schema mismatch, not acking`);
         pendingKeys = keys.slice(0, pageStart);
         return out;
       }
