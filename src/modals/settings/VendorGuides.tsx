@@ -4,7 +4,7 @@ import { isNative, isAndroid } from "../../native";
 import { HowItWorks } from "../../views/ConnectionsCard";
 
 // Vendors we can't connect to, explained rather than integrated: Strava's API bans AI use of its
-// data (docs/health-integrations.md), Zepp has no indie cloud API, Garmin's is partner-gated.
+// data (docs/health-integrations.md), Zepp has no indie cloud API, Garmin's cloud import is dormant until configured.
 // All three work via a file export/import (past runs) or the vendor app writing to the
 // platform health store (new runs).
 const VENDORS = ["strava", "zepp", "garmin"] as const;

@@ -848,5 +848,7 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
 - `docs/integrations-suunto.md` — Suunto cloud import.
 - `docs/integrations-coros.md` — COROS cloud import (scaffold: dormant until
   COROS documents its API).
+- `docs/integrations-garmin.md` — Garmin Connect import: push-only webhook,
+  tiers, attribution rules, activation steps.
 - `docs/monetization.md` — monetization direction, the premium seam, payments path.
 - `infra/README.md` — Terraform-managed AWS resources, remote state, OIDC trust.
