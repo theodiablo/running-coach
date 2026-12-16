@@ -89,10 +89,21 @@ describe("OnboardingWizard: live sharing", () => {
   it("keeps the plan branches ending on the summary", () => {
     const { onComplete } = setup({ onboardStep: 1 });
     fireEvent.click(screen.getByText("I'm just getting started"));
+    fireEvent.click(screen.getAllByText("Continue").at(-1)!);
     fireEvent.click(screen.getByText("Skip"));
     passHealthGate();
     expect(onComplete).not.toHaveBeenCalled();
     expect(screen.getByText("You're all set!")).toBeInTheDocument();
+  });
+
+  it("a skipped setup ends at the gate, with no summary of a plan it never built", () => {
+    const { onComplete } = setup({ onboardStep: 1 });
+    fireEvent.click(screen.getByText("I'm just getting started"));
+    fireEvent.click(screen.getByText("Skip"));
+    passHealthGate();
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0]![0].plan.distanceKm).toBe("");
+    expect(screen.queryByText("Here's the plan we've built for you.")).toBeNull();
   });
 });
 

@@ -191,6 +191,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const answered = screenApplies !== null;
   const canPassHealth = answered && ackChecked && (!flagged || medConfirm);
 
+  // A skipped setup builds nothing, so the gate is its last step, as on the live branch.
+  const buildsPlan = !live && !!distanceKm && (intent === "fitness" || raceDate > today);
   const effectiveDist = intent === "fitness" ? fitDist : distanceKm;
   // Simple-mode day/band, tracking a suggestion until the user pins one.
   const availSuggestion = suggestSimpleAvailability(effectiveDist || 10, level);
@@ -768,8 +770,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 </label>
               </div>
 
-              {/* The live branch has no plan to summarise, so the gate is its last step. */}
-              <button onClick={() => (seq.includes("summary") ? go("summary") : complete())} disabled={!canPassHealth}
+              <button onClick={() => (buildsPlan ? go("summary") : complete())} disabled={!canPassHealth}
                 className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>

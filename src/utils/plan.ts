@@ -201,7 +201,7 @@ function composePlan(
   const w0    = new Date(mon0); w0.setDate(mon0.getDate() + lead * 7);
   const blockOffset = Math.max(0, Math.floor(Number(planOpts.blockOffset) || 0));
   const N     = open ? 2 * OPEN_BLOCK_WEEKS - (blockOffset % OPEN_BLOCK_WEEKS)
-    : Math.max(4, Math.min(24, Math.floor(daysBetween(ymd(w0), raceDateText) / 7)));
+    : Math.max(0, Math.min(24, Math.floor(daysBetween(ymd(w0), raceDateText) / 7)));
   // Training paces target the *flat-equivalent* effort: finishing a hilly course
   // in the goal time needs the flat fitness of a faster runner, so each metre of
   // climb stretches the effective distance (same VERT_COST grade-adjust as the

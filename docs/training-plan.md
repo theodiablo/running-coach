@@ -37,7 +37,9 @@ PlanView shows as the week's badge, so **the label is a promise about the
 week's sessions** and the two are derived from one set of boundaries in
 `buildPlan`:
 
-- **taper** = the last 3 weeks before race week (easy only — the validator also
+- **taper** = the last 3 weeks before race week, or all of them when the race
+  is closer than that: a short runway is never padded, so no week starts after
+  race day (easy only — the validator also
   forbids tempo/intervals inside 7 days of the race). The week's shed
   multiplier is the style's own `taperMults` ladder, handed to the composers as
   `WeekCtx.taperMult` so long run and short days shed on one ladder. **Every
@@ -223,7 +225,7 @@ exists only for plans built with it.
   own sessions). Sessions land on the runner's `planSessions` weekdays between
   `race + rest + 1` and `until`: days still in the race week go into the RACE
   week, later ones into Monday-anchored `RECOVERY` weeks. No tail when the race
-  sits outside its race week (a race closer than the 4-week floor, or past the
+  sits outside its race week (a race before next Monday, or past the
   24-week cap). They are EASY with `sd: {kind: "recovery"}`; Run/Walk uses WALK
   at the BASE-phase ratio (`runwalkRunSec`, so never past the runner's ceiling);
   low-frequency keeps its non-key days as OTHER. Never TEMPO, INTERVALS or LONG.
