@@ -135,14 +135,10 @@ Garmin may suspend access for non-compliance.
 
 What is done: every imported run carries `device` (e.g. "Garmin Forerunner
 965", or "Garmin" when unknown, built by `deviceLabel`) and the same text in
-`notes`.
-
-**Still to build before real users connect:**
-
-- [ ] show `run.device` on `RunRow` and `RunDetailModal`
-- [ ] keep it on the share card
-- [ ] add an attribution line to coach replies when a Garmin run informed them
-- [ ] name the connection "Garmin Connect" in full (already the label)
+`notes`. `RunRow`, `RunDetailModal` and `RunReview` show it under the title;
+the share card draws it on every style (`sourceTag`); the coach footer adds
+`coach.garminSource` whenever any run came from Garmin (`hasGarminData`); the
+connection is labelled "Garmin Connect" in full.
 
 ## CALIBRATE on the first live pass
 

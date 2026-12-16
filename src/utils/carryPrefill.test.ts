@@ -5,11 +5,11 @@ describe("carryPrefill", () => {
   it("carries everything the form can't edit", () => {
     expect(carryPrefill({
       source: "gps", routeId: "r1", bestEfforts: { "5k": 1200 },
-      hrRouteId: "h1", hcId: "hc1", extId: "suunto:1", startedAt: "2026-08-23T06:00:00.000Z",
+      hrRouteId: "h1", hcId: "hc1", extId: "suunto:1", startedAt: "2026-08-23T06:00:00.000Z", device: "Garmin Fenix 7",
       hrPending: { start: 1, end: 2, source: "healthconnect" },
     })).toEqual({
       source: "gps", routeId: "r1", bestEfforts: { "5k": 1200 },
-      hrRouteId: "h1", hcId: "hc1", extId: "suunto:1", startedAt: "2026-08-23T06:00:00.000Z",
+      hrRouteId: "h1", hcId: "hc1", extId: "suunto:1", startedAt: "2026-08-23T06:00:00.000Z", device: "Garmin Fenix 7",
       hrPending: { start: 1, end: 2, source: "healthconnect" },
     });
   });
