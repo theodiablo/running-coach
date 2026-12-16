@@ -89,29 +89,47 @@ describe("RunCelebration", () => {
 
 vi.mock("./ShareCardGate", () => ({
   ShareCardGate: ({ onClose }: { onClose: () => void }) => <div role="dialog" aria-label="share builder"><button onClick={onClose}>close builder</button></div>,
+  ShareCardPreviewGate: ({ onOpen }: { onOpen: () => void }) => <button onClick={e => { e.stopPropagation(); onOpen(); }}>card preview</button>,
 }));
 
 describe("RunCelebration · share", () => {
   const share = { runs: [], plan: null, settings: {} as never, participations: [], points: null };
+  const showShare = (onClose = vi.fn()) => {
+    render(<RunCelebration celebration={base} run={run} onClose={onClose} share={share} />);
+    return onClose;
+  };
 
   it("offers no share action without the share data", () => {
     show();
     expect(screen.queryByRole("button", { name: "Share this run" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "card preview" })).toBeNull();
   });
 
-  it("opens the builder without closing, and stops the auto-close", () => {
-    const onClose = vi.fn();
-    render(<RunCelebration celebration={base} run={run} onClose={onClose} share={share} />);
-    act(() => { vi.advanceTimersByTime(500); });
-    fireEvent.click(screen.getByRole("button", { name: "Share this run" }));
-    expect(screen.getByRole("dialog", { name: "share builder" })).toBeInTheDocument();
-    act(() => { vi.advanceTimersByTime(10_000); });
-    expect(onClose).not.toHaveBeenCalled();
-    // Back from the builder, the screen waits on Continue.
-    fireEvent.click(screen.getByRole("button", { name: "close builder" }));
+  it("waits for the runner when there is a card to share", () => {
+    const onClose = showShare();
+    expect(screen.getByRole("button", { name: "card preview" })).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(10_000); });
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the builder from the button or the card, and comes back to the same screen", () => {
+    const onClose = showShare();
+    act(() => { vi.advanceTimersByTime(500); });
+    fireEvent.click(screen.getByRole("button", { name: "Share this run" }));
+    expect(screen.getByRole("dialog", { name: "share builder" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "close builder" }));
+    expect(screen.queryByRole("dialog", { name: "share builder" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "card preview" }));
+    expect(screen.getByRole("dialog", { name: "share builder" })).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("ignores the release of the Finish hold on Share too", () => {
+    showShare();
+    fireEvent.click(screen.getByRole("button", { name: "Share this run" }));
+    fireEvent.click(screen.getByRole("button", { name: "card preview" }));
+    expect(screen.queryByRole("dialog", { name: "share builder" })).toBeNull();
   });
 });

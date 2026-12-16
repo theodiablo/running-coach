@@ -49,6 +49,7 @@ make the pitch fit the moment.
 - **Deferred: A "Send a cheer"** — anonymous one-tap cheers the runner hears.
   Kept as a follow-up once the rest ships: unlikely to move conversion much,
   and the screen-off Android path (no JS runs) makes it the heaviest piece.
+  Reopened in 2026-12 in a lighter form, see "Growth review" below.
 - Rejected for now: C "Do you run too?" (a question splitting runners from
   supporters).
 
@@ -72,6 +73,35 @@ Canvas: https://claude.ai/artifact/6c47MzKHHGboxxcoWJLUsp
   forgiving consistency). Don't add finish positions or a leaderboard
   without revisiting this deliberately.
 - **Rejected for now: D, a live map of the field on race day.**
+
+## Growth review (2026-12)
+
+Canvas: https://claude.ai/artifact/AuqXkjMEPNbcnYiitevZQH
+
+Production on 2026-12-16 (128 accounts, 10 active in 7 days, about 10 runs a
+week): the three features each make something to send, and none brings a new
+runner back. The share builder was never opened from the finish screen, 2 of 19
+live runs were watched by anyone, and no race field has reached 3 runners.
+Nothing comes back to the runner who shared, and a sign-up carries no source,
+so no loop can be measured.
+
+Decided by the maintainer, in this order:
+
+1. **Finish screen: the card is on the screen and the screen waits** (built,
+   `docs/run-celebration.md`). Share is the primary button.
+2. **A source on every sign-up** (next; design open). Which link a new account
+   came from, as an anonymous count in the weekly digest. How the source
+   survives the sign-in round trip without storage that needs consent is the
+   open question.
+3. **Cheers, delivered at the finish** (agreed in principle, not designed).
+   Watchers tap a cheer on the watch page; the runner sees the total on the
+   finish screen, never during the run, where it would interrupt. No code
+   runs with the screen off, which is what deferred the live version.
+
+Proposed on the canvas and not decided: a public page per race, an invite from
+a race field that is waiting for its third runner, a race-week prompt to send
+the live link, a public page behind a shared run, and sharing moments beyond a
+single run (a finished week).
 
 ## Leaderboards: still premature, and against the grain
 

@@ -9,12 +9,13 @@ import { fmt } from "../utils/format";
 import { isPersonalBest } from "../utils/bestEfforts";
 import type { Celebration } from "../utils/runCelebration";
 import type { Run } from "../types";
-import { ShareCardGate } from "./ShareCardGate";
+import { ShareCardGate, ShareCardPreviewGate } from "./ShareCardGate";
 import type { ShareCardProps } from "./ShareCardSheet";
 import { canShareImage } from "../share/shareImage";
 
 // Long enough to read a headline and one line; best-effort rows wait for a tap.
 const AUTO_CLOSE_MS = 4000;
+const PREVIEW_W = 126;
 // The thumb that just held Finish must not dismiss this on release.
 const ARM_MS = 450;
 
@@ -35,9 +36,9 @@ export function RunCelebration({ celebration, run, onClose, share }: Props) {
   const [armed, setArmed] = useState(false);
   const { headline, fact, efforts, confetti, rare, badge } = celebration;
   const [sharing, setSharing] = useState(false);
-  const [shared, setShared] = useState(false);
-  // A best effort, an unlocked badge or an opened share builder waits for a tap; anything else closes itself.
-  const lingers = efforts.length > 0 || badge?.kind === "unlocked" || shared;
+  const canShare = !!share && canShareImage();
+  // A best effort, an unlocked badge or a card to share waits for a tap; anything else closes itself.
+  const lingers = efforts.length > 0 || badge?.kind === "unlocked" || canShare;
 
   useEffect(() => {
     const arm = setTimeout(() => setArmed(true), ARM_MS);
@@ -57,8 +58,9 @@ export function RunCelebration({ celebration, run, onClose, share }: Props) {
       {confetti && <Confetti />}
       <div role="dialog" aria-modal="true" aria-labelledby="run-celebration-title"
         onClick={() => { if (armed && !sharing) onClose(); }}
-        className="fixed inset-0 z-[2000] bg-slate-950/95 flex items-center justify-center px-6 animate-overlay-fade"
-        style={{ paddingTop: "calc(1.5rem + var(--safe-top))", paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}>
+        className="fixed inset-0 z-[2000] bg-slate-950/95 overflow-y-auto animate-overlay-fade">
+        <div className="min-h-full flex items-center justify-center px-6"
+          style={{ paddingTop: "calc(1.5rem + var(--safe-top))", paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}>
         <div className="max-w-sm w-full text-center space-y-4">
           <div className="mx-auto w-16 h-16 rounded-full bg-orange-500/15 border border-orange-500/40 flex items-center justify-center animate-pop">
             <Icon size={30} className="text-orange-300" aria-hidden />
@@ -93,20 +95,24 @@ export function RunCelebration({ celebration, run, onClose, share }: Props) {
               {efforts.map(e => <EffortRow key={e.key} effort={e} />)}
             </div>
           )}
-          {share && canShareImage() && (
-            <button type="button" onClick={e => { e.stopPropagation(); setShared(true); setSharing(true); }}
-              className="w-full py-3 rounded-xl text-sm font-semibold border border-orange-500/50 bg-orange-500/10 text-orange-300 flex items-center justify-center gap-2">
-              <Share2 size={16} aria-hidden />{t("shareCard.open")}
-            </button>
+          {canShare && share && (
+            <>
+              <ShareCardPreviewGate {...share} run={run} width={PREVIEW_W} onOpen={() => { if (armed) setSharing(true); }} />
+              <button type="button" onClick={e => { e.stopPropagation(); if (armed) setSharing(true); }}
+                className="w-full py-3 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center gap-2">
+                <Share2 size={16} aria-hidden />{t("shareCard.open")}
+              </button>
+            </>
           )}
           {lingers ? (
             <button onClick={e => { e.stopPropagation(); if (armed) onClose(); }}
-              className="w-full py-3 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white">
+              className={"w-full py-3 rounded-xl text-sm font-semibold " + (canShare ? "bg-slate-700 hover:bg-slate-600 text-white" : "bg-orange-500 hover:bg-orange-600 text-white")}>
               {t("celebration.continue")}
             </button>
           ) : (
             <p className="text-xs text-slate-500">{t("celebration.tapHint")}</p>
           )}
+        </div>
         </div>
       </div>
       {sharing && share && <ShareCardGate {...share} entry="finish" run={run} onClose={() => setSharing(false)} />}
