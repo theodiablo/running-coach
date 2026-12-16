@@ -140,6 +140,26 @@ the share card draws it on every style (`sourceTag`); the coach footer adds
 `coach.garminSource` whenever any run came from Garmin (`hasGarminData`); the
 connection is labelled "Garmin Connect" in full.
 
+## Known limits and accepted risks
+
+- **The webhook secret rides in the URL** (`?token=`), because Garmin signs
+  nothing and sends no custom header. Edge logs may record it, so anyone with
+  log access to the project can read it. To rotate it, set a new
+  `GARMIN_WEBHOOK_SECRET` and update the endpoint URLs in Garmin's portal at the
+  same time. Pushes sent in between get a 403 and are lost.
+- **A late details record can't upgrade an imported run.** A summary still
+  without details after the 2 h grace window imports without a map. If the
+  details arrive after that, the key is already in the log (`knownKeys`), so
+  they are dropped. A run the user deleted can also come back if Garmin sends
+  it again.
+- **One Garmin account linked to several app users**: one user's disconnect
+  deregisters the Garmin account for all of them.
+- **Account deletion deregisters first** (`deregisterGarmin`, best effort),
+  like Apple's grant revocation.
+- **Token refresh**: only `invalid_grant` flags a connection for reconnecting,
+  and the flag is a compare-and-swap on the refresh token. `sync` refreshes
+  once per scan, on its first page.
+
 ## CALIBRATE on the first live pass
 
 1. Push body keys and record fields (`activityDetails`, `activities`,

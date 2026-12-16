@@ -187,11 +187,22 @@ describe("garmin scan", () => {
     expect(invokeMock).toHaveBeenLastCalledWith({ action: "ack", stagedKeys: ["z"] });
   });
 
-  it("keeps a page staged when every record maps to nothing (schema tripwire)", async () => {
-    const bad = ["x", "y", "z"].map(k => w(k, { distanceM: 0 }));
+  it("keeps a page staged when no record is recognisable (schema tripwire)", async () => {
+    const bad = ["x", "y", "z"].map(k => w(k, { distanceM: null, durationSec: null, points: [] }));
     invokeMock.mockResolvedValueOnce({ connected: true, workouts: bad, next: "z", hasMore: false });
     expect(await garminProvider.scan!([])).toEqual([]);
     expect(invokeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("acks a page of zero-distance starts rather than stalling the scan on it", async () => {
+    const starts = ["x", "y", "z"].map(k => w(k, { distanceM: 0 }));
+    invokeMock
+      .mockResolvedValueOnce({ connected: true, workouts: starts, next: "z", hasMore: true })
+      .mockResolvedValueOnce({ connected: true, workouts: [w("zz")], next: "zz", hasMore: false });
+    expect((await garminProvider.scan!([])).map(r => r.extId)).toEqual(["garmin:zz"]);
+    invokeMock.mockResolvedValueOnce({ ok: true });
+    await commitGarminScan();
+    expect(invokeMock).toHaveBeenLastCalledWith({ action: "ack", stagedKeys: ["x", "y", "z", "zz"] });
   });
 
   it("flags a capped backfill only when no import awaits confirmation", async () => {

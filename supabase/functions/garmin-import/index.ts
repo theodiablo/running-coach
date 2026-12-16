@@ -84,7 +84,8 @@ async function getFreshToken(
     tok = await tokenRequest({ grant_type: "refresh_token", refresh_token: attempted });
   } catch (err) {
     const e = err as Error & { oauthError?: string; status?: number };
-    if (e.oauthError !== "invalid_grant" && e.status !== 400 && e.status !== 401) throw err;
+    // Only a revoked grant flags the user: invalid_client (a bad secret) would otherwise flag everyone.
+    if (e.oauthError !== "invalid_grant") throw err;
     const { data, error: connErr } = await admin.from("integration_connections")
       .select(ROW_COLS).eq("user_id", userId).eq("provider", "garmin").maybeSingle();
     if (connErr) throw connErr;
@@ -92,9 +93,11 @@ async function getFreshToken(
     if (current?.refresh_token && current.refresh_token !== attempted) {
       return await getFreshToken(admin, userId, current, force);
     }
-    await admin.from("integration_connections")
+    // Compare-and-swap: a concurrent refresh that already rotated the token must not be flagged.
+    const { error: flagErr } = await admin.from("integration_connections")
       .update({ sync_state: { ...(current?.sync_state || {}), needs_reauth: true }, updated_at: new Date().toISOString() })
-      .eq("user_id", userId).eq("provider", "garmin");
+      .eq("user_id", userId).eq("provider", "garmin").eq("refresh_token", attempted);
+    if (flagErr) throw flagErr;
     return "reauth";
   }
   if (!tok.access_token) throw new Error("garmin refresh returned no access token");
@@ -250,10 +253,11 @@ Deno.serve(async (req) => {
       if (!row) return json({ connected: false, workouts: [] });
       if (row.sync_state?.needs_reauth) return json({ connected: false, reauth: true, workouts: [] });
       // Keep the grant alive for deregistration and backfill: refresh tokens lapse after ~90 unused days.
-      inBackground(getFreshToken(admin, user.id, row));
+      const after = typeof payload.after === "string" ? payload.after : "";
+      // Once per scan (its first page), so a multi-page scan never races its own refresh.
+      if (!after) inBackground(getFreshToken(admin, user.id, row));
 
       const knownKeys = new Set(Array.isArray(payload.knownKeys) ? (payload.knownKeys as unknown[]).map(String) : []);
-      const after = typeof payload.after === "string" ? payload.after : "";
 
       await admin.from("integration_staged_workouts").delete()
         .eq("user_id", user.id).eq("provider", "garmin")

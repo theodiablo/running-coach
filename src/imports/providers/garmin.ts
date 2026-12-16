@@ -61,6 +61,10 @@ const pos = (v: number | null | undefined): number | null => {
   return n != null && n > 0 ? n : null;
 };
 
+// No start, or none of the fields a run is built from: the normalizer no longer recognises the record.
+const isUnrecognised = (w: GarminWorkout): boolean =>
+  !w?.key || !w.startTime || (w.distanceM == null && w.durationSec == null && !w.points?.length);
+
 export function garminWorkoutToRun(w: GarminWorkout): ImportedRun | null {
   if (!w?.key || !w.startTime) return null;
   const device = w.device || "Garmin";
@@ -147,15 +151,15 @@ async function scan(runs: Run[]): Promise<ImportedRun[]> {
       const res = await oauth.invoke<SyncRes>({ action: "sync", knownKeys, after });
       if (!res || res.error || res.skipped || !res.connected || !Array.isArray(res.workouts)) break;
       const pageStart = keys.length;
-      let mappedNull = 0;
+      let unrecognised = 0;
       for (const w of res.workouts) {
         const run = garminWorkoutToRun(w);
-        if (run) out.push(run); else mappedNull++;
+        if (run) out.push(run); else if (isUnrecognised(w)) unrecognised++;
         keys.push(w.key);
       }
       progress(out.length, false);
-      // Every record mapped to nothing: a payload-shape change, not a page of junk. Keep it staged for the fix.
-      if (res.workouts.length >= ANOMALY_MIN_FETCHED && mappedNull === res.workouts.length) {
+      // Every record unreadable: a payload-shape change, not a page of zero-distance starts. Keep it staged for the fix.
+      if (res.workouts.length >= ANOMALY_MIN_FETCHED && unrecognised === res.workouts.length) {
         console.warn(`garmin scan: page mapped 0/${res.workouts.length} workouts — possible schema mismatch, not acking`);
         pendingKeys = keys.slice(0, pageStart);
         return out;
@@ -175,6 +179,11 @@ async function scan(runs: Run[]): Promise<ImportedRun[]> {
   } finally {
     progress(out.length, true);
   }
+}
+
+// Garmin requires deregistration on disconnect, so account deletion does it too (before the rows cascade away).
+export async function deregisterGarmin(): Promise<void> {
+  if (garminEnabled) await oauth.invoke({ action: "disconnect" }).catch(() => null);
 }
 
 export const garminProvider: ImportProvider = {

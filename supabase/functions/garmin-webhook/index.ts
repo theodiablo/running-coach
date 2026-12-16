@@ -38,13 +38,22 @@ async function usersFor(admin: SupabaseClient, garminUserIds: string[]): Promise
   return out;
 }
 
+const samples = (w: Staged["workout"]) => Array.isArray(w.points) ? w.points.length : 0;
+
 async function stage(admin: SupabaseClient, staged: Staged[], users: Map<string, string[]>): Promise<number> {
   const rows = (detail: boolean) => staged
     .filter(s => s.workout.detail === detail)
     .flatMap(s => (users.get(s.userId) || []).map(user_id => ({
       user_id, provider: "garmin", external_key: s.workout.key, payload: s.workout,
     })));
-  const details = rows(true);
+  // One statement can't upsert a key twice: keep the record with the most samples per key.
+  const best = new Map<string, ReturnType<typeof rows>[number]>();
+  for (const r of rows(true)) {
+    const k = `${r.user_id}|${r.external_key}`;
+    const prev = best.get(k);
+    if (!prev || samples(r.payload) >= samples(prev.payload)) best.set(k, r);
+  }
+  const details = [...best.values()];
   const summaries = rows(false);
   // A details record carries the summary too, so it overwrites; a summary never downgrades one already staged.
   if (details.length) {
@@ -84,8 +93,10 @@ Deno.serve(async (req) => {
 
     for (const garminId of note.deregistered) {
       for (const userId of users.get(garminId) || []) {
-        await admin.from("integration_connections").delete().eq("user_id", userId).eq("provider", "garmin");
-        await admin.from("integration_staged_workouts").delete().eq("user_id", userId).eq("provider", "garmin");
+        const { error: connErr } = await admin.from("integration_connections").delete().eq("user_id", userId).eq("provider", "garmin");
+        if (connErr) throw connErr;
+        const { error: stagedErr } = await admin.from("integration_staged_workouts").delete().eq("user_id", userId).eq("provider", "garmin");
+        if (stagedErr) throw stagedErr;
       }
     }
 
@@ -95,9 +106,10 @@ Deno.serve(async (req) => {
           .select("sync_state").eq("user_id", userId).eq("provider", "garmin").maybeSingle();
         if (rowErr) throw rowErr;
         const syncState = { ...((row?.sync_state as Record<string, unknown>) || {}), needs_reauth: !canExportActivities(p.permissions) };
-        await admin.from("integration_connections")
+        const { error: updErr } = await admin.from("integration_connections")
           .update({ sync_state: syncState, updated_at: new Date().toISOString() })
           .eq("user_id", userId).eq("provider", "garmin");
+        if (updErr) throw updErr;
       }
     }
 
