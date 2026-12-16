@@ -342,6 +342,47 @@ why reads as the app getting in the runner's way.
 - **Elapsed weeks are refused** so a session is never edited to make past
   training look different from what happened.
 
+## Weekly review (premium)
+
+The first entry point where the coach speaks first. It is a `propose` round
+whose report the app writes, so everything downstream is the existing machinery:
+the same engine, tools, validator, proposal card, Confirm and history.
+
+- **Action `review`** (`coach-agent/index.ts`). Premium only: a free caller gets
+  `PREMIUM_REQUIRED` before any model call. **One per runner per week**, held by
+  `agent_trajectories.review_week` (the week's Monday) and its unique index. A
+  second call for the same week replays round 0's stored `response` with no
+  model call, so re-opening costs nothing. It is not charged against the daily
+  budget; the runner's replies are ordinary `critique` rounds and are.
+- **Which week** is the runner's local Monday, sent by the client and accepted
+  only when it is a real Monday near the server's UTC day (`reviewWeek`,
+  `_shared/coach/weeks.mjs`). Without that, a Monday-morning review east of UTC
+  would be filed under the week before and replay last week's.
+- **A review that produced nothing does not hold the slot**: a round that throws
+  deletes its trajectory, and a row with no stored answer after
+  `REVIEW_PENDING_MS` is a dead round and is replaced. Inside that window a
+  concurrent call gets `REVIEW_PENDING`.
+- **The report** is `WEEKLY_REVIEW_REPORT` (`engine.mjs`), stored like any
+  round-0 report and introduced to the model as `APP REQUEST (the runner typed
+  nothing)` through `context.reportLabel` instead of `RUNNER SAYS`.
+  `SYSTEM_PROMPT` is untouched, so the prompt cache and every existing eval hold.
+  **Its wording must stay clear of the risk and missed-week detectors**, which
+  read `context.report`: "week ... off" in one sentence would block every load
+  increase in every review (`weeklyReview.test.ts` pins it). It begins with
+  `WEEKLY_REVIEW_MARK`, which is how the transcript and the history sheet know
+  not to show it as something the runner said.
+- **Generated when opened, not on a schedule.** Home offers it Monday to
+  Thursday when the plan held training the week before (`weeklyReviewDue`,
+  `src/utils/weeklyReview.ts`), in the attention slot ahead of open sessions,
+  which are what a review discusses. Nothing is spent on a runner who never
+  opens the app, and no cron exists to fail. `settings.weeklyReviewSeen` holds
+  the week once the review reached the screen or was declined; a failed fetch
+  leaves the card up.
+- **Free accounts see nothing**, not a locked card (`docs/monetization.md`, "The
+  no-nag contract"), so the card is gated on `isPremium` alone.
+- Reviews count as conversations in `admin_metrics()` and `agent_metrics`.
+- No live-eval scenario covers the review yet; add one before tuning its wording.
+
 ## Validator rules (safety > consistency > peak performance)
 
 | Code | Severity | Rule |
@@ -538,7 +579,7 @@ from `agent_usage` via the admin client (the table has no client RLS policy).
 by `coachUsage()` (`src/coach.ts`) on chat open; the ring is `src/modals/CoachUsageRing.tsx`.
 
 Entry points: every one of them funnels through the hub's single `openCoach`
-seam (`src/RunningCoach.tsx`) — the app header button (global, the primary
+seam (`src/RunningCoach.tsx`; the weekly review has its own `openWeekReview`) — the app header button (global, the primary
 entry), "Something else" in the Change my plan sheet (`ChangePlanSheet`, source
 `"change_plan"`), the per-session "Ask coach" in `PlanSessionRow` (the only one that passes a
 `CoachSessionContext`), and Settings. **All of them are gated on a plan
@@ -725,7 +766,7 @@ through `src/coach.ts`.
 ## Later phases (designed-for, not built)
 
 - **Event-driven triggers** (a logged run deviating from plan → proactive
-  proposal): a second entry point that reuses the same turn handler.
+  proposal): another entry point shaped like the weekly review above.
 - **Staged auto-approve** per tool type (conservative tools first): the
   per-tool logging in `agent_rounds.tool_calls` and the `outcome` column make
   the graduation data available.

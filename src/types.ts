@@ -51,6 +51,8 @@ export type SettingsState = Record<string, unknown> & {
   // The race field's Home intro: absent = not yet shown (deliberately reaches existing runners).
   raceFieldIntroSeen?: boolean;
   feedbackIntroSeen?: boolean;
+  // The Monday of the last week whose coach review was opened or declined.
+  weeklyReviewSeen?: string;
   // Set the first time this account goes on air; its other sessions hold a Realtime channel only then.
   liveShareUsed?: boolean;
   // Onboarded through "Let people follow my race": Home leads with the
@@ -241,7 +243,7 @@ export function coachSessionKey(ctx?: CoachSessionContext | null): string | null
 // never changes what the coach is told. Pass one at every call site so the
 // entry points stay comparable; "other" is the defensive fallback for a bare
 // `onClick={openCoach}` wiring that hands us a click event instead.
-export type CoachSource = "header" | "dashboard" | "plan_session" | "change_plan" | "settings" | "recovery" | "other";
+export type CoachSource = "header" | "dashboard" | "plan_session" | "change_plan" | "settings" | "recovery" | "weekly_review" | "other";
 
 export type PlanWeek = Record<string, unknown> & {
   weekNumber: number;

@@ -18,6 +18,8 @@ import { RunRow } from "../components/RunRow";
 import { UpdateCard } from "../components/UpdatePrompt";
 import type { AppUpdate } from "../utils/version";
 import { ReviewCard, type ReviewAnswer } from "../components/ReviewCard";
+import { WeekReviewCard } from "../components/WeekReviewCard";
+import { weeklyReviewDue } from "../utils/weeklyReview";
 import { RaceDateChanges } from "../components/RaceDateChangeCard";
 import { DebriefCard, NextGoalCard, RecoveryCard, SoreRow } from "../components/DebriefCard";
 import { OpenPlanCard } from "../components/OpenPlanCard";
@@ -59,6 +61,8 @@ type DashboardProps = {
   unlinkSess: (weekNumber: number, sessionId: string, date?: string) => void;
   openSettings: (page?: SettingsPage) => void;
   openCoach: (session?: null, source?: CoachSource) => void;
+  isPremium?: boolean;
+  openWeekReview?: (week: string) => void;
   showToast: (msg: string, type?: string, action?: {label: string; onClick: () => void}) => void;
   // Persists the one-time overdue coach explainer as shown (the hub owns the
   // settings flag). Optional so a bare render — and the tests — need not pass it.
@@ -112,7 +116,7 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, openWeekReview}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
@@ -252,9 +256,12 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   // The race field's intro reaches existing runners too: absent = not yet shown (docs/race-field.md).
   const [showFieldIntro] = useState(settings.raceFieldIntroSeen !== true);
   const fieldIntro = showFieldIntro ? fieldIntroCandidates(races?.participations || [], todayStr) : [];
+  // Premium only, with no locked twin for free accounts (docs/monetization.md, "The no-nag contract").
+  const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;
   // Home shows one thing that needs attention, the most pressing first.
   const slot = dateChanges?.length && applyRaceDateChange && keepRaceDate ? "dates"
     : stretch && openStretch && saveSettings ? "stretch"
+    : reviewWeek && openWeekReview && saveSettings && !recorderOpen ? "weekReview"
     : overdueShown.length ? "overdue"
     : availableUpdate ? "update"
     : reviewCard && !recorderOpen ? "review"
@@ -484,6 +491,10 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       {slot === "dates" && <RaceDateChanges changes={dateChanges} onApply={applyRaceDateChange} onKeep={keepRaceDate}/>}
       {slot === "update" && availableUpdate && <UpdateCard update={availableUpdate} recorderOpen={recorderOpen}/>}
       {slot === "review" && reviewCard && <ReviewCard {...reviewCard}/>}
+      {slot === "weekReview" && reviewWeek && openWeekReview && saveSettings && (
+        <WeekReviewCard onOpen={() => openWeekReview(reviewWeek)}
+          onDismiss={() => saveSettings({ ...settings, weeklyReviewSeen: reviewWeek })}/>
+      )}
       {slot === "fieldIntro" && saveSettings && (
         <FieldIntroCard candidates={fieldIntro} publicName={publicName}
           goals={Object.fromEntries((races?.participations || []).filter(p => p.editionId).map(p => [String(p.editionId), p.goalSec ?? null]))}

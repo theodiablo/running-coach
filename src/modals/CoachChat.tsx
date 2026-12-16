@@ -5,7 +5,7 @@ import { useTranslation, Trans } from "react-i18next";
 import { useDismissable } from "../hooks/useDismissable";
 import { Loader, MessageSquarePlus, Send, X, Flag, History, ArrowLeft, MessageSquare } from "lucide-react";
 import { CoachAvatar } from "../components/CoachAvatar";
-import { coachPropose, coachCritique, coachConfirm, coachPing, coachUsage, CoachServerError } from "../coach";
+import { coachPropose, coachCritique, coachConfirm, coachPing, coachUsage, coachReview, CoachServerError } from "../coach";
 import { submitCoachFeedback } from "../coachFeedback";
 import { diffPlans } from "../utils/coachDiff";
 import { validatePlan } from "../utils/coachValidation";
@@ -78,6 +78,10 @@ type CoachChatProps = {
   /** Handed the conversation as the chat unmounts, so the hub can offer it back
    *  on the next open; null when there is nothing worth restoring. */
   onSuspend: (snapshot: CoachChatSnapshot | null) => void;
+  /** Opened from Home's weekly-review card: the coach speaks first, with that week's review. */
+  reviewWeek?: string | null;
+  /** The review reached the screen, so its Home card is spent. */
+  onReviewShown?: (week: string) => void;
 };
 
 // What "come back to where I was" needs: the bubbles, which conversation they
@@ -95,7 +99,7 @@ export type CoachChatSnapshot = {
   sessionKey: string | null;
 };
 
-export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend }: CoachChatProps) {
+export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend, reviewWeek, onReviewShown }: CoachChatProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
 
@@ -118,9 +122,12 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
     return [{ role: "coach", text: greeting, sessionCard: card }];
   };
 
-  const [msgs, setMsgs] = useState<CoachMessage[]>(() => resume?.msgs ?? initialMsgs());
+  const opensWithReview = !!reviewWeek && !resume;
+  const [msgs, setMsgs] = useState<CoachMessage[]>(() => resume?.msgs ?? (opensWithReview ? [] : initialMsgs()));
   const [input, setInput] = useState(resume?.draft ?? "");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(opensWithReview);
+  // False again once the runner leaves the review for another conversation.
+  const [reviewing, setReviewing] = useState(opensWithReview);
   const [trajectoryId, setTrajectoryId] = useState<string | null>(resume?.trajectoryId ?? null);
   const [flaggingIndex, setFlaggingIndex] = useState(-1);
   const [flagText, setFlagText] = useState("");
@@ -202,6 +209,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
   // place (composer live); a closed one shows as a read-only transcript.
   const openFromHistory = (traj: CoachTrajectorySummary, transcript: CoachTranscript) => {
     setShowHistory(false);
+    setReviewing(false);
     setFlaggingIndex(-1);
     setFlagText("");
     setMsgs(transcript.messages);
@@ -220,6 +228,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
   // Leave a read-only transcript and return to a fresh chat.
   const startNewChat = () => {
     setMsgs(initialMsgs());
+    setReviewing(false);
     setTrajectoryId(null);
     setViewingClosed(null);
     setApplyBlocked(false);
@@ -262,6 +271,22 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
       setMsgs(m => [...m, { ...coachMsg(res, t("coach.fallback.proposal")), proposal: { diff } }]);
     }
   };
+
+  // Opened for the weekly review: fetch it once and let the coach speak first.
+  const showReviewRef = useRef<(week: string) => () => void>(() => () => {});
+  showReviewRef.current = (week) => {
+    let alive = true;
+    coachReview(week)
+      .then(res => { if (alive) { applyCoachResult(res); onReviewShown?.(week); } })
+      .catch(err => {
+        if (!alive) return;
+        absorbServerError(err);
+        setMsgs(m => [...m, { role: "coach", text: err instanceof Error ? err.message : String(err) }]);
+      })
+      .finally(() => { if (alive) setBusy(false); });
+    return () => { alive = false; };
+  };
+  useEffect(() => (opensWithReview && reviewWeek ? showReviewRef.current(reviewWeek) : undefined), [opensWithReview, reviewWeek]);
 
   const send = async (preset?: string | unknown) => {
     // `preset` comes from an example chip; a bare click/keydown passes an event,
@@ -372,7 +397,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
         ) : (
           <div className="flex items-center gap-1.5 pl-1.5">
             <CoachAvatar size={15} className="text-orange-400"/>
-            <span className="text-sm font-semibold">{t("coach.title")}</span>
+            <span className="text-sm font-semibold">{t(reviewing ? "coach.review.title" : "coach.title")}</span>
           </div>
         )}
         <div className="flex items-center gap-0.5">
@@ -481,7 +506,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
             </div>
           </div>
         ))}
-        {msgs.length === 1 && !busy && !exhausted && (
+        {msgs.length === 1 && !busy && !exhausted && !reviewing && (
           <div className="flex flex-wrap gap-2 pt-1">
             {(sessionContext ? COACH_SESSION_EXAMPLE_KEYS : COACH_EXAMPLE_KEYS).map(k => (
               <button key={k} onClick={() => fillInput(t(k))}

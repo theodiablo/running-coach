@@ -6,6 +6,7 @@ import { describeSession } from "./sessionDesc";
 import { fmt, estMin, parseDur } from "./format";
 import { TCLR } from "../constants";
 import { t } from "../i18n";
+import { isReviewReport } from "./weeklyReview";
 import type { Plan, PlanSession } from "../types";
 
 // ── shared chat message shape (the single source; CoachChat imports these) ──
@@ -129,7 +130,9 @@ export function reconstructTranscript(input: {
 
   ordered.forEach((round, i) => {
     // User turn.
-    const userText = round.round_index === 0 ? stripSessionPrefix(report) : (round.user_feedback ?? "");
+    // A weekly review opens with the coach: its round-0 report is the app's request, not a message.
+    const opening = isReviewReport(report) ? "" : stripSessionPrefix(report);
+    const userText = round.round_index === 0 ? opening : (round.user_feedback ?? "");
     if (userText) out.push({ role: "user", text: userText });
 
     // Coach turn — stamped so the existing flag affordance works on old rounds.

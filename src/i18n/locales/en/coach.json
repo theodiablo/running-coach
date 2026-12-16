@@ -41,7 +41,9 @@
       "TRAJECTORY_NOT_FOUND": "This coach conversation is no longer available.",
       "TRAJECTORY_CLOSED": "This coach conversation is already closed.",
       "NO_OPEN_PROPOSAL": "There's no open proposal to apply.",
-      "PROPOSAL_INVALID": "The proposal no longer validates — nothing was applied."
+      "PROPOSAL_INVALID": "The proposal no longer validates — nothing was applied.",
+      "REVIEW_PENDING": "Your review is still being written. Try again in a moment.",
+      "PREMIUM_REQUIRED": "The weekly review is a premium feature."
     },
     "transport": {
       "timeout": "The coach took too long to start up — try again in a moment.",
@@ -107,5 +109,13 @@
     "aria": "Message to coach",
     "placeholder": "e.g. help me feel fresh for this weekend",
     "placeholderFollowUp": "Suggest an edit…"
+  },
+  "review": {
+    "title": "Your week in review",
+    "card": {
+      "body": "See how last week went against your plan, and whether this week needs a change.",
+      "cta": "Open review",
+      "dismiss": "Not this week"
+    }
   }
 }

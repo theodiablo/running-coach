@@ -16,3 +16,16 @@ export const addDays = (ymd, n) =>
 // rules would hide it from them instead.
 export const isElapsedWeek = (w, today = todayYmd()) =>
   YMD.test((w && w.startDate) || "") && addDays(w.startDate, 7) <= today;
+
+export const mondayOf = (ymd) => addDays(ymd, -((new Date(ymd + "T00:00:00Z").getUTCDay() + 6) % 7));
+
+// Round 0 of a weekly review opens with this instead of anything the runner typed.
+export const WEEKLY_REVIEW_MARK = "[Weekly review]";
+
+// The week a review is written for. The runner's own Monday wins over the server's UTC one
+// when it is a real Monday no more than a day ahead of it and a week behind.
+export function reviewWeek(clientWeek, today = todayYmd()) {
+  const w = String(clientWeek ?? "");
+  const ok = YMD.test(w) && mondayOf(w) === w && w <= addDays(today, 1) && w >= addDays(today, -7);
+  return ok ? w : mondayOf(today);
+}

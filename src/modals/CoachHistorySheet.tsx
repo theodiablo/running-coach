@@ -107,7 +107,7 @@ export function CoachHistorySheet({ currentPlan, onClose, onOpen, showToast }: P
                 className={"w-full text-left flex items-center gap-3 rounded-xl border px-3 py-2.5 mb-2 transition-colors disabled:opacity-60 " + st.row + " hover:border-orange-400/50"}
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-slate-200 truncate">{row.preview || t("coach.title")}</p>
+                  <p className="text-sm text-slate-200 truncate">{row.review ? t("coach.review.title") : row.preview || t("coach.title")}</p>
                   <p className="text-2xs text-slate-500 mt-0.5">{fmt.sht(row.createdAt.slice(0, 10))}</p>
                 </div>
                 {busy

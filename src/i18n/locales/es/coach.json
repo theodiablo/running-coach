@@ -41,7 +41,9 @@
       "TRAJECTORY_NOT_FOUND": "Esta conversación con el entrenador ya no está disponible.",
       "TRAJECTORY_CLOSED": "Esta conversación con el entrenador ya está cerrada.",
       "NO_OPEN_PROPOSAL": "No hay ninguna propuesta abierta para aplicar.",
-      "PROPOSAL_INVALID": "La propuesta ya no es válida. No se aplicó ningún cambio."
+      "PROPOSAL_INVALID": "La propuesta ya no es válida. No se aplicó ningún cambio.",
+      "REVIEW_PENDING": "Tu balance todavía se está escribiendo. Inténtalo de nuevo en un momento.",
+      "PREMIUM_REQUIRED": "El balance semanal es una función premium."
     },
     "transport": {
       "timeout": "El entrenador tardó demasiado en iniciarse. Inténtalo de nuevo en un momento.",
@@ -107,5 +109,13 @@
     "aria": "Mensaje para el entrenador",
     "placeholder": "p. ej., ayúdame a llegar descansado al fin de semana",
     "placeholderFollowUp": "Sugiere un cambio…"
+  },
+  "review": {
+    "title": "El balance de tu semana",
+    "card": {
+      "body": "Mira cómo fue tu semana respecto a tu plan y si la que empieza necesita algún ajuste.",
+      "cta": "Ver el balance",
+      "dismiss": "Esta semana no"
+    }
   }
 }
