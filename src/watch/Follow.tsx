@@ -39,48 +39,48 @@ export function FollowSheet(
       onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-labelledby="follow-title"
         onClick={e => e.stopPropagation()}
-        className="w-full md:max-w-md max-h-full overflow-y-auto bg-navy border-t md:border border-slate-700
+        className="w-full md:max-w-md max-h-full overflow-y-auto bg-navy border-t md:border border-line
           rounded-t-3xl md:rounded-3xl px-5 pt-2.5 md:pt-5 flex flex-col gap-4 animate-scale-in"
         style={{ paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}>
-        <div className="md:hidden self-center w-10 h-1 rounded-full bg-slate-700" aria-hidden />
+        <div className="md:hidden self-center w-10 h-1 rounded-full bg-raised" aria-hidden />
         <div className="flex items-start gap-3">
           <div className="flex-1">
             <h2 id="follow-title" className="text-xl font-extrabold">{t("liveShare.public.follow.title")}</h2>
-            <p className="mt-1 text-sm text-slate-400 leading-snug">{t("liveShare.public.follow.body", { max: FOLLOW_MAX })}</p>
+            <p className="mt-1 text-sm text-fg-muted leading-snug">{t("liveShare.public.follow.body", { max: FOLLOW_MAX })}</p>
           </div>
           <button onClick={onClose} aria-label={t("liveShare.public.close")}
-            className="shrink-0 grid place-items-center w-11 h-11 rounded-full bg-slate-800 text-slate-400 hover:text-slate-200">
+            className="shrink-0 grid place-items-center w-11 h-11 rounded-full bg-surface text-fg-muted hover:text-fg-soft">
             <X size={18} />
           </button>
         </div>
         {replace ? (
           <div className="space-y-3">
-            <p className="text-sm text-slate-200">{t("liveShare.public.follow.replaceQ", { name: replace.name })}</p>
+            <p className="text-sm text-fg-soft">{t("liveShare.public.follow.replaceQ", { name: replace.name })}</p>
             <div className="grid gap-2">
               <button type="button" onClick={() => commit(replace.token)} autoFocus
-                className="rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-bold py-2.5 text-sm">
+                className="rounded-xl bg-accent hover:bg-orange-400 text-fg font-bold py-2.5 text-sm">
                 {t("liveShare.public.follow.replaceYes")}
               </button>
               <button type="button" onClick={() => commit(null)}
-                className="rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-semibold py-2.5 text-sm">
+                className="rounded-xl bg-surface border border-line text-fg-soft font-semibold py-2.5 text-sm">
                 {t("liveShare.public.follow.replaceNo")}
               </button>
             </div>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-3">
-            <label htmlFor="follow-name" className="block text-xs font-semibold text-slate-300">{t("liveShare.public.follow.nameLabel")}</label>
+            <label htmlFor="follow-name" className="block text-xs font-semibold text-fg-subtle">{t("liveShare.public.follow.nameLabel")}</label>
             <input id="follow-name" value={name} onChange={e => setName(e.target.value)} maxLength={FOLLOW_NAME_MAX}
               autoFocus autoComplete="off" placeholder={t("liveShare.public.follow.namePlaceholder")}
-              className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-orange-500" />
+              className="w-full rounded-xl bg-page border border-line px-3 py-2.5 text-sm text-slate-100 placeholder:text-fg-faint focus:outline-none focus:border-accent" />
             <button type="submit"
-              className="w-full rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-bold py-2.5 text-sm">
+              className="w-full rounded-xl bg-accent hover:bg-orange-400 text-fg font-bold py-2.5 text-sm">
               {t("liveShare.public.follow.confirm")}
             </button>
           </form>
         )}
         {full && <p role="alert" className="text-xs text-amber-200">{t("liveShare.public.follow.full", { max: FOLLOW_MAX })}</p>}
-        <p className="text-xs text-slate-500 leading-snug">{t("liveShare.public.follow.savedHere")}</p>
+        <p className="text-xs text-fg-faint leading-snug">{t("liveShare.public.follow.savedHere")}</p>
       </section>
     </div>
   );
@@ -99,7 +99,7 @@ export function FollowControl({ token, large = false }: { token: string; large?:
   if (followed) {
     return (
       <a href={WATCH_LIST_PATH}
-        className={(large ? big : pill) + " text-emerald-300 bg-emerald-500/10 border border-emerald-500/40"}>
+        className={(large ? big : pill) + " text-ok-fg bg-ok/10 border border-ok/40"}>
         <Check size={large ? 16 : 14} aria-hidden />
         {large ? t("liveShare.public.follow.seeAll", { count: list.length }) : t("liveShare.public.follow.following")}
       </a>
@@ -109,11 +109,11 @@ export function FollowControl({ token, large = false }: { token: string; large?:
     <>
       <span className={large ? "flex flex-col items-center gap-2" : "contents"}>
         <button type="button" onClick={() => setOpen(true)}
-          className={(large ? big : pill) + " text-slate-200 border border-slate-600 hover:border-slate-400"}>
+          className={(large ? big : pill) + " text-fg-soft border border-line-strong hover:border-slate-400"}>
           <UserPlus size={large ? 16 : 14} aria-hidden />{t("liveShare.public.follow.cta")}
         </button>
         {large && list.length > 0 && (
-          <a href={WATCH_LIST_PATH} className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200">
+          <a href={WATCH_LIST_PATH} className="inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-fg-soft">
             <Users size={13} aria-hidden />{t("liveShare.public.follow.seeAll", { count: list.length })}
           </a>
         )}

@@ -44,11 +44,11 @@ export function ProgressView(props: ProgressViewProps) {
   return (
     <div>
       <div className="max-w-lg mx-auto px-4 pt-4">
-        <div className="flex bg-slate-800 rounded-xl p-1 gap-1">
+        <div className="flex bg-surface rounded-xl p-1 gap-1">
           {TABS.map(([id, label]) => (
             <button key={id} onClick={() => setSub(id as ProgressSub)}
               className={"flex-1 py-1.5 rounded-lg text-sm font-semibold transition-colors " +
-                (sub === id ? "bg-orange-500 text-white" : "text-slate-400 hover:text-slate-200")}>
+                (sub === id ? "bg-accent text-fg" : "text-fg-muted hover:text-fg-soft")}>
               {t(label)}
             </button>
           ))}
@@ -61,12 +61,12 @@ export function ProgressView(props: ProgressViewProps) {
         <div className="max-w-lg mx-auto p-4">
           <div className="mt-2 mb-4">
             <h2 className="text-xl font-bold">{t("progress.badges.title")}</h2>
-            <p className="text-slate-400 text-xs mt-0.5">{t("progress.badges.earned", { unlocked, total: badges.length })}</p>
+            <p className="text-fg-muted text-xs mt-0.5">{t("progress.badges.earned", { unlocked, total: badges.length })}</p>
           </div>
           <div className="grid grid-cols-3 gap-2.5">
             {badges.map(b => <Badge key={b.id} badge={b}/>)}
           </div>
-          <p className="text-slate-500 text-xs text-center mt-5">
+          <p className="text-fg-faint text-xs text-center mt-5">
             {t("progress.badges.hint")}
           </p>
         </div>

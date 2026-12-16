@@ -17,7 +17,7 @@ export function LiveShareSheet({ on, onToggle, onClose, children }: {
   return (
     <RecorderSheet title={t("liveShare.toggle.label")} onClose={onClose}
       headerRight={<ToggleSwitch on={on} onToggle={onToggle} label={t("liveShare.toggle.label")} />}>
-      <p className="text-xs text-slate-400 leading-snug">{t("liveShare.toggle.hint")}</p>
+      <p className="text-xs text-fg-muted leading-snug">{t("liveShare.toggle.hint")}</p>
       {children}
     </RecorderSheet>
   );

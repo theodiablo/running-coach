@@ -19,7 +19,7 @@ export function HRZoneBar({effMax, restHR}: HRZoneBarProps) {
           );
         })}
       </div>
-      <div className="flex justify-between text-xs text-slate-400 px-1">
+      <div className="flex justify-between text-xs text-fg-muted px-1">
         <span>{restHR + " bpm (rest)"}</span>
         <span>{effMax + " bpm (max)"}</span>
       </div>

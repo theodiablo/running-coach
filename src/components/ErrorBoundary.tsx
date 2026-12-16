@@ -141,36 +141,36 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (!this.state.error) return this.props.children;
 
     return (
-      <div className="h-screen bg-slate-900 text-white flex items-center justify-center p-6">
-        <div className="max-w-sm w-full bg-slate-800 rounded-2xl p-6 text-center space-y-4">
+      <div className="h-screen bg-page text-fg flex items-center justify-center p-6">
+        <div className="max-w-sm w-full bg-surface rounded-2xl p-6 text-center space-y-4">
           <div className="flex justify-center">
-            <AlertTriangle className="text-orange-400" size={32} />
+            <AlertTriangle className="text-accent-fg" size={32} />
           </div>
           <div className="space-y-1">
             <p className="text-base font-semibold">{t("app.crash.title")}</p>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-fg-muted">
               {t("app.crash.body")}
             </p>
           </div>
 
           <div className="space-y-2 text-left">
             <button onClick={this.toggleDetails}
-              className="w-full py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors">
+              className="w-full py-2 rounded-xl text-xs font-semibold bg-raised hover:bg-raised-hover text-fg-soft transition-colors">
               {this.state.showDetails ? t("app.crash.hideTrace") : t("app.crash.showTrace")}
             </button>
             {this.state.showDetails && (
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-950 border border-slate-700 p-3 text-2xs text-slate-300 text-left">
+              <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-950 border border-line p-3 text-2xs text-fg-subtle text-left">
                 {this.traceText()}
               </pre>
             )}
             <div className={"grid gap-2 " + (SUPPORT_EMAIL ? "grid-cols-2" : "grid-cols-1")}>
               <button onClick={this.copyTrace}
-                className="py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors">
+                className="py-2 rounded-xl text-xs font-semibold bg-raised hover:bg-raised-hover text-fg-soft transition-colors">
                 {this.state.copied ? t("app.crash.copied") : t("app.crash.copyTrace")}
               </button>
               {SUPPORT_EMAIL ? (
                 <button onClick={this.emailTrace}
-                  className="py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors">
+                  className="py-2 rounded-xl text-xs font-semibold bg-raised hover:bg-raised-hover text-fg-soft transition-colors">
                   {t("app.crash.emailTrace")}
                 </button>
               ) : null}
@@ -181,7 +181,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <p className="text-xs text-emerald-400">{t("app.crash.sent")}</p>
           )}
           <button onClick={this.reload}
-            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white transition-colors">
+            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong text-fg transition-colors">
             {t("app.crash.reload")}
           </button>
         </div>

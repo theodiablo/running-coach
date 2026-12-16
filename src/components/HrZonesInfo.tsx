@@ -19,17 +19,17 @@ export function HrZonesInfoBody({settings}: HrZonesInfoProps) {
 
   return (
     <>
-      <p className="text-slate-300 text-sm">
-        <Trans i18nKey="progress.zones.info.intro" components={[<span className="text-white font-medium"/>]}/>
+      <p className="text-fg-subtle text-sm">
+        <Trans i18nKey="progress.zones.info.intro" components={[<span className="text-fg font-medium"/>]}/>
       </p>
 
       <InfoSection title={t("progress.zones.info.formulaTitle")}>
-        <p className="font-mono text-slate-300 text-2xs bg-slate-900/60 rounded-lg p-2">
+        <p className="font-mono text-fg-subtle text-2xs bg-page/60 rounded-lg p-2">
           {t("progress.zones.info.formula")}
         </p>
         <p>{t("progress.zones.info.formulaP")}</p>
         {own ? (
-          <p className="text-slate-300">
+          <p className="text-fg-subtle">
             {t("progress.zones.info.yours", {max, rest, hrr, pct: pct(z2.hi), top: z2Top})}
           </p>
         ) : (
@@ -44,9 +44,9 @@ export function HrZonesInfoBody({settings}: HrZonesInfoProps) {
             return (
               <div key={z.n} className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{background: z.clr}}/>
-                <span className="flex-1 text-slate-300">{t("progress.zones.zoneLabel", {n: z.n, name: t("progress.zones.names." + z.n)})}</span>
+                <span className="flex-1 text-fg-subtle">{t("progress.zones.zoneLabel", {n: z.n, name: t("progress.zones.names." + z.n)})}</span>
                 <span className="tabular-nums">{pct(z.lo) + "–" + pct(z.hi) + "%"}</span>
-                {r && <span className="w-16 text-right tabular-nums text-slate-300">{r.lo + "–" + r.hi}</span>}
+                {r && <span className="w-16 text-right tabular-nums text-fg-subtle">{r.lo + "–" + r.hi}</span>}
               </div>
             );
           })}

@@ -106,26 +106,26 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
   return (
     <>
       {/* Identity */}
-      <div className="bg-slate-800 rounded-2xl p-4 space-y-4">
+      <div className="bg-surface rounded-2xl p-4 space-y-4">
         <div>
-          <label className="text-xs text-slate-400 block mb-1.5">{t("settings.profile.name")}</label>
+          <label className="text-xs text-fg-muted block mb-1.5">{t("settings.profile.name")}</label>
           <input type="text" maxLength={40} value={name} placeholder={t("settings.profile.name")}
             onChange={e => setName(e.target.value)} onBlur={commitName}
             onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} className={INPUT_CLS}/>
         </div>
         {onOpenPublicName && (
           <button type="button" onClick={onOpenPublicName}
-            className="w-full flex items-center gap-3 rounded-xl bg-slate-900/50 hover:bg-slate-900 px-3 py-2.5 text-left transition-colors">
-            <Users size={16} className="text-orange-400 shrink-0"/>
+            className="w-full flex items-center gap-3 rounded-xl bg-page/50 hover:bg-page px-3 py-2.5 text-left transition-colors">
+            <Users size={16} className="text-accent-fg shrink-0"/>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-slate-200">{t("settings.publicName.title")}</span>
-              <span className="block text-xs text-slate-400 truncate">{publicName === undefined ? "" : publicName || t("settings.publicName.off")}</span>
+              <span className="block text-sm font-semibold text-fg-soft">{t("settings.publicName.title")}</span>
+              <span className="block text-xs text-fg-muted truncate">{publicName === undefined ? "" : publicName || t("settings.publicName.off")}</span>
             </span>
-            <ChevronRight size={16} className="text-slate-500 shrink-0"/>
+            <ChevronRight size={16} className="text-fg-faint shrink-0"/>
           </button>
         )}
         <div>
-          <label className="text-xs text-slate-400 block mb-1.5">{t("settings.language.label")}</label>
+          <label className="text-xs text-fg-muted block mb-1.5">{t("settings.language.label")}</label>
           <Segmented label={t("settings.language.label")} value={lang} onChange={pickLang}
             options={LANGS.map(l => ({ value: l.id, label: l.label }))}/>
         </div>
@@ -134,41 +134,41 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
       {/* Sign-in credentials. Hidden entirely when the session hasn't reached us
           (defensive — App only renders the app with one). */}
       {user && (
-        <div className="bg-slate-800 rounded-2xl p-4 space-y-3">
-          <p className="text-sm font-semibold text-slate-200">{t("settings.account.signInTitle")}</p>
+        <div className="bg-surface rounded-2xl p-4 space-y-3">
+          <p className="text-sm font-semibold text-fg-soft">{t("settings.account.signInTitle")}</p>
           <EmailSection user={user} showToast={showToast}/>
           <PasswordSection user={user} showToast={showToast}/>
         </div>
       )}
 
       {/* Privacy */}
-      <div className="bg-slate-800 rounded-2xl p-4 space-y-3">
+      <div className="bg-surface rounded-2xl p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <Shield size={15} className="text-orange-400"/>
-          <p className="text-sm font-semibold text-slate-200">{t("settings.privacy.title")}</p>
+          <Shield size={15} className="text-accent-fg"/>
+          <p className="text-sm font-semibold text-fg-soft">{t("settings.privacy.title")}</p>
         </div>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm text-slate-200">{t("settings.privacy.crashLabel")}</p>
-            <p className="text-xs text-slate-400">{t("settings.privacy.crashDesc")}</p>
+            <p className="text-sm text-fg-soft">{t("settings.privacy.crashLabel")}</p>
+            <p className="text-xs text-fg-muted">{t("settings.privacy.crashDesc")}</p>
           </div>
           <ToggleSwitch on={crashOn} onToggle={toggleCrash} label={t("settings.privacy.crashLabel")}/>
         </div>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm text-slate-200">{t("settings.privacy.shareLabel")}</p>
-            <p className="text-xs text-slate-400">{t("settings.privacy.shareDesc")}</p>
+            <p className="text-sm text-fg-soft">{t("settings.privacy.shareLabel")}</p>
+            <p className="text-xs text-fg-muted">{t("settings.privacy.shareDesc")}</p>
           </div>
           <ToggleSwitch on={analyticsOn} onToggle={toggleAnalytics} label={t("settings.privacy.shareAria")}/>
         </div>
         <div className="flex items-center gap-2 text-xs">
           <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer"
-            className="text-orange-400 hover:text-orange-300">
+            className="text-accent-fg hover:text-accent-fg-soft">
             {t("settings.privacy.policyLink")}
           </a>
           <span className="text-slate-600">·</span>
           <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer"
-            className="text-orange-400 hover:text-orange-300">
+            className="text-accent-fg hover:text-accent-fg-soft">
             {t("settings.privacy.disclaimerLink")}
           </a>
         </div>
@@ -176,21 +176,21 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
 
       {/* Live-run share link */}
       {shareToken && (
-        <div className="bg-slate-800 rounded-2xl p-4 space-y-3">
+        <div className="bg-surface rounded-2xl p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <Link2 size={15} className="text-orange-400"/>
-            <p className="text-sm font-semibold text-slate-200">{t("liveShare.link.settingsTitle")}</p>
+            <Link2 size={15} className="text-accent-fg"/>
+            <p className="text-sm font-semibold text-fg-soft">{t("liveShare.link.settingsTitle")}</p>
           </div>
           <p className="font-mono text-xs text-sky-200 break-all">{watchUrl(shareToken).replace(/^https?:\/\//, "")}</p>
-          <p className="text-xs text-slate-400 leading-snug">{t("liveShare.link.settingsDesc")}</p>
+          <p className="text-xs text-fg-muted leading-snug">{t("liveShare.link.settingsDesc")}</p>
           <div className="flex gap-2">
             <button onClick={() => { void copyLink(); }}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white">
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong text-fg">
               {copied ? <Check size={15}/> : <Copy size={15}/>}
               {t(copied ? "liveShare.link.copied" : "liveShare.link.copy")}
             </button>
             <button onClick={() => setConfirmReplace(true)} disabled={replacing}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 disabled:opacity-60">
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft disabled:opacity-60">
               {replacing ? <Loader size={15} className="animate-spin"/> : <RefreshCw size={15}/>}
               {t("liveShare.link.replace")}
             </button>
@@ -204,16 +204,16 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
       )}
 
       {/* Backup & restore */}
-      <div className="bg-slate-800 rounded-2xl p-4 space-y-3">
-        <p className="text-sm font-semibold text-slate-200">{t("settings.backup.title")}</p>
-        <p className="text-xs text-slate-400">{t("settings.backup.desc")}</p>
+      <div className="bg-surface rounded-2xl p-4 space-y-3">
+        <p className="text-sm font-semibold text-fg-soft">{t("settings.backup.title")}</p>
+        <p className="text-xs text-fg-muted">{t("settings.backup.desc")}</p>
         <div className="grid grid-cols-2 gap-2">
           <button onClick={onBackup}
-            className="py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 transition-colors">
+            className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 transition-colors">
             <Download size={15}/>{t("settings.backup.backupBtn")}
           </button>
           <button onClick={onRestore}
-            className="py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 transition-colors">
+            className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 transition-colors">
             <Upload size={15}/>{t("settings.backup.restoreBtn")}
           </button>
         </div>
@@ -221,13 +221,13 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
 
       {/* Deletion */}
       {onDeleteAccount && (
-        <div className="bg-slate-800 rounded-2xl p-4 space-y-2">
+        <div className="bg-surface rounded-2xl p-4 space-y-2">
           {/* In-app account deletion must be reachable on every platform:
               the App Store REQUIRES it for apps with account creation, and
               Play's data-deletion policy is happiest with it too. The flow
               is a plain Supabase RPC — nothing web-only about it. */}
           <button onClick={onDeleteAccount}
-            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-red-400 flex items-center justify-center gap-2 transition-colors">
+            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-danger-fg flex items-center justify-center gap-2 transition-colors">
             <Trash2 size={15}/>{t("settings.deleteAccount.title")}
           </button>
         </div>

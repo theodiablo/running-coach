@@ -162,11 +162,11 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
     <div className="max-w-lg mx-auto p-4">
       <h2 className="text-xl font-bold mt-4 mb-4">{t("races.title")}</h2>
 
-      <div className="flex bg-slate-800 rounded-xl p-1 gap-1 mb-5">
+      <div className="flex bg-surface rounded-xl p-1 gap-1 mb-5">
         {SEGMENTS.map(([id, label]) => (
           <button key={id} onClick={() => setSeg(id as Segment)}
             className={"flex-1 py-1.5 rounded-lg text-sm font-semibold transition-colors " +
-              (seg === id ? "bg-orange-500 text-white" : "text-slate-400 hover:text-slate-200")}>
+              (seg === id ? "bg-accent text-fg" : "text-fg-muted hover:text-fg-soft")}>
             {t(label)}
           </button>
         ))}
@@ -180,11 +180,11 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
             </div>
           )}
           {!parts.length && (
-            <div className="bg-slate-800 rounded-2xl p-6 text-center space-y-3">
+            <div className="bg-surface rounded-2xl p-6 text-center space-y-3">
               <Trophy size={32} className="mx-auto text-slate-700"/>
-              <p className="text-sm text-slate-400">{t("races.empty.none")}</p>
+              <p className="text-sm text-fg-muted">{t("races.empty.none")}</p>
               <button onClick={() => setSeg("find")}
-                className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                className="bg-accent hover:bg-accent-strong text-fg px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("races.empty.addFirst")}
               </button>
             </div>
@@ -203,41 +203,41 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
                   ? !isTarget && String(p.raceDate) < settings.raceDate
                   : !!openEnd && String(p.raceDate) < openEnd;
                 return (
-                  <div key={p.editionId} className="rounded-2xl p-4 border border-orange-500/30"
+                  <div key={p.editionId} className="rounded-2xl p-4 border border-accent/30"
                     style={{ background: "linear-gradient(135deg,rgba(249,115,22,.13),rgba(220,38,38,.13))" }}>
                     <button onClick={() => openPart(p)} className="w-full flex justify-between items-start gap-3 text-left">
                       <div className="min-w-0">
-                        <p className="font-semibold line-clamp-2 leading-snug">{p.label}<ChevronRight size={15} className="inline text-slate-500 ml-0.5 -mt-0.5"/></p>
-                        <p className="text-slate-400 text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}
+                        <p className="font-semibold line-clamp-2 leading-snug">{p.label}<ChevronRight size={15} className="inline text-fg-faint ml-0.5 -mt-0.5"/></p>
+                        <p className="text-fg-muted text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}
                           {goalOf(p, isTarget) ? " · " + t("races.goal.short", { time: fmt.dur(goalOf(p, isTarget)) }) : ""}</p>
-                        {isTarget && <span className="inline-flex items-center gap-1 text-xs text-orange-300 mt-1.5 font-semibold"><Target size={12}/>{t("races.upcoming.trainingTarget")}</span>}
-                        {inPlannable && p.inPlan && <span className="inline-flex items-center gap-1 text-xs text-orange-300/80 mt-1.5 font-semibold"><Check size={12}/>{t("races.upcoming.inYourPlan")}</span>}
+                        {isTarget && <span className="inline-flex items-center gap-1 text-xs text-accent-fg-soft mt-1.5 font-semibold"><Target size={12}/>{t("races.upcoming.trainingTarget")}</span>}
+                        {inPlannable && p.inPlan && <span className="inline-flex items-center gap-1 text-xs text-accent-fg-soft/80 mt-1.5 font-semibold"><Check size={12}/>{t("races.upcoming.inYourPlan")}</span>}
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className="text-3xl font-black text-orange-400 leading-none">{Math.max(0, days)}</p>
-                        <p className="text-slate-400 text-xs mt-0.5">{t("races.upcoming.daysToGo")}</p>
+                        <p className="text-3xl font-black text-accent-fg leading-none">{Math.max(0, days)}</p>
+                        <p className="text-fg-muted text-xs mt-0.5">{t("races.upcoming.daysToGo")}</p>
                       </div>
                     </button>
                     <div className="flex gap-2 mt-3">
                       {!isTarget && (
                         <button onClick={() => setTarget(joined)}
-                          className="flex-1 flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-xl text-sm font-semibold transition-colors">
+                          className="flex-1 flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong text-fg py-2 rounded-xl text-sm font-semibold transition-colors">
                           <Target size={14}/>{t("races.upcoming.setAsTarget")}
                         </button>
                       )}
                       {inPlannable && (
                         <button onClick={() => p.editionId && setRaceInPlan(p.editionId, !p.inPlan)}
                           title={p.inPlan ? t("races.upcoming.removeFromPlan") : t("races.upcoming.addToPlanTitle")}
-                          className={"flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold transition-colors " + (p.inPlan ? "bg-orange-500/20 text-orange-300 hover:bg-orange-500/30" : "bg-slate-700 hover:bg-slate-600 text-slate-200")}>
+                          className={"flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold transition-colors " + (p.inPlan ? "bg-accent/20 text-accent-fg-soft hover:bg-accent/30" : "bg-raised hover:bg-raised-hover text-fg-soft")}>
                           {p.inPlan ? <><Check size={14}/>{t("races.upcoming.inPlan")}</> : <><Plus size={14}/>{t("races.upcoming.addToPlan")}</>}
                         </button>
                       )}
                        <button onClick={() => setLogFor(p.editionId || null)}
-                        className="flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-xl text-sm font-semibold transition-colors">
+                        className="flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-fg-soft px-3 py-2 rounded-xl text-sm font-semibold transition-colors">
                         <Check size={14}/>{t("common.done")}
                       </button>
                       <button onClick={() => removePart(p.editionId)} aria-label={t("common.remove")}
-                        className="flex items-center justify-center text-slate-400 hover:text-red-400 px-2 transition-colors">
+                        className="flex items-center justify-center text-fg-muted hover:text-danger-fg px-2 transition-colors">
                         <X size={16}/>
                       </button>
                     </div>
@@ -253,17 +253,17 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
               {pastAll.map(p => {
                 const joined = resolveJoined(p);
                 return (
-                  <div key={p.editionId} className="rounded-xl p-4 border border-amber-500/25 bg-amber-500/5">
+                  <div key={p.editionId} className="rounded-xl p-4 border border-warn/25 bg-warn/5">
                     <p className="font-semibold">{p.label}</p>
-                    <p className="text-slate-400 text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}</p>
+                    <p className="text-fg-muted text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}</p>
                     <p className="text-amber-200/80 text-xs mt-1">{p.status === "skipped" ? t("races.result.skipped") : t("races.past.passed")}</p>
                     <div className="flex gap-2 mt-3">
                        <button onClick={() => setLogFor(p.editionId || null)}
-                        className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-xl text-sm font-semibold transition-colors">
+                        className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2 rounded-xl text-sm font-semibold transition-colors">
                          {t("races.past.addTime")}
                       </button>
                       <button onClick={() => removePart(p.editionId)} aria-label={t("common.remove")}
-                        className="flex items-center justify-center text-slate-400 hover:text-red-400 px-2 transition-colors">
+                        className="flex items-center justify-center text-fg-muted hover:text-danger-fg px-2 transition-colors">
                         <X size={16}/>
                       </button>
                     </div>
@@ -277,20 +277,20 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
           {done.length > 0 && (
             <Section title={t("races.sections.completed")}>
               {done.slice().sort((a, b) => String(b.raceDate).localeCompare(String(a.raceDate))).map(p => (
-                <div key={p.editionId} className="bg-slate-800 rounded-xl p-4">
+                <div key={p.editionId} className="bg-surface rounded-xl p-4">
                   <div className="flex justify-between items-start gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold line-clamp-2 leading-snug">{p.label}</p>
-                       <p className="text-slate-400 text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}</p>
-                      {p.notes && <p className="text-slate-400 text-xs mt-1 truncate">{p.notes}</p>}
+                       <p className="text-fg-muted text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}</p>
+                      {p.notes && <p className="text-fg-muted text-xs mt-1 truncate">{p.notes}</p>}
                     </div>
                     <div className="text-right flex-shrink-0">
                       <p className="text-lg font-bold text-emerald-400 leading-none">{p.timeSec ? fmt.dur(p.timeSec) : "–"}</p>
-                       {isPersonalBest(p, parts) && <span className="inline-flex items-center gap-0.5 text-xs text-amber-300 mt-1 font-semibold"><Star size={11}/>{t("races.completed.pb")}</span>}
+                       {isPersonalBest(p, parts) && <span className="inline-flex items-center gap-0.5 text-xs text-warn-fg mt-1 font-semibold"><Star size={11}/>{t("races.completed.pb")}</span>}
                     </div>
                   </div>
                   <button onClick={() => removePart(p.editionId)}
-                    className="text-xs text-slate-500 hover:text-red-400 mt-2 transition-colors">{t("common.remove")}</button>
+                    className="text-xs text-fg-faint hover:text-danger-fg mt-2 transition-colors">{t("common.remove")}</button>
                 </div>
               ))}
             </Section>
@@ -325,7 +325,7 @@ type SectionProps = { title: string; children: ReactNode };
 function Section({ title, children }: SectionProps) {
   return (
     <div>
-      <p className="text-slate-400 text-xs uppercase tracking-widest mb-2">{title}</p>
+      <p className="text-fg-muted text-xs uppercase tracking-widest mb-2">{title}</p>
       <div className="space-y-2">{children}</div>
     </div>
   );

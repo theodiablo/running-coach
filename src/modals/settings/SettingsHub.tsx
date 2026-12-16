@@ -15,7 +15,7 @@ const ROWS: { page: SettingsPage; Icon: typeof User }[] = [
 export function SettingsHub({ onOpen }: { onOpen: (page: SettingsPage) => void }) {
   const { t } = useTranslation();
   return (
-    <div className="bg-slate-800 rounded-2xl divide-y divide-slate-700/60 overflow-hidden">
+    <div className="bg-surface rounded-2xl divide-y divide-line/60 overflow-hidden">
       {ROWS.map(({ page, Icon }) => (
         <RowButton key={page} onClick={() => onOpen(page)}
           icon={<Icon size={18} className="text-accent-fg"/>}

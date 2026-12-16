@@ -33,7 +33,7 @@ const routineFor = (sel: Selection, focus: CooldownFocus): Routine =>
 const CHIP = "px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ";
 const chipCls = (on: boolean) => CHIP + (on
   ? "bg-teal-500/10 border-teal-500/40 text-teal-300"
-  : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500");
+  : "bg-surface border-line text-fg-subtle hover:border-line-hover");
 
 /** The versions of one routine: the same muscles, other moves. */
 function VariantPicker({ id, value, onChange }: { id: RoutineId; value: VariantId; onChange: (v: VariantId) => void }) {
@@ -49,7 +49,7 @@ function VariantPicker({ id, value, onChange }: { id: RoutineId; value: VariantI
           </button>
         ))}
       </div>
-      <p className="text-xs text-slate-400">{t(`stretch.variants.${id}.${value}.desc`)}</p>
+      <p className="text-xs text-fg-muted">{t(`stretch.variants.${id}.${value}.desc`)}</p>
     </div>
   );
 }
@@ -57,9 +57,9 @@ function VariantPicker({ id, value, onChange }: { id: RoutineId; value: VariantI
 function WeekLine({ count, onHistory }: { count: number; onHistory?: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center gap-2 text-xs text-slate-400">
+    <div className="flex items-center gap-2 text-xs text-fg-muted">
       <span className="flex gap-1 shrink-0" aria-hidden>
-        {[0, 1, 2].map(i => <span key={i} className={"w-2 h-2 rounded-full " + (i < count ? "bg-teal-400" : "bg-slate-700")}/>)}
+        {[0, 1, 2].map(i => <span key={i} className={"w-2 h-2 rounded-full " + (i < count ? "bg-teal-400" : "bg-raised")}/>)}
       </span>
       <span className="flex-1 min-w-0">{count > 0 ? t("stretch.sheet.week", { count }) : t("stretch.sheet.weekNone")} · {t("stretch.sheet.weekAim")}</span>
       {onHistory && (
@@ -76,12 +76,12 @@ function ItemRow({ item, onOpen }: { item: RoutineItem; onOpen: () => void }) {
   return (
     <li>
       <button onClick={onOpen} className="w-full flex items-center gap-3 py-1.5 text-left group">
-        <StretchFigure move={item.move} crop bg="#0f172a" className="w-11 h-11 rounded-lg bg-slate-900 shrink-0"/>
+        <StretchFigure move={item.move} crop bg="#0f172a" className="w-11 h-11 rounded-lg bg-page shrink-0"/>
         <span className="flex-1 min-w-0">
-          <span className="block text-sm font-semibold leading-snug group-hover:text-orange-300 transition-colors">{t(`stretch.moves.${item.move}.name`)}</span>
-          <span className="block text-xs text-slate-400">{t(`stretch.moves.${item.move}.target`)}</span>
+          <span className="block text-sm font-semibold leading-snug group-hover:text-accent-fg-soft transition-colors">{t(`stretch.moves.${item.move}.name`)}</span>
+          <span className="block text-xs text-fg-muted">{t(`stretch.moves.${item.move}.target`)}</span>
         </span>
-        <span className="text-xs text-slate-300 tabular-nums shrink-0">{itemTime(t, item)}</span>
+        <span className="text-xs text-fg-subtle tabular-nums shrink-0">{itemTime(t, item)}</span>
         <ChevronRight size={14} className="text-slate-600 shrink-0"/>
       </button>
     </li>
@@ -117,16 +117,16 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
 
 
   return (
-    <div className="fixed inset-0 bg-slate-900 z-50 flex flex-col animate-slide-up">
-      <header className="flex items-center gap-2 px-3 border-b border-slate-800 shrink-0"
+    <div className="fixed inset-0 bg-page z-50 flex flex-col animate-slide-up">
+      <header className="flex items-center gap-2 px-3 border-b border-line-subtle shrink-0"
         style={{ height: "calc(48px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         {canGoBack ? (
-          <button onClick={() => setSelected(null)} aria-label={t("stretch.sheet.allRoutines")} className="text-slate-400 hover:text-white p-1.5">
+          <button onClick={() => setSelected(null)} aria-label={t("stretch.sheet.allRoutines")} className="text-fg-muted hover:text-fg p-1.5">
             <ChevronLeft size={20}/>
           </button>
         ) : <span className="w-8"/>}
         <span className="flex-1 flex items-center justify-center gap-2 text-sm font-semibold">{t("stretch.sheet.title")}</span>
-        <button onClick={onClose} aria-label={t("common.close")} className="text-slate-400 hover:text-white p-1.5">
+        <button onClick={onClose} aria-label={t("common.close")} className="text-fg-muted hover:text-fg p-1.5">
           <X size={20}/>
         </button>
       </header>
@@ -140,47 +140,47 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
                   <h2 className="text-xl font-bold">{t(`stretch.routines.${selected.id}.name`)}</h2>
                   <span className="text-sm text-teal-300 font-semibold shrink-0">{t("stretch.sheet.minutes", { count: routineMinutes(selected) })}</span>
                 </div>
-                <p className="text-sm text-slate-400">{t(`stretch.routines.${selected.id}.when`)}</p>
+                <p className="text-sm text-fg-muted">{t(`stretch.routines.${selected.id}.when`)}</p>
               </div>
-              {why && <p className="text-sm text-slate-300 bg-slate-800 rounded-xl px-3 py-2.5">{why}</p>}
+              {why && <p className="text-sm text-fg-subtle bg-surface rounded-xl px-3 py-2.5">{why}</p>}
               <VariantPicker id={selected.id} value={selected.variant} onChange={variant => setSelection({ id: selected.id, variant })}/>
               <div>
-                <p className="text-xs text-slate-500 mb-1">{t("stretch.sheet.tapToPreview")}</p>
+                <p className="text-xs text-fg-faint mb-1">{t("stretch.sheet.tapToPreview")}</p>
                 {(selected.rounds ?? 1) > 1 && (
-                  <p className="text-xs text-slate-400 mb-1">{t("stretch.sheet.rounds", { count: selected.rounds })}</p>
+                  <p className="text-xs text-fg-muted mb-1">{t("stretch.sheet.rounds", { count: selected.rounds })}</p>
                 )}
-                <ul className="divide-y divide-slate-800">
+                <ul className="divide-y divide-line-subtle">
                   {selected.items.map((item, i) => <ItemRow key={item.move + item.sec} item={item} onOpen={() => setPreview(i)}/>)}
                 </ul>
                 {selected.tail?.length ? (
                   <>
-                    <p className="text-xs text-slate-400 mt-2 mb-1">{t("stretch.sheet.then")}</p>
-                    <ul className="divide-y divide-slate-800">
+                    <p className="text-xs text-fg-muted mt-2 mb-1">{t("stretch.sheet.then")}</p>
+                    <ul className="divide-y divide-line-subtle">
                       {selected.tail.map((item, i) => <ItemRow key={item.move + item.sec} item={item} onOpen={() => setPreview(selected.items.length + i)}/>)}
                     </ul>
                   </>
                 ) : null}
               </div>
-              <p className="text-xs text-slate-500">{t(`stretch.routines.${selected.id}.why`)}</p>
+              <p className="text-xs text-fg-faint">{t(`stretch.routines.${selected.id}.why`)}</p>
               <WeekLine count={weekCount} onHistory={openHistory}/>
               <p className="text-xs text-amber-200/80">{t("stretch.sheet.safety")}</p>
             </>
           ) : (
             <>
-              <p className="text-sm text-slate-400">{t("stretch.sheet.subtitle")}</p>
+              <p className="text-sm text-fg-muted">{t("stretch.sheet.subtitle")}</p>
               <div className="space-y-2.5">
                 {ROUTINE_ORDER.map(id => {
                   const r = routineVariant(id, nextVariant(id, log));
                   return (
                     <button key={id} onClick={() => setSelected(id)}
-                      className="w-full flex items-center gap-3 bg-slate-800 hover:bg-slate-700/70 rounded-2xl p-3.5 text-left transition-colors">
-                      <StretchFigure move={r.items[0].move} crop bg="#0f172a" className="w-12 h-12 rounded-xl bg-slate-900 shrink-0"/>
+                      className="w-full flex items-center gap-3 bg-surface hover:bg-raised/70 rounded-2xl p-3.5 text-left transition-colors">
+                      <StretchFigure move={r.items[0].move} crop bg="#0f172a" className="w-12 h-12 rounded-xl bg-page shrink-0"/>
                       <span className="flex-1 min-w-0">
                         <span className="block text-sm font-semibold">{t(`stretch.routines.${id}.name`)}</span>
-                        <span className="block text-xs text-slate-400">{t(`stretch.routines.${id}.when`)}</span>
+                        <span className="block text-xs text-fg-muted">{t(`stretch.routines.${id}.when`)}</span>
                       </span>
                       <span className="text-xs text-teal-300 font-semibold shrink-0">{t("stretch.sheet.minutes", { count: routineMinutes(r) })}</span>
-                      <ChevronRight size={16} className="text-slate-500 shrink-0"/>
+                      <ChevronRight size={16} className="text-fg-faint shrink-0"/>
                     </button>
                   );
                 })}
@@ -190,7 +190,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
           )}
           <div className="flex items-center gap-5">
             {viaTarget && selected && (
-              <button onClick={showList} className="text-xs text-slate-400 hover:text-orange-400 transition-colors">
+              <button onClick={showList} className="text-xs text-fg-muted hover:text-accent-fg transition-colors">
                 {t("stretch.sheet.allRoutines")}
               </button>
             )}
@@ -200,9 +200,9 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
       </div>
 
       {selected && (
-        <div className="shrink-0 px-4 pt-2 border-t border-slate-800" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
+        <div className="shrink-0 px-4 pt-2 border-t border-line-subtle" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
           <button onClick={() => setPlaying(true)}
-            className="w-full max-w-lg mx-auto block bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl py-3">
+            className="w-full max-w-lg mx-auto block bg-accent hover:bg-accent-strong text-fg font-semibold rounded-xl py-3">
             {t("stretch.sheet.start")}
           </button>
         </div>

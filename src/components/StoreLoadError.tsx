@@ -16,20 +16,20 @@ export function StoreLoadError({ onRetry, onSignOut }: { onRetry: () => void; on
   };
 
   return (
-    <div className="fixed inset-0 z-[3000] bg-slate-900 flex items-center justify-center p-6"
+    <div className="fixed inset-0 z-[3000] bg-page flex items-center justify-center p-6"
       style={{ paddingTop: "calc(1.5rem + var(--safe-top))", paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}>
       <div className="max-w-sm text-center space-y-4">
-        <div className="mx-auto w-12 h-12 rounded-2xl bg-orange-500/15 flex items-center justify-center">
-          <CloudOff className="text-orange-400" size={24} />
+        <div className="mx-auto w-12 h-12 rounded-2xl bg-accent/15 flex items-center justify-center">
+          <CloudOff className="text-accent-fg" size={24} />
         </div>
-        <h1 className="text-xl font-bold text-white">{t("app.storeError.title")}</h1>
-        <p className="text-sm text-slate-400">{t("app.storeError.body")}</p>
+        <h1 className="text-xl font-bold text-fg">{t("app.storeError.title")}</h1>
+        <p className="text-sm text-fg-muted">{t("app.storeError.body")}</p>
         <button onClick={retry} disabled={retrying}
-          className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
+          className="w-full bg-accent hover:bg-accent-strong disabled:opacity-60 text-fg font-semibold py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
           {retrying && <Loader className="animate-spin" size={16} />}
           {t("app.storeError.retry")}
         </button>
-        <button onClick={onSignOut} className="text-sm text-slate-400 hover:text-slate-200 underline">
+        <button onClick={onSignOut} className="text-sm text-fg-muted hover:text-fg-soft underline">
           {t("app.storeError.signOut")}
         </button>
       </div>

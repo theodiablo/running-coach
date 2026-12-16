@@ -85,28 +85,28 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
   };
 
   const chip = (on: boolean) => "px-3 py-1.5 rounded-full border text-sm transition-colors " + (on
-    ? "border-orange-500 bg-orange-500/15 text-orange-300 font-semibold"
-    : "border-slate-600 text-slate-200 hover:border-slate-500");
+    ? "border-accent bg-accent/15 text-accent-fg-soft font-semibold"
+    : "border-line-strong text-fg-soft hover:border-line-hover");
   const stat = (value: string, label: string) => (
     <div className="min-w-0">
       <p className="text-2xl font-bold tabular-nums leading-tight whitespace-nowrap">{value}</p>
-      <p className="text-xs text-slate-400">{label}</p>
+      <p className="text-xs text-fg-muted">{label}</p>
     </div>
   );
   const recordedNote = (k: typeof MEASURED[number], shown: string) =>
     f[k] !== recorded[k] && recorded[k]
-      ? <p className="text-2xs text-slate-500 mt-1">{t("log.review.recorded", { value: shown })}</p> : null;
+      ? <p className="text-2xs text-fg-faint mt-1">{t("log.review.recorded", { value: shown })}</p> : null;
   const fid = (name: string) => "review-" + name;
-  const optional = <span className="text-xs font-normal text-slate-500">{t("log.fields.optional")}</span>;
+  const optional = <span className="text-xs font-normal text-fg-faint">{t("log.fields.optional")}</span>;
 
   return (
     <div className="p-4 max-w-lg mx-auto">
-      <p className="text-xs text-slate-400 mt-4">{kicker}</p>
+      <p className="text-xs text-fg-muted mt-4">{kicker}</p>
       <h2 className="text-xl font-bold mb-4">{indoor ? t("log.review.titleIndoor") : t("log.titleReview")}</h2>
 
-      <section className="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden mb-5">
+      <section className="bg-surface border border-line rounded-2xl overflow-hidden mb-5">
         {sketch && (
-          <svg viewBox={`0 0 ${SKETCH_W} ${SKETCH_H}`} className="block w-full h-28 bg-slate-900/60" aria-hidden="true">
+          <svg viewBox={`0 0 ${SKETCH_W} ${SKETCH_H}`} className="block w-full h-28 bg-page/60" aria-hidden="true">
             <path d={sketch} fill="none" stroke="#f97316" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round"/>
           </svg>
         )}
@@ -122,33 +122,33 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
           </>}
         </div>
         {!indoor && (f.elev || f.hr) && (
-          <p className="flex flex-wrap gap-x-3 gap-y-1 px-4 pt-1.5 text-xs text-slate-300">
+          <p className="flex flex-wrap gap-x-3 gap-y-1 px-4 pt-1.5 text-xs text-fg-subtle">
             {f.elev && <span>↑ {t("log.review.climb", { m: f.elev })}</span>}
             {f.hr && <span>♥ {f.hrMax ? t("log.review.hr", { avg: f.hr, max: f.hrMax }) : t("log.review.hrAvg", { avg: f.hr })}</span>}
           </p>
         )}
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 mt-3 border-t border-slate-700 text-xs text-slate-400">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 mt-3 border-t border-line text-xs text-fg-muted">
           <span>{provenance}</span>
           <button type="button" onClick={() => setCorrecting(c => !c)} aria-expanded={correcting} aria-controls={correcting ? fid("correct") : undefined}
-            className="font-semibold text-orange-300 hover:text-orange-200 underline underline-offset-2">
+            className="font-semibold text-accent-fg-soft hover:text-orange-200 underline underline-offset-2">
             {correcting ? t("log.review.correctDone") : t("log.review.correct")}
           </button>
         </div>
         {correcting && (
-          <div id={fid("correct")} className="px-4 pb-4 pt-1 space-y-3 border-t border-slate-700 animate-expand">
+          <div id={fid("correct")} className="px-4 pb-4 pt-1 space-y-3 border-t border-line animate-expand">
             <div className="grid grid-cols-2 gap-3 pt-2">
               {!indoor && (
                 <div><label className={LABEL_CLS} htmlFor={fid("km")}>{t("log.fields.distanceKm")}</label>
                   <input id={fid("km")} type="number" step="0.01" min="0" value={f.km} onChange={e => set("km", e.target.value)}
                     aria-invalid={errors?.km || undefined}
-                    className={errors?.km ? INPUT_CLS.replace("border-slate-600", "border-red-400") : INPUT_CLS}/>
+                    className={errors?.km ? INPUT_CLS.replace("border-line-strong", "border-red-400") : INPUT_CLS}/>
                   {errors?.km && <p className="text-xs text-red-300 mt-1">{t("log.validation.km")}</p>}
                   {recordedNote("km", recorded.km)}</div>
               )}
               <div><label className={LABEL_CLS} htmlFor={fid("dur")}>{t("log.fields.duration")}</label>
                 <DurationInput id={fid("dur")} value={f.dur} onChange={v => set("dur", v)} placeholder={t("log.fields.durationPh")}
                   aria-invalid={errors?.duration || undefined}
-                  className={(errors?.duration ? INPUT_CLS.replace("border-slate-600", "border-red-400") : INPUT_CLS) + " tabular-nums"}/>
+                  className={(errors?.duration ? INPUT_CLS.replace("border-line-strong", "border-red-400") : INPUT_CLS) + " tabular-nums"}/>
                 {errors?.duration && <p className="text-xs text-red-300 mt-1">{t("log.validation.duration")}</p>}
                 {recordedNote("dur", fmt.dur(durToSec(recorded.dur)))}</div>
               <div><label className={LABEL_CLS} htmlFor={fid("date")}>{t("log.fields.date")}</label>
@@ -164,7 +164,7 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
                 <input id={fid("hrMax")} type="number" min="0" max="250" value={f.hrMax} onChange={e => set("hrMax", e.target.value)} className={INPUT_CLS}/></div>
             </div>
             {warning && (
-              <div role="status" className="flex gap-2 text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2.5">
+              <div role="status" className="flex gap-2 text-xs text-amber-200 bg-warn/10 border border-warn/30 rounded-xl px-3 py-2.5">
                 <AlertTriangle size={14} className="shrink-0 mt-0.5"/>
                 <div>
                   <p>{t(warning.kind === "fast" ? "log.fields.paceFast" : "log.fields.paceSlow", { pace: fmt.pace(warning.pace) })}</p>
@@ -178,7 +178,7 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
               </div>
             )}
             {edited && !warning && (
-              <button type="button" onClick={resetMeasured} className="text-xs text-slate-400 hover:text-slate-200 underline underline-offset-2">
+              <button type="button" onClick={resetMeasured} className="text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2">
                 {t("log.review.backToRecorded")}
               </button>
             )}
@@ -187,18 +187,18 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
       </section>
 
       {session && (
-        <div className="flex gap-2.5 bg-orange-500/10 border border-orange-500/25 rounded-xl px-3.5 py-3 mb-5">
-          <Check size={16} className="text-orange-300 shrink-0 mt-0.5"/>
+        <div className="flex gap-2.5 bg-accent/10 border border-accent/25 rounded-xl px-3.5 py-3 mb-5">
+          <Check size={16} className="text-accent-fg-soft shrink-0 mt-0.5"/>
           <div className="space-y-0.5">
-            <p className="text-sm font-semibold text-white">
+            <p className="text-sm font-semibold text-fg">
               {offered
                 ? t("log.session.offerHeading", { date: fmt.sht(session.date) })
                 : t("log.session.heading", { week: session.wNum, date: fmt.sht(session.date) })}
             </p>
-            <p className="text-xs text-slate-400">{t("log.session.ticksOff")}</p>
+            <p className="text-xs text-fg-muted">{t("log.session.ticksOff")}</p>
             {offered && (
               <button type="button" onClick={() => setDeclined(true)}
-                className="pt-1 text-xs font-semibold text-slate-400 hover:text-slate-200 underline underline-offset-2">
+                className="pt-1 text-xs font-semibold text-fg-muted hover:text-fg-soft underline underline-offset-2">
                 {t("log.session.decline")}
               </button>
             )}
@@ -207,12 +207,12 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
       )}
       {undoable && prefill.session && (
         <button type="button" onClick={() => setDeclined(false)}
-          className="w-full text-xs text-slate-500 hover:text-slate-300 underline underline-offset-2 mb-5">
+          className="w-full text-xs text-fg-faint hover:text-fg-subtle underline underline-offset-2 mb-5">
           {t("log.session.declineUndo", { date: fmt.sht(prefill.session.date) })}
         </button>
       )}
       {linked && !fits && (
-        <p className="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-xl px-4 py-2.5 mb-5">
+        <p className="text-xs text-warn-fg/90 bg-warn/10 border border-warn/25 rounded-xl px-4 py-2.5 mb-5">
           {t("log.session.noLongerFits", { date: fmt.sht(linked.date) })}
         </p>
       )}
@@ -230,8 +230,8 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
                   onClick={() => set("type", ty)}>{t("common.types." + ty, { defaultValue: ty })}</button>))}
           </div>
           {!indoor && (session && f.type === session.type
-            ? <p className="text-xs text-slate-400 mt-2">{t("log.review.qTypeFromPlan")}</p>
-            : f.type === "EASY" && <p className="text-xs text-slate-400 mt-2">{t("log.review.qTypeDefault")}</p>)}
+            ? <p className="text-xs text-fg-muted mt-2">{t("log.review.qTypeFromPlan")}</p>
+            : f.type === "EASY" && <p className="text-xs text-fg-muted mt-2">{t("log.review.qTypeDefault")}</p>)}
         </div>
 
         <div role="group" aria-labelledby={fid("q-effort")}>
@@ -244,13 +244,13 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
               <button key={n} type="button" aria-pressed={effort === n} aria-label={t("log.review.effortButton", { value: n })}
                 onClick={() => set("effort", effort === n ? EFFORT_UNSET : n)}
                 className={"h-9 rounded-lg border text-sm font-semibold tabular-nums transition-colors " + (effort === n
-                  ? "bg-orange-500 border-orange-500 text-white"
-                  : "border-slate-600 text-slate-300 hover:border-slate-500")}>{n}</button>
+                  ? "bg-accent border-accent text-fg"
+                  : "border-line-strong text-fg-subtle hover:border-line-hover")}>{n}</button>
             ))}
           </div>
-          <div className="flex justify-between text-2xs text-slate-500 mt-1">
+          <div className="flex justify-between text-2xs text-fg-faint mt-1">
             <span>{t("log.fields.effortEasy")}</span>
-            <span className={effort > EFFORT_UNSET ? "text-orange-300 font-semibold" : ""}>
+            <span className={effort > EFFORT_UNSET ? "text-accent-fg-soft font-semibold" : ""}>
               {effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortSteady")}
             </span>
             <span>{t("log.fields.effortMax")}</span>
@@ -266,14 +266,14 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
         </div>
 
         {(prefill.hrPending || prefill.hrPendingHk) && !f.hr && (
-          <p className="text-xs text-slate-400 flex items-start gap-1.5">
-            <HeartPulse size={14} className="text-red-400 mt-0.5 shrink-0"/>
+          <p className="text-xs text-fg-muted flex items-start gap-1.5">
+            <HeartPulse size={14} className="text-danger-fg mt-0.5 shrink-0"/>
             <span>{t("log.review.hrPendingNote", { store: prefill.hrPendingHk ? "Apple Health" : "Health Connect" })}</span>
           </p>
         )}
 
         <button type="button" onClick={submit} disabled={busy}
-          className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white py-3.5 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2">
+          className="w-full bg-accent hover:bg-accent-strong disabled:opacity-50 text-fg py-3.5 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2">
           {busy ? <Loader size={18} className="animate-spin"/> : session ? <Check size={18}/> : null}
           {session ? t("log.saveAndTick") : indoor ? t("log.review.saveSession") : t("log.saveRun")}
         </button>

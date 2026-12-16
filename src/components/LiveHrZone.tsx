@@ -22,7 +22,7 @@ export function LiveHrZone({ bpm, effMax, restHR }: LiveHrZoneProps) {
       <p className="text-center text-sm font-semibold" style={z ? { color: z.clr } : undefined}>
         {z
           ? t("progress.zones.zoneLabel", { n: z.n, name: t("progress.zones.names." + z.n) })
-          : <span className="text-slate-500">{t("tracker.indoor.zoneUnknown")}</span>}
+          : <span className="text-fg-faint">{t("tracker.indoor.zoneUnknown")}</span>}
       </p>
       <div className="relative">
         <div className="flex rounded-lg overflow-hidden h-3">
@@ -37,7 +37,7 @@ export function LiveHrZone({ bpm, effMax, restHR }: LiveHrZoneProps) {
         )}
       </div>
       {/* The bar's real ends, so the marker's position can be read off them. */}
-      <div className="flex justify-between text-2xs text-slate-500 px-0.5">
+      <div className="flex justify-between text-2xs text-fg-faint px-0.5">
         <span>{t("tracker.indoor.zoneFloorBpm", { bpm: floor })}</span>
         <span>{t("tracker.indoor.maxBpm", { bpm: effMax })}</span>
       </div>

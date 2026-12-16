@@ -234,8 +234,8 @@ export const VERT_COST = 8;
 
 // Shared Tailwind class strings for form controls, previously duplicated across
 // several components.
-export const INPUT_CLS = "w-full bg-slate-700 border border-slate-600 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-orange-400 placeholder-slate-500";
-export const LABEL_CLS = "block text-xs text-slate-400 mb-1.5";
+export const INPUT_CLS = "w-full bg-raised border border-line-strong rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-orange-400 placeholder-fg-faint";
+export const LABEL_CLS = "block text-xs text-fg-muted mb-1.5";
 
 // Colored accent bar per run type, shared by the dashboard and history list.
 export const runBarColor = (type: string) => {

@@ -7,7 +7,7 @@ export function Chip({ active, onClick, children }: ChipProps) {
   return (
     <button onClick={onClick}
       className={"px-3 py-1 rounded-full text-xs font-semibold transition-colors border " +
-        (active ? "bg-orange-500 text-white border-orange-500" : "bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-500")}>
+        (active ? "bg-accent text-fg border-accent" : "bg-surface text-fg-subtle border-line hover:border-line-hover")}>
       {children}
     </button>
   );
