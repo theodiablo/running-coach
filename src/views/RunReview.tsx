@@ -102,7 +102,8 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
   return (
     <div className="p-4 max-w-lg mx-auto">
       <p className="text-xs text-slate-400 mt-4">{kicker}</p>
-      <h2 className="text-xl font-bold mb-4">{indoor ? t("log.review.titleIndoor") : t("log.titleReview")}</h2>
+      <h2 className={"text-xl font-bold " + (prefill.device ? "mb-1" : "mb-4")}>{indoor ? t("log.review.titleIndoor") : t("log.titleReview")}</h2>
+      {prefill.device && <p className="text-xs font-semibold text-fg-faint mb-4">{prefill.device}</p>}
 
       <section className="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden mb-5">
         {sketch && (

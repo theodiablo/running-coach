@@ -57,6 +57,8 @@ type CoachResult = {
 
 type CoachChatProps = {
   plan: Plan;
+  // Some of the runner's runs came from a Garmin device, so the advice must say it draws on them.
+  garminData?: boolean;
   onApplyPlan: (plan: Plan) => void;
   appendUserContext: (text: string) => boolean;
   showToast: (msg: string, type?: string) => void;
@@ -95,7 +97,7 @@ export type CoachChatSnapshot = {
   sessionKey: string | null;
 };
 
-export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend }: CoachChatProps) {
+export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend }: CoachChatProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
 
@@ -517,6 +519,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
             {/* Children stay in one text flow so the <1>/<3> element indices in the
                 dictionary string line up with the two anchors. */}
             <Trans i18nKey="coach.footer">Your coach uses your message, plan, recent runs, and saved memory to answer. See our <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-orange-300 underline underline-offset-2">privacy policy</a> and <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-orange-300 underline underline-offset-2">safety note</a>.</Trans>
+            {garminData && <p className="mt-1">{t("coach.garminSource")}</p>}
           </div>
           {usageLoading ? <CoachUsageRingSkeleton/> : usage && <CoachUsageRing usage={usage}/>}
         </div>

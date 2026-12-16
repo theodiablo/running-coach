@@ -238,6 +238,10 @@
       "coros": {
         "label": "COROS",
         "help": "Connect your COROS account to import finished runs, with route, pace, elevation and heart rate, from your COROS watch, even when you leave your phone at home. COROS only shares the last three months, so older runs cannot be imported."
+      },
+      "garmin": {
+        "label": "Garmin Connect",
+        "help": "Connect your Garmin Connect account to import finished runs, with route, pace, elevation and heart rate, from your Garmin watch, even when you leave your phone at home. New runs arrive once your watch syncs. To bring in older runs, export them as .fit files from connect.garmin.com."
       }
     }
   },

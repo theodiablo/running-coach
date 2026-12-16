@@ -1,0 +1,124 @@
+// garmin-webhook: public endpoint Garmin PUSHES activity data to (verify_jwt = false). Garmin signs nothing, so the caller is
+// authenticated by a secret in the registered URL (?token=). It maps Garmin userId → app user(s) and stages normalized workouts
+// for garmin-import's sync; deregistrations and permission changes update the connection rows. Never non-2xx for content
+// problems: Garmin retries failures and would redeliver. Docs: docs/integrations-garmin.md.
+
+import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import { readNotification, canExportActivities } from "../_shared/garmin/activity.mjs";
+
+const WEBHOOK_SECRET = Deno.env.get("GARMIN_WEBHOOK_SECRET");
+
+const ok = (body: unknown = { ok: true }) =>
+  new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+
+async function sameSecret(given: string): Promise<boolean> {
+  if (!WEBHOOK_SECRET || !given) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(given)),
+    crypto.subtle.digest("SHA-256", enc.encode(WEBHOOK_SECRET)),
+  ]);
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
+type Staged = { userId: string; workout: { key: string; detail: boolean } & Record<string, unknown> };
+
+async function usersFor(admin: SupabaseClient, garminUserIds: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (!garminUserIds.length) return out;
+  const { data, error } = await admin.from("integration_connections")
+    .select("user_id, external_user_id").eq("provider", "garmin").in("external_user_id", garminUserIds);
+  if (error) throw error;
+  for (const r of (data || []) as { user_id: string; external_user_id: string }[]) {
+    out.set(r.external_user_id, [...(out.get(r.external_user_id) || []), r.user_id]);
+  }
+  return out;
+}
+
+const samples = (w: Staged["workout"]) => Array.isArray(w.points) ? w.points.length : 0;
+
+async function stage(admin: SupabaseClient, staged: Staged[], users: Map<string, string[]>): Promise<number> {
+  const rows = (detail: boolean) => staged
+    .filter(s => s.workout.detail === detail)
+    .flatMap(s => (users.get(s.userId) || []).map(user_id => ({
+      user_id, provider: "garmin", external_key: s.workout.key, payload: s.workout,
+    })));
+  // One statement can't upsert a key twice: keep the record with the most samples per key.
+  const best = new Map<string, ReturnType<typeof rows>[number]>();
+  for (const r of rows(true)) {
+    const k = `${r.user_id}|${r.external_key}`;
+    const prev = best.get(k);
+    if (!prev || samples(r.payload) >= samples(prev.payload)) best.set(k, r);
+  }
+  const details = [...best.values()];
+  const summaries = rows(false);
+  // A details record carries the summary too, so it overwrites; a summary never downgrades one already staged.
+  if (details.length) {
+    const { error } = await admin.from("integration_staged_workouts").upsert(details);
+    if (error) throw error;
+  }
+  if (summaries.length) {
+    const { error } = await admin.from("integration_staged_workouts")
+      .upsert(summaries, { onConflict: "user_id,provider,external_key", ignoreDuplicates: true });
+    if (error) throw error;
+  }
+  return details.length + summaries.length;
+}
+
+Deno.serve(async (req) => {
+  try {
+    // Dormant until configured: with verify_jwt off, anything else would be an unauthenticated code path.
+    if (!WEBHOOK_SECRET) return ok({ skipped: "not configured" });
+    if (req.method !== "POST") return ok({ ignored: true });
+    if (!(await sameSecret(new URL(req.url).searchParams.get("token") || ""))) {
+      return new Response("forbidden", { status: 403 });
+    }
+
+    const body = await req.json().catch(() => null);
+    const note = readNotification(body);
+
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const ids = [...new Set([
+      ...note.workouts.map(w => w.userId),
+      ...note.deregistered,
+      ...note.permissions.map(p => p.userId),
+    ])];
+    // Unknown userIds are simply dropped: same 200, no account-existence oracle.
+    const users = await usersFor(admin, ids);
+
+    const stagedCount = await stage(admin, note.workouts as Staged[], users);
+
+    for (const garminId of note.deregistered) {
+      for (const userId of users.get(garminId) || []) {
+        // Staged traces first, so a failure never strands location data behind a deleted connection.
+        const { error: stagedErr } = await admin.from("integration_staged_workouts").delete().eq("user_id", userId).eq("provider", "garmin");
+        if (stagedErr) throw stagedErr;
+        const { error: connErr } = await admin.from("integration_connections").delete().eq("user_id", userId).eq("provider", "garmin");
+        if (connErr) throw connErr;
+      }
+    }
+
+    for (const p of note.permissions) {
+      for (const userId of users.get(p.userId) || []) {
+        const { data: row, error: rowErr } = await admin.from("integration_connections")
+          .select("sync_state").eq("user_id", userId).eq("provider", "garmin").maybeSingle();
+        if (rowErr) throw rowErr;
+        const syncState = { ...((row?.sync_state as Record<string, unknown>) || {}), needs_reauth: !canExportActivities(p.permissions) };
+        const { error: updErr } = await admin.from("integration_connections")
+          .update({ sync_state: syncState, updated_at: new Date().toISOString() })
+          .eq("user_id", userId).eq("provider", "garmin");
+        if (updErr) throw updErr;
+      }
+    }
+
+    // Counts only, never bodies: the activity data is the user's location history.
+    console.log(`garmin-webhook workouts=${note.workouts.length} staged=${stagedCount} skipped=${note.skipped} pings=${note.pings} dereg=${note.deregistered.length} perms=${note.permissions.length}`);
+    return ok();
+  } catch (err) {
+    console.error("garmin-webhook error", (err as { message?: string } | null)?.message ?? String(err));
+    return ok({ error: "internal" });
+  }
+});
