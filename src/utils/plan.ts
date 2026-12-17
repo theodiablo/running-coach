@@ -65,6 +65,7 @@ type BuiltPlan = {
   targetPace: number;
   racePace: number;
   longRunPeakKm: number;
+  startLongKm: number;
   planSessions: PlanSessionInput[];
   style: StyleId;
   weeks: PlanWeek[];
@@ -554,7 +555,7 @@ function composePlan(
     }
   }
   return {raceDate, goalSec, distanceKm, raceElevation: gain, targetPace: tgt, racePace,
-    longRunPeakKm: Math.round(peakLong * 10) / 10, planSessions, style, weeks,
+    longRunPeakKm: Math.round(peakLong * 10) / 10, startLongKm: Math.round(startLong * 10) / 10, planSessions, style, weeks,
     ...(recovery ? { recovery } : {}), ...(openedAfter ? { openedAfter } : {}),
     ...(openGoal ? { goal: {
       kind: openGoal.kind, target: openGoal.target ?? "healthy", distanceKm: dist, ...(light ? { light: true } : {}),

@@ -24,7 +24,7 @@ export function HorizonNote({ horizon, onAddDays, onGoal, onKeep }: Props) {
         </span>
         <div className="flex-1 min-w-0 space-y-1">
           <p className="text-sm font-semibold">{t("plan.horizon.title")}</p>
-          <p className="text-xs text-fg-muted">{t("plan.horizon.body")}</p>
+          <p className="text-xs text-fg-muted">{t(horizon.start ? "plan.horizon.bodyStart" : "plan.horizon.body")}</p>
           <p className="text-xs text-fg-muted">{t(days || goal ? "plan.horizon.helps" : "plan.horizon.noFix")}</p>
         </div>
       </div>

@@ -20,6 +20,13 @@ describe("HorizonNote", () => {
     expect(screen.getAllByRole("button").map(b => b.textContent)).toEqual(["Keep my plan"]);
   });
 
+  it("names the first long run, not the build-up, when the race is simply close", () => {
+    const { rerender } = render(<HorizonNote horizon={{ challenging: true, start: true }} onKeep={vi.fn()}/>);
+    expect(screen.getByText(/your first long run is longer than what you are used to/)).toBeInTheDocument();
+    rerender(<HorizonNote horizon={{ challenging: true }} onKeep={vi.fn()}/>);
+    expect(screen.queryByText(/your first long run is longer/)).toBeNull();
+  });
+
   it("keeps the plan as built when dismissed", () => {
     const onKeep = vi.fn();
     render(<HorizonNote horizon={{ challenging: true, goalSec: 16200 }} onGoal={vi.fn()} onKeep={onKeep}/>);

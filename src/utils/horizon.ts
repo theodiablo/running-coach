@@ -1,8 +1,8 @@
 // A race plan is "challenging" when its own build-up breaks the validator's ramp
-// rule: the check is the plan, so distance, days, fitness, horizon and goal pace
-// all count. The plan is still built as asked; this only warns and works out
+// rule, or its first long run sits far above where this runner would start (a short
+// runway has no build to ramp): the check is the plan, so distance, days, fitness, horizon and goal pace all count. The plan is still built as asked; this only warns and works out
 // which change would clear it. docs/training-plan.md ("A challenging horizon").
-import { validatePlan } from "./coachValidation";
+import { validatePlan, steepStart } from "./coachValidation";
 import { ymd } from "./format";
 import type { PlanSessionInput } from "./plan";
 import type { PlanWeek } from "../types";
@@ -13,10 +13,12 @@ export type HorizonCheck = {
   planSessions?: PlanSessionInput[];
   // The fastest goal time that clears it, in whole minutes.
   goalSec?: number;
+  // Only the first long run is over the line: nothing ramps, the race is simply close.
+  start?: true;
   dismissed?: boolean;
 };
 
-type Compose = (goalSec: unknown, planSessions: PlanSessionInput[]) => { weeks: PlanWeek[] };
+type Compose = (goalSec: unknown, planSessions: PlanSessionInput[]) => { weeks: PlanWeek[]; startLongKm?: number };
 
 // Below this many days a week, one more day is the first thing to try.
 export const FEW_DAYS = 2;
@@ -25,8 +27,11 @@ const TARGET_DAYS = 3;
 const MAX_GOAL_EASING = 0.4;
 const GOAL_STEP = 0.025;
 
-export const breaksRamp = (plan: { weeks: PlanWeek[] }, today = ymd(new Date())): boolean =>
+const rampErrors = (plan: { weeks: PlanWeek[] }, today: string): boolean =>
   (validatePlan(plan, { today }).errors as { code: string }[]).some(e => e.code === "RAMP_EXCEEDED");
+
+export const breaksRamp = (plan: { weeks: PlanWeek[]; startLongKm?: number }, today = ymd(new Date())): boolean =>
+  rampErrors(plan, today) || steepStart(plan, today);
 
 // The day furthest from every training day already picked (0 = Monday).
 function spareDay(days: number[]): number | null {
@@ -54,12 +59,12 @@ export function withMoreDays(planSessions: PlanSessionInput[], distanceKm: numbe
 }
 
 export function assessHorizon(
-  plan: { weeks: PlanWeek[] },
+  plan: { weeks: PlanWeek[]; startLongKm?: number },
   input: { goalSec: unknown; planSessions: PlanSessionInput[]; distanceKm: number },
   compose: Compose,
 ): HorizonCheck | undefined {
   if (!breaksRamp(plan)) return undefined;
-  const check: HorizonCheck = { challenging: true };
+  const check: HorizonCheck = { challenging: true, ...(rampErrors(plan, ymd(new Date())) ? {} : { start: true as const }) };
   if (input.planSessions.length <= FEW_DAYS) {
     const more = withMoreDays(input.planSessions, input.distanceKm);
     if (more.length > input.planSessions.length && !breaksRamp(compose(input.goalSec, more))) check.planSessions = more;

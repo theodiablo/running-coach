@@ -199,6 +199,18 @@ same live re-check (`docs/coach-agent.md`).
 The property tests pin that the ramp breaks exactly when `horizon` is set and
 that every suggestion clears it.
 
+**A runway with no build is steep in its first week.** The ramp rule compares a
+week to the ones before it and skips tapers, so a race 2 to 5 weeks out (every
+pre-race week a taper, or the peak landing in week 1) never trips it. So the
+plan also carries `startLongKm`, the long run `buildPlan` would start this
+runner on (recent runs, else the stated level), and `steepStart`
+(`_shared/coach/validation.mjs`) holds week 1's long run to the same factor and
+slack against it. It is part of `breaksRamp`, so the note, its worked-out fixes,
+the live re-check and the coach's `BUILD-UP:` line all follow; `horizon.start`
+marks a plan steep in that way only, and picks copy about the first long run
+rather than a build-up. It goes quiet once week 1 is lived. Plans built before
+`startLongKm` have none and get no such note.
+
 The composers read `isBase`/`isTaper`/`phase` from those same boundaries, and
 `buildW` (the week's index *within the post-base block*) drives the
 tempo/intervals alternation — so quality work starts exactly when the label

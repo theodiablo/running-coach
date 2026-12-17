@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import fc from "fast-check";
 import { buildPlan, carryProgress, nextMondayYmd, HISTORY_ID_PREFIX, LONG_RUN_MAX_SEC, type BuildPlanOptions } from "./plan";
-import { validatePlan } from "./coachValidation";
+import { validatePlan, steepStart } from "./coachValidation";
 import { runWalkConfig } from "./runwalk";
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
 import { addDays as addDaysJs } from "../../supabase/functions/_shared/coach/weeks.mjs";
@@ -94,12 +94,33 @@ describe("buildPlan (properties)", () => {
     level: fc.constant(undefined),
   }).map(t => ({ ...r, ...t })));
 
+  // A runway too short to hold a build: every pre-race week is a taper, or the peak lands in week 1.
+  const shortArb = raceArb.chain(r => fc.record({
+    weeksOut: fc.integer({ min: 1, max: 5 }),
+    distanceKm: fc.constantFrom(10, 21.1, 42.2),
+  }).map(t => ({ ...r, ...t })));
+
   // The runner gets the plan they asked for; a build-up that breaks the ramp rule says so (src/utils/horizon.ts).
-  it("flags a challenging horizon exactly when the build-up breaks the ramp rule", () => {
-    fc.assert(fc.property(fc.oneof(raceArb, tightArb), r => {
+  it("flags a challenging horizon exactly when the build-up breaks the ramp rule or week 1 starts too long", () => {
+    fc.assert(fc.property(fc.oneof(raceArb, tightArb, shortArb), r => {
       const plan = build(r);
       const ramp = (validatePlan(plan, { today: r.anchor }).errors as { code: string }[]).some(e => e.code === "RAMP_EXCEEDED");
-      expect(!!plan.horizon).toBe(ramp);
+      const start = steepStart(plan, r.anchor);
+      expect(!!plan.horizon).toBe(ramp || start);
+      expect(!!plan.horizon?.start).toBe(start && !ramp);
+    }), RUNS);
+  });
+
+  // The start check reads week 1's long run against the long run this runner would start on, nothing else.
+  it("calls a first long run steep only above the start the plan itself worked out", () => {
+    fc.assert(fc.property(shortArb, r => {
+      const plan = build(r);
+      const w1 = plan.weeks[0];
+      const long = Math.max(0, ...w1.sessions.filter(s => s.type === "LONG").map(s => Number(s.km)));
+      const over = w1.phase !== "RACE" && long > plan.startLongKm! * 1.3 + 3;
+      expect(steepStart(plan, r.anchor)).toBe(over);
+      // Lived, the week is no longer a warning about what is ahead.
+      expect(steepStart(plan, addDays(String(w1.startDate), 7))).toBe(false);
     }), RUNS);
   });
 
