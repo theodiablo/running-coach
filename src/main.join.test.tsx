@@ -12,7 +12,7 @@ vi.mock("./i18n", () => ({ initI18n: () => Promise.resolve(), detectInitialLocal
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const boot = async (path: string) => {
   window.history.replaceState({}, "", path);
-  document.body.innerHTML = '<div id="root"></div>';
+  document.body.replaceChildren(Object.assign(document.createElement("div"), { id: "root" }));
   vi.resetModules();
   await import("./main");
 };
