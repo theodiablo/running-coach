@@ -300,10 +300,11 @@ never reads as "unsupported": export a file → the existing file importer (its
 button calls `onImportFile`, which opens the importer screen), and vendor app →
 platform health store → the connection above. The sync
 copy is platform-branched (Health Connect / Apple Health / "use the mobile app"
-on web). Adding a vendor is a `guideVendors` entry plus its i18n keys under
+on web). Adding a vendor is an entry in `guideVendors` plus its i18n keys under
 `settings.guides.<id>` in all three locales. A vendor that gains a real
 connection loses its guide the moment the connection is offered (Garmin, on
-`garminEnabled`): two answers to "how do I add my Garmin runs" is one too many.
+`garminEnabled`). Its steps for older runs then live in the connection's own
+help (`settings.integrations.providers.garmin.help`), since Starter imports no history.
 
 ### Finding it in the first place
 

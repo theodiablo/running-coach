@@ -242,7 +242,7 @@
       },
       "garmin": {
         "label": "Garmin Connect",
-        "help": "Connect your Garmin Connect account to import finished runs, with route, pace, elevation and heart rate, from your Garmin watch, even when you leave your phone at home. New runs arrive once your watch syncs. To bring in older runs, export them as .fit files from connect.garmin.com."
+        "help": "Connect your Garmin Connect account to import finished runs, with route, pace, elevation and heart rate, from your Garmin watch, even when you leave your phone at home. New runs arrive once your watch syncs. To bring in older runs: open the activity on connect.garmin.com, then the gear icon at the top right → Export Original, and import that .fit file here. The export is web-only, not in the phone app."
       }
     }
   },

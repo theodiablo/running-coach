@@ -242,7 +242,7 @@
       },
       "garmin": {
         "label": "Garmin Connect",
-        "help": "Connecte ton compte Garmin Connect pour importer tes sorties terminées, avec tracé, allure, dénivelé et fréquence cardiaque, depuis ta montre Garmin, même quand tu laisses ton téléphone à la maison. Les nouvelles sorties arrivent dès que ta montre se synchronise. Pour tes sorties plus anciennes, exporte-les en fichiers .fit depuis connect.garmin.com."
+        "help": "Connecte ton compte Garmin Connect pour importer tes sorties terminées, avec tracé, allure, dénivelé et fréquence cardiaque, depuis ta montre Garmin, même quand tu laisses ton téléphone à la maison. Les nouvelles sorties arrivent dès que ta montre se synchronise. Pour tes sorties plus anciennes : ouvre l'activité sur connect.garmin.com, puis l'icône engrenage en haut à droite → Exporter au format original, et importe ce fichier .fit ici. L'export existe seulement sur le web, pas dans l'appli mobile."
       }
     }
   },
