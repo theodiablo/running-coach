@@ -321,5 +321,33 @@
     "body": "Ton plan prépare toujours {{label}}. La retirer de ta liste ne change pas ton plan.",
     "keep": "La garder",
     "remove": "Retirer"
+  },
+  "pacing": {
+    "action": "Plan d'allure",
+    "title": "Plan d'allure pour le jour de la course",
+    "distance": "{{d}} km",
+    "targetTime": "Objectif de temps",
+    "projectedTime": "Temps prévu",
+    "projectedNote": "C'est une prévision à partir de tes dernières sorties, pas un objectif que tu as fixé. Fixe un objectif de temps pour t'en servir.",
+    "avgPace": "Allure moyenne",
+    "strategy": "Stratégie d'allure",
+    "even": "Régulière",
+    "negative": "Plus vite en 2e moitié",
+    "evenHint": "La même allure du départ à l'arrivée.",
+    "negativeHint": "Environ 1,5 % plus lent que la moyenne sur la première moitié, puis plus rapide sur la seconde. Tu termines quand même sur ton objectif de temps.",
+    "checkpoints": "Points de passage",
+    "mark": {
+      "5k": "5 km",
+      "10k": "10 km",
+      "half": "Semi-marathon",
+      "30k": "30 km",
+      "finish": "Arrivée"
+    },
+    "hills": "Ce parcours monte d'environ {{m}} m. Chaque kilomètre sera plus lent en montée et plus rapide en descente que dans ce tableau : cours les côtes à l'effort et sers-toi des points de passage pour rester dans le rythme.",
+    "showKm": "Afficher chaque kilomètre",
+    "hideKm": "Masquer les kilomètres",
+    "colKm": "Km",
+    "colPace": "Allure",
+    "colTime": "Temps"
   }
 }
