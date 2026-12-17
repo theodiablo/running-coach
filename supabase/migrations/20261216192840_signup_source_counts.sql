@@ -1,25 +1,25 @@
--- "How did you find Running Coach?", asked once in onboarding: daily totals per answer, never a
--- row per account, so the answer is not stored with the runner who gave it.
--- docs/telemetry.md ("Non-personal server counters"), docs/product-metrics.md.
+-- "How did you find Running Coach?", asked once in onboarding: one total per answer and UTC month,
+-- never a row per account. A month, not a day: finishing onboarding also stamps an instant in the
+-- runner's own app_state, which a daily row could be matched to. docs/telemetry.md
+-- ("Non-personal server counters"), docs/product-metrics.md.
 
 create table public.signup_source_counts (
-  day      date not null,
-  source   text not null check (source in
+  month  date not null check (month = pg_catalog.date_trunc('month', month)::date),
+  source text not null check (source in
     ('friend', 'shared_run', 'live', 'flyer', 'store', 'search', 'other', 'unanswered')),
-  platform text not null check (platform in ('web', 'ios', 'android')),
-  n        bigint not null default 0 check (n >= 0),
-  unique (day, source, platform)
+  n      bigint not null default 0 check (n >= 0),
+  unique (month, source)
 );
 
 comment on table public.signup_source_counts is
-  'Daily totals of the onboarding answer to "how did you find us". Non-personal: no id, no instant, no order. Written only by signup_source_count(); read by admin_metrics().';
+  'Monthly totals of the onboarding answer to "how did you find us". Non-personal: no id, no instant, no order, no day. Written only by signup_source_count(); read by admin_metrics().';
 
 alter table public.signup_source_counts enable row level security;
 revoke all on public.signup_source_counts from anon, authenticated;
 
 -- Definer: the caller may add one to a total but never read, write or order the rows.
--- Signed-in callers only; the day is the server's UTC day.
-create or replace function public.signup_source_count(p_source text, p_platform text)
+-- Signed-in callers only; the month is the server's UTC month.
+create or replace function public.signup_source_count(p_source text)
 returns void
 language plpgsql
 security definer
@@ -29,15 +29,15 @@ begin
   if (select auth.uid()) is null then
     return;
   end if;
-  insert into public.signup_source_counts as c (day, source, platform, n)
-  values ((pg_catalog.now() at time zone 'UTC')::date, p_source, p_platform, 1)
-  on conflict (day, source, platform)
+  insert into public.signup_source_counts as c (month, source, n)
+  values (pg_catalog.date_trunc('month', pg_catalog.now() at time zone 'UTC')::date, p_source, 1)
+  on conflict (month, source)
   do update set n = c.n + 1;
 end;
 $$;
 
-revoke execute on function public.signup_source_count(text, text) from public, anon;
-grant execute on function public.signup_source_count(text, text) to authenticated;
+revoke execute on function public.signup_source_count(text) from public, anon;
+grant execute on function public.signup_source_count(text) to authenticated;
 
 -- admin_metrics() as of 20261203192321_admin_metrics_weekly, plus the 'signup_source' section.
 create or replace function public.admin_metrics()
@@ -162,18 +162,18 @@ as $$
     left join share_counts e on (w.name = 'all' or (e.day >= k.d0 - 7 and e.day < k.d0))
     group by w.name, k.d0
   ),
-  -- Same completed-UTC-day window as share_windows. `unanswered` is a count like any other.
+  -- Calendar UTC months: `back` months before the current one, null for all of them.
   source_windows as (
     select w.name, (
       select coalesce(jsonb_object_agg(source, n), '{}'::jsonb)
       from (
         select s.source, sum(s.n) n from public.signup_source_counts s
-        where w.name = 'all' or (s.day >= k.d0 - 7 and s.day < k.d0)
+        where w.back is null or s.month = (k.m0 - pg_catalog.make_interval(months => w.back))::date
         group by 1
       ) x
     ) as by_source
-    from (values ('7d'), ('all')) w(name)
-    cross join (select (pg_catalog.now() at time zone 'UTC')::date as d0) k
+    from (values ('month', 0), ('prev_month', 1), ('all', null)) w(name, back)
+    cross join (select pg_catalog.date_trunc('month', pg_catalog.now() at time zone 'UTC')::date as m0) k
   )
   select jsonb_build_object(
     'generated_at', b.t_now,
@@ -289,8 +289,9 @@ as $$
       'total', (select v from share_windows where name = 'all')
     ),
     'signup_source', jsonb_build_object(
-      'since', (select min(day) from public.signup_source_counts),
-      '7d', (select by_source from source_windows where name = '7d'),
+      'since', (select to_char(min(month), 'YYYY-MM') from public.signup_source_counts),
+      'month', (select by_source from source_windows where name = 'month'),
+      'prev_month', (select by_source from source_windows where name = 'prev_month'),
       'total', (select by_source from source_windows where name = 'all')
     )
   )

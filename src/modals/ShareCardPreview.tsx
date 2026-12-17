@@ -31,13 +31,15 @@ export function ShareCardPreview({ width, onOpen, ...source }: SharePreviewProps
     const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-    drawCard(ctx, view, (width * dpr) / CARD_W);
+    // A card that can't be drawn stays blank: the finish screen must not go down with it.
+    try { drawCard(ctx, view, (width * dpr) / CARD_W); } catch (e) { console.warn("share preview failed", e); }
   });
 
   return (
-    <button type="button" aria-label={t("shareCard.open")} onClick={e => { e.stopPropagation(); onOpen(); }}
+    // A pointer shortcut only: "Share this run" below is the control assistive tech meets.
+    <button type="button" tabIndex={-1} aria-hidden onClick={e => { e.stopPropagation(); onOpen(); }}
       className="mx-auto block rounded-xl shadow-2xl animate-scale-in">
-      <canvas ref={canvasRef} aria-hidden className="block rounded-xl bg-slate-950 border border-line"
+      <canvas ref={canvasRef} className="block rounded-xl bg-slate-950 border border-line"
         style={{ width, height }} />
     </button>
   );

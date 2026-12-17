@@ -16,7 +16,7 @@ summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 ACCEPTED_LINTS='authenticated_security_definer_function_executable:public.delete_my_account()
 authenticated_security_definer_function_executable:public.race_field(p_edition_id text)
 authenticated_security_definer_function_executable:public.share_card_count(p_event text, p_entry text, p_preselected text, p_chosen text, p_platform text, p_first_share boolean)
-authenticated_security_definer_function_executable:public.signup_source_count(p_source text, p_platform text)
+authenticated_security_definer_function_executable:public.signup_source_count(p_source text)
 auth_leaked_password_protection:Auth'
 
 get() {

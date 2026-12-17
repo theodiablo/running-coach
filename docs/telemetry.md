@@ -393,7 +393,18 @@ so the log alone says that a user opened the share builder and roughly when.
 | --- | --- | --- |
 | `qr_scans` | the public `get` edge function (`docs/store-redirect.md`) | flyer and share-link visits by platform and `src` tag |
 | `share_card_counts` | the share builder, through `share_card_count()` as `authenticated` (`docs/share-card.md`, "Analytics") | daily totals of builder opens, hand-offs and closes, by entry point, platform and style |
-| `signup_source_counts` | onboarding, through `signup_source_count()` as `authenticated`, once when it completes (`src/utils/signupSource.ts`) | daily totals of the answer to "How did you find Running Coach?" (or `unanswered`), by platform |
+| `signup_source_counts` | onboarding, through `signup_source_count()` as `authenticated`, once when it completes (`src/utils/signupSource.ts`) | **monthly** totals of the answer to "How did you find Running Coach?" (or `unanswered`) |
+
+**A counter raised at a moment the account's own data also dates needs a
+wider bucket than a day.** Finishing onboarding writes `healthAck.at` into the
+runner's `app_state` (and sits next to `auth.users.created_at`), so a daily
+total with `n = 1` could be matched to that account from the database alone,
+with no request log and no expiry. `signup_source_counts` therefore totals per
+UTC month and stores no platform: a row covers everyone who onboarded that
+month. What remains is the same bookkeeping as above, plus any two copies of the
+table taken on different days (the daily backup), whose difference dates an
+increment; in a month with one new runner the total is theirs. The in-app copy
+promises only that the answer is not saved with the account.
 
 **Not under it:** `live_broadcasts` keeps `user_id` (it dedupes a re-published
 run and counts runners), so it fails the first rule. It is a usage ledger read

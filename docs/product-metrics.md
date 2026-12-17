@@ -51,13 +51,14 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   before the `by_src_7d` migration.
 - **How new runners found the app** comes from `signup_source_counts`: the
   one optional onboarding question ("How did you find Running Coach?"), counted
-  once when onboarding completes and kept as daily non-personal totals, never
-  with the account (`docs/telemetry.md`, "Non-personal server counters"). A
-  skipped question is counted as `unanswered`, so each line reads "answered of
-  everyone who finished onboarding". Same 7 completed UTC days as the share
-  card. It is self-reported, and it counts completed onboardings, so it is not
-  comparable row by row with "New this week" (sign-ups by rolling 168 hours).
-  The digest omits the section before the migration lands.
+  once when onboarding completes and kept as non-personal totals **per calendar
+  month** (UTC), never with the account (`docs/telemetry.md`, "Non-personal
+  server counters"). Only runners who were shown the question are counted, so a
+  runner already part-way through onboarding when it shipped is not in it. A
+  skipped question is `unanswered`, as is an answer lost to a reload before the
+  end, so each line reads "answered of everyone asked". The digest shows this
+  month, last month and all time; it is self-reported, and not comparable row
+  by row with "New this week". Omitted before the migration lands.
 - **Share card** comes from `share_card_counts`, daily non-personal totals
   (`docs/telemetry.md`, "Non-personal server counters"; what each count means in
   `docs/share-card.md`, "Analytics"), so it counts every runner, not the opt-in

@@ -106,17 +106,19 @@ function shareCardSection(s) {
   ];
 }
 
-// The onboarding question, counted when onboarding completes. A skipped question is `unanswered`.
+// The onboarding question, counted per calendar month for runners who were shown it and
+// finished onboarding. A skipped question is `unanswered`.
 const sourceLine = ({ unanswered = 0, ...answers }) => {
   const answered = Object.values(answers).reduce((a, n) => a + n, 0);
-  return answered + unanswered ? `${answered} of ${answered + unanswered} answered: ${tally(answers)}` : "nobody finished onboarding";
+  return answered + unanswered ? `${answered} of ${answered + unanswered} answered: ${tally(answers)}` : "nobody asked yet";
 };
 
 function signupSourceSection(s) {
   return [
     "",
-    "How new runners found the app (7 full days, approximate)",
-    row("This week", sourceLine(s["7d"] ?? {})),
+    "How new runners found the app (calendar months, approximate)",
+    row("This month", sourceLine(s.month ?? {})),
+    row("Last month", sourceLine(s.prev_month ?? {})),
     row(`Since ${s.since ?? "the start"}`, sourceLine(s.total ?? {})),
   ];
 }

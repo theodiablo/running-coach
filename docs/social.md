@@ -93,9 +93,9 @@ Decided by the maintainer, in this order:
    in two parts:
    - **Asked** (built): one optional onboarding question, "How did you find
      Running Coach?", right after the welcome screen. One tap answers and moves
-     on; the answer is counted once when onboarding completes
-     (`signup_source_counts`, `docs/product-metrics.md`) and is never saved with
-     the account. It works the same on every platform and is the only thing
+     on; the answer is counted once when onboarding completes, as a total per
+     month (`signup_source_counts`, `docs/product-metrics.md`), and is never
+     saved with the account. It works the same on every platform and is the only thing
      that sees word of mouth.
    - **Carried** (next, not built): the `src` word of the link that brought the
      visitor, passed through sign-up. Shared links mostly open on phones, where

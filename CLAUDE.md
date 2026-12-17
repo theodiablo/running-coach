@@ -700,7 +700,7 @@ rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
   `docs/live-sharing.md`). The `"fitness"` branch builds a `block` plan (no race
   date, 4-week blocks, no recovery tail) and asks no horizon. The screening
   answer is GDPR health data — never persisted. Nor is the optional "How did you
-  find us?" answer: it is counted once at completion as an anonymous daily total
+  find us?" answer: it is counted once at completion as an anonymous monthly total
   (`countSignupSource`), never in progress saves or the blob. Progress persists
   per-step via `onSaveProgress`, capped at the health step; clear
   `onboardStep`/`intent` on complete/skip, and set `onboarded: true` on any

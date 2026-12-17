@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Activity, ChevronLeft, ShieldAlert, AlertTriangle, Search, Check, Target, Sparkles, MapPin, Trophy, Navigation, Loader, Bluetooth, Radio } from "lucide-react";
 import { INPUT_CLS, DISCLAIMER_VERSION, DISCLAIMER_URL, LIVE_SHARE_KEY } from "../constants";
@@ -113,6 +113,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const [name,          setName] = useState(settings.name || "");
   // Never saved with the account: counted once, anonymously, when onboarding completes.
   const [source, setSource] = useState<SignupSource | null>(null);
+  // False for a runner who resumed past the question: they were never asked, so they aren't counted.
+  const [sourceAsked, setSourceAsked] = useState(cur === "source");
+  const completed = useRef(false);
   const [raceDate,      setRaceDate] = useState(settings.raceDate || "");
   const [distanceKm,    setDist] = useState<string | number>(settings.distanceKm || "");
   const [raceElevation, setElev] = useState<string | number>(settings.raceElevation || 0);
@@ -236,6 +239,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     const idx = ns.indexOf(key);
     if (idx < 0) return;
     if (nextIntent !== intent) setIntent(nextIntent);
+    if (key === "source") setSourceAsked(true);
     setStepIdx(idx);
     onSaveProgress({...partial, intent: nextIntent}, Math.min(idx, ns.indexOf("health")));
   };
@@ -291,8 +295,10 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   // Complete from the summary. HR is included only if the user entered any.
   // The derived age rides along so old app versions keep a consistent `age`.
   const complete = () => {
+    if (completed.current) return;
+    completed.current = true;
     const healthAck = {v: DISCLAIMER_VERSION, at: new Date().toISOString()};
-    countSignupSource(source);
+    if (sourceAsked) countSignupSource(source);
     if (live) {
       try { localStorage.setItem(LIVE_SHARE_KEY, shareOn ? "1" : "0"); } catch { /* quota — non-fatal */ }
       onComplete({name: trimmedName, plan: null, hr: null, hrMethod: null, healthAck,

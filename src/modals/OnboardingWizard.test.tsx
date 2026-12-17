@@ -219,6 +219,24 @@ describe("OnboardingWizard: how did you find us", () => {
     expect(countSignupSource.mock.calls).toEqual([["friend"]]);
   });
 
+  it("counts once when a skipped setup ends at the health gate, even on a double tap", () => {
+    setup({ onboardStep: 1 });
+    fireEvent.click(screen.getByRole("radio", { name: "I followed someone's live run" }));
+    fireEvent.click(screen.getByText("Skip"));
+    fireEvent.click(screen.getByText("No, none apply"));
+    fireEvent.click(screen.getByRole("checkbox"));
+    const done = screen.getByText("Continue");
+    fireEvent.click(done);
+    fireEvent.click(done);
+    expect(countSignupSource.mock.calls).toEqual([["live"]]);
+  });
+
+  it("doesn't count a runner who was never shown the question (resumed past it)", () => {
+    setup({ onboardStep: 2 });
+    finishFitness();
+    expect(countSignupSource).not.toHaveBeenCalled();
+  });
+
   it("counts a skipped question as unanswered", () => {
     setup({ onboardStep: 1 });
     fireEvent.click(screen.getByText("Skip this question"));
