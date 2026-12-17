@@ -9,8 +9,9 @@
     "daysToGo": "days to go",
     "nextUp": "Next up: ",
     "daysShort": "{{days}}d",
-    "setupTitle": "Set up your race",
-    "setupHint": "Pick a date and distance to build your training plan →"
+    "setupLabel": "Your plan",
+    "setupTitle": "Set up your training plan",
+    "setupHint": "For a race, or just to get running. It takes a minute."
   },
   "debrief": {
     "askTitle": "How did {{label}} go?",
@@ -99,7 +100,7 @@
     "runs_other": "{{count}} runs · {{km}} km"
   },
   "noPlan": "No training plan yet. Ready to get started?",
-  "setUpPlan": "Set Up My Plan",
+  "setUpPlan": "Set up my plan",
   "allSessionsDone": "All upcoming sessions done!",
   "recentRuns": "Recent runs",
   "viewAll": "View all",

@@ -122,6 +122,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const nb = useMemo(() => nextBadge(computeBadges(runs, races?.participations || [], stretchLog)), [runs, races, stretchLog, i18n.language]);
   const today    = new Date(); today.setHours(0,0,0,0);
   const raceD    = new Date(settings.raceDate + "T00:00:00");
+  const hasRace = !!(settings.raceDate && settings.distanceKm);
   const daysLeft = Math.max(0, Math.ceil((raceD.getTime() - today.getTime()) / 86400000));
   // The soonest secondary race folded into the plan before the main race — a
   // checkpoint to flag under the main-race countdown.
@@ -341,7 +342,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       ) : (
       <div className="rounded-2xl p-5 border border-accent/30"
         style={{background:"linear-gradient(135deg,rgba(249,115,22,.13),rgba(220,38,38,.13))"}}>
-        {settings.raceDate && settings.distanceKm ? (
+        {hasRace ? (
         <>
         <div className="flex justify-between items-center">
           <div>
@@ -370,11 +371,15 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
         )}
         </>
         ) : (
-          <button onClick={() => goTab("plan")} className="w-full text-left">
-            <p className="text-accent-fg-soft text-xs font-semibold uppercase tracking-widest mb-1">{t("dashboard.race.title")}</p>
+          <div>
+            <p className="text-accent-fg-soft text-xs font-semibold uppercase tracking-widest mb-1">{t("dashboard.race.setupLabel")}</p>
             <p className="font-semibold">{t("dashboard.race.setupTitle")}</p>
             <p className="text-fg-muted text-sm mt-1">{t("dashboard.race.setupHint")}</p>
-          </button>
+            <button onClick={() => goTab("plan")}
+              className="mt-4 bg-accent hover:bg-accent-strong text-fg px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors">
+              {t("dashboard.setUpPlan")}
+            </button>
+          </div>
         )}
       </div>
       )}
@@ -467,7 +472,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
         </div>
       ) : raceDay ? (
         <RaceDayPlanRow upcoming={!!raceDayRace} onClick={planRaceDay}/>
-      ) : !plan ? (
+      ) : !plan && !hasRace ? null : !plan ? (
         <div className="bg-surface rounded-xl p-5 text-center space-y-3">
           <p className="text-fg-muted text-sm">{t("dashboard.noPlan")}</p>
           <button

@@ -22,7 +22,7 @@ import { AddRaceCard } from "../components/AddRaceCard";
 import { Confetti } from "../components/Confetti";
 import { HorizonNote } from "../components/HorizonNote";
 import { CoachAvatar } from "../components/CoachAvatar";
-import { onboardingSteps, type OnboardingStep } from "../utils/onboarding";
+import { onboardingBuildsPlan, onboardingSteps, type OnboardingStep } from "../utils/onboarding";
 import { ReadinessChecklist } from "../components/ReadinessChecklist";
 import { ShareLinkPanel } from "../components/ShareLinkPanel";
 import { ToggleSwitch } from "../components/ToggleSwitch";
@@ -191,6 +191,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const answered = screenApplies !== null;
   const canPassHealth = answered && ackChecked && (!flagged || medConfirm);
 
+  // A skipped setup builds nothing, so the gate is its last step, as on the live branch.
+  const buildsPlan = onboardingBuildsPlan({ distanceKm, raceDate, goalKind: intent === "fitness" ? "block" : "race" }, live, today);
   const effectiveDist = intent === "fitness" ? fitDist : distanceKm;
   // Simple-mode day/band, tracking a suggestion until the user pins one.
   const availSuggestion = suggestSimpleAvailability(effectiveDist || 10, level);
@@ -768,8 +770,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 </label>
               </div>
 
-              {/* The live branch has no plan to summarise, so the gate is its last step. */}
-              <button onClick={() => (seq.includes("summary") ? go("summary") : complete())} disabled={!canPassHealth}
+              <button onClick={() => (buildsPlan ? go("summary") : complete())} disabled={!canPassHealth}
                 className="w-full bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>
