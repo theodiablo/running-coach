@@ -162,7 +162,7 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
     fireEvent.click(screen.getByText("Continue"));
     // Your week (the style arrives picked, its five cards behind "Change"), heart rate, then the health gate.
     expect(screen.getByText("Your week")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Change" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "See other styles" })).toBeInTheDocument();
     fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();

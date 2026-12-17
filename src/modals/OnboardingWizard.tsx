@@ -10,7 +10,7 @@ import { runWalkConfig, type RunWalkConfig } from "../utils/runwalk";
 import { Chip } from "../components/RaceFilterChips";
 import { useNearMeFilter, fmtKm } from "../hooks/useNearMeFilter";
 import {
-  trainingLevels, styleMeta, isStyleId, isTrainingLevel, recommendStyle, suggestPlanSessions,
+  trainingLevels, isStyleId, isTrainingLevel, recommendStyle, suggestPlanSessions,
   type StyleId, type TrainingLevel,
 } from "../utils/planStyles";
 import {
@@ -227,9 +227,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     age: deriveAge(parseInt(birthYear) || 0) ?? runnerAge(settings),
   });
   const effectiveStyle = planStyle ?? recommendedStyle;
-  // The style arrives pre-picked; the five cards open on request, or at once for Run/Walk, whose ratio lives there.
-  const [styleOpenAsked, setStyleOpen] = useState(false);
-  const styleOpen = styleOpenAsked || effectiveStyle === "runwalk";
+  // The style arrives pre-picked, shown as its own card; the other four open on request.
+  const [styleOpen, setStyleOpen] = useState(false);
   const [levelMissingAsked, setLevelMissing] = useState(false);
   const levelMissing = levelMissingAsked && !level;
   const ratioMeta = { runWalkRunSec: ratio.runSec, runWalkWalkSec: ratio.walkSec };
@@ -708,21 +707,13 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 onDaysChange={n => setAvailDays(clampDays(n))} onBandChange={setAvailBand} onSessionsChange={setSess}/>
               <div>
                 <label className="text-xs text-fg-muted block mb-2">{t("onboarding.styleLabel")}</label>
-                {styleOpen ? (
-                  <StylePicker value={effectiveStyle} onChange={setPlanStyle} recommended={recommendedStyle}
-                    runWalk={ratio} onRunWalkChange={setRatio}/>
-                ) : (
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold">{styleMeta(effectiveStyle).label}
-                        {effectiveStyle === recommendedStyle && <span className="font-normal text-fg-muted"> · {t("styles.recommended")}</span>}</p>
-                      <p className="text-xs text-fg-muted mt-0.5 leading-snug">{styleMeta(effectiveStyle).blurb}</p>
-                    </div>
-                    <button type="button" onClick={() => setStyleOpen(true)}
-                      className="shrink-0 text-sm font-semibold text-accent-fg-soft hover:text-accent-fg underline underline-offset-2">
-                      {t("onboarding.week.changeStyle")}
-                    </button>
-                  </div>
+                <StylePicker value={effectiveStyle} onChange={setPlanStyle} recommended={recommendedStyle}
+                  runWalk={ratio} onRunWalkChange={setRatio} onlyPicked={!styleOpen}/>
+                {!styleOpen && (
+                  <button type="button" onClick={() => setStyleOpen(true)}
+                    className="mt-2 text-sm font-semibold text-accent-fg-soft hover:text-accent-fg underline underline-offset-2">
+                    {t("onboarding.week.changeStyle")}
+                  </button>
                 )}
               </div>
               <button onClick={() => go("hr", {planSessions, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta})}

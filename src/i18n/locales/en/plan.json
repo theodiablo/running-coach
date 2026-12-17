@@ -112,7 +112,7 @@
       },
       "verdict": {
         "low": "Below the minimum for a {{dist}} km build — add a day or lengthen one.",
-        "good": "Right in range for a first {{dist}} km: the coach fills this with easy runs and a long run, plus one faster session if your training style has them.",
+        "good": "Right in range for a first {{dist}} km: the coach fills this with easy runs and a long run, plus a faster session if your training style has one.",
         "high": "High volume — fine if you're used to it, risky if not."
       }
     }
