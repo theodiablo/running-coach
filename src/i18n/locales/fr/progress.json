@@ -229,5 +229,29 @@
     "s3Title": "3 · Calibrage de chaque séance",
     "s3Body": "Ta journée disponible la plus longue devient la <0>sortie longue</0> ; sa distance augmente de semaine en semaine. Les autres jours deviennent des séances de <1>qualité</1> : faciles en base et en affûtage, tempo ou intervalles en développement.",
     "footer": "Modifier l'objectif, la date, le dénivelé ou les jours d'entraînement, puis régénérer le plan reconstruit tout le calendrier."
+  },
+  "compare": {
+    "title": "Comparer des périodes",
+    "preset": {
+      "4w": "4 semaines",
+      "12w": "12 semaines",
+      "yoy": "Année"
+    },
+    "presetLong": {
+      "4w": "Les 4 dernières semaines contre les 4 précédentes",
+      "12w": "Les 12 dernières semaines contre les 12 précédentes",
+      "yoy": "Cette année contre l'an dernier, aux mêmes dates"
+    },
+    "noEarlier": "Aucune sortie sur la période précédente, il n'y a donc rien à comparer. Continue, ça se remplira.",
+    "metric": "Mesure",
+    "change": "Écart",
+    "metrics": {
+      "km": "Distance",
+      "runs": "Sorties",
+      "timeSec": "Temps",
+      "longestKm": "Plus longue sortie",
+      "paceSecPerKm": "Allure moyenne",
+      "avgHr": "FC moyenne"
+    }
   }
 }
