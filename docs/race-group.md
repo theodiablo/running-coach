@@ -519,8 +519,9 @@ No token ever goes into an auth request or a confirmation email, and no
   `leaveGroup(uid, editionId)` (a plain own-row delete), `setGroupGoal`,
   `syncGroupGoal` (updates only a goal already shown, queued like
   `syncFieldGoal`), `markGroupSeen(uid, editionIds)`, `fetchMyGroups(uid)` (own
-  rows: `edition_id, seen_at`), `groupNewsFor(...)` (pure: the newest `new`
-  member, whether through my link, how many new). Every read destructures
+  rows: `edition_id, seen_at`), `groupNewsFor(group)` (pure: the first `new`
+  member, since the server sends no dates, whether through my link, how many
+  new), `leaveGroups(uid, editionIds)` (the owed-leave delete `raceField.ts` calls). Every read destructures
   `error` (lint) and **names its columns** (column grants: `*` or a bare
   `.select()` after an update/delete is `42501`).
 - `src/raceGroupInvite.ts` (no supabase import, so the public chunk stays

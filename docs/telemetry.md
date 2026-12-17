@@ -394,6 +394,7 @@ so the log alone says that a user opened the share builder and roughly when.
 | `qr_scans` | the public `get` edge function (`docs/store-redirect.md`) | flyer and share-link visits by platform and `src` tag |
 | `share_card_counts` | the share builder, through `share_card_count()` as `authenticated` (`docs/share-card.md`, "Analytics") | daily totals of builder opens, hand-offs and closes, by entry point, platform and style |
 | `signup_source_counts` | onboarding, through `signup_source_count()` as `authenticated`, once when it completes (`src/utils/signupSource.ts`) | **monthly** totals of the answer to "How did you find Running Coach?" (or `unanswered`) |
+| `race_group_opens` | the public `group-invite` function, through the service-role-only `race_group_preview()` (`docs/race-group.md`) | **weekly** totals (the ISO week's Monday, UTC) of invite-page opens by outcome: `ok`, `full`, `gone`; well-formed tokens only |
 
 **A counter raised at a moment the account's own data also dates needs a
 wider bucket than a day.** Finishing onboarding writes `healthAck.at` into the
@@ -406,6 +407,11 @@ table taken on different days (the daily backup), whose difference dates an
 increment; and a month in which every runner asked gave the same answer, one
 runner included, which tells that answer for each of them. The in-app copy
 promises only that the answer is not saved with the account.
+
+A quiet day's single open could be lined up with the `joined_at` or
+`auth.users.created_at` that follows it, so `race_group_opens` totals per ISO
+week and keeps no platform. What remains: two backups dating an increment, and
+a week with a single open, whose one outcome is then readable.
 
 **Not under it:** `live_broadcasts` keeps `user_id` (it dedupes a re-published
 run and counts runners), so it fails the first rule. It is a usage ledger read

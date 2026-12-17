@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { leaveGroups } from "./raceGroup";
 
 // The race field: runners from the app doing the same race (docs/race-field.md).
 // The only module that touches race_field_members or race_field(). Memberships are
@@ -174,8 +175,10 @@ async function sendLeaves(uid: string, listed: () => readonly string[]): Promise
   const owed = pendingLeaves(uid).filter(id => !keep.has(id));
   if (!owed.length) { writeLeaves(uid, []); return true; }
   try {
+    // One owed list serves both: a leave is done only when the field row and the group row are.
     const { error } = await supabase.from("race_field_members").delete().eq("user_id", uid).in("edition_id", owed);
-    if (error) return false;
+    const groupsGone = await leaveGroups(uid, owed);
+    if (error || !groupsGone) return false;
     const done = new Set(owed);
     writeLeaves(uid, pendingLeaves(uid).filter(id => !done.has(id)));
     return true;

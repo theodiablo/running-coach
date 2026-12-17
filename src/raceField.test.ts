@@ -145,6 +145,20 @@ describe("pending leaves", () => {
     expect(pendingLeaves("u")).toEqual([]);
   });
 
+  it("deletes the owed group rows with the field rows, and keeps the debt unless both land", async () => {
+    noteListedEditions("g", ["b"], []);
+    expect(await leavePendingFields("g", () => [])).toBe(true);
+    const tables = h.calls.filter(c => c[0] === "from").map(c => c[1]);
+    expect(tables).toEqual(["race_field_members", "race_group_members"]);
+    expect(h.calls.filter(c => c[0] === "in")).toEqual([["in", "edition_id", ["b"]], ["in", "edition_id", ["b"]]]);
+    expect(pendingLeaves("g")).toEqual([]);
+
+    noteListedEditions("g", ["c"], []);
+    h.results.push({ error: null }, { error: { message: "no group table yet" } });
+    expect(await leavePendingFields("g", () => [])).toBe(false);
+    expect(pendingLeaves("g")).toEqual(["c"]);
+  });
+
   it("never deletes a membership it has no record of removing", async () => {
     expect(await leavePendingFields("u", () => [])).toBe(true);
     expect(ops()).not.toContain("delete");
