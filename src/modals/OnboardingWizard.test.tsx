@@ -6,6 +6,8 @@ import type { SettingsState } from "../types";
 
 const TOKEN = "A".repeat(22);
 const ensureShareLink = vi.fn(() => Promise.resolve<string | null>(TOKEN));
+const countSignupSource = vi.hoisted(() => vi.fn());
+vi.mock("../utils/signupSource", async (orig) => ({ ...(await orig<typeof import("../utils/signupSource")>()), countSignupSource }));
 vi.mock("../live/shareLinkStore", () => ({
   readCachedShareLink: () => null,
   fetchShareLink: () => Promise.resolve(null),
@@ -16,6 +18,7 @@ vi.mock("../live/shareLinkStore", () => ({
 afterEach(cleanup);
 beforeEach(() => {
   ensureShareLink.mockClear();
+  countSignupSource.mockClear();
   localStorage.clear();
 });
 
@@ -41,13 +44,13 @@ describe("OnboardingWizard: live sharing", () => {
   });
 
   it("offers following a race as a third reason to be here", () => {
-    setup({ onboardStep: 1 });
+    setup({ onboardStep: 2 });
     expect(screen.getByText("Let people follow my race")).toBeInTheDocument();
     expect(screen.getByText("I'm training for a race")).toBeInTheDocument();
   });
 
   it("completes without a plan, with the share switch armed on this device", async () => {
-    const { onComplete } = setup({ onboardStep: 1 });
+    const { onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("Let people follow my race"));
     expect(screen.getByText("Which race?")).toBeInTheDocument();
     // A participation is keyed by its catalogue edition, so there is no free-text race.
@@ -76,7 +79,7 @@ describe("OnboardingWizard: live sharing", () => {
   });
 
   it("leaves sharing off when the runner switches it off", () => {
-    const { onComplete } = setup({ onboardStep: 1 });
+    const { onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("Let people follow my race"));
     fireEvent.click(screen.getByText("No race in mind, just a run →"));
     fireEvent.click(screen.getByRole("switch", { name: "Share my runs from this phone" }));
@@ -87,7 +90,7 @@ describe("OnboardingWizard: live sharing", () => {
   });
 
   it("keeps the plan branches ending on the summary", () => {
-    const { onComplete } = setup({ onboardStep: 1 });
+    const { onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("I'm just getting started"));
     fireEvent.click(screen.getAllByText("Continue").at(-1)!);
     fireEvent.click(screen.getByText("Skip"));
@@ -97,7 +100,7 @@ describe("OnboardingWizard: live sharing", () => {
   });
 
   it("a skipped setup ends at the gate, with no summary of a plan it never built", () => {
-    const { onComplete } = setup({ onboardStep: 1 });
+    const { onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("I'm just getting started"));
     fireEvent.click(screen.getByText("Skip"));
     passHealthGate();
@@ -112,7 +115,7 @@ describe("OnboardingWizard: race date", () => {
   afterEach(() => vi.useRealTimers());
 
   it("won't continue on a race date that is today or behind us", () => {
-    const { container } = render(<OnboardingWizard settings={{ onboardStep: 1, intent: null } as SettingsState}
+    const { container } = render(<OnboardingWizard settings={{ onboardStep: 2, intent: null } as SettingsState}
       onSaveProgress={vi.fn()} onComplete={vi.fn()}
       addRace={vi.fn()} addEdition={vi.fn()} refreshCatalogue={vi.fn()} showToast={vi.fn()}/>);
     fireEvent.click(screen.getByText("I'm training for a race"));
@@ -133,7 +136,7 @@ describe("OnboardingWizard: race date", () => {
 
 describe("OnboardingWizard: the fitness branch trains in blocks, not towards a date", () => {
   it("asks no 'over how long?', and saves a block plan with no race date", () => {
-    const { onSaveProgress } = setup({ onboardStep: 1 });
+    const { onSaveProgress } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("I'm just getting started"));
     expect(screen.getByText("Your training")).toBeInTheDocument();
     expect(screen.queryByText("Over how long?")).not.toBeInTheDocument();
@@ -144,7 +147,7 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
   });
 
   it("completes as a block plan, and the summary speaks of blocks", () => {
-    const { onComplete } = setup({ onboardStep: 1 });
+    const { onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("I'm just getting started"));
     fireEvent.click(screen.getByText("Continue"));
     // Heart rate, then the health gate.
@@ -158,7 +161,7 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
   });
 
   it("'Just run more' builds towards staying healthy, a distance pick towards running further", () => {
-    const { onSaveProgress, onComplete } = setup({ onboardStep: 1 });
+    const { onSaveProgress, onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("I'm just getting started"));
     fireEvent.click(screen.getByText("Just run more"));
     fireEvent.click(screen.getByText("Continue"));
@@ -170,11 +173,74 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
   });
 
   it("the race branch is still a race plan", () => {
-    const { onComplete } = setup({ onboardStep: 4, intent: "race", raceDate: "2099-05-01", distanceKm: 10 });
+    const { onComplete } = setup({ onboardStep: 5, intent: "race", raceDate: "2099-05-01", distanceKm: 10 });
     expect(screen.getByText("Heart rate")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();
     fireEvent.click(screen.getByText("Get started"));
     expect(onComplete.mock.calls[0][0].plan).toMatchObject({ raceDate: "2099-05-01", goalKind: "race" });
+  });
+});
+
+describe("OnboardingWizard: how did you find us", () => {
+  const finishFitness = () => {
+    fireEvent.click(screen.getByText("I'm just getting started"));
+    fireEvent.click(screen.getByText("Continue"));
+    fireEvent.click(screen.getByText("Continue"));
+    passHealthGate();
+    fireEvent.click(screen.getByText("Get started"));
+  };
+
+  it("asks right after the welcome screen, and one tap answers and moves on", () => {
+    setup();
+    fireEvent.click(screen.getByText("Get started"));
+    expect(screen.getByText("How did you find Running Coach?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "I saw a run someone shared" }));
+    expect(screen.getByText("What brings you here?")).toBeInTheDocument();
+  });
+
+  it("counts the answer once, when onboarding completes, and keeps it out of everything saved", () => {
+    const { onComplete, onSaveProgress } = setup({ onboardStep: 1 });
+    fireEvent.click(screen.getByRole("radio", { name: "A flyer or a QR code" }));
+    expect(countSignupSource).not.toHaveBeenCalled();
+    finishFitness();
+    expect(countSignupSource.mock.calls).toEqual([["flyer"]]);
+    const saved = JSON.stringify([onComplete.mock.calls, onSaveProgress.mock.calls]);
+    expect(saved).not.toMatch(/flyer|source/i);
+  });
+
+  it("shows the answer as chosen on the way back, and lets the runner change it", () => {
+    setup({ onboardStep: 1 });
+    fireEvent.click(screen.getByRole("radio", { name: "A web search" }));
+    fireEvent.click(screen.getByText("Back"));
+    expect(screen.getByRole("radio", { name: "A web search" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("radio", { name: "Someone told me about it" }));
+    finishFitness();
+    expect(countSignupSource.mock.calls).toEqual([["friend"]]);
+  });
+
+  it("counts once when a skipped setup ends at the health gate, even on a double tap", () => {
+    setup({ onboardStep: 1 });
+    fireEvent.click(screen.getByRole("radio", { name: "I followed someone's live run" }));
+    fireEvent.click(screen.getByText("Skip"));
+    fireEvent.click(screen.getByText("No, none apply"));
+    fireEvent.click(screen.getByRole("checkbox"));
+    const done = screen.getByText("Continue");
+    fireEvent.click(done);
+    fireEvent.click(done);
+    expect(countSignupSource.mock.calls).toEqual([["live"]]);
+  });
+
+  it("doesn't count a runner who was never shown the question (resumed past it)", () => {
+    setup({ onboardStep: 2 });
+    finishFitness();
+    expect(countSignupSource).not.toHaveBeenCalled();
+  });
+
+  it("counts a skipped question as unanswered", () => {
+    setup({ onboardStep: 1 });
+    fireEvent.click(screen.getByText("Skip this question"));
+    finishFitness();
+    expect(countSignupSource.mock.calls).toEqual([[null]]);
   });
 });

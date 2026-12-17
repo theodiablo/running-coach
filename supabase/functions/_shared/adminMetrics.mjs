@@ -106,6 +106,23 @@ function shareCardSection(s) {
   ];
 }
 
+// The onboarding question, counted per calendar month for runners who were shown it and
+// finished onboarding. A skipped question is `unanswered`.
+const sourceLine = ({ unanswered = 0, ...answers }) => {
+  const answered = Object.values(answers).reduce((a, n) => a + n, 0);
+  return answered + unanswered ? `${answered} of ${answered + unanswered} answered: ${tally(answers)}` : "nobody asked yet";
+};
+
+function signupSourceSection(s) {
+  return [
+    "",
+    "How new runners found the app (calendar months, approximate)",
+    row("This month", sourceLine(s.month ?? {})),
+    row("Last month", sourceLine(s.prev_month ?? {})),
+    row(`Since ${s.since ?? "the start"}`, sourceLine(s.total ?? {})),
+  ];
+}
+
 export function formatDigest(m, { crashes = null } = {}) {
   const day = String(m.generated_at).slice(0, 10);
   const cost = Object.fromEntries(["7d", "30d"].map((w) => [w, estimateCost(m.coach.tokens?.[w])]));
@@ -145,6 +162,7 @@ export function formatDigest(m, { crashes = null } = {}) {
     "Feedback this week",
     row("Beta feedback", m.feedback.beta_7d),
     row("Coach flags", m.feedback.coach_flags_7d),
+    ...(m.signup_source ? signupSourceSection(m.signup_source) : []),
     ...(m.qr ? storeLinkSection(m.qr) : []),
     ...(m.share_card ? shareCardSection(m.share_card) : []),
     ...(m.live ? liveSection(m.live) : []),

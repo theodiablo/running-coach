@@ -13,6 +13,20 @@
     "featureBadges": "Gana insignias mientras consolidas el hábito",
     "namePlaceholder": "Tu nombre (opcional)"
   },
+  "source": {
+    "title": "¿Cómo conociste Running Coach?",
+    "subtitle": "Opcional. Solo contamos las respuestas: la tuya no se guarda con tu cuenta.",
+    "skip": "Saltar esta pregunta",
+    "options": {
+      "friend": "Alguien me habló de la app",
+      "shared_run": "Vi un entrenamiento compartido",
+      "live": "Seguí a alguien en directo",
+      "flyer": "Un folleto o un código QR",
+      "store": "Buscando en la tienda de apps",
+      "search": "Una búsqueda en la web",
+      "other": "Otra cosa"
+    }
+  },
   "intent": {
     "title": "¿Qué te trae por aquí?",
     "titleNamed": "¡Hola, {{name}}! ¿Qué te trae por aquí?",

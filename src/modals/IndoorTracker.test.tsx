@@ -52,6 +52,7 @@ vi.mock("../routes", () => routes);
 // The share builder is its own suite: here only what the finish screen hands it.
 vi.mock("./ShareCardGate", () => ({
   ShareCardGate: ({ session }: { session?: { id: string } | null }) => <div role="dialog" aria-label="share builder">{session?.id ?? "no session"}</div>,
+  ShareCardPreviewGate: () => null,
 }));
 // Skip the 3-2-1 overlay so Start is synchronous and the wall clock below stays
 // exact. The countdown itself is covered by useCountdown's own tests.
@@ -99,6 +100,7 @@ describe("IndoorTracker", () => {
     vi.setSystemTime(START + 1_800_000);
     act(() => { vi.advanceTimersByTime(1000); }); // a clock tick, so the screen's moving time is 30 min
     finish();
+    act(() => { vi.advanceTimersByTime(500); }); // past the finish screen's release guard
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /share this run/i })); });
     expect(screen.getByRole("dialog", { name: "share builder" })).toHaveTextContent("w2-s1");
   });

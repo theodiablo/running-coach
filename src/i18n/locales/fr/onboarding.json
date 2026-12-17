@@ -13,6 +13,20 @@
     "featureBadges": "Gagne des badges au fil de tes entraînements",
     "namePlaceholder": "Ton nom (facultatif)"
   },
+  "source": {
+    "title": "Comment as-tu découvert Running Coach ?",
+    "subtitle": "Facultatif. On compte seulement les réponses : la tienne n'est pas enregistrée avec ton compte.",
+    "skip": "Passer cette question",
+    "options": {
+      "friend": "Quelqu'un m'en a parlé",
+      "shared_run": "J'ai vu une sortie partagée",
+      "live": "J'ai suivi quelqu'un en direct",
+      "flyer": "Un flyer ou un QR code",
+      "store": "En cherchant dans la boutique d'applis",
+      "search": "Une recherche sur le web",
+      "other": "Autre chose"
+    }
+  },
   "intent": {
     "title": "Qu'est-ce qui t'amène ?",
     "titleNamed": "Salut {{name}} ! Qu'est-ce qui t'amène ?",
