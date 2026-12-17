@@ -5,7 +5,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import Anthropic from "npm:@anthropic-ai/sdk@1.20.0";
 import { isMistralModel, makeMistralModel } from "../_shared/coach/mistral.mjs";
-import { generateProposal, SYSTEM_PROMPT } from "../_shared/coach/engine.mjs";
+import { generateProposal, SYSTEM_PROMPT, WEEKLY_REVIEW_LABEL, WEEKLY_REVIEW_REPORT } from "../_shared/coach/engine.mjs";
+import { reviewWeek } from "../_shared/coach/weeks.mjs";
 import { validatePlan, formatValidation } from "../_shared/coach/validation.mjs";
 import { createMockModel } from "../_shared/coach/mock.mjs";
 import { goalKind } from "../_shared/coach/recovery.mjs";
@@ -17,12 +18,14 @@ const MOCK = Boolean(Deno.env.get("MOCK_LLM"));
 const DEFAULT_MODEL = Deno.env.get("COACH_MODEL") ?? "claude-sonnet-5-5";
 const LIGHT_MODEL = Deno.env.get("COACH_MODEL_LIGHT") ?? "claude-haiku-4-5";
 const RATE_LIMIT_PER_DAY = Number(Deno.env.get("RATE_LIMIT_PER_DAY") ?? 5);
-// Raises the free allowance for paying users, never lowers anyone's — the
-// limit is cost-insurance, not an upgrade lever (docs/monetization.md).
+// The paid daily budget: a safety bound, never below the free one (docs/monetization.md).
 const PREMIUM_RATE_LIMIT_PER_DAY = Number(Deno.env.get("PREMIUM_RATE_LIMIT_PER_DAY") ?? 40);
 // A new account's first conversations shape its plan; the free cap must not end them.
 const NEW_USER_RATE_LIMIT_PER_DAY = Number(Deno.env.get("NEW_USER_RATE_LIMIT_PER_DAY") ?? 15);
 const NEW_USER_DAYS = 3;
+// A review row with no stored answer this young is still being written; older, its round died.
+// Longer than any round can run, so a slow one is never replaced under itself.
+const REVIEW_PENDING_MS = 600_000;
 // Explicit retry/timeout bounds (not the SDK's maxRetries:2 default) so an
 // overloaded model doesn't sink a round, and no single attempt hangs forever.
 const MODEL_MAX_RETRIES = Number(Deno.env.get("COACH_MODEL_MAX_RETRIES") ?? 4);
@@ -54,6 +57,13 @@ function pickModel(_message: string): string {
   return DEFAULT_MODEL;
 }
 
+// What a proposal can change in a plan (the client's plansDiffer reads the same fields).
+// deno-lint-ignore no-explicit-any
+const planSignature = (plan: any) =>
+  // deno-lint-ignore no-explicit-any
+  (plan?.weeks ?? []).flatMap((w: any) => (w?.sessions ?? []).map((x: any) => `${x?.id}|${x?.type}|${x?.date}|${x?.km}|${x?.pace ?? ""}`))
+    .sort().join("\n");
+
 function cleanUserContext(value: unknown): { notes: string } {
   const notes = typeof value === "object" && value && "notes" in value
     ? String((value as { notes?: unknown }).notes ?? "")
@@ -65,7 +75,7 @@ function cleanUserContext(value: unknown): { notes: string } {
 // then the env default (raised to NEW_USER_RATE_LIMIT_PER_DAY early on); both columns service-role-writable.
 // A failed read THROWS rather than falling back to the free number: a paying user sees an error, not a smaller allowance.
 // deno-lint-ignore no-explicit-any
-async function getDailyLimit(admin: any, userId: string, createdAt?: string): Promise<number> {
+async function getEntitlement(admin: any, userId: string, createdAt?: string): Promise<{ dailyLimit: number; premium: boolean }> {
   const free = isNewAccount(createdAt) ? Math.max(RATE_LIMIT_PER_DAY, NEW_USER_RATE_LIMIT_PER_DAY) : RATE_LIMIT_PER_DAY;
   let { data, error } = await admin.from("profiles")
     .select("coach_daily_limit, premium_until").eq("id", userId).maybeSingle();
@@ -78,10 +88,10 @@ async function getDailyLimit(admin: any, userId: string, createdAt?: string): Pr
       .select("coach_daily_limit").eq("id", userId).maybeSingle());
   }
   if (error) throw error;
+  const premium = isPremiumActive(data?.premium_until);
   const n = Number(data?.coach_daily_limit);
-  if (Number.isFinite(n) && n > 0) return n;
-  if (isPremiumActive(data?.premium_until)) return Math.max(PREMIUM_RATE_LIMIT_PER_DAY, free);
-  return free;
+  if (Number.isFinite(n) && n > 0) return { dailyLimit: n, premium };
+  return { dailyLimit: premium ? Math.max(PREMIUM_RATE_LIMIT_PER_DAY, free) : free, premium };
 }
 
 // Undo one increment_agent_usage charge. Compare-and-set, so a concurrent
@@ -151,8 +161,8 @@ async function handle(req: Request): Promise<any> {
   // Cold-start warmer, fired when the coach chat opens: boots the isolate and imports the npm:@anthropic-ai/sdk graph
   // before a real propose/critique. Returns before any auth, DB read or model call.
   if (action === "ping") return { ok: true };
-  if (!["propose", "critique", "confirm", "result", "usage"].includes(action)) {
-    return { error: "action must be propose | critique | confirm | result | usage" };
+  if (!["propose", "critique", "confirm", "result", "usage", "review"].includes(action)) {
+    return { error: "action must be propose | critique | confirm | result | usage | review" };
   }
   // Client-generated delivery id for propose/critique: if the stream dies after the round succeeded, the client
   // re-fetches it via `result` with the same id instead of re-running the model. Must be a real UUID (uuid column);
@@ -184,9 +194,9 @@ async function handle(req: Request): Promise<any> {
   // `used` is clamped to `limit` for display (the counter climbs past the cap on rejections). Drives the usage ring.
   if (action === "usage") {
     const day = new Date().toISOString().slice(0, 10);
-    const [usageRes, limit] = await Promise.all([
+    const [usageRes, { dailyLimit: limit }] = await Promise.all([
       admin.from("agent_usage").select("count").eq("user_id", user.id).eq("day", day).maybeSingle(),
-      getDailyLimit(admin, user.id, user.created_at),
+      getEntitlement(admin, user.id, user.created_at),
     ]);
     if (usageRes.error) throw usageRes.error;
     return { used: Math.min(usageRes.data?.count ?? 0, limit), limit };
@@ -239,8 +249,10 @@ async function handle(req: Request): Promise<any> {
     return { plan: round.proposed_plan, baseline: round.input_context?.plan };
   }
 
-  // ── propose / critique: model-calling rounds ─────────────────────────────
-  const message = String(body.message ?? "").trim();
+  // ── propose / critique / review: model-calling rounds ────────────────────
+  // A review is a propose whose report the app writes: premium only, one per runner per week, never charged.
+  const isReview = action === "review";
+  const message = isReview ? WEEKLY_REVIEW_REPORT : String(body.message ?? "").trim();
   if (!message) return { error: "message is required" };
   if (message.length > MESSAGE_MAX_CHARS) return { error: "message is too long", code: "MESSAGE_TOO_LONG" };
 
@@ -250,10 +262,11 @@ async function handle(req: Request): Promise<any> {
   // the caller's JWT) — the server-side source of truth, not the request body.
   // The daily budget (env default or per-user override) is fetched in parallel
   // so exposing it adds no latency to the hot path.
-  const [stateResult, dailyLimit] = await Promise.all([
+  const [stateResult, { dailyLimit, premium }] = await Promise.all([
     userClient.from("app_state").select("data").eq("user_id", user.id).maybeSingle(),
-    getDailyLimit(admin, user.id, user.created_at),
+    getEntitlement(admin, user.id, user.created_at),
   ]);
+  if (isReview && !premium) return { error: "the weekly review is a premium feature", code: "PREMIUM_REQUIRED" };
   if (stateResult.error) throw stateResult.error;
   const blob = stateResult.data?.data ?? {};
   const plan = blob.rc_plan;
@@ -282,26 +295,59 @@ async function handle(req: Request): Promise<any> {
   };
 
   let trajectoryId: string;
-  let usage: { used: number; limit: number };
+  let usage: { used: number; limit: number } | undefined;
   let history: unknown[] = [];
   let roundIndex = 0;
   let report = message;
+  let reportLabel: string | undefined = isReview ? WEEKLY_REVIEW_LABEL : undefined;
   let baselinePlan = plan;
   let workingPlan = plan;
 
-  if (action === "propose") {
-    const rl = await checkRateLimit();
-    if (rl.error) return { error: rl.error, code: "RATE_LIMIT", usage: rl.usage };
-    usage = rl.usage;
-    // One live conversation at a time: anything still open is now abandoned
+  const week = isReview ? reviewWeek(body.week, today) : null;
+  if (isReview) {
+    const { data: prior, error: priorErr } = await admin.from("agent_trajectories")
+      .select("id, status, created_at").eq("user_id", user.id).eq("review_week", week).maybeSingle();
+    if (priorErr) throw priorErr;
+    if (prior) {
+      const { data: rounds, error: roundsErr } = await admin.from("agent_rounds")
+        .select("round_index, response, baseline:input_context->plan").eq("trajectory_id", prior.id)
+        .order("round_index", { ascending: true });
+      if (roundsErr) throw roundsErr;
+      const r0 = rounds?.[0];
+      if (r0?.response) {
+        // Its proposal is only still confirmable as shown while nothing has moved since: the conversation is
+        // open with no later round, and the plan is the one it was written against. Otherwise the text alone.
+        const live = prior.status === "open" && rounds.length === 1 && planSignature(plan) === planSignature(r0.baseline);
+        return live ? r0.response : { ...r0.response, changed: false, proposedPlan: undefined, trajectoryId: null, trajectoryClosed: true };
+      }
+      if (Date.now() - Date.parse(prior.created_at) < REVIEW_PENDING_MS) {
+        return { error: "this week's review is still being written", code: "REVIEW_PENDING" };
+      }
+      // A second attempt at the same week is charged like a conversation, so a review that keeps failing is bounded.
+      const rl = await checkRateLimit();
+      if (rl.error) return { error: rl.error, code: "RATE_LIMIT", usage: rl.usage };
+      const { error: delErr } = await admin.from("agent_trajectories").delete().eq("id", prior.id);
+      if (delErr) throw delErr;
+    }
+  }
+
+  if (action === "propose" || isReview) {
+    if (!isReview) {
+      const rl = await checkRateLimit();
+      if (rl.error) return { error: rl.error, code: "RATE_LIMIT", usage: rl.usage };
+      usage = rl.usage;
+    }
+    const { data: traj, error } = await admin.from("agent_trajectories")
+      .insert(isReview ? { user_id: user.id, review_week: week } : { user_id: user.id }).select("id").single();
+    // 23505: a concurrent request already opened this week's review.
+    if (isReview && error?.code === "23505") return { error: "this week's review is still being written", code: "REVIEW_PENDING" };
+    if (error) throw error;
+    trajectoryId = traj.id;
+    // One live conversation at a time: anything else still open is now abandoned
     // (feedback given but never accepted — a distinct fate in the metrics).
     await admin.from("agent_trajectories")
       .update({ status: "abandoned", updated_at: new Date().toISOString() })
-      .eq("user_id", user.id).eq("status", "open");
-    const { data: traj, error } = await admin.from("agent_trajectories")
-      .insert({ user_id: user.id }).select("id").single();
-    if (error) throw error;
-    trajectoryId = traj.id;
+      .eq("user_id", user.id).eq("status", "open").neq("id", trajectoryId);
   } else {
     trajectoryId = String(body.trajectoryId ?? "");
     const { data: traj, error: trajErr } = await admin.from("agent_trajectories")
@@ -320,6 +366,7 @@ async function handle(req: Request): Promise<any> {
       .select("input_context").eq("trajectory_id", trajectoryId).eq("round_index", 0).maybeSingle();
     if (r0Err) throw r0Err;
     report = r0?.input_context?.report ?? message;
+    reportLabel = r0?.input_context?.reportLabel;
     baselinePlan = r0?.input_context?.plan ?? plan;
     // Critiques edit the latest open proposal, not the persisted app_state
     // plan, so steering an open adjustment does not drop earlier edits.
@@ -351,6 +398,7 @@ async function handle(req: Request): Promise<any> {
     recentRuns,
     today,
     report,
+    reportLabel,
     runnerAge,
     trainingLevel: typeof settings.trainingLevel === "string" ? settings.trainingLevel : null,
     goal: {
@@ -418,8 +466,14 @@ async function handle(req: Request): Promise<any> {
     });
   } catch (err) {
     // The model never answered (outage, exhausted credits): the runner got nothing, so it costs them nothing.
-    if (modelAnswers === 0) {
+    if (modelAnswers === 0 && !isReview) {
       await refundUsage(admin, user.id, today).catch((e) => console.error("coach-agent: usage refund failed", e));
+    }
+    // A review the model never answered must not hold the week's one slot. One it did answer
+    // keeps its row, so the retry waits out REVIEW_PENDING_MS and is charged.
+    if (isReview && modelAnswers === 0) {
+      const { error: delErr } = await admin.from("agent_trajectories").delete().eq("id", trajectoryId);
+      if (delErr) console.error("coach-agent: failed review cleanup", delErr);
     }
     throw err;
   }
@@ -468,7 +522,7 @@ async function handle(req: Request): Promise<any> {
     rationale: result.rationale || null,
     proposed_plan: failed ? context.plan : result.plan,
     input_context: {
-      report, goal: context.goal, today, recentRuns, userContext, trainingLevel: context.trainingLevel,
+      report, ...(reportLabel ? { reportLabel } : {}), goal: context.goal, today, recentRuns, userContext, trainingLevel: context.trainingLevel,
       raceStatus: context.raceStatus,
       baselinePlan, planSeenByModel: workingPlan,
       memorySuggestions: result.memorySuggestions ?? [],

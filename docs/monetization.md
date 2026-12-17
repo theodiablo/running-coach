@@ -1,116 +1,158 @@
 # Monetization
 
-Durable product decision for how (and how not) to make money from Running Coach.
-Read this before adding a paywall, a pricing section, an entitlement/tier
-concept, or any change to the coach rate limit. The load-bearing rules are also
-summarized in `CLAUDE.md`; this file holds the reasoning.
+How Running Coach makes money, and how it refuses to. Read this before adding a
+paywall, a pricing section, a premium feature, or any change to the coach
+allowance. Decided with the maintainer in 2026-12, replacing the earlier
+"Supporter tier" notes; the load-bearing rules are summarized in `CLAUDE.md`.
 
-## Direction (the decision)
+## Direction
 
-- **The app stays free.** Everything a runner needs to train — plans, GPS
-  tracking, the community race catalogue, and the AI coach — is free. The
-  marketing promise is deliberately worded "everything you need to train is
-  free" (not the absolute "free includes everything") so a future paid tier of
-  *new* features never contradicts the page.
-- **A paid tier, when it comes, is built from _new_ premium-only value — never
-  by taking something away.** Never move an existing free feature behind a
-  paywall, and never lower `RATE_LIMIT_PER_DAY` to force upgrades. New headline
-  features should land premium-first so nothing is ever clawed back from free
-  users.
-- **The coach daily limit is cost-insurance, not a monetization lever.** See the
-  cost analysis below: real usage is far below even a low cap, so a limit-based
-  paywall would convert nobody. `RATE_LIMIT_PER_DAY` exists to bound the blast
-  radius of a runaway/abusive user, not to sell upgrades.
+- **One recurring subscription** (monthly and annual), built on value that is
+  either new or costs money every time it is used.
+- **The selling is designed before the pricing.** The app exists because Strava
+  and Runna kept pushing an upgrade at someone who found the free product
+  useful. What was resented was the selling, not the price, so the rules below
+  outrank any conversion argument.
+- **The free app stays complete**: recording, plans, manual edits, imports,
+  stretching, guided workouts, live sharing, the race catalogue, personal bests
+  and a metered coach. The marketing promise "everything you need to train is
+  free" must stay literally true.
 
-## Cost of the free tier
+## The no-nag contract
 
-Measured from production `agent_rounds` (2026-07, ~2 weeks of real usage):
+1. **Nothing interrupts.** No paywall is ever shown unprompted: no launch
+   screen, no post-run pop-up, no banner.
+2. **No locked cards in free screens.** A free runner never sees blurred stats,
+   padlocks, or a proactive card they cannot open. A premium thing the app
+   raises on its own is simply absent for them.
+3. **One door.** One Premium page in Settings, plus a paywall only where the
+   runner tapped a premium thing themselves or reached the end of an allowance
+   through their own use.
+4. **One mention, ever.** At most one dismissible card after a few weeks of real
+   use, never repeated.
+5. **Nothing free is taken back**, with the one recorded exception under "The
+   coach allowance".
+6. **Proactive coaching arrives inside the app**, never as a push notification
+   by default, or the coach becomes the nagging this app was built to escape.
 
-- The coach runs on `claude-sonnet-5-5` (was `claude-sonnet-5` when measured; `COACH_MODEL`, `max_tokens: 4096`,
-  system prompt cached). Only `propose`/`critique` rounds are charged against
-  the daily limit.
-- Average charged round: ~13k input + ~1.75k output tokens (p90 ~21k/3.4k).
-- Sonnet 5 pricing $3/M in, $15/M out ⇒ **≈ €0.06 per coach query** (a bit less
-  during any introductory pricing window).
-- Worst case for one user maxing a 20/day limit: ~€36/month. At 5/day: ~€9/month.
-- **Actual usage is tiny**: ~25 charged rounds *total across all users* in two
-  weeks (≈ €1.6 total). Nobody is near the limit.
+## Where the line is
 
-Implication: tightening the limit saves almost nothing and sells nothing. The
-limit is a safety valve; monetization must come from new value.
+**Charge for what costs money per use.** Recording, plans, imports, stretching
+and live sharing cost close to nothing to serve and stay free. A coach round
+costs a model call (about €0.06, measured 2026-07 on Sonnet: ~13k input and
+~1.75k output tokens), and a route suggestion costs an upstream routing call.
+"The coach costs money to run" is a pitch that can be said plainly.
 
-## Options considered
+Analysis with no marginal cost (period comparisons) is the second pillar. Cost
+cannot justify that gate, so it is drawn on product value: the data and the
+moment stay free, the long-range analysis is premium. Best efforts set the
+precedent (`docs/best-efforts.md`): the PB moment is free, its history over time
+is not.
 
-- **Freemium subscription (recommended paid path).** A "Supporter" tier of new
-  proactive-coach features (see below). Price aligns with cost because these
-  features genuinely consume more model tokens. Suggested price ~€4.99/month
-  (nets ~€4.24 after the 15% store small-business cut, comfortably covering a
-  heavy user), or ~€3.99 as an impulse price; annual ~€34.99–39.99. In-app sales
-  must use Play Billing / Apple IAP; web can use Stripe. RevenueCat can unify all
-  three behind one entitlement source (its webhook writes a per-user entitlement
-  row that `checkRateLimit` reads instead of the global env var).
-- **Tip jar (shipped).** Buy Me a Coffee link in the marketing footer
-  (`TIP_JAR_URL`, web-only by construction — Apple rejects external payment
-  links in the iOS app). Near-zero effort; gauges goodwill; funds the coach's
-  API cost. Live today.
-- **One-time "lifetime" unlock.** Mismatched with the coach's *recurring* API
-  cost; only sensible for non-AI perks. Not the primary model.
-- **Ads.** Rejected — clashes with the privacy-first positioning (opt-in
-  telemetry, no autocapture), earns cents at this scale, and would be hostile UX
-  during a run.
-- **Affiliates / partnerships around the race catalogue.** Race-registration
-  affiliate links or featured local-race listings monetize the catalogue without
-  charging users. A later-stage complement once there's meaningful traffic;
-  requires disclosure.
-- **B2B / coach marketplace / white-label.** A real business but a large product
-  pivot, out of scope for "small income."
+## The offer
 
-## What a paid tier would actually contain
+**Free:** everything you need to record, plan and run.
+**Premium:** a coach that watches your training and speaks up, plus deeper tools
+for race day and for looking back.
 
-Premium value should be _new_, and the app's own architecture points at the
-strongest candidates. (The reasoning is here; the concrete, status-tracked list
-is "Planned premium lineup" below.)
+Premium features are **metered, never hidden**: where a free taste is possible
+the free runner gets one, so the only paywall they meet is one their own use
+reached.
 
-1. **Proactive coach (best fit — cost-aligned).** Today the coach is reactive
-   (user opens the chat). Premium flips it proactive, reusing the existing engine
-   + validator + safety rules through new entry points:
-   - Post-run feedback: a short coach note after each saved run (pace vs plan,
-     HR drift, "ease up tomorrow").
-   - Weekly review: a scheduled round that reviews the week vs the plan and
-     *proposes* next-week adjustments via the existing propose-and-confirm flow.
-   - Race strategy: an elevation-aware pacing plan with a coach narrative.
-   These consume more model tokens, so price aligns with cost — and they mirror
-   what paid running apps charge for.
-2. **Deep analytics (zero marginal cost).** Training-load / fitness-fatigue
-   trends, HR-drift and zone distribution over time, a race-time predictor, PB
-   history — all computable client-side from existing `runs` data. The
-   Strava-premium model. **Note the split decided in 2026-07** (see the
-   best-efforts entry below): the zero-cost *moment* can be free while the
-   *analysis* stays premium. Cost can't justify a gate here, so the line is
-   drawn on product value, not compute.
-3. **Convenience:** calendar export (.ics), richer multi-race handling. Bundle
-   filler, weak on its own.
+| # | Feature | Free | Premium | Status |
+|---|---|---|---|---|
+| 1 | **Weekly review**: the coach reads last week against the plan and proposes at most one adjustment (`docs/coach-agent.md`, "Weekly review") | absent | one per week, offered on Home Monday to Thursday | **Built**, premium accounts only |
+| 2 | **Coach conversations** | a weekly allowance (see below) | the daily safety budget (`PREMIUM_RATE_LIMIT_PER_DAY`, 40) | Free side still on the old daily cap; the allowance ships with the unveil |
+| 3 | **Post-run debrief**: two or three sentences on the run just saved, on the finish screen | absent | every saved run | Planned |
+| 4 | **Speaks up when something changes**: missed sessions, a steep load ramp or drifting heart rate raise a proposed change | absent | yes | Planned |
+| 5 | **Race-week briefing and race-day pacing plan**: per-kilometre splits for the course's elevation, from the existing predictions | absent | yes | Planned; the strongest missing piece |
+| 6 | **Period comparisons** in Progress → Stats: this build against the last one, year over year, a year in review, PB progression | current stats and PBs | the comparisons | Planned |
+| 7 | **Route finder** (`docs/route-finder.md`) | a small monthly taste (about two routes), once unveiled | unlimited within the quota | **Built**, hidden behind `canShowPremiumTeaser`; the free taste is not built |
+
+The list stops there on purpose: a short list where each item is clearly good
+sells better than a long one. The weekly review is first because it gives the
+subscription a visible moment every week, which is what keeps it from being
+cancelled.
+
+## Price and model
+
+- **Recurring**, around €4 a month or €30 a year, well under the large running
+  apps. It keeps the runner engaged past race day, where "What's next?" and the
+  open plans already carry them.
+- **Fixed-period training pass: an experiment for later.** The same premium sold
+  for about 12 to 16 weeks with no renewal, once there are subscription numbers
+  to compare it with. Not built, not promised.
+- A supporter option at a price the runner chooses, and race-registration
+  affiliate links on the catalogue, stay possible extras. The tip jar
+  (`TIP_JAR_URL`, web only) is live.
+
+## The coach allowance
+
+Today the free cap is `RATE_LIMIT_PER_DAY` = 5 model rounds a day: up to 150 a
+month, so a free runner never meets a limit and there is nothing to upgrade to.
+The decided shape:
+
+- **Weekly, not monthly.** The plan runs in weeks, and a monthly allowance spent
+  on day two leaves four dead weeks in which the coach is forgotten.
+- **Counted in conversations, not rounds** (about two a week). A runner can
+  reason about a conversation; a round is invisible to them.
+- **The remaining count shows quietly in the coach screen**, so reaching the end
+  is never a surprise.
+- A new account's first days keep their higher budget
+  (`NEW_USER_RATE_LIMIT_PER_DAY`): the first conversations shape the plan.
+
+**This is the one deliberate exception to "nothing free is taken back", and it
+ships only together with the purchase flow.** Lowering the free allowance while
+there is nothing to buy would take something away and offer no way to get it
+back. Until the unveil the daily cap stays as it is.
+
+## Decided against
+
+- **Capping free history or data retention** (for example three months, with
+  older runs archived until an upgrade). Storage is not a cost worth recovering:
+  measured on production in 2026-12 the whole database was 31 MB, a GPS route
+  about 12 kB and the largest account's state 13 kB, so a dedicated runner adds
+  under 2 MB a year and a decade of history costs a few cents a year to keep. It
+  would also read as ransom on something the runner made, break the free app
+  (personal bests, predictions, the plan's fitness signal and the coach all read
+  the log), punish only the runners who stayed, and sit badly with the GDPR right
+  to a free copy. What survives of the idea: premium sells insight into history,
+  never the history; accounts abandoned for 18 to 24 months may be archived
+  after a warning email, as hygiene; and the maintainer-side tables
+  (`shell_diagnostics`, the coach audit log) are the ones worth a retention rule.
+- **Ads and selling data.** Hostile during a run, worth cents at this scale, and
+  against the privacy stance.
+- **A lifetime unlock on anything model-backed.** One payment against a cost
+  that never ends.
+- **Readiness or recovery scores.** The science is too soft to charge for.
+- **Cosmetic perks** as a reason to buy.
+- **Race organisers or clubs paying** (a branded live page for an event). Real
+  money per customer, but sales work, not passive income.
+
+## Expectations
+
+Gentle selling converts fewer people: plan on roughly 1 to 3 percent of active
+runners, not the 5 percent or more that aggressive apps reach. Income is limited
+by how many people find the app, not by the model, and the no-nag stance is
+itself a marketing line.
 
 ## Sequence
 
-1. **Now:** tip jar (done) — real money possible today, no vaporware tier.
-2. **Now:** the entitlement seam exists and premium features are being built
-   behind it, **invisible to free users** — see "Planned premium lineup" below.
-   No tier is announced, so there is nothing to be impatient about.
-3. **When the lineup is worth paying for:** unveil the Supporter tier in one go
-   — flip `canShowPremiumTeaser`, add RevenueCat (Play Billing + StoreKit +
-   Stripe web) writing `premium_until` + the entitlement-events table, an upsell
-   on the `RATE_LIMIT` error, and an honest pricing section in
-   `src/marketing/marketing.*.json` (keep the free tier's non-numeric fair-use
-   phrasing true).
-4. **Later, with traffic:** race-registration affiliates/partnerships via the
-   catalogue.
+1. **Now, invisible to free runners:** build the lineup behind the seam. Premium
+   is granted by hand, so each feature has real users before anyone can buy it.
+2. **Unveil in one go:** purchase flow, the Premium page in Settings, pricing
+   copy in `src/marketing/marketing.*.json`, the weekly coach allowance, the
+   free route taste, and `canShowPremiumTeaser`. Any one of them alone is either
+   a dead end or a take-away.
+3. **Later:** the training-pass experiment; affiliates once the catalogue has
+   traffic.
 
-At current (beta) scale, growth matters more than conversion — but the
-premium-first / never-claw-back rule is decided **now** so nothing has to be
-walked back later.
+Things that shipped free stay free and never join the lineup: guided workouts
+and audio guidance, stretching, live sharing and the `/watch/` pages, best
+efforts and the PB moment, and everything after the finish line (debrief,
+recovery plan, "What's next?", open plans, the block recap).
 
-## Shipped: the premium seam (2026-07)
+## The premium seam (shipped 2026-07)
 
 The entitlement mechanism exists, and the **route finder** ("Find a route") is
 the first premium-only feature. Consistent with the never-claw-back rule: it
@@ -140,9 +182,10 @@ event silently revokes a hand-granted comp).
 - `route-suggest` → `{code:"PREMIUM_REQUIRED"}` before it touches the quota
   table, so free callers never consume one.
 - `coach-agent` → premium raises the daily budget to
-  `PREMIUM_RATE_LIMIT_PER_DAY` (40, vs the free default of 5). This RAISES the
-  paid allowance; the free number never moves. Precedence:
-  `profiles.coach_daily_limit` override → premium → env default.
+  `PREMIUM_RATE_LIMIT_PER_DAY` (40, vs the free default of 5); precedence:
+  `profiles.coach_daily_limit` override → premium → env default. Its `review`
+  action (the weekly review) answers `PREMIUM_REQUIRED` to a free caller before
+  any model call.
 
 Both read the columns via the service-role client, and a failed read throws to
 the generic error path rather than quietly reading as "free" — with one
@@ -187,8 +230,11 @@ do nothing about. Premium users (granted by hand) see the real feature normally.
 The locked-affordance + `PremiumTeaserSheet` treatment stays wired behind that
 one flag, so the tier unveils by flipping it. Two rules for whoever does:
 
-- **Gate premium affordances on `isPremium || canShowPremiumTeaser`, never on
-  `isPremium` alone** — that is what makes the whole tier reveal at once.
+- **Gate a premium affordance the runner reaches for (a button, a menu item) on
+  `isPremium || canShowPremiumTeaser`, never on `isPremium` alone** — that is
+  what makes the whole tier reveal at once. A surface the app raises by itself
+  (the weekly review's Home card) is `isPremium` only: the no-nag contract above
+  allows no locked card in a free screen.
 - **Flip it back to `!isIos`, not `true`,** unless StoreKit purchases ship at
   the same time: a permanently locked "coming soon" affordance is placeholder UI
   under App Store guideline 2.1, and payment-adjacent copy next to the external
@@ -201,109 +247,6 @@ launched offline) now has no affordance to tap, and tapping was what triggered
 the re-read. They recover on the next sign-in or app restart. Acceptable while
 grants are manual and few; if the re-read ever becomes the only recovery path,
 give `App.tsx` a retry instead of bringing the locked button back.
-
-## Planned premium lineup (unveil together)
-
-The tier stays hidden until it is worth paying for. One locked feature is not a
-product; a handful, revealed at once alongside a purchase flow, is. This is the
-running list — status is honest, so a feature only moves to **built** when it
-actually ships behind the flag.
-
-Sequenced by the same logic as the options above: cost-aligned features first
-(they justify the price), zero-marginal-cost analytics as the volume filler,
-convenience last.
-
-| # | Feature | Why premium | Status |
-|---|---|---|---|
-| 1 | **Route finder** — loop suggestions from your location and a target distance (`docs/route-finder.md`) | Real per-call upstream cost (ORS), landed premium-first so nothing is clawed back | **Built**, hidden behind `canShowPremiumTeaser` |
-| 2 | **Post-run coach note** — a short automatic read on each saved run (pace vs plan, HR drift, what to do tomorrow) | Turns the coach from reactive to proactive; one model round per run, the clearest cost-aligned value | Planned |
-| 3 | **Weekly review** — a scheduled round that reviews the week against the plan and *proposes* next-week adjustments through the existing propose-and-confirm flow | Recurring model spend; the headline "having a coach" moment | Planned |
-| 4 | **Race strategy** — elevation-aware pacing plan plus a coach narrative for a target race | High-value, race-shaped, model-heavy | Planned |
-| 5 | **Deep analytics** — training load / fitness-fatigue trend, HR-drift and zone distribution over time, race-time predictor, **PB progression / best-effort history** | Zero marginal cost, all computable client-side from existing `runs`; the Strava-premium model | Planned — the *data* shipped free (see below), the *history surface* is the premium half |
-| 6 | **Convenience** — calendar export (.ics), richer multi-race handling | Bundle filler, weak on its own | Planned |
-| 7 | **Higher coach daily budget** (`PREMIUM_RATE_LIMIT_PER_DAY`, 40 vs 5) | Already shipped as a *raise*; never framed as the reason to buy | **Built** |
-| 8 | **Guided workouts** — live step-by-step tempo/interval/run-walk guidance in the tracker with voice/beep cues, screen-off included (`docs/guided-workouts.md`) | Moved to free (2026-10) together with audio guidance: the maintainer's call, and with no server half the client gate was the only gate anyway | **Free** — no longer a premium candidate |
-| 9 | **Stretching** — running-specific routines with drawn figures, a hold timer, voice cues and Home suggestions after runs (`docs/stretching.md`) | Landed premium-first as a test flag, then opened to everyone after the test; free for good (never claw back) | **Shipped free** |
-
-### Live run sharing: shipped free (2026-08)
-
-Built same-account v1 and the public `/watch/:token` link on top of it, both
-originally behind `canShowPremiumTeaser` as row 6b of the lineup above. The
-premium gate was removed entirely: the toggle, the watcher subscription, and
-the `live_runs` insert policy are now free for every signed-in account (see
-`docs/live-sharing.md`). Per **Never claw back**, it does not return to this
-list.
-
-### Best efforts: the moment is free, the history is premium (2026-07)
-
-The first feature where the free/premium line had to be drawn *inside* one idea,
-and the precedent for the rest of #5. Full detail: `docs/best-efforts.md`.
-
-**Shipped free:** best-effort extraction (fastest 1K/5K/10K/half/marathon per
-run), PB ranking against the log, the post-run reward sheet, and the best-efforts
-card in run detail.
-
-**Why free, when it was floated as premium.** The cost analysis that gates every
-other decision here says nothing: efforts are extracted once at save time from a
-trace the app already holds, so ranking a run is an in-memory scan of `runs` —
-no model call, no edge function, not even a network request. With no cost to
-recover, a gate would have to be justified on product value alone, and at this
-stage the "you just PB'd" moment is worth more as a retention hook than as a
-conversion one. It is also the moment that makes finishing a run *in this app*
-worthwhile rather than in Strava.
-
-**A Strava-style time window was considered and rejected** ("last 30/60 days free,
-full history premium"). It is the most gating machinery for the least clarity, it
-is hard to word without contradicting "everything you need to train is free", and
-it is precisely the move that earned Strava a backlash.
-
-**Still premium, and unchanged in the lineup:** the PB *progression* surface —
-per-distance best-effort history over time, trends, and the race-time predictor
-re-anchored on true best efforts rather than whole-run pace. That's analysis, it
-belongs in Progress → Stats with the rest of #5, and it is new value rather than
-anything clawed back. The stored `bestEfforts` field is exactly the substrate it
-will read; nothing extra needs building on the data side.
-
-One thing that premium surface will want: the free backfill deliberately caps at
-the newest 40 GPS runs to keep cold start cheap. A full-history PB view should do
-its own deeper, user-initiated pass rather than widening the free boot path.
-
-### After the finish line: shipped free (2026-10)
-
-The weeks after a race are where a runner decides whether to keep going, so none
-of it is gated: the debrief (result, how it felt), the recovery plan (easy
-running only, "Sore or injured?"), "What's next?" and the open plans it leads to
-(Keep improving, a lighter plan), the block recap (including the easy pace at
-the same heart rate, `docs/races.md`), and the coach's race-status context
-(`docs/coach-agent.md`; the coach itself stays rate-limited as ever, with the
-premium budget a raise only).
-
-It touches the lineup in three places, and none of them is taken away:
-
-- **#5 Deep analytics.** The recap is a one-moment summary of the block just
-  finished, from data already in `runs`. The *history and trend surfaces*
-  (fitness over time, the easy-pace line across many blocks) stay the premium
-  half of #5.
-- **#3 Weekly review** is untouched: nothing here proposes plan changes on a
-  schedule. The coach's after-race behaviour is the existing propose-and-confirm
-  flow plus a hand-off to `app:next`.
-- **#6 Convenience / richer multi-race handling** is not what "What's next?"
-  does: it picks one next goal, it does not manage a season.
-
-Per **Never claw back**, none of this returns to the lineup.
-
-Rules this list must keep obeying:
-
-- **Never claw back.** Everything above is new value or a raise. Nothing that is
-  free today appears here, and the free coach limit never moves down (#7 raises
-  the paid allowance only).
-- **The free tier stays complete.** Plans, GPS tracking, the race catalogue and
-  the AI coach are the product; premium is the layer on top. The marketing
-  promise ("everything you need to train is free") must stay literally true
-  after the unveil.
-- **Unveil = lineup + purchase flow + pricing copy, in one go.** Flipping
-  `canShowPremiumTeaser` before there is something to buy just restores the dead
-  end this section replaced.
 
 ## Payments path (researched 2026-07)
 

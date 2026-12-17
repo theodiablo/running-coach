@@ -34,6 +34,7 @@ export type GarminWorkout = {
   utcOffsetMin?: number | null;
   sport?: "run" | "walk" | null;
   indoor?: boolean;
+  manual?: boolean;
   device?: string;
   distanceM?: number | null;
   durationSec?: number | null;
@@ -67,7 +68,8 @@ const isUnrecognised = (w: GarminWorkout): boolean =>
 
 export function garminWorkoutToRun(w: GarminWorkout): ImportedRun | null {
   if (!w?.key || !w.startTime) return null;
-  const device = w.device || "Garmin";
+  // Typed into Garmin Connect by hand: no device recorded it.
+  const device = w.manual ? "Garmin Connect" : w.device || "Garmin";
   const offsetMin = num(w.utcOffsetMin);
   // Calendar date on the WATCH's clock, so a run abroad near midnight still ticks the right plan day.
   // eslint-disable-next-line seams/no-iso-date-slice -- shifted by the run's own UTC offset first
@@ -97,7 +99,8 @@ export function garminWorkoutToRun(w: GarminWorkout): ImportedRun | null {
         ...(duration ? { durationSec: Math.round(duration) } : {}),
         hr: pos(w.hrAvg) ?? res.run.hr ?? null,
         hrMax: pos(w.hrMax) ?? res.run.hrMax ?? null,
-        ...(elevation != null ? { elevation: Math.round(elevation) } : {}),
+        // A reported 0 over a trace usually means no barometer reading: the trace's own climb stands.
+        ...(elevation ? { elevation: Math.round(elevation) } : {}),
       };
     }
   }

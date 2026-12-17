@@ -41,7 +41,9 @@
       "TRAJECTORY_NOT_FOUND": "Cette conversation avec le coach n'est plus disponible.",
       "TRAJECTORY_CLOSED": "Cette conversation avec le coach est déjà close.",
       "NO_OPEN_PROPOSAL": "Il n'y a aucune proposition ouverte à appliquer.",
-      "PROPOSAL_INVALID": "La proposition n'est plus valide. Rien n'a été appliqué."
+      "PROPOSAL_INVALID": "La proposition n'est plus valide. Rien n'a été appliqué.",
+      "REVIEW_PENDING": "Ton bilan est encore en cours d'écriture. Réessaie dans un instant.",
+      "PREMIUM_REQUIRED": "Le bilan hebdomadaire est une fonctionnalité premium."
     },
     "transport": {
       "timeout": "Le coach a mis trop de temps à démarrer. Réessaie dans un instant.",
@@ -108,5 +110,13 @@
     "aria": "Message au coach",
     "placeholder": "P. ex. : aide-moi à arriver en forme ce week-end",
     "placeholderFollowUp": "Suggère une modification…"
+  },
+  "review": {
+    "title": "Le bilan de ta semaine",
+    "card": {
+      "body": "Regarde comment s'est passée la semaine dernière par rapport à ton plan, et si celle-ci demande un ajustement.",
+      "cta": "Voir le bilan",
+      "dismiss": "Pas cette semaine"
+    }
   }
 }

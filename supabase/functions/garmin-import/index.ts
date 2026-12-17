@@ -101,12 +101,14 @@ async function getFreshToken(
     return "reauth";
   }
   if (!tok.access_token) throw new Error("garmin refresh returned no access token");
-  await admin.from("integration_connections").update({
+  const { error: saveErr } = await admin.from("integration_connections").update({
     access_token: tok.access_token,
     refresh_token: tok.refresh_token || attempted,
     expires_at: expiresAt(tok),
     updated_at: new Date().toISOString(),
   }).eq("user_id", userId).eq("provider", "garmin").eq("refresh_token", attempted);
+  // The token in hand still works for this call; a lost rotation surfaces later as a reauth.
+  if (saveErr) console.error("garmin-import refresh save failed", saveErr.message);
   return { token: tok.access_token };
 }
 
@@ -232,7 +234,20 @@ Deno.serve(async (req) => {
 
       const existing = await loadRow();
       if (existing && existing.external_user_id !== garminUserId) {
-        await admin.from("integration_staged_workouts").delete().eq("user_id", user.id).eq("provider", "garmin");
+        const { error: ownErr } = await admin.from("integration_staged_workouts").delete().eq("user_id", user.id).eq("provider", "garmin");
+        if (ownErr) throw ownErr;
+      }
+      // One Garmin account feeds one app account: the newest link wins, or every push would fan out to all of them.
+      const { data: others, error: othersErr } = await admin.from("integration_connections").delete()
+        .eq("provider", "garmin").eq("external_user_id", garminUserId).neq("user_id", user.id).select("user_id");
+      if (othersErr) throw othersErr;
+      const otherIds = (others || []).map((r: { user_id: string }) => r.user_id);
+      if (otherIds.length) {
+        // Logged, not thrown: the caller's link still completes, and the webhook's TTL sweep expires what's left.
+        const { error: stagedErr } = await admin.from("integration_staged_workouts").delete()
+          .eq("provider", "garmin").in("user_id", otherIds);
+        if (stagedErr) console.error("garmin-import exchange staged cleanup failed", stagedErr.message);
+        console.log(`garmin-import exchange unlinked ${otherIds.length} older link(s)`);
       }
       const { error } = await admin.from("integration_connections").upsert({
         user_id: user.id,
@@ -304,6 +319,6 @@ Deno.serve(async (req) => {
     return json({ error: "unknown action" }, 400);
   } catch (err) {
     console.error("garmin-import error", (err as { message?: string } | null)?.message ?? String(err));
-    return json({ error: (err as { message?: string } | null)?.message ?? String(err) }, 200);
+    return json({ error: "internal" }, 200);
   }
 });

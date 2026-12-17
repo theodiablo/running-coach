@@ -70,6 +70,16 @@ describe("plansDiffer (drift guard for resume + Apply)", () => {
 });
 
 describe("reconstructTranscript", () => {
+  it("opens a weekly review with the coach, never with the app's request as a user bubble", () => {
+    const msgs = reconstructTranscript({
+      trajectoryId: "t1", report: "[Weekly review] Write this runner's weekly review.", baseline: P0,
+      rounds: [round({ round_index: 0, rationale: "A steady week", proposed_plan: P0 })],
+      isOpen: false,
+    });
+    expect(msgs).toHaveLength(1);
+    expect(msgs[0]).toMatchObject({ role: "coach", text: "A steady week" });
+  });
+
   it("renders round 0 as user report + stamped coach bubble with a proposal card", () => {
     const msgs = reconstructTranscript({
       trajectoryId: "t1", report: "Help me feel fresh", baseline: P0,

@@ -62,6 +62,7 @@ const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
 type CoachAction =
   | { action: "ping" }
   | { action: "propose"; message: string }
+  | { action: "review"; week: string }
   | { action: "critique"; trajectoryId: string; message: string }
   | { action: "confirm"; trajectoryId: string };
 
@@ -191,3 +192,15 @@ export async function coachUsage(): Promise<CoachUsage | null> {
 export const coachPropose = (message: string) => invoke({ action: "propose", message });
 export const coachCritique = (trajectoryId: string, message: string) => invoke({ action: "critique", trajectoryId, message });
 export const coachConfirm = (trajectoryId: string) => invoke({ action: "confirm", trajectoryId });
+
+// This week's review (premium; the server keeps one per week and replays it). Concurrent
+// calls for the same week share one request.
+const reviewsInFlight = new Map<string, Promise<CoachResponse>>();
+export function coachReview(week: string): Promise<CoachResponse> {
+  let pending = reviewsInFlight.get(week);
+  if (!pending) {
+    pending = invoke({ action: "review", week }).finally(() => reviewsInFlight.delete(week));
+    reviewsInFlight.set(week, pending);
+  }
+  return pending;
+}

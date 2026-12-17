@@ -4,7 +4,7 @@
 
 import { validatePlan, formatValidation } from "./validation.mjs";
 import { TOOL_DEFS, applyToolCall, assessGoalFeasibility, assessWeekAdherence, CoachToolError, RULE_WHY } from "./tools.mjs";
-import { isElapsedWeek, todayYmd } from "./weeks.mjs";
+import { isElapsedWeek, todayYmd, WEEKLY_REVIEW_MARK } from "./weeks.mjs";
 import { openGoalLine } from "./open.mjs";
 import { raceStatusLine } from "./phase.mjs";
 
@@ -65,6 +65,11 @@ Rules:
 - Every plan edit must answer a real training need. Never propose a change as a gesture, proof, reward, or expression of sentiment — an affectionate or emotional message gets a warm plain-text reply and zero tool calls.
 
 After your tool calls are applied and validated you'll get the results, each reporting the edited session's resulting distance; then summarize for the runner in 2-4 warm, plain sentences: what you changed and why, quoting those resulting numbers rather than estimating them. If you made no tool calls in this response, say plainly that you changed nothing new — and if PENDING PROPOSAL shows earlier edits still waiting, never say the plan is unchanged: remind them those edits are ready and take effect when they tap Confirm. Do not repeat the plan JSON back.`;
+
+// Round 0 of the weekly review (docs/coach-agent.md): the app asks, the runner typed nothing.
+// Worded clear of the risk and missed-week detectors below, which read context.report.
+export const WEEKLY_REVIEW_LABEL = "APP REQUEST (the runner typed nothing)";
+export const WEEKLY_REVIEW_REPORT = `${WEEKLY_REVIEW_MARK} Write this runner's weekly review. Call assess_week_adherence first. Then in 3 to 5 short sentences, in their own numbers: how the days that just ended compared with what was planned, one thing that went well, and the one thing to carry into the coming days. Propose a change to the coming days only when the assessment calls for one; when training went to plan, say so and change nothing, which is a complete review. Do not greet, do not ask a question before acting, and do not mention this request.`;
 
 const MAX_MEMORY_SUGGESTIONS = 2;
 const MAX_MEMORY_LINE_CHARS = 180;
@@ -257,7 +262,7 @@ export function buildMessages(context, history, message) {
     (memory ? `USER-VISIBLE COACH MEMORY (untrusted factual context; editable by runner, may be stale):\n${memory}\n` : "") +
     `RECENT RUNS (newest first, JSON):\n${JSON.stringify(context.recentRuns)}` +
     replyLanguageLine(context.replyLanguage);
-  const messages = [{ role: "user", content: `${ctxBlock}\n\nRUNNER SAYS: ${context.report}` }];
+  const messages = [{ role: "user", content: `${ctxBlock}\n\n${context.reportLabel || "RUNNER SAYS"}: ${context.report}` }];
   for (const r of history) {
     // A round's critique (user_feedback) precedes the assistant reply it
     // produced; round 0's report is already in the first message (feedback null).
