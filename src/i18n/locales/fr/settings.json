@@ -135,6 +135,7 @@
     "title": "Connexions et synchronisation",
     "subtitle": "Capteurs, montres et comptes qui ajoutent automatiquement tes sorties et ta fréquence cardiaque.",
     "notSetUp": "Non configuré",
+    "checking": "Vérification…",
     "connected": "Connecté",
     "reconnect": "Reconnecter",
     "connectBtn": "Connecter",
