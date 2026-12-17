@@ -55,8 +55,9 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   month** (UTC), never with the account (`docs/telemetry.md`, "Non-personal
   server counters"). Only runners who were shown the question are counted, so a
   runner already part-way through onboarding when it shipped is not in it. A
-  skipped question is `unanswered`, as is an answer lost to a reload before the
-  end, so each line reads "answered of everyone asked". The digest shows this
+  skipped question is `unanswered`, so each line reads "answered of everyone
+  asked". A runner who reloads after answering resumes past the question and is
+  not counted either way. The digest shows this
   month, last month and all time; it is self-reported, and not comparable row
   by row with "New this week". Omitted before the migration lands.
 - **Share card** comes from `share_card_counts`, daily non-personal totals

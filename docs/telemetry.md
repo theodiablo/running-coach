@@ -400,10 +400,11 @@ wider bucket than a day.** Finishing onboarding writes `healthAck.at` into the
 runner's `app_state` (and sits next to `auth.users.created_at`), so a daily
 total with `n = 1` could be matched to that account from the database alone,
 with no request log and no expiry. `signup_source_counts` therefore totals per
-UTC month and stores no platform: a row covers everyone who onboarded that
-month. What remains is the same bookkeeping as above, plus any two copies of the
+UTC month and stores no platform: a row covers everyone who gave that answer
+that month. What remains: the same bookkeeping as above; any two copies of the
 table taken on different days (the daily backup), whose difference dates an
-increment; in a month with one new runner the total is theirs. The in-app copy
+increment; and a month in which every runner asked gave the same answer, one
+runner included, which tells that answer for each of them. The in-app copy
 promises only that the answer is not saved with the account.
 
 **Not under it:** `live_broadcasts` keeps `user_id` (it dedupes a re-published

@@ -31,8 +31,7 @@ export function ShareCardPreview({ width, onOpen, ...source }: SharePreviewProps
     const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-    // A card that can't be drawn stays blank: the finish screen must not go down with it.
-    try { drawCard(ctx, view, (width * dpr) / CARD_W); } catch (e) { console.warn("share preview failed", e); }
+    drawCard(ctx, view, (width * dpr) / CARD_W);
   });
 
   return (

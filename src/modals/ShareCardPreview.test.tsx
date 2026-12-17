@@ -1,13 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, fireEvent, cleanup } from "@testing-library/react";
 import { ShareCardPreview } from "./ShareCardPreview";
 import type { SettingsState } from "../types";
 
-const drawCard = vi.hoisted(() => vi.fn());
-vi.mock("../share/drawCard", async (orig) => ({ ...(await orig<typeof import("../share/drawCard")>()), drawCard }));
-vi.mock("../share/fonts", () => ({ loadCardFonts: () => Promise.resolve() }));
-
-afterEach(() => { cleanup(); vi.restoreAllMocks(); drawCard.mockReset(); });
+afterEach(cleanup);
 
 const preview = (onOpen = vi.fn(), onBackdrop = vi.fn()) => render(
   <div onClick={onBackdrop}>
@@ -30,15 +26,5 @@ describe("ShareCardPreview", () => {
     const card = container.querySelector("button")!;
     expect(card).toHaveAttribute("aria-hidden", "true");
     expect(card).toHaveAttribute("tabindex", "-1");
-  });
-
-  it("stays blank when the card can't be drawn, instead of taking the finish screen down", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as unknown as CanvasRenderingContext2D);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    drawCard.mockImplementation(() => { throw new Error("bad stat"); });
-    const { container } = preview();
-    await waitFor(() => expect(drawCard).toHaveBeenCalled());
-    expect(container.querySelector("canvas")).toBeInTheDocument();
-    expect(warn).toHaveBeenCalledWith("share preview failed", expect.any(Error));
   });
 });

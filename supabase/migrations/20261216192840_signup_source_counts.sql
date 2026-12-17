@@ -4,7 +4,7 @@
 -- ("Non-personal server counters"), docs/product-metrics.md.
 
 create table public.signup_source_counts (
-  month  date not null check (month = pg_catalog.date_trunc('month', month)::date),
+  month  date not null check (extract(day from month) = 1),
   source text not null check (source in
     ('friend', 'shared_run', 'live', 'flyer', 'store', 'search', 'other', 'unanswered')),
   n      bigint not null default 0 check (n >= 0),

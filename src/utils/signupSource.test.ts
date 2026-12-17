@@ -33,7 +33,8 @@ describe("sign-up source counter", () => {
     const sql = readFileSync(join(dir, readdirSync(dir).find(f => f.endsWith("_signup_source_counts.sql"))!), "utf8");
     const table = sql.match(/create table public\.signup_source_counts \(([\s\S]*?)\n\);/)![1];
     expect(table).toMatch(/unique \(month, source\)/);
-    expect(table).not.toMatch(/\bday\b|timestamp|platform/);
+    expect(table).toMatch(/check \(extract\(day from month\) = 1\)/);
+    expect(table).not.toMatch(/\bday\s+date|timestamp|platform/);
   });
 
   it("never throws or rejects into onboarding when the count fails", async () => {
