@@ -256,7 +256,7 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
                   <div key={p.editionId} className="rounded-xl p-4 border border-warn/25 bg-warn/5">
                     <p className="font-semibold">{p.label}</p>
                     <p className="text-fg-muted text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}</p>
-                    <p className="text-amber-200/80 text-xs mt-1">{p.status === "skipped" ? t("races.result.skipped") : t("races.past.passed")}</p>
+                    <p className="text-warn-fg-pale/80 text-xs mt-1">{p.status === "skipped" ? t("races.result.skipped") : t("races.past.passed")}</p>
                     <div className="flex gap-2 mt-3">
                        <button onClick={() => setLogFor(p.editionId || null)}
                         className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2 rounded-xl text-sm font-semibold transition-colors">
@@ -285,7 +285,7 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
                       {p.notes && <p className="text-fg-muted text-xs mt-1 truncate">{p.notes}</p>}
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className="text-lg font-bold text-emerald-400 leading-none">{p.timeSec ? fmt.dur(p.timeSec) : "–"}</p>
+                      <p className="text-lg font-bold text-ok-bright leading-none">{p.timeSec ? fmt.dur(p.timeSec) : "–"}</p>
                        {isPersonalBest(p, parts) && <span className="inline-flex items-center gap-0.5 text-xs text-warn-fg mt-1 font-semibold"><Star size={11}/>{t("races.completed.pb")}</span>}
                     </div>
                   </div>

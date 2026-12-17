@@ -16,7 +16,7 @@ export function RaceDateChangeCard({ change, onApply, onKeep }: Props) {
     <div role="status" className="rounded-xl p-3.5 border border-warn/35 bg-surface space-y-3">
       <div className="flex items-start gap-3">
         <span className="w-9 h-9 rounded-xl bg-warn/15 flex items-center justify-center flex-shrink-0">
-          <CalendarClock className="text-amber-400" size={18}/>
+          <CalendarClock className="text-warn-bright" size={18}/>
         </span>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold">{t("races.dateChange.title")}</p>

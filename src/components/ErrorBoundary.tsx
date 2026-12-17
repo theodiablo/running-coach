@@ -178,7 +178,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           </div>
 
           {this.state.decision === "sent" && (
-            <p className="text-xs text-emerald-400">{t("app.crash.sent")}</p>
+            <p className="text-xs text-ok-bright">{t("app.crash.sent")}</p>
           )}
           <button onClick={this.reload}
             className="w-full py-2.5 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong text-fg transition-colors">

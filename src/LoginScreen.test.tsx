@@ -177,7 +177,7 @@ describe("LoginScreen — password reset", () => {
     fireEvent.click(submitButton());
 
     const note = await screen.findByText(/We just sent you an email/);
-    expect(note).toHaveClass("text-amber-400");
+    expect(note).toHaveClass("text-warn-bright");
     expect(screen.getByText(/52s/)).toBeInTheDocument();
   });
 
@@ -263,7 +263,7 @@ describe("LoginScreen — sign-up", () => {
     signUpAndSubmit();
 
     const note = await screen.findByText(/We just sent you an email/);
-    expect(note).toHaveClass("text-amber-400");
+    expect(note).toHaveClass("text-warn-bright");
     expect(note).not.toHaveClass("text-danger-fg");
   });
 

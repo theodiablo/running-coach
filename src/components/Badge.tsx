@@ -32,7 +32,7 @@ export function Badge({ badge }: BadgeProps) {
   return (
     <div className={"rounded-xl p-3 border flex flex-col items-center text-center gap-1.5 " +
       (u ? "border-accent/40 bg-accent/10" : "border-line bg-surface")}>
-      <Icon size={24} className={u ? "text-accent-fg" : "text-slate-600"}/>
+      <Icon size={24} className={u ? "text-accent-fg" : "text-fg-dim"}/>
       <p className={"text-xs font-semibold leading-tight " + (u ? "text-fg" : "text-fg-muted")}>{badge.label}</p>
       <p className="text-2xs text-fg-faint leading-tight">{badge.desc}</p>
       {!u && (

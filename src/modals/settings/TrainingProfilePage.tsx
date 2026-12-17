@@ -75,7 +75,7 @@ export function TrainingProfilePage({ settings, saveSettings, userContext, saveU
                 : <span/>,
             }}/>
           </p>
-          <p className={memory.length >= USER_CONTEXT_NOTICE_CHARS ? "text-danger-fg" : memory.length >= USER_CONTEXT_WARN_CHARS ? "text-amber-400" : "text-fg-faint"}>
+          <p className={memory.length >= USER_CONTEXT_NOTICE_CHARS ? "text-danger-fg" : memory.length >= USER_CONTEXT_WARN_CHARS ? "text-warn-bright" : "text-fg-faint"}>
             {memory.length} / {USER_CONTEXT_MAX_CHARS}
           </p>
         </div>

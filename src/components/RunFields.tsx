@@ -38,7 +38,7 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
   // Swap the border colour rather than appending one: two border-* utilities
   // have equal specificity, so the winner is whichever Tailwind emits last, not
   // whichever is last in the class attribute.
-  const errCls = (bad?: boolean) => bad ? INPUT_CLS.replace("border-line-strong", "border-red-400") : INPUT_CLS;
+  const errCls = (bad?: boolean) => bad ? INPUT_CLS.replace("border-line-strong", "border-danger-fg") : INPUT_CLS;
 
   // The one number that confirms the entry at a glance — and exposes 80 km or
   // 4 minutes as the typo it is. Meaningless without a running distance.
@@ -82,7 +82,7 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
           <input id={fid("km")} type="number" step="0.01" min="0" placeholder={ph.km} value={f.km}
             aria-invalid={errors?.km || undefined} aria-describedby={errors?.km ? fid("km") + "-err" : undefined}
             onChange={e => set("km", e.target.value)} className={errCls(errors?.km)}/>
-          {errors?.km && <p id={fid("km") + "-err"} className="text-xs text-red-300 mt-1.5">{t("log.validation.km")}</p>}
+          {errors?.km && <p id={fid("km") + "-err"} className="text-xs text-danger-fg-soft mt-1.5">{t("log.validation.km")}</p>}
         </div>
       )}
       <div data-field="duration"><label className={LABEL_CLS} htmlFor={durId}>{t("log.fields.duration")}</label>
@@ -92,12 +92,12 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
           aria-describedby={errors?.duration ? durId + "-err" : durId + "-hint"}
           className={errCls(errors?.duration) + " text-lg font-semibold tabular-nums text-center"}/>
         {errors?.duration
-          ? <p id={durId + "-err"} className="text-xs text-red-300 mt-1.5">{t("log.validation.duration")}</p>
+          ? <p id={durId + "-err"} className="text-xs text-danger-fg-soft mt-1.5">{t("log.validation.duration")}</p>
           : !f.dur && <p id={durId + "-hint"} className="text-xs text-fg-faint mt-1.5">{t("log.fields.durationHint")}</p>}
       </div>
 
       {warning && (
-        <p role="status" className="flex gap-2 text-xs text-amber-200 bg-warn/10 border border-warn/30 rounded-xl px-3 py-2.5">
+        <p role="status" className="flex gap-2 text-xs text-warn-fg-pale bg-warn/10 border border-warn/30 rounded-xl px-3 py-2.5">
           <AlertTriangle size={14} className="shrink-0 mt-0.5"/>
           {t(warning.kind === "fast" ? "log.fields.paceFast" : "log.fields.paceSlow", { pace: fmt.pace(warning.pace) })}
         </p>

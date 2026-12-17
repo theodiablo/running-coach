@@ -45,8 +45,8 @@ export function ShareLinkPanel({ link, active, publicUnavailable = false, confir
             {state.url.replace(/^https?:\/\//, "")}
           </span>
           <button onClick={() => { void send(); }} disabled={!state.sendable}
-            className="flex items-center gap-1 text-fg-subtle hover:text-fg underline decoration-slate-600 disabled:opacity-50 disabled:no-underline">
-            {link.copied ? <Check size={14} className="text-emerald-400" /> : null}
+            className="flex items-center gap-1 text-fg-subtle hover:text-fg underline decoration-fg-dim disabled:opacity-50 disabled:no-underline">
+            {link.copied ? <Check size={14} className="text-ok-bright" /> : null}
             {t(link.copied ? "liveShare.link.copied" : "liveShare.link.share")}
           </button>
           <button onClick={() => setAskReplace(true)} aria-label={t("liveShare.link.replace")}

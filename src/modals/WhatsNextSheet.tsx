@@ -175,7 +175,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
           </div>
         </div>
         <button onClick={() => answer({ choice: "lighter" })}
-          className="w-full rounded-xl bg-ok hover:bg-emerald-600 text-slate-900 py-2.5 text-sm font-semibold transition-colors">
+          className="w-full rounded-xl bg-ok hover:bg-emerald-600 text-on-accent py-2.5 text-sm font-semibold transition-colors">
           {t("whatsNext.lighter.cta")}
         </button>
       </div>

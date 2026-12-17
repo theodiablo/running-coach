@@ -290,7 +290,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
               })}
             </p>
           </div>
-          <span className="text-xs font-semibold text-orange-200 flex-shrink-0">{t("dashboard.recovery.action")}</span>
+          <span className="text-xs font-semibold text-accent-fg-pale flex-shrink-0">{t("dashboard.recovery.action")}</span>
         </button>
       )}
 
@@ -298,8 +298,8 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
         <button onClick={openLiveWatch}
           className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-ok/40 bg-ok/10 hover:bg-ok/15 transition-colors">
           <span className="relative flex h-2.5 w-2.5 flex-shrink-0" aria-hidden>
-            <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping"/>
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400"/>
+            <span className="absolute inline-flex h-full w-full rounded-full bg-ok-bright opacity-75 animate-ping"/>
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-ok-bright"/>
           </span>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-emerald-100">{t("liveShare.banner.title")}</p>
@@ -388,7 +388,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           </p>
           <div className="border-2 border-ok/40 bg-ok/10 rounded-2xl p-4 animate-slide-up">
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-ok text-slate-900 flex items-center justify-center flex-shrink-0 animate-pop" aria-hidden>
+              <span className="w-8 h-8 rounded-full bg-ok text-on-accent flex items-center justify-center flex-shrink-0 animate-pop" aria-hidden>
                 <Check size={17} strokeWidth={3}/>
               </span>
               <div className="min-w-0" role="status">
@@ -499,7 +499,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       )}
 
       {slot === "overdue" && (
-        <div className="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-4">
+        <div className="rounded-2xl border border-warn-bright/30 bg-warn-bright/5 p-4">
           <div className="flex items-start gap-2.5">
             <CalendarClock size={18} className="text-warn-fg flex-shrink-0 mt-0.5"/>
             <div className="min-w-0">
@@ -527,7 +527,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
                   <button
                     onClick={() => setReconciling(s)}
                     aria-label={t("dashboard.session.alreadyRan")} title={t("dashboard.session.alreadyRan")}
-                    className="flex-shrink-0 p-2 rounded-lg border border-accent/40 bg-accent/10 hover:bg-accent/20 text-orange-200 transition-colors">
+                    className="flex-shrink-0 p-2 rounded-lg border border-accent/40 bg-accent/10 hover:bg-accent/20 text-accent-fg-pale transition-colors">
                     <Link2 size={15}/>
                   </button>
                 )}
@@ -565,7 +565,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
               track("overdue_resolved", {action: "change"});
               if (openChangePlan) openChangePlan("overdue"); else openCoach(null, "dashboard");
             }}
-            className="w-full mt-3 flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-slate-100 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+            className="w-full mt-3 flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-fg-strong py-2.5 rounded-xl text-sm font-semibold transition-colors">
             <CoachAvatar chip size={15}/>{t("dashboard.overdue.adjust")}
           </button>
         </div>
@@ -583,16 +583,16 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
                 {nb.hint && <span className="text-fg-muted">{" · " + nb.hint}</span>}
               </p>
               <div className="h-1 bg-raised rounded-full overflow-hidden mt-1.5">
-                <div className="h-full bg-gradient-to-r from-accent to-amber-400 rounded-full" style={{width: Math.round(nb.progress * 100) + "%"}}/>
+                <div className="h-full bg-gradient-to-r from-accent to-warn-bright rounded-full" style={{width: Math.round(nb.progress * 100) + "%"}}/>
               </div>
             </div>
-            <ChevronRight size={16} className="text-slate-600 flex-shrink-0"/>
+            <ChevronRight size={16} className="text-fg-dim flex-shrink-0"/>
           </button>
         )}
         {slot !== "stretch" && openStretch && !recorderOpen && (
           <button onClick={() => openStretch()}
             className="w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-line/60 hover:bg-raised/40 transition-colors">
-            <PersonStanding size={20} className="text-teal-400 flex-shrink-0"/>
+            <PersonStanding size={20} className="text-stretch-bright flex-shrink-0"/>
             <div className="flex-1 min-w-0">
               <p className="flex items-center gap-2 text-sm font-semibold">{t("stretch.home.title")}</p>
               <p className="text-xs text-fg-muted truncate">{(n => n > 0 ? t("stretch.sheet.week", { count: n }) : t("stretch.home.sub"))(stretchesThisWeek(stretchLog, today))}</p>

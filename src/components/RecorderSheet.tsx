@@ -15,7 +15,7 @@ export function RecorderSheet({ title, badge, headerRight, onClose, children }: 
   const { t } = useTranslation();
   useDismissable(true, onClose);
   return (
-    <div className="fixed inset-0 z-[1500] flex items-end bg-black/60 animate-overlay-fade" onClick={onClose}>
+    <div className="fixed inset-0 z-[1500] flex items-end bg-scrim/60 animate-overlay-fade" onClick={onClose}>
       <div role="dialog" aria-label={title} onClick={e => e.stopPropagation()}
         className="w-full max-h-[90%] flex flex-col bg-surface border-t border-line rounded-t-2xl animate-slide-up"
         style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
@@ -78,10 +78,10 @@ export function Stepper({ name, value, onStep, muted, children }: {
         {children}
       </div>
       <button onClick={() => onStep(-1)} aria-label={t("tracker.setup.decrease", { name })}
-        className="w-9 h-9 rounded-lg bg-surface hover:bg-raised text-lg text-slate-100">−</button>
+        className="w-9 h-9 rounded-lg bg-surface hover:bg-raised text-lg text-fg-strong">−</button>
       <span className={"min-w-[88px] text-center text-sm tabular-nums " + (muted ? "text-fg-faint" : "font-semibold text-fg")}>{value}</span>
       <button onClick={() => onStep(1)} aria-label={t("tracker.setup.increase", { name })}
-        className="w-9 h-9 rounded-lg bg-surface hover:bg-raised text-lg text-slate-100">+</button>
+        className="w-9 h-9 rounded-lg bg-surface hover:bg-raised text-lg text-fg-strong">+</button>
     </div>
   );
 }

@@ -24,7 +24,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
   const pick = (run: () => void) => () => { onClose(); run(); };
 
   return (
-    <div className="fixed inset-0 bg-black/70 z-[2000] flex items-end animate-overlay-fade" onClick={onClose}>
+    <div className="fixed inset-0 bg-scrim/70 z-[2000] flex items-end animate-overlay-fade" onClick={onClose}>
       <div
         className="w-full max-h-full overflow-y-auto bg-surface border-t border-line rounded-t-2xl p-4 space-y-2.5 animate-slide-up"
         style={{ paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}
@@ -43,8 +43,8 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
         </button>
 
         <button onClick={pick(onIndoor)}
-          className="w-full flex items-center gap-3 bg-raised/60 hover:bg-raised border border-line-strong text-slate-100 px-4 py-3 rounded-xl text-left transition-colors">
-          <Bike size={18} className="text-violet-400 flex-shrink-0"/>
+          className="w-full flex items-center gap-3 bg-raised/60 hover:bg-raised border border-line-strong text-fg-strong px-4 py-3 rounded-xl text-left transition-colors">
+          <Bike size={18} className="text-type-other flex-shrink-0"/>
           <span>
             <span className="block text-sm font-semibold">{t("log.sheet.indoor")}</span>
             <span className="block text-xs text-fg-muted">{t("log.sheet.indoorSub")}</span>
@@ -52,7 +52,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
         </button>
 
         <button onClick={pick(onManual)}
-          className="w-full flex items-center gap-3 bg-raised/60 hover:bg-raised border border-line-strong text-slate-100 px-4 py-3 rounded-xl text-left transition-colors">
+          className="w-full flex items-center gap-3 bg-raised/60 hover:bg-raised border border-line-strong text-fg-strong px-4 py-3 rounded-xl text-left transition-colors">
           <PenLine size={18} className="text-fg-subtle flex-shrink-0"/>
           <span>
             <span className="block text-sm font-semibold">{t("log.sheet.manual")}</span>
@@ -66,8 +66,8 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
               <span className="flex-1 h-px bg-raised"/>{t("stretch.record.or")}<span className="flex-1 h-px bg-raised"/>
             </div>
             <button onClick={pick(onStretch)}
-              className="w-full flex items-center gap-3 bg-raised/60 hover:bg-raised border border-teal-500/40 text-slate-100 px-4 py-3 rounded-xl text-left transition-colors">
-              <PersonStanding size={18} className="text-teal-400 flex-shrink-0"/>
+              className="w-full flex items-center gap-3 bg-raised/60 hover:bg-raised border border-stretch/40 text-fg-strong px-4 py-3 rounded-xl text-left transition-colors">
+              <PersonStanding size={18} className="text-stretch-bright flex-shrink-0"/>
               <span>
                 <span className="flex items-center gap-2 text-sm font-semibold">{t("stretch.record.row")}</span>
                 <span className="block text-xs text-fg-muted">{t("stretch.record.rowSub")}</span>

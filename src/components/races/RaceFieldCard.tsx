@@ -76,7 +76,7 @@ export function RaceFieldCard({ editionId, listed, ask, publicName, goalSec, onA
       <div className="flex items-center gap-3">
         <span className="w-9 h-9 shrink-0 rounded-full bg-info/15 text-info-fg grid place-items-center"><Users size={17}/></span>
         <div className="min-w-0">
-          <p className="text-sm font-bold text-slate-100">
+          <p className="text-sm font-bold text-fg-strong">
             {field.open ? t("races.field.card.count", { count: field.count ?? 0 }) : t("races.field.card.title")}
           </p>
           {field.open && joined && <p className="text-xs text-fg-subtle">{t("races.field.card.youreIn")}</p>}

@@ -200,7 +200,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
         <button onClick={() => onVoiceChange(!voice)} aria-pressed={voice}
           aria-label={t("stretch.player.voice")}
           className={"p-1.5 rounded-full transition-colors " + (voice
-            ? "text-teal-300 bg-teal-400/15 hover:bg-teal-400/25"
+            ? "text-stretch-fg bg-stretch-bright/15 hover:bg-stretch-bright/25"
             : "text-fg-faint hover:text-fg-subtle")}>
           {voice ? <Volume2 size={20}/> : <VolumeX size={20}/>}
         </button>
@@ -208,7 +208,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
 
       {done ? (
         <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
-          <div className="w-16 h-16 rounded-full bg-teal-400/15 border border-teal-400/40 flex items-center justify-center text-teal-300">
+          <div className="w-16 h-16 rounded-full bg-stretch-bright/15 border border-stretch-bright/40 flex items-center justify-center text-stretch-fg">
             <Check size={30}/>
           </div>
           <p className="text-xl font-bold">{t("stretch.player.doneTitle", { name: routineName })}</p>
@@ -226,7 +226,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
             <div className="flex gap-0.5" aria-hidden>
               {steps.map((_, i) => (
                 <span key={i} className="flex-1 h-1 rounded-full bg-raised overflow-hidden">
-                  <span className="block h-full bg-teal-400"
+                  <span className="block h-full bg-stretch-bright"
                     style={{ width: i < pos.index ? "100%" : i > pos.index || prep ? "0%" : `${Math.round((1 - fraction) * 100)}%` }}/>
                 </span>
               ))}
@@ -236,7 +236,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
               <StretchFigure move={step.move} side={step.side} animate={running} bg="#1e293b"
                 className="h-full max-h-full aspect-square" label={name(step.move)}/>
               {step.side && (
-                <span className="absolute top-2.5 right-2.5 text-2xs font-bold uppercase tracking-wider text-teal-200 bg-teal-400/15 border border-teal-400/35 rounded-full px-2 py-0.5">
+                <span className="absolute top-2.5 right-2.5 text-2xs font-bold uppercase tracking-wider text-stretch-fg-pale bg-stretch-bright/15 border border-stretch-bright/35 rounded-full px-2 py-0.5">
                   {t(step.side === "left" ? "stretch.player.left" : "stretch.player.right")}
                 </span>
               )}
@@ -262,7 +262,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
               <ul className="space-y-1.5 min-w-0">
                 {[1, 2, 3].map(n => (
                   <li key={n} className="flex gap-2 text-xs text-fg-subtle leading-snug">
-                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-teal-400 shrink-0" aria-hidden/>
+                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-stretch-bright shrink-0" aria-hidden/>
                     {t(`stretch.moves.${step.move}.cue${n}`)}
                   </li>
                 ))}

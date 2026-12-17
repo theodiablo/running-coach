@@ -43,7 +43,7 @@ export function DebriefCard({ info, label, goalSec, onRan, onDidntRun, onMoved, 
         <div className="flex flex-wrap gap-2 mt-2">
           {FEEL_CHIPS.map(([key, effort]) => (
             <button key={key} onClick={() => onFeel(effort)}
-              className={BTN + "bg-raised hover:bg-raised-hover text-slate-100"}>
+              className={BTN + "bg-raised hover:bg-raised-hover text-fg-strong"}>
               {t("dashboard.debrief.feel." + key)}
             </button>
           ))}

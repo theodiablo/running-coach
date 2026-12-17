@@ -33,7 +33,7 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
     <RecorderSheet title={t("tracker.audio.title")} onClose={onClose}
       badge={<BetaBadge label={t("app.beta")} />}
       headerRight={<ToggleSwitch on={on} onToggle={onToggle} label={t("tracker.audio.title")} />}>
-      <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">{t("tracker.audio.betaNote", { button: t("feedback.button") })}</p>
+      <p className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2 text-xs text-warn-fg-pale">{t("tracker.audio.betaNote", { button: t("feedback.button") })}</p>
       {!on ? (
         <p className="py-6 text-center text-sm text-fg-muted">{t("tracker.audio.offBody")}</p>
       ) : (
@@ -68,7 +68,7 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
             {parts.map(k => (
               <button key={k} aria-pressed={prefs.say[k]} onClick={() => set({ say: { ...prefs.say, [k]: !prefs.say[k] } })}
                 className={"rounded-full border px-3 py-1 text-xs font-semibold transition-colors "
-                  + (prefs.say[k] ? "border-accent/60 bg-accent/15 text-orange-200" : "border-line-strong text-fg-muted")}>
+                  + (prefs.say[k] ? "border-accent/60 bg-accent/15 text-accent-fg-pale" : "border-line-strong text-fg-muted")}>
                 {t("tracker.audio.part." + k)}
               </button>
             ))}

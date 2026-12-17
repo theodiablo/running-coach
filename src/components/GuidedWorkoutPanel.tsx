@@ -15,13 +15,13 @@ type GuidedWorkoutPanelProps = {
 };
 
 const KIND_CLR: Record<string, string> = {
-  warmup: "text-emerald-400",
+  warmup: "text-ok-bright",
   work: "text-accent-fg",
   steady: "text-accent-fg",
-  recover: "text-sky-400",
-  cooldown: "text-emerald-400",
+  recover: "text-info-bright",
+  cooldown: "text-ok-bright",
   run: "text-accent-fg",
-  walk: "text-cyan-400",
+  walk: "text-type-walk",
 };
 
 const VERDICT = {
@@ -36,7 +36,7 @@ export function GuidedWorkoutPanel({ display, live, hr }: GuidedWorkoutPanelProp
   if (display.finished) {
     return (
       <div className="bg-surface rounded-xl px-3 py-2.5 border border-ok/40 flex items-center gap-2.5">
-        <Flag size={16} className="text-emerald-400 shrink-0" />
+        <Flag size={16} className="text-ok-bright shrink-0" />
         <p className="flex-1 text-sm text-emerald-200">{t("tracker.guided.done")}</p>
       </div>
     );
@@ -64,7 +64,7 @@ export function GuidedWorkoutPanel({ display, live, hr }: GuidedWorkoutPanelProp
           </span>
         )}
         {live && display.hrHigh && (
-          <span className="text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 border bg-danger/15 border-danger/40 text-red-300">
+          <span className="text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 border bg-danger/15 border-danger/40 text-danger-fg-soft">
             {t("tracker.guided.hrHigh")}
           </span>
         )}

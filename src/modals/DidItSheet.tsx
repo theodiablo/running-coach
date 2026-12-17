@@ -31,7 +31,7 @@ export function DidItSheet({ session, canTick, hasSavedRuns, onPick, onClose }: 
     <button onClick={pick(choice)}
       className={"w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-colors " + (primary
         ? "bg-accent hover:bg-accent-strong text-fg"
-        : "bg-raised/60 hover:bg-raised border border-line-strong text-slate-100")}>
+        : "bg-raised/60 hover:bg-raised border border-line-strong text-fg-strong")}>
       <span className="w-5 flex justify-center flex-shrink-0">{icon}</span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold">{title}</span>
@@ -45,7 +45,7 @@ export function DidItSheet({ session, canTick, hasSavedRuns, onPick, onClose }: 
       {row("details", <PenLine size={18}/>, t("log.didIt.details"), t("log.didIt.detailsSub"), true)}
       {hasSavedRuns && row("saved", <Link2 size={18} className="text-accent-fg-soft"/>, t("log.didIt.saved"), t("log.didIt.savedSub"))}
       {canTick
-        ? row("tick", <Check size={18} className="text-emerald-400"/>, t("log.didIt.tick"), t("log.didIt.tickSub"))
+        ? row("tick", <Check size={18} className="text-ok-bright"/>, t("log.didIt.tick"), t("log.didIt.tickSub"))
         : !hasSavedRuns && <p className="text-xs text-fg-faint text-center leading-snug px-2 pt-1">{t("log.didIt.tickLocked", { date: fmt.sht(session.date) })}</p>}
     </Sheet>
   );

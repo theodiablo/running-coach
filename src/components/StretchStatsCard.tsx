@@ -14,15 +14,15 @@ export function StretchStatsCard({ log, days }: { log: StretchLogEntry[]; days: 
   return (
     <div className="bg-surface rounded-2xl p-4 space-y-2">
       <div className="flex items-center gap-2">
-        <PersonStanding size={16} className="text-teal-400"/>
+        <PersonStanding size={16} className="text-stretch-bright"/>
         <p className="flex-1 text-fg-muted text-sm font-medium">{t("stretch.stats.title")}</p>
       </div>
       <div className="flex items-baseline gap-3">
-        <p className="text-2xl font-bold text-teal-300">{t("stretch.history.sessions", { count })}</p>
+        <p className="text-2xl font-bold text-stretch-fg">{t("stretch.history.sessions", { count })}</p>
         {count > 0 && <p className="text-xs text-fg-muted">{t("stretch.sheet.minutes", { count: Math.max(1, Math.round(sec / 60)) })}</p>}
       </div>
       <p className="text-xs text-fg-muted">{t("stretch.stats.perWeek", { n: perWeek.toLocaleString() })} · {t("stretch.sheet.weekAim")}</p>
-      <button onClick={() => setHistory(true)} className="text-xs font-semibold text-teal-300 hover:text-teal-200 transition-colors">
+      <button onClick={() => setHistory(true)} className="text-xs font-semibold text-stretch-fg hover:text-stretch-fg-pale transition-colors">
         {t("stretch.stats.seeHistory")}
       </button>
       {history && <StretchHistory log={log} onClose={() => setHistory(false)}/>}

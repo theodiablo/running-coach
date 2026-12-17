@@ -281,7 +281,7 @@ describe("IndoorTracker", () => {
       expect(screen.getByText(/reconnecting/i)).toBeInTheDocument();
       expect(screen.queryByText(/avg 148/i)).not.toBeInTheDocument();
       // The number stays (it was real), but dimmed rather than presented as now.
-      expect(screen.getByText("148")).toHaveClass("text-slate-600");
+      expect(screen.getByText("148")).toHaveClass("text-fg-dim");
       // And it no longer claims a current zone.
       expect(screen.getByText(/no reading/i)).toBeInTheDocument();
     });

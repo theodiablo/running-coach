@@ -72,7 +72,7 @@ export function CoachHistorySheet({ currentPlan, onClose, onOpen, showToast }: P
           <div className="h-1 w-9 rounded-full bg-raised-hover" />
         </div>
         <div className="flex items-baseline justify-between px-4 pb-2 flex-shrink-0">
-          <h2 className="text-sm font-semibold text-slate-100">{t("coach.history.title")}</h2>
+          <h2 className="text-sm font-semibold text-fg-strong">{t("coach.history.title")}</h2>
           <span className="text-2xs text-fg-faint">{t("coach.history.window")}</span>
         </div>
 
@@ -85,14 +85,14 @@ export function CoachHistorySheet({ currentPlan, onClose, onOpen, showToast }: P
           {state === "error" && (
             <div className="flex flex-col items-center gap-3 py-10 text-center">
               <p className="text-sm text-fg-muted">{t("coach.history.loadFailed")}</p>
-              <button onClick={retry} className="text-xs bg-surface border border-line hover:border-orange-400/60 text-fg-soft rounded-full px-4 py-1.5 transition-colors">
+              <button onClick={retry} className="text-xs bg-surface border border-line hover:border-accent-fg/60 text-fg-soft rounded-full px-4 py-1.5 transition-colors">
                 {t("coach.history.retry")}
               </button>
             </div>
           )}
           {state === "ready" && rows.length === 0 && (
             <div className="flex flex-col items-center gap-3 py-12 text-center px-6">
-              <MessageSquareText size={22} className="text-slate-600" />
+              <MessageSquareText size={22} className="text-fg-dim" />
               <p className="text-sm text-fg-muted">{t("coach.history.empty")}</p>
             </div>
           )}
@@ -104,7 +104,7 @@ export function CoachHistorySheet({ currentPlan, onClose, onOpen, showToast }: P
                 key={row.id}
                 onClick={() => openRow(row)}
                 disabled={!!openingId}
-                className={"w-full text-left flex items-center gap-3 rounded-xl border px-3 py-2.5 mb-2 transition-colors disabled:opacity-60 " + st.row + " hover:border-orange-400/50"}
+                className={"w-full text-left flex items-center gap-3 rounded-xl border px-3 py-2.5 mb-2 transition-colors disabled:opacity-60 " + st.row + " hover:border-accent-fg/50"}
               >
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-fg-soft truncate">{row.preview || t("coach.title")}</p>

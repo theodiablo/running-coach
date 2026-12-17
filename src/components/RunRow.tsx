@@ -39,7 +39,7 @@ export function RunRow({run, dateFmt = fmt.sht, showNotes = false, actions = nul
   const rowClick = onClick && !actions;
   const contentClick = onClick && !!actions;
   return (
-    <div className={"bg-surface rounded-xl p-3 flex items-center gap-3 transition-shadow" + (highlight ? " ring-2 ring-orange-400/70" : "") + (rowClick ? " cursor-pointer" : "")}
+    <div className={"bg-surface rounded-xl p-3 flex items-center gap-3 transition-shadow" + (highlight ? " ring-2 ring-accent-fg/70" : "") + (rowClick ? " cursor-pointer" : "")}
       {...(rowClick ? clickProps : {})}>
       <div className={"w-1.5 h-10 rounded-full flex-shrink-0 " + runBarColor(run.type || "OTHER")}/>
       <div className={"flex-1 min-w-0" + (contentClick ? " cursor-pointer" : "")} {...(contentClick ? clickProps : {})}>

@@ -26,7 +26,7 @@ function StoreButton({ store, placement, primary, compact }: {
         aria-label={t(ios ? "liveShare.public.store.iosAria" : "liveShare.public.store.playAria")}
         className={`flex items-center justify-center gap-2.5 rounded-2xl ${NAVY} transition-colors
           ${compact ? "min-h-[50px] px-3 py-1.5" : "min-h-14 px-4 py-2"}
-          ${primary ? "bg-accent hover:bg-orange-400" : "bg-slate-100 hover:bg-white"}`}>
+          ${primary ? "bg-accent hover:bg-accent-fg" : "bg-slate-100 hover:bg-white"}`}>
         <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden className="shrink-0">
           <path d={ios ? APPLE_PATH : PLAY_PATH} />
         </svg>
@@ -139,7 +139,7 @@ export function PinnedPromo({ ended, onAbout }: { ended: boolean; onAbout: () =>
         <p className="text-xs text-fg-muted leading-snug truncate">{t("liveShare.public.rowBody")}</p>
       </div>
       <button onClick={onAbout}
-        className="shrink-0 min-h-10 px-3.5 rounded-xl bg-accent hover:bg-orange-400 text-ink text-sm font-bold">
+        className="shrink-0 min-h-10 px-3.5 rounded-xl bg-accent hover:bg-accent-fg text-ink text-sm font-bold">
         {t("liveShare.public.rowCta")}
       </button>
     </div>
@@ -167,7 +167,7 @@ export function AboutSheet({ platform, onClose }: { platform: VisitorPlatform; o
   const { t } = useTranslation();
   useDismissable(true, onClose);
   return (
-    <div className="fixed inset-0 z-[2000] flex items-end md:items-center justify-center bg-black/70 animate-overlay-fade"
+    <div className="fixed inset-0 z-[2000] flex items-end md:items-center justify-center bg-scrim/70 animate-overlay-fade"
       onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-label={t("liveShare.public.aboutTitle")}
         onClick={e => e.stopPropagation()}

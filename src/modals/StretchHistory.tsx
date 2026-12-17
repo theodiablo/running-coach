@@ -51,7 +51,7 @@ export function StretchHistory({ log, now = new Date(), onClose }: StretchHistor
               <ul className="divide-y divide-line-subtle">
                 {w.entries.map(e => (
                   <li key={e.at} className="flex items-center gap-3 py-2">
-                    <span className="w-2 h-2 rounded-full bg-teal-400 shrink-0" aria-hidden/>
+                    <span className="w-2 h-2 rounded-full bg-stretch-bright shrink-0" aria-hidden/>
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm leading-snug">{t(`stretch.routines.${e.routine}.name`)}</span>
                       <span className="block text-xs text-fg-muted">{day(e)} · {time(e)}</span>

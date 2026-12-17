@@ -53,7 +53,7 @@ export function FeedbackSheet({ source, introSeen, onIntroSeen, onSent, onClose,
   return (
     <div className="fixed inset-0 z-[60] flex flex-col justify-end">
       <button aria-label={t("common.close")} onClick={onClose}
-        className="absolute inset-0 bg-black/70 animate-overlay-fade"/>
+        className="absolute inset-0 bg-scrim/70 animate-overlay-fade"/>
       <div className="relative bg-surface border-t border-line rounded-t-[20px] animate-slide-up w-full max-w-lg mx-auto"
         style={{ maxHeight: "82%", paddingBottom: "var(--safe-bottom)" }}>
         <div className="mx-auto mt-2.5 mb-1 h-1 w-8 rounded-full bg-raised-hover" aria-hidden/>
@@ -82,7 +82,7 @@ export function FeedbackSheet({ source, introSeen, onIntroSeen, onSent, onClose,
               onChange={e => setText(e.target.value.slice(0, MAX_FEEDBACK_LEN))}
               placeholder={t("feedback.compose.placeholder")} rows={5}
               aria-label={t("feedback.aria")}
-              className="w-full mt-2 bg-page/60 border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-400 placeholder-fg-faint resize-none"/>
+              className="w-full mt-2 bg-page/60 border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint resize-none"/>
 
 
             <p className="text-2xs uppercase tracking-wide text-fg-faint mt-3">{t("feedback.compose.contextTitle")}</p>

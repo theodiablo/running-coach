@@ -64,14 +64,14 @@ export function RunCelebration({ celebration, run, onClose, share }: Props) {
             <Icon size={30} className="text-accent-fg-soft" aria-hidden />
           </div>
           {rare && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-semibold uppercase tracking-wide bg-amber-400/15 text-warn-fg border border-amber-400/40">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-semibold uppercase tracking-wide bg-warn-bright/15 text-warn-fg border border-warn-bright/40">
               <Sparkles size={12} aria-hidden />{t("celebration.rareTag")}
             </span>
           )}
           <h2 id="run-celebration-title" className="text-3xl font-extrabold text-fg leading-tight animate-scale-in">
             {t(headline)}
           </h2>
-          {fact && <p className="text-base font-medium text-orange-200 animate-slide-up">{t(fact.key, fact.vars)}</p>}
+          {fact && <p className="text-base font-medium text-accent-fg-pale animate-slide-up">{t(fact.key, fact.vars)}</p>}
           <p className="text-sm text-fg-muted tabular-nums">{summary}</p>
           {badge && (badge.kind === "unlocked" ? (
             <div className="flex items-center gap-3 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-left animate-slide-up">

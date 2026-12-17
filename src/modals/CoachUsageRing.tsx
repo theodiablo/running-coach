@@ -69,7 +69,7 @@ export function CoachUsageRing({ usage }: { usage: CoachUsage }) {
             className="absolute bottom-full right-0 mb-2 z-20 w-60 rounded-xl border border-line bg-surface p-3 shadow-xl animate-slide-up"
           >
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-100">{t("coach.usage.detail.title")}</span>
+              <span className="text-xs font-semibold text-fg-strong">{t("coach.usage.detail.title")}</span>
               <span className="text-2xs text-fg-faint">{t("coach.usage.detail.resets")}</span>
             </div>
             <div className="mt-2 h-1.5 rounded-full bg-raised overflow-hidden">

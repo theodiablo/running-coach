@@ -35,7 +35,7 @@ export function EffortRow({ effort }: { effort: EffortRank }) {
       </div>
       <div className="text-right shrink-0">
         <p className="text-sm font-bold tabular-nums text-fg">{fmt.dur(effort.sec)}</p>
-        {badge && <p className={"text-xs font-medium " + (pb ? "text-emerald-400" : first ? "text-accent-fg-soft" : "text-fg-muted")}>{badge}</p>}
+        {badge && <p className={"text-xs font-medium " + (pb ? "text-ok-bright" : first ? "text-accent-fg-soft" : "text-fg-muted")}>{badge}</p>}
       </div>
     </div>
   );

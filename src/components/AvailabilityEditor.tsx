@@ -47,7 +47,7 @@ export function AvailabilityEditor({
   const bands = loadBands(distanceKm);
   const loPct = (bands.goodLo / bands.maxMin) * 100;
   const hiPct = (bands.goodHi / bands.maxMin) * 100;
-  const verdictClr = load.zone === "good" ? "text-emerald-400" : "text-amber-400";
+  const verdictClr = load.zone === "good" ? "text-ok-bright" : "text-warn-bright";
 
   return (
     <div className="space-y-4">
@@ -98,7 +98,7 @@ export function AvailabilityEditor({
           </div>
 
           {/* Summary callout */}
-          <div className="rounded-xl bg-accent/10 border border-accent/25 px-3 py-2.5 text-xs text-orange-200 leading-relaxed">
+          <div className="rounded-xl bg-accent/10 border border-accent/25 px-3 py-2.5 text-xs text-accent-fg-pale leading-relaxed">
             {t("plan.avail.simple.summary", {
               count: clampDays(days),
               duration: t("plan.avail.simple.band." + band + ".word"),
@@ -127,7 +127,7 @@ export function AvailabilityEditor({
         </div>
         <div className="flex justify-between text-2xs text-fg-faint">
           <span>{t("plan.avail.load.zone.low")}</span>
-          <span className="text-emerald-400">{t("plan.avail.load.zone.good", { dist })}</span>
+          <span className="text-ok-bright">{t("plan.avail.load.zone.good", { dist })}</span>
           <span>{t("plan.avail.load.zone.high")}</span>
         </div>
         <p className={"text-xs leading-snug " + verdictClr}>

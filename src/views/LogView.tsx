@@ -149,7 +149,7 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
   };
 
   const msgCls = "mb-4 py-2.5 px-4 rounded-xl text-sm text-center " +
-    (csvOk ? "bg-ok/15 text-ok-fg" : "bg-danger/15 text-red-300");
+    (csvOk ? "bg-ok/15 text-ok-fg" : "bg-danger/15 text-danger-fg-soft");
 
   // Logging a plan session: saving it also ticks the session off (RunningCoach's
   // onSaved), so the screen says so rather than letting it happen silently.
@@ -207,7 +207,7 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
               planSessionPrefill only carries when the session declares one —
               claiming "0min" would be worse than saying nothing. */}
           {(runKm || sessionMins) && (
-            <p className="text-sm text-orange-200">
+            <p className="text-sm text-accent-fg-pale">
               {runKm
                 ? t("log.session.targetRun", {
                     km: session.km,
@@ -255,7 +255,7 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
           {session ? t("log.saveAndTick") : t("log.saveRun")}
         </button>
         {attempted && !runFormComplete(f) && (
-          <p className="text-xs text-red-300 text-center -mt-2">{t("log.validation.fixAbove")}</p>
+          <p className="text-xs text-danger-fg-soft text-center -mt-2">{t("log.validation.fixAbove")}</p>
         )}
         {/* The one place outside Settings that mentions file import: you have
             just said a run happened and didn't arrive on its own. */}

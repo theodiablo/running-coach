@@ -19,7 +19,7 @@ export function BleScanList({ pairing, pairedId }: { pairing: ReturnType<typeof 
         <button key={d.id} type="button" onClick={() => choose(d)}
           className="w-full flex items-center justify-between gap-2 bg-raised/60 hover:bg-raised rounded-xl px-3 py-2 text-sm text-fg-soft">
           <span className="truncate">{d.name}</span>
-          {pairedId === d.id && <Check size={15} className="text-emerald-400 shrink-0" />}
+          {pairedId === d.id && <Check size={15} className="text-ok-bright shrink-0" />}
         </button>
       ))}
       {!scanning && !found.length && (

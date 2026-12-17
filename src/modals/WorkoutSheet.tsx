@@ -60,7 +60,7 @@ export function WorkoutSheet({ spec, fromPlan, edited, band, zoneBpm, onChange, 
   return (
     <RecorderSheet title={t("tracker.setup.title.sheet")} onClose={onClose}>
       {fromPlan && (
-        <div className="flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-orange-200">
+        <div className="flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-accent-fg-pale">
           <span className="flex-1">{edited ? t("tracker.setup.thisRunOnly") : t("tracker.setup.fromPlan", { session: fromPlan })}</span>
           {edited && <button onClick={onRestore} className="underline font-semibold">{t("tracker.setup.usePlan")}</button>}
         </div>

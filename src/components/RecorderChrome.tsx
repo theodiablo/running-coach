@@ -93,7 +93,7 @@ export function HoldCtrl({ onHold, color, children, hint, holdMs = HOLD_MS }: {
           reduced-motion block (src/index.css), like the spinner. Inline transform:
           Tailwind v4's scale-x-* sets `scale`, which this transition ignores. */}
       <span aria-hidden="true" data-testid="hold-fill"
-        className="hold-fill absolute inset-0 origin-left bg-black/25"
+        className="hold-fill absolute inset-0 origin-left bg-scrim/25"
         style={{ transform: `scaleX(${holding ? 1 : 0})`, transitionProperty: "transform", transitionTimingFunction: "linear", transitionDuration: holding ? `${holdMs}ms` : "0ms" }} />
       <span aria-live="polite" className="relative flex items-center justify-center gap-2">
         {hinting ? hint : children}
@@ -154,11 +154,11 @@ export function MinimizedRecorderBar({ state, title, detail, onOpen }: {
       style={{ bottom: "calc(64px + var(--safe-bottom) + 0.75rem)" }}>
       {state === "tracking" ? (
         <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
-          <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
+          <span className="absolute inline-flex h-full w-full rounded-full bg-danger-fg opacity-75 animate-ping" />
           <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
         </span>
       ) : (
-        <span className={"h-2.5 w-2.5 rounded-full shrink-0 " + (state === "paused" ? "bg-amber-400" : "bg-emerald-400")} aria-hidden />
+        <span className={"h-2.5 w-2.5 rounded-full shrink-0 " + (state === "paused" ? "bg-warn-bright" : "bg-ok-bright")} aria-hidden />
       )}
       <span className="flex-1 min-w-0">
         <span className="block text-sm font-semibold text-fg truncate">{title}</span>

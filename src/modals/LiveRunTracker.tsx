@@ -702,11 +702,11 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         <div className="flex items-center gap-1.5">
           {state === "tracking" ? (
             <span className="relative flex h-2.5 w-2.5" aria-hidden>
-              <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
+              <span className="absolute inline-flex h-full w-full rounded-full bg-danger-fg opacity-75 animate-ping" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
             </span>
           ) : state === "paused" ? (
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" aria-hidden />
+            <span className="h-2.5 w-2.5 rounded-full bg-warn-bright" aria-hidden />
           ) : (
             <MapPin size={15} className="text-accent-fg" />
           )}
@@ -735,9 +735,9 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
           controls pinned under the thumb (docs/guided-workouts.md). */}
       <div className="flex flex-col max-h-[74%] border-t border-line-subtle">
       <div className="min-h-0 overflow-y-auto px-4 pt-3 space-y-3">
-        {error && <div className="bg-danger/15 text-red-300 text-sm rounded-xl px-3 py-2">{error}</div>}
+        {error && <div className="bg-danger/15 text-danger-fg-soft text-sm rounded-xl px-3 py-2">{error}</div>}
         {live && gpsService && (
-          <div role="status" className="bg-warn/15 text-amber-200 text-sm rounded-xl px-3 py-2">
+          <div role="status" className="bg-warn/15 text-warn-fg-pale text-sm rounded-xl px-3 py-2">
             {t(gpsService === "refused" ? "tracker.gps.refused" : "tracker.gps.recovered")}
           </div>
         )}
@@ -765,7 +765,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         {state === "idle" && showBatteryNudge && (
           <div className="bg-surface rounded-xl p-3 space-y-2 border border-warn/30">
             <div className="flex items-center gap-2">
-              <BatteryCharging size={16} className="text-amber-400 shrink-0" />
+              <BatteryCharging size={16} className="text-warn-bright shrink-0" />
               <p className="text-sm font-semibold text-fg-soft">{t("tracker.batteryNudge.title")}</p>
             </div>
             <p className="text-xs text-fg-muted leading-snug">{t("tracker.batteryNudge.body")}</p>
@@ -785,7 +785,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
               <span className={"inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs "
                 + (gpsAcc == null ? "border-line text-fg-muted"
                   : gpsAcc <= 15 ? "border-ok/40 text-ok-fg"
-                  : gpsAcc <= 30 ? "border-warn/40 text-warn-fg" : "border-danger/40 text-red-300")}>
+                  : gpsAcc <= 30 ? "border-warn/40 text-warn-fg" : "border-danger/40 text-danger-fg-soft")}>
                 <MapPin size={12} />
                 {gpsAcc == null ? t("tracker.ready.gpsSearching")
                   : t(gpsAcc <= 15 ? "tracker.ready.gpsGood" : "tracker.ready.gpsWait", { acc: Math.round(gpsAcc) })}
@@ -840,7 +840,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
                     <button onClick={e => { e.stopPropagation(); setPlannedRoute(null); }} aria-label={t("tracker.options.clearRoute")}
                       className="p-1 text-fg-muted hover:text-fg"><X size={15} /></button>
                   ) : !isPremium ? (
-                    <span className="text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 bg-accent/20 border border-accent/40 text-orange-200">
+                    <span className="text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 bg-accent/20 border border-accent/40 text-accent-fg-pale">
                       {t("premium.badge")}
                     </span>
                   ) : undefined} />
@@ -862,7 +862,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
                 sub={liveHr ? `${stats.elevation} m` : undefined} />
               {liveHr ? (
                 <Stat label={t("tracker.stats.heart")} value={hrStale || stats.hr == null ? "--" : stats.hr}
-                  valueCls={hrStale ? "text-fg-faint" : guide.display?.hrHigh ? "text-red-300" : "text-fg"} />
+                  valueCls={hrStale ? "text-fg-faint" : guide.display?.hrHigh ? "text-danger-fg-soft" : "text-fg"} />
               ) : (
                 <Stat label={t("tracker.stats.elev")} value={stats.elevation + "m"} />
               )}
@@ -917,7 +917,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         )}
         {state === "tracking" && (
           <div className="flex gap-2">
-            <Ctrl onClick={rt.pause} color="bg-raised hover:bg-raised-hover text-slate-100"><Pause size={20} />{t("tracker.controls.pause")}</Ctrl>
+            <Ctrl onClick={rt.pause} color="bg-raised hover:bg-raised-hover text-fg-strong"><Pause size={20} />{t("tracker.controls.pause")}</Ctrl>
             <HoldCtrl onHold={finishRun} hint={t("tracker.controls.holdToFinish")} color="bg-danger hover:bg-danger-strong text-fg"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
           </div>
         )}

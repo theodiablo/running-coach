@@ -53,7 +53,7 @@ export function OpenPlanCard({ info, distanceKm, nextRace, autoStarted, onNotice
         </button>
       )}
       <button onClick={onChange}
-        className="w-full mt-3 flex items-center justify-center gap-1.5 bg-surface/70 hover:bg-raised/70 text-slate-100 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+        className="w-full mt-3 flex items-center justify-center gap-1.5 bg-surface/70 hover:bg-raised/70 text-fg-strong py-2.5 rounded-xl text-sm font-semibold transition-colors">
         <Compass size={15}/>{t(autoStarted ? "dashboard.openPlan.changeAuto" : "dashboard.openPlan.change")}
       </button>
     </div>

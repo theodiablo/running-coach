@@ -118,9 +118,9 @@ function Overview({runs, settings, stretchLog = [], plan, races}: StatsViewProps
   const stats = [
     {l:t("progress.stats.cards.totalDistance"), v:totKm.toFixed(1) + " km",    s:t("progress.stats.cards.runsCount", {n: runOnly.length}), c:"text-accent-fg"},
     {l:t("progress.stats.cards.totalTime"),     v:(totTime/3600).toFixed(1) + " h", s:t("progress.stats.cards.movingTime"),     c:"text-violet-400"},
-    {l:t("progress.stats.cards.averagePace"),   v:fmt.pace(avgPace),             s:t("progress.stats.cards.minPerKm"),               c:"text-sky-400"},
-    totElev > 0 && {l:t("progress.stats.cards.totalElevation"), v:Math.round(totElev).toLocaleString() + " m", s:t("progress.stats.cards.climbed"), c:"text-emerald-400"},
-    bestPace && {l:t("progress.stats.cards.bestPace"),     v:fmt.pace(bestPace), s:t("progress.stats.cards.bestPaceSub"),            c:"text-amber-400"},
+    {l:t("progress.stats.cards.averagePace"),   v:fmt.pace(avgPace),             s:t("progress.stats.cards.minPerKm"),               c:"text-info-bright"},
+    totElev > 0 && {l:t("progress.stats.cards.totalElevation"), v:Math.round(totElev).toLocaleString() + " m", s:t("progress.stats.cards.climbed"), c:"text-ok-bright"},
+    bestPace && {l:t("progress.stats.cards.bestPace"),     v:fmt.pace(bestPace), s:t("progress.stats.cards.bestPaceSub"),            c:"text-warn-bright"},
     avgHR > 0 && {l:t("progress.stats.cards.avgHeartRate"), v:Math.round(avgHR) + "", s:t("progress.stats.cards.bpm"),           c:"text-danger-fg"},
   ].filter((s): s is StatCard => Boolean(s));
 
@@ -241,7 +241,7 @@ function EstimatePair({bt, ht, km}: {bt: number; ht: number | null; km: number})
       {ht && (
         <div>
           <p className="text-fg-muted text-xs">{t("progress.predictions.hrEstimate")}</p>
-          <p className="text-2xl font-bold mt-0.5 text-sky-400">{fmt.dur(ht)}</p>
+          <p className="text-2xl font-bold mt-0.5 text-info-bright">{fmt.dur(ht)}</p>
           <p className="text-fg-muted text-xs">{t("progress.predictions.pacePerKm", {pace: fmt.pace(ht / km)})}</p>
         </div>
       )}
@@ -345,7 +345,7 @@ function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
                           {target.elevationKnown && target.elevation > 0 && " · +" + Math.round(target.elevation) + " m"}
                         </p>
                       </div>
-                      <span className={"flex-shrink-0 text-xs font-semibold rounded-lg px-2 py-1 " + (target.daysAway <= 14 ? "bg-warn/15 text-amber-400" : "bg-raised/60 text-fg-subtle")}>
+                      <span className={"flex-shrink-0 text-xs font-semibold rounded-lg px-2 py-1 " + (target.daysAway <= 14 ? "bg-warn/15 text-warn-bright" : "bg-raised/60 text-fg-subtle")}>
                         {countdown(target.daysAway)}
                       </span>
                     </div>
@@ -355,10 +355,10 @@ function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
                     {gap && (
                       <div className="rounded-lg bg-warn/10 p-3 space-y-1">
                         <div className="flex items-baseline justify-between gap-3">
-                          <span className="text-amber-400 text-xs">{t("progress.predictions.goalLabel")}</span>
-                          <span className="text-amber-400 font-bold">{fmt.dur(gap.goalSec)}</span>
+                          <span className="text-warn-bright text-xs">{t("progress.predictions.goalLabel")}</span>
+                          <span className="text-warn-bright font-bold">{fmt.dur(gap.goalSec)}</span>
                         </div>
-                        <p className="text-amber-400/90 text-xs leading-relaxed">
+                        <p className="text-warn-bright/90 text-xs leading-relaxed">
                           {t("progress.predictions.goalBest", {gap: gapLabel(gap.diffSec, t)})}
                           {hrGap && " " + t("progress.predictions.goalHr", {gap: gapLabel(hrGap.diffSec, t)})}
                         </p>
@@ -367,9 +367,9 @@ function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
 
                     {!target.elevationKnown && (
                       <div className="rounded-lg bg-warn/10 p-3 flex items-center gap-3">
-                        <p className="text-amber-400 text-xs leading-relaxed flex-1">{t("progress.predictions.climbUnknown")}</p>
+                        <p className="text-warn-bright text-xs leading-relaxed flex-1">{t("progress.predictions.climbUnknown")}</p>
                         {target.isGoal && goTab && (
-                          <button onClick={() => goTab("plan")} className="flex-shrink-0 text-xs font-semibold text-amber-400 border border-warn/40 rounded-lg px-2.5 py-1.5">
+                          <button onClick={() => goTab("plan")} className="flex-shrink-0 text-xs font-semibold text-warn-bright border border-warn/40 rounded-lg px-2.5 py-1.5">
                             {t("progress.predictions.addClimb")}
                           </button>
                         )}
@@ -415,7 +415,7 @@ function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
               <p className="text-fg-muted text-xs">
                 <Trans i18nKey={"progress.predictions." + (hr.capped ? "hrExplainerCapped" : "hrExplainer")}
                   values={{n: hr.n, thr: hr.atHR, full: hr.thrHR}}
-                  components={[<span className="text-sky-400 font-semibold"/>]}/>
+                  components={[<span className="text-info-bright font-semibold"/>]}/>
               </p>
             ) : (
               <p className="text-fg-faint text-xs">

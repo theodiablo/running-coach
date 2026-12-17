@@ -13,7 +13,7 @@ export function DistanceRangeSlider({ value, onChange }: Props) {
     <div>
       <div className="flex items-baseline justify-between">
         <span className="text-2xs font-semibold uppercase tracking-widest text-fg-faint">{t("races.filters.distance")}</span>
-        <span className="text-sm font-bold text-slate-100" aria-live="polite">{rangeLabel(t, value)}</span>
+        <span className="text-sm font-bold text-fg-strong" aria-live="polite">{rangeLabel(t, value)}</span>
       </div>
       <div className="range-dual relative h-7 mx-1 mt-1">
         <div className="absolute inset-x-0 top-3 h-1 rounded-full bg-raised"/>

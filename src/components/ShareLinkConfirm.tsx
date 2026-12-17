@@ -11,7 +11,7 @@ export function ShareLinkConfirm({ title, body, acceptLabel, onCancel, onAccept 
   const { t } = useTranslation();
   return (
     <Modal onClose={onCancel} label={title}>
-      <p className="text-sm font-semibold text-slate-100">{title}</p>
+      <p className="text-sm font-semibold text-fg-strong">{title}</p>
       <p className="text-xs text-fg-muted leading-snug">{body}</p>
       <ConfirmButtons cancelLabel={t("common.cancel")} acceptLabel={acceptLabel}
         onCancel={onCancel} onAccept={onAccept} />

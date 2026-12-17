@@ -17,7 +17,7 @@ function ConsentOption(
   return (
     <div className="flex items-start justify-between gap-4 bg-surface/60 border border-line rounded-2xl p-4">
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-slate-100">{title}</p>
+        <p className="text-sm font-semibold text-fg-strong">{title}</p>
         <p className="text-xs text-fg-muted mt-1 leading-relaxed">{desc}</p>
       </div>
       <ToggleSwitch on={on} onToggle={onToggle} label={title} />

@@ -61,7 +61,7 @@ export function ReconcileSheet({ session, runs, canMoveTo, onConfirm, onClose }:
           const on = r.id === picked;
           return (
             <label key={r.id}
-              className={"flex items-start gap-3 px-3 py-2.5 rounded-xl border-2 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-orange-400 "
+              className={"flex items-start gap-3 px-3 py-2.5 rounded-xl border-2 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-accent-fg "
                 + (on ? "border-accent bg-accent/10" : "border-line bg-page/40 hover:border-line-strong")}>
               <input type="radio" name="reconcile-run" value={r.id} checked={on}
                 onChange={() => setPicked(r.id)}

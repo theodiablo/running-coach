@@ -137,7 +137,7 @@ function OneRunnerWatch({ token }: { token: string }) {
   );
 
   return (
-    <div className="fixed inset-0 bg-page text-slate-100 flex flex-col">
+    <div className="fixed inset-0 bg-page text-fg-strong flex flex-col">
       <header className="flex items-center justify-between gap-3 px-4 border-b border-line-subtle"
         style={{ height: "calc(52px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         {/* Nothing here names the runner: the link is theirs to hand out, not
@@ -153,7 +153,7 @@ function OneRunnerWatch({ token }: { token: string }) {
         ) : (
           <div className="flex items-center gap-2 min-w-0 text-accent">
             <BrandLogo size={16} />
-            <span translate="no" className="text-base font-bold text-slate-100 truncate">Running Coach</span>
+            <span translate="no" className="text-base font-bold text-fg-strong truncate">Running Coach</span>
           </div>
         )}
         {run ? <div className="flex items-center gap-2"><FollowControl token={token} />{getApp}</div> : settled && (

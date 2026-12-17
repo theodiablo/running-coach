@@ -26,7 +26,7 @@ function NavBtn({ item, active, onClick }: { item: NavItem; active: boolean; onC
       }
     >
       {active && (
-        <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-orange-400 animate-scale-in" />
+        <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-accent-fg animate-scale-in" />
       )}
       <item.Icon size={20} />
       {t(item.labelKey)}

@@ -23,7 +23,7 @@ export function InfoButton({title, label = "info", children}: InfoButtonProps) {
       </button>
 
       {open && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 animate-overlay-fade" onClick={() => setOpen(false)}
+        <div className="fixed inset-0 bg-scrim/70 z-50 flex items-center justify-center p-4 animate-overlay-fade" onClick={() => setOpen(false)}
           style={{ paddingTop: "calc(1rem + var(--safe-top))", paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
           <div className="bg-surface rounded-2xl w-full max-w-lg border border-line flex flex-col max-h-[85vh] overflow-hidden animate-scale-in" onClick={e => e.stopPropagation()}>
             <header className="flex items-center justify-between px-4 py-3 border-b border-line shrink-0">

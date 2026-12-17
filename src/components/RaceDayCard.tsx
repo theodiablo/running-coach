@@ -61,7 +61,7 @@ export function RaceDayCard({ race, today, linkSent, testDone, onLinkSent, onSta
 
       <div className="space-y-2">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-subtle">
-          {linkSent && <Check size={13} className="text-emerald-400"/>}
+          {linkSent && <Check size={13} className="text-ok-bright"/>}
           {t(linkSent ? "raceDay.card.linkSent" : "raceDay.card.linkTodo")}
         </p>
         <ShareLinkPanel link={link} active={shareOn} onSent={onLinkSent}/>
@@ -69,13 +69,13 @@ export function RaceDayCard({ race, today, linkSent, testDone, onLinkSent, onSta
 
       {!testDone && (
         <div className="flex items-center gap-3 rounded-xl bg-page/50 p-3">
-          <span className="w-5 h-5 rounded-full border-2 border-dashed border-amber-400/70 shrink-0" aria-hidden/>
+          <span className="w-5 h-5 rounded-full border-2 border-dashed border-warn-bright/70 shrink-0" aria-hidden/>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-fg-soft">{t("raceDay.card.testTitle")}</p>
             <p className="text-xs text-fg-muted">{t("raceDay.card.testSub")}</p>
           </div>
           <button onClick={onStart}
-            className="shrink-0 text-xs font-semibold text-orange-200 bg-accent/15 hover:bg-accent/25 rounded-lg px-3 py-1.5 transition-colors">
+            className="shrink-0 text-xs font-semibold text-accent-fg-pale bg-accent/15 hover:bg-accent/25 rounded-lg px-3 py-1.5 transition-colors">
             {t("raceDay.card.testCta")}
           </button>
         </div>
@@ -103,7 +103,7 @@ export function RaceDayPlanRow({ upcoming, onClick }: { upcoming: boolean; onCli
         <p className="text-sm font-semibold">{t(upcoming ? "raceDay.plan.beforeTitle" : "raceDay.plan.afterTitle")}</p>
         <p className="text-xs text-fg-muted">{t(upcoming ? "raceDay.plan.beforeSub" : "raceDay.plan.afterSub")}</p>
       </div>
-      <ChevronRight size={16} className="text-slate-600 flex-shrink-0"/>
+      <ChevronRight size={16} className="text-fg-dim flex-shrink-0"/>
     </button>
   );
 }
