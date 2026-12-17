@@ -41,14 +41,15 @@ export function setCloudStatus(id: string, connected: boolean, forUser?: string 
 // One request per provider at a time: the hub's prefetch and the row's own check share it.
 // The answer is stored for the account that asked, never one signed in since.
 export function refreshCloudStatus(provider: ImportProvider): Promise<boolean> {
-  const pending = inflight.get(provider.id);
-  if (pending) return pending;
   const uid = currentUserId();
+  const key = `${uid}:${provider.id}`;
+  const pending = inflight.get(key);
+  if (pending) return pending;
   const p: Promise<boolean> = Promise.resolve()
     .then(() => provider.isConnected ? provider.isConnected() : false)
     .then(ok => { setCloudStatus(provider.id, !!ok, uid); return !!ok; })
-    .finally(() => { if (inflight.get(provider.id) === p) inflight.delete(provider.id); });
-  inflight.set(provider.id, p);
+    .finally(() => { if (inflight.get(key) === p) inflight.delete(key); });
+  inflight.set(key, p);
   return p;
 }
 

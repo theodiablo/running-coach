@@ -349,7 +349,7 @@ export const suuntoProvider: ImportProvider = {
   isConnected: async () => {
     if (!suuntoEnabled) return false;
     const res = await oauth.invoke<{ connected?: boolean }>({ action: "status" });
-    if (!res) throw new Error("status unavailable");
+    if (!res) throw new Error("status call failed");
     return !!res.connected;
   },
   connect: oauth.connect,

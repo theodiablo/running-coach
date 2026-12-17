@@ -745,9 +745,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // without this, the "scan straight away" would skip it until the next boot.
       settingsRef.current = next;
       showToast(t("settings.integrations.connectSuccess"));
-      // Let an open settings panel flip this provider's row to "connected"
-      // without a reopen (its per-provider isConnected checks only run on
-      // mount). The id in detail scopes it to the one row.
+      // Cache it for the next Settings open, and flip an open panel's row now
+      // (the event's id scopes it to that one row).
       setCloudStatus(id, true);
       window.dispatchEvent(new CustomEvent("rc-cloud-connected", { detail: { id } }));
       checkWatchRef.current({ manual: true }).catch(() => {});
