@@ -83,6 +83,8 @@ import { PlanView } from "./views/PlanView";
 import { LogView } from "./views/LogView";
 import { RunReview } from "./views/RunReview";
 import { isRecordedArrival, type RunPrefill } from "./utils/runPrefill";
+import { clearRunDraft, loadRunDraft, saveRunDraft } from "./utils/runDraft";
+import { MinimizedRecorderBar } from "./components/RecorderChrome";
 import { RacesView } from "./views/RacesView";
 import { ProgressView } from "./views/ProgressView";
 import { BottomNav } from "./components/BottomNav";
@@ -197,6 +199,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Home opens the post-race variant itself, derived from the plan phase below.
   const [whatsNext, setWhatsNext] = useState<{ variant: WhatsNextVariant; label?: string; km?: number } | null>(null);
   const [logPrefill,  setLogPrefill]  = useState<RunPrefill | null>(null);
+  // A recorded run waiting on the review screen: kept on the device until it is saved or discarded.
+  const [runDraft, setRunDraft] = useState<RunPrefill | null>(() => loadRunDraft(user?.id));
   const [prefillVer,  setPrefillVer]  = useState(0);
   const [logImportOpen, setLogImportOpen] = useState(false);
   const [showBackup,  setShowBackup]  = useState(false);
@@ -1573,6 +1577,16 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       enabled: settings.stretchSuggest !== false, dismissedOn: settings.stretchDismissed });
     if (s?.routine === "cooldown" && !recorderOpen) setStretchOpen({ target: s, afterRun: true });
   };
+  const onLogDone = () => { setLogPrefill(null); setTab("dash"); };
+  const reviewDraft = (draft: RunPrefill) => { setRunDraft(draft); saveRunDraft(user?.id, draft); goLog(draft); };
+  const dropDraft = () => { setRunDraft(null); clearRunDraft(); };
+  const reviewingDraft = tab === "log" && !!logPrefill && logPrefill.source !== "watch" && isRecordedArrival(logPrefill);
+  const discardDraft = () => {
+    if (runDraft?.routeId) void deleteRoute(runDraft.routeId);
+    if (runDraft?.hrRouteId) void deleteRoute(runDraft.hrRouteId);
+    if (runDraft?.routeTmp) removePendingRoute(runDraft.routeTmp);
+    dropDraft(); onLogDone();
+  };
   // The link is whatever the save screen ended up with: the session the runner arrived on,
   // or the offered one they didn't decline.
   const onLogSaved = (saved: Run[], link: { wNum: number; sId: string } | null) => {
@@ -1580,8 +1594,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // A saved single-run import review (prefill carries the provider extId) confirms the cloud page.
     if (logPrefill?.extId) commitCloudScans();
     if (logPrefill?.source === "gps") offerStretchAfterRun(saved);
+    if (reviewingDraft) dropDraft();
   };
-  const onLogDone = () => { setLogPrefill(null); setTab("dash"); };
   // "What's next?": the post-race trigger is derived from where the runner
   // stands (and waits for anything else that is up); the race-first and manual
   // variants are opened by state. An answer of any kind spends the trigger.
@@ -1694,7 +1708,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         minimized={recorderMinimized} onMinimize={() => setRecorderMinimized(true)} onRestore={() => setRecorderMinimized(false)}
         onConfigureHr={page => configureHrFrom("tracker", page)}
         onDeclineHr={() => patchSettings({ hrOptOut: true })} onHrSetupAsked={() => patchSettings({ hrSetupAsked: true })}
-        onFinish={prefill => { setShowTracker(false); setRecorderMinimized(false); goLog({ ...prefill, ...chosenOrOffered(trackerLink, prefill) }); setTrackerLink(null); setTrackerFindKm(undefined); }}
+        onFinish={prefill => { setShowTracker(false); setRecorderMinimized(false); reviewDraft({ ...prefill, ...chosenOrOffered(trackerLink, prefill) }); setTrackerLink(null); setTrackerFindKm(undefined); }}
         onClose={() => { setShowTracker(false); setRecorderMinimized(false); setTrackerLink(null); setTrackerFindKm(undefined); }}/>}
       {showIndoor && <IndoorTracker showToast={showToast} settings={settings} runs={runs} plan={plan} participations={races.participations} session={indoorSession} initialActivity={indoorLink?.activity}
         minimized={recorderMinimized} onMinimize={() => setRecorderMinimized(true)} onRestore={() => setRecorderMinimized(false)}
@@ -1702,7 +1716,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         onDeclineHr={() => patchSettings({ hrOptOut: true })} onHrSetupAsked={() => patchSettings({ hrSetupAsked: true })}
         // An indoor save can only tick a cross-training day, never that day's
         // easy run — and the GPS tracker above is filtered the other way.
-        onFinish={prefill => { setShowIndoor(false); setRecorderMinimized(false); goLog({ ...prefill, ...chosenOrOffered(indoorLink, prefill) }); setIndoorLink(null); }}
+        onFinish={prefill => { setShowIndoor(false); setRecorderMinimized(false); reviewDraft({ ...prefill, ...chosenOrOffered(indoorLink, prefill) }); setIndoorLink(null); }}
         onClose={() => { setShowIndoor(false); setRecorderMinimized(false); setIndoorLink(null); }}/>}
       {showLiveWatch && <LiveWatchModal row={liveRun.row} onClose={() => setShowLiveWatch(false)}/>}
       {showBackup && <BackupModal
@@ -1815,12 +1829,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         </div>
       </header>
 
-      <div key={`${tab}:${homeNonce}`} className="animate-view-fade" style={{paddingTop:"calc(44px + var(--safe-top))", paddingBottom:`calc(64px + var(--safe-bottom)${recorderMinimized ? " + 80px" : ""})`}}>
+      <div key={`${tab}:${homeNonce}`} className="animate-view-fade" style={{paddingTop:"calc(44px + var(--safe-top))", paddingBottom:`calc(64px + var(--safe-bottom)${recorderMinimized || (runDraft && !reviewingDraft) ? " + 80px" : ""})`}}>
         {tab === "dash"  && <Dashboard  {...shared}/>}
         {tab === "plan"  && <PlanView   {...shared} planPrefill={planPrefill} clearPlanPrefill={() => setPlanPrefill(null)}
           openEditNonce={planEditNonce} openChangeNonce={planChangeNonce}/>}
         {tab === "log" && (isRecordedArrival(logPrefill)
-          ? <RunReview addRuns={addRuns} key={prefillVer} prefill={logPrefill!} onSaved={onLogSaved} onDone={onLogDone}/>
+          ? <RunReview addRuns={addRuns} key={prefillVer} prefill={logPrefill!} onSaved={onLogSaved} onDone={onLogDone}
+              {...(reviewingDraft ? { onDiscard: discardDraft } : {})}/>
           : <LogView {...shared} key={prefillVer} prefill={logPrefill} openImport={logImportOpen} onSaved={onLogSaved} onDone={onLogDone}/>)}
         {tab === "races" && <RacesView {...shared} pendingGroupJoin={pendingGroupJoin} onGroupJoinClosed={endGroupJoin} onGroupJoinResolved={() => clearLandingIntent()}
           openEditionId={openGroupEdition} onEditionOpened={() => setOpenGroupEdition(null)}/>}
@@ -1830,6 +1845,12 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       {!onboarding && !showTracker && !showIndoor && (
         <FeedbackButton collapsed={settings.feedbackSent === true}
           onClick={() => openFeedback(feedbackSourceForTab(tab))}/>
+      )}
+
+      {runDraft && !reviewingDraft && !recorderOpen && !onboarding && (
+        <MinimizedRecorderBar state="stopped" title={t("tracker.minimize.stopped")}
+          detail={[runDraft.km ? `${runDraft.km} km` : "", fmt.dur(runDraft.durationSec || 0)].filter(Boolean).join(" · ")}
+          onOpen={() => goLog(runDraft)}/>
       )}
 
       <BottomNav

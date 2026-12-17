@@ -46,7 +46,8 @@
     "noGps": "No GPS position saved.",
     "resume": "Resume",
     "discard": "Discard",
-    "from": "Recorded {{date}}."
+    "from": "Recorded {{date}}.",
+    "discardConfirm": "Discard the run you did not finish? What was recorded will be lost."
   },
   "stats": {
     "km": "km",

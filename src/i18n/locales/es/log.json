@@ -130,6 +130,8 @@
     "qNotes": "¿Algo que recordar?",
     "notesPh": "Piernas pesadas, zapatillas nuevas, viento…",
     "saveSession": "Guardar sesión",
-    "hrPendingNote": "La frecuencia cardiaca se añadirá automáticamente desde {{store}} cuando tu reloj se sincronice, normalmente en unos minutos."
+    "hrPendingNote": "La frecuencia cardiaca se añadirá automáticamente desde {{store}} cuando tu reloj se sincronice, normalmente en unos minutos.",
+    "discard": "Descartar este entrenamiento",
+    "discardSession": "Descartar esta sesión"
   }
 }

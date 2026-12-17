@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle, Check, HeartPulse, Loader } from "lucide-react";
 import { INPUT_CLS, LABEL_CLS } from "../constants";
 import { DurationInput } from "../components/DurationInput";
+import { DiscardConfirm } from "../components/RecorderChrome";
 import { useSessionLink } from "../hooks/useSessionLink";
 import { currentLocaleTag } from "../i18n";
 import { RUN_ACTIVITIES } from "../types";
@@ -22,6 +23,8 @@ const SKETCH_W = 320, SKETCH_H = 112;
 type RunReviewProps = {
   addRuns: (runs: Partial<Run>[], opts?: { celebrated?: boolean; fresh?: boolean }) => Run[];
   onDone: () => void;
+  // Present for a recording that exists nowhere else yet: throws it away, trace included.
+  onDiscard?: () => void;
   onSaved?: (saved: Run[], link: { wNum: number; sId: string } | null) => void;
   prefill: RunPrefill;
 };
@@ -29,7 +32,7 @@ type RunReviewProps = {
 // A run a device measured (tracker, indoor recorder, watch import): the measurement is shown, not
 // asked, and changing it is a deliberate step. What's asked is what only the runner knows: the kind
 // of run, how hard it felt, anything to note. Typing a run in is LogView's job.
-export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps) {
+export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunReviewProps) {
   const { t } = useTranslation();
   const indoor = prefill.source === "indoor";
   const recorded: RunFormValues = {
@@ -47,6 +50,7 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
   const [f, setF] = useState<RunFormValues>(recorded);
   const [busy, setBusy] = useState(false);
   const [attempted, setAttempted] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   // Opens by itself only when the measurement can't be saved as it stands.
   const [correcting, setCorrecting] = useState(() =>
     !runFormComplete(recorded) || !!paceWarning(recorded) || (!indoor && !(parseFloat(recorded.km) > 0)));
@@ -281,7 +285,17 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
         {attempted && !runFormComplete(f) && (
           <p className="text-xs text-danger-fg-soft text-center -mt-2">{t("log.validation.fixAbove")}</p>
         )}
+        {onDiscard && (
+          <button type="button" onClick={() => setDiscarding(true)}
+            className="block mx-auto text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2 py-1">
+            {t(indoor ? "log.review.discardSession" : "log.review.discard")}
+          </button>
+        )}
       </div>
+      {discarding && onDiscard && (
+        <DiscardConfirm message={t(indoor ? "tracker.indoor.discardConfirm" : "tracker.discardConfirm")}
+          onCancel={() => setDiscarding(false)} onAccept={onDiscard}/>
+      )}
     </div>
   );
 }

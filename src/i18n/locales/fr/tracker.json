@@ -46,7 +46,8 @@
     "noGps": "Aucune position GPS enregistrée.",
     "resume": "Reprendre",
     "discard": "Abandonner",
-    "from": "Enregistrée le {{date}}."
+    "from": "Enregistrée le {{date}}.",
+    "discardConfirm": "Abandonner la sortie que tu n'as pas terminée ? Ce qui a été enregistré sera perdu."
   },
   "stats": {
     "km": "km",

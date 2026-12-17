@@ -568,6 +568,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   // gesture routes here, and a native dialog raised as the activity backgrounds
   // never answers, freezing the recorder with it.
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmRecovered, setConfirmRecovered] = useState(false);
   const discardRun = () => {
     setConfirmDiscard(false);
     // Discarding takes the run off the air too — the trace is being thrown away,
@@ -756,7 +757,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
             <div className="flex gap-2">
               <button onClick={resumeRecovered}
                 className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.resume")}</button>
-              <button onClick={discardRecovered}
+              <button onClick={() => setConfirmRecovered(true)}
                 className="px-4 bg-raised hover:bg-raised-hover text-fg-soft py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.discard")}</button>
             </div>
           </div>
@@ -970,6 +971,10 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         <BgLocationDisclosure onAccept={acceptDisclosure} onCancel={cancelDisclosure} />
       )}
 
+      {confirmRecovered && (
+        <DiscardConfirm message={t("tracker.resume.discardConfirm")}
+          onCancel={() => setConfirmRecovered(false)} onAccept={() => { setConfirmRecovered(false); discardRecovered(); }} />
+      )}
       {confirmDiscard && (
         <DiscardConfirm message={t("tracker.discardConfirm")}
           onCancel={() => setConfirmDiscard(false)} onAccept={discardRun} />

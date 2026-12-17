@@ -68,6 +68,15 @@ It never gates Start. Offline saves are covered separately: queued routes flush
 on the `online` event too (`RunningCoach`), and the app_state blob snapshots
 itself to localStorage around every upsert attempt (`src/db.ts`).
 
+### After "Continue": the unsaved-run draft
+
+The recorder clears its recovery buffer when it hands the run to `RunReview`, so from there to "Save run"
+the run would live only in React state. `src/utils/runDraft.ts` keeps that hand-off in `localStorage`
+(per user, without the preview trace). While a draft exists and the review is not on screen, the hub shows
+the recorder's bar ("Run finished, not saved yet") above the nav; a restart brings it back. It goes on
+save, or through the review's own Discard (confirmed, and it deletes the uploaded route). The recovered-run
+card's Discard is confirmed for the same reason: it is the only copy.
+
 ## Lock-screen live stats
 
 **Nothing the runner reads with the screen off may depend on JS.** While

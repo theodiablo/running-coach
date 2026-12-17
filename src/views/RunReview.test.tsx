@@ -210,3 +210,17 @@ describe("RunReview · a walk", () => {
     expect(screen.getByRole("button", { name: "Walk" })).toHaveAttribute("aria-pressed", "true");
   });
 });
+
+describe("RunReview · throwing a recording away", () => {
+  it("offers Discard only for a recording that exists nowhere else, behind a confirm", () => {
+    setup();
+    expect(screen.queryByRole("button", { name: "Discard this run" })).toBeNull();
+    cleanup();
+    const onDiscard = vi.fn();
+    render(<RunReview addRuns={vi.fn(() => [])} onDone={vi.fn()} onDiscard={onDiscard} prefill={gps}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Discard this run" }));
+    expect(onDiscard).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+  });
+});

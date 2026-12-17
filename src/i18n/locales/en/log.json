@@ -130,6 +130,8 @@
     "qNotes": "Anything to remember?",
     "notesPh": "Legs felt heavy, new shoes, windy…",
     "saveSession": "Save session",
-    "hrPendingNote": "Heart rate will be added automatically from {{store}} once your watch syncs (usually a few minutes)."
+    "hrPendingNote": "Heart rate will be added automatically from {{store}} once your watch syncs (usually a few minutes).",
+    "discard": "Discard this run",
+    "discardSession": "Discard this session"
   }
 }

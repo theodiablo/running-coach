@@ -46,7 +46,8 @@
     "noGps": "No se guardó ninguna posición GPS.",
     "resume": "Reanudar",
     "discard": "Descartar",
-    "from": "Registrado el {{date}}."
+    "from": "Registrado el {{date}}.",
+    "discardConfirm": "¿Descartar el entrenamiento que no terminaste? Se perderá lo que se grabó."
   },
   "stats": {
     "km": "km",
