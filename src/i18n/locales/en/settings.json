@@ -179,6 +179,7 @@
   },
   "guides": {
     "title": "Strava, Zepp, Garmin & other apps",
+    "titleNoGarmin": "Strava, Zepp & other apps",
     "subtitle": "Runs from these apps land here too: import them in a few taps, or let them flow in automatically through Health Connect or Apple Health.",
     "pastRuns": "Past runs, one by one",
     "newRuns": "New runs, automatically",

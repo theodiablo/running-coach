@@ -2,14 +2,16 @@ import { useTranslation } from "react-i18next";
 import { Upload } from "lucide-react";
 import { isNative, isAndroid } from "../../native";
 import { HowItWorks } from "../../views/ConnectionsCard";
+import { garminEnabled } from "../../imports/providers/garmin";
 
 // Vendors we can't connect to, explained rather than integrated: Strava's API bans AI use of its
-// data (docs/health-integrations.md), Zepp has no indie cloud API, Garmin's cloud import is dormant until configured.
+// data (docs/health-integrations.md), Zepp has no indie cloud API, Garmin only until its connection is switched on.
 // All three work via a file export/import (past runs) or the vendor app writing to the
 // platform health store (new runs).
-const VENDORS = ["strava", "zepp", "garmin"] as const;
+const guideVendors = (garminConnects: boolean) =>
+  (["strava", "zepp", "garmin"] as const).filter(v => v !== "garmin" || !garminConnects);
 
-export function VendorGuides({ onImportFile }: { onImportFile?: () => void }) {
+export function VendorGuides({ onImportFile, garminConnects = garminEnabled }: { onImportFile?: () => void; garminConnects?: boolean }) {
   const { t } = useTranslation();
   // Which health store the "new runs" half should name. On web there is no
   // store to talk about — the mobile-app pointer above covers that.
@@ -17,10 +19,10 @@ export function VendorGuides({ onImportFile }: { onImportFile?: () => void }) {
 
   return (
     <div className="bg-surface rounded-2xl p-4 space-y-3">
-      <p className="text-sm font-semibold text-fg-soft">{t("settings.guides.title")}</p>
+      <p className="text-sm font-semibold text-fg-soft">{t(garminConnects ? "settings.guides.titleNoGarmin" : "settings.guides.title")}</p>
       <p className="text-xs text-fg-muted -mt-1">{t("settings.guides.subtitle")}</p>
 
-      {VENDORS.map(v => (
+      {guideVendors(garminConnects).map(v => (
         <div key={v} className="pt-3 border-t border-line/60">
           <HowItWorks label={t(`settings.guides.${v}.title`)}>
             <p className="text-fg-muted font-medium">{t("settings.guides.pastRuns")}</p>
