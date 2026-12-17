@@ -2,7 +2,7 @@
 // from the edge function so it's unit-testable (Vitest + MOCK_LLM; the edge
 // function injects the real Anthropic SDK call). Invariants: docs/coach-agent.md.
 
-import { validatePlan, formatValidation } from "./validation.mjs";
+import { validatePlan, formatValidation, steepStart } from "./validation.mjs";
 import { TOOL_DEFS, applyToolCall, assessGoalFeasibility, assessWeekAdherence, CoachToolError, RULE_WHY } from "./tools.mjs";
 import { isElapsedWeek, todayYmd, WEEKLY_REVIEW_MARK } from "./weeks.mjs";
 import { openGoalLine } from "./open.mjs";
@@ -225,7 +225,8 @@ const LEVEL_LINE = {
 const HORIZON_LINE = "BUILD-UP: steeper than the week-to-week ramp rule allows, because the race is close for the runner's current fitness. "
   + "The app told them and showed ways to ease it; keeping this plan is their call: respect that, don't argue them out of it, and never add volume on top.\n";
 const steepAhead = (plan, today) =>
-  !!plan?.horizon?.challenging && validatePlan(plan, { today }).errors.some(e => e.code === "RAMP_EXCEEDED");
+  !!plan?.horizon?.challenging
+  && (validatePlan(plan, { today }).errors.some(e => e.code === "RAMP_EXCEEDED") || steepStart(plan, today));
 
 // A round the validator rejected ("invalid") never reached the working plan.
 const isRejected = (r) => r.outcome === "invalid";

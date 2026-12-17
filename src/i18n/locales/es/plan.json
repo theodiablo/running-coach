@@ -388,6 +388,7 @@
   "horizon": {
     "title": "Una progresión exigente",
     "body": "Para llegar en forma al día de la carrera, tu tirada larga tiene que crecer cada semana más rápido de lo que un entrenamiento suele permitir. Puedes intentarlo igual: haz los rodajes suaves de verdad y tómate un día de descanso extra si tus piernas lo piden.",
+    "bodyStart": "Tu primera tirada larga supera lo que acostumbras. Puedes intentarlo igual: hazla suave, camina cuando lo necesites y tómate un día de descanso extra si tus piernas lo piden.",
     "helps": "Un solo cambio la haría más suave:",
     "noFix": "La carrera está cerca, así que ningún cambio la hace suave. Progresa con cuidado.",
     "addDays_one": "Correr {{count}} día por semana",

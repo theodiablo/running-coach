@@ -341,6 +341,11 @@ const cases = [
         // Once the steep weeks are lived, the line goes with them.
         const raceDay = plan.weeks.at(-1)!.startDate;
         expect(buildMessages({ ...base, today: raceDay }, [], null)[0].content).not.toContain("BUILD-UP");
+        // A runway with no build is steep in its first long run alone, and says so the same way until that week is lived.
+        const close = buildPlan(weeksOut(4), 7800, SESSIONS, 21.1, 0, { level: "occasional" });
+        expect(close.horizon?.start).toBe(true);
+        expect(buildMessages({ ...base, plan: close }, [], null)[0].content).toContain("BUILD-UP");
+        expect(buildMessages({ ...base, plan: close, today: close.weeks[1].startDate }, [], null)[0].content).not.toContain("BUILD-UP");
       } finally { vi.useRealTimers(); }
     },
   },

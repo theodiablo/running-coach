@@ -293,6 +293,8 @@ export type Plan = Record<string, unknown> & {
   targetPace?: number;
   racePace?: number;
   longRunPeakKm?: number;
+  // The long run buildPlan would start this runner on; absent on plans built before it.
+  startLongKm?: number;
   planSessions?: PlanSessionInput[];
   // Methodology style the plan was built with; absent on pre-styles plans.
   style?: string;

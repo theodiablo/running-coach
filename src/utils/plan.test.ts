@@ -1065,6 +1065,24 @@ describe.each([
     }
   });
 
+  // A runway with no build has nothing for the ramp rule to compare, so week 1 is read against the runner's own start.
+  it("warns when a close race makes the first long run far longer than the runner starts on", () => {
+    const THREE = [{ dayOffset: 1, minutes: 45 }, { dayOffset: 3, minutes: 45 }, { dayOffset: 6, minutes: 120 }];
+    for (const days of [25, 32]) {
+      const p = buildPlan(dayAfter(anchor, days), 7800, THREE, 21.1, 0, { level: "occasional" });
+      expect(p.weeks[0].sessions.find(x => x.type === "LONG")!.km).toBeGreaterThan(p.startLongKm * 2);
+      expect(p.horizon?.challenging).toBe(true);
+      expect(p.horizon?.start).toBe(true);
+    }
+    // The same race for a runner already doing long runs that size is simply their training.
+    const longRuns = [3, 10, 17].map(n => ({ date: dayAfter(anchor, -n), km: 18 }));
+    expect(buildPlan(dayAfter(anchor, 32), 7800, THREE, 21.1, 0, { recentRuns: longRuns }).horizon).toBeUndefined();
+    // A race week on its own asks for no long run at all.
+    expect(buildPlan(dayAfter(anchor, 11), 7800, THREE, 21.1, 0, { level: "occasional" }).horizon).toBeUndefined();
+    // Far enough out, the plan starts where the runner is.
+    expect(buildPlan(dayAfter(anchor, 140), 7800, THREE, 21.1, 0, { level: "occasional" }).horizon).toBeUndefined();
+  });
+
   it("sizes the tail off the last taper week's easy days and the day's time budget", () => {
     const race = raceOn(0);
     const p = buildPlan(race, 3600, EVERY_DAY, 10, 0, { recovery: true });

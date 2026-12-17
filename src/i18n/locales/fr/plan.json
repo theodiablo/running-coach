@@ -388,6 +388,7 @@
   "horizon": {
     "title": "Une montée en charge rapide",
     "body": "Pour arriver en forme le jour de la course, ta sortie longue doit progresser plus vite chaque semaine que ce qu'un entraînement permet d'habitude. Tu peux quand même y aller : garde tes footings vraiment tranquilles et prends un jour de repos en plus si tes jambes le demandent.",
+    "bodyStart": "Ta première sortie longue dépasse ce dont tu as l'habitude. Tu peux quand même y aller : cours-la tranquillement, marche quand il le faut et prends un jour de repos en plus si tes jambes le demandent.",
     "helps": "Un seul changement rendrait la progression plus douce :",
     "noFix": "La course est proche, aucun changement ne rend la progression douce. Monte en charge prudemment.",
     "addDays_one": "Courir {{count}} jour par semaine",

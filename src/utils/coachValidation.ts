@@ -6,6 +6,7 @@ import * as sharedValidation from "../../supabase/functions/_shared/coach/valida
 type ValidationExports = {
   validatePlan: (plan: unknown, opts?: unknown) => { ok: boolean; errors?: unknown[]; warnings?: unknown[] };
   formatValidation: (result: unknown) => string;
+  steepStart: (plan: unknown, today?: string) => boolean;
   SESSION_TYPES: readonly string[];
   PHASES: readonly string[];
   HARD_TYPES: readonly string[];
@@ -13,4 +14,4 @@ type ValidationExports = {
 
 const validation = sharedValidation as ValidationExports;
 
-export const { validatePlan, formatValidation, SESSION_TYPES, PHASES, HARD_TYPES } = validation;
+export const { validatePlan, formatValidation, steepStart, SESSION_TYPES, PHASES, HARD_TYPES } = validation;
