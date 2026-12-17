@@ -84,11 +84,14 @@ not connected. A later `userPermissionsChange` push flips the flag either way.
   `readNotification` sorts a push body into workouts, deregistrations and
   permission changes. Vitest covers it (`providers/garmin.test.ts`).
 - **`garmin-webhook`** (public, `verify_jwt = false`) does the following:
-  - It checks the token and maps `userId` to every connected app user.
+  - It checks the token and maps `userId` to the connected app user.
+  - Bodies over 32 MB answer 413. A push is read for at most 500 records, and
+    an activity with more than 50,000 samples stages as its summary.
   - **Details upsert. A summary inserts only if nothing is staged**, so a
     summary arriving after its details never downgrades the row.
-  - It always answers 200 for content problems. It logs counts only, never
-    bodies, because a body is the user's location history.
+  - It always answers 200 for content problems, and 500 for its own failures
+    (a database error), so Garmin redelivers; staging is idempotent. It logs
+    counts only, never bodies, because a body is the user's location history.
 - **`garmin-import`** (JWT) has these actions: `status`, `exchange` (tokens,
   user id, permissions, background backfill), `sync`, `ack` and `disconnect`.
   `sync` pages the staging by **keyset** (`after` = last `external_key`)
@@ -100,7 +103,9 @@ not connected. A later `userPermissionsChange` push flips the flag either way.
   - It feeds the trace through the shared `activityToRun`, so **distance comes
     from the trace**: one definition app-wide.
   - The watch's own timer, average/max HR and barometric climb win over
-    trace-derived ones.
+    trace-derived ones, except a climb of 0 over a trace (no barometer
+    reading), where the trace's climb stands. A run typed into Garmin Connect
+    (`manual`) is credited to "Garmin Connect", not a device.
   - The date is on the watch's clock (`startTimeOffsetInSeconds`).
   - Treadmill runs (no trace) map from the summary plus the HR series.
   - The scan loop uses a deferred ack, a schema tripwire (a page of ≥3 records
@@ -152,8 +157,10 @@ connection is labelled "Garmin Connect" in full.
   details arrive after that, the key is already in the log (`knownKeys`), so
   they are dropped. A run the user deleted can also come back if Garmin sends
   it again.
-- **One Garmin account linked to several app users**: one user's disconnect
-  deregisters the Garmin account for all of them.
+- **One Garmin account feeds one app user: the newest link wins.** `exchange`
+  deletes any other user's Garmin connection and staged rows for the same
+  Garmin user id, so a push never fans out to a second account. The older
+  account sees Garmin as disconnected and can link again (taking it back).
 - **Account deletion deregisters first** (`deregisterGarmin`, best effort),
   like Apple's grant revocation.
 - **Token refresh**: `invalid_grant` (or a bare 400 that isn't `invalid_client`) flags a connection for reconnecting,

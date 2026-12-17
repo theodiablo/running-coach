@@ -9,6 +9,10 @@ const num = (v) => {
 };
 const round = (v, dp) => Math.round(v * 10 ** dp) / 10 ** dp;
 
+// Push caps: ~14 h of 1 Hz samples per activity, and a generous batch per push.
+export const MAX_SAMPLES = 50_000;
+export const MAX_RECORDS = 500;
+
 // activityType is an open enum (RUNNING, TRAIL_RUNNING, TREADMILL_RUNNING,
 // ULTRA_RUN, WALKING, HIKING, …), so match families rather than a closed list.
 export function garminSport(activityType) {
@@ -53,7 +57,8 @@ export function normalizeActivity(item) {
   if (!startSec) return null;
   const offsetSec = num(s.startTimeOffsetInSeconds);
 
-  const samples = Array.isArray(item.samples) ? item.samples : null;
+  // An oversized series is kept as a summary rather than parsed.
+  const samples = Array.isArray(item.samples) && item.samples.length <= MAX_SAMPLES ? item.samples : null;
   const points = [];
   const hr = [];
   for (const p of samples || []) {
@@ -102,9 +107,11 @@ const ACTIVITY_FEEDS = [["activityDetails", true], ["activities", false], ["manu
 export function readNotification(body) {
   const out = { workouts: [], deregistered: [], permissions: [], skipped: 0, pings: 0 };
   if (!body || typeof body !== "object") return out;
+  let seen = 0;
   for (const [feed] of ACTIVITY_FEEDS) {
     const list = Array.isArray(body[feed]) ? body[feed] : [];
     for (const item of list) {
+      if (++seen > MAX_RECORDS) { out.skipped++; continue; }
       const userId = item?.userId != null ? String(item.userId) : "";
       if (!userId) { out.skipped++; continue; }
       if (typeof item.callbackURL === "string") { out.pings++; continue; }

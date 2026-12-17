@@ -1,12 +1,13 @@
 // garmin-webhook: public endpoint Garmin PUSHES activity data to (verify_jwt = false). Garmin signs nothing, so the caller is
-// authenticated by a secret in the registered URL (?token=). It maps Garmin userId → app user(s) and stages normalized workouts
-// for garmin-import's sync; deregistrations and permission changes update the connection rows. Never non-2xx for content
-// problems: Garmin retries failures and would redeliver. Docs: docs/integrations-garmin.md.
+// authenticated by a secret in the registered URL (?token=). It stages normalized workouts for garmin-import's sync.
+// Content problems answer 200 (Garmin would redeliver them forever); our own failures answer 500 so it does redeliver.
+// Staging is idempotent. Docs: docs/integrations-garmin.md.
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { readNotification, canExportActivities } from "../_shared/garmin/activity.mjs";
 
 const WEBHOOK_SECRET = Deno.env.get("GARMIN_WEBHOOK_SECRET");
+const MAX_BODY_BYTES = 32 * 1024 * 1024;
 
 const ok = (body: unknown = { ok: true }) =>
   new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -77,7 +78,11 @@ Deno.serve(async (req) => {
       return new Response("forbidden", { status: 403 });
     }
 
-    const body = await req.json().catch(() => null);
+    if (Number(req.headers.get("content-length") || 0) > MAX_BODY_BYTES) return new Response("too large", { status: 413 });
+    const text = await req.text();
+    if (text.length > MAX_BODY_BYTES) return new Response("too large", { status: 413 });
+    let body: unknown = null;
+    try { body = JSON.parse(text); } catch { /* not JSON: nothing to act on */ }
     const note = readNotification(body);
 
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -119,6 +124,6 @@ Deno.serve(async (req) => {
     return ok();
   } catch (err) {
     console.error("garmin-webhook error", (err as { message?: string } | null)?.message ?? String(err));
-    return ok({ error: "internal" });
+    return new Response(JSON.stringify({ error: "internal" }), { status: 500, headers: { "Content-Type": "application/json" } });
   }
 });
