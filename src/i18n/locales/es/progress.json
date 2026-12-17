@@ -26,7 +26,8 @@
     "thisWeek": "Esta semana",
     "lastWeek": "La semana pasada",
     "weekRange": "{{from}} – {{to}}",
-    "weekKm": "{{km}} km"
+    "weekKm": "{{km}} km",
+    "bringRuns": "¿Ya tienes entrenamientos en un reloj o en otra app? Tráelos"
   },
   "stats": {
     "title": "Estadísticas",

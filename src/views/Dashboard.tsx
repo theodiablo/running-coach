@@ -664,6 +664,10 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           <Activity size={32} className="mx-auto text-slate-700"/>
           <p className="text-sm text-fg-muted">{t("dashboard.empty.noRuns")}</p>
           <p className="text-xs text-fg-muted">{t("dashboard.empty.hint")}</p>
+          <button onClick={() => openSettings("integrations")}
+            className="text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2">
+            {t("progress.history.bringRuns")}
+          </button>
         </div>
       )}
 

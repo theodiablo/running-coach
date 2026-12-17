@@ -26,7 +26,8 @@
     "thisWeek": "This week",
     "lastWeek": "Last week",
     "weekRange": "{{from}} – {{to}}",
-    "weekKm": "{{km}} km"
+    "weekKm": "{{km}} km",
+    "bringRuns": "Already have runs on a watch or in another app? Bring them in"
   },
   "stats": {
     "title": "Stats",
