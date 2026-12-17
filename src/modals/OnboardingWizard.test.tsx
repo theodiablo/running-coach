@@ -31,6 +31,8 @@ const setup = (settings: Partial<SettingsState> = {}) => {
   return { onComplete, onSaveProgress };
 };
 
+// The level sets how the plan starts, so "your goal" does not move on without it.
+const pickLevel = () => fireEvent.click(screen.getByText("2–3× a week"));
 const passHealthGate = () => {
   fireEvent.click(screen.getByText("No, none apply"));
   fireEvent.click(screen.getByRole("checkbox"));
@@ -92,7 +94,9 @@ describe("OnboardingWizard: live sharing", () => {
   it("keeps the plan branches ending on the summary", () => {
     const { onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("I'm just getting started"));
+    pickLevel();
     fireEvent.click(screen.getAllByText("Continue").at(-1)!);
+    expect(screen.getByText("Your week")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Skip"));
     passHealthGate();
     expect(onComplete).not.toHaveBeenCalled();
@@ -141,6 +145,11 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
     expect(screen.getByText("Your training")).toBeInTheDocument();
     expect(screen.queryByText("Over how long?")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("10K"));
+    // Without a level the screen stays put and says what is missing, on the field.
+    fireEvent.click(screen.getByText("Continue"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Pick the closest one");
+    expect(screen.getByText("Your training")).toBeInTheDocument();
+    pickLevel();
     fireEvent.click(screen.getByText("Continue"));
     const saved = onSaveProgress.mock.calls[onSaveProgress.mock.calls.length - 1][0];
     expect(saved).toMatchObject({ raceDate: "", distanceKm: 10, goalSec: "", goalKind: "block", openTarget: "further", targetEditionId: null });
@@ -149,8 +158,12 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
   it("completes as a block plan, and the summary speaks of blocks", () => {
     const { onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("I'm just getting started"));
+    pickLevel();
     fireEvent.click(screen.getByText("Continue"));
-    // Heart rate, then the health gate.
+    // Your week (the style arrives picked, its five cards behind "Change"), heart rate, then the health gate.
+    expect(screen.getByText("Your week")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();
     expect(screen.getByText("weeks per block")).toBeInTheDocument();
@@ -164,8 +177,10 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
     const { onSaveProgress, onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("I'm just getting started"));
     fireEvent.click(screen.getByText("Just run more"));
+    pickLevel();
     fireEvent.click(screen.getByText("Continue"));
     expect(onSaveProgress.mock.calls[onSaveProgress.mock.calls.length - 1][0]).toMatchObject({ goalKind: "block", openTarget: "healthy" });
+    fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();
     fireEvent.click(screen.getByText("Get started"));
@@ -173,7 +188,7 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
   });
 
   it("the race branch is still a race plan", () => {
-    const { onComplete } = setup({ onboardStep: 5, intent: "race", raceDate: "2099-05-01", distanceKm: 10 });
+    const { onComplete } = setup({ onboardStep: 6, intent: "race", raceDate: "2099-05-01", distanceKm: 10 });
     expect(screen.getByText("Heart rate")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();
@@ -185,6 +200,8 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
 describe("OnboardingWizard: how did you find us", () => {
   const finishFitness = () => {
     fireEvent.click(screen.getByText("I'm just getting started"));
+    pickLevel();
+    fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();

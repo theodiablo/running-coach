@@ -64,7 +64,7 @@
     "pickedToast": "Es tu carrera."
   },
   "raceGoal": {
-    "title": "Objetivo y días de entrenamiento",
+    "title": "Tu objetivo",
     "subtitle": "Te proponemos un objetivo realista. Ajústalo si quieres."
   },
   "liveRace": {
@@ -183,7 +183,8 @@
     "blockWeeks": "semanas por bloque"
   },
   "level": {
-    "label": "¿Con qué frecuencia corres actualmente?"
+    "label": "¿Con qué frecuencia corres actualmente?",
+    "missing": "Elige el más parecido: de ello depende lo suave que empieza tu plan."
   },
   "sessions": {
     "longestNote": "La sesión más larga se convierte automáticamente en tu tirada larga."
@@ -193,5 +194,10 @@
     "needDistance": "Introduce primero la distancia de la carrera para fijar tu objetivo.",
     "time": "Tiempo",
     "pace": "Ritmo (min/km)"
+  },
+  "week": {
+    "title": "Tu semana",
+    "subtitle": "Cuántos días y cuánto tiempo. Puedes cambiarlo cuando quieras.",
+    "changeStyle": "Cambiar"
   }
 }

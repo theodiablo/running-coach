@@ -1,3 +1,4 @@
+import { sessionTypeKey } from "../utils/sessionLabel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Activity, Award, CalendarClock, Check, ChevronRight, Link2, PersonStanding, Play, Radio, RotateCcw, X } from "lucide-react";
@@ -445,7 +446,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             <button onClick={() => goTab("plan")} className="w-full text-left group" title={t("dashboard.session.viewInPlan")}>
               <div className="flex items-start justify-between gap-2">
                 <span className={"text-xs font-bold " + sessionTypeClass(nextSess.type, TCLR)}>
-                  {t("common.types." + nextSess.type, {defaultValue: nextSess.type})}
+                  {t(sessionTypeKey(nextSess), {defaultValue: nextSess.type})}
                 </span>
                 <ChevronRight size={16} className="text-fg-faint group-hover:text-fg-subtle transition-colors flex-shrink-0 mt-0.5"/>
               </div>
@@ -557,7 +558,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
               <div key={s.id} className="flex items-center gap-2 rounded-xl bg-surface/70 px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className={"text-2xs font-bold " + sessionTypeClass(s.type, TCLR)}>
-                    {t("common.types." + s.type, {defaultValue: s.type})}
+                    {t(sessionTypeKey(s), {defaultValue: s.type})}
                   </p>
                   <p className="text-xs text-fg-subtle truncate">{describeSession(s)}</p>
                   <p className="text-2xs text-fg-faint">{fmt.sht(s.date) + " · " + s.km + " km"}</p>
@@ -663,11 +664,6 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           <Activity size={32} className="mx-auto text-slate-700"/>
           <p className="text-sm text-fg-muted">{t("dashboard.empty.noRuns")}</p>
           <p className="text-xs text-fg-muted">{t("dashboard.empty.hint")}</p>
-          {!plan && (
-            <p className="text-xs text-fg-muted pt-2 border-t border-line/50">
-              {t("dashboard.empty.restore")}
-            </p>
-          )}
         </div>
       )}
 

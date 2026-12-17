@@ -6,7 +6,7 @@ import { ymd } from "./format";
 import type { HealthAck, HrMethod, Intent, SettingsState } from "../types";
 
 export type OnboardingStep =
-  | "welcome" | "source" | "intent" | "race" | "raceGoal" | "training" | "hr" | "health" | "summary"
+  | "welcome" | "source" | "intent" | "race" | "raceGoal" | "training" | "week" | "hr" | "health" | "summary"
   | "liveRace" | "liveReady" | "liveLink";
 
 // `android`: only Android has readiness rows past location (iOS asks for location when the
@@ -14,9 +14,10 @@ export type OnboardingStep =
 export function onboardingSteps(intent: Intent | string | undefined, { android = false }: { android?: boolean } = {}): OnboardingStep[] {
   if (intent === "live") return ["welcome", "source", "intent", "liveRace", ...(android ? ["liveReady" as const] : []), "liveLink", "health"];
   const tail: OnboardingStep[] = ["hr", "health", "summary"];
-  if (intent === "fitness") return ["welcome", "source", "intent", "training", ...tail];
+  // "You" (level, goal) and "your week" (days, time, style) are two screens: as one it ran past two.
+  if (intent === "fitness") return ["welcome", "source", "intent", "training", "week", ...tail];
   // Default (intent unset or "race") — the race branch.
-  return ["welcome", "source", "intent", "race", "raceGoal", ...tail];
+  return ["welcome", "source", "intent", "race", "raceGoal", "week", ...tail];
 }
 
 export type OnboardingResult = {

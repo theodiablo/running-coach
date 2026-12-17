@@ -697,7 +697,10 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
   (`src/utils/format.ts`). Parse local dates as `new Date(s + "T00:00:00")`.
 - **Onboarding (`src/modals/OnboardingWizard.tsx`):** branches on
   `settings.intent` (`"race"` | `"fitness"` | `"live"`) via the pure `onboardingSteps`
-  (`src/utils/onboarding.ts`). The **Health & safety** step is the unskippable
+  (`src/utils/onboarding.ts`). A plan branch asks "you" (level, which it
+  requires because it sets the starting volume, and the goal) then "your week"
+  (days, with the style pre-picked behind "Change"): one screen for both ran past
+  two screens. The **Health & safety** step is the unskippable
   medical gate — "Skip" jumps *to* it, never around it; only the last step
   (the plan branches' summary, the live branch's gate) calls `onComplete`
   (records `settings.healthAck`). The `"live"` branch builds **no plan**: its

@@ -1,3 +1,4 @@
+import { sessionTypeKey } from "../utils/sessionLabel";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, ListChecks, MessageCircle, MoreHorizontal, Pencil, Play, RotateCcw, Route, SkipForward } from "lucide-react";
@@ -39,7 +40,7 @@ export function PlanSessionRow({
   useDismissable(menuOpen, () => setMenuOpen(false));
 
   const isSkipped = !!s.skipped && !s.done;
-  const type = t("common.types." + s.type, { defaultValue: s.type });
+  const type = t(sessionTypeKey(s), { defaultValue: s.type });
   const title = describeSession(s);
   const meta = sessionMeta(s);
 

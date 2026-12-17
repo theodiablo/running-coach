@@ -1680,11 +1680,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
           const joined = findEdition(pickedEdition);
           if (joined && !(races.participations || []).some(p => p.editionId === pickedEdition)) {
             const ed = joined.edition;
-            saveRaces({ ...races, participations: [...(races.participations || []), {
+            const participations = [...(races.participations || []), {
               editionId: ed.id, raceId: joined.raceId, label: editionLabel({ name: String(joined.name) }, ed),
               raceDate: ed.date, distanceKm: ed.distanceKm,
-              status: "wishlist", timeSec: null, runId: null, source: live ? RACE_DAY_SOURCE : "onboarding", notes: "",
-            }] });
+              status: "wishlist" as const, timeSec: null, runId: null, source: live ? RACE_DAY_SOURCE : "onboarding", notes: "",
+            }];
+            // Seen without a toast: the first Home already carries the Coach pointer, and a badge over it hid the greeting.
+            commitRaces({ ...races, participations, seenBadges: unlockedIds(computeBadges(runs, participations, stretchLog)) });
           }
           setOnboarding(false);
           track("onboarding_completed", {intent: live ? "live" : settings.intent || "race"});

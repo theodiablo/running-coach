@@ -57,5 +57,6 @@
     "RACE": "Race day: everything in the plan builds to this.",
     "WALK": "Walking or other low-impact work keeps you moving while your legs recover.",
     "OTHER": "Cross-training (bike, swim, elliptical) builds fitness without the pounding of running."
-  }
+  },
+  "runWalkType": "Run/walk"
 }

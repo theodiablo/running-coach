@@ -77,7 +77,7 @@
       "summary_one": "We'll pick the best day for you — a {{duration}} run on the weekend.",
       "summary_other": "We'll pick the best days for you — {{count}} runs of {{duration}} each — with the long run on the weekend.",
       "dayHint": {
-        "few": "3 days is the sweet spot for a first race — enough to progress, with rest in between.",
+        "few": "3 days is the sweet spot when you are starting out: enough to progress, with rest in between.",
         "solid": "A solid rhythm if you've run before.",
         "lots": "5+ days suits experienced runners; beginners risk injury at this volume."
       },
@@ -112,7 +112,7 @@
       },
       "verdict": {
         "low": "Below the minimum for a {{dist}} km build — add a day or lengthen one.",
-        "good": "Right in range for a first {{dist}} km — the coach fills this with easy runs, one workout, and a long run.",
+        "good": "Right in range for a first {{dist}} km: the coach fills this with easy runs and a long run, plus one faster session if your training style has them.",
         "high": "High volume — fine if you're used to it, risky if not."
       }
     }
