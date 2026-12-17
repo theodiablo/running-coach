@@ -13,7 +13,7 @@ vi.mock("../../raceField", () => ({ fetchMyMembership: vi.fn(async () => null), 
 vi.mock("../../races", () => ({ reportRace: vi.fn() }));
 
 const { RaceGroupCard } = await import("./RaceGroupCard");
-const { fetchRaceGroup } = await import("../../raceGroup");
+const { fetchRaceGroup, leaveGroup } = await import("../../raceGroup");
 
 const inGroup = (over: Partial<Extract<RaceGroupState, { in: true }>> = {}): RaceGroupState => ({
   in: true, canInvite: true, link: "a".repeat(32), goalShown: true, members: [
@@ -33,6 +33,44 @@ beforeEach(() => { h.group = { in: false }; h.markGroupSeen.mockReset().mockReso
 afterEach(cleanup);
 
 describe("RaceGroupCard", () => {
+  it("holds the entry row's place while loading, so nothing moves when the read lands", async () => {
+    let resolve: (g: RaceGroupState) => void = () => {};
+    vi.mocked(fetchRaceGroup).mockImplementationOnce(() => new Promise(r => { resolve = r; }));
+    card();
+    const holder = document.querySelector(".invisible");
+    expect(holder).not.toBeNull();
+    expect(holder?.getAttribute("aria-hidden")).toBe("true");
+    resolve({ in: false });
+    expect(await screen.findByRole("button", { name: "Invite someone" })).toBeInTheDocument();
+    expect(document.querySelector(".invisible")).toBeNull();
+  });
+
+  it("holds nothing while loading where no entry row will show", () => {
+    vi.mocked(fetchRaceGroup).mockImplementationOnce(() => new Promise(() => {}));
+    card({ canStart: false });
+    expect(document.body.textContent).toBe("");
+  });
+
+  it("tells the hub the news is spent once the group is marked seen", async () => {
+    h.group = inGroup();
+    const clearGroupNews = vi.fn();
+    card({ clearGroupNews });
+    await waitFor(() => expect(clearGroupNews).toHaveBeenCalledWith("e1"));
+  });
+
+  it("tells the hub the news is void when the runner leaves", async () => {
+    h.group = inGroup();
+    vi.mocked(leaveGroup).mockResolvedValue(true);
+    const clearGroupNews = vi.fn();
+    card({ clearGroupNews });
+    await screen.findByText("Running it together · 3 of you");
+    clearGroupNews.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Leave the group" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
+    await waitFor(() => expect(clearGroupNews).toHaveBeenCalledWith("e1"));
+  });
+
   it("offers one row to start when the runner is in no group", async () => {
     card();
     expect(await screen.findByText("Running it with someone?")).toBeInTheDocument();

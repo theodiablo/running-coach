@@ -39,6 +39,7 @@ type Props = {
   // An invite to answer (docs/race-group.md): opens the join sheet on this race's page.
   groupJoin?: string | null;
   onGroupJoinClosed?: () => void;
+  clearGroupNews?: (editionId?: string) => void;
   showToast?: (msg: string, type?: string) => void;
   onClose: () => void;
 };
@@ -57,7 +58,7 @@ function editionsOf(race: CatalogueRace | JoinedRace): CatalogueEdition[] {
 }
 
 // The race page: one edition's details, the runner's goal for it, and what they can do with it.
-export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWishlist, setGoal, removePart, promote, saveResult, report, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, groupJoin, onGroupJoinClosed, showToast, onClose }: Props) {
+export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWishlist, setGoal, removePart, promote, saveResult, report, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, groupJoin, onGroupJoinClosed, clearGroupNews, showToast, onClose }: Props) {
   const { t, i18n } = useTranslation();
   useDismissable(true, onClose);
   const today = ymd(new Date());
@@ -240,7 +241,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
             <div className="space-y-3">
               <RaceGroupCard editionId={ed.id} race={{ name: String(race.name), date: ed.date }} canStart={fieldEligible && !!part}
                 publicName={publicName} goalSec={savedGoal || null} joinToken={groupJoin} onJoinClosed={onGroupJoinClosed}
-                onJoined={() => { if (!part) addWishlist(joined); }} onNameSaved={onPublicNameSaved} showToast={showToast}/>
+                onJoined={() => { if (!part) addWishlist(joined); }} onNameSaved={onPublicNameSaved} clearGroupNews={clearGroupNews} showToast={showToast}/>
               {fieldEligible && (
                 <RaceFieldCard editionId={ed.id} listed={!!part} ask={askField === ed.id && !!part} publicName={publicName}
                   goalSec={savedGoal || null} onAsked={() => setAskField(null)}

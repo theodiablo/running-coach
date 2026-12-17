@@ -300,6 +300,7 @@
     },
     "removeGroups_one": "Quitar tu nombre también te saca de tu grupo.",
     "removeGroups_other": "Quitar tu nombre también te saca de tus grupos ({{count}}).",
-    "removeConfirm": "Quitar"
+    "removeGroupsMaybe": "Quitar tu nombre también te saca de los grupos en los que estés.",
+  "removeConfirm": "Quitar"
   }
 }

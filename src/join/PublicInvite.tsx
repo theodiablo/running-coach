@@ -78,6 +78,7 @@ function Message({ title, body, children }: { title: string; body: string; child
 function Invite({ token, preview }: { token: string; preview: InvitePreview }) {
   const { t } = useTranslation();
   const { race, inviter, count, state } = preview;
+  const [unsaved, setUnsaved] = useState(false);
   const others = count - 1;
   const facts = [fmt.date(race.date), race.distanceKm ? `${fmt.km(race.distanceKm)} km` : "", race.city ?? ""].filter(Boolean).join(" · ");
 
@@ -91,9 +92,17 @@ function Invite({ token, preview }: { token: string; preview: InvitePreview }) {
 
   // Storage is written here, on the tap, and nowhere else (docs/race-group.md).
   const choose = (auth: LandingAuth) => {
-    captureJoinIntent({ token, editionId: preview.editionId, auth });
-    goToApp();
+    if (captureJoinIntent({ token, editionId: preview.editionId, auth })) goToApp();
+    else setUnsaved(true);
   };
+
+  if (unsaved) {
+    return (
+      <Message title={t("groupInvite.title", { name: inviter })} body={t("groupInvite.storageBlocked")}>
+        <Button fullWidth onClick={goToApp}>{t("groupInvite.storageContinue")}</Button>
+      </Message>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">

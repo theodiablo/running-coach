@@ -336,6 +336,7 @@
       "send": "Enviar el enlace",
       "sendAgain": "Compartir el enlace",
       "sentCopied": "Enlace copiado. Pégalo en un mensaje.",
+      "ready": "Tu enlace está listo. Toca Compartir el enlace.",
       "foot": "Hasta 12 personas. Cualquiera con tu enlace puede unirse. Cualquiera puede salir, y puedes restablecer tu enlace para que deje de funcionar para quien aún no se haya unido."
     },
     "home": {
@@ -350,14 +351,14 @@
       "body": "Invita a la gente con la que corres esta carrera. Solo ven el grupo quienes se unen con tu enlace."
     },
     "card": {
-      "title_one": "En grupo en esta carrera · solo tú",
-      "title_other": "En grupo en esta carrera · {{count}} personas",
+      "title_one": "Correr juntos · solo tú",
+      "title_other": "Correr juntos · {{count}} personas",
       "you": "(tú)",
       "goal": "Objetivo {{time}}",
       "noGoal": "Sin objetivo visible",
       "invite": "Invitar a alguien más",
       "manage": "Gestionar",
-      "foot": "Sin tiempos ni clasificación después de la carrera. El grupo se cierra al día siguiente."
+      "foot": "Sin tiempos ni clasificación después de la carrera. El grupo se mantiene hasta el final del día siguiente a la carrera y después se elimina."
     },
     "join": {
       "title_one": "¿Correr con {{name}} y {{count}} persona más?",
@@ -390,10 +391,10 @@
       "leaveConfirm": "¿Salir de este grupo? Podrás volver con el enlace de alguien del grupo.",
       "leaveDo": "Salir",
       "left": "Saliste del grupo.",
-      "report": "Denunciar un nombre",
+      "report": "Reportar un nombre",
       "reportPick": "¿Qué nombre?",
-      "reportConfirm": "¿Denunciar el nombre «{{name}}»? Miramos el nombre, no al corredor, y lo quitamos si no es correcto.",
-      "reportSend": "Denunciar",
+      "reportConfirm": "¿Reportar el nombre «{{name}}»? Revisamos el nombre, no a la persona, y lo quitamos si no es adecuado.",
+      "reportSend": "Reportar",
       "reported": "Gracias. Revisaremos ese nombre.",
       "cancel": "Cancelar"
     },

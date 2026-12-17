@@ -77,6 +77,7 @@ describe("GroupInviteSheet", () => {
     h.shareText.mockResolvedValueOnce("blocked");
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
     const again = await screen.findByRole("button", { name: "Share the link" });
+    expect(props.showToast).toHaveBeenCalledWith("Your link is ready. Tap Share the link.");
     expect(props.onClose).not.toHaveBeenCalled();
     fireEvent.click(again);
     await waitFor(() => expect(props.onClose).toHaveBeenCalled());
@@ -89,6 +90,7 @@ describe("GroupInviteSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
     await screen.findByRole("button", { name: "Share the link" });
     expect(props.onClose).not.toHaveBeenCalled();
+    expect(props.showToast).not.toHaveBeenCalled();
   });
 
   it("needs a public name before it will send, and sets one right there", async () => {

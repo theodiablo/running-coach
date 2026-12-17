@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { UserPlus, UsersRound } from "lucide-react";
 import { currentUserId } from "../../db";
@@ -27,6 +27,8 @@ type RaceGroupCardProps = {
   // The runner joined: the race goes on their list.
   onJoined: () => void;
   onNameSaved: (name: string | null) => void;
+  // Home's news for this race (or all, with no id) is spent or void: the hub drops it.
+  clearGroupNews?: (editionId?: string) => void;
   showToast?: (msg: string, type?: string) => void;
 };
 
@@ -34,8 +36,10 @@ type Loaded = { editionId: string; group: RaceGroupState | null };
 
 const initials = (name: string) => name.split(/\s+/).map(w => [...w][0] || "").join("").slice(0, 2).toUpperCase();
 
-export function RaceGroupCard({ editionId, race, canStart, publicName, goalSec, joinToken, onJoinClosed, onJoined, onNameSaved, showToast }: RaceGroupCardProps) {
+export function RaceGroupCard({ editionId, race, canStart, publicName, goalSec, joinToken, onJoinClosed, onJoined, onNameSaved, clearGroupNews, showToast }: RaceGroupCardProps) {
   const { t } = useTranslation();
+  const clearNews = useRef(clearGroupNews);
+  useEffect(() => { clearNews.current = clearGroupNews; });
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [nonce, setNonce] = useState(0);
   const [sheet, setSheet] = useState<"invite" | "manage" | null>(null);
@@ -53,7 +57,7 @@ export function RaceGroupCard({ editionId, race, canStart, publicName, goalSec, 
       setLoaded({ editionId, group });
       // Looking at the group is what spends its "new" flags.
       const uid = currentUserId();
-      if (uid && group?.in) void markGroupSeen(uid, [editionId]);
+      if (uid && group?.in) void markGroupSeen(uid, [editionId]).then(ok => { if (ok) clearNews.current?.(editionId); });
     });
     return () => { alive = false; };
   }, [editionId, nonce]);
@@ -77,11 +81,13 @@ export function RaceGroupCard({ editionId, race, canStart, publicName, goalSec, 
   const manage = sheet === "manage" && group?.in && (
     <GroupManageSheet editionId={editionId} goalSec={goalSec} goalShown={group.goalShown} canInvite={group.canInvite}
       others={group.members.filter(m => !m.me).map(m => m.name)}
-      onChanged={reload} onLeft={reload} onClose={() => setSheet(null)} showToast={showToast}/>
+      onChanged={reload} onLeft={() => { clearGroupNews?.(editionId); reload(); }} onClose={() => setSheet(null)} showToast={showToast}/>
   );
   // The sheets sit after the card in every state, so one that creates the group isn't remounted.
-  const card = !group ? null : !group.in ? (canStart && (
-    <Card variant="bordered" className="space-y-2.5">
+  // While reading, the entry row's own footprint is held (hidden), so the field card never jumps.
+  const loading = state === null;
+  const card = !group && !loading ? null : (loading || !group?.in) ? (canStart && (
+    <Card variant="bordered" className={"space-y-2.5" + (loading ? " invisible" : "")} aria-hidden={loading || undefined}>
       <div className="flex items-center gap-3">
         <span className="w-9 h-9 shrink-0 rounded-full bg-accent/15 text-accent-fg-soft grid place-items-center"><UsersRound size={17}/></span>
         <div className="min-w-0">
@@ -89,9 +95,9 @@ export function RaceGroupCard({ editionId, race, canStart, publicName, goalSec, 
           <p className="text-xs text-fg-muted leading-snug mt-0.5">{t("races.group.entry.body")}</p>
         </div>
       </div>
-      <Button variant="outline" size="sm" onClick={() => setSheet("invite")}>{t("races.group.invite.title")}</Button>
+      <Button variant="outline" size="sm" tabIndex={loading ? -1 : undefined} onClick={() => setSheet("invite")}>{t("races.group.invite.title")}</Button>
     </Card>
-  )) : (
+  )) : !group ? null : (
     <Card variant="bordered" className="space-y-3">
       <div className="flex items-center gap-3">
         <span className="w-9 h-9 shrink-0 rounded-full bg-accent/15 text-accent-fg-soft grid place-items-center"><UsersRound size={17}/></span>

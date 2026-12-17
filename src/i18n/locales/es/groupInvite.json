@@ -1,7 +1,7 @@
 {
   "docTitle": "Correr juntos · Running Coach",
   "loading": "Cargando la invitación",
-  "title": "{{name}} te invita a correr esta carrera juntos",
+  "title": "{{name}} te invita a correr juntos",
   "solo": "{{name}} participa",
   "count_one": "{{name}} y 1 persona más participan",
   "count_other": "{{name}} y {{count}} personas más participan",
@@ -24,5 +24,7 @@
     "title": "No pudimos cargar esta invitación",
     "hint": "Revisa tu conexión e inténtalo de nuevo."
   },
+  "storageBlocked": "Tu navegador no nos dejó recordar esta invitación. Crea tu cuenta y vuelve a abrir este enlace.",
+  "storageContinue": "Continuar",
   "retry": "Reintentar"
 }

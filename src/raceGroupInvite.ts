@@ -25,10 +25,10 @@ export type InviteResult =
 export const inviteUrl = (token: string, origin: string = shareOrigin()): string =>
   `${origin}${JOIN_PATH_PREFIX}${token}`;
 
-// The token for a /join/<token> path, null for anything else, so main.tsx can branch before App mounts.
+// The token for a /join/<token> path (a trailing slash and a shouted token are tolerated), null for anything else, so main.tsx can branch before App mounts.
 export function parseJoinToken(pathname: string): string | null {
   if (!pathname.startsWith(JOIN_PATH_PREFIX)) return null;
-  const token = pathname.slice(JOIN_PATH_PREFIX.length);
+  const token = pathname.slice(JOIN_PATH_PREFIX.length).replace(/\/$/, "").toLowerCase();
   return isGroupToken(token) ? token : null;
 }
 

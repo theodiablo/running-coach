@@ -24,5 +24,7 @@
     "title": "We couldn't load this invite",
     "hint": "Check your connection and try again."
   },
+  "storageBlocked": "Your browser did not let us remember this invite. Create your account, then open this link again.",
+  "storageContinue": "Continue",
   "retry": "Try again"
 }

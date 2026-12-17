@@ -175,7 +175,8 @@ begin
   perform public.race_group_purge();
   if p_token is null or p_token !~ '^[0-9a-f]{32}$' then return jsonb_build_object('status', 'gone'); end if;
   -- FOR SHARE: the inviter can't leave mid-join (invited_by must still resolve).
-  select * into v_inv from public.race_group_members m where m.invite_token = p_token for share;
+  select * into v_inv from public.race_group_members m where m.invite_token = p_token
+    and exists (select 1 from public.profiles ip where ip.id = m.user_id and ip.public_name is not null) for share;
   if not found or not exists (select 1 from public.race_editions e
       where e.id = v_inv.edition_id and e.verified and e.date >= current_date) then
     return jsonb_build_object('status', 'gone');
@@ -255,7 +256,7 @@ begin
       select count(*) into v_count from public.race_group_members m where m.group_id = v_group;
       v_state := case when v_count >= 12 then 'full' else 'ok' end;
     end if;
-    -- Only well-formed tokens count, so junk can't inflate 'gone'.
+    -- Any well-formed token counts, junk included; the per-IP limit is a courtesy, not a guarantee.
     if p_count then
       insert into public.race_group_opens (week, state)
         values (date_trunc('week', current_date)::date, v_state)

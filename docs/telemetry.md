@@ -227,9 +227,10 @@ choice either way.
   particular **never the token** — it is the whole authorization for that page,
   so it must not reach an analytics vendor any more than a password would.
   That covers the automatic pageview too: `before_send` (`src/telemetry/scrub.ts`)
-  strips every URL property to origin + path and redacts `/watch/<token>`,
-  because the path is the token and auth callbacks carry codes in the query and
-  fragment.
+  strips every URL property to origin + path and redacts `/watch/<token>` and
+  `/join/<token>` (any case, any run of slashes), because the path is the token
+  and auth callbacks carry codes in the query and fragment. The invite page
+  (`/join/`) initialises no analytics at all, so the scrub there is defence in depth.
 - Interrupted-run recovery: `live_run_recovery_offered`
   `{surface:"dashboard", points, ageMin}` when a crash-recovery buffer is
   surfaced on the Dashboard banner (`src/RunningCoach.tsx`), and
@@ -444,6 +445,10 @@ the adapter inits PostHog with `cookieless_mode: "always"` + `persistence:
   `identifyUser()` stay dead there (the consent-driven `started` flag is never
   set), flags and surveys are off, and autocapture/recording keep the global
   config. Crash reports still go through their own crash-consent gate.
+- **The invite page (`/join/:token`) is not one of them.** `main.tsx` starts no
+  analytics for it, cookieless or not: the design promises no analytics event in
+  v1 and no disclosure covers a pageview there. Its only counter is the
+  non-personal `race_group_opens` total above.
 - **An explicit "Decline" in that browser is honoured** — the page sends nothing.
 - **Never use it inside the app.** It is not a way around the opt-in: the app's
   own surfaces stay consent-gated, and PostHog's `on_reject` mode (cookieless

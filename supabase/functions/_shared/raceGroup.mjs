@@ -16,6 +16,14 @@ export function previewBody(raw) {
   return { token: body.t, open: body.open === true };
 }
 
+export const RATE_MAX_DEFAULT = 30;
+
+// GROUP_INVITE_RATE_MAX as a limit: anything that is not a positive whole number (NaN would disable it) is the default.
+export function rateMax(raw, fallback = RATE_MAX_DEFAULT) {
+  const n = typeof raw === "string" && /^\d+$/.test(raw.trim()) ? Number(raw) : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : fallback;
+}
+
 // Only the page's first read counts an open, and never a crawler or link-preview fetcher.
 export function countsOpen(open, isBotUa) {
   return open === true && !isBotUa;

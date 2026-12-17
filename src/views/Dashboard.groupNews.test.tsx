@@ -59,8 +59,8 @@ describe("Dashboard group news", () => {
     expect(screen.getByText("Marta G. is running it with you.")).toBeInTheDocument();
   });
 
-  it("hides Invite another when the runner cannot invite", () => {
+  it("hides Invite someone else when the runner cannot invite", () => {
     renderDash({ groupNews: { ...news(), canInvite: false } });
-    expect(screen.queryByRole("button", { name: /Invite another/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Invite someone else/ })).toBeNull();
   });
 });

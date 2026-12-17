@@ -15,7 +15,7 @@ vi.mock("../../races", () => ({ listKnownRaces: h.races }));
 const { PublicNamePage } = await import("./PublicNamePage");
 
 const page = (publicName: string | null | undefined) => {
-  const props = { publicName, onSaved: vi.fn(), showToast: vi.fn() };
+  const props = { publicName, onSaved: vi.fn(), clearGroupNews: vi.fn(), showToast: vi.fn() };
   render(<PublicNamePage {...props}/>);
   return props;
 };
@@ -45,9 +45,12 @@ describe("PublicNamePage", () => {
 
   it("removes the name", async () => {
     const props = page("Alex M.");
+    await waitFor(() => expect(h.groups).toHaveBeenCalled());
+    await new Promise(r => setTimeout(r, 0));
     fireEvent.click(screen.getByRole("button", { name: "Remove my public name" }));
     await waitFor(() => expect(h.save).toHaveBeenCalledWith("u1", null));
     expect(props.onSaved).toHaveBeenCalledWith(null);
+    expect(props.clearGroupNews).toHaveBeenCalledWith();
   });
 
   it("keeps the old name when a save fails", async () => {
@@ -77,7 +80,29 @@ describe("PublicNamePage", () => {
       withGroups();
       page("Alex M.");
       expect(await screen.findByText("Bilbao Half · 11 Apr 2027")).toBeInTheDocument();
-      expect(screen.getByText("A race")).toBeInTheDocument();
+      expect(screen.getByText("A race · gone")).toBeInTheDocument();
+    });
+
+    it("tells two races it can't name apart by their date", async () => {
+      h.groups.mockResolvedValue([{ editionId: "a-2027-04-11", seenAt: "" }, { editionId: "b-2027-05-02", seenAt: "" }]);
+      page("Alex M.");
+      expect(await screen.findByText("A race · 2027-04-11")).toBeInTheDocument();
+      expect(screen.getByText("A race · 2027-05-02")).toBeInTheDocument();
+    });
+
+    it("asks before removing the name while the list hasn't loaded, or couldn't, naming groups generically", async () => {
+      h.groups.mockReturnValue(new Promise(() => {}));
+      page("Alex M.");
+      fireEvent.click(screen.getByRole("button", { name: "Remove my public name" }));
+      expect(screen.getByText("Removing your name also takes you out of any group you are in.")).toBeInTheDocument();
+      expect(h.save).not.toHaveBeenCalled();
+      cleanup();
+      h.groups.mockResolvedValue(null);
+      page("Alex M.");
+      await waitFor(() => expect(h.groups).toHaveBeenCalledTimes(2));
+      await new Promise(r => setTimeout(r, 0));
+      fireEvent.click(screen.getByRole("button", { name: "Remove my public name" }));
+      expect(screen.getByText("Removing your name also takes you out of any group you are in.")).toBeInTheDocument();
     });
 
     it("lists nothing when there are no groups", async () => {
@@ -95,6 +120,7 @@ describe("PublicNamePage", () => {
       await waitFor(() => expect(h.leave).toHaveBeenCalledWith("u1", "e1"));
       await waitFor(() => expect(screen.queryByText("Bilbao Half · 11 Apr 2027")).toBeNull());
       expect(props.showToast).toHaveBeenCalledWith("You left the group.");
+      expect(props.clearGroupNews).toHaveBeenCalledWith("e1");
     });
 
     it("warns with the group count before removing the name, and removes only on the confirm", async () => {
@@ -107,6 +133,7 @@ describe("PublicNamePage", () => {
       fireEvent.click(screen.getByRole("button", { name: "Remove" }));
       await waitFor(() => expect(h.save).toHaveBeenCalledWith("u1", null));
       expect(props.onSaved).toHaveBeenCalledWith(null);
+      expect(props.clearGroupNews).toHaveBeenCalledWith();
     });
   });
 });

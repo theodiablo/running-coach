@@ -11,10 +11,10 @@ vi.mock("./supabase", () => ({
 const ed = (id: string, date: string) => ({ id, date, distanceKm: 10, verified: true });
 vi.mock("./races", () => ({
   listKnownRaces: vi.fn(async () => [
-    { id: "r1", name: "Alpha", editions: [ed("e-old", "2026-01-01"), ed("e1", "2027-03-01"), ed("e2", "2027-02-01")] },
+    { id: "r1", name: "Alpha", editions: [ed("e-edge", "2026-12-17"), ed("e-old", "2026-01-01"), ed("e1", "2027-03-01"), ed("e2", "2027-02-01")] },
   ]),
 }));
-const { fetchGroupNews } = await import("./raceGroup");
+const { fetchGroupNews, utcToday } = await import("./raceGroup");
 
 const grp = (isNew: boolean) => ({ data: { in: true, canInvite: true, link: null, goalShown: false,
   members: [{ name: "Me", me: true }, { name: "Ana", goalSec: 3600, viaMe: true, new: isNew }] }, error: null });
@@ -39,5 +39,17 @@ describe("fetchGroupNews", () => {
     h.mine = { data: [{ edition_id: "e1", seen_at: "x" }], error: null };
     h.groups = { e1: { data: null, error: { message: "x" } } };
     expect(await fetchGroupNews("u1", "2026-12-17")).toBeNull();
+  });
+
+  it("reads today as the server does, in UTC, even late in a western evening", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-17T23:30:00-05:00"));
+      expect(utcToday()).toBe("2026-12-18");
+      h.mine = { data: [{ edition_id: "e-edge", seen_at: "x" }], error: null };
+      h.groups = { "e-edge": grp(true) };
+      expect(await fetchGroupNews("u1")).toBeNull();
+      expect(h.rpcCalls).toEqual([]);
+    } finally { vi.useRealTimers(); }
   });
 });

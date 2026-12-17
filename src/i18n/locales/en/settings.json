@@ -300,6 +300,7 @@
     },
     "removeGroups_one": "Removing your name also takes you out of your group.",
     "removeGroups_other": "Removing your name also takes you out of your groups ({{count}}).",
-    "removeConfirm": "Remove"
+    "removeGroupsMaybe": "Removing your name also takes you out of any group you are in.",
+  "removeConfirm": "Remove"
   }
 }

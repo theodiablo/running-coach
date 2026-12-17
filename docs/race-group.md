@@ -57,7 +57,10 @@ rewritten to:
    can binary-search others' `joined_at` through the `new` flag.
 8. **Caps**: 12 per group (serialized, exact); 20 upcoming groups per runner.
 9. **Purge is opportunistic**, inside the two writing definers; no job, no
-   secret. A scheduled purge (with the field's) is a follow-up.
+   secret. A group is deleted when groups are next used (anyone linking or
+   joining), not on a schedule, so no number of days is promised for deletion;
+   it is closed to every read from the end of the day after the race. A
+   scheduled purge (with the field's) is a follow-up.
 10. **No native release, no Terraform** in v1 (see "URL and routing").
 11. **One pull request**, no feature flag: the packages are commits on one
     branch, merged once (PR previews build against the production database, so
@@ -307,6 +310,10 @@ revoke all on function public.race_group_join(text, integer, boolean) from publi
 grant execute on function public.race_group_join(text, integer, boolean) to authenticated;
 ```
 
+The inviter lookup also requires the link owner's `profiles.public_name` to be
+set (as the preview does), so the two never disagree: an owner without a name
+is a uniform `gone`.
+
 `full`, `already` and `other_group` tell a token holder the token is current,
 which the preview already tells them; nothing distinguishes a reset token from
 one that never existed.
@@ -415,7 +422,10 @@ client and pinned to the SQL check; `previewBody(raw)`).
 - **POST** `{ "t": "<token>", "open": true }`, so no URL log holds the token.
   Only the public page's first read sends `open`; the join sheet's read, bots
   (`isBot`) and HEAD are not counted; a junk `open` is ignored.
-- **Per-IP limit**, 30 a minute, `live-watch`'s code (courtesy; entropy is the
+- **Per-IP limit**, 30 a minute (`GROUP_INVITE_RATE_MAX`, read by `rateMax` in
+  `_shared/raceGroup.mjs`: anything but a positive whole number is the default,
+  never `NaN`), `live-watch`'s code (a courtesy: any random 32-hex token is
+  well-formed, so it does not keep junk out of the `gone` counter; entropy is the
   control): over it, `429 {code:"RATE_LIMIT"}`. `Cache-Control: no-store`,
   CORS `*` for `live-watch`'s reason.
 - **Answers**: `200` with the preview (`previewResponse` whitelists the RPC
@@ -438,7 +448,7 @@ client and pinned to the SQL check; `previewBody(raw)`).
   race and the count; signed in with a public name, they can join and see every
   member's name and shown goal. A forwarded link admits whoever it reaches, up
   to 12. Bounded by the cap, the sender's reset (immediate, server-side),
-  leaving, and the group closing the day after the race. The invite sheet says
+  leaving, and the group closing at the end of the day after the race. The invite sheet says
   "Anyone with your link can join" before the first send.
 - **Not stoppable:** a member screenshotting names and goals; a link in chat
   backups or browser history staying usable until reset or the race passes; a
@@ -446,7 +456,7 @@ client and pinned to the SQL check; `previewBody(raw)`).
   reset; and, on a **shared browser**, the 24-hour stash (below) holding a
   token after a tap, so another account signing in there within the day is
   offered the join sheet. The sheet always says "Joining as <public name>" and
-  needs an explicit tap, and sign-out clears the stash.
+  needs an explicit tap, and sign-out and account deletion clear the stash.
 - **Enumeration**: 122 random bits, not the limit; every dead token answers
   alike (a malformed one skips the lookup, telling nothing about real tokens).
 - **Join/leave churn** re-announces a member on Home; bounded by the caps and
@@ -492,9 +502,11 @@ No token ever goes into an auth request or a confirmation email, and no
 
 - **Written only on a tap.** 4b's two buttons call `captureJoinIntent({ token,
   editionId, auth })` (`editionId` from the preview the page already fetched),
-  then `location.assign(BASE_URL)`. **`localStorage`** key `rc_landing_intent`
-  (`{ v: 1, join, editionId, auth, at }`), removed after 24 hours, consumed
-  once, cleared on sign-out (`App.tsx`). Nothing is stored on load; this is
+  then `location.assign(BASE_URL)`; when storage is blocked (`captureJoinIntent`
+  is false) the page says so ("Create your account, then open this link again")
+  and navigates only on its "Continue". **`localStorage`** key `rc_landing_intent`
+  (`{ v: 1, join, editionId, auth, at }`), removed after 24 hours, spent
+  once, cleared on sign-out (`App.tsx`) and on account deletion. Nothing is stored on load; this is
   storage the visitor asked for by pressing a button, the footing of the watch
   page's followed-runners list (`rc_watch_follows`, written only on Follow).
   Not sessionStorage, because an email confirmation opens in a new tab.
@@ -506,22 +518,33 @@ No token ever goes into an auth request or a confirmation email, and no
   tab. One opened on another device or browser (a chat app's in-app browser
   counts) loses it; the invitee reopens their link, signed in, and lands on the
   join sheet.
-- **Onboarding**: with a `join` stashed, `OnboardingWizard` starts on the race
-  branch when no intent is saved and pre-picks the edition once
-  (`listKnownRaces({ editionIds })`, verified and after today only, through
-  `pick()`), unless the runner chose another branch or already picked a race.
-  Every step stays; the wizard only **peeks**, and an id that no longer
-  resolves falls back to the normal picker silently.
+- **Onboarding**: with a `join` stashed, `OnboardingWizard` fetches the edition
+  (`listKnownRaces({ editionIds })`, verified and after today only) and holds it
+  **apart from the race fields**. It fills them (through `pick()`) only while the
+  runner is on the race step of the race branch and has chosen nothing; a
+  Skip, the Fitness or Live branch, or a Back that leaves the race branch
+  drops an auto-filled pick, so the invited race never builds a plan nobody
+  asked for, never rides a block plan's `targetEditionId`, and is never the live
+  race unless picked there. Every step stays; the wizard only **peeks**, and an
+  id that no longer resolves falls back to the normal picker silently.
 - **Onboarded**: `RunningCoach`, once the store is loaded and reconciled and
   onboarding is not running (`!loading && !onboarding`, which also covers old
-  accounts with a name but no `onboarded` flag), consumes the stash into
-  `pendingGroupJoin` (cleared by `goHome`) and `setTab("races")`; this is the
-  one reader, run from an effect and `subscribeStoreReconciled`. `RacesView`
-  resolves the edition (verified only; otherwise a "no longer works" toast and
-  the intent ends), opens its `RaceSheet` with `groupJoin={token}`, and the card
-  opens the join sheet ("Joining as <public name>"). Closing either sheet ends
-  `pendingGroupJoin`. Nothing is written before Join, and the race is not
-  listed until then. Sign-out (`signOutFlushed`) clears the stash.
+  accounts with a name but no `onboarded` flag), **peeks** the stash into
+  `pendingGroupJoin` and `setTab("races")`; this is the one reader, run from an
+  effect and `subscribeStoreReconciled`. `RacesView` resolves the edition with a
+  strict read: a successful read that lacks it (or lists it unverified) is a
+  dead link ("no longer works" toast, the intent and the stash end); a
+  **failed read is not**: it toasts the connection message, keeps the invite and
+  the stash, and tries again on `online` or when the app is visible. Once the
+  edition resolved the stash is spent (`onGroupJoinResolved`) and the page
+  opens its `RaceSheet` with `groupJoin={token}`; the card opens the join sheet
+  ("Joining as <public name>"). Closing either sheet ends `pendingGroupJoin`.
+  Leaving the Races tab (in `setTab`) and `goHome` drop `pendingGroupJoin` and
+  `openGroupEdition`; `goHome` also drops the stash. Nothing is written before
+  Join, and the race is not listed until then. Sign-out (`signOutFlushed`) and
+  account deletion (`DeleteAccountModal`) clear the stash; the generic
+  `SIGNED_OUT` event does not (a visitor with a stale session who just tapped
+  would lose the invite).
 
 ## Client data flow
 
@@ -536,17 +559,20 @@ No token ever goes into an auth request or a confirmation email, and no
   `syncFieldGoal`), `markGroupSeen(uid, editionIds)`, `fetchMyGroups(uid)` (own
   rows: `edition_id, seen_at`), `groupNewsFor(group)` (pure: the first `new`
   member, since the server sends no dates, whether through my link, how many
-  new), `leaveGroups(uid, editionIds)` (the owed-leave delete `raceField.ts` calls). Every read destructures
+  new), `utcToday()` (the default "today" of `fetchGroupNews`: the server closes groups by
+  its UTC `current_date`, so the client reads the same day), `leaveGroups(uid, editionIds)` (the owed-leave delete `raceField.ts` calls). Every read destructures
   `error` (lint) and **names its columns** (column grants: `*` or a bare
   `.select()` after an update/delete is `42501`).
 - `src/raceGroupInvite.ts` (no supabase import, so the public chunk stays
-  small): `parseJoinToken`, `inviteUrl`, `fetchInvitePreview(token, { open })`,
+  small): `parseJoinToken` (tolerates a trailing slash and an upper-cased token,
+  lower-casing before it validates), `inviteUrl`, `fetchInvitePreview(token, { open })`,
   `inviteMessage(t, race, url)` (reads `races.group.invite.message`, added with
   the public page's copy since the module lives here), and `isGroupToken`
   re-exported. A full group stores no intent: its one button just opens the app.
 - `src/utils/landingIntent.ts` (above): `captureJoinIntent({ token, editionId,
   auth: "signup" | "signin" })` (false when storage is blocked), `peekJoinIntent()`,
-  `consumeJoinIntent()`, `clearLandingIntent()`; each read validates and drops a
+  `consumeJoinIntent()`, `clearLandingIntent()` (the app reads with `peek` and
+  spends with `clear` once the race resolved); each read validates and drops a
   stale or junk stash. It imports `isGroupToken` from `raceGroupInvite.ts`, never
   `raceGroup.ts`, which pulls in the supabase client.
 - `src/raceField.ts`: `sendLeaves` deletes field and group rows for owed
@@ -575,7 +601,9 @@ All sheets use `Sheet` (which registers `useDismissable`), `Button`,
   still listed: title, rows of name + goal or "no goal shown" (yours marked),
   "Invite someone else" (upcoming only), "Manage", footnote; opening it marks
   the group seen. Not in one, on a listed, upcoming, verified catalogue
-  edition: one row, "Running it with someone?", opening the invite sheet.
+  edition: one row, "Running it with someone?", opening the invite sheet; while
+  the read is pending that row's footprint is held (hidden), so the field card
+  below never jumps, and nothing is held where no row will show.
   `RaceSheet` shows it for any verified catalogue edition (past ones too: the
   server closes the group the day after) and takes `groupJoin` (a token) and
   `onGroupJoinClosed`; the card's `joinToken` opens the join sheet over it, and
@@ -586,9 +614,14 @@ All sheets use `Sheet` (which registers `useDismissable`), `Button`,
   on the race page", as on the join and manage sheets), "Never your runs, routes, plan or email", message preview, "Send the
   link", footnote. Send runs `getGroupLink` then `shareText`; a share refused
   after the await (`NotAllowedError`, result `blocked`) leaves the link on screen
-  for a second tap ("Share the link"); the sheet closes only on a share or a copy.
+  for a second tap ("Share the link") and toasts "Your link is ready. Tap Share
+  the link."; a dismissed sheet stays silent; the sheet closes only on a share or a copy.
   The goal switch is written by the first link on a new group, and through
   `setGroupGoal` once a row exists.
+- **Home's group news** is hub state (`groupNews`). `clearGroupNews(editionId?)`
+  in the `shared` bag drops it (and discards a read already in flight): called by
+  `RaceGroupCard` once it marked the group seen, by both leave paths (Manage, and
+  "Your groups" in Settings) and after the public name is removed (no id: all).
 - **Join sheet** (4c, `src/modals/GroupJoinSheet.tsx`): reads the preview
   (`open: false`); "Joining as <public name>" over the prefilled name field (so
   another account on a shared browser sees whose name it is), goal switch
@@ -604,6 +637,9 @@ All sheets use `Sheet` (which registers `useDismissable`), `Button`,
 - **Public name page**: a "Your groups" list (`fetchMyGroups`, race label and
   Leave per row, confirmed), the way out that never depends on the race list or
   the race page; Remove, with groups, asks first and names the group count.
+  Before the list has loaded, or when it could not be read, Remove asks too, with
+  generic wording about "any group you are in"; a row whose race did not resolve
+  shows "A race" plus the edition's date (or id tail), so rows stay distinguishable.
 - **Home** (4e, `src/components/races/GroupNewsCard.tsx`): slot `groupNews`
   after `weekReview`, before `overdue`. `RunningCoach` reads `fetchGroupNews`
   (`src/raceGroup.ts`: `fetchMyGroups`, then `fetchRaceGroup` for the 3 soonest
@@ -636,20 +672,26 @@ dashes, `_one`/`_other` plurals. A sample; the locale files are the source.
 | `races.group.invite.foot` | Up to 12 people. Anyone with your link can join. Anyone can leave, and you can reset your link so it stops working for people who have not joined yet. | Jusqu'à 12 personnes. Toute personne qui a ton lien peut rejoindre le groupe. Chacun peut partir, et tu peux réinitialiser ton lien pour qu'il ne marche plus pour ceux qui ne l'ont pas encore rejoint. | Hasta 12 personas. Cualquiera con tu enlace puede unirse. Cualquiera puede salir, y puedes restablecer tu enlace para que deje de funcionar para quien aún no se haya unido. |
 | `races.group.invite.message` | I'm running {{race}} on {{date}}. Join me on Running Coach: {{url}} | Je cours {{race}} le {{date}}. Rejoins-moi sur Running Coach : {{url}} | Voy a correr {{race}} el {{date}}. Únete en Running Coach: {{url}} |
 | `races.group.join.as` | Joining as {{name}} | Tu rejoins en tant que {{name}} | Te unes como {{name}} |
-| `groupInvite.title` | {{name}} invited you to run it together | {{name}} t'invite à courir cette course ensemble | {{name}} te invita a correr esta carrera juntos |
+| `groupInvite.title` | {{name}} invited you to run it together | {{name}} t'invite à courir ensemble | {{name}} te invita a correr juntos |
 | `groupInvite.count_other` | {{name}} and {{count}} others are in | {{name}} et {{count}} autres personnes participent | {{name}} y {{count}} personas más participan |
 | `groupInvite.foot` | Your group sees the name you choose, and your goal time only if you turn it on. Works in your browser, nothing to install. Have the app? Join here with the same account; the group shows in the app once it is up to date. | Ton groupe voit le nom que tu choisis, et ton objectif de temps seulement si tu l'affiches. Ça marche dans ton navigateur, rien à installer. Tu as l'app ? Rejoins ici avec le même compte, le groupe s'affichera dans l'app une fois à jour. | Tu grupo ve el nombre que elijas, y tu tiempo objetivo solo si lo activas. Funciona en tu navegador, sin instalar nada. ¿Tienes la app? Únete aquí con la misma cuenta; el grupo aparecerá en la app cuando esté actualizada. |
 | `groupInvite.benefits.plan` | A free training plan that ends on race day | Un plan d'entraînement gratuit qui se termine le jour de la course | Un plan de entrenamiento gratis que termina el día de la carrera |
-| `groupInvite.benefits.group` | See who in your group is running it, and the time each is aiming for | Vois qui de ton groupe la court, et le temps que chacun vise | Mira quién de tu grupo la corre y el tiempo que busca cada uno |
+| `groupInvite.benefits.group` | See who in your group is running it, and the time each is aiming for | Vois qui, dans ton groupe, court cette course, et le temps que chacun vise | Mira quién de tu grupo la corre y el tiempo que busca cada uno |
 | `groupInvite.benefits.live` | On the day, a live link so the others can follow you | Le jour J, un lien en direct pour que les autres te suivent | El día de la carrera, un enlace en directo para que los demás te sigan |
 | `groupInvite.gone` | This link no longer works. Ask whoever sent it for a new one. | Ce lien ne marche plus. Demande-en un nouveau à la personne qui te l'a envoyé. | Este enlace ya no funciona. Pide uno nuevo a quien te lo envió. |
 | `races.group.join.title_one` | Run it with {{name}} and 1 other? | Courir avec {{name}} et 1 autre personne ? | ¿Correr con {{name}} y 1 persona más? |
 | `races.group.join.switch` | You're already in a group for this race. Switch to {{name}}'s? | Tu es déjà dans un groupe pour cette course. Passer dans celui de {{name}} ? | Ya estás en un grupo para esta carrera. ¿Cambiar al de {{name}}? |
-| `races.group.card.title` | Running it together · {{count}} of you | En groupe sur cette course · {{count}} coureurs | En grupo en esta carrera · {{count}} personas |
-| `races.group.card.foot` | No times, no positions, no ranking after the race. The group closes the day after it. | Pas de temps, pas de classement après la course. Le groupe ferme le lendemain. | Sin tiempos ni clasificación después de la carrera. El grupo se cierra al día siguiente. |
+| `races.group.card.title` | Running it together · {{count}} of you | Courir ensemble · {{count}} personnes | Correr juntos · {{count}} personas |
+| `races.group.card.foot` | No times, no positions, no ranking after the race. The group stays until the end of the day after the race, then it is deleted. | Pas de temps, pas de classement après la course. Le groupe reste jusqu'à la fin du lendemain de la course, puis il est supprimé. | Sin tiempos ni clasificación después de la carrera. El grupo se mantiene hasta el final del día siguiente a la carrera y después se elimina. |
 | `races.group.home.joined` | {{name}} is running it with you. | {{name}} court cette course avec toi. | {{name}} corre esta carrera contigo. |
 | `races.group.home.viaMe` | Joined from your link. | Via ton lien. | Se unió con tu enlace. |
 | `settings.publicName.removeGroups_other` | Removing your name also takes you out of your groups ({{count}}). | Retirer ton nom te fait aussi quitter tes groupes ({{count}}). | Quitar tu nombre también te saca de tus grupos ({{count}}). |
+
+One name per thing: the feature is "Running it together" (card) and "<name>
+invited you to run it together" (page), in all three languages; the invite
+action has exactly two wordings, "Invite someone" (no group yet: entry row and
+sheet title) and "Invite someone else" (a group exists: card and Home card).
+Reporting a name uses the race field's own verb (es "Reportar").
 
 No `vous` (even plural), no `-ez` forms (`i18n.test.ts`), no gendered
 participles ("Via ton lien").
@@ -690,7 +732,9 @@ participles ("Via ton lien").
   with "This week: 3 groups started, 5 joined by link (2 new runners)",
   "Invite page: last full week: 9 opened (1 full, 2 dead links)", "Upcoming
   groups: 4 of 2+".
-- No product-analytics events in v1.
+- No product-analytics events in v1, and the invite page initialises no analytics
+  at all (`main.tsx` calls neither `initTelemetry` nor `initPublicPageTelemetry`
+  for `/join/`; the URL scrub stays as defence in depth).
 
 ## Account deletion, backup, purge
 
@@ -700,13 +744,14 @@ participles ("Via ton lien").
   leaves its group (decision 5).
 - **Whole-database restore** (`docs/backups.md`): clear `race_group_members`
   and `race_groups` before serving traffic, as for fields.
-- **Purge**: `race_group_purge()` inside the writing definers; no job.
+- **Purge**: `race_group_purge()` inside the writing definers; no job. A group
+  is deleted when groups are next used, so no number of days is promised.
 - **Privacy page** (`public/privacy.html`, "Running a race with others"): the public name, the field and
   groups (who sees what, anyone with your link can join, reset, leave, removed
-  with your name, "no longer shown from the day after the race, and deleted
+  with your name, "stays until the end of the day after the race, and deleted
   afterwards", no number of days), and the invite page (nothing stored on load;
-  a tap keeps the invite in your browser up to 24 hours, until used or you sign
-  out). "How long we keep" repeats the group line.
+  a tap keeps the invite on your device up to 24 hours, until used or you sign
+  out or delete your account). "How long we keep" repeats the group line.
 
 ## Tests
 

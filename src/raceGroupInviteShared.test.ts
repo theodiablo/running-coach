@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import { countsOpen, previewBody, previewResponse, PREVIEW_MAX_BODY } from "../supabase/functions/_shared/raceGroup.mjs";
+import { countsOpen, previewBody, previewResponse, rateMax, PREVIEW_MAX_BODY } from "../supabase/functions/_shared/raceGroup.mjs";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const ok = {
@@ -51,5 +51,16 @@ describe("previewResponse", () => {
   it("tolerates a race without a city or distance", () => {
     expect(previewResponse({ ...ok, race: { name: "R", date: "2027-04-11", distanceKm: null, city: null } }).race)
       .toEqual({ name: "R", date: "2027-04-11", distanceKm: null, city: null });
+  });
+});
+
+describe("rateMax", () => {
+  it("reads a positive whole number", () => {
+    expect(rateMax("5")).toBe(5);
+    expect(rateMax(" 120 ")).toBe(120);
+  });
+  it("falls back to 30 on anything else, never NaN (which would switch the limit off)", () => {
+    for (const raw of [undefined, null, "", "abc", "0", "-3", "1.5", "NaN", "Infinity", "5x"]) expect(rateMax(raw)).toBe(30);
+    expect(rateMax("junk", 10)).toBe(10);
   });
 });

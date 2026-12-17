@@ -3,12 +3,12 @@
 // one `{ state: "gone" }`. POST only, so the token never sits in a URL log. Detail: docs/race-group.md.
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-import { countsOpen, isGroupToken, PREVIEW_MAX_BODY, previewBody, previewResponse } from "../_shared/raceGroup.mjs";
+import { countsOpen, isGroupToken, PREVIEW_MAX_BODY, previewBody, previewResponse, rateMax } from "../_shared/raceGroup.mjs";
 import { isBot } from "../_shared/storeRedirect.mjs";
 
 // Courtesy limit per IP (the token's entropy is the control), as in live-watch.
 const RATE_WINDOW_MS = 60000;
-const RATE_MAX = Number(Deno.env.get("GROUP_INVITE_RATE_MAX") ?? 30);
+const RATE_MAX = rateMax(Deno.env.get("GROUP_INVITE_RATE_MAX"));
 const RATE_MAX_KEYS = 5000;
 
 // `*` for live-watch's reason: the token is the capability and curl ignores CORS anyway.

@@ -60,6 +60,19 @@ describe("PublicInvite", () => {
     expect(screen.getByText("Marta G. is in")).toBeInTheDocument();
   });
 
+  it("says so, and waits for a tap, when the browser would not keep the invite", async () => {
+    fetchInvitePreview.mockResolvedValue(preview());
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    try {
+      render(<PublicInvite token={TOKEN} />);
+      fireEvent.click(await screen.findByRole("button", { name: "Create an account to join" }));
+      expect(assign).not.toHaveBeenCalled();
+      expect(screen.getByText("Your browser did not let us remember this invite. Create your account, then open this link again.")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+      expect(assign).toHaveBeenCalledWith("/");
+    } finally { vi.restoreAllMocks(); }
+  });
+
   it("a full group offers no join and stores nothing", async () => {
     fetchInvitePreview.mockResolvedValue(preview({ state: "full", count: 12 }));
     render(<PublicInvite token={TOKEN} />);

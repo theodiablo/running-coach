@@ -15,8 +15,12 @@ describe("join URLs", () => {
     expect(inviteUrl(TOKEN, WEB_APP_ORIGIN)).toBe(`${WEB_APP_ORIGIN}/join/${TOKEN}`);
     expect(parseJoinToken(`/join/${TOKEN}`)).toBe(TOKEN);
   });
+  it("tolerates a trailing slash and an upper-cased token (a link retyped or shouted by a chat app)", () => {
+    expect(parseJoinToken(`/join/${TOKEN}/`)).toBe(TOKEN);
+    expect(parseJoinToken(`/join/${TOKEN.toUpperCase()}`)).toBe(TOKEN);
+  });
   it("rejects every other path shape", () => {
-    for (const p of ["/", "/join/", "/join/short", `/join/${TOKEN}/`, `/join/${TOKEN}x`, `/watch/${TOKEN}`, `/join/${TOKEN.toUpperCase()}`]) {
+    for (const p of ["/", "/join/", "/join/short", `/join/${TOKEN}//`, `/join/${TOKEN}x`, `/watch/${TOKEN}`]) {
       expect(parseJoinToken(p)).toBeNull();
     }
   });

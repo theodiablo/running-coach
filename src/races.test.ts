@@ -4,8 +4,9 @@ const rpc = vi.fn();
 const tables: Record<string, (col: string, v: unknown) => unknown[]> = {};
 // A tiny PostgREST stand-in: select(...).in/eq(col, v) answers from `tables[name]`.
 const insert = vi.fn();
+const failing = new Set<string>();
 const from = (name: string) => ({ select: () => {
-  const answer = (col: string, v: unknown) => Promise.resolve({ data: tables[name]?.(col, v) ?? [], error: null });
+  const answer = (col: string, v: unknown) => Promise.resolve(failing.has(name) ? { data: null, error: { message: "down" } } : { data: tables[name]?.(col, v) ?? [], error: null });
   return { in: answer, eq: answer };
 }, insert: (row: unknown) => ({ select: () => ({ single: () => insert(name, row) }) }) });
 vi.mock("./supabase", () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a), from: (n: string) => from(n) } }));
@@ -102,6 +103,14 @@ describe("searchRaces session cache", () => {
 });
 
 describe("listKnownRaces", () => {
+  it("answers [] on a failed read, or throws when asked to be strict", async () => {
+    failing.add("race_editions");
+    try {
+      expect(await listKnownRaces({ editionIds: ["x"] })).toEqual([]);
+      await expect(listKnownRaces({ editionIds: ["x"], strict: true })).rejects.toThrow();
+    } finally { failing.clear(); }
+  });
+
   it("includes a race someone else created when this account added one of its dates", async () => {
     tables.race_editions = (col, v) => col === "created_by" && v === "me"
       ? [{ race_slug: "their-race" }]

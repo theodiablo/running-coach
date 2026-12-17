@@ -201,7 +201,11 @@ export type GroupHomeNews = {
   news: GroupNews;
 };
 
-export async function fetchGroupNews(uid: string, today: string): Promise<GroupHomeNews | null> {
+// The server closes groups by its own UTC date (current_date), so "upcoming" is read the same way.
+// eslint-disable-next-line seams/no-iso-date-slice -- UTC on purpose: the server's current_date
+export const utcToday = (now = new Date()) => now.toISOString().slice(0, 10);
+
+export async function fetchGroupNews(uid: string, today = utcToday()): Promise<GroupHomeNews | null> {
   const mine = await fetchMyGroups(uid);
   if (!mine?.length) return null;
   const ids = mine.map(g => g.editionId);

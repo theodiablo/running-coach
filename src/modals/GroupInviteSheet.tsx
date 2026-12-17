@@ -54,6 +54,7 @@ export function GroupInviteSheet({ editionId, race, publicName, goalSec, existin
     const result = await shareText({ text: inviteMessage(t, race, url), url });
     if (result === "shared") onClose();
     else if (result === "copied") { showToast?.(t("races.group.invite.sentCopied")); onClose(); }
+    else if (result === "blocked") showToast?.(t("races.group.invite.ready"));
     else if (result === "failed") showToast?.(url);
   };
 

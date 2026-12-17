@@ -18,12 +18,19 @@ const raceRow = { id: "bilbao-half", name: "Bilbao Half", distances: [21.1], edi
 afterEach(cleanup);
 beforeEach(() => { localStorage.clear(); h.races = [raceRow]; captureJoinIntent({ token: TOKEN, editionId: EDITION, auth: "signup" }); });
 
+const passGate = () => {
+  fireEvent.click(screen.getByText("No, none apply"));
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByText("Continue"));
+};
+
 const setup = (settings: Partial<SettingsState> = {}) => {
   const onSaveProgress = vi.fn();
+  const onComplete = vi.fn();
   render(<OnboardingWizard settings={{ onboardStep: 0, intent: null, ...settings } as SettingsState}
-    onSaveProgress={onSaveProgress} onComplete={vi.fn()}
+    onSaveProgress={onSaveProgress} onComplete={onComplete}
     addRace={vi.fn()} addEdition={vi.fn()} refreshCatalogue={vi.fn()} showToast={vi.fn()}/>);
-  return { onSaveProgress };
+  return { onSaveProgress, onComplete };
 };
 
 describe("OnboardingWizard: invited race", () => {
@@ -55,10 +62,49 @@ describe("OnboardingWizard: invited race", () => {
     expect(screen.queryByText("Bilbao Half 2099")).toBeNull();
   });
 
-  it("does not override a runner who chose the fitness branch", async () => {
+  it("a runner already on the fitness branch never sees the invited race", async () => {
     setup({ onboardStep: 3, intent: "fitness" });
     await new Promise(r => setTimeout(r, 20));
     expect(screen.queryByText("Bilbao Half 2099")).toBeNull();
+  });
+
+  it("Skip builds no plan: the invited race is not applied before the race step", async () => {
+    const { onComplete } = setup({ onboardStep: 2 });
+    await new Promise(r => setTimeout(r, 20));
+    fireEvent.click(screen.getByText("Skip"));
+    passGate();
+    expect(onComplete.mock.calls[0]![0].plan.distanceKm).toBe("");
+    expect(onComplete.mock.calls[0]![0].plan.targetEditionId).toBeNull();
+  });
+
+  it("Skip after seeing the pre-picked race still builds nothing", async () => {
+    const { onComplete } = setup({ onboardStep: 3 });
+    await screen.findByText("Bilbao Half 2099");
+    fireEvent.click(screen.getByText("Skip"));
+    passGate();
+    expect(onComplete.mock.calls[0]![0].plan.distanceKm).toBe("");
+    expect(onComplete.mock.calls[0]![0].plan.targetEditionId).toBeNull();
+  });
+
+  it("choosing Fitness after the pre-pick landed builds a block plan with no target edition", async () => {
+    const { onComplete } = setup({ onboardStep: 3 });
+    await screen.findByText("Bilbao Half 2099");
+    fireEvent.click(screen.getByRole("button", { name: /back/i }));
+    fireEvent.click(screen.getByText("I'm just getting started"));
+    fireEvent.click(screen.getByText("Continue"));
+    fireEvent.click(screen.getByText("Continue"));
+    passGate();
+    fireEvent.click(screen.getByText("Get started"));
+    expect(onComplete.mock.calls[0]![0].plan).toMatchObject({ goalKind: "block", raceDate: "", targetEditionId: null });
+  });
+
+  it("choosing Live after the pre-pick landed does not carry the invited race", async () => {
+    setup({ onboardStep: 3 });
+    await screen.findByText("Bilbao Half 2099");
+    fireEvent.click(screen.getByRole("button", { name: /back/i }));
+    fireEvent.click(screen.getByText("Let people follow my race"));
+    expect(screen.queryByText("Bilbao Half 2099")).toBeNull();
+    expect(screen.getByRole("button", { name: /Continue|Next/i })).toBeDisabled();
   });
 
   it("does nothing without a stash", async () => {

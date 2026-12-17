@@ -21,8 +21,9 @@ vi.mock("./db", () => ({
 vi.mock("./races", () => ({ listKnownRaces: async () => [], peekRaceSearch: () => null, raceSearchVersion: () => 0, searchRaces: async () => ({ races: [], next: null, total: 0 }), addRace: vi.fn(), addEdition: vi.fn(), reportRace: vi.fn() }));
 vi.mock("./telemetry", () => ({ track: vi.fn() }));
 vi.mock("./views/RacesView", () => ({
-  RacesView: ({ pendingGroupJoin, onGroupJoinClosed }: { pendingGroupJoin?: { token: string; editionId: string } | null; onGroupJoinClosed?: () => void }) => (
+  RacesView: ({ pendingGroupJoin, onGroupJoinClosed, onGroupJoinResolved }: { pendingGroupJoin?: { token: string; editionId: string } | null; onGroupJoinClosed?: () => void; onGroupJoinResolved?: () => void }) => (
     <div>races tab {pendingGroupJoin ? `join ${pendingGroupJoin.editionId}` : "no join"}
+      <button onClick={onGroupJoinResolved}>race resolved</button>
       <button onClick={onGroupJoinClosed}>close join</button></div>
   ),
 }));
@@ -41,10 +42,12 @@ beforeEach(() => { localStorage.clear(); reconciled = true; reconciledListeners.
 afterEach(cleanup);
 
 describe("RunningCoach: invite carried through sign-up", () => {
-  it("opens the invited race on the Races tab once the app is onboarded and reconciled, and spends the stash", async () => {
+  it("opens the invited race on the Races tab once the app is onboarded and reconciled, and spends the stash only when the race resolved", async () => {
     seed(ONBOARDED); stash();
     await boot();
     expect(screen.getByText(`races tab join ${EDITION}`)).toBeInTheDocument();
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).not.toBeNull();
+    fireEvent.click(screen.getByText("race resolved"));
     expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
   });
 
@@ -56,7 +59,6 @@ describe("RunningCoach: invite carried through sign-up", () => {
     reconciled = true;
     await act(async () => { reconciledListeners.forEach(cb => cb()); });
     expect(screen.getByText(`races tab join ${EDITION}`)).toBeInTheDocument();
-    expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
   });
 
   it("does not touch the stash while onboarding is still running", async () => {
@@ -82,6 +84,14 @@ describe("RunningCoach: invite carried through sign-up", () => {
     cleanup();
     await boot();
     expect(screen.queryByText(/races tab/)).toBeNull();
+  });
+
+  it("leaving the Races tab drops a pending invite, so coming back does not pop it again", async () => {
+    seed(ONBOARDED); stash();
+    await boot();
+    fireEvent.click(screen.getByRole("button", { name: "Plan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Races" }));
+    expect(screen.getByText("races tab no join")).toBeInTheDocument();
   });
 
   it("goHome drops a pending invite", async () => {

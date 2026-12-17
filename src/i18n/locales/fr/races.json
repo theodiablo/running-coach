@@ -336,6 +336,7 @@
       "send": "Envoyer le lien",
       "sendAgain": "Partager le lien",
       "sentCopied": "Lien copié. Colle-le dans un message.",
+      "ready": "Ton lien est prêt. Touche Partager le lien.",
       "foot": "Jusqu'à 12 personnes. Toute personne qui a ton lien peut rejoindre le groupe. Chacun peut partir, et tu peux réinitialiser ton lien pour qu'il ne marche plus pour ceux qui ne l'ont pas encore rejoint."
     },
     "home": {
@@ -350,14 +351,14 @@
       "body": "Invite les personnes avec qui tu cours cette course. Seules celles qui rejoignent par ton lien voient le groupe."
     },
     "card": {
-      "title_one": "En groupe sur cette course · toi seul",
-      "title_other": "En groupe sur cette course · {{count}} coureurs",
+      "title_one": "Courir ensemble · toi seul",
+      "title_other": "Courir ensemble · {{count}} personnes",
       "you": "(toi)",
       "goal": "Objectif {{time}}",
       "noGoal": "Pas d'objectif affiché",
       "invite": "Inviter quelqu'un d'autre",
       "manage": "Gérer",
-      "foot": "Pas de temps, pas de classement après la course. Le groupe ferme le lendemain."
+      "foot": "Pas de temps, pas de classement après la course. Le groupe reste jusqu'à la fin du lendemain de la course, puis il est supprimé."
     },
     "join": {
       "title_one": "Courir avec {{name}} et {{count}} autre personne ?",
@@ -398,7 +399,7 @@
       "cancel": "Annuler"
     },
     "toast": {
-      "error": "Impossible de faire ça. Vérifie ta connexion et réessaie.",
+      "error": "Ça n'a pas marché. Vérifie ta connexion et réessaie.",
       "closed": "Le groupe de cette course n'est pas ouvert.",
       "limit": "Tu es déjà dans 20 groupes à venir. Quitte-en un pour en créer ou en rejoindre un autre.",
       "nameRequired": "Choisis d'abord un nom public.",

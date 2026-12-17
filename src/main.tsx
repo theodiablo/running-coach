@@ -41,9 +41,9 @@ const galleryPage = !!Gallery && new URLSearchParams(window.location.search).has
 
 // Start telemetry (no-op until a provider is wired in and the user consents)
 // and catch foreground errors that escape React. Both honour the consent flag.
-// The public watch page instead counts anonymous, storage-free pageviews.
-if (watchPage || joinPage) initPublicPageTelemetry()
-else if (!galleryPage) initTelemetry()
+// The public watch page instead counts anonymous, storage-free pageviews; the invite page sends nothing.
+if (watchPage) initPublicPageTelemetry()
+else if (!galleryPage && !joinPage) initTelemetry()
 installGlobalErrorHandlers()
 
 const root = document.getElementById('root')

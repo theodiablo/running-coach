@@ -12,6 +12,17 @@ describe("telemetry URL scrubbing", () => {
     expect(scrubUrl("/join/0123456789abcdef0123456789abcdef?x=1")).toBe("/join/:token");
   });
 
+  it.each([
+    "/JOIN/0123456789ABCDEF0123456789ABCDEF",
+    "/join//0123456789abcdef0123456789abcdef",
+    "/join/0123456789abcdef0123456789abcdef/",
+    "/join/0123456789abcdef0123456789abcdef?x=1#frag",
+    "https://run.example/pr/12/join/0123456789abcdef0123456789abcdef",
+  ])("never sends an invite token, whatever the link shape: %s", url => {
+    expect(scrubUrl(url)).not.toMatch(/[0-9a-f]{32}/i);
+    expect(scrubUrl(url)).toMatch(/\/join\/:token/i);
+  });
+
   it("drops query strings and fragments, where auth callbacks carry their secrets", () => {
     expect(scrubUrl("https://run.example/?code=abc&state=x")).toBe("https://run.example/");
     expect(scrubUrl("https://run.example/#type=recovery&access_token=a&refresh_token=r")).toBe("https://run.example/");
