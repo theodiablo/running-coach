@@ -52,10 +52,24 @@ describe("GroupInviteSheet", () => {
     await waitFor(() => expect(h.setGroupGoal).toHaveBeenCalledWith("u1", "e1", 6300));
   });
 
-  it("starts the goal switch off, and unavailable without a goal", () => {
-    sheet({ goalSec: null });
-    expect(screen.getByRole("switch", { name: "Show my goal time" })).toBeDisabled();
+  it("starts the goal switch off and says which goal it would show", () => {
+    sheet();
     expect(screen.getByRole("switch", { name: "Show my goal time" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByText("1:45:00")).toBeInTheDocument();
+  });
+
+  it("has no switch without a goal, only a line saying where to add one", () => {
+    sheet({ goalSec: null });
+    expect(screen.queryByRole("switch", { name: "Show my goal time" })).toBeNull();
+    expect(screen.getByText("Add a goal time on the race page to show it.")).toBeInTheDocument();
+  });
+
+  it("previews the link as the recipient sees it, and shares exactly the built message", async () => {
+    sheet();
+    expect(screen.getByText(/\/join\/…$/)).toHaveClass("truncate");
+    fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
+    await screen.findByText(new RegExp("/join/" + TOKEN + "$"));
+    expect(h.shareText.mock.calls[0][0].text).toMatch(/^I'm running Bilbao Half on 11 Apr 2027\. Join me on Running Coach: https?:\/\/\S+\/join\/a{32}$/);
   });
 
   it("keeps the link for a second tap when the browser refuses the share after the wait", async () => {

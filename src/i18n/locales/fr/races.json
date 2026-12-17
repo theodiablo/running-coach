@@ -330,7 +330,6 @@
       "changeName": "Changer",
       "nameRequired": "Choisis le nom que ton groupe verra.",
       "goal": "Afficher mon objectif de temps",
-      "goalNeeded": "Fixe un objectif de temps pour cette course pour l'afficher.",
       "never": "Jamais tes sorties, tes parcours, ton plan ni ton e-mail.",
       "preview": "Ce que tu vas envoyer",
       "linkHere": "ton lien",
@@ -376,7 +375,6 @@
     "manage": {
       "title": "Ton groupe",
       "goal": "Afficher mon objectif de temps",
-      "goalNeeded": "Fixe un objectif de temps pour cette course pour l'afficher.",
       "reset": "Réinitialiser mon lien",
       "resetConfirm": "Réinitialiser ton lien ? L'ancien ne marchera plus pour ceux qui n'ont pas encore rejoint. Ceux qui sont déjà dedans restent.",
       "resetDo": "Réinitialiser",
@@ -400,6 +398,7 @@
       "joined": "Tu es dans le groupe.",
       "full": "Ce groupe est complet.",
       "gone": "Ce lien ne marche plus. Demande-en un nouveau à la personne qui te l'a envoyé."
-    }
+    },
+    "goalAdd": "Ajoute un objectif de temps sur la page de la course pour l'afficher."
   }
 }

@@ -330,7 +330,6 @@
       "changeName": "Change",
       "nameRequired": "Pick the name your group will see.",
       "goal": "Show my goal time",
-      "goalNeeded": "Set a goal time for this race to show it.",
       "never": "Never your runs, routes, plan or email.",
       "preview": "What you will send",
       "linkHere": "your link",
@@ -376,7 +375,6 @@
     "manage": {
       "title": "Your group",
       "goal": "Show my goal time",
-      "goalNeeded": "Set a goal time for this race to show it.",
       "reset": "Reset my link",
       "resetConfirm": "Reset your link? The old one stops working for people who have not joined yet. Everyone already in stays.",
       "resetDo": "Reset",
@@ -400,6 +398,7 @@
       "joined": "You're in the group.",
       "full": "This group is full.",
       "gone": "This link no longer works. Ask whoever sent it for a new one."
-    }
+    },
+    "goalAdd": "Add a goal time on the race page to show it."
   }
 }

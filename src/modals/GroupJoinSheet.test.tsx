@@ -58,6 +58,15 @@ describe("GroupJoinSheet", () => {
     expect(h.joinGroup).toHaveBeenCalledWith(TOKEN, 6300, false);
   });
 
+  it("shows the goal it would share, and no switch when there is none", async () => {
+    sheet();
+    expect(await screen.findByText("1:45:00")).toBeInTheDocument();
+    cleanup();
+    sheet({ goalSec: null });
+    expect(await screen.findByText("Add a goal time on the race page to show it.")).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Show my goal time" })).toBeNull();
+  });
+
   it("offers no field count to a runner already in the field", async () => {
     h.fetchMyMembership.mockResolvedValue({ visibility: "named", goalSec: null });
     sheet();

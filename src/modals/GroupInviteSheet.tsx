@@ -9,6 +9,7 @@ import { PublicNameRow } from "../components/PublicNameInline";
 import { currentUserId } from "../db";
 import { getGroupLink, setGroupGoal } from "../raceGroup";
 import { inviteMessage, inviteUrl } from "../raceGroupInvite";
+import { fmt } from "../utils/format";
 import { shareText } from "../share/shareLinkText";
 
 // Invite someone to run this race together (docs/race-group.md): name, goal switch, the message,
@@ -72,6 +73,13 @@ export function GroupInviteSheet({ editionId, race, publicName, goalSec, existin
     await share(res.token);
   };
 
+  // The message as it will be sent, with its link split out to sit on its own line.
+  const shownUrl = inviteUrl(token ?? "…");
+  const full = inviteMessage(t, race, shownUrl);
+  const at = full.lastIndexOf(shownUrl);
+  const before = full.slice(0, at).trimEnd();
+  const after = full.slice(at + shownUrl.length).trim();
+
   return (
     <Sheet onClose={onClose} label={t("races.group.invite.title")} spacing="loose">
       <h3 className="text-base font-bold text-fg">{t("races.group.invite.title")}</h3>
@@ -83,9 +91,9 @@ export function GroupInviteSheet({ editionId, race, publicName, goalSec, existin
           <div className="flex items-center gap-3 border-t border-line pt-2.5">
             <span className="flex-1 min-w-0">
               <span className="block text-sm text-fg-soft">{t("races.group.invite.goal")}</span>
-              {!hasGoal && !showGoal && <span className="block text-xs text-fg-muted">{t("races.group.invite.goalNeeded")}</span>}
+              <span className="block text-xs text-fg-muted">{hasGoal ? fmt.dur(goalSec) : t("races.group.goalAdd")}</span>
             </span>
-            <ToggleSwitch on={showGoal} onToggle={() => void toggleGoal()} label={t("races.group.invite.goal")} disabled={!hasGoal && !showGoal}/>
+            {(hasGoal || showGoal) && <ToggleSwitch on={showGoal} onToggle={() => void toggleGoal()} label={t("races.group.invite.goal")}/>}
           </div>
         )}
       </Card>
@@ -94,9 +102,11 @@ export function GroupInviteSheet({ editionId, race, publicName, goalSec, existin
 
       <div className="space-y-1.5">
         <p className="text-xs font-semibold text-fg-muted">{t("races.group.invite.preview")}</p>
-        <Card variant="inset"><p className="text-sm text-fg-soft leading-relaxed break-words">
-          {inviteMessage(t, race, token ? inviteUrl(token) : t("races.group.invite.linkHere"))}
-        </p></Card>
+        <Card variant="inset">
+          <p className="text-sm text-fg-soft leading-relaxed break-words">{before}</p>
+          <p className="text-sm text-accent-fg-soft truncate">{shownUrl}</p>
+          {after && <p className="text-sm text-fg-soft leading-relaxed break-words">{after}</p>}
+        </Card>
       </div>
 
       <Button size="lg" fullWidth onClick={() => void send()} disabled={busy || !named} className="font-bold">

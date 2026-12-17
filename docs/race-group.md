@@ -573,8 +573,9 @@ All sheets use `Sheet` (which registers `useDismissable`), `Button`,
   `onGroupJoinClosed`; the card's `joinToken` opens the join sheet over it, and
   a join lists the race (`addWishlist`).
 - **Invite sheet** (4a, `src/modals/GroupInviteSheet.tsx`): your name (Change
-  opens the inline field; required), goal switch (off, disabled without a
-  goal), "Never your runs, routes, plan or email", message preview, "Send the
+  opens the inline field; required), goal switch (off; its second line is the
+  goal that would be shown, and without a goal there is no switch, only "add one
+  on the race page", as on the join and manage sheets), "Never your runs, routes, plan or email", message preview, "Send the
   link", footnote. Send runs `getGroupLink` then `shareText`; a share refused
   after the await (`NotAllowedError`, result `blocked`) leaves the link on screen
   for a second tap ("Share the link"); the sheet closes only on a share or a copy.

@@ -330,7 +330,6 @@
       "changeName": "Cambiar",
       "nameRequired": "Elige el nombre que verá tu grupo.",
       "goal": "Mostrar mi tiempo objetivo",
-      "goalNeeded": "Fija un tiempo objetivo para esta carrera para mostrarlo.",
       "never": "Nunca tus salidas, rutas, plan ni correo.",
       "preview": "Lo que vas a enviar",
       "linkHere": "tu enlace",
@@ -376,7 +375,6 @@
     "manage": {
       "title": "Tu grupo",
       "goal": "Mostrar mi tiempo objetivo",
-      "goalNeeded": "Fija un tiempo objetivo para esta carrera para mostrarlo.",
       "reset": "Restablecer mi enlace",
       "resetConfirm": "¿Restablecer tu enlace? El anterior dejará de funcionar para quien aún no se haya unido. Quienes ya están dentro se quedan.",
       "resetDo": "Restablecer",
@@ -400,6 +398,7 @@
       "joined": "Estás en el grupo.",
       "full": "Este grupo está completo.",
       "gone": "Este enlace ya no funciona. Pide uno nuevo a quien te lo envió."
-    }
+    },
+    "goalAdd": "Añade un tiempo objetivo en la página de la carrera para mostrarlo."
   }
 }

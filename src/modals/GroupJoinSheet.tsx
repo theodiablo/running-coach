@@ -117,10 +117,13 @@ export function GroupJoinSheet({ token, editionId, publicName, goalSec, onNameSa
             <>
               <Card variant="inset" className="space-y-2.5">
                 <PublicNameRow publicName={publicName} onSaved={onNameSaved} lead={name => t("races.group.join.as", { name })}/>
-                {named && !!goalSec && (
+                {named && (
                   <div className="flex items-center gap-3 border-t border-line pt-2.5">
-                    <span className="flex-1 text-sm text-fg-soft">{t("races.group.join.goal")}</span>
-                    <ToggleSwitch on={showGoal} onToggle={() => setShowGoal(v => !v)} label={t("races.group.join.goal")}/>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-sm text-fg-soft">{t("races.group.join.goal")}</span>
+                      <span className="block text-xs text-fg-muted">{goalSec ? fmt.dur(goalSec) : t("races.group.goalAdd")}</span>
+                    </span>
+                    {!!goalSec && <ToggleSwitch on={showGoal} onToggle={() => setShowGoal(v => !v)} label={t("races.group.join.goal")}/>}
                   </div>
                 )}
                 {named && fieldMine === null && (

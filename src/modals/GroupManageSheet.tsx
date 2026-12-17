@@ -7,6 +7,7 @@ import { RowButton } from "../components/ui/RowButton";
 import { Card } from "../components/ui/Card";
 import { ToggleSwitch } from "../components/ToggleSwitch";
 import { ConfirmButtons } from "../components/ModalPrimitives";
+import { fmt } from "../utils/format";
 import { currentUserId } from "../db";
 import { getGroupLink, leaveGroup, setGroupGoal } from "../raceGroup";
 import { reportRace } from "../races";
@@ -77,9 +78,9 @@ export function GroupManageSheet({ editionId, goalSec, goalShown, canInvite, oth
         <div className="flex items-center gap-3">
           <span className="flex-1 min-w-0">
             <span className="block text-sm text-fg-soft">{t("races.group.manage.goal")}</span>
-            {!goalSec && !shown && <span className="block text-xs text-fg-muted">{t("races.group.manage.goalNeeded")}</span>}
+            <span className="block text-xs text-fg-muted">{goalSec ? fmt.dur(goalSec) : t("races.group.goalAdd")}</span>
           </span>
-          <ToggleSwitch on={shown} onToggle={() => void toggleGoal()} label={t("races.group.manage.goal")} disabled={!goalSec && !shown}/>
+          {(!!goalSec || shown) && <ToggleSwitch on={shown} onToggle={() => void toggleGoal()} label={t("races.group.manage.goal")}/>}
         </div>
       </Card>
 
