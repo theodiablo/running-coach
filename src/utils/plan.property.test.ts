@@ -53,6 +53,12 @@ const build = (r: RaceInput, extra: BuildPlanOptions = {}) => {
 };
 const sessions = (p: Plan) => p.weeks.flatMap(w => w.sessions);
 
+// Short days at a slow pace: quality sessions come out smaller than the taper's easy days, so the taper has little to shed.
+const shortDayArb = raceArb.map(r => ({ ...r, paceSec: 420 + (r.paceSec % 61), layout: r.layout.map(l => ({ ...l, minutes: 30 })) }));
+
+// A slow 10K on the same days: the taper's easy days outgrow the quality sessions they replace.
+const SLOW_SHORT_DAYS_TAPER: RaceInput = { ...SHORT_RACE_TAPER, distanceKm: 10, paceSec: 420 };
+
 describe("buildPlan (properties)", () => {
   it("lays out contiguous Monday weeks from the next Monday, each holding only its own days", () => {
     fc.assert(fc.property(raceArb, r => {
@@ -84,11 +90,11 @@ describe("buildPlan (properties)", () => {
 
   // Balanced keeps a known back-to-back exposure on adjacent user days (waived by the validator's baseline).
   it("is validator-clean by construction for every style, ramp aside", () => {
-    fc.assert(fc.property(raceArb, r => {
+    fc.assert(fc.property(fc.oneof(raceArb, shortDayArb), r => {
       fc.pre(r.style !== "balanced" || !hasAdjacentDays(r.layout));
       const errors = validatePlan(build(r), { today: r.anchor }).errors as { code: string }[];
       expect(errors.filter(e => e.code !== "RAMP_EXCEEDED")).toEqual([]);
-    }), { ...RUNS, examples: [[SHORT_RACE_TAPER]] });
+    }), { ...RUNS, examples: [[SHORT_RACE_TAPER], [SLOW_SHORT_DAYS_TAPER]] });
   });
 
   // Aimed at where challenging plans live: a half or marathon, soon, on few days.

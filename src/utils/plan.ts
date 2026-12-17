@@ -453,6 +453,22 @@ function composePlan(
     }
   });
 
+  // Taper guard, same contract: the last two training weeks stay under 0.85x the pre-taper peak (the validator's TAPER_VOLUME).
+  const TAPER_SHARE = 0.85;
+  const peakKm = Math.max(0, ...weeks.filter(wk => wk.phase !== "TAPER").map(wkKm));
+  weeks.slice(-2).forEach(wk => {
+    if (wk.phase !== "TAPER" || peakKm <= 0) return;
+    let over = wkKm(wk) - peakKm * TAPER_SHARE + 0.05;
+    const trimmable = wk.sessions.filter(s => s.type !== "LONG" && s.type !== "RACE").sort((x, y) => y.km - x.km);
+    for (const s of trimmable) {
+      if (over <= 0) break;
+      const cut = Math.min(Math.ceil(over * 10) / 10, s.km - TRIM_FLOOR_KM);
+      if (cut <= 0) continue;
+      s.km = Math.round((s.km - cut) * 10) / 10;
+      over -= cut;
+    }
+  });
+
   const rWS = new Date(w0); rWS.setDate(w0.getDate() + N * 7);
   const raceWeek: PlanWeek = {
     weekNumber: N + 1 + lead,

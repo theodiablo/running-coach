@@ -50,6 +50,10 @@ week's sessions** and the two are derived from one set of boundaries in
   The easy days of `balanced`, `polarized` and `lowfreq` still start from a
   ladder (4 / 3.5 / 3 km), so `taperEasyKm` holds them under 0.85x that week's
   long run: a 5K's long run is too small to carry the shed on its own.
+  A last pass in `buildPlan` (the taper guard, next to the ramp guard) trims the
+  last two training weeks under 0.85x the peak when they still exceed it (short
+  days at a slow pace make quality sessions smaller than the easy days that
+  replace them); a plan already inside the rule is untouched.
 - **base** = the first `min(4, ceil((N-3)/2))` weeks *minus the runner's base
   credit* (below): easy running only, no quality. Capping it at *half the
   pre-taper runway* is what keeps a short plan honest — from 11 weeks up it is
