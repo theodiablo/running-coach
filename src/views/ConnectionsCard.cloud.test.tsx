@@ -5,13 +5,14 @@ import type { SettingsState } from "../types";
 // A live cloud provider (Polar is dormant in tests — no VITE_POLAR_CLIENT_ID),
 // mocked at the registry seam so the row renders without any OAuth machinery.
 let resolveStatus: (ok: boolean) => void = () => {};
+let rejectStatus: () => void = () => {};
 vi.mock("../imports/registry", () => ({
   importProviders: [{
     id: "polar",
     kind: "cloud",
     label: "Polar",
     isAvailable: () => true,
-    isConnected: () => new Promise<boolean>(r => { resolveStatus = r; }),
+    isConnected: () => new Promise<boolean>((r, j) => { resolveStatus = r; rejectStatus = () => j(new Error("offline")); }),
     connect: async () => false,
     scan: async () => [],
   }],
@@ -58,6 +59,14 @@ describe("ConnectionsCard cloud row", () => {
     cached = true;
     const settings = { imports: { polar: true } } as unknown as SettingsState;
     render(<ConnectionsCard settings={settings} saveSettings={() => {}} />);
+    expect(screen.getByText("Connected")).toBeInTheDocument();
+  });
+
+  it("keeps the last known status when the check fails", async () => {
+    cached = true;
+    const settings = { imports: { polar: true } } as unknown as SettingsState;
+    render(<ConnectionsCard settings={settings} saveSettings={() => {}} />);
+    await act(async () => rejectStatus());
     expect(screen.getByText("Connected")).toBeInTheDocument();
   });
 });

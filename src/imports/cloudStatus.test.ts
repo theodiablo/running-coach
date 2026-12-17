@@ -43,4 +43,24 @@ describe("cloudStatus", () => {
     expect(isConnected).toHaveBeenCalledTimes(1);
     expect(cachedCloudStatus("polar")).toBe(false);
   });
+
+  it("keeps the last answer when the check can't tell", async () => {
+    setCloudStatus("polar", true);
+    await expect(refreshCloudStatus(provider(async () => { throw new Error("offline"); }))).rejects.toThrow();
+    expect(cachedCloudStatus("polar")).toBe(true);
+  });
+
+  it("drops an answer that lands after the account changed", async () => {
+    let answer: (ok: boolean) => void = () => {};
+    const pending = refreshCloudStatus(provider(() => new Promise<boolean>(r => { answer = r; })));
+    await Promise.resolve();
+    uid = "u2";
+    answer(true);
+    await pending;
+    expect(cachedCloudStatus("polar")).toBeNull();
+  });
+
+  it("turns a synchronous throw into a rejection", async () => {
+    await expect(refreshCloudStatus(provider(() => { throw new Error("boom"); }))).rejects.toThrow("boom");
+  });
 });

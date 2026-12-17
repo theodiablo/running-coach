@@ -31,28 +31,32 @@ export function cachedCloudStatus(id: string): boolean | null {
   return s && typeof s.status[id] === "boolean" ? s.status[id] : null;
 }
 
-export function setCloudStatus(id: string, connected: boolean): void {
+export function setCloudStatus(id: string, connected: boolean, forUser?: string | null): void {
   const s = load();
-  if (!s) return;
+  if (!s || (forUser !== undefined && forUser !== s.userId)) return;
   memo = { userId: s.userId, status: { ...s.status, [id]: connected } };
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(memo)); } catch { /* cache only */ }
 }
 
 // One request per provider at a time: the hub's prefetch and the row's own check share it.
+// The answer is stored for the account that asked, never one signed in since.
 export function refreshCloudStatus(provider: ImportProvider): Promise<boolean> {
   const pending = inflight.get(provider.id);
   if (pending) return pending;
-  const p = Promise.resolve(provider.isConnected ? provider.isConnected() : false)
-    .then(ok => { setCloudStatus(provider.id, !!ok); return !!ok; })
-    .finally(() => inflight.delete(provider.id));
+  const uid = currentUserId();
+  const p: Promise<boolean> = Promise.resolve()
+    .then(() => provider.isConnected ? provider.isConnected() : false)
+    .then(ok => { setCloudStatus(provider.id, !!ok, uid); return !!ok; })
+    .finally(() => { if (inflight.get(provider.id) === p) inflight.delete(provider.id); });
   inflight.set(provider.id, p);
   return p;
 }
 
 // Fired when Settings opens, so the checks are under way before Integrations is tapped.
+// A provider last seen disconnected already paints settled, so it waits for its row.
 export function prefetchCloudStatus(): void {
   for (const p of importProviders) {
-    if (p.kind !== "cloud" || !p.connect) continue;
+    if (p.kind !== "cloud" || !p.connect || cachedCloudStatus(p.id) === false) continue;
     Promise.resolve(p.isAvailable())
       .then(ok => ok ? refreshCloudStatus(p) : undefined)
       .catch(() => {});

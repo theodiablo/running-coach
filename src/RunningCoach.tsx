@@ -44,6 +44,7 @@ import { flushPendingHr, hasHealthConnectAuthorization } from "./hr/healthconnec
 import { flushPendingHkHr } from "./hr/healthkit";
 import { markSeen, WATCH_MANUAL_SCAN_DAYS, WATCH_AUTO_SCAN_COOLDOWN_MS } from "./watch/import";
 import { scanAllProviders, providerEnabledInSettings, cloudAuthCompleters, commitCloudScans, cloudBackfillPending, scanSourceId } from "./imports/registry";
+import { setCloudStatus } from "./imports/cloudStatus";
 import { persistImportedRoutes } from "./imports/persistRoutes";
 import { Toast } from "./components/Toast";
 import { Confetti } from "./components/Confetti";
@@ -747,6 +748,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // Let an open settings panel flip this provider's row to "connected"
       // without a reopen (its per-provider isConnected checks only run on
       // mount). The id in detail scopes it to the one row.
+      setCloudStatus(id, true);
       window.dispatchEvent(new CustomEvent("rc-cloud-connected", { detail: { id } }));
       checkWatchRef.current({ manual: true }).catch(() => {});
     }).catch(() => {});

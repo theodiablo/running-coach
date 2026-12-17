@@ -383,7 +383,7 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
     let cancelled = false;
     refreshCloudStatus(provider)
       .then(ok => { if (!cancelled) setConnected(ok); })
-      .catch(() => { if (!cancelled) setConnected(false); });
+      .catch(() => { if (!cancelled) setConnected(c => c ?? false); });
     // A native OAuth return completes out-of-band (deep link, RunningCoach exchange): refresh this row when
     // it lands. The event detail carries the provider id so only the matching row reacts (Polar, Suunto and
     // COROS share this seam).
