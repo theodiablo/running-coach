@@ -518,13 +518,13 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
         {expandable && (
           <button type="button" onClick={toggleExpanded}
             aria-label={t(expanded ? "tracker.map.exitFullscreen" : "tracker.map.fullscreen")}
-            className="absolute right-2 z-[1100] flex items-center justify-center w-10 h-10 rounded-lg bg-slate-900/85 text-slate-200 border border-slate-700 shadow-lg active:scale-95 transition-transform"
+            className="absolute right-2 z-[1100] flex items-center justify-center w-10 h-10 rounded-lg bg-page/85 text-fg-soft border border-line shadow-lg active:scale-95 transition-transform"
             style={{ top: expanded ? "calc(0.5rem + var(--safe-top))" : "0.5rem" }}>
             {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
           </button>
         )}
         {!MAP_KEY && (
-          <div className="absolute bottom-1 left-1 right-1 z-[400] text-2xs text-amber-300 bg-slate-900/80 rounded px-1.5 py-0.5 pointer-events-none">
+          <div className="absolute bottom-1 left-1 right-1 z-[400] text-2xs text-warn-fg bg-page/80 rounded px-1.5 py-0.5 pointer-events-none">
             {t("tracker.map.noKey")}
           </div>
         )}

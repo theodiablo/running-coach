@@ -24,10 +24,11 @@ const DISPLAY = "Archivo, Inter, sans-serif";
 const BODY = "Inter, Archivo, sans-serif";
 const font = (weight: number, size: number, family = BODY) => `${weight} ${size}px ${family}`;
 
-export type CardView =
+// `source`: a vendor attribution the image must carry ("Garmin Forerunner 965"); docs/integrations-garmin.md.
+export type CardView = { source?: string | null } & (
   | { style: "route"; model: RouteModel; shape: RouteShape | null; showRoute: boolean; date: string; footer: Line; t: TFn }
   | { style: "number"; model: NumberModel; date: string; t: TFn }
-  | { style: "week"; model: WeekModel; dayLabels: string[]; runFigure: string; runLine: string; t: TFn };
+  | { style: "week"; model: WeekModel; dayLabels: string[]; runFigure: string; runLine: string; t: TFn });
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -81,6 +82,14 @@ export function wrapText(ctx: Ctx, text: string, maxW: number, maxLines: number)
     used[last] = rest ? ellipsize(ctx, used[last] + "…", maxW).replace(/……$/, "…") : ellipsize(ctx, used[last], maxW);
   }
   return used;
+}
+
+// Right-aligned on the baseline; returns the width it took (0 without a source).
+function sourceTag(ctx: Ctx, source: string | null | undefined, y: number, color: string): number {
+  if (!source) return 0;
+  const s = fitText(ctx, source, 150, 600, 11, 9);
+  text(ctx, s, CARD_W - PAD, y, ctx.font, color, "right");
+  return ctx.measureText(s).width + 12;
 }
 
 function text(ctx: Ctx, s: string, x: number, y: number, f: string, color: string, align: CanvasTextAlign = "left") {
@@ -217,7 +226,8 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
     ctx.fill();
     text(ctx, ellipsize(ctx, label, w - 24), PAD + 12, 546, f, ACCENT_SOFT);
   }
-  text(ctx, fitText(ctx, tr(t, v.footer), CARD_W - 2 * PAD, 400, 11, 9), PAD, 616, ctx.font, MUTED);
+  const tag = sourceTag(ctx, v.source, 616, MUTED);
+  text(ctx, fitText(ctx, tr(t, v.footer), CARD_W - 2 * PAD - tag, 400, 11, 9), PAD, 616, ctx.font, MUTED);
 }
 
 function drawNumberCard(ctx: Ctx, v: Extract<CardView, { style: "number" }>) {
@@ -266,6 +276,7 @@ function drawNumberCard(ctx: Ctx, v: Extract<CardView, { style: "number" }>) {
   statsRow(ctx, t, model.stats, 512, { size: 22, label: INK, value: INK, unit: INK, labelWeight: 700 });
   brandMark(ctx, PAD, 590, 33, INK);
   text(ctx, "Running Coach", PAD + 41, 604, font(700, 14), INK);
+  sourceTag(ctx, v.source, 604, INK);
 }
 
 function drawWeekCard(ctx: Ctx, v: Extract<CardView, { style: "week" }>) {
@@ -341,7 +352,8 @@ function drawWeekCard(ctx: Ctx, v: Extract<CardView, { style: "week" }>) {
   text(ctx, fitText(ctx, v.runLine, maxW, 600, 15, 11), PAD, y + 82, ctx.font, SOFT);
 
   brandMark(ctx, PAD, 602, 29, ACCENT);
-  text(ctx, fitText(ctx, t("shareCard.week.footer"), maxW - 40, 400, 12, 9), PAD + 37, 615, ctx.font, SOFT);
+  const tag = sourceTag(ctx, v.source, 615, SOFT);
+  text(ctx, fitText(ctx, t("shareCard.week.footer"), maxW - 40 - tag, 400, 12, 9), PAD + 37, 615, ctx.font, SOFT);
 }
 
 export function drawCard(ctx: Ctx, view: CardView, scale = 1) {

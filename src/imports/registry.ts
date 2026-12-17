@@ -1,10 +1,10 @@
 import { healthConnectProvider } from "./providers/healthConnect";
 import { healthKitProvider } from "./providers/healthkit";
 import { fileProvider } from "./providers/file";
-import { garminCloudProvider } from "./providers/cloud";
 import { polarProvider, completePolarAuth } from "./providers/polar";
 import { suuntoProvider, completeSuuntoAuth, commitSuuntoScan, suuntoBackfillPending } from "./providers/suunto";
 import { corosProvider, completeCorosAuth, commitCorosScan, corosBackfillPending } from "./providers/coros";
+import { garminProvider, completeGarminAuth, commitGarminScan, garminBackfillPending } from "./providers/garmin";
 import { getSeenIds } from "../watch/import";
 import { isDuplicateRun } from "./dedupe";
 import type { CloudAuthResult } from "./cloudOauth";
@@ -20,8 +20,8 @@ export const importProviders: ImportProvider[] = [
   fileProvider,
   polarProvider,       // cloud: isAvailable() is false until VITE_POLAR_CLIENT_ID is set
   suuntoProvider,      // cloud: isAvailable() is false until VITE_SUUNTO_CLIENT_ID is set
-  corosProvider,       // cloud: scaffold — dormant until COROS documents its API (docs/integrations-coros.md)
-  garminCloudProvider, // scaffold: isAvailable() is false until actually wired
+  corosProvider,       // cloud: isAvailable() is false until VITE_COROS_CLIENT_ID is set
+  garminProvider,      // cloud: isAvailable() is false until VITE_GARMIN_CLIENT_ID is set
 ];
 
 // One OAuth-return completer per cloud provider. RunningCoach runs every entry
@@ -32,6 +32,7 @@ export const cloudAuthCompleters: Record<string, () => Promise<CloudAuthResult>>
   polar: completePolarAuth,
   suunto: completeSuuntoAuth,
   coros: completeCorosAuth,
+  garmin: completeGarminAuth,
 };
 
 // Deferred-ack seam: a provider that must acknowledge server-side only after imported
@@ -40,12 +41,13 @@ export const cloudAuthCompleters: Record<string, () => Promise<CloudAuthResult>>
 export async function commitCloudScans(): Promise<void> {
   await commitSuuntoScan().catch(() => { /* re-served next scan */ });
   await commitCorosScan().catch(() => { /* re-served next scan */ });
+  await commitGarminScan().catch(() => { /* re-served next scan */ });
 }
 
 // True while a cloud provider's last scan ended with more history behind the
 // page cap (the first-connect backfill). RunningCoach exempts continuation
 // scans from the once-per-session auto-scan gate while this holds.
-export const cloudBackfillPending = (): boolean => suuntoBackfillPending() || corosBackfillPending();
+export const cloudBackfillPending = (): boolean => suuntoBackfillPending() || corosBackfillPending() || garminBackfillPending();
 
 // The on-device health-store providers (one per platform) share the synced
 // settings.watchImport enable-flag — it means "import finished runs from my

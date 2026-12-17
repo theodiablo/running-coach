@@ -72,30 +72,30 @@ export function RaceFieldCard({ editionId, listed, ask, publicName, goalSec, onA
   const canSeeList = field.open && field.joined;
 
   return (
-    <div className="rounded-2xl bg-slate-800 border border-slate-700 p-4 space-y-2.5">
+    <div className="rounded-2xl bg-surface border border-line p-4 space-y-2.5">
       <div className="flex items-center gap-3">
-        <span className="w-9 h-9 shrink-0 rounded-full bg-sky-500/15 text-sky-300 grid place-items-center"><Users size={17}/></span>
+        <span className="w-9 h-9 shrink-0 rounded-full bg-info/15 text-info-fg grid place-items-center"><Users size={17}/></span>
         <div className="min-w-0">
-          <p className="text-sm font-bold text-slate-100">
+          <p className="text-sm font-bold text-fg-strong">
             {field.open ? t("races.field.card.count", { count: field.count ?? 0 }) : t("races.field.card.title")}
           </p>
-          {field.open && joined && <p className="text-xs text-slate-300">{t("races.field.card.youreIn")}</p>}
+          {field.open && joined && <p className="text-xs text-fg-subtle">{t("races.field.card.youreIn")}</p>}
         </div>
       </div>
-      <p className="text-xs text-slate-400 leading-snug">
+      <p className="text-xs text-fg-muted leading-snug">
         {field.open ? t(field.joined ? "races.field.card.bodyJoined" : "races.field.card.body") : joined ? t("races.field.card.waiting") : t("races.field.card.invite")}
       </p>
       {(canChange || canSeeList) && (
         <div className="flex flex-wrap gap-2">
           {canSeeList && (
             <button type="button" onClick={() => setList(true)}
-              className="min-h-[40px] px-3.5 rounded-xl bg-sky-500/15 text-sky-200 hover:bg-sky-500/25 text-xs font-bold transition-colors">
+              className="min-h-[40px] px-3.5 rounded-xl bg-info/15 text-sky-200 hover:bg-info/25 text-xs font-bold transition-colors">
               {t("races.field.card.seeList")}
             </button>
           )}
           {canChange && (
             <button type="button" onClick={() => setSheet(true)}
-              className="min-h-[40px] px-3.5 rounded-xl border border-slate-600 hover:border-slate-400 text-slate-200 text-xs font-bold transition-colors">
+              className="min-h-[40px] px-3.5 rounded-xl border border-line-strong hover:border-slate-400 text-fg-soft text-xs font-bold transition-colors">
               {joined ? t("races.field.card.change") : t("races.field.card.join")}
             </button>
           )}

@@ -49,8 +49,15 @@ describe("onboardedSettings", () => {
     const next = onboardedSettings({} as SettingsState, { name: "Léa", plan: stale, hr: null, hrMethod: null, healthAck: ack, live: null });
     expect(next).toMatchObject({ raceDate: "2027-04-12", targetEditionId: "paris-2027-04-12", name: "Léa" });
     expect(next.liveFirst).toBeUndefined();
-    expect(onboardingBuildsPlan(next, false)).toBe(true);
-    expect(onboardingBuildsPlan({ ...next, raceDate: "" }, false)).toBe(false);
+    expect(onboardingBuildsPlan(next, false, "2026-12-01")).toBe(true);
+    expect(onboardingBuildsPlan({ ...next, raceDate: "" }, false, "2026-12-01")).toBe(false);
+  });
+
+  it("builds no plan for a race that is today or already past", () => {
+    const next = { raceDate: "2027-04-12", distanceKm: 42.195, goalKind: "race" } as unknown as SettingsState;
+    expect(onboardingBuildsPlan(next, false, "2027-04-11")).toBe(true);
+    expect(onboardingBuildsPlan(next, false, "2027-04-12")).toBe(false);
+    expect(onboardingBuildsPlan(next, false, "2027-05-01")).toBe(false);
   });
 });
 

@@ -9,8 +9,9 @@
     "daysToGo": "días restantes",
     "nextUp": "Próxima: ",
     "daysShort": "{{days}} d",
-    "setupTitle": "Configura tu carrera",
-    "setupHint": "Elige fecha y distancia para crear tu plan de entrenamiento →"
+    "setupLabel": "Tu plan",
+    "setupTitle": "Configura tu plan de entrenamiento",
+    "setupHint": "Para una carrera, o simplemente para empezar. Lleva un minuto."
   },
   "debrief": {
     "askTitle": "¿Qué tal fue {{label}}?",

@@ -29,18 +29,18 @@ export function RaceRow({ race, editions, highlightKm, onList, isTarget, onOpen 
   return (
     <button onClick={onOpen}
       className={"w-full flex items-center gap-3 text-left border rounded-2xl px-3 py-2.5 transition-colors " + (noUpcoming
-        ? "bg-slate-800/50 border-slate-700/60 hover:border-slate-500 opacity-80" : "bg-slate-800 border-slate-700 hover:border-slate-500")}>
-      <div className="w-11 shrink-0 rounded-xl bg-slate-900 py-1 text-center">
+        ? "bg-surface/50 border-line/60 hover:border-line-hover opacity-80" : "bg-surface border-line hover:border-line-hover")}>
+      <div className="w-11 shrink-0 rounded-xl bg-page py-1 text-center">
         {d ? (
           <>
-            <p className={"text-2xs font-bold uppercase tracking-wide " + (noUpcoming ? "text-slate-500" : "text-orange-400")}>{d.toLocaleDateString(currentLocaleTag(), { month: "short" })}</p>
-            <p className={"text-lg font-extrabold leading-tight tabular-nums" + (noUpcoming ? " text-slate-400" : "")}>{d.getDate()}</p>
+            <p className={"text-2xs font-bold uppercase tracking-wide " + (noUpcoming ? "text-fg-faint" : "text-accent-fg")}>{d.toLocaleDateString(currentLocaleTag(), { month: "short" })}</p>
+            <p className={"text-lg font-extrabold leading-tight tabular-nums" + (noUpcoming ? " text-fg-muted" : "")}>{d.getDate()}</p>
           </>
-        ) : <p className="text-2xs text-slate-500 py-2">–</p>}
+        ) : <p className="text-2xs text-fg-faint py-2">–</p>}
       </div>
       <div className="flex-1 min-w-0">
         <p className="font-semibold leading-snug line-clamp-2">{race.name}</p>
-        <p className="text-xs text-slate-400 truncate">
+        <p className="text-xs text-fg-muted truncate">
           {[race.city, race.country ? countryName(String(race.country), i18n.language) || race.country : null].filter(Boolean).join(", ")}
           {lead && lead.date.slice(0, 4) !== String(new Date().getFullYear()) ? " · " + lead.date.slice(0, 4) : ""}
           {more > 0 ? " · " + t("races.row.moreDates", { count: more }) : ""}
@@ -48,32 +48,32 @@ export function RaceRow({ race, editions, highlightKm, onList, isTarget, onOpen 
         <div className="flex flex-wrap items-center gap-1 mt-1.5">
           {kms.map(km => (
             <span key={km} className={"text-2xs font-bold px-1.5 py-px rounded-md " +
-              (highlightKm(km) ? "bg-orange-500/20 text-orange-300" : "bg-slate-700/70 text-slate-200")}>{km} km</span>
+              (highlightKm(km) ? "bg-accent/20 text-accent-fg-soft" : "bg-raised/70 text-fg-soft")}>{km} km</span>
           ))}
           {race.terrain === "trail" && (
-            <span className="inline-flex items-center gap-0.5 text-2xs font-bold px-1.5 py-px rounded-md bg-emerald-500/10 text-emerald-300">
+            <span className="inline-flex items-center gap-0.5 text-2xs font-bold px-1.5 py-px rounded-md bg-ok/10 text-ok-fg">
               <Mountain size={10}/>{t("races.filters.trail")}
             </span>
           )}
           {noUpcoming && (
-            <span className="inline-flex items-center gap-0.5 text-2xs font-bold px-1.5 py-px rounded-md bg-slate-700/50 text-slate-400">
+            <span className="inline-flex items-center gap-0.5 text-2xs font-bold px-1.5 py-px rounded-md bg-raised/50 text-fg-muted">
               <CalendarX size={10}/>{t("races.row.noUpcoming")}
             </span>
           )}
           {isTarget ? (
-            <span className="inline-flex items-center gap-0.5 text-2xs font-bold text-orange-300"><Target size={10}/>{t("races.upcoming.trainingTarget")}</span>
+            <span className="inline-flex items-center gap-0.5 text-2xs font-bold text-accent-fg-soft"><Target size={10}/>{t("races.upcoming.trainingTarget")}</span>
           ) : onList && (
-            <span className="inline-flex items-center gap-0.5 text-2xs font-bold text-emerald-400"><Check size={10}/>{t("races.card.onYourList")}</span>
+            <span className="inline-flex items-center gap-0.5 text-2xs font-bold text-ok-bright"><Check size={10}/>{t("races.card.onYourList")}</span>
           )}
           {!race.verified && (
-            <span title={t("races.card.unverifiedTitle")} className="inline-flex items-center gap-0.5 text-2xs font-bold text-amber-300">
+            <span title={t("races.card.unverifiedTitle")} className="inline-flex items-center gap-0.5 text-2xs font-bold text-warn-fg">
               <AlertTriangle size={10}/>{t("races.row.unverified")}
             </span>
           )}
         </div>
       </div>
       {race.distKm != null && (
-        <span className="shrink-0 text-2xs text-slate-400 text-right tabular-nums">{fmtKm(race.distKm * 1000)}</span>
+        <span className="shrink-0 text-2xs text-fg-muted text-right tabular-nums">{fmtKm(race.distKm * 1000)}</span>
       )}
     </button>
   );

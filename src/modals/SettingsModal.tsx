@@ -62,11 +62,11 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900 z-50 flex flex-col animate-slide-up">
-      <header className="flex items-center justify-between px-4 border-b border-slate-800 shrink-0"
+    <div className="fixed inset-0 bg-page z-50 flex flex-col animate-slide-up">
+      <header className="flex items-center justify-between px-4 border-b border-line-subtle shrink-0"
         style={{height:"calc(44px + var(--safe-top))", paddingTop:"var(--safe-top)"}}>
         <span className="text-sm font-semibold">{t("settings.title")}</span>
-        <button onClick={onClose} aria-label={t("common.close")} className="text-slate-400 hover:text-white text-lg leading-none px-1">x</button>
+        <button onClick={onClose} aria-label={t("common.close")} className="text-fg-muted hover:text-fg text-lg leading-none px-1">x</button>
       </header>
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-lg mx-auto p-4 space-y-5" style={{paddingBottom:"calc(1rem + var(--safe-bottom))"}}>
@@ -74,32 +74,32 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
 
           {/* An action, not a fourth destination — hence the rule above it and
               the hint below, rather than another chevron row. */}
-          <div className="border-t border-slate-800 pt-4 space-y-1.5">
+          <div className="border-t border-line-subtle pt-4 space-y-1.5">
             <button onClick={onFeedback}
-              className="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl bg-slate-800 border border-orange-500/40 hover:border-orange-500/70 transition-colors">
-              <span className="flex items-center gap-2 text-sm font-medium text-orange-300">
+              className="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl bg-surface border border-accent/40 hover:border-accent/70 transition-colors">
+              <span className="flex items-center gap-2 text-sm font-medium text-accent-fg-soft">
                 <MessageSquare size={15}/>{t("feedback.settingsRow")}
               </span>
-              <span className="text-2xs font-bold uppercase tracking-wide bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded">
+              <span className="text-2xs font-bold uppercase tracking-wide bg-accent/20 text-accent-fg-soft px-1.5 py-0.5 rounded">
                 {t("feedback.badge")}
               </span>
             </button>
-            <p className="text-2xs text-slate-500 px-1">{t("feedback.settingsHint")}</p>
+            <p className="text-2xs text-fg-faint px-1">{t("feedback.settingsHint")}</p>
           </div>
           {canRate && onRate && (
             <button onClick={onRate}
-              className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-left transition-colors">
-              <Star size={15} className="text-orange-400 flex-shrink-0"/>
+              className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-surface hover:bg-raised text-left transition-colors">
+              <Star size={15} className="text-accent-fg flex-shrink-0"/>
               <span className="flex-1 min-w-0">
-                <span className="block text-sm font-medium text-slate-200">{t("app.review.settingsRow")}</span>
-                <span className="block text-2xs text-slate-500">{t("app.review.settingsHint")}</span>
+                <span className="block text-sm font-medium text-fg-soft">{t("app.review.settingsRow")}</span>
+                <span className="block text-2xs text-fg-faint">{t("app.review.settingsHint")}</span>
               </span>
-              <ChevronRight size={15} className="text-slate-500 flex-shrink-0"/>
+              <ChevronRight size={15} className="text-fg-faint flex-shrink-0"/>
             </button>
           )}
           {onSignOut && (
             <button onClick={onSignOut}
-              className="w-full py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center gap-2 transition-colors">
+              className="w-full py-2.5 rounded-xl text-sm font-semibold bg-surface hover:bg-raised text-fg-soft flex items-center justify-center gap-2 transition-colors">
               <LogOut size={15}/>{t("settings.signOut")}
             </button>
           )}

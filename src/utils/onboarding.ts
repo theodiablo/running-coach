@@ -2,6 +2,7 @@
 // race (picker + goal), getting started (training-only), live-follow (no plan: race,
 // device readiness, share link). All branches share an identical
 // [welcome, source, intent] prefix and the health gate; plan branches end on a summary.
+import { ymd } from "./format";
 import type { HealthAck, HrMethod, Intent, SettingsState } from "../types";
 
 export type OnboardingStep =
@@ -44,5 +45,5 @@ export function onboardedSettings(settings: SettingsState, { name, plan, hr, hrM
 // buildPlan needs a date and a distance (a plan branch may have skipped straight
 // to the gate), and the live branch never builds one. A block plan (the fitness
 // branch) has no date, only the distance its blocks build towards.
-export const onboardingBuildsPlan = (next: SettingsState, live: boolean) =>
-  !live && !!next.distanceKm && (next.goalKind === "block" || !!next.raceDate);
+export const onboardingBuildsPlan = (next: Pick<SettingsState, "distanceKm" | "raceDate" | "goalKind">, live: boolean, today = ymd(new Date())) =>
+  !live && !!next.distanceKm && (next.goalKind === "block" || String(next.raceDate || "") > today);

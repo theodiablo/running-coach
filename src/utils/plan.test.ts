@@ -65,11 +65,6 @@ describe("buildPlan", () => {
     });
   });
 
-  it("clamps very short horizons to a minimum of 4 build weeks + race week", () => {
-    const plan = buildPlan(raceDateInDays(7), 7200, SESSIONS, 20, 0);
-    expect(plan.weeks.length).toBeGreaterThanOrEqual(5);
-  });
-
   // ── Phase 1: distance-scaled long run ──────────────────────────────────────
   // Peak long run is driven by race distance, NOT the session minutes budget.
   const longKms = (plan: TestPlan) => plan.weeks.slice(0, -1)
@@ -922,7 +917,7 @@ describe.each([
 
   const raceIn = (days: number) => { const d = new Date(anchor + "T00:00:00"); d.setDate(d.getDate() + days); return ymd(d); };
   const DAYS = [{dayOffset: 1, minutes: 60}, {dayOffset: 2, minutes: 60}, {dayOffset: 4, minutes: 60}, {dayOffset: 6, minutes: 120}];
-  const week1Easy = (opts: object, days = 17) => {
+  const week1Easy = (opts: object, days = 35) => {
     const plan = buildPlan(raceIn(days), 6600, DAYS, 21.1, 150, opts);
     return plan.weeks[0]!.sessions.filter(s => s.type === "EASY").map(s => s.km as number);
   };
@@ -931,7 +926,7 @@ describe.each([
     return { date: ymd(d), km, type: "EASY" };
   });
 
-  it.each([["regular", 17], ["regular", 84], ["frequent", 17], ["frequent", 84]])(
+  it.each([["regular", 35], ["regular", 84], ["frequent", 35], ["frequent", 84]])(
     "%s level, no runs, race in %i days: week-1 easy days open well above 2.5 km", (level, days) => {
       const kms = week1Easy({ level }, days);
       expect(kms.length).toBeGreaterThan(0);
@@ -1039,11 +1034,34 @@ describe.each([
   });
 
   it("writes no tail for a race that falls before its race week or beyond it", () => {
-    for (const race of [dayAfter(anchor, 10), dayAfter(anchor, 40 * 7)]) {
+    // Before next Monday (a midweek anchor only: on a Monday, week 1 is today's).
+    const near = dayAfter(anchor, 2), nextMonday = buildPlan(near, 3600, EVERY_DAY, 10, 0).weeks[0]!.startDate;
+    for (const race of [...(near < nextMonday ? [near] : []), dayAfter(anchor, 40 * 7)]) {
       const p = buildPlan(race, 3600, EVERY_DAY, 10, 0, { recovery: true });
       expect(p).not.toHaveProperty("recovery");
       expect(p.weeks.some(w => w.phase === "RECOVERY")).toBe(false);
       expect(after(p, race)).toEqual([]);
+    }
+  });
+
+  it("never pads a short horizon: no week starts after race day", () => {
+    for (const days of [3, 7, 11, 18, 25, 32]) {
+      const race = dayAfter(anchor, days);
+      const plan = buildPlan(race, 7200, EVERY_DAY, 20, 0);
+      expect(plan.weeks.at(-1)!.phase).toBe("RACE");
+      for (const w of plan.weeks.slice(0, -1)) expect(w.startDate <= race).toBe(true);
+      expect(plan.weeks.length).toBeLessThanOrEqual(Math.floor(days / 7) + 1);
+    }
+  });
+
+  it("a race days away sits in its own race week and keeps its tail", () => {
+    for (const days of [10, 17, 24]) {
+      const race = dayAfter(anchor, days);
+      const p = buildPlan(race, 3600, EVERY_DAY, 10, 0, { recovery: true });
+      const raceWeek = p.weeks.find(w => w.phase === "RACE")!;
+      expect(raceWeek.startDate <= race && race < dayAfter(raceWeek.startDate, 7)).toBe(true);
+      expect(p.weeks.filter(w => w.phase !== "RACE" && w.phase !== "RECOVERY").every(w => w.phase === "TAPER")).toBe(true);
+      expect(p.recovery?.race).toBe(race);
     }
   });
 

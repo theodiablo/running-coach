@@ -149,7 +149,7 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
   };
 
   const msgCls = "mb-4 py-2.5 px-4 rounded-xl text-sm text-center " +
-    (csvOk ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/15 text-red-300");
+    (csvOk ? "bg-ok/15 text-ok-fg" : "bg-danger/15 text-danger-fg-soft");
 
   // Logging a plan session: saving it also ticks the session off (RunningCoach's
   // onSaved), so the screen says so rather than letting it happen silently.
@@ -168,22 +168,22 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
     <div className="p-4 max-w-lg mx-auto">
       <h2 className="text-xl font-bold mt-4 mb-5">{title}</h2>
       {csvMsg && <div className={msgCls}>{csvMsg}</div>}
-      <div className="bg-slate-800 rounded-2xl p-4 border border-slate-700 space-y-2.5">
-        <p className="text-xs text-slate-500">
-          <Trans i18nKey="log.import.gpx"><span className="text-slate-300">FIT / GPX / TCX:</span> one activity with its route map, elevation and heart rate</Trans><br/>
-          <Trans i18nKey="log.import.perActivity"><span className="text-slate-300">Get one run from Strava:</span> on strava.com open the activity, then ••• → Export Original (the .fit file) or Export GPX, and import the file here</Trans><br/>
-          <Trans i18nKey="log.import.zepp"><span className="text-slate-300">Zepp CSV:</span> Profile → Privacy Center → Export Personal Data</Trans><br/>
-          <Trans i18nKey="log.import.strava"><span className="text-slate-300">Strava CSV:</span> Settings → My Account → Download or Delete → Request Archive</Trans>
+      <div className="bg-surface rounded-2xl p-4 border border-line space-y-2.5">
+        <p className="text-xs text-fg-faint">
+          <Trans i18nKey="log.import.gpx"><span className="text-fg-subtle">FIT / GPX / TCX:</span> one activity with its route map, elevation and heart rate</Trans><br/>
+          <Trans i18nKey="log.import.perActivity"><span className="text-fg-subtle">Get one run from Strava:</span> on strava.com open the activity, then ••• → Export Original (the .fit file) or Export GPX, and import the file here</Trans><br/>
+          <Trans i18nKey="log.import.zepp"><span className="text-fg-subtle">Zepp CSV:</span> Profile → Privacy Center → Export Personal Data</Trans><br/>
+          <Trans i18nKey="log.import.strava"><span className="text-fg-subtle">Strava CSV:</span> Settings → My Account → Download or Delete → Request Archive</Trans>
         </p>
         <input ref={fRef} type="file" accept={fileProvider.fileAccept} onChange={handleFile} className="hidden"/>
         <button onClick={() => fRef.current?.click()}
-          className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-medium transition-colors">
+          className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-medium transition-colors">
           {t("log.import.chooseFile")}
         </button>
-        <p className="text-xs text-slate-500">{t("log.import.dedupeNote")}</p>
+        <p className="text-xs text-fg-faint">{t("log.import.dedupeNote")}</p>
       </div>
       <button onClick={() => setImporting(false)}
-        className="w-full mt-4 py-2.5 text-sm font-semibold text-slate-400 hover:text-slate-200 transition-colors">
+        className="w-full mt-4 py-2.5 text-sm font-semibold text-fg-muted hover:text-fg-soft transition-colors">
         {t("log.import.enterInstead")}
       </button>
     </div>
@@ -197,8 +197,8 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
 
       {/* Which session you're logging, and what saving will do to it. */}
       {session && (
-        <div className="bg-orange-500/10 border border-orange-500/25 rounded-xl px-4 py-3 mb-5 space-y-0.5">
-          <p className="text-sm font-semibold text-white">
+        <div className="bg-accent/10 border border-accent/25 rounded-xl px-4 py-3 mb-5 space-y-0.5">
+          <p className="text-sm font-semibold text-fg">
             {offered
               ? t("log.session.offerHeading", { date: fmt.sht(session.date) })
               : t("log.session.heading", { week: session.wNum, date: fmt.sht(session.date) })}
@@ -207,7 +207,7 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
               planSessionPrefill only carries when the session declares one —
               claiming "0min" would be worse than saying nothing. */}
           {(runKm || sessionMins) && (
-            <p className="text-sm text-orange-200">
+            <p className="text-sm text-accent-fg-pale">
               {runKm
                 ? t("log.session.targetRun", {
                     km: session.km,
@@ -217,12 +217,12 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
                 : t("log.session.targetOther", { mins: fmt.mins(sessionMins) })}
             </p>
           )}
-          <p className="text-xs text-slate-400">{t("log.session.ticksOff")}</p>
+          <p className="text-xs text-fg-muted">{t("log.session.ticksOff")}</p>
           {/* The one control that makes this an offer rather than a silent
               plan edit: the run saves on its own and the session stays open. */}
           {offered && (
             <button onClick={() => setDeclined(true)}
-              className="pt-1 text-xs font-semibold text-slate-400 hover:text-slate-200 underline underline-offset-2 transition-colors">
+              className="pt-1 text-xs font-semibold text-fg-muted hover:text-fg-soft underline underline-offset-2 transition-colors">
               {t("log.session.decline")}
             </button>
           )}
@@ -232,7 +232,7 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
       {/* Declining is undoable until the run is saved — nothing has happened yet. */}
       {undoable && prefill?.session && (
         <button onClick={() => setDeclined(false)}
-          className="w-full text-xs text-slate-500 hover:text-slate-300 underline underline-offset-2 mb-5 transition-colors">
+          className="w-full text-xs text-fg-faint hover:text-fg-subtle underline underline-offset-2 mb-5 transition-colors">
           {t("log.session.declineUndo", { date: fmt.sht(prefill.session.date) })}
         </button>
       )}
@@ -240,7 +240,7 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
       {/* Edited out of its own session's reach. Saying so beats a banner that
           silently vanishes, having promised a tick that is no longer coming. */}
       {linked && !fits && (
-        <p className="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-xl px-4 py-2.5 mb-5">
+        <p className="text-xs text-warn-fg/90 bg-warn/10 border border-warn/25 rounded-xl px-4 py-2.5 mb-5">
           {t("log.session.noLongerFits", { date: fmt.sht(linked.date) })}
         </p>
       )}
@@ -250,18 +250,18 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
           errors={attempted ? runFormErrors(f) : null}
           detailsOpen={runFormHasDetail(INIT)}/>
         <button onClick={submit} disabled={busy}
-          className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white py-3.5 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2">
+          className="w-full bg-accent hover:bg-accent-strong disabled:opacity-50 text-fg py-3.5 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2">
           {busy ? <Loader size={18} className="animate-spin"/> : session ? <Check size={18}/> : <Plus size={18}/>}
           {session ? t("log.saveAndTick") : t("log.saveRun")}
         </button>
         {attempted && !runFormComplete(f) && (
-          <p className="text-xs text-red-300 text-center -mt-2">{t("log.validation.fixAbove")}</p>
+          <p className="text-xs text-danger-fg-soft text-center -mt-2">{t("log.validation.fixAbove")}</p>
         )}
         {/* The one place outside Settings that mentions file import: you have
             just said a run happened and didn't arrive on its own. */}
         {!prefill && (
           <button onClick={() => setImporting(true)}
-            className="w-full flex items-center justify-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 transition-colors">
+            className="w-full flex items-center justify-center gap-1.5 text-xs text-fg-faint hover:text-fg-subtle transition-colors">
             <Upload size={13}/>{t("log.haveAFile")}
           </button>
         )}

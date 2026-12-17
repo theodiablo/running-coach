@@ -224,8 +224,8 @@ export const routeSuggestEnabled = !!MAP_KEY;
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // Per session-type text / border-background colour classes.
-export const TCLR = {EASY:"text-emerald-400",TEMPO:"text-yellow-400",INTERVALS:"text-orange-400",LONG:"text-sky-400",RACE:"text-red-400",WALK:"text-cyan-400",OTHER:"text-violet-400"};
-export const TBG  = {EASY:"border-emerald-500/30 bg-emerald-500/5",TEMPO:"border-yellow-500/30 bg-yellow-500/5",INTERVALS:"border-orange-500/30 bg-orange-500/5",LONG:"border-sky-500/30 bg-sky-500/5",RACE:"border-red-500/30 bg-red-500/5",WALK:"border-cyan-500/30 bg-cyan-500/5",OTHER:"border-violet-500/30 bg-violet-500/5"};
+export const TCLR = {EASY:"text-type-easy",TEMPO:"text-type-tempo",INTERVALS:"text-type-intervals",LONG:"text-type-long",RACE:"text-type-race",WALK:"text-type-walk",OTHER:"text-type-other"};
+export const TBG  = {EASY:"border-type-easy-tint/30 bg-type-easy-tint/5",TEMPO:"border-type-tempo-tint/30 bg-type-tempo-tint/5",INTERVALS:"border-type-intervals-tint/30 bg-type-intervals-tint/5",LONG:"border-type-long-tint/30 bg-type-long-tint/5",RACE:"border-type-race-tint/30 bg-type-race-tint/5",WALK:"border-type-walk-tint/30 bg-type-walk-tint/5",OTHER:"border-type-other-tint/30 bg-type-other-tint/5"};
 
 // Grade-adjust factor: each metre of climb counts as ~VERT_COST extra metres of
 // flat running. Shared by the race predictions and the plan builder so the two
@@ -234,16 +234,16 @@ export const VERT_COST = 8;
 
 // Shared Tailwind class strings for form controls, previously duplicated across
 // several components.
-export const INPUT_CLS = "w-full bg-slate-700 border border-slate-600 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-orange-400 placeholder-slate-500";
-export const LABEL_CLS = "block text-xs text-slate-400 mb-1.5";
+export const INPUT_CLS = "w-full bg-raised border border-line-strong rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint";
+export const LABEL_CLS = "block text-xs text-fg-muted mb-1.5";
 
 // Colored accent bar per run type, shared by the dashboard and history list.
 export const runBarColor = (type: string) => {
-  if (type === "LONG")      return "bg-sky-400";
-  if (type === "TEMPO")     return "bg-yellow-400";
-  if (type === "INTERVALS") return "bg-orange-400";
-  if (type === "RACE")      return "bg-red-400";
-  if (type === "WALK")      return "bg-cyan-400";
-  if (type === "OTHER")     return "bg-violet-400"; // matches TCLR.OTHER
-  return "bg-emerald-400";
+  if (type === "LONG")      return "bg-type-long";
+  if (type === "TEMPO")     return "bg-type-tempo";
+  if (type === "INTERVALS") return "bg-type-intervals";
+  if (type === "RACE")      return "bg-type-race";
+  if (type === "WALK")      return "bg-type-walk";
+  if (type === "OTHER")     return "bg-type-other";
+  return "bg-type-easy";
 };

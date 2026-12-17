@@ -117,21 +117,21 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-slate-900 overflow-y-auto animate-slide-up" role="dialog" aria-modal="true" aria-label={String(race.name)}>
+    <div className="fixed inset-0 z-40 bg-page overflow-y-auto animate-slide-up" role="dialog" aria-modal="true" aria-label={String(race.name)}>
       <div className="max-w-lg mx-auto pb-12" style={{ paddingBottom: "calc(3rem + var(--safe-bottom))" }}>
-        <div className="px-4 pb-5 border-b border-slate-800"
+        <div className="px-4 pb-5 border-b border-line-subtle"
           style={{ paddingTop: "calc(0.75rem + var(--safe-top))", background: "linear-gradient(160deg,rgba(249,115,22,.2),rgba(220,38,38,.08) 55%,transparent)" }}>
           <button onClick={onClose} aria-label={t("common.back")}
-            className="w-9 h-9 rounded-full bg-slate-800/80 hover:bg-slate-700 grid place-items-center text-slate-200">
+            className="w-9 h-9 rounded-full bg-surface/80 hover:bg-raised grid place-items-center text-fg-soft">
             <ChevronLeft size={20}/>
           </button>
           <h2 className="text-2xl font-extrabold leading-tight mt-3">{race.name}</h2>
-          <p className="text-sm text-slate-300 mt-1">{[place, fmt.date(ed.date)].filter(Boolean).join(" · ")}</p>
+          <p className="text-sm text-fg-subtle mt-1">{[place, fmt.date(ed.date)].filter(Boolean).join(" · ")}</p>
           <div className="flex flex-wrap gap-1.5 mt-2">
-            {isTarget && <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange-300 bg-orange-500/15 px-2 py-0.5 rounded-md"><Target size={12}/>{t("races.upcoming.trainingTarget")}</span>}
-            {!isTarget && part && !done && <span className="text-xs font-semibold text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-md">{t("races.card.onYourList")}</span>}
-            {race.terrain === "trail" && <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-md"><Mountain size={12}/>{t("races.filters.trail")}</span>}
-            {!editions.some(e => e.date >= today) && <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-300 bg-slate-700/60 px-2 py-0.5 rounded-md"><CalendarX size={12}/>{t("races.row.noUpcoming")}</span>}
+            {isTarget && <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent-fg-soft bg-accent/15 px-2 py-0.5 rounded-md"><Target size={12}/>{t("races.upcoming.trainingTarget")}</span>}
+            {!isTarget && part && !done && <span className="text-xs font-semibold text-ok-fg bg-ok/10 px-2 py-0.5 rounded-md">{t("races.card.onYourList")}</span>}
+            {race.terrain === "trail" && <span className="inline-flex items-center gap-1 text-xs font-semibold text-ok-fg bg-ok/10 px-2 py-0.5 rounded-md"><Mountain size={12}/>{t("races.filters.trail")}</span>}
+            {!editions.some(e => e.date >= today) && <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-subtle bg-raised/60 px-2 py-0.5 rounded-md"><CalendarX size={12}/>{t("races.row.noUpcoming")}</span>}
             {race.verified === false && <UnverifiedTag/>}
           </div>
           <div className="grid grid-cols-3 gap-2 mt-4">
@@ -143,11 +143,11 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
           </div>
           {url && (
             <a href={url} target="_blank" rel="noopener noreferrer"
-              className="mt-3 w-full flex flex-col items-center justify-center bg-slate-800/80 border border-slate-600 hover:border-slate-400 text-slate-100 py-2 rounded-xl transition-colors">
+              className="mt-3 w-full flex flex-col items-center justify-center bg-surface/80 border border-line-strong hover:border-slate-400 text-fg-strong py-2 rounded-xl transition-colors">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold">
                 {t(editions.some(e => e.date >= today) ? "races.sheet.signUpOfficial" : "races.card.officialSite")}<ExternalLink size={14}/>
               </span>
-              {host && <span className="text-2xs text-slate-400">{host}</span>}
+              {host && <span className="text-2xs text-fg-muted">{host}</span>}
             </a>
           )}
         </div>
@@ -158,7 +158,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
               {choices.chips.map(e => (
                 <button key={e.id} aria-pressed={e.id === ed.id} onClick={() => { setSelId(e.id); setLogging(false); }}
                   className={"text-left rounded-xl border px-3 py-1.5 text-xs transition-colors " + (e.id === ed.id
-                    ? "border-orange-500 bg-orange-500/10 text-orange-200" : "border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500")
+                    ? "border-accent bg-accent/10 text-accent-fg-pale" : "border-line bg-surface text-fg-subtle hover:border-line-hover")
                     + (e.date < today ? " opacity-70" : "")}>
                   <span className="block text-sm font-bold">{e.distanceKm} km</span>{fmt.sht(e.date) + " " + e.date.slice(0, 4)}
                 </button>
@@ -166,7 +166,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
             </div>}
             {choices.canTogglePast && (
               <button onClick={() => setShowPast(v => !v)} aria-expanded={showPast}
-                className={"text-xs font-semibold text-slate-400 hover:text-slate-200" + (choices.chips.length > 0 ? " mt-2" : "")}>
+                className={"text-xs font-semibold text-fg-muted hover:text-fg-soft" + (choices.chips.length > 0 ? " mt-2" : "")}>
                 {showPast ? t("races.sheet.hidePast") : t("races.sheet.showPast", { count: choices.pastCount })}
               </button>
             )}
@@ -176,14 +176,14 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
         {/* A goal is asked for once the runner trains for the race; a goal already saved stays visible. */}
         {!done && ((isTarget && upcoming) || (!isTarget && savedGoal > 0)) && (
           <Section label={t(isTarget ? "races.goal.targetLabel" : "races.goal.label")}>
-            <div className="bg-slate-800 border border-slate-700 rounded-2xl p-3 space-y-3">
+            <div className="bg-surface border border-line rounded-2xl p-3 space-y-3">
               <div className="flex items-center gap-3">
                 <DurationInput id="race-goal" value={goalDraft} onChange={setGoalDraft} onCommit={commitGoal}
                   placeholder={t("races.goal.placeholder")} aria-label={t("races.goal.label")}
                   className={INPUT_CLS + " flex-1 text-xl font-extrabold tabular-nums"}/>
                 <div className="text-right shrink-0">
                   <p className="text-base font-bold tabular-nums">{goalSec ? fmt.pace(goalSec / ed.distanceKm) : "--:--"}</p>
-                  <p className="text-2xs text-slate-400">{t("races.goal.perKm")}</p>
+                  <p className="text-2xs text-fg-muted">{t("races.goal.perKm")}</p>
                 </div>
               </div>
               {suggestions.length > 0 && (
@@ -191,38 +191,38 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
                   {suggestions.map(s => (
                     <button key={s.key} onClick={() => pickSuggestion(s.sec)} aria-pressed={goalSec === s.sec}
                       className={"rounded-full border px-3 py-1 text-xs font-semibold transition-colors " + (goalSec === s.sec
-                        ? "bg-orange-500/15 border-orange-500/50 text-orange-300" : "bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500")}>
+                        ? "bg-accent/15 border-accent/50 text-accent-fg-soft" : "bg-page border-line text-fg-subtle hover:border-line-hover")}>
                       {t("races.goal." + s.key, { time: fmt.dur(s.sec) })}
                     </button>
                   ))}
                 </div>
               )}
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-fg-faint">
                 {predicted
                   ? t(ed.elevation ? "races.goal.predictedHillHint" : "races.goal.predictedHint", { time: fmt.dur(roundGoal(predicted)), elevation: ed.elevation })
                   : t("races.goal.noPrediction")}
               </p>
               {isTarget && changes.length > 0 && (
-                <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 p-3 text-sm">
+                <div className="rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm">
                   <p className="font-semibold mb-1.5">{t("races.goal.paceChangeTitle")}</p>
                   <table className="w-full tabular-nums text-xs">
                     <tbody>
                       {changes.map(c => (
                         <tr key={c.type}>
-                          <td className="py-0.5 text-slate-300">{t("races.goal.paceRow." + c.type)}</td>
-                          <td className="py-0.5 text-right text-slate-500">{fmt.pace(c.before)}</td>
-                          <td className="py-0.5 w-5 text-center text-slate-600"><ArrowRight size={11} className="inline"/></td>
-                          <td className="py-0.5 text-right font-bold text-orange-300">{fmt.pace(c.after)} {t("races.goal.perKm")}</td>
+                          <td className="py-0.5 text-fg-subtle">{t("races.goal.paceRow." + c.type)}</td>
+                          <td className="py-0.5 text-right text-fg-faint">{fmt.pace(c.before)}</td>
+                          <td className="py-0.5 w-5 text-center text-fg-dim"><ArrowRight size={11} className="inline"/></td>
+                          <td className="py-0.5 text-right font-bold text-accent-fg-soft">{fmt.pace(c.after)} {t("races.goal.perKm")}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  <p className="text-2xs text-slate-400 mt-1.5">{t("races.goal.progressKept")}</p>
+                  <p className="text-2xs text-fg-muted mt-1.5">{t("races.goal.progressKept")}</p>
                 </div>
               )}
               {isTarget && updateTargetGoal && (
                 <button onClick={() => updateTargetGoal(goalSec)} disabled={!goalChanged}
-                  className="w-full flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white py-2.5 rounded-xl text-sm font-bold transition-colors">
+                  className="w-full flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-bold transition-colors">
                   <Target size={15}/>{preview ? t("races.goal.updatePlan", { time: fmt.dur(goalSec) }) : t("races.goal.saveGoal")}
                 </button>
               )}
@@ -242,13 +242,13 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
           <div className="space-y-2">
             {!part && (
               <button onClick={() => { addWishlist(joined); if (fieldEligible) setAskField(ed.id); }}
-                className="w-full flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-100 py-2.5 rounded-xl text-sm font-bold transition-colors">
+                className="w-full flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-fg-strong py-2.5 rounded-xl text-sm font-bold transition-colors">
                 <Star size={15}/>{t("races.sheet.addToList")}
               </button>
             )}
             {upcoming && !isTarget && !done && (
               <button onClick={() => promote(joined)}
-                className="w-full flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-bold transition-colors">
+                className="w-full flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-bold transition-colors">
                 <Target size={15}/>{t("races.sheet.setTarget")}
               </button>
             )}
@@ -257,14 +257,14 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
                 ? <ResultForm joined={joined} onSave={(...a) => { saveResult(...a); setLogging(false); }} onCancel={() => setLogging(false)}/>
                 : (
                   <button onClick={() => setLogging(true)}
-                    className="w-full flex items-center justify-center gap-1.5 bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                    className="w-full flex items-center justify-center gap-1.5 bg-surface border border-line hover:border-line-hover text-fg-soft py-2.5 rounded-xl text-sm font-semibold transition-colors">
                     <Flag size={15}/>{t("races.sheet.logResult")}
                   </button>
                 )
             )}
             {part && (
               <button onClick={() => removePart(ed.id)}
-                className="w-full flex items-center justify-center gap-1.5 text-slate-400 hover:text-red-400 py-2 text-xs font-semibold transition-colors">
+                className="w-full flex items-center justify-center gap-1.5 text-fg-muted hover:text-danger-fg py-2 text-xs font-semibold transition-colors">
                 <Trash2 size={13}/>{t("races.sheet.removeFromList")}
               </button>
             )}
@@ -275,17 +275,17 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
           <Section label={t("races.sheet.where")}>
             <div className="space-y-2">
               {lat != null && lng != null && <RaceMiniMap lat={lat} lng={lng} label={t("races.sheet.mapLabel", { name: race.name })}/>}
-              {distKm != null && <p className="flex justify-end"><span className="inline-flex items-center gap-1 text-xs text-slate-400"><Navigation size={11}/>{t("races.card.away", { dist: fmtKm(distKm * 1000) })}</span></p>}
+              {distKm != null && <p className="flex justify-end"><span className="inline-flex items-center gap-1 text-xs text-fg-muted"><Navigation size={11}/>{t("races.card.away", { dist: fmtKm(distKm * 1000) })}</span></p>}
             </div>
           </Section>
         ) : null}
 
         <div className="px-4 pt-4 space-y-3">
-          <p className="text-2xs text-slate-500">{t("races.card.datesDisclaimer")}</p>
+          <p className="text-2xs text-fg-faint">{t("races.card.datesDisclaimer")}</p>
           {!("orphan" in race && race.orphan) && (reporting ? (
             <ReportForm onSubmit={(reason, note) => { report(String(race.slug || raceId), reason, note); setReporting(false); }} onCancel={() => setReporting(false)}/>
           ) : (
-            <button onClick={() => setReporting(true)} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-red-400 transition-colors">
+            <button onClick={() => setReporting(true)} className="inline-flex items-center gap-1 text-xs text-fg-faint hover:text-danger-fg transition-colors">
               <AlertTriangle size={12}/>{t("races.card.report")}
             </button>
           ))}
@@ -297,17 +297,17 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-xl bg-slate-900/60 px-2.5 py-2">
+    <div className="rounded-xl bg-page/60 px-2.5 py-2">
       <p className="text-base font-bold tabular-nums leading-tight">{value}</p>
-      <p className="text-2xs text-slate-400">{label}</p>
+      <p className="text-2xs text-fg-muted">{label}</p>
     </div>
   );
 }
 
 function Section({ label, children }: { label?: string; children: ReactNode }) {
   return (
-    <div className="px-4 py-4 border-b border-slate-800">
-      {label && <p className="text-2xs font-semibold uppercase tracking-widest text-slate-500 mb-2">{label}</p>}
+    <div className="px-4 py-4 border-b border-line-subtle">
+      {label && <p className="text-2xs font-semibold uppercase tracking-widest text-fg-faint mb-2">{label}</p>}
       {children}
     </div>
   );

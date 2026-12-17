@@ -145,12 +145,12 @@ function StatusLine({ data, state }: { data: RunnerData; state: LiveRowState }) 
   const { t } = useTranslation();
   if (!data.run) return <span>{t("liveShare.public.notLive")}</span>;
   if (state.ended) return <span className="inline-flex items-center gap-1"><Flag size={11} aria-hidden />{t("liveShare.public.finished")}</span>;
-  if (state.paused) return <span className="inline-flex items-center gap-1 text-amber-300"><Pause size={11} aria-hidden />{t("liveShare.watch.paused")}</span>;
-  if (state.quiet) return <span className="text-amber-300">{t("liveShare.public.multi.quiet", { mins: Math.round(state.quietMs / 60000) })}</span>;
+  if (state.paused) return <span className="inline-flex items-center gap-1 text-warn-fg"><Pause size={11} aria-hidden />{t("liveShare.watch.paused")}</span>;
+  if (state.quiet) return <span className="text-warn-fg">{t("liveShare.public.multi.quiet", { mins: Math.round(state.quietMs / 60000) })}</span>;
   const fresh = freshness(state);
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" aria-hidden />{fresh ? t(fresh.key, fresh.params ?? {}) : ""}
+      <span className="w-1.5 h-1.5 rounded-full bg-danger shrink-0" aria-hidden />{fresh ? t(fresh.key, fresh.params ?? {}) : ""}
     </span>
   );
 }
@@ -169,17 +169,17 @@ function AddRunner({ onToken }: { onToken: (token: string) => void }) {
   };
   return (
     <form onSubmit={submit} className="space-y-1.5">
-      <label htmlFor="watch-add" className="block text-xs font-semibold text-slate-300">{t("liveShare.public.multi.add")}</label>
+      <label htmlFor="watch-add" className="block text-xs font-semibold text-fg-subtle">{t("liveShare.public.multi.add")}</label>
       <div className="flex gap-2">
         <input id="watch-add" value={value} onChange={e => { setValue(e.target.value); setInvalid(false); }}
           inputMode="url" autoComplete="off" placeholder={t("liveShare.public.multi.addPlaceholder")}
           aria-invalid={invalid || undefined}
-          className="flex-1 min-w-0 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-orange-500" />
-        <button type="submit" className="shrink-0 rounded-xl bg-slate-800 border border-slate-700 px-3 text-sm font-semibold text-slate-200 hover:bg-slate-700">
+          className="flex-1 min-w-0 rounded-xl bg-page border border-line px-3 py-2 text-sm text-fg-strong placeholder:text-fg-faint focus:outline-none focus:border-accent" />
+        <button type="submit" className="shrink-0 rounded-xl bg-surface border border-line px-3 text-sm font-semibold text-fg-soft hover:bg-raised">
           {t("liveShare.public.multi.addButton")}
         </button>
       </div>
-      {invalid && <p role="alert" className="text-xs text-amber-200">{t("liveShare.public.multi.addInvalid")}</p>}
+      {invalid && <p role="alert" className="text-xs text-warn-fg-pale">{t("liveShare.public.multi.addInvalid")}</p>}
     </form>
   );
 }
@@ -189,11 +189,11 @@ function ConfirmInline({ question, confirm, onConfirm, onCancel }:
   { question: string; confirm: string; onConfirm: () => void; onCancel: () => void }) {
   const { t } = useTranslation();
   return (
-    <div role="group" aria-label={question} className="rounded-xl border border-slate-700 bg-slate-800/60 p-3 space-y-2">
-      <p className="text-xs text-slate-200">{question}</p>
+    <div role="group" aria-label={question} className="rounded-xl border border-line bg-surface/60 p-3 space-y-2">
+      <p className="text-xs text-fg-soft">{question}</p>
       <div className="flex gap-2">
-        <button type="button" onClick={onConfirm} autoFocus className="flex-1 rounded-lg bg-red-500/90 hover:bg-red-500 text-white text-xs font-bold py-2">{confirm}</button>
-        <button type="button" onClick={onCancel} className="flex-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold py-2">{t("liveShare.public.follow.cancel")}</button>
+        <button type="button" onClick={onConfirm} autoFocus className="flex-1 rounded-lg bg-danger/90 hover:bg-danger text-fg text-xs font-bold py-2">{confirm}</button>
+        <button type="button" onClick={onCancel} className="flex-1 rounded-lg bg-surface border border-line text-fg-soft text-xs font-semibold py-2">{t("liveShare.public.follow.cancel")}</button>
       </div>
     </div>
   );
@@ -246,21 +246,21 @@ export default function MultiWatch() {
   const hasSeriesElev = series.some(r => r.elevM != null);
 
   const header = (
-    <header className="flex items-center justify-between gap-3 px-4 border-b border-slate-800 shrink-0"
+    <header className="flex items-center justify-between gap-3 px-4 border-b border-line-subtle shrink-0"
       style={{ height: "calc(52px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
       <div className="flex items-center gap-2 min-w-0">
         {liveCount ? (
           <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
-            <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+            <span className="absolute inline-flex h-full w-full rounded-full bg-danger-fg opacity-75 animate-ping" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
           </span>
-        ) : <Users size={15} className="text-slate-400 shrink-0" aria-hidden />}
+        ) : <Users size={15} className="text-fg-muted shrink-0" aria-hidden />}
         <span className="text-base font-bold truncate">
           {list.length ? t("liveShare.public.multi.header", { count: list.length, live: liveCount }) : t("liveShare.public.multi.headerNone")}
         </span>
       </div>
       <button onClick={() => setAbout(true)}
-        className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-orange-500/50 text-orange-400 hover:text-orange-300 text-sm font-bold">
+        className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-accent/50 text-accent-fg hover:text-accent-fg-soft text-sm font-bold">
         <BrandLogo size={9} />{t("liveShare.public.getApp")}
       </button>
     </header>
@@ -273,15 +273,15 @@ export default function MultiWatch() {
 
   if (!list.length) {
     return (
-      <div className="fixed inset-0 bg-slate-900 text-slate-100 flex flex-col">
+      <div className="fixed inset-0 bg-page text-fg-strong flex flex-col">
         {header}
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-5xl mx-auto px-4 py-5 md:px-12 md:py-16 grid gap-6 md:grid-cols-2 md:gap-12 md:items-center">
-            <section className="rounded-[20px] md:rounded-3xl border border-slate-800 bg-navy px-5 py-7 md:px-10 md:py-12 flex flex-col gap-4">
+            <section className="rounded-[20px] md:rounded-3xl border border-line-subtle bg-navy px-5 py-7 md:px-10 md:py-12 flex flex-col gap-4">
               <div className="flex flex-col items-center gap-2.5 text-center">
-                <div className="grid place-items-center w-16 h-16 rounded-full bg-slate-800 text-slate-400"><Users size={28} aria-hidden /></div>
+                <div className="grid place-items-center w-16 h-16 rounded-full bg-surface text-fg-muted"><Users size={28} aria-hidden /></div>
                 <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">{t("liveShare.public.multi.emptyTitle")}</h1>
-                <p className="text-sm leading-relaxed text-slate-300 max-w-sm">{t("liveShare.public.multi.emptyBody")}</p>
+                <p className="text-sm leading-relaxed text-fg-subtle max-w-sm">{t("liveShare.public.multi.emptyBody")}</p>
               </div>
               <AddRunner onToken={setAdding} />
             </section>
@@ -299,7 +299,7 @@ export default function MultiWatch() {
   }
 
   return (
-    <div className="fixed inset-0 bg-slate-900 text-slate-100 flex flex-col">
+    <div className="fixed inset-0 bg-page text-fg-strong flex flex-col">
       {header}
       <div className="flex-1 min-h-0 @container flex flex-col">
         <div className="flex-1 min-h-0 flex flex-col @3xl:flex-row">
@@ -307,53 +307,53 @@ export default function MultiWatch() {
             <MultiRunnerMap runners={mapRunners} focus={focused} track={selTrack} onPick={pick} refit={refit} />
             <div className="absolute left-12 top-2.5 z-[500] flex gap-1.5">
               <button type="button" onClick={() => pick(null)} aria-pressed={!focused}
-                className={"min-h-9 rounded-full px-3 text-xs font-semibold border bg-slate-900 "
-                  + (!focused ? "border-orange-500 text-orange-300 shadow-[inset_0_0_0_999px_rgba(249,115,22,0.2)]" : "border-slate-700 text-slate-200")}>
+                className={"min-h-9 rounded-full px-3 text-xs font-semibold border bg-page "
+                  + (!focused ? "border-accent text-accent-fg-soft shadow-[inset_0_0_0_999px_rgba(249,115,22,0.2)]" : "border-line text-fg-soft")}>
                 {t("liveShare.public.multi.everyone")}
               </button>
             </div>
             {!settled && (
               <div className="absolute inset-0 grid place-items-center pointer-events-none z-[500]">
-                <Loader className="text-orange-400 animate-spin" size={28} />
+                <Loader className="text-accent-fg animate-spin" size={28} />
               </div>
             )}
           </div>
 
-          <div className="border-t border-slate-800 max-h-[55%] overflow-y-auto shrink-0
+          <div className="border-t border-line-subtle max-h-[55%] overflow-y-auto shrink-0
               @3xl:border-t-0 @3xl:border-l @3xl:w-96 @3xl:max-h-none">
-            <ul className="divide-y divide-slate-800 @3xl:divide-y-0 @3xl:p-2 @3xl:space-y-1">
+            <ul className="divide-y divide-line-subtle @3xl:divide-y-0 @3xl:p-2 @3xl:space-y-1">
               {rows.map(({ r, name, data, state }) => (
                 <li key={r.token}>
                   <button type="button" onClick={() => pick(r.token)} aria-pressed={r.token === focused}
                     className={"w-full grid grid-cols-[28px_minmax(0,1fr)_auto] gap-3 items-center px-4 py-2.5 text-left @3xl:rounded-xl "
-                      + (r.token === focused ? "bg-slate-800" : "hover:bg-slate-800/50")}>
-                    <span className="w-7 h-7 rounded-full grid place-items-center text-xs font-extrabold text-slate-900"
+                      + (r.token === focused ? "bg-surface" : "hover:bg-surface/50")}>
+                    <span className="w-7 h-7 rounded-full grid place-items-center text-xs font-extrabold text-on-accent"
                       style={{ background: r.color, opacity: data.run ? 1 : 0.45 }} aria-hidden>
                       {(name.trim()[0] ?? "?").toUpperCase()}
                     </span>
                     <span className="min-w-0">
-                      <span className={"block truncate text-sm font-bold " + (data.run ? "" : "text-slate-500")}>{name}</span>
-                      <span className="block truncate text-2xs text-slate-400"><StatusLine data={data} state={state} /></span>
+                      <span className={"block truncate text-sm font-bold " + (data.run ? "" : "text-fg-faint")}>{name}</span>
+                      <span className="block truncate text-2xs text-fg-muted"><StatusLine data={data} state={state} /></span>
                     </span>
                     <span className="text-right tabular-nums">
                       {data.run ? (
                         <>
                           <span className="block text-base font-bold">{(data.run.stats.km ?? 0).toFixed(1)}</span>
-                          <span className="block text-2xs text-slate-400">{t("liveShare.public.multi.km")}</span>
+                          <span className="block text-2xs text-fg-muted">{t("liveShare.public.multi.km")}</span>
                         </>
-                      ) : <span className="text-slate-600">–</span>}
+                      ) : <span className="text-fg-dim">–</span>}
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
 
-            <div className="p-4 space-y-3 border-t border-slate-800">
+            <div className="p-4 space-y-3 border-t border-line-subtle">
               {sel ? (
                 <>
-                  <p className="flex items-center gap-2 text-xs text-slate-400">
+                  <p className="flex items-center gap-2 text-xs text-fg-muted">
                     <span className="w-2.5 h-1 rounded-full" style={{ background: sel.r.color }} aria-hidden />
-                    <span className="font-bold text-slate-100 truncate">{sel.name}</span>
+                    <span className="font-bold text-fg-strong truncate">{sel.name}</span>
                   </p>
                   {sel.data.run ? (
                     <>
@@ -361,14 +361,14 @@ export default function MultiWatch() {
                         elevGain={Math.round(sel.data.run.stats.elevation ?? (selTrack ? elevGainM(selTrack) : 0))}
                         hasElev={selTrack ? hasSeriesElev : sel.data.run.stats.elevation != null} />
                       {series.length >= 2 && (
-                        <div className="bg-slate-800 rounded-2xl p-3">
+                        <div className="bg-surface rounded-2xl p-3">
                           <RunChart series={series} show={{ elev: true, pace: true, hr: false }} hasElev={hasSeriesElev} hasHr={false} />
                         </div>
                       )}
                       <LiveRunStatus state={sel.state} />
                     </>
                   ) : (
-                    <p className="text-sm text-slate-400">{t("liveShare.public.multi.notLiveYet", { name: sel.name })}</p>
+                    <p className="text-sm text-fg-muted">{t("liveShare.public.multi.notLiveYet", { name: sel.name })}</p>
                   )}
                   {confirm === "remove" ? (
                     <ConfirmInline question={t("liveShare.public.multi.removeQ", { name: sel.name })}
@@ -376,28 +376,28 @@ export default function MultiWatch() {
                       onConfirm={() => { setList(unfollowRunner(sel.r.token)); setFocus(null); setConfirm(null); }}
                       onCancel={() => setConfirm(null)} />
                   ) : (
-                    <button type="button" onClick={() => setConfirm("remove")} className="min-h-9 px-1 text-xs text-slate-400 hover:text-slate-200 underline underline-offset-2">
+                    <button type="button" onClick={() => setConfirm("remove")} className="min-h-9 px-1 text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2">
                       {t("liveShare.public.multi.remove")}
                     </button>
                   )}
                 </>
               ) : (
-                <p className="text-xs text-slate-400">{t("liveShare.public.multi.tapHint")}</p>
+                <p className="text-xs text-fg-muted">{t("liveShare.public.multi.tapHint")}</p>
               )}
 
               {unreachable && (
                 <button type="button" onClick={() => { void refresh(); }}
-                  className="w-full rounded-xl bg-slate-800 border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">
+                  className="w-full rounded-xl bg-surface border border-line px-4 py-2 text-xs font-semibold text-fg-soft hover:bg-raised">
                   {t("liveShare.public.retry")}
                 </button>
               )}
 
               <AddRunner onToken={token => (list.some(r => r.token === token) ? pick(token, false) : setAdding(token))} />
 
-              <div className="flex items-center justify-between gap-3 text-2xs text-slate-500">
+              <div className="flex items-center justify-between gap-3 text-2xs text-fg-faint">
                 <span>{t("liveShare.public.multi.savedHere")}</span>
                 {confirm !== "forget" && (
-                  <button type="button" onClick={() => setConfirm("forget")} className="shrink-0 min-h-9 px-1 underline underline-offset-2 hover:text-slate-300">
+                  <button type="button" onClick={() => setConfirm("forget")} className="shrink-0 min-h-9 px-1 underline underline-offset-2 hover:text-fg-subtle">
                     {t("liveShare.public.multi.forgetAll")}
                   </button>
                 )}
@@ -414,10 +414,10 @@ export default function MultiWatch() {
         </div>
       </div>
       <div className="md:hidden"><PinnedPromo ended={false} onAbout={() => setAbout(true)} /></div>
-      <footer className="hidden md:block px-4 py-3 border-t border-slate-800 text-center"
+      <footer className="hidden md:block px-4 py-3 border-t border-line-subtle text-center"
         style={{ paddingBottom: "calc(0.75rem + var(--safe-bottom))" }}>
         <a href={siteLink("footer")} target="_blank" rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200">
+          className="inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-fg-soft">
           <BrandLogo size={10} />{t("liveShare.public.madeWith")}
         </a>
       </footer>

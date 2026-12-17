@@ -28,26 +28,26 @@ export function Coachmark({ title, body, cta, onDismiss, anchor = "header" }: Co
       <button aria-hidden tabIndex={-1} onClick={onDismiss}
         className="fixed inset-0 z-10 w-full h-full bg-slate-950/60 cursor-default"/>
       <div role="dialog" aria-label={title}
-        className="fixed right-3 z-40 w-60 bg-slate-800 border border-orange-500/40 rounded-2xl p-3.5 shadow-xl shadow-slate-950/50 animate-pop"
+        className="fixed right-3 z-40 w-60 bg-surface border border-accent/40 rounded-2xl p-3.5 shadow-xl shadow-slate-950/50 animate-pop"
         style={anchor === "header"
           ? {top: "calc(52px + var(--safe-top))"}
           : {bottom: "calc(64px + var(--safe-bottom) + 56px)"}}>
         {/* The arrow, against whichever control this points at. */}
         {anchor === "header" ? (
-          <div className="absolute -top-1.5 right-[78px] w-3 h-3 rotate-45 bg-slate-800 border-l border-t border-orange-500/40"/>
+          <div className="absolute -top-1.5 right-[78px] w-3 h-3 rotate-45 bg-surface border-l border-t border-accent/40"/>
         ) : (
-          <div className="absolute -bottom-1.5 right-6 w-3 h-3 rotate-45 bg-slate-800 border-r border-b border-orange-500/40"/>
+          <div className="absolute -bottom-1.5 right-6 w-3 h-3 rotate-45 bg-surface border-r border-b border-accent/40"/>
         )}
         <div className="flex items-start justify-between gap-2">
-          <p className="text-sm font-semibold text-slate-100">{title}</p>
+          <p className="text-sm font-semibold text-fg-strong">{title}</p>
           <button onClick={onDismiss} aria-label={t("app.coachmark.dismiss")}
-            className="-mr-1 -mt-0.5 p-1 text-slate-500 hover:text-slate-200 transition-colors">
+            className="-mr-1 -mt-0.5 p-1 text-fg-faint hover:text-fg-soft transition-colors">
             <X size={14}/>
           </button>
         </div>
-        <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">{body}</p>
+        <p className="text-xs text-fg-muted mt-1.5 leading-relaxed">{body}</p>
         <button onClick={onDismiss}
-          className="mt-3 bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+          className="mt-3 bg-accent hover:bg-accent-strong text-fg px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
           {cta}
         </button>
       </div>

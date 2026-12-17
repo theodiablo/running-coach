@@ -283,7 +283,7 @@ describe("IndoorTracker", () => {
       expect(screen.getByText(/reconnecting/i)).toBeInTheDocument();
       expect(screen.queryByText(/avg 148/i)).not.toBeInTheDocument();
       // The number stays (it was real), but dimmed rather than presented as now.
-      expect(screen.getByText("148")).toHaveClass("text-slate-600");
+      expect(screen.getByText("148")).toHaveClass("text-fg-dim");
       // And it no longer claims a current zone.
       expect(screen.getByText(/no reading/i)).toBeInTheDocument();
     });
@@ -297,7 +297,7 @@ describe("IndoorTracker", () => {
 
       act(() => hr.watches[0].onSample({ bpm: 152, t: Date.now() }));
       expect(screen.queryByText(/reconnecting/i)).not.toBeInTheDocument();
-      expect(screen.getByText("152")).toHaveClass("text-white");
+      expect(screen.getByText("152")).toHaveClass("text-fg");
     });
 
     // A healthy strap notifies at ~1-2Hz — it must never flicker into "lost".
@@ -309,7 +309,7 @@ describe("IndoorTracker", () => {
         act(() => hr.watches[0].onSample({ bpm: 150, t: Date.now() }));
       }
       expect(screen.queryByText(/reconnecting/i)).not.toBeInTheDocument();
-      expect(screen.getByText("150")).toHaveClass("text-white");
+      expect(screen.getByText("150")).toHaveClass("text-fg");
     });
   });
 

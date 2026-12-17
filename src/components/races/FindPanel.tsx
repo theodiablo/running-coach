@@ -29,10 +29,10 @@ type Props = {
 
 const CHIP = "shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap transition-colors ";
 const chipCls = (on: boolean) => CHIP + (on
-  ? "bg-orange-500/15 border-orange-500/50 text-orange-300"
-  : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500");
+  ? "bg-accent/15 border-accent/50 text-accent-fg-soft"
+  : "bg-surface border-line text-fg-subtle hover:border-line-hover");
 const COUNTRY_PREVIEW = 8;
-const LBL = "text-2xs font-semibold uppercase tracking-widest text-slate-500";
+const LBL = "text-2xs font-semibold uppercase tracking-widest text-fg-faint";
 
 function loadFilters(): RaceFilters {
   try { return readFilters(localStorage.getItem(RACE_FILTERS_KEY)); } catch { return DEFAULT_FILTERS; }
@@ -94,7 +94,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
   return (
     <div className="space-y-3">
       <div className="relative">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"/>
+        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-faint"/>
         <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t("races.find.searchPlaceholder")}
           aria-label={t("races.find.searchPlaceholder")} className={INPUT_CLS + " pl-9"}/>
       </div>
@@ -147,15 +147,15 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
       </div>
 
       {panel && (
-        <div className="bg-slate-800 border border-slate-700 rounded-2xl p-4 space-y-4">
+        <div className="bg-surface border border-line rounded-2xl p-4 space-y-4">
           <DistanceRangeSlider value={f.distance} onChange={distance => setFilters({ distance })}/>
 
           <div>
             <p className={LBL + " mb-1.5"}>{t("races.filters.terrain")}</p>
-            <div className="flex bg-slate-900 rounded-xl p-1 gap-1" role="group" aria-label={t("races.filters.terrain")}>
+            <div className="flex bg-page rounded-xl p-1 gap-1" role="group" aria-label={t("races.filters.terrain")}>
               {([null, "road", "trail"] as const).map(v => (
                 <button key={v ?? "all"} aria-pressed={f.terrain === v} onClick={() => setFilters({ terrain: v })}
-                  className={"flex-1 py-1.5 rounded-lg text-sm font-semibold transition-colors " + (f.terrain === v ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200")}>
+                  className={"flex-1 py-1.5 rounded-lg text-sm font-semibold transition-colors " + (f.terrain === v ? "bg-raised text-fg" : "text-fg-muted hover:text-fg-soft")}>
                   {t(v ? "races.filters." + v : "races.filters.allTerrain")}
                 </button>
               ))}
@@ -184,9 +184,9 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
                   </Chip>
                 );
               })}
-              {countries == null && <Loader size={14} className="animate-spin text-slate-500 self-center"/>}
+              {countries == null && <Loader size={14} className="animate-spin text-fg-faint self-center"/>}
               {hiddenCountries > 0 && (
-                <button onClick={() => setAllCountries(true)} className="text-xs font-semibold text-orange-400 hover:text-orange-300 px-1">
+                <button onClick={() => setAllCountries(true)} className="text-xs font-semibold text-accent-fg hover:text-accent-fg-soft px-1">
                   {t("races.filters.moreCountries", { count: hiddenCountries })}
                 </button>
               )}
@@ -203,13 +203,13 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
                 <Chip key={r} size="pill" on={near.radius === r} className="shrink-0 whitespace-nowrap" onClick={() => near.setRadius(r)}>{r} km</Chip>
               ))}
             </div>
-            {near.status === "denied" && <p className="text-xs text-red-400 mt-1.5">{t("races.find.locationDenied")}</p>}
+            {near.status === "denied" && <p className="text-xs text-danger-fg mt-1.5">{t("races.find.locationDenied")}</p>}
           </div>
 
           <label className="flex items-center justify-between gap-3 text-sm">
             <span>
               <span className="font-semibold">{t("races.filters.verifiedOnly")}</span>
-              <span className="block text-xs text-slate-400">{t("races.filters.verifiedOnlyHint")}</span>
+              <span className="block text-xs text-fg-muted">{t("races.filters.verifiedOnlyHint")}</span>
             </span>
             <input type="checkbox" checked={f.verifiedOnly} onChange={e => setFilters({ verifiedOnly: e.target.checked })}
               className="w-5 h-5 accent-orange-500 shrink-0"/>
@@ -217,35 +217,35 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
         </div>
       )}
 
-      <div className="flex items-center justify-between text-xs text-slate-400 px-0.5 min-h-5">
+      <div className="flex items-center justify-between text-xs text-fg-muted px-0.5 min-h-5">
         <span aria-live="polite">
           {search.status === "ready" && !!search.total && t(count || query.trim() ? "races.find.matchCount" : "races.find.upcomingCount", { count: search.total })}
         </span>
         <span className="flex items-center gap-3">
           {near.nearMe && (
-            <button onClick={() => setFilters({ sort: filters.sort === "distance" ? "date" : "distance" })} className="font-semibold hover:text-slate-200">
+            <button onClick={() => setFilters({ sort: filters.sort === "distance" ? "date" : "distance" })} className="font-semibold hover:text-fg-soft">
               {t(f.sort === "distance" ? "races.filters.sortNearest" : "races.filters.sortSoonest")}
             </button>
           )}
-          {(count > 0 || query) && <button onClick={clearAll} className="font-semibold text-orange-400 hover:text-orange-300">{t("races.filters.clearAll")}</button>}
+          {(count > 0 || query) && <button onClick={clearAll} className="font-semibold text-accent-fg hover:text-accent-fg-soft">{t("races.filters.clearAll")}</button>}
         </span>
       </div>
 
       {search.status === "loading" && (
         <div className="space-y-2" aria-busy="true" aria-label={t("races.find.searching")}>
-          {[0, 1, 2].map(i => <div key={i} className="h-[72px] rounded-2xl bg-slate-800/70 animate-pulse"/>)}
+          {[0, 1, 2].map(i => <div key={i} className="h-[72px] rounded-2xl bg-surface/70 animate-pulse"/>)}
         </div>
       )}
       {search.status === "error" && (
-        <div className="bg-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400 space-y-3">
+        <div className="bg-surface rounded-2xl p-6 text-center text-sm text-fg-muted space-y-3">
           <p>{t(typeof navigator !== "undefined" && navigator.onLine === false ? "races.find.offline" : "races.find.searchFailed")}</p>
-          <button onClick={search.retry} className="bg-slate-700 hover:bg-slate-600 text-slate-100 px-4 py-2 rounded-xl text-sm font-semibold">{t("races.find.retry")}</button>
+          <button onClick={search.retry} className="bg-raised hover:bg-raised-hover text-fg-strong px-4 py-2 rounded-xl text-sm font-semibold">{t("races.find.retry")}</button>
         </div>
       )}
       {search.status === "ready" && !rows.length && (
-        <div className="bg-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400 space-y-3">
+        <div className="bg-surface rounded-2xl p-6 text-center text-sm text-fg-muted space-y-3">
           <p>{near.nearMe ? t("races.find.noneInRadius", { radius: near.radius }) : t("races.find.noMatch")}</p>
-          {(count > 0 || query) && <button onClick={clearAll} className="text-orange-400 font-semibold">{t("races.filters.clearAll")}</button>}
+          {(count > 0 || query) && <button onClick={clearAll} className="text-accent-fg font-semibold">{t("races.filters.clearAll")}</button>}
         </div>
       )}
       {search.status === "ready" && rows.length > 0 && (
@@ -256,7 +256,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
               ? (group === "past" ? t("races.find.pastRaces") : monthFmt(group + "-01")) : null;
             return (
               <div key={race.id}>
-                {header && <p className="text-2xs font-semibold uppercase tracking-widest text-slate-500 mt-3 mb-1.5 px-0.5">{header}</p>}
+                {header && <p className="text-2xs font-semibold uppercase tracking-widest text-fg-faint mt-3 mb-1.5 px-0.5">{header}</p>}
                 <RaceRow race={race} editions={editions} onOpen={() => onOpen(race, lead?.id ?? null)}
                   highlightKm={km => !isAnyDistance(f.distance) && kmInRange(km, f.distance)}
                   onList={(race.editions || []).some(e => byId[e.id])}
@@ -266,7 +266,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
           })}
           {search.hasMore && (
             <button onClick={search.loadMore} disabled={search.loadingMore}
-              className="w-full mt-1 py-3 rounded-xl border border-dashed border-slate-600 text-sm font-semibold text-slate-300 hover:border-slate-400 disabled:opacity-60 flex items-center justify-center gap-2">
+              className="w-full mt-1 py-3 rounded-xl border border-dashed border-line-strong text-sm font-semibold text-fg-subtle hover:border-slate-400 disabled:opacity-60 flex items-center justify-center gap-2">
               {search.loadingMore && <Loader size={14} className="animate-spin"/>}
               {search.total != null
                 ? t("races.find.loadMoreCount", { count: Math.min(20, search.total - rows.length) })
@@ -278,7 +278,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
 
       <div className="pt-3">
         <AddRaceCard onClick={() => openRaceForm()} subtitle={t("races.find.addSubtitle")}>
-          <p className="text-slate-500 text-2xs px-1">{t("races.find.userSubmittedNote")}</p>
+          <p className="text-fg-faint text-2xs px-1">{t("races.find.userSubmittedNote")}</p>
         </AddRaceCard>
       </div>
     </div>

@@ -23,24 +23,24 @@ export function HelpPage({ settings }: { settings?: SettingsState }) {
   ];
   return (
     <>
-      <p className="text-sm text-slate-400">{t("settings.help.intro")}</p>
+      <p className="text-sm text-fg-muted">{t("settings.help.intro")}</p>
       <div className="space-y-2.5">
         {topics.map(({ id, Icon, title, body }) => {
           const expanded = open === id;
           return (
-            <div key={id} className="bg-slate-800 rounded-2xl overflow-hidden">
+            <div key={id} className="bg-surface rounded-2xl overflow-hidden">
               <button type="button" onClick={() => setOpen(expanded ? null : id)} aria-expanded={expanded}
-                className="w-full flex items-center gap-3 p-4 text-left hover:bg-slate-700/40 transition-colors">
-                <Icon size={18} className="text-orange-400 shrink-0"/>
-                <span className="flex-1 flex items-center gap-2 text-sm font-semibold text-slate-200">{title}</span>
-                <ChevronDown size={16} className={"text-slate-500 shrink-0 transition-transform " + (expanded ? "rotate-180" : "")}/>
+                className="w-full flex items-center gap-3 p-4 text-left hover:bg-raised/40 transition-colors">
+                <Icon size={18} className="text-accent-fg shrink-0"/>
+                <span className="flex-1 flex items-center gap-2 text-sm font-semibold text-fg-soft">{title}</span>
+                <ChevronDown size={16} className={"text-fg-faint shrink-0 transition-transform " + (expanded ? "rotate-180" : "")}/>
               </button>
-              {expanded && <div className="px-4 pb-4 space-y-4 text-sm text-slate-300 leading-relaxed">{body}</div>}
+              {expanded && <div className="px-4 pb-4 space-y-4 text-sm text-fg-subtle leading-relaxed">{body}</div>}
             </div>
           );
         })}
       </div>
-      <p className="text-xs text-slate-500">{t("settings.help.more")}</p>
+      <p className="text-xs text-fg-faint">{t("settings.help.more")}</p>
     </>
   );
 }

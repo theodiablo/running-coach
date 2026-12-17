@@ -16,7 +16,7 @@ const tt = { background: "#1e293b", border: "none", borderRadius: 8, color: "#ff
 export function Chip({ on, color, label, onToggle }: { on: boolean; color: string; label: string; onToggle: () => void }) {
   return (
     <button aria-pressed={on} onClick={onToggle}
-      className={"flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors " + (on ? "bg-slate-700 text-white" : "text-slate-500")}>
+      className={"flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors " + (on ? "bg-raised text-fg" : "text-fg-faint")}>
       <span className="w-2.5 h-2.5 rounded-sm" style={{ background: on ? color : "#475569" }} />
       {label}
     </button>
@@ -82,7 +82,7 @@ export function Readout({ row, hasHr, hasElev }: { row: RunSeriesRow | null; has
     <div aria-live="polite" className="flex flex-wrap items-center gap-x-4 gap-y-1 min-h-[1.75rem] text-sm">
       {row ? (
         <>
-          <span className="text-slate-100 font-semibold tabular-nums">{t("progress.detail.tooltip.km", { v: row.distKm.toFixed(2) })}</span>
+          <span className="text-fg-strong font-semibold tabular-nums">{t("progress.detail.tooltip.km", { v: row.distKm.toFixed(2) })}</span>
           <span className="tabular-nums" style={{ color: PACE_CLR }}>
             {row.paceSecPerKm != null ? t("progress.detail.tooltip.pace", { pace: fmt.pace(row.paceSecPerKm) }) : "—"}
           </span>
@@ -98,7 +98,7 @@ export function Readout({ row, hasHr, hasElev }: { row: RunSeriesRow | null; has
           )}
         </>
       ) : (
-        <span className="text-slate-500">{t("progress.detail.readout.hint")}</span>
+        <span className="text-fg-faint">{t("progress.detail.readout.hint")}</span>
       )}
     </div>
   );

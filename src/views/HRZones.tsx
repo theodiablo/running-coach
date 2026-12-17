@@ -53,32 +53,32 @@ export function HRZones({settings, saveSettings}: HRZonesProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 pt-1">
-        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">{t("settings.hr.title")}</p>
+        <p className="text-xs font-semibold text-fg-muted uppercase tracking-wide">{t("settings.hr.title")}</p>
         <HrZonesInfo settings={settings}/>
       </div>
       <div className="grid grid-cols-3 gap-3">
-        <div><label className="text-xs text-slate-400 block mb-1.5">{t("settings.hr.birthYear")}</label>
+        <div><label className="text-xs text-fg-muted block mb-1.5">{t("settings.hr.birthYear")}</label>
           <input type="number" min={thisYear - 90} max={thisYear - 10} placeholder="1990" value={birthYear} onChange={e => setBirthYear(e.target.value)} onBlur={commit} className={INPUT_CLS}/></div>
-        <div><label className="text-xs text-slate-400 block mb-1.5">{t("settings.hr.maxHr")}</label>
+        <div><label className="text-xs text-fg-muted block mb-1.5">{t("settings.hr.maxHr")}</label>
           <input type="number" min="100" max="230" placeholder={t("settings.hr.autoPlaceholder")} value={maxHR} onChange={e => setMaxHR(e.target.value)} onBlur={commit} className={INPUT_CLS}/></div>
-        <div><label className="text-xs text-slate-400 block mb-1.5">{t("settings.hr.restHr")}</label>
+        <div><label className="text-xs text-fg-muted block mb-1.5">{t("settings.hr.restHr")}</label>
           <input type="number" min="30" max="120" placeholder="60" value={restHR} onChange={e => setRestHR(e.target.value)} onBlur={commit} className={INPUT_CLS}/></div>
       </div>
 
       <div>
         {!mhrN && (
           <button type="button" onClick={estimateHR}
-            className="text-xs text-sky-300 hover:text-sky-200 underline underline-offset-2 transition-colors">
+            className="text-xs text-info-fg hover:text-sky-200 underline underline-offset-2 transition-colors">
             {t("settings.hr.dontKnow")}
           </button>
         )}
-        {maxHRHint && <p className="text-xs text-slate-500 mt-1.5">{maxHRHint}</p>}
+        {maxHRHint && <p className="text-xs text-fg-faint mt-1.5">{maxHRHint}</p>}
       </div>
 
       {ready && (
         <div className="space-y-1.5">
           <HRZoneBar effMax={effMax} restHR={rhrN}/>
-          <p className="text-xs text-slate-500">{t("settings.hr.fullBreakdown")}</p>
+          <p className="text-xs text-fg-faint">{t("settings.hr.fullBreakdown")}</p>
         </div>
       )}
     </div>

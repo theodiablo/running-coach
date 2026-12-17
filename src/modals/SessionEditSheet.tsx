@@ -111,7 +111,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
   };
 
   const warningBox = (list: PlanIssue[]) => list.length > 0 && (
-    <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2.5 space-y-1.5" role="status">
+    <div className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2.5 space-y-1.5" role="status">
       <p className="flex items-center gap-1.5 text-xs font-bold text-warn-fg">
         <AlertTriangle size={13}/>{t("plan.editor.headsUp")}
       </p>
@@ -124,7 +124,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
   );
 
   const chip = (on: boolean) => "rounded-lg border text-xs font-semibold transition-colors disabled:opacity-30 " +
-    (on ? "border-orange-500 bg-orange-500/15 text-orange-200" : "border-line-strong text-fg-subtle hover:bg-raised");
+    (on ? "border-accent bg-accent/15 text-accent-fg-pale" : "border-line-strong text-fg-subtle hover:bg-raised");
 
   const weekDays = viewWeek?.startDate ? Array.from({ length: 7 }, (_, i) => addDays(viewWeek.startDate!, i)) : [];
   const typeChoices = (EDIT_TYPES as readonly string[]).includes(initType) ? EDIT_TYPES : [...EDIT_TYPES, initType];
@@ -211,7 +211,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
                 <Minus size={16}/>
               </button>
               <input id="sess-km" inputMode="decimal" value={kmStr} onChange={e => setKmStr(e.target.value)}
-                className="w-20 bg-raised border border-line-strong rounded-xl py-2 text-center text-fg text-sm focus:outline-none focus:border-orange-400"/>
+                className="w-20 bg-raised border border-line-strong rounded-xl py-2 text-center text-fg text-sm focus:outline-none focus:border-accent-fg"/>
               <span className="text-sm text-fg-muted">km</span>
               <button onClick={() => setKm((kmValid ? km : MIN_KM) + 0.5)} aria-label={t("plan.editor.longer")}
                 className="w-10 h-10 rounded-xl border border-line-strong flex items-center justify-center text-fg-soft hover:bg-raised">
@@ -238,7 +238,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
 
           {orig && (
             <button onClick={() => setConfirmDelete(true)}
-              className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-fg-muted hover:text-red-300 py-1">
+              className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-fg-muted hover:text-danger-fg-soft py-1">
               <Trash2 size={13}/>{t("plan.editor.delete")}
             </button>
           )}

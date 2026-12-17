@@ -12,7 +12,7 @@ let ShareCardSheet = load();
 
 function Loading({ onClose }: { onClose: () => void }) {
   useDismissable(true, onClose);
-  return <div className="fixed inset-0 z-[2050] bg-slate-900" />;
+  return <div className="fixed inset-0 z-[2050] bg-page" />;
 }
 
 export function ShareCardGate(props: ShareCardProps) {
@@ -33,7 +33,7 @@ let ShareCardPreview = loadPreview();
 export function ShareCardPreviewGate(props: SharePreviewProps) {
   return (
     <ChunkLoadBoundary fallback={null} onError={() => { ShareCardPreview = loadPreview(); }}>
-      <Suspense fallback={<div className="mx-auto rounded-xl bg-slate-900 border border-slate-800" style={{ width: props.width, aspectRatio: "9 / 16" }} />}>
+      <Suspense fallback={<div className="mx-auto rounded-xl bg-page border border-line-subtle" style={{ width: props.width, aspectRatio: "9 / 16" }} />}>
         <ShareCardPreview {...props} />
       </Suspense>
     </ChunkLoadBoundary>

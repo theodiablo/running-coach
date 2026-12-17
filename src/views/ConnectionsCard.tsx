@@ -50,11 +50,11 @@ export function HowItWorks({ label, children }: { label: string; children: React
   return (
     <div>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-300">
+        className="flex items-center gap-1 text-xs text-fg-muted hover:text-fg-subtle">
         <ChevronDown size={13} className={"transition-transform " + (open ? "rotate-180" : "")} />
         {label}
       </button>
-      {open && <div className="mt-2 space-y-2 text-xs text-slate-500">{children}</div>}
+      {open && <div className="mt-2 space-y-2 text-xs text-fg-faint">{children}</div>}
     </div>
   );
 }
@@ -63,10 +63,10 @@ function RowShell({ icon, label, status, control }: { icon: React.ReactNode; lab
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="text-orange-400 shrink-0">{icon}</span>
+        <span className="text-accent-fg shrink-0">{icon}</span>
         <div className="min-w-0">
-          <p className="text-sm text-slate-200">{label}</p>
-          {status && <p className="text-xs text-slate-500 truncate">{status}</p>}
+          <p className="text-sm text-fg-soft">{label}</p>
+          {status && <p className="text-xs text-fg-faint truncate">{status}</p>}
         </div>
       </div>
       {control}
@@ -126,16 +126,16 @@ function BleRow({ settings, saveSettings, showToast }: ConnectionsProps) {
         control={<ToggleSwitch on={on} onToggle={toggle} label={t("settings.connections.ble.label")} />}
       />
       {paired && (
-        <div className="flex items-center justify-between gap-2 bg-slate-700/60 rounded-xl px-3 py-2">
-          <span className="flex items-center gap-2 text-sm text-slate-200 min-w-0">
-            <Bluetooth size={14} className="text-sky-400 shrink-0" />
+        <div className="flex items-center justify-between gap-2 bg-raised/60 rounded-xl px-3 py-2">
+          <span className="flex items-center gap-2 text-sm text-fg-soft min-w-0">
+            <Bluetooth size={14} className="text-info-bright shrink-0" />
             <span className="truncate">{paired.name}</span>
           </span>
           <span className="flex items-center gap-3 shrink-0">
             <button type="button" onClick={() => { setSetupOpen(true); startScan(); }}
-              className="text-xs text-slate-400 hover:text-slate-200">{t("settings.hrSensor.pairAnother")}</button>
+              className="text-xs text-fg-muted hover:text-fg-soft">{t("settings.hrSensor.pairAnother")}</button>
             <button type="button" onClick={forget} aria-label={t("settings.hrSensor.forgetAria")}
-              className="text-slate-400 hover:text-red-400"><Trash2 size={15} /></button>
+              className="text-fg-muted hover:text-danger-fg"><Trash2 size={15} /></button>
           </span>
         </div>
       )}
@@ -150,10 +150,10 @@ function BleRow({ settings, saveSettings, showToast }: ConnectionsProps) {
 function HrOptOutRow({ settings, saveSettings }: ConnectionsProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
-      <p className="text-xs text-amber-200 min-w-0">{t("settings.connections.hrOptOut.note")}</p>
+    <div className="flex items-center justify-between gap-3 bg-warn/10 border border-warn/25 rounded-xl px-3 py-2">
+      <p className="text-xs text-warn-fg-pale min-w-0">{t("settings.connections.hrOptOut.note")}</p>
       <button type="button" onClick={() => saveSettings({ ...settings, hrOptOut: false })}
-        className="text-xs font-semibold text-amber-100 hover:text-white underline underline-offset-2 shrink-0">
+        className="text-xs font-semibold text-amber-100 hover:text-fg underline underline-offset-2 shrink-0">
         {t("settings.connections.hrOptOut.undo")}
       </button>
     </div>
@@ -293,7 +293,7 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
   };
 
   return (
-    <div className="space-y-2 pt-3 border-t border-slate-700/60">
+    <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
         icon={<Watch size={16} />}
         label={storeLabel}
@@ -301,36 +301,36 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
         control={connected ? (
           <button type="button" onClick={() => { void reconnect(); }} disabled={busy}
             aria-label={t("settings.connections.reconnect")}
-            className="text-xs text-slate-400 hover:text-slate-200 disabled:opacity-50 shrink-0">
+            className="text-xs text-fg-muted hover:text-fg-soft disabled:opacity-50 shrink-0">
             {busy ? <Loader size={14} className="animate-spin" /> : t("settings.connections.reconnect")}
           </button>
         ) : (
           <button type="button" onClick={connectFirstTime} disabled={busy}
-            className="px-3 py-2 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 disabled:opacity-50 shrink-0">
+            className="px-3 py-2 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 disabled:opacity-50 shrink-0">
             {busy && <Loader size={14} className="animate-spin" />}
             {t("settings.connections.connectBtn")}
           </button>
         )}
       />
       {connected && (
-        <div className="space-y-3 bg-slate-700/40 rounded-xl px-3 py-3">
+        <div className="space-y-3 bg-raised/40 rounded-xl px-3 py-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm text-slate-200">{t("settings.connections.store.hrToggle")}</p>
-              <p className="text-xs text-slate-500">{t("settings.connections.store.hrToggleDesc")}</p>
+              <p className="text-sm text-fg-soft">{t("settings.connections.store.hrToggle")}</p>
+              <p className="text-xs text-fg-faint">{t("settings.connections.store.hrToggleDesc")}</p>
             </div>
             <ToggleSwitch on={hrOn} onToggle={() => { void toggleHr(); }} label={t("settings.connections.store.hrToggle")} disabled={busy} />
           </div>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm text-slate-200">{t("settings.connections.store.watchToggle")}</p>
-              <p className="text-xs text-slate-500">{t("settings.connections.store.watchToggleDesc")}</p>
+              <p className="text-sm text-fg-soft">{t("settings.connections.store.watchToggle")}</p>
+              <p className="text-xs text-fg-faint">{t("settings.connections.store.watchToggleDesc")}</p>
             </div>
             <ToggleSwitch on={watchOn} onToggle={() => { void toggleWatch(); }} label={t("settings.connections.store.watchToggle")} disabled={busy} />
           </div>
           {watchOn && (
             <button type="button" onClick={scanOlder} disabled={scanning}
-              className="w-full py-2 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 disabled:opacity-50">
+              className="w-full py-2 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 disabled:opacity-50">
               {scanning ? <Loader size={15} className="animate-spin" /> : <RefreshCw size={15} />}
               {t("settings.integrations.scan30")}
             </button>
@@ -438,7 +438,7 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
   };
 
   return (
-    <div className="space-y-2 pt-3 border-t border-slate-700/60">
+    <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
         icon={<Watch size={16} />}
         label={label}
@@ -447,10 +447,10 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
           : on ? t("settings.connections.connected") : t("settings.connections.notSetUp")}
         control={on ? (
           <button type="button" onClick={turnOff}
-            className="text-xs text-slate-400 hover:text-slate-200 shrink-0">{t("settings.integrations.turnOff")}</button>
+            className="text-xs text-fg-muted hover:text-fg-soft shrink-0">{t("settings.integrations.turnOff")}</button>
         ) : (
           <button type="button" onClick={connect} disabled={busy}
-            className="px-3 py-2 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 disabled:opacity-50 shrink-0">
+            className="px-3 py-2 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 disabled:opacity-50 shrink-0">
             {busy && <Loader size={14} className="animate-spin" />}
             {t("settings.connections.connectBtn")}
           </button>
@@ -458,7 +458,7 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
       />
       {on && (
         <button type="button" onClick={syncNow} disabled={scanning}
-          className="w-full py-2 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 disabled:opacity-50">
+          className="w-full py-2 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 disabled:opacity-50">
           {scanning ? <Loader size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           {t("settings.integrations.syncNow")}
         </button>
@@ -482,7 +482,7 @@ function MobileAppPointer() {
   const { t } = useTranslation();
   const iosUrl = APP_STORE_URL || TESTFLIGHT_BETA_URL;
   return (
-    <div className="space-y-2 pt-3 border-t border-slate-700/60">
+    <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
         icon={<Smartphone size={16} />}
         label={t("settings.connections.mobile.title")}
@@ -490,14 +490,14 @@ function MobileAppPointer() {
       {/* Full paragraph, NOT RowShell's one-line truncating status slot: this
           copy names the supported watches (Garmin/Zepp via Health Connect,
           Apple Watch via Apple Health) — it's the install pitch, don't cut it. */}
-      <p className="text-xs text-slate-500">{t("settings.connections.mobile.desc")}</p>
+      <p className="text-xs text-fg-faint">{t("settings.connections.mobile.desc")}</p>
       <div className="grid grid-cols-2 gap-2">
         <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer"
-          className="py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 text-center">
+          className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft text-center">
           {t("settings.connections.mobile.android")}
         </a>
         <a href={iosUrl} target="_blank" rel="noopener noreferrer"
-          className="py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 text-center">
+          className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft text-center">
           {t("settings.connections.mobile.ios")}
         </a>
       </div>
@@ -547,12 +547,12 @@ export function ConnectionsCard(props: ConnectionsProps) {
   }, []);
 
   return (
-    <div className="bg-slate-800 rounded-2xl p-4 space-y-3">
+    <div className="bg-surface rounded-2xl p-4 space-y-3">
       <div className="flex items-center gap-2">
-        <p onClick={revealTap} className="text-sm font-semibold text-slate-200 select-none">{t("settings.connections.title")}</p>
+        <p onClick={revealTap} className="text-sm font-semibold text-fg-soft select-none">{t("settings.connections.title")}</p>
         <BetaBadge label={t("settings.newBeta")} />
       </div>
-      <p className="text-xs text-slate-400 -mt-1">{t("settings.connections.subtitle")}</p>
+      <p className="text-xs text-fg-muted -mt-1">{t("settings.connections.subtitle")}</p>
 
       {isNative && settings.hrOptOut && (settings.hrMethod || "off") === "off" && <HrOptOutRow {...props} />}
       {isNative && <BleRow {...props} />}

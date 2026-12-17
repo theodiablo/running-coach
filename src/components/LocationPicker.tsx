@@ -141,45 +141,45 @@ export function LocationPicker({ initial, geocodeQuery, onConfirm, onCancel }: L
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900 z-[2000] flex flex-col animate-slide-up">
-      <header className="flex items-center justify-between px-4 border-b border-slate-800 shrink-0"
+    <div className="fixed inset-0 bg-page z-[2000] flex flex-col animate-slide-up">
+      <header className="flex items-center justify-between px-4 border-b border-line-subtle shrink-0"
         style={{ height: "calc(44px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         <p className="text-sm font-semibold">{t("races.picker.title")}</p>
-        <button onClick={onCancel} aria-label={t("common.close")} className="text-slate-400 hover:text-white p-1.5"><X size={18} /></button>
+        <button onClick={onCancel} aria-label={t("common.close")} className="text-fg-muted hover:text-fg p-1.5"><X size={18} /></button>
       </header>
       <div className="px-4 pt-2 shrink-0 relative">
-        <Search size={16} className="absolute left-7 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+        <Search size={16} className="absolute left-7 top-1/2 -translate-y-1/2 text-fg-faint pointer-events-none" />
         <input value={query} onChange={e => onQueryChange(e.target.value)} placeholder={t("races.picker.searchPlaceholder")}
           className={INPUT_CLS + " pl-9 pr-9"} />
-        {searching && <Loader size={14} className="animate-spin absolute right-7 top-1/2 -translate-y-1/2 text-slate-400" />}
+        {searching && <Loader size={14} className="animate-spin absolute right-7 top-1/2 -translate-y-1/2 text-fg-muted" />}
       </div>
       {searchMiss && !searching && (
-        <p className="text-xs text-red-400 px-4 pt-1 shrink-0">{t("races.picker.noMatch")}</p>
+        <p className="text-xs text-danger-fg px-4 pt-1 shrink-0">{t("races.picker.noMatch")}</p>
       )}
-      <p className="text-xs text-slate-400 px-4 py-2 shrink-0">
+      <p className="text-xs text-fg-muted px-4 py-2 shrink-0">
         {t("races.picker.hint")}
       </p>
       <div className="flex-1 min-h-0 relative">
         <div ref={elRef} className="absolute inset-0" />
         {!MAP_KEY && (
-          <div className="absolute bottom-2 left-2 right-2 z-[400] text-2xs text-amber-300 bg-slate-900/80 rounded px-1.5 py-0.5 pointer-events-none">
+          <div className="absolute bottom-2 left-2 right-2 z-[400] text-2xs text-warn-fg bg-page/80 rounded px-1.5 py-0.5 pointer-events-none">
             {t("races.picker.noKey")}
           </div>
         )}
       </div>
-      <div className="p-4 space-y-2 border-t border-slate-800 shrink-0" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
+      <div className="p-4 space-y-2 border-t border-line-subtle shrink-0" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
         <button onClick={useMyLocation} disabled={locating}
-          className="w-full flex items-center justify-center gap-2 bg-slate-700 hover:bg-slate-600 text-slate-200 py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60">
+          className="w-full flex items-center justify-center gap-2 bg-raised hover:bg-raised-hover text-fg-soft py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60">
           {locating ? <Loader size={14} className="animate-spin" /> : <MapPin size={14} />}
           {t("races.picker.jump")}
         </button>
         <div className="flex gap-2">
           <button onClick={onCancel}
-            className="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+            className="flex-1 bg-raised hover:bg-raised-hover text-fg-soft py-2.5 rounded-xl text-sm font-semibold transition-colors">
             {t("common.cancel")}
           </button>
           <button onClick={() => picked && onConfirm(picked)} disabled={!picked}
-            className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50">
+            className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50">
             {t("common.confirm")}
           </button>
         </div>

@@ -187,36 +187,36 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
   const next = steps[pos.index + 1];
 
   return (
-    <div className="fixed inset-0 bg-slate-900 z-[60] flex flex-col animate-slide-up">
-      <header className="flex items-center gap-2 px-3 border-b border-slate-800 shrink-0"
+    <div className="fixed inset-0 bg-page z-[60] flex flex-col animate-slide-up">
+      <header className="flex items-center gap-2 px-3 border-b border-line-subtle shrink-0"
         style={{ height: "calc(48px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
-        <button onClick={requestClose} aria-label={t("stretch.player.close")} className="text-slate-400 hover:text-white p-1.5">
+        <button onClick={requestClose} aria-label={t("stretch.player.close")} className="text-fg-muted hover:text-fg p-1.5">
           <X size={20}/>
         </button>
         <div className="flex-1 min-w-0 text-center">
           <p className="text-sm font-semibold truncate">{routineName}</p>
-          {!done && <p className="text-2xs text-slate-400 tabular-nums">{t("stretch.player.progress", { n: pos.index + 1, total: steps.length })}</p>}
+          {!done && <p className="text-2xs text-fg-muted tabular-nums">{t("stretch.player.progress", { n: pos.index + 1, total: steps.length })}</p>}
         </div>
         <button onClick={() => onVoiceChange(!voice)} aria-pressed={voice}
           aria-label={t("stretch.player.voice")}
           className={"p-1.5 rounded-full transition-colors " + (voice
-            ? "text-teal-300 bg-teal-400/15 hover:bg-teal-400/25"
-            : "text-slate-500 hover:text-slate-300")}>
+            ? "text-stretch-fg bg-stretch-bright/15 hover:bg-stretch-bright/25"
+            : "text-fg-faint hover:text-fg-subtle")}>
           {voice ? <Volume2 size={20}/> : <VolumeX size={20}/>}
         </button>
       </header>
 
       {done ? (
         <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
-          <div className="w-16 h-16 rounded-full bg-teal-400/15 border border-teal-400/40 flex items-center justify-center text-teal-300">
+          <div className="w-16 h-16 rounded-full bg-stretch-bright/15 border border-stretch-bright/40 flex items-center justify-center text-stretch-fg">
             <Check size={30}/>
           </div>
           <p className="text-xl font-bold">{t("stretch.player.doneTitle", { name: routineName })}</p>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-fg-muted">
             {playedSec >= MIN_LOGGED_SEC ? t("stretch.player.doneBody", { min: Math.max(1, Math.round(playedSec / 60)) }) : t("stretch.player.doneShort")}
           </p>
-          <p className="text-xs text-slate-500">{weekCount > 0 ? t("stretch.sheet.week", { count: weekCount }) : t("stretch.sheet.weekNone")}</p>
-          <button onClick={onFinish} className="mt-3 px-6 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-semibold">
+          <p className="text-xs text-fg-faint">{weekCount > 0 ? t("stretch.sheet.week", { count: weekCount }) : t("stretch.sheet.weekNone")}</p>
+          <button onClick={onFinish} className="mt-3 px-6 py-2.5 rounded-xl bg-raised hover:bg-raised-hover text-sm font-semibold">
             {t("stretch.player.doneClose")}
           </button>
         </div>
@@ -225,18 +225,18 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
           <div className="max-w-lg mx-auto px-4 pt-3 space-y-3">
             <div className="flex gap-0.5" aria-hidden>
               {steps.map((_, i) => (
-                <span key={i} className="flex-1 h-1 rounded-full bg-slate-700 overflow-hidden">
-                  <span className="block h-full bg-teal-400"
+                <span key={i} className="flex-1 h-1 rounded-full bg-raised overflow-hidden">
+                  <span className="block h-full bg-stretch-bright"
                     style={{ width: i < pos.index ? "100%" : i > pos.index || prep ? "0%" : `${Math.round((1 - fraction) * 100)}%` }}/>
                 </span>
               ))}
             </div>
 
-            <div className="relative bg-slate-800 rounded-2xl flex items-center justify-center" style={{ height: "min(38vh, 300px)" }}>
+            <div className="relative bg-surface rounded-2xl flex items-center justify-center" style={{ height: "min(38vh, 300px)" }}>
               <StretchFigure move={step.move} side={step.side} animate={running} bg="#1e293b"
                 className="h-full max-h-full aspect-square" label={name(step.move)}/>
               {step.side && (
-                <span className="absolute top-2.5 right-2.5 text-2xs font-bold uppercase tracking-wider text-teal-200 bg-teal-400/15 border border-teal-400/35 rounded-full px-2 py-0.5">
+                <span className="absolute top-2.5 right-2.5 text-2xs font-bold uppercase tracking-wider text-stretch-fg-pale bg-stretch-bright/15 border border-stretch-bright/35 rounded-full px-2 py-0.5">
                   {t(step.side === "left" ? "stretch.player.left" : "stretch.player.right")}
                 </span>
               )}
@@ -244,7 +244,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
 
             <div aria-live="polite">
               <p className="text-lg font-bold leading-tight">{name(step.move)}</p>
-              <p className="text-xs text-slate-400">{t(`stretch.moves.${step.move}.target`)}</p>
+              <p className="text-xs text-fg-muted">{t(`stretch.moves.${step.move}.target`)}</p>
             </div>
 
             <div className="flex items-center gap-4">
@@ -256,24 +256,24 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                   <span className="text-2xl font-extrabold tabular-nums leading-none">{Math.floor(secLeft / 60)}:{String(secLeft % 60).padStart(2, "0")}</span>
-                  <span className={"text-2xs mt-1 max-w-[76px] leading-tight " + (prep ? "text-amber-300" : "text-slate-400")}>{phaseLabel}</span>
+                  <span className={"text-2xs mt-1 max-w-[76px] leading-tight " + (prep ? "text-warn-fg" : "text-fg-muted")}>{phaseLabel}</span>
                 </div>
               </div>
               <ul className="space-y-1.5 min-w-0">
                 {[1, 2, 3].map(n => (
-                  <li key={n} className="flex gap-2 text-xs text-slate-300 leading-snug">
-                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-teal-400 shrink-0" aria-hidden/>
+                  <li key={n} className="flex gap-2 text-xs text-fg-subtle leading-snug">
+                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-stretch-bright shrink-0" aria-hidden/>
                     {t(`stretch.moves.${step.move}.cue${n}`)}
                   </li>
                 ))}
               </ul>
             </div>
 
-            <p className="text-xs text-slate-400 bg-slate-800 rounded-xl px-3 py-2 line-clamp-2">
+            <p className="text-xs text-fg-muted bg-surface rounded-xl px-3 py-2 line-clamp-2">
               {next
                 ? (next.side
-                  ? <Trans i18nKey="stretch.player.nextSide" values={{ name: name(next.move), side: sideWord(next.side) }} components={[<span className="text-slate-200 font-semibold"/>]}/>
-                  : <Trans i18nKey="stretch.player.next" values={{ name: name(next.move) }} components={[<span className="text-slate-200 font-semibold"/>]}/>)
+                  ? <Trans i18nKey="stretch.player.nextSide" values={{ name: name(next.move), side: sideWord(next.side) }} components={[<span className="text-fg-soft font-semibold"/>]}/>
+                  : <Trans i18nKey="stretch.player.next" values={{ name: name(next.move) }} components={[<span className="text-fg-soft font-semibold"/>]}/>)
                 : t("stretch.player.lastOne")}
             </p>
           </div>
@@ -284,15 +284,15 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
         <div className="shrink-0 flex items-center justify-center gap-7 pt-3"
           style={{ paddingBottom: "calc(1.25rem + var(--safe-bottom))" }}>
           <button onClick={() => seek(backTarget(steps, pos))} aria-label={t("stretch.player.previous")}
-            className="w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-200">
+            className="w-12 h-12 rounded-full bg-surface hover:bg-raised flex items-center justify-center text-fg-soft">
             <SkipBack size={20}/>
           </button>
           <button onClick={togglePlay} aria-label={t(running ? "stretch.player.pause" : clock.elapsed > 0 ? "stretch.player.resume" : "stretch.player.play")}
-            className="w-16 h-16 rounded-full bg-orange-500 hover:bg-orange-600 flex items-center justify-center text-white">
+            className="w-16 h-16 rounded-full bg-accent hover:bg-accent-strong flex items-center justify-center text-fg">
             {running ? <Pause size={26}/> : <Play size={26} className="ml-0.5"/>}
           </button>
           <button onClick={skip} aria-label={t("stretch.player.skip")}
-            className="w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-200">
+            className="w-12 h-12 rounded-full bg-surface hover:bg-raised flex items-center justify-center text-fg-soft">
             <SkipForward size={20}/>
           </button>
         </div>

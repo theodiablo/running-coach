@@ -94,12 +94,12 @@ type LiveRunTrackerProps = {
 // `pulseKey` (optional): when it changes, the value re-mounts (via `key`) and
 // plays a subtle tick. Used only for the km stat, keyed on the whole-kilometre
 // count, so it pulses once per km rather than on every ~1s GPS update.
-function Stat({ label, value, pulseKey, sub, valueCls = "text-white" }: { label: string; value: ReactNode; pulseKey?: number; sub?: ReactNode; valueCls?: string }) {
+function Stat({ label, value, pulseKey, sub, valueCls = "text-fg" }: { label: string; value: ReactNode; pulseKey?: number; sub?: ReactNode; valueCls?: string }) {
   return (
-    <div className="bg-slate-800 rounded-xl px-2 py-2.5 text-center">
+    <div className="bg-surface rounded-xl px-2 py-2.5 text-center">
       <p key={pulseKey} className={"text-2xl font-bold leading-tight tabular-nums " + valueCls + (pulseKey != null ? " animate-tick" : "")}>{value}</p>
-      <p className="text-2xs text-slate-400 uppercase tracking-wide">{label}</p>
-      {sub != null && <p className="text-2xs text-slate-500 tabular-nums">{sub}</p>}
+      <p className="text-2xs text-fg-muted uppercase tracking-wide">{label}</p>
+      {sub != null && <p className="text-2xs text-fg-faint tabular-nums">{sub}</p>}
     </div>
   );
 }
@@ -693,8 +693,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         title={t(state === "stopped" ? "tracker.minimize.stopped" : state === "paused" ? "tracker.minimize.paused" : "tracker.minimize.tracking")}
         detail={`${runKm.toFixed(2)} km · ${fmt.dur(runSec) === "--" ? "0:00" : fmt.dur(runSec)}`} />
     )}
-    <div className={"fixed inset-0 bg-slate-900 z-50 flex-col animate-slide-up " + (minimized ? "hidden" : "flex")}>
-      <header className="flex items-center justify-between px-4 border-b border-slate-800"
+    <div className={"fixed inset-0 bg-page z-50 flex-col animate-slide-up " + (minimized ? "hidden" : "flex")}>
+      <header className="flex items-center justify-between px-4 border-b border-line-subtle"
         style={{ height: "calc(44px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         {/* Discarding a started run goes through Finish, whose stopped screen offers it. */}
         <RecorderExitBtn onClick={() => (canMinimize ? onMinimize?.() : handleClose())}
@@ -702,13 +702,13 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         <div className="flex items-center gap-1.5">
           {state === "tracking" ? (
             <span className="relative flex h-2.5 w-2.5" aria-hidden>
-              <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+              <span className="absolute inline-flex h-full w-full rounded-full bg-danger-fg opacity-75 animate-ping" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
             </span>
           ) : state === "paused" ? (
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" aria-hidden />
+            <span className="h-2.5 w-2.5 rounded-full bg-warn-bright" aria-hidden />
           ) : (
-            <MapPin size={15} className="text-orange-400" />
+            <MapPin size={15} className="text-accent-fg" />
           )}
           <span className="text-sm font-semibold">{state === "stopped" ? t("tracker.header.complete") : t("tracker.header.live")}</span>
         </div>
@@ -724,7 +724,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         {live && !following && (
           <button type="button" onClick={() => setRecenterSignal(n => n + 1)} aria-label={t("tracker.map.recenter")}
             className={(mapExpanded ? "fixed z-[1050]" : "absolute z-[1000]")
-              + " right-3 flex items-center justify-center w-11 h-11 rounded-full bg-slate-900/85 text-orange-400 border border-slate-700 shadow-lg active:scale-95 transition-transform"}
+              + " right-3 flex items-center justify-center w-11 h-11 rounded-full bg-page/85 text-accent-fg border border-line shadow-lg active:scale-95 transition-transform"}
             style={{ bottom: mapExpanded ? "calc(0.75rem + var(--safe-bottom))" : "0.75rem" }}>
             <LocateFixed size={20} />
           </button>
@@ -733,47 +733,47 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
 
       {/* Top to bottom: warnings, "can I go?", today's run, the extras, then the
           controls pinned under the thumb (docs/guided-workouts.md). */}
-      <div className="flex flex-col max-h-[74%] border-t border-slate-800">
+      <div className="flex flex-col max-h-[74%] border-t border-line-subtle">
       <div className="min-h-0 overflow-y-auto px-4 pt-3 space-y-3">
-        {error && <div className="bg-red-500/15 text-red-300 text-sm rounded-xl px-3 py-2">{error}</div>}
+        {error && <div className="bg-danger/15 text-danger-fg-soft text-sm rounded-xl px-3 py-2">{error}</div>}
         {live && gpsService && (
-          <div role="status" className="bg-amber-500/15 text-amber-200 text-sm rounded-xl px-3 py-2">
+          <div role="status" className="bg-warn/15 text-warn-fg-pale text-sm rounded-xl px-3 py-2">
             {t(gpsService === "refused" ? "tracker.gps.refused" : "tracker.gps.recovered")}
           </div>
         )}
 
         {state === "idle" && pending && (
-          <div className="bg-slate-800 rounded-xl p-3 space-y-2 border border-slate-700">
-            <p className="text-sm text-slate-200">{t("tracker.resume.title")}
-              <span className="text-slate-400"> {pendingPoints
+          <div className="bg-surface rounded-xl p-3 space-y-2 border border-line">
+            <p className="text-sm text-fg-soft">{t("tracker.resume.title")}
+              <span className="text-fg-muted"> {pendingPoints
                 ? t("tracker.resume.pointsSaved", { count: pendingPoints })
                 : t("tracker.resume.noGps")}</span></p>
             {(pending.startedAt || pending.savedAt) ? (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-fg-muted">
                 {t("tracker.resume.from", { date: fmt.sht(ymd(new Date(pending.startedAt || pending.savedAt))) })}
               </p>
             ) : null}
             <div className="flex gap-2">
               <button onClick={resumeRecovered}
-                className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.resume")}</button>
+                className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.resume")}</button>
               <button onClick={discardRecovered}
-                className="px-4 bg-slate-700 hover:bg-slate-600 text-slate-200 py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.discard")}</button>
+                className="px-4 bg-raised hover:bg-raised-hover text-fg-soft py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.discard")}</button>
             </div>
           </div>
         )}
 
         {state === "idle" && showBatteryNudge && (
-          <div className="bg-slate-800 rounded-xl p-3 space-y-2 border border-amber-500/30">
+          <div className="bg-surface rounded-xl p-3 space-y-2 border border-warn/30">
             <div className="flex items-center gap-2">
-              <BatteryCharging size={16} className="text-amber-400 shrink-0" />
-              <p className="text-sm font-semibold text-slate-200">{t("tracker.batteryNudge.title")}</p>
+              <BatteryCharging size={16} className="text-warn-bright shrink-0" />
+              <p className="text-sm font-semibold text-fg-soft">{t("tracker.batteryNudge.title")}</p>
             </div>
-            <p className="text-xs text-slate-400 leading-snug">{t("tracker.batteryNudge.body")}</p>
+            <p className="text-xs text-fg-muted leading-snug">{t("tracker.batteryNudge.body")}</p>
             <div className="flex gap-2">
               <button onClick={() => dismissBatteryNudge(true)}
-                className="flex-1 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-100 py-2 rounded-lg text-sm font-semibold">{t("tracker.batteryNudge.open")}</button>
+                className="flex-1 bg-warn/20 hover:bg-warn/30 border border-warn/40 text-amber-100 py-2 rounded-lg text-sm font-semibold">{t("tracker.batteryNudge.open")}</button>
               <button onClick={() => dismissBatteryNudge(false)}
-                className="px-4 bg-slate-700 hover:bg-slate-600 text-slate-200 py-2 rounded-lg text-sm font-semibold">{t("tracker.batteryNudge.dismiss")}</button>
+                className="px-4 bg-raised hover:bg-raised-hover text-fg-soft py-2 rounded-lg text-sm font-semibold">{t("tracker.batteryNudge.dismiss")}</button>
             </div>
           </div>
         )}
@@ -783,64 +783,64 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
             {/* Can I go? GPS and heart-rate readiness, one chip each. */}
             <div className="flex flex-wrap gap-1.5">
               <span className={"inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs "
-                + (gpsAcc == null ? "border-slate-700 text-slate-400"
-                  : gpsAcc <= 15 ? "border-emerald-500/40 text-emerald-300"
-                  : gpsAcc <= 30 ? "border-amber-500/40 text-amber-300" : "border-red-500/40 text-red-300")}>
+                + (gpsAcc == null ? "border-line text-fg-muted"
+                  : gpsAcc <= 15 ? "border-ok/40 text-ok-fg"
+                  : gpsAcc <= 30 ? "border-warn/40 text-warn-fg" : "border-danger/40 text-danger-fg-soft")}>
                 <MapPin size={12} />
                 {gpsAcc == null ? t("tracker.ready.gpsSearching")
                   : t(gpsAcc <= 15 ? "tracker.ready.gpsGood" : "tracker.ready.gpsWait", { acc: Math.round(gpsAcc) })}
               </span>
               {liveHr && (
                 <span className={"inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs "
-                  + (hrFresh ? "border-emerald-500/40 text-emerald-300" : "border-slate-700 text-slate-400")}>
+                  + (hrFresh ? "border-ok/40 text-ok-fg" : "border-line text-fg-muted")}>
                   <HeartPulse size={12} />
                   {hrFresh ? t("tracker.ready.hrLive", { bpm: stats.hr }) : t(hrLine.key, hrLine.params ?? {})}
                 </span>
               )}
               {hrSrc && !hrSrc.live && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-2.5 py-1 text-xs text-slate-300">
-                  <HeartPulse size={12} className="text-red-400" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-fg-subtle">
+                  <HeartPulse size={12} className="text-danger-fg" />
                   {t("tracker.ready.hrAfter", { store: hrSrc.id === "healthkit" ? "Apple Health" : "Health Connect" })}
                 </span>
               )}
               {isNative && !hrSrc && (
                 <button onClick={() => onConfigureHr?.()}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-slate-600 px-2.5 py-1 text-xs text-orange-300">
+                  className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-line-strong px-2.5 py-1 text-xs text-accent-fg-soft">
                   <HeartPulse size={12} />{t("tracker.hr.offChipCta")}
                 </button>
               )}
             </div>
 
-            <p className="text-2xs font-semibold uppercase tracking-wide text-slate-500">{t("tracker.setup.todaysRun")}</p>
+            <p className="text-2xs font-semibold uppercase tracking-wide text-fg-faint">{t("tracker.setup.todaysRun")}</p>
             <WorkoutCard ref={workoutCardRef} spec={spec} workout={preview} hr={hrTarget}
               planType={planSpec && spec.type === planSpec.type ? String(session?.type || "") : null}
               edited={specEdited} onEdit={() => { setSheet("workout"); if (tourStep === 0) setTourStep(1); }}
               className={showTour && tourStep === 0 ? SPOTLIGHT_CLS : ""} />
 
-            <div className="rounded-xl border border-slate-700 bg-slate-800 divide-y divide-slate-700/70">
+            <div className="rounded-xl border border-line bg-surface divide-y divide-line/70">
               <RecorderOptionRow ref={audioRowRef} onOpen={() => { setSheet("audio"); setTourStep(null); }}
                 className={"rounded-t-xl " + (showTour && tourStep === 1 ? SPOTLIGHT_CLS : "")}
-                icon={audioOn ? <Volume2 size={16} className="text-orange-400" /> : <VolumeX size={16} className="text-slate-400" />}
+                icon={audioOn ? <Volume2 size={16} className="text-accent-fg" /> : <VolumeX size={16} className="text-fg-muted" />}
                 title={t("tracker.audio.title")} badge={<BetaBadge label={t("app.beta")} />} status={audioStatus} tone={audioOn ? "on" : "off"} />
               <RecorderOptionRow onOpen={() => setSheet("share")}
                 className={routeRowShown ? "" : "rounded-b-xl"}
-                icon={<Radio size={16} className={shareLive ? "text-emerald-300" : "text-slate-400"} />}
+                icon={<Radio size={16} className={shareLive ? "text-ok-fg" : "text-fg-muted"} />}
                 title={t("tracker.options.share")} status={shareStatus} tone={shareLive ? "live" : "off"}
                 trailing={<span onClick={e => e.stopPropagation()} className="flex shrink-0">
                   <ToggleSwitch on={shareLive} onToggle={toggleShareLive} label={t("liveShare.toggle.label")} />
                 </span>} />
               {routeRowShown && (
                 <RecorderOptionRow onOpen={() => { void openFinderOrTeaser(); }} className="rounded-b-xl"
-                  icon={isPremium ? <Search size={16} className="text-sky-300" />
-                    : checkingPremium ? <Loader size={16} className="animate-spin text-slate-300" />
-                    : <Lock size={16} className="text-slate-300" />}
+                  icon={isPremium ? <Search size={16} className="text-info-fg" />
+                    : checkingPremium ? <Loader size={16} className="animate-spin text-fg-subtle" />
+                    : <Lock size={16} className="text-fg-subtle" />}
                   title={t("routeFinder.button")} tone={plannedRoute ? "info" : "off"}
                   status={plannedRoute ? t("routeFinder.card.distance", { km: plannedRoute.km.toFixed(1) }) : t("tracker.options.routeHint")}
                   trailing={plannedRoute ? (
                     <button onClick={e => { e.stopPropagation(); setPlannedRoute(null); }} aria-label={t("tracker.options.clearRoute")}
-                      className="p-1 text-slate-400 hover:text-white"><X size={15} /></button>
+                      className="p-1 text-fg-muted hover:text-fg"><X size={15} /></button>
                   ) : !isPremium ? (
-                    <span className="text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 bg-orange-500/20 border border-orange-500/40 text-orange-200">
+                    <span className="text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 bg-accent/20 border border-accent/40 text-accent-fg-pale">
                       {t("premium.badge")}
                     </span>
                   ) : undefined} />
@@ -862,18 +862,18 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
                 sub={liveHr ? `${stats.elevation} m` : undefined} />
               {liveHr ? (
                 <Stat label={t("tracker.stats.heart")} value={hrStale || stats.hr == null ? "--" : stats.hr}
-                  valueCls={hrStale ? "text-slate-500" : guide.display?.hrHigh ? "text-red-300" : "text-white"} />
+                  valueCls={hrStale ? "text-fg-faint" : guide.display?.hrHigh ? "text-danger-fg-soft" : "text-fg"} />
               ) : (
                 <Stat label={t("tracker.stats.elev")} value={stats.elevation + "m"} />
               )}
             </div>
             {liveHr && (
-              <p className="flex items-center justify-center gap-2 text-2xs text-slate-500">
+              <p className="flex items-center justify-center gap-2 text-2xs text-fg-faint">
                 <BetaBadge />{t(hrLine.key, hrLine.params ?? {})}
               </p>
             )}
             {trim && trim.trimmedSec >= 60 && (
-              <p className="text-xs text-slate-400 text-center">
+              <p className="text-xs text-fg-muted text-center">
                 {t("tracker.idleTrimmed", { dur: fmt.mins(Math.round(trim.trimmedSec / 60)) })}
               </p>
             )}
@@ -884,7 +884,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
           <div className="flex gap-2">
             <button onClick={toggleAudio} aria-pressed={audioOn}
               className={"flex-1 flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold "
-                + (audioOn ? "border-orange-500/40 text-orange-300 bg-orange-500/10" : "border-slate-700 text-slate-400 bg-slate-800")}>
+                + (audioOn ? "border-accent/40 text-accent-fg-soft bg-accent/10" : "border-line text-fg-muted bg-surface")}>
               {audioOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
               {t(audioOn ? "tracker.quick.audioOn" : "tracker.quick.audioOff")}
             </button>
@@ -893,14 +893,14 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
                 and taking a run off the air mid-run is what the switch is for. */}
             <button onClick={() => setSheet("share")}
               className={"flex-1 flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold "
-                + (shareLive ? "border-emerald-500/40 text-emerald-300 bg-emerald-500/10" : "border-slate-700 text-slate-400 bg-slate-800")}>
+                + (shareLive ? "border-ok/40 text-ok-fg bg-ok/10" : "border-line text-fg-muted bg-surface")}>
               <Radio size={14} />{t(shareLive ? "tracker.quick.sharing" : "tracker.quick.notShared")}
             </button>
           </div>
         )}
 
         {live && !isNative && (
-          <p className="text-2xs text-slate-500 text-center leading-snug">
+          <p className="text-2xs text-fg-faint text-center leading-snug">
             {t("tracker.keepScreenOn")}
           </p>
         )}
@@ -910,33 +910,33 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         {state === "idle" && (
           <div className="flex">
             <Ctrl onClick={() => guardedStart(startWithCountdown, true)} disabled={startBlocked}
-              color="bg-orange-500 hover:bg-orange-600 text-white">
+              color="bg-accent hover:bg-accent-strong text-fg">
               <Play size={20} />{t("tracker.controls.start")}
             </Ctrl>
           </div>
         )}
         {state === "tracking" && (
           <div className="flex gap-2">
-            <Ctrl onClick={rt.pause} color="bg-slate-700 hover:bg-slate-600 text-slate-100"><Pause size={20} />{t("tracker.controls.pause")}</Ctrl>
-            <HoldCtrl onHold={finishRun} hint={t("tracker.controls.holdToFinish")} color="bg-red-500 hover:bg-red-600 text-white"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
+            <Ctrl onClick={rt.pause} color="bg-raised hover:bg-raised-hover text-fg-strong"><Pause size={20} />{t("tracker.controls.pause")}</Ctrl>
+            <HoldCtrl onHold={finishRun} hint={t("tracker.controls.holdToFinish")} color="bg-danger hover:bg-danger-strong text-fg"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
           </div>
         )}
         {state === "paused" && (
           <div className="flex gap-2">
-            <Ctrl onClick={() => guardedStart(rt.resume)} color="bg-orange-500 hover:bg-orange-600 text-white"><Play size={20} />{t("tracker.controls.resume")}</Ctrl>
-            <HoldCtrl onHold={finishRun} hint={t("tracker.controls.holdToFinish")} color="bg-red-500 hover:bg-red-600 text-white"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
+            <Ctrl onClick={() => guardedStart(rt.resume)} color="bg-accent hover:bg-accent-strong text-fg"><Play size={20} />{t("tracker.controls.resume")}</Ctrl>
+            <HoldCtrl onHold={finishRun} hint={t("tracker.controls.holdToFinish")} color="bg-danger hover:bg-danger-strong text-fg"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
           </div>
         )}
         {state === "stopped" && (
           <div className="flex flex-col gap-2">
-            <Ctrl onClick={handleSave} color="bg-orange-500 hover:bg-orange-600 text-white" disabled={busy}>
+            <Ctrl onClick={handleSave} color="bg-accent hover:bg-accent-strong text-fg" disabled={busy}>
               {busy ? <Loader size={18} className="animate-spin" /> : null}{t("tracker.controls.save")}
             </Ctrl>
             {/* Never beside Save, and never where Pause just was: the two live
                 rows share Ctrl's geometry, so a thumb reaching for Pause after
                 a slipped Finish would land on the one button that loses the run. */}
             <button onClick={handleClose} disabled={busy}
-              className="self-center px-4 py-2 text-sm font-semibold text-slate-400 hover:text-slate-200 disabled:opacity-50">
+              className="self-center px-4 py-2 text-sm font-semibold text-fg-muted hover:text-fg-soft disabled:opacity-50">
               {t("tracker.controls.discard")}
             </button>
           </div>

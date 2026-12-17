@@ -131,33 +131,33 @@ function OneRunnerWatch({ token }: { token: string }) {
   const ended = run?.status === "ended";
   const getApp = (
     <button onClick={() => setAbout(true)}
-      className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-orange-500/50 text-orange-400 hover:text-orange-300 text-sm font-bold">
+      className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-accent/50 text-accent-fg hover:text-accent-fg-soft text-sm font-bold">
       <BrandLogo size={9} />{t("liveShare.public.getApp")}
     </button>
   );
 
   return (
-    <div className="fixed inset-0 bg-slate-900 text-slate-100 flex flex-col">
-      <header className="flex items-center justify-between gap-3 px-4 border-b border-slate-800"
+    <div className="fixed inset-0 bg-page text-fg-strong flex flex-col">
+      <header className="flex items-center justify-between gap-3 px-4 border-b border-line-subtle"
         style={{ height: "calc(52px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         {/* Nothing here names the runner: the link is theirs to hand out, not
             an introduction. The edge function never returns the account id. */}
         {run ? (
           <div className="flex items-center gap-2 min-w-0">
-            {ended ? <Flag size={15} className="text-slate-500" />
+            {ended ? <Flag size={15} className="text-fg-faint" />
               : <LiveWatchDot ended={status?.ended ?? false} paused={status?.paused ?? false} />}
             <span className="text-base font-bold truncate">
               {t(ended ? "liveShare.public.finished" : "liveShare.public.title")}
             </span>
           </div>
         ) : (
-          <div className="flex items-center gap-2 min-w-0 text-orange-500">
+          <div className="flex items-center gap-2 min-w-0 text-accent">
             <BrandLogo size={16} />
-            <span translate="no" className="text-base font-bold text-slate-100 truncate">Running Coach</span>
+            <span translate="no" className="text-base font-bold text-fg-strong truncate">Running Coach</span>
           </div>
         )}
         {run ? <div className="flex items-center gap-2"><FollowControl token={token} />{getApp}</div> : settled && (
-          <span className="shrink-0 flex items-center gap-1.5 text-xs text-slate-400">
+          <span className="shrink-0 flex items-center gap-1.5 text-xs text-fg-muted">
             <span className="w-1.5 h-1.5 rounded-full bg-slate-500" aria-hidden />{t("liveShare.public.notLive")}
           </span>
         )}
@@ -175,13 +175,13 @@ function OneRunnerWatch({ token }: { token: string }) {
         </>
       ) : !settled ? (
         <div className="flex-1 grid place-items-center">
-          <Loader className="text-orange-400 animate-spin" size={28} />
+          <Loader className="text-accent-fg animate-spin" size={28} />
         </div>
       ) : (
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-5xl mx-auto px-4 py-5 md:px-12 md:py-16 grid gap-6 md:grid-cols-2 md:gap-12 md:items-center">
-            <section className="rounded-[20px] md:rounded-3xl border border-slate-800 bg-navy px-5 py-7 md:px-10 md:py-12 text-center flex flex-col items-center gap-2.5">
-              <div className="grid place-items-center w-16 h-16 md:w-20 md:h-20 rounded-full bg-slate-800 text-slate-400">
+            <section className="rounded-[20px] md:rounded-3xl border border-line-subtle bg-navy px-5 py-7 md:px-10 md:py-12 text-center flex flex-col items-center gap-2.5">
+              <div className="grid place-items-center w-16 h-16 md:w-20 md:h-20 rounded-full bg-surface text-fg-muted">
                 <Radio size={28} aria-hidden />
               </div>
               {/* The SAME message for a bad link, a run that hasn't started, and
@@ -189,22 +189,22 @@ function OneRunnerWatch({ token }: { token: string }) {
                   guessing URLs pointless — and it is also the honest answer for
                   a link shared the night before a race. */}
               <h1 className="mt-1.5 text-2xl md:text-3xl font-extrabold tracking-tight">{t("liveShare.public.nothing")}</h1>
-              <p className="text-sm md:text-base leading-relaxed text-slate-300 max-w-sm">{t("liveShare.public.nothingHint")}</p>
+              <p className="text-sm md:text-base leading-relaxed text-fg-subtle max-w-sm">{t("liveShare.public.nothingHint")}</p>
               <div className="mt-3"><FollowControl token={token} large /></div>
               {unreachable ? (
                 <button onClick={() => { void refresh(); }}
-                  className="mt-1.5 rounded-xl bg-slate-800 border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">
+                  className="mt-1.5 rounded-xl bg-surface border border-line px-4 py-2 text-xs font-semibold text-fg-soft hover:bg-raised">
                   {t("liveShare.public.retry")}
                 </button>
               ) : (
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500" aria-hidden />{t("liveShare.public.checking")}
+                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-fg-muted">
+                  <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden />{t("liveShare.public.checking")}
                 </p>
               )}
             </section>
             <section className="flex flex-col gap-4 px-1 md:gap-5">
               <div className="space-y-1.5">
-                <p className="text-xs font-bold uppercase tracking-widest text-orange-400">{t("liveShare.public.eyebrow")}</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-accent-fg">{t("liveShare.public.eyebrow")}</p>
                 <h2 className="text-xl md:text-3xl font-extrabold leading-tight">{t("liveShare.public.headline")}</h2>
               </div>
               <AppFeatures />
@@ -216,10 +216,10 @@ function OneRunnerWatch({ token }: { token: string }) {
       )}
 
       {/* A phone watching a run has the pinned promo down here instead. */}
-      <footer className={`px-4 py-3 border-t border-slate-800 text-center ${run ? "hidden md:block" : ""}`}
+      <footer className={`px-4 py-3 border-t border-line-subtle text-center ${run ? "hidden md:block" : ""}`}
         style={{ paddingBottom: "calc(0.75rem + var(--safe-bottom))" }}>
         <a href={siteLink("footer")} target="_blank" rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200">
+          className="inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-fg-soft">
           <BrandLogo size={10} />{t("liveShare.public.madeWith")}
         </a>
       </footer>

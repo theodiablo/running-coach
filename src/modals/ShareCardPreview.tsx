@@ -37,7 +37,7 @@ export function ShareCardPreview({ width, onOpen, ...source }: SharePreviewProps
   return (
     <button type="button" aria-label={t("shareCard.open")} onClick={e => { e.stopPropagation(); onOpen(); }}
       className="mx-auto block rounded-xl shadow-2xl animate-scale-in">
-      <canvas ref={canvasRef} aria-hidden className="block rounded-xl bg-slate-950 border border-slate-700"
+      <canvas ref={canvasRef} aria-hidden className="block rounded-xl bg-slate-950 border border-line"
         style={{ width, height }} />
     </button>
   );

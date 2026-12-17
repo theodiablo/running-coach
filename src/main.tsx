@@ -52,7 +52,7 @@ const tree = () =>
     </Suspense>
   ) : watchPage && PublicWatch ? (
     <ChunkLoadBoundary fallback={<App />}>
-      <Suspense fallback={<div className="h-screen bg-slate-900" />}>
+      <Suspense fallback={<div className="h-screen bg-page" />}>
         <PublicWatch token={watchToken} />
       </Suspense>
     </ChunkLoadBoundary>

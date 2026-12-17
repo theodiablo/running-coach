@@ -24,10 +24,10 @@ function UnitSwitch<T extends string>({ value, options, onChange, label }: {
   value: T; options: [T, string][]; onChange: (v: T) => void; label: string;
 }) {
   return (
-    <span role="radiogroup" aria-label={label} className="mt-1 inline-flex gap-0.5 rounded-md bg-slate-800 p-0.5">
+    <span role="radiogroup" aria-label={label} className="mt-1 inline-flex gap-0.5 rounded-md bg-surface p-0.5">
       {options.map(([v, l]) => (
         <button key={v} role="radio" aria-checked={v === value} onClick={() => onChange(v)}
-          className={"rounded px-2 py-0.5 text-2xs " + (v === value ? "bg-slate-600 text-white" : "text-slate-400")}>{l}</button>
+          className={"rounded px-2 py-0.5 text-2xs " + (v === value ? "bg-raised-hover text-fg" : "text-fg-muted")}>{l}</button>
       ))}
     </span>
   );
@@ -60,7 +60,7 @@ export function WorkoutSheet({ spec, fromPlan, edited, band, zoneBpm, onChange, 
   return (
     <RecorderSheet title={t("tracker.setup.title.sheet")} onClose={onClose}>
       {fromPlan && (
-        <div className="flex items-center gap-2 rounded-xl border border-orange-500/30 bg-orange-500/10 px-3 py-2 text-xs text-orange-200">
+        <div className="flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-accent-fg-pale">
           <span className="flex-1">{edited ? t("tracker.setup.thisRunOnly") : t("tracker.setup.fromPlan", { session: fromPlan })}</span>
           {edited && <button onClick={onRestore} className="underline font-semibold">{t("tracker.setup.usePlan")}</button>}
         </div>
@@ -70,7 +70,7 @@ export function WorkoutSheet({ spec, fromPlan, edited, band, zoneBpm, onChange, 
       <Segmented label={t("tracker.setup.typeLabel")} value={spec.type}
         options={WORKOUT_TYPES.map(v => ({ value: v, label: t("tracker.setup.type." + v) }))}
         onChange={type => set({ type, ...(type === "tempo" || type === "intervals") && spec.pace == null ? { pace: DEFAULT_PACE } : {} })} />
-      <p className="text-xs text-slate-400">{t("tracker.setup.typeDesc." + spec.type)}</p>
+      <p className="text-xs text-fg-muted">{t("tracker.setup.typeDesc." + spec.type)}</p>
 
       {spec.type === "regular" && (
         <>
@@ -134,7 +134,7 @@ export function WorkoutSheet({ spec, fromPlan, edited, band, zoneBpm, onChange, 
       <Stepper name={t("tracker.setup.heartRate")} muted={!zone}
         value={zone ? `Z${zone[0]}${zone[1] !== zone[0] ? "-" + zone[1] : ""}${bpm ? ` · ${bpm.lo}-${bpm.hi}` : ""}` : t("tracker.setup.noTarget")}
         onStep={dir => set({ hrZone: HR_ZONE_OPTIONS[Math.min(HR_ZONE_OPTIONS.length - 1, Math.max(0, zoneIdx + dir))] })} />
-      {zone && !bpm && <p className="text-xs text-amber-300/90">{t("tracker.setup.noProfile")}</p>}
+      {zone && !bpm && <p className="text-xs text-warn-fg/90">{t("tracker.setup.noProfile")}</p>}
 
       {!isOpenSpec(spec) && <div className="pt-1"><WorkoutTimeline workout={preview} pace={spec.pace} /></div>}
     </RecorderSheet>

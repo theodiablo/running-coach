@@ -6,7 +6,7 @@ import { useDismissable } from "../hooks/useDismissable";
 // INSIDE the tracker's stacking context: the dimmer sits above the map, and the
 // spotlighted row lifts itself above the dimmer (SPOTLIGHT_CLS), so the row
 // being explained stays lit and tappable.
-export const SPOTLIGHT_CLS = "relative z-[1150] ring-2 ring-orange-500 shadow-[0_0_24px_rgba(249,115,22,0.55)]";
+export const SPOTLIGHT_CLS = "relative z-[1150] ring-2 ring-accent shadow-[0_0_24px_rgba(249,115,22,0.55)]";
 
 export type TourStep = { target: RefObject<HTMLElement | null>; title: string; body: ReactNode };
 
@@ -51,11 +51,11 @@ export function GuidanceTour({ steps, index, onNext, onDone }: {
         <div className="text-xs leading-relaxed">{step.body}</div>
         <div className="flex items-center gap-2 pt-1">
           <span className="flex flex-1 gap-1" aria-hidden>
-            {steps.map((_, i) => <span key={i} className={"h-1.5 w-1.5 rounded-full " + (i === index ? "bg-orange-600" : "bg-orange-300")} />)}
+            {steps.map((_, i) => <span key={i} className={"h-1.5 w-1.5 rounded-full " + (i === index ? "bg-accent-strong" : "bg-orange-300")} />)}
           </span>
           {!last && <button onClick={onDone} className="px-2 py-1.5 text-xs font-semibold text-orange-800">{t("tracker.tour.skip")}</button>}
           <button onClick={last ? onDone : onNext}
-            className="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white">
+            className="rounded-lg bg-accent-strong px-3 py-1.5 text-xs font-semibold text-fg">
             {last ? t("common.gotIt") : t("tracker.tour.next")}
           </button>
         </div>

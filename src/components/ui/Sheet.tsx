@@ -22,7 +22,7 @@ type SheetProps = {
 export function Sheet({ onClose, label, title, subtitle, spacing = "tight", width = "full", maxHeight = "full", handle = "default", children }: SheetProps) {
   useDismissable(true, onClose);
   return (
-    <div className="fixed inset-0 bg-black/70 z-[2000] flex items-end animate-overlay-fade" onClick={onClose}>
+    <div className="fixed inset-0 bg-scrim/70 z-[2000] flex items-end animate-overlay-fade" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={label}
         className={cx("w-full overflow-y-auto bg-surface border-t border-line rounded-t-2xl p-4 animate-slide-up",
           width === "lg" && "max-w-lg mx-auto",
