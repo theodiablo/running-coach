@@ -206,9 +206,13 @@ for Bluetooth, `hasHealthConnectAuthorization()` for Health Connect).
 not ready here) and prompts the user to pair/authorize in Settings before
 Start, without blocking the run. BLE pairing reuses the disclosure→OS-prompt
 pattern (`HrSensorDisclosure`, `HR_BLE_DISCLOSED_KEY`). A skippable nudge (in
-`LiveRunTracker`) offers setup on run start while HR is off; it reappears each
-run until the user sets HR up or taps "Don't record heart rate", which sets the
-synced `settings.hrOptOut`. It never blocks Start.
+both recorders) offers setup on run start while HR is off, **once per account**
+(`settings.hrSetupAsked`, synced, set however the sheet is closed): asked before
+every run it stood between the runner and a run they were ready to start. After
+that the idle "Connect a sensor" row is the standing surface. "Don't record
+heart rate" sets the synced `settings.hrOptOut`. The pair/re-authorize prompts
+are about a setup the runner chose and that is broken here, so they keep
+asking. None of them blocks Start.
 
 **Both recorders go through one module either side of the seam.**
 `src/hr/runHr.ts` holds `recorderHrSetup` (the synced preference narrowed by
@@ -286,6 +290,17 @@ native rows — never render the OTHER mobile platform's store row. A fresh
 health-store grant auto-enables watch import and — only when `hrMethod` is
 `"off"` — post-run HR; it never silently replaces a configured method (BLE or
 one synced from another device).
+
+**A cloud row never waits on the network to paint.** Each row's "connected?" is
+an edge-function round trip (cold starts run to seconds), so
+`src/imports/cloudStatus.ts` keeps the last answer per account in localStorage
+(cleared on sign-out, like the offline mirror), Settings prefetches it on open,
+and the row's own check shares that request and wins when it lands. A row with
+no answer yet says "Checking…", never "Not set up" with a live Connect button.
+Every row and vendor guide carries a `ProviderLogo` tile
+(`src/components/ProviderLogo.tsx`): the vendor's colour plus its CC0
+(simple-icons) mark where one exists, its initial otherwise; swap in official
+artwork there, one place.
 
 It lives on the **Integrations** sub-page (`src/modals/settings/`), below which
 `VendorGuides.tsx` explains the vendors we cannot connect to (Strava, Zepp — see

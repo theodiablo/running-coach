@@ -56,6 +56,7 @@ type RacesViewProps = {
   // Opens that edition's race page with no join sheet (Home's group card).
   openEditionId?: string | null;
   onEditionOpened?: () => void;
+  isPremium?: boolean;
 };
 type OpenRace = { race: CatalogueRace | JoinedRace; editionId: string | null };
 
@@ -70,7 +71,7 @@ function resolveJoined(part: Participation): JoinedRace | JoinedEdition {
   };
 }
 
-export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, removeRace, addRuns, showToast, openRaceForm, runs, plan, settleRace, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, pendingGroupJoin, onGroupJoinClosed, onGroupJoinResolved, clearGroupNews, openEditionId, onEditionOpened }: RacesViewProps) {
+export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, removeRace, addRuns, showToast, openRaceForm, runs, plan, settleRace, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, pendingGroupJoin, onGroupJoinClosed, onGroupJoinResolved, clearGroupNews, openEditionId, onEditionOpened, isPremium }: RacesViewProps) {
   const { t } = useTranslation();
   const [seg, setSeg] = useState<Segment>("mine");
   const [logFor, setLogFor] = useState<string | null>(null); // editionId being logged
@@ -378,7 +379,7 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
         <RaceSheet race={open.race} editionId={open.editionId} byId={byId} settings={settings} plan={plan} runs={runs || []}
           addWishlist={addWishlist} setGoal={setGoal} removePart={id => removePart(id)} promote={setTarget}
           saveResult={saveResult} report={report} previewTargetGoal={previewTargetGoal} updateTargetGoal={updateTargetGoal}
-          publicName={publicName} onPublicNameSaved={onPublicNameSaved} clearGroupNews={clearGroupNews} showToast={showToast}
+          publicName={publicName} onPublicNameSaved={onPublicNameSaved} clearGroupNews={clearGroupNews} isPremium={isPremium} showToast={showToast}
           groupJoin={joinToken} onGroupJoinClosed={endJoin}
           onClose={() => { setOpen(null); if (joinToken) endJoin(); }}/>
       )}

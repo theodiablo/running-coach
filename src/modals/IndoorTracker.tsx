@@ -11,6 +11,7 @@ import { recorderHrSetup, resolveRunHr, runHrFields } from "../hr/runHr";
 import { getHrSource } from "../hr/source";
 import { effectiveMaxHR, isHrStale, liveHrStatusLine } from "../utils/hr";
 import { HrNudgeSheet } from "../components/HrNudgeSheet";
+import type { HrNudgeChoice } from "../utils/hrNudge";
 import { LiveHrZone } from "../components/LiveHrZone";
 import { HRTarget } from "../components/HRTarget";
 import { Ctrl, HoldCtrl, CountdownOverlay, DiscardConfirm, RecorderExitBtn, MinimizedRecorderBar } from "../components/RecorderChrome";
@@ -34,6 +35,7 @@ type IndoorTrackerProps = {
   settings: SettingsState;
   onConfigureHr?: (page?: SettingsPage) => void;
   onDeclineHr?: () => void;
+  onHrSetupAsked?: () => void;
   // The log before this session, for the finish celebration's comparisons.
   runs?: Run[];
   // The plan session's own activity (a coach-scheduled bike day), over the remembered pick.
@@ -49,10 +51,10 @@ type IndoorTrackerProps = {
 // Deliberately separate from LiveRunTracker: its map, live sharing, route finder, guided
 // workouts and background-location consent don't apply without GPS, and an `indoor`
 // branch through all of it would leave two half-features. See docs/indoor-sessions.md.
-export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize, onRestore, showToast, settings, onConfigureHr, onDeclineHr, runs = [], initialActivity, plan = null, participations = [], session = null }: IndoorTrackerProps) {
+export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize, onRestore, showToast, settings, onConfigureHr, onDeclineHr, onHrSetupAsked, runs = [], initialActivity, plan = null, participations = [], session = null }: IndoorTrackerProps) {
   const { t } = useTranslation();
   // Same pre-start read as LiveRunTracker, from the same helper.
-  const hr = recorderHrSetup(settings.hrMethod, settings.hrOptOut);
+  const hr = recorderHrSetup(settings.hrMethod, settings.hrOptOut, settings.hrSetupAsked);
   const rt = useRunTracker({ hrMethod: hr.method, indoor: true });
   const { state, stats, pending } = rt;
   const [busy, setBusy] = useState(false);
@@ -85,7 +87,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
 
   // An indoor session with no HR source is the one case where the whole point
   // of the screen is missing, and it still never blocks Start.
-  const [showHrNudge, setShowHrNudge] = useState(false);
+  const [hrNudge, setHrNudge] = useState<HrNudgeChoice | null>(null);
 
   const startSession = () => {
     track("indoor_session_started", { activity });
@@ -101,11 +103,12 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
   const cancelCountdown = () => { countdown.cancel(); rt.cancelPrepare(); };
   // The nudge replaces this Start; the deferred action runs once it's dismissed.
   const handleStart = () => {
-    if (hr.nudge) { setShowHrNudge(true); return; }
+    if (hr.nudge) { setHrNudge(hr.nudge); return; }
     startWithCountdown();
   };
   const dismissHrNudge = (thenStart: boolean) => {
-    setShowHrNudge(false);
+    if (hrNudge?.id === "setup") onHrSetupAsked?.();
+    setHrNudge(null);
     if (thenStart) startWithCountdown();
   };
 
@@ -341,8 +344,8 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
           onCancel={() => setConfirmDiscard(false)} onAccept={discardSession} />
       )}
 
-      {showHrNudge && hr.nudge && (
-        <HrNudgeSheet choice={hr.nudge} onDismiss={dismissHrNudge}
+      {hrNudge && (
+        <HrNudgeSheet choice={hrNudge} onDismiss={dismissHrNudge}
           onConfigure={() => onConfigureHr?.()} onDecline={onDeclineHr} />
       )}
 

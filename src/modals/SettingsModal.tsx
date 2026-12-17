@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, LogOut, MessageSquare, Star } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
@@ -9,6 +9,7 @@ import { IntegrationsPage } from "./settings/IntegrationsPage";
 import { TrainingProfilePage } from "./settings/TrainingProfilePage";
 import { HelpPage } from "./settings/HelpPage";
 import { PublicNamePage } from "./settings/PublicNamePage";
+import { prefetchCloudStatus } from "../imports/cloudStatus";
 import type { User } from "@supabase/supabase-js";
 import type { Plan, SettingsPage, SettingsState, UserContextState } from "../types";
 
@@ -51,6 +52,7 @@ type SettingsModalProps = {
 export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, canRate = false, onRate, publicName, onPublicNameSaved, clearGroupNews}: SettingsModalProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
+  useEffect(() => { prefetchCloudStatus(); }, []);
   const [page, setPage] = useState<SettingsPage | null>(initialPage ?? null);
   // Back out of a deep-linked page and settings closes: the page was reached
   // from somewhere else (a recorder's "connect a sensor"), so back belongs to

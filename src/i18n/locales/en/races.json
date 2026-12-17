@@ -336,7 +336,7 @@
       "send": "Send the link",
       "sendAgain": "Share the link",
       "sentCopied": "Link copied. Paste it in a message.",
-    "ready": "Your link is ready. Tap Share the link.",
+      "ready": "Your link is ready. Tap Share the link.",
       "foot": "Up to 12 people. Anyone with your link can join. Anyone can leave, and you can reset your link so it stops working for people who have not joined yet."
     },
     "home": {
@@ -408,5 +408,33 @@
       "gone": "This link no longer works. Ask whoever sent it for a new one."
     },
     "goalAdd": "Add a goal time on the race page to show it."
+  },
+  "pacing": {
+    "action": "Pacing plan",
+    "title": "Race-day pacing plan",
+    "distance": "{{d}} km",
+    "targetTime": "Goal time",
+    "projectedTime": "Predicted time",
+    "projectedNote": "This is a prediction from your recent runs, not a goal you set. Set a goal time to plan for it.",
+    "avgPace": "Average pace",
+    "strategy": "Pacing strategy",
+    "even": "Even",
+    "negative": "Faster second half",
+    "evenHint": "The same pace from start to finish.",
+    "negativeHint": "About 1.5% slower than average in the first half, then faster in the second. You still finish on your goal time.",
+    "checkpoints": "Checkpoints",
+    "mark": {
+      "5k": "5 km",
+      "10k": "10 km",
+      "half": "Half marathon",
+      "30k": "30 km",
+      "finish": "Finish"
+    },
+    "hills": "This course climbs about {{m}} m. Individual kilometres will run slower uphill and faster downhill than this table, so run the hills by effort and use the checkpoints to stay on track.",
+    "showKm": "Show every kilometre",
+    "hideKm": "Hide kilometres",
+    "colKm": "Km",
+    "colPace": "Pace",
+    "colTime": "Time"
   }
 }

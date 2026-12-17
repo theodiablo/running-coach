@@ -135,6 +135,7 @@
     "title": "Conexiones y sincronización",
     "subtitle": "Sensores, relojes y cuentas que añaden entrenamientos y frecuencia cardíaca automáticamente.",
     "notSetUp": "Sin configurar",
+    "checking": "Comprobando…",
     "connected": "Conectado",
     "reconnect": "Reconectar",
     "connectBtn": "Conectar",

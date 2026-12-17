@@ -3,6 +3,7 @@ import { Upload } from "lucide-react";
 import { isNative, isAndroid } from "../../native";
 import { HowItWorks } from "../../views/ConnectionsCard";
 import { garminEnabled } from "../../imports/providers/garmin";
+import { ProviderLogo } from "../../components/ProviderLogo";
 
 // Vendors we can't connect to, explained rather than integrated: Strava's API bans AI use of its
 // data (docs/health-integrations.md), Zepp has no indie cloud API. Garmin's guide only shows in a build
@@ -24,7 +25,7 @@ export function VendorGuides({ onImportFile, garminConnects = garminEnabled }: {
 
       {guideVendors(garminConnects).map(v => (
         <div key={v} className="pt-3 border-t border-line/60">
-          <HowItWorks label={t(`settings.guides.${v}.title`)}>
+          <HowItWorks label={t(`settings.guides.${v}.title`)} icon={<ProviderLogo id={v} label={v}/>}>
             <p className="text-fg-muted font-medium">{t("settings.guides.pastRuns")}</p>
             <p>{t(`settings.guides.${v}.history`)}</p>
             {onImportFile && (

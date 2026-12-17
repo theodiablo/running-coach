@@ -14,6 +14,7 @@ import { playUpdateInfo, onPlayInstallState, installInfo, type PlayInstallState,
 import { APP_STORE_ID } from "./constants";
 import { UpdateRequired } from "./components/UpdatePrompt";
 import { initStore, clearStore, flushNow, subscribeStoreRefresh, clearOfflineMirror } from "./db";
+import { clearCloudStatus } from "./imports/cloudStatus";
 import { clearShareLinkCache } from "./live/shareLinkStore";
 import { readOfflineSession } from "./utils/offlineSession";
 import { parkAuthNotice } from "./utils/authNotice";
@@ -205,6 +206,7 @@ export default function App() {
         // goes too: the next runner on this device must never see the last one's.
         clearOfflineMirror();
         clearShareLinkCache();
+        clearCloudStatus();
       } else if (offlineSessionRef.current) {
         return; // offline refresh failure — keep the adopted session
       }

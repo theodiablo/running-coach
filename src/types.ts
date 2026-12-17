@@ -95,6 +95,8 @@ export type SettingsState = Record<string, unknown> & {
   feedbackSent?: boolean;
   hrMethod: HrMethod;
   hrOptOut: boolean;
+  // The generic "Train by heart rate?" sheet has been shown: it asks once, then the recorder's row stands in.
+  hrSetupAsked?: boolean;
   // Opt-in preference (synced) for importing finished runs from a watch via
   // Health Connect (Garmin, Zepp/Amazfit etc.). Like hrMethod it's a *preference
   // only* — the per-device WATCH_HC_AUTH_KEY marker must also be present before

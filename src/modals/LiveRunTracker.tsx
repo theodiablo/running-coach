@@ -34,6 +34,7 @@ import { WorkoutSheet } from "./WorkoutSheet";
 import { AudioGuideSheet } from "./AudioGuideSheet";
 import { LiveShareSheet } from "./LiveShareSheet";
 import { HrNudgeSheet } from "../components/HrNudgeSheet";
+import type { HrNudgeChoice } from "../utils/hrNudge";
 import { Ctrl, HoldCtrl, CountdownOverlay, DiscardConfirm, RecorderExitBtn, MinimizedRecorderBar } from "../components/RecorderChrome";
 import { ToggleSwitch } from "../components/ToggleSwitch";
 import { ShareLinkPanel } from "../components/ShareLinkPanel";
@@ -69,6 +70,7 @@ type LiveRunTrackerProps = {
   // sensor is paired), but the profile nudge asks for Training profile.
   onConfigureHr?: (page?: SettingsPage) => void;
   onDeclineHr?: () => void;
+  onHrSetupAsked?: () => void;
   // When set (e.g. opened from a plan session), auto-open the route finder with
   // this distance pre-filled.
   initialFindKm?: number;
@@ -106,10 +108,10 @@ function Stat({ label, value, pulseKey, sub, valueCls = "text-fg" }: { label: st
 
 type RecorderSheetId = "workout" | "audio" | "share";
 
-export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimize, onRestore, showToast, hrMethod, hrOptOut, onConfigureHr, onDeclineHr, initialFindKm, session, settings = {}, onSettingsPatch, isPremium = false, onRefreshPremium, runs = [], plan = null, participations = [] }: LiveRunTrackerProps) {
+export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimize, onRestore, showToast, hrMethod, hrOptOut, onConfigureHr, onDeclineHr, onHrSetupAsked, initialFindKm, session, settings = {}, onSettingsPatch, isPremium = false, onRefreshPremium, runs = [], plan = null, participations = [] }: LiveRunTrackerProps) {
   // Same pre-start read as the indoor recorder, from the same helper
   // (src/hr/runHr.ts).
-  const hr = recorderHrSetup(hrMethod, hrOptOut);
+  const hr = recorderHrSetup(hrMethod, hrOptOut, settings.hrSetupAsked);
   const { t, i18n } = useTranslation();
   // Guided-workout step line for lock-screen surfaces. The guide hook needs tracker state, so the value
   // feeds BACK into useRunTracker as state, reconciled during render so the notification effect
@@ -369,11 +371,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   const hrStale = liveHr && isHrStale(stats.hrAt);
   // Same ladder as the indoor recorder's, from the same helper.
   const hrLine = liveHrStatusLine({ stale: hrStale, status: rt.hrStatus, hrAvg: stats.hrAvg, hrMax: stats.hrMax, hr: stats.hr });
-  // Nudge to set up / re-authorize a heart-rate source, offered when the user taps
-  // Start while HR is off or the synced method is not ready on this device. "Not
-  // now" dismisses just this run; "Don't record" sets the opt-out only for the
-  // generic off-state prompt. Never blocks Start — see guardedStart/maybeShowHrNudge.
-  const [showHrNudge, setShowHrNudge] = useState(false);
+  // The HR prompt Start raised, held so answering it (which clears hr.nudge) can't swap the sheet. Never blocks Start.
+  const [hrNudge, setHrNudge] = useState<HrNudgeChoice | null>(null);
   // On native, surface the disclosure the moment the tracker opens (not only on
   // Start), so consent is the first thing shown. The flag is set only once the OS
   // grant succeeds (acceptDisclosure), so a denial naturally re-shows the disclosure
@@ -424,7 +423,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   const maybeShowHrNudge = (fn: () => void) => {
     if (hr.nudge) {
       pendingStartRef.current = fn;
-      setShowHrNudge(true);
+      setHrNudge(hr.nudge);
       return true;
     }
     return false;
@@ -485,7 +484,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   // "Not now"/"Don't record" both let the deferred Start/Resume proceed (the
   // nudge never blocks Start); "Set up" hands off to Settings instead.
   const dismissHrNudge = (run: boolean) => {
-    setShowHrNudge(false);
+    if (hrNudge?.id === "setup") onHrSetupAsked?.();
+    setHrNudge(null);
     const fn = pendingStartRef.current;
     pendingStartRef.current = null;
     if (run) fn?.();
@@ -975,12 +975,9 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
           onCancel={() => setConfirmDiscard(false)} onAccept={discardRun} />
       )}
 
-      {/* Nudge to set up a heart-rate source, offered once per Start tap (never on
-          Resume/pause cycles) while the location disclosure isn't up — see
-          guardedStart/maybeShowHrNudge. Reappears each run until the user sets HR
-          up or taps "Don't record heart rate" (persistent opt-out). */}
-      {showHrNudge && hr.nudge && (
-        <HrNudgeSheet choice={hr.nudge} onDismiss={dismissHrNudge}
+      {/* Start's HR prompt (never Resume's). The generic one asks once; the idle chip stands in after. */}
+      {hrNudge && (
+        <HrNudgeSheet choice={hrNudge} onDismiss={dismissHrNudge}
           onConfigure={() => onConfigureHr?.()} onDecline={onDeclineHr} />
       )}
 

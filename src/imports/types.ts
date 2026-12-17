@@ -24,7 +24,8 @@ export type ImportProvider = {
   // Right platform, plugin present, config set. Unavailable ones are skipped
   // by scans and hidden by the UI.
   isAvailable: () => Promise<boolean> | boolean;
-  // Per-device: a synced preference alone is never enough.
+  // Per-device: a synced preference alone is never enough. Rejects when it can't tell (offline,
+  // server error), so a cached answer is never overwritten by a guess.
   isConnected?: () => Promise<boolean> | boolean;
   // true/false for an in-place grant; "pending" when the flow leaves the app
   // and the outcome arrives by deep link — the caller must not toast on
