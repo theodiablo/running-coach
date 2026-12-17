@@ -135,6 +135,7 @@
     "title": "Connections & sync",
     "subtitle": "Sensors, watches and accounts that add runs and heart rate automatically.",
     "notSetUp": "Not set up",
+    "checking": "Checking…",
     "connected": "Connected",
     "reconnect": "Reconnect",
     "connectBtn": "Connect",

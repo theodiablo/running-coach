@@ -287,6 +287,17 @@ health-store grant auto-enables watch import and — only when `hrMethod` is
 `"off"` — post-run HR; it never silently replaces a configured method (BLE or
 one synced from another device).
 
+**A cloud row never waits on the network to paint.** Each row's "connected?" is
+an edge-function round trip (cold starts run to seconds), so
+`src/imports/cloudStatus.ts` keeps the last answer per account in localStorage
+(cleared on sign-out, like the offline mirror), Settings prefetches it on open,
+and the row's own check shares that request and wins when it lands. A row with
+no answer yet says "Checking…", never "Not set up" with a live Connect button.
+Every row and vendor guide carries a `ProviderLogo` tile
+(`src/components/ProviderLogo.tsx`): the vendor's colour plus its CC0
+(simple-icons) mark where one exists, its initial otherwise; swap in official
+artwork there, one place.
+
 It lives on the **Integrations** sub-page (`src/modals/settings/`), below which
 `VendorGuides.tsx` explains the vendors we cannot connect to (Strava, Zepp — see
 below). **Integrations is also the home of file import**: recording (the FAB's

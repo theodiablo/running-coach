@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Bluetooth, Watch, Loader, RefreshCw, Trash2, ChevronDown, Smartphone } from "lucide-react";
+import { Bluetooth, Loader, RefreshCw, Trash2, ChevronDown, Smartphone } from "lucide-react";
 import { isNative, isAndroid } from "../native";
 import { healthConnectSource } from "../hr/healthconnect";
 import { healthKitSource } from "../hr/healthkit";
@@ -9,6 +9,8 @@ import { getPairedDevice, forgetPairedDevice } from "../hr/device";
 import { useBlePairing } from "../hooks/useBlePairing";
 import { BleScanList } from "../components/BleScanList";
 import { importProviders, healthStoreProviderIds, providerEnabledInSettings } from "../imports/registry";
+import { cachedCloudStatus, refreshCloudStatus, setCloudStatus } from "../imports/cloudStatus";
+import { ProviderLogo } from "../components/ProviderLogo";
 import { isWatchDebugEnabled, setWatchDebug } from "../watch/scanLog";
 import { fileShellReport } from "../diag/shellLog";
 import { setGeoDebug } from "../geo/trackLog";
@@ -45,14 +47,15 @@ function withProviderEnabled(settings: SettingsState, id: string, on: boolean): 
 // Collapsible help (settings configure, they don't lecture). Exported for the vendor guides.
 // `label` is REQUIRED and must name what it explains ("How Polar works", not "How it works"): several
 // of these stack a few pixels apart and identical labels can't be told apart.
-export function HowItWorks({ label, children }: { label: string; children: React.ReactNode }) {
+export function HowItWorks({ label, icon, children }: { label: string; icon?: React.ReactNode; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className="flex items-center gap-1 text-xs text-fg-muted hover:text-fg-subtle">
-        <ChevronDown size={13} className={"transition-transform " + (open ? "rotate-180" : "")} />
-        {label}
+        className={icon ? "w-full flex items-center gap-2.5 text-sm text-fg-soft hover:text-fg text-left" : "flex items-center gap-1 text-xs text-fg-muted hover:text-fg-subtle"}>
+        {icon}
+        {icon ? <span className="flex-1">{label}</span> : <ChevronDown size={13} className={"transition-transform " + (open ? "rotate-180" : "")} />}
+        {icon ? <ChevronDown size={15} className={"text-fg-muted transition-transform " + (open ? "rotate-180" : "")} /> : label}
       </button>
       {open && <div className="mt-2 space-y-2 text-xs text-fg-faint">{children}</div>}
     </div>
@@ -63,7 +66,7 @@ function RowShell({ icon, label, status, control }: { icon: React.ReactNode; lab
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="text-accent-fg shrink-0">{icon}</span>
+        <span className="text-accent-fg shrink-0 flex">{icon}</span>
         <div className="min-w-0">
           <p className="text-sm text-fg-soft">{label}</p>
           {status && <p className="text-xs text-fg-faint truncate">{status}</p>}
@@ -72,6 +75,10 @@ function RowShell({ icon, label, status, control }: { icon: React.ReactNode; lab
       {control}
     </div>
   );
+}
+
+function CheckingSpinner() {
+  return <Loader size={15} className="animate-spin text-fg-faint shrink-0" aria-hidden="true" />;
 }
 
 // A heart-rate source is also an answer to the tracker's "track your heart
@@ -120,7 +127,7 @@ function BleRow({ settings, saveSettings, showToast }: ConnectionsProps) {
   return (
     <div className="space-y-2">
       <RowShell
-        icon={<Bluetooth size={16} />}
+        icon={<ProviderLogo id="bluetooth" label={t("settings.connections.ble.label")} />}
         label={t("settings.connections.ble.label")}
         status={paired ? paired.name : t("settings.connections.notSetUp")}
         control={<ToggleSwitch on={on} onToggle={toggle} label={t("settings.connections.ble.label")} />}
@@ -178,15 +185,16 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
   useEffect(() => {
     let cancelled = false;
     const src = isAndroid ? healthConnectSource : healthKitSource;
-    src.checkPermissions().then(ok => { if (!cancelled) setHrGranted(ok); }).catch(() => {});
+    src.checkPermissions().then(ok => { if (!cancelled) setHrGranted(ok); }).catch(() => { if (!cancelled) setHrGranted(false); });
     const provider = importProviders.find(p => healthStoreProviderIds.has(p.id) && p.id === (isAndroid ? "healthconnect" : "healthkit"));
     Promise.resolve(provider?.isConnected ? provider.isConnected() : false)
       .then(ok => { if (!cancelled) setWatchGranted(!!ok); })
-      .catch(() => {});
+      .catch(() => { if (!cancelled) setWatchGranted(false); });
     return () => { cancelled = true; };
   }, []);
 
   const connected = !!hrGranted || !!watchGranted;
+  const checking = !connected && (hrGranted === null || watchGranted === null);
   const hrOn = settings.hrMethod === storeMethod;
   const watchOn = !!settings.watchImport;
 
@@ -295,10 +303,10 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
   return (
     <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
-        icon={<Watch size={16} />}
+        icon={<ProviderLogo id={storeMethod} label={storeLabel} />}
         label={storeLabel}
-        status={connected ? t("settings.connections.connected") : t("settings.connections.notSetUp")}
-        control={connected ? (
+        status={t(connected ? "settings.connections.connected" : checking ? "settings.connections.checking" : "settings.connections.notSetUp")}
+        control={checking ? <CheckingSpinner /> : connected ? (
           <button type="button" onClick={() => { void reconnect(); }} disabled={busy}
             aria-label={t("settings.connections.reconnect")}
             className="text-xs text-fg-muted hover:text-fg-soft disabled:opacity-50 shrink-0">
@@ -340,7 +348,7 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
       {/* Which watches this store actually covers — row help, same shape as the
           cloud rows below. It used to live in the card-level footnote, where it
           read as an answer to whatever row happened to sit above it. */}
-      <div className="pl-[26px]">
+      <div className="pl-[42px]">
         <HowItWorks label={t("settings.connections.howItWorksNamed", { name: storeLabel })}>
           <p>{t(isAndroid ? "settings.integrations.providers.healthconnect.help" : "settings.integrations.providers.healthkit.help")}</p>
         </HowItWorks>
@@ -352,7 +360,8 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
 // ── Cloud providers (Polar and Suunto today; COROS on the same seam) ─────────
 function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow }: ConnectionsProps & { provider: ImportProvider }) {
   const { t } = useTranslation();
-  const [connected, setConnected] = useState<boolean | null>(null);
+  // Seeded from the last answer so the row paints settled; the server check below still wins.
+  const [connected, setConnected] = useState<boolean | null>(() => cachedCloudStatus(provider.id));
   const [busy, setBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
   // Live progress of this provider's sync (the first-connect backfill can run
@@ -372,15 +381,15 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
 
   useEffect(() => {
     let cancelled = false;
-    Promise.resolve(provider.isConnected ? provider.isConnected() : false)
-      .then(ok => { if (!cancelled) setConnected(!!ok); })
+    refreshCloudStatus(provider)
+      .then(ok => { if (!cancelled) setConnected(ok); })
       .catch(() => { if (!cancelled) setConnected(false); });
     // A native OAuth return completes out-of-band (deep link, RunningCoach exchange): refresh this row when
     // it lands. The event detail carries the provider id so only the matching row reacts (Polar, Suunto and
     // COROS share this seam).
     const onDone = (e: Event) => {
       const id = (e as CustomEvent<{ id?: string }>).detail?.id;
-      if (!cancelled && id === provider.id) setConnected(true);
+      if (!cancelled && id === provider.id) { setCloudStatus(provider.id, true); setConnected(true); }
     };
     window.addEventListener("rc-cloud-connected", onDone);
     return () => { cancelled = true; window.removeEventListener("rc-cloud-connected", onDone); };
@@ -399,6 +408,7 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
       const res = provider.connect ? await provider.connect() : false;
       if (res === "pending") return;
       setConnected(res);
+      setCloudStatus(provider.id, res);
       if (res) {
         saveSettings(withProviderEnabled(settings, provider.id, true));
         showToast?.(t("settings.integrations.connectSuccess"));
@@ -417,6 +427,7 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
   const turnOff = () => {
     saveSettings(withProviderEnabled(settings, provider.id, false));
     setConnected(false);
+    setCloudStatus(provider.id, false);
     provider.disconnect?.();
   };
 
@@ -440,12 +451,12 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
   return (
     <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
-        icon={<Watch size={16} />}
+        icon={<ProviderLogo id={provider.id} label={label} />}
         label={label}
         status={syncCount != null
           ? t("settings.integrations.syncProgress", { count: syncCount })
-          : on ? t("settings.connections.connected") : t("settings.connections.notSetUp")}
-        control={on ? (
+          : t(on ? "settings.connections.connected" : connected === null ? "settings.connections.checking" : "settings.connections.notSetUp")}
+        control={connected === null ? <CheckingSpinner /> : on ? (
           <button type="button" onClick={turnOff}
             className="text-xs text-fg-muted hover:text-fg-soft shrink-0">{t("settings.integrations.turnOff")}</button>
         ) : (
@@ -465,8 +476,8 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
       )}
       {/* Named after the provider and indented under its row, so it can't be
           mistaken for the card's own "How it works" disclosure just below. */}
-      {help && !on && (
-        <div className="pl-[26px]">
+      {help && !on && connected !== null && (
+        <div className="pl-[42px]">
           <HowItWorks label={t("settings.connections.howItWorksNamed", { name: label })}><p>{help}</p></HowItWorks>
         </div>
       )}
@@ -484,7 +495,7 @@ function MobileAppPointer() {
   return (
     <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
-        icon={<Smartphone size={16} />}
+        icon={<span className="w-8 h-8 rounded-lg bg-raised flex items-center justify-center"><Smartphone size={16} /></span>}
         label={t("settings.connections.mobile.title")}
       />
       {/* Full paragraph, NOT RowShell's one-line truncating status slot: this
@@ -508,7 +519,10 @@ function MobileAppPointer() {
 export function ConnectionsCard(props: ConnectionsProps) {
   const { t } = useTranslation();
   const { settings, showToast } = props;
-  const [cloudProviders, setCloudProviders] = useState<ImportProvider[]>([]);
+  // isAvailable is a config check, synchronous for every cloud provider today: render the rows on
+  // the first paint, and only fall back to awaiting a provider that answers with a promise.
+  const [cloudProviders, setCloudProviders] = useState<ImportProvider[]>(() =>
+    importProviders.filter(p => p.kind === "cloud" && p.connect && p.isAvailable() === true));
   // Hidden developer sync-log: tap the section title 5× to toggle it (moved
   // here from the old Integrations section — same key, same behaviour).
   const [debug, setDebug] = useState(isWatchDebugEnabled());
@@ -536,13 +550,11 @@ export function ConnectionsCard(props: ConnectionsProps) {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const out: ImportProvider[] = [];
-      for (const p of importProviders) {
-        if (p.kind === "cloud" && p.connect && (await p.isAvailable())) out.push(p);
-      }
-      if (!cancelled) setCloudProviders(out);
-    })();
+    const cloud = importProviders.filter(p => p.kind === "cloud" && p.connect);
+    if (cloud.every(p => typeof p.isAvailable() === "boolean")) return;
+    Promise.all(cloud.map(p => Promise.resolve(p.isAvailable()).catch(() => false)))
+      .then(ok => { if (!cancelled) setCloudProviders(cloud.filter((_, i) => ok[i])); })
+      .catch(() => {});
     return () => { cancelled = true; };
   }, []);
 
