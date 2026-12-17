@@ -11,6 +11,8 @@ import { raceTargets, goalGap } from "../utils/raceTargets";
 import { findEdition } from "../utils/races";
 import { PredictionsInfo } from "../components/PredictionsInfo";
 import { PeriodCompareCard } from "../components/PeriodCompareCard";
+import { PbProgressionCard } from "../components/PbProgressionCard";
+import { YearInReviewCard } from "../components/YearInReviewCard";
 import { canShowPremiumTeaser } from "../premium";
 import { HRZonesCard } from "../components/HRZonesCard";
 import { StretchStatsCard } from "../components/StretchStatsCard";
@@ -50,7 +52,11 @@ export function StatsView(props: StatsViewProps) {
       </div>
       <Overview runs={runs} settings={settings} stretchLog={props.stretchLog} plan={props.plan} races={props.races}/>
       {(props.isPremium || canShowPremiumTeaser) && runs.length > 0 && (
-        <div className="px-4 pb-4"><PeriodCompareCard runs={runs}/></div>
+        <>
+          <div className="px-4 pb-4"><PeriodCompareCard runs={runs}/></div>
+          <div className="px-4 pb-4"><PbProgressionCard runs={runs}/></div>
+          <div className="px-4 pb-4"><YearInReviewCard runs={runs}/></div>
+        </>
       )}
       <RacePredictions {...props}/>
       <HRZonesCard runs={runs} settings={settings}/>

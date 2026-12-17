@@ -253,5 +253,27 @@
       "paceSecPerKm": "Average pace",
       "avgHr": "Avg heart rate"
     }
+  },
+  "pbProgression": {
+    "title": "Personal best progress",
+    "estimate": "estimate",
+    "estimateNote": "Estimate: worked out from the run's average pace, not measured along the way.",
+    "firstOnly": "First time on the board: {{time}} on {{date}}. Your next faster one will show here.",
+    "total": "{{gain}} faster since the first: {{from}} to {{to}}."
+  },
+  "yearReview": {
+    "title": "Year in review",
+    "metrics": {
+      "runs": "Runs",
+      "km": "Distance",
+      "timeSec": "Time",
+      "elevation": "Elevation gain",
+      "longestKm": "Longest run",
+      "busiestMonth": "Busiest month",
+      "activeWeeks": "Weeks with activity",
+      "pbs": "Personal bests set"
+    },
+    "cross_other": "Time includes {{count}} cross-training sessions.",
+    "cross_one": "Time includes {{count}} cross-training session."
   }
 }
