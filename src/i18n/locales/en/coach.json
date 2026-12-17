@@ -123,7 +123,8 @@
   },
   "debrief": {
     "title": "Your coach on this run",
-    "close": "Done"
+    "toast": "Your coach left a note on this run",
+    "toastAction": "Read it"
   },
   "allowance": {
     "left_zero": "No new conversations left this week",
@@ -132,5 +133,20 @@
     "resets": "resets {{day}}",
     "exhausted": "You've used this week's coach conversations. They come back on {{day}}.",
     "premiumLink": "See Premium"
+  },
+  "signal": {
+    "title": "Your coach noticed something",
+    "cta": "Talk it through",
+    "dismiss": "Not now",
+    "overdueCta": "Ask your coach to rebalance the plan",
+    "body": {
+      "load": "You ran {{weekKm}} km in the last 7 days, up from about {{refKm}} km in the weeks before. That is a steep step up.",
+      "hr": "Your heart rate has been about {{bpm}} bpm higher than usual on your easy runs lately, at a similar pace."
+    },
+    "prompt": {
+      "overdue": "{{count}} sessions in my plan are still open. Can you suggest how to adjust the plan so it fits my week?",
+      "load": "I ran {{weekKm}} km in the last 7 days, up from about {{refKm}} km in the weeks before. Should my plan change to ease the next few days?",
+      "hr": "My heart rate has been about {{bpm}} bpm higher than usual on my easy runs at a similar pace over the last 3 weeks. Should my plan change?"
+    }
   }
 }

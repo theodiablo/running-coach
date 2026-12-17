@@ -238,7 +238,7 @@ choice either way.
   runner resolves the tracker's resume card (`src/modals/LiveRunTracker.tsx`).
   Measures how often recordings are interrupted and whether recovery works.
 - Coach agent events: `coach_opened`
-  `{source:"header"|"dashboard"|"plan_session"|"change_plan"|"settings"|"recovery"|"weekly_review"|"other"}` when the
+  `{source:"header"|"dashboard"|"plan_session"|"change_plan"|"settings"|"recovery"|"weekly_review"|"signal"|"other"}` when the
   chat is opened, fired in the hub's one `openCoach` seam
   (`src/RunningCoach.tsx`) so every entry point is counted the same way — it's
   how the header button's pull is compared against the Change my plan sheet and the
@@ -251,8 +251,11 @@ choice either way.
   returns, `coach_plan_applied` when the user accepts one —
   `src/modals/CoachChat.tsx`. Limited: never the message text, the plan, or the
   tool calls (those live server-side in `agent_rounds`).
-- `run_debrief` `{outcome:"shown"|"none"}` when a premium runner's post-run debrief request settles
-  (`src/RunningCoach.tsx`; `none` covers every failure and an empty answer). Enums only; never the text.
+- `run_debrief` `{outcome:"ready"|"none"}` when a premium runner's post-run debrief request settles
+  (`src/RunningCoach.tsx`; `ready` = the note is saved on the run and a toast offered it, `none` covers every
+  failure and an empty answer). Enums only; never the text.
+- `coach_signal` `{kind:"overdue"|"load"|"hr", action:"opened"|"dismissed"}` when a premium runner answers
+  Home's coach signal (`src/views/Dashboard.tsx`, `docs/monetization.md` "The coach speaks up"). Enums only.
 - Stretching (`docs/stretching.md`): `stretch_completed`
   `{routine:"cooldown"|"recovery"|"warmup"|"restday", variant:"classic"|"standing"|"floor"|"mix"|"hips"|"wall"}`
   when a routine reaches its end (`src/RunningCoach.tsx`). Enums only. It

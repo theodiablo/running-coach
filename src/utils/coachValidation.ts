@@ -10,8 +10,10 @@ type ValidationExports = {
   SESSION_TYPES: readonly string[];
   PHASES: readonly string[];
   HARD_TYPES: readonly string[];
+  RAMP_FACTOR: number;
+  RAMP_SLACK_KM: number;
 };
 
 const validation = sharedValidation as ValidationExports;
 
-export const { validatePlan, formatValidation, steepStart, SESSION_TYPES, PHASES, HARD_TYPES } = validation;
+export const { validatePlan, formatValidation, steepStart, SESSION_TYPES, PHASES, HARD_TYPES, RAMP_FACTOR, RAMP_SLACK_KM } = validation;

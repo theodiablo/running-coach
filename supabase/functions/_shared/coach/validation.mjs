@@ -13,8 +13,8 @@ export const HARD_TYPES = ["TEMPO", "INTERVALS", "LONG", "RACE"];
 
 // Week-over-week volume ramp: next ≤ ref × RAMP_FACTOR + RAMP_SLACK_KM, where
 // ref looks back two weeks so a recovery week doesn't forbid resuming volume.
-const RAMP_FACTOR = 1.3;
-const RAMP_SLACK_KM = 3;
+export const RAMP_FACTOR = 1.3;
+export const RAMP_SLACK_KM = 3;
 
 // Week 1 has no earlier week to ramp from, so its long run is held to the same factor against
 // plan.startLongKm: the long run buildPlan would start this runner on. Quiet once that run is done or the week lived.

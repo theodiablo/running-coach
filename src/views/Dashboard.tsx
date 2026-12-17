@@ -19,6 +19,8 @@ import { UpdateCard } from "../components/UpdatePrompt";
 import type { AppUpdate } from "../utils/version";
 import { ReviewCard, type ReviewAnswer } from "../components/ReviewCard";
 import { WeekReviewCard } from "../components/WeekReviewCard";
+import { CoachSignalCard } from "../components/CoachSignalCard";
+import { coachSignals, signalWeek } from "../utils/coachSignals";
 import { weeklyReviewDue } from "../utils/weeklyReview";
 import { RaceDateChanges } from "../components/RaceDateChangeCard";
 import { DebriefCard, NextGoalCard, RecoveryCard, SoreRow } from "../components/DebriefCard";
@@ -71,6 +73,8 @@ type DashboardProps = {
   openCoach: (session?: null, source?: CoachSource) => void;
   isPremium?: boolean;
   openWeekReview?: (week: string) => void;
+  // Opens a fresh coach chat with the message waiting in the input; marks the signal answered in the same write.
+  openCoachWith?: (draft: string, seen: {kind: string; week: string}) => void;
   showToast: (msg: string, type?: string, action?: {label: string; onClick: () => void}) => void;
   // Persists the one-time overdue coach explainer as shown (the hub owns the
   // settings flag). Optional so a bare render — and the tests — need not pass it.
@@ -124,7 +128,7 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, openWeekReview, openCoachWith, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
@@ -270,12 +274,23 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   if (groupNews && groupNews.key !== heldGroupNews?.key) setHeldGroupNews(groupNews);
   // Premium only, with no locked twin for free accounts (docs/monetization.md, "The no-nag contract").
   const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;
+  // Premium only, no locked twin. Held back while the weekly review owns the week (one coach card at a time).
+  const signal = isPremium && openCoachWith && saveSettings && !recorderOpen
+    ? coachSignals(runs, plan, settings, today, {reviewWeek: !!weeklyReviewDue(plan, undefined, today)}) : null;
+  const signalSeen = signal ? {kind: signal.kind, week: signalWeek(today)} : null;
+  const signalPrompt = signal ? t(`coach.signal.prompt.${signal.kind}`, signal) : "";
+  const askCoach = () => {
+    if (!signal || !signalSeen || !openCoachWith) return;
+    track("coach_signal", {kind: signal.kind, action: "opened"});
+    openCoachWith(signalPrompt, signalSeen);
+  };
   // Home shows one thing that needs attention, the most pressing first.
   const slot = dateChanges?.length && applyRaceDateChange && keepRaceDate ? "dates"
     : stretch && openStretch && saveSettings ? "stretch"
     : reviewWeek && openWeekReview && saveSettings && !recorderOpen ? "weekReview"
     : heldGroupNews && spendGroupNews && openRaceGroup && !recorderOpen ? "groupNews"
     : overdueShown.length ? "overdue"
+    : signal && signal.kind !== "overdue" ? "coachSignal"
     : availableUpdate ? "update"
     : reviewCard && !recorderOpen ? "review"
     : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro" : null;
@@ -519,6 +534,10 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
         <WeekReviewCard onOpen={() => openWeekReview(reviewWeek)}
           onDismiss={() => saveSettings({ ...settings, weeklyReviewSeen: reviewWeek })}/>
       )}
+      {slot === "coachSignal" && signal && signal.kind !== "overdue" && signalSeen && saveSettings && (
+        <CoachSignalCard signal={signal} onOpen={askCoach}
+          onDismiss={() => { track("coach_signal", {kind: signal.kind, action: "dismissed"}); saveSettings({...settings, coachSignalSeen: signalSeen}); }}/>
+      )}
       {slot === "groupNews" && heldGroupNews && spendGroupNews && openRaceGroup && (
         <GroupNewsCard key={heldGroupNews.key} item={heldGroupNews} publicName={publicName}
           goalSec={(races?.participations || []).find(p => p.editionId === heldGroupNews.editionId)?.goalSec ?? null}
@@ -609,6 +628,12 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             className="w-full mt-3 flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-fg-strong py-2.5 rounded-xl text-sm font-semibold transition-colors">
             <CoachAvatar chip size={15}/>{t("dashboard.overdue.adjust")}
           </button>
+          {signal?.kind === "overdue" && (
+            <button onClick={askCoach}
+              className="w-full mt-2 flex items-center justify-center gap-1.5 text-fg-muted hover:text-fg-soft py-1.5 text-xs font-medium transition-colors">
+              {t("coach.signal.overdueCta")}
+            </button>
+          )}
         </div>
       )}
 

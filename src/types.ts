@@ -53,6 +53,8 @@ export type SettingsState = Record<string, unknown> & {
   feedbackIntroSeen?: boolean;
   // The Monday of the last week whose coach review was opened or declined.
   weeklyReviewSeen?: string;
+  // The last coach signal on Home that was acted on or dismissed: its kind and the Monday of that week.
+  coachSignalSeen?: { kind: string; week: string };
   // Set the first time this account goes on air; its other sessions hold a Realtime channel only then.
   liveShareUsed?: boolean;
   // Onboarded through "Let people follow my race": Home leads with the
@@ -250,7 +252,7 @@ export function coachSessionKey(ctx?: CoachSessionContext | null): string | null
 // never changes what the coach is told. Pass one at every call site so the
 // entry points stay comparable; "other" is the defensive fallback for a bare
 // `onClick={openCoach}` wiring that hands us a click event instead.
-export type CoachSource = "header" | "dashboard" | "plan_session" | "change_plan" | "settings" | "recovery" | "weekly_review" | "other";
+export type CoachSource = "header" | "dashboard" | "plan_session" | "change_plan" | "settings" | "recovery" | "weekly_review" | "signal" | "other";
 
 export type PlanWeek = Record<string, unknown> & {
   weekNumber: number;

@@ -84,6 +84,8 @@ type CoachChatProps = {
   onSuspend: (snapshot: CoachChatSnapshot | null) => void;
   /** Opened from Home's weekly-review card: the coach speaks first, with that week's review. */
   reviewWeek?: string | null;
+  /** Text waiting in the input (never sent for the runner), e.g. from Home's coach signal. */
+  initialDraft?: string | null;
   /** The review reached the screen, so its Home card is spent. */
   onReviewShown?: (week: string) => void;
   /** Present only when premium affordances may show (`isPremium || canShowPremiumTeaser`): the exhausted
@@ -108,7 +110,7 @@ export type CoachChatSnapshot = {
   reviewing?: boolean;
 };
 
-export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend, reviewWeek, onReviewShown, onOpenPremium }: CoachChatProps) {
+export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend, reviewWeek, initialDraft, onReviewShown, onOpenPremium }: CoachChatProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
 
@@ -134,7 +136,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
   // Decided once at mount: a later `resume` change must not cancel the fetch.
   const [opensWithReview] = useState(!!reviewWeek && !resume);
   const [msgs, setMsgs] = useState<CoachMessage[]>(() => resume?.msgs ?? (opensWithReview ? [] : initialMsgs()));
-  const [input, setInput] = useState(resume?.draft ?? "");
+  const [input, setInput] = useState(resume?.draft ?? initialDraft ?? "");
   const [busy, setBusy] = useState(opensWithReview);
   // False again once the runner leaves the review for another conversation.
   const [reviewing, setReviewing] = useState(opensWithReview || !!resume?.reviewing);

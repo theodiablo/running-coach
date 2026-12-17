@@ -123,7 +123,8 @@
   },
   "debrief": {
     "title": "Ton coach sur cette sortie",
-    "close": "Terminé"
+    "toast": "Ton coach a laissé un mot sur cette sortie",
+    "toastAction": "Le lire"
   },
   "allowance": {
     "left_zero": "Plus de nouvelle conversation cette semaine",
@@ -132,5 +133,20 @@
     "resets": "se renouvelle {{day}}",
     "exhausted": "Tu as utilisé les conversations avec le coach de cette semaine. Elles reviennent {{day}}.",
     "premiumLink": "Voir Premium"
+  },
+  "signal": {
+    "title": "Ton coach a remarqué quelque chose",
+    "cta": "En parler",
+    "dismiss": "Pas maintenant",
+    "overdueCta": "Demander à ton coach de rééquilibrer le plan",
+    "body": {
+      "load": "Tu as couru {{weekKm}} km ces 7 derniers jours, contre environ {{refKm}} km les semaines d'avant. C'est une grosse marche.",
+      "hr": "Ta fréquence cardiaque est environ {{bpm}} bpm plus haute que d'habitude sur tes sorties faciles ces derniers temps, à allure comparable."
+    },
+    "prompt": {
+      "overdue": "{{count}} séances de mon plan sont encore ouvertes. Peux-tu me proposer comment ajuster le plan pour qu'il colle à ma semaine ?",
+      "load": "J'ai couru {{weekKm}} km ces 7 derniers jours, contre environ {{refKm}} km les semaines d'avant. Est-ce que mon plan devrait changer pour alléger les prochains jours ?",
+      "hr": "Ma fréquence cardiaque est environ {{bpm}} bpm plus haute que d'habitude sur mes sorties faciles à allure comparable depuis 3 semaines. Est-ce que mon plan devrait changer ?"
+    }
   }
 }

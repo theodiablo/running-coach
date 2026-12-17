@@ -438,15 +438,16 @@ plan, no Confirm. Product framing: `docs/monetization.md` ("Post-run debrief").
 - **Numbers guard** (`unknownNumbers`): every number in the answer must appear in the facts, or the answer is
   dropped (and stored empty). `cleanDebrief` strips markdown and em dashes, refuses links, caps at 600 chars.
 - **Where the text lives**: the server row holds it for replay (so a response lost in transit costs no second
-  call); the app also writes it on the run as `debrief` (plain string, silent `setRuns`, no toast) so it
+  call); the app also writes it on the run as `debrief` (plain string, silent `setRuns`) so it
   survives leaving the screen and shows in `RunDetailModal`. It is not in `recentRuns`, so the coach never
   reads it, and it is no round: the weekly-review detectors read `context.report` of agent rounds and a
   debrief never reaches one.
 - **Surface**: the run is only in the blob once saved, and the finish screen (`RunCelebration`) comes
-  *before* the save, so the debrief arrives after it: `RunDebriefSheet` opens over Home when the text
-  lands and never before, so a failure (offline, rate limit, not premium, model down) shows nothing, and
-  nothing waits on it. No loading line: the sheet would have to open before an answer that may never come.
-- Telemetry: `run_debrief { outcome: "shown" | "none" }` (`docs/telemetry.md`).
+  *before* the save, so the debrief arrives after it, and **never interrupts**: when the text lands the hub raises a
+  quiet toast ("Your coach left a note on this run", action "Read it" opens `RunDetailModal`), none while a
+  recorder is up. A failure (offline, rate limit, not premium, model down) shows nothing, and nothing waits on
+  it. No loading line, no sheet.
+- Telemetry: `run_debrief { outcome: "ready" | "none" }` (`docs/telemetry.md`).
 - No live-eval scenario covers it (it has no plan tools to grade); read a handful of real debriefs from
   `run_debriefs` before tuning the prompt.
 
@@ -686,7 +687,10 @@ existing**, matching the chat's own `showCoach && plan` render gate: with no
 plan there is nothing to edit, so an ungated entry point would open an empty
 overlay. `openCoach` also takes a `CoachSource` used solely for the
 `coach_opened` analytics event (see `docs/telemetry.md`); pass one at any new
-call site.
+call site. Home's coach signal (`docs/monetization.md`, "The coach speaks up") opens the chat through
+`openCoachWith` (source `signal`): `CoachChat`'s `initialDraft` puts a plain user message in the input, so it
+reaches the model as any typed message does and no prompt rule or tool changes for it; the load rule it reads
+is the validator's own `RAMP_FACTOR`/`RAMP_SLACK_KM`.
 
 Prompt caching: on the Anthropic path, one `cache_control` breakpoint on the
 system block caches the stable prefix (tool defs + system prompt) across

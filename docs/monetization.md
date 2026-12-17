@@ -64,7 +64,7 @@ reached.
 | 1 | **Weekly review**: the coach reads last week against the plan and proposes at most one adjustment (`docs/coach-agent.md`, "Weekly review") | absent | one per week, offered on Home Monday to Thursday | **Built**, premium accounts only |
 | 2 | **Coach conversations** | a weekly allowance (see below) | the daily safety budget (`PREMIUM_RATE_LIMIT_PER_DAY`, 40) | **Built, dormant** (`COACH_WEEKLY_ALLOWANCE`, off): free side still on the old daily cap until the flag is set at the unveil |
 | 3 | **Post-run debrief**: two or three sentences on the run just saved (`docs/coach-agent.md`, "Post-run debrief") | absent | every run saved through the review flow | **Built**, premium accounts only (no teaser: an app-raised surface) |
-| 4 | **Speaks up when something changes**: missed sessions, a steep load ramp or drifting heart rate raise a proposed change | absent | yes | Planned |
+| 4 | **Speaks up when something changes**: missed sessions, a steep load ramp or drifting heart rate raise a proposed change | absent | yes | **Built**, premium accounts only, `isPremium` only (no teaser: an app-raised surface); see "The coach speaks up" below |
 | 5 | **Race-week briefing and race-day pacing plan**: per-kilometre splits for the course's elevation, from the existing predictions | absent | yes | **Built**: the race-day pacing plan and the race-week briefing (below), both client-only; the pacing plan and the race page's briefing link behind `canShowPremiumTeaser`, the Home links `isPremium` only |
 | 6 | **Period comparisons** in Progress → Stats: this build against the last one, year over year, a year in review, PB progression | current stats and PBs | the comparisons | **Built**, hidden behind `canShowPremiumTeaser`: the Stats "Compare periods", "Personal best progress" and "Year in review" cards, premium only |
 | 7 | **Route finder** (`docs/route-finder.md`) | a small monthly taste (about two routes), once unveiled | unlimited within the quota | **Built, dormant** (`ROUTE_FREE_TASTE`, off), hidden behind `canShowPremiumTeaser`: free side stays premium-only until the flag is set at the unveil |
@@ -179,8 +179,38 @@ client makes no request for them. The gate is the edge function's.
 Decisions: the server is the one source of "one per run" (`run_debriefs`), so a replayed or double-fired
 request costs nothing; imports and typed runs get none, which also bounds cost; it has its own small daily
 ceiling (10) instead of the coach budget; the text is also kept on the run so it can be read again from the
-run's detail. It arrives on a sheet over Home after the save, because the run must be saved before the
-server can read it. Detail: `docs/coach-agent.md`.
+run's detail. It arrives after the save, because the run must be saved before the server can read it, and
+it never opens by itself ("nothing interrupts"): when the text lands the hub shows a quiet toast, "Your coach
+left a note on this run", with a "Read it" action that opens the run's detail, which already shows it. No
+toast while a recorder is up (the note is still on the run). `goToRuns` is not used: it navigates the runner
+to History. Detail: `docs/coach-agent.md`.
+
+### The coach speaks up
+
+For premium runners only, one quiet signal at a time when something in their training changed. Detection is
+deterministic and client-side (`coachSignals`, `src/utils/coachSignals.ts`), so there is no model call until
+the runner taps; the tap opens a fresh coach chat with a first message describing the signal waiting in the
+input (the runner presses Send; nothing is sent for them), and the coach proposes as always (propose and
+confirm, editor never author). Most pressing first:
+
+1. **Sessions piling up**: 3 or more `overdueSessions` (the overdue card's own definition and 14 day
+   lookback). It is *not* a second card: the overdue card already covers the fact, so premium runners get a
+   quiet "Ask your coach to rebalance the plan" line inside it.
+2. **A steep ramp in what was logged**: running km (cross-training, walks excluded) in the last 7 days beyond
+   the coach's own ceiling (`RAMP_FACTOR` 1.3 x the busier of the two weeks before + `RAMP_SLACK_KM` 3,
+   exported from `_shared/coach/validation.mjs`), off a base of at least 10 km, and not in a week holding a
+   race.
+3. **Heart rate drifting up at the same easy pace**: median `hr` of EASY runs of 3 km or more in the last 21
+   days against the previous 63 days, both sides restricted to runs within 6% of the recent median pace; at
+   least 3 recent and 4 baseline runs carrying `hr` (a run under `HR_MIN_COVERAGE` carries none) and a gap
+   of 6 bpm or more. Copy says "higher than usual", never a diagnosis.
+
+Placement and no-nag rules: the standalone card (ramp, heart rate) is Home's attention `slot` just below the
+overdue card, above update/review asks, and never while the weekly review owns the week (the helper is
+silent whenever `weeklyReviewDue` is on, even once that card was declined) or a recorder is up. Acting on it
+or dismissing it writes `settings.coachSignalSeen = {kind, week (Monday)}`: nothing more that week, and the
+same cause not again for 21 days. An unanswered signal stays (it is recomputed, never stored). Free runners
+see nothing, not even a locked card. Telemetry: `coach_signal` (`docs/telemetry.md`).
 
 ## Price and model
 
