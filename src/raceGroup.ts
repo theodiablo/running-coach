@@ -1,4 +1,6 @@
 import { supabase } from "./supabase";
+import { listKnownRaces } from "./races";
+import { editionLabel } from "./utils/races";
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
 import * as sharedRaceGroup from "../supabase/functions/_shared/raceGroup.mjs";
 
@@ -185,4 +187,41 @@ export function groupNewsFor(group: RaceGroupState | null): GroupNews | null {
   const fresh = group.members.filter(m => m.isNew && !m.me);
   const first = fresh[0];
   return first ? { name: first.name, goalSec: first.goalSec, viaMe: first.viaMe, count: fresh.length } : null;
+}
+
+// Home's card (docs/race-group.md): news from the 3 soonest upcoming groups, the first with a new
+// member. null = nothing to say or any read failed; it never throws and never spends.
+export type GroupHomeNews = {
+  key: string;
+  editionId: string;
+  race: { name: string; date: string };
+  label: string;
+  canInvite: boolean;
+  goalShown: boolean;
+  news: GroupNews;
+};
+
+export async function fetchGroupNews(uid: string, today: string): Promise<GroupHomeNews | null> {
+  const mine = await fetchMyGroups(uid);
+  if (!mine?.length) return null;
+  const ids = mine.map(g => g.editionId);
+  const races = await listKnownRaces({ editionIds: ids }).catch(() => []);
+  const upcoming = races.flatMap(race => race.editions
+    .filter(e => ids.includes(e.id) && e.verified === true && !!e.date && e.date >= today)
+    .map(edition => ({ race, edition })))
+    .sort((a, b) => a.edition.date.localeCompare(b.edition.date))
+    .slice(0, 3);
+  const groups = await Promise.all(upcoming.map(u => fetchRaceGroup(u.edition.id)));
+  for (let i = 0; i < upcoming.length; i++) {
+    const group = groups[i];
+    const news = groupNewsFor(group);
+    if (!news || !group || !group.in) continue;
+    const { race, edition } = upcoming[i];
+    return {
+      key: `${edition.id}:${news.name}:${news.count}`, editionId: edition.id,
+      race: { name: race.name, date: edition.date }, label: editionLabel(race, edition),
+      canInvite: group.canInvite, goalShown: group.goalShown, news,
+    };
+  }
+  return null;
 }

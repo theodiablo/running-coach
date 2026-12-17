@@ -830,6 +830,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 - `docs/social.md` — social features: what is decided (share card, watch-page CTA, race field), what is rejected and why (rankings, leaderboards).
 - `docs/share-card.md` — post-run share card: Canvas 2D rendering, pre-selection, route masking, web/native sharing, analytics.
 - `docs/races.md` — race catalogue (server-side search, filters, race page and goals), contributions, badges.
+- `docs/race-group.md` — running a race together: private groups by invite link, the invite page, Home's return card, the security model.
 - `docs/race-crawler.md` — the scheduled catalogue crawler: sources, curated policy, matching.
 - `docs/best-efforts.md` — best-effort extraction, PB ranking, post-run reward.
 - `docs/run-celebration.md` — the finish-screen celebration: headline pools, own-log facts, the rare draw.

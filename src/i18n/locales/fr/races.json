@@ -338,6 +338,13 @@
       "sentCopied": "Lien copié. Colle-le dans un message.",
       "foot": "Jusqu'à 12 personnes. Toute personne qui a ton lien peut rejoindre le groupe. Chacun peut partir, et tu peux réinitialiser ton lien pour qu'il ne marche plus pour ceux qui ne l'ont pas encore rejoint."
     },
+    "home": {
+      "joined": "{{name}} court cette course avec toi.",
+      "viaMe": "Via ton lien.",
+      "more": "et {{count}} de plus",
+      "see": "Voir le groupe",
+      "invite": "Inviter quelqu'un d'autre"
+    },
     "entry": {
       "title": "Tu cours avec quelqu'un ?",
       "body": "Invite les personnes avec qui tu cours cette course. Seules celles qui rejoignent par ton lien voient le groupe."

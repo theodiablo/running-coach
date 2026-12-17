@@ -86,7 +86,8 @@ import { RacesView } from "./views/RacesView";
 import { ProgressView } from "./views/ProgressView";
 import { BottomNav } from "./components/BottomNav";
 import { createFieldReconciler, leavePendingFields, noteListedEditions, syncFieldGoal } from "./raceField";
-import { syncGroupGoal } from "./raceGroup";
+import { fetchGroupNews, markGroupSeen, syncGroupGoal } from "./raceGroup";
+import type { GroupHomeNews } from "./raceGroup";
 import { usePublicName } from "./hooks/usePublicName";
 import { coachSessionKey, isCrossTraining } from "./types";
 import type {
@@ -397,6 +398,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const [homeNonce,    setHomeNonce]    = useState(0);
   // A group invite carried through sign-up, spent once the app is ready (docs/race-group.md).
   const [pendingGroupJoin, setPendingGroupJoin] = useState<{ token: string; editionId: string } | null>(null);
+  // Home's "someone joined your group" card, and the race page "See the group" opens (docs/race-group.md).
+  const [groupNews, setGroupNews] = useState<GroupHomeNews | null>(null);
+  const [openGroupEdition, setOpenGroupEdition] = useState<string | null>(null);
 
   // An optional `action` ({label, onClick}) turns the toast into an undoable one.
   const showToast = (msg: string, type = "ok", action?: ToastAction) =>
@@ -732,6 +736,28 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       fieldReconciler.current = null;
     };
   }, [uid]);
+  // Read once the store is reconciled and on each foreground, never polled; a failed read is null and spends nothing.
+  const loadGroupNewsRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!uid) return;
+    let alive = true;
+    loadGroupNewsRef.current = () => {
+      if (!isStoreLoaded() || !isStoreReconciled()) return;
+      void fetchGroupNews(uid, ymd(new Date())).then(next => {
+        if (alive) setGroupNews(prev => prev?.key === next?.key ? prev : next);
+      });
+    };
+    const run = () => loadGroupNewsRef.current();
+    const onVisible = () => { if (document.visibilityState === "visible") run(); };
+    document.addEventListener("visibilitychange", onVisible);
+    const unsub = subscribeStoreReconciled(run);
+    run();
+    return () => { alive = false; unsub(); document.removeEventListener("visibilitychange", onVisible); };
+  }, [uid]);
+  const spendGroupNews = (editionId: string) => {
+    if (!uid) return;
+    void markGroupSeen(uid, [editionId]).then(ok => { if (ok) setGroupNews(prev => prev?.editionId === editionId ? null : prev); });
+  };
   const listedEditions = (races.participations || []).map(p => p.editionId).filter(Boolean).sort().join(",");
   const prevListed = useRef<string[] | null>(null);
   useEffect(() => {
@@ -1442,7 +1468,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     dismissAll();
     setLogPrefill(null); setLogImportOpen(false); setPlanPrefill(null); setCoachResume(null);
     setProgressSub("log"); setHighlight(null); setStretchOpen(null);
-    setPendingGroupJoin(null);
+    setPendingGroupJoin(null); setOpenGroupEdition(null);
     setTab("dash"); setHomeNonce(n => n + 1);
     window.scrollTo(0, 0);
   };
@@ -1544,7 +1570,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const nextSheet = whatsNext ?? (calm && whatsNextDue(phaseInfo, plan, settings.whatsNextFor, todayStr)
     && !autoStartDue({ plan, settings, participations: races.participations || [], runs }, todayStr) ? { variant: "afterRace" as const } : null);
   const nextSheetKm = (nextSheet && "km" in nextSheet ? nextSheet.km : 0) || phaseInfo?.race?.km || Number(settings.distanceKm) || Number(plan?.goal?.distanceKm) || 0;
-  const shared = {publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
+  const shared = {groupNews, spendGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
     // A {wNum, sId} link opens the tracker from that plan session so the saved
     // run auto-ticks it; a bare call (or an event from onClick={openTracker})
     // opens it unlinked. Guard on shape so a click event never counts as a link.
@@ -1773,7 +1799,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         {tab === "log" && (isRecordedArrival(logPrefill)
           ? <RunReview addRuns={addRuns} key={prefillVer} prefill={logPrefill!} onSaved={onLogSaved} onDone={onLogDone}/>
           : <LogView {...shared} key={prefillVer} prefill={logPrefill} openImport={logImportOpen} onSaved={onLogSaved} onDone={onLogDone}/>)}
-        {tab === "races" && <RacesView {...shared} pendingGroupJoin={pendingGroupJoin} onGroupJoinClosed={() => setPendingGroupJoin(null)}/>}
+        {tab === "races" && <RacesView {...shared} pendingGroupJoin={pendingGroupJoin} onGroupJoinClosed={() => setPendingGroupJoin(null)}
+          openEditionId={openGroupEdition} onEditionOpened={() => setOpenGroupEdition(null)}/>}
         {tab === "progress" && <ProgressView {...shared} initialSub={progressSub} navKey={progressNonce}/>}
       </div>
 

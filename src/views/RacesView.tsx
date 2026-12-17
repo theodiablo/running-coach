@@ -50,6 +50,9 @@ type RacesViewProps = {
   // An invite carried through sign-up: opens that race's page with the join sheet (docs/race-group.md).
   pendingGroupJoin?: { token: string; editionId: string } | null;
   onGroupJoinClosed?: () => void;
+  // Opens that edition's race page with no join sheet (Home's group card).
+  openEditionId?: string | null;
+  onEditionOpened?: () => void;
 };
 type OpenRace = { race: CatalogueRace | JoinedRace; editionId: string | null };
 
@@ -64,7 +67,7 @@ function resolveJoined(part: Participation): JoinedRace | JoinedEdition {
   };
 }
 
-export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, removeRace, addRuns, showToast, openRaceForm, runs, plan, settleRace, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, pendingGroupJoin, onGroupJoinClosed }: RacesViewProps) {
+export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, removeRace, addRuns, showToast, openRaceForm, runs, plan, settleRace, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, pendingGroupJoin, onGroupJoinClosed, openEditionId, onEditionOpened }: RacesViewProps) {
   const { t } = useTranslation();
   const [seg, setSeg] = useState<Segment>("mine");
   const [logFor, setLogFor] = useState<string | null>(null); // editionId being logged
@@ -95,6 +98,22 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
     })();
     return () => { alive = false; };
   }, [joinEditionId, joinTokenIn]);
+
+  const openedRef = useRef(onEditionOpened);
+  // eslint-disable-next-line react-hooks/refs
+  openedRef.current = onEditionOpened;
+  useEffect(() => {
+    if (!openEditionId) return;
+    let alive = true;
+    void (async () => {
+      const found = await listKnownRaces({ editionIds: [openEditionId] }).catch(() => []);
+      if (!alive) return;
+      const race = found.find(r => r.editions.some(e => e.id === openEditionId));
+      if (race) setOpen({ race, editionId: openEditionId });
+      openedRef.current?.();
+    })();
+    return () => { alive = false; };
+  }, [openEditionId]);
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const todayStr = ymd(today);

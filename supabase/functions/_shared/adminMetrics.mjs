@@ -123,6 +123,20 @@ function signupSourceSection(s) {
   ];
 }
 
+// Counted from member rows; opens are last full week's invite-page totals (an anonymous weekly counter).
+function raceGroupsSection(g) {
+  const o = g.opens_last_week ?? {};
+  const opened = (o.ok ?? 0) + (o.full ?? 0) + (o.gone ?? 0);
+  const odd = [o.full ? `${o.full} full` : null, o.gone ? `${o.gone} dead links` : null].filter(Boolean).join(", ");
+  return [
+    "",
+    "Running it together",
+    row("This week", `${g.created_7d} groups started, ${g.joins_7d} joined by link (${g.new_runner_joins_7d} new runners)`),
+    row("Invite page", `last full week: ${opened} opened${odd ? ` (${odd})` : ""}`),
+    row("Upcoming groups", `${g.active} of 2+`),
+  ];
+}
+
 export function formatDigest(m, { crashes = null } = {}) {
   const day = String(m.generated_at).slice(0, 10);
   const cost = Object.fromEntries(["7d", "30d"].map((w) => [w, estimateCost(m.coach.tokens?.[w])]));
@@ -163,6 +177,7 @@ export function formatDigest(m, { crashes = null } = {}) {
     row("Beta feedback", m.feedback.beta_7d),
     row("Coach flags", m.feedback.coach_flags_7d),
     ...(m.signup_source ? signupSourceSection(m.signup_source) : []),
+    ...(m.race_groups ? raceGroupsSection(m.race_groups) : []),
     ...(m.qr ? storeLinkSection(m.qr) : []),
     ...(m.share_card ? shareCardSection(m.share_card) : []),
     ...(m.live ? liveSection(m.live) : []),

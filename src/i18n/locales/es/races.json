@@ -338,6 +338,13 @@
       "sentCopied": "Enlace copiado. Pégalo en un mensaje.",
       "foot": "Hasta 12 personas. Cualquiera con tu enlace puede unirse. Cualquiera puede salir, y puedes restablecer tu enlace para que deje de funcionar para quien aún no se haya unido."
     },
+    "home": {
+      "joined": "{{name}} corre esta carrera contigo.",
+      "viaMe": "Se unió con tu enlace.",
+      "more": "y {{count}} más",
+      "see": "Ver el grupo",
+      "invite": "Invitar a alguien más"
+    },
     "entry": {
       "title": "¿Corres con alguien?",
       "body": "Invita a la gente con la que corres esta carrera. Solo ven el grupo quienes se unen con tu enlace."

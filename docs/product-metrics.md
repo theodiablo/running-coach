@@ -78,6 +78,14 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   Counts are approximate (best-effort writes, any signed-in client can add to
   them, and today's counts wait for tomorrow's digest); `since` (not mailed) is
   where the history starts. The digest omits the section when the field is absent.
+- **Running it together** (`race_groups`, `docs/race-group.md`) is counted from
+  the member rows, never the group rows (a link, leave, link loop leaves empty
+  groups): groups started and joined by link in the last 7 days (a starter is
+  the row written with its group), how many of those joiners are new runners
+  (joined within 2 days of signing up), and upcoming groups of 2 or more. Invite
+  page opens are the weekly `race_group_opens` counter, read for the last full
+  ISO week and split ok / full / dead link. Aggregates only; the digest omits
+  the section when the field is absent.
 - **Crashes** come from PostHog, not the database: this week's crash types from
   opt-in reports, `NEW` when first seen this week, with the builds that sent
   them. The digest omits the section unless the function has

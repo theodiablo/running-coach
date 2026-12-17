@@ -1,6 +1,6 @@
 # Running it together: technical design
 
-Status: **design, approved in principle 2026-12; not built.**
+Status: **implemented (2026-12), shipped as one PR.**
 Product decisions: the maintainer's brief (five screens: 4a invite sheet, 4b
 invite page, 4c join sheet, 4d race page card, 4e Home card). Closest
 precedent: `docs/race-field.md`, whose rules this file inherits unless it says
@@ -21,7 +21,7 @@ anonymous race field is unchanged and separate; outsiders never see a group.
 | Anyone holding a member's link, signed in or not | the race, that member's public name, how many are in (at most 12) | the link is current, the race is upcoming and verified | any other member's name or goal, any id |
 
 The group is a second door next to `race_field()`. CLAUDE.md's line is
-rewritten (package 1) to:
+rewritten to:
 
 > **Runner data crosses users through two doors only.** The race field
 > (`race_field()`: nothing until 3 others joined, no ids) and the race group
@@ -65,7 +65,7 @@ rewritten (package 1) to:
 12. **Dates are UTC** (`current_date`), so joining closes mid-afternoon local on
     race day in far-west time zones, as for the field.
 
-## Schema (package 1, one migration via `supabase migration new race_group`)
+## Schema (one migration, `20261217145448_race_group.sql`)
 
 ```sql
 -- One row per group. No owner: each member carries their own link.
@@ -605,12 +605,18 @@ All sheets use `Sheet` (which registers `useDismissable`), `Button`,
   Leave per row, confirmed), the way out that never depends on the race list or
   the race page; Remove, with groups, asks first and names the group count.
 - **Home** (4e, `src/components/races/GroupNewsCard.tsx`): slot `groupNews`
-  after `weekReview`, before `overdue`. `RunningCoach` builds it once per
-  session after reconciliation and on foreground: `fetchMyGroups`, then
-  `fetchRaceGroup` for the 3 soonest upcoming memberships, kept if any member
-  is `new`. It names the newest joiner, "Joined from your link" only when
-  `viaMe`, the goal only when shown; "See the group", "Invite another". Spent
-  by `useSeenOnScreen` or a button (`markGroupSeen`); server state, no flag.
+  after `weekReview`, before `overdue`. `RunningCoach` reads `fetchGroupNews`
+  (`src/raceGroup.ts`: `fetchMyGroups`, then `fetchRaceGroup` for the 3 soonest
+  upcoming memberships, the first with a `new` member) once the store is
+  reconciled and on each foreground, never polled; a failed read is nothing and
+  spends nothing. The card names the joiner, race, "Joined from your link" only
+  when `viaMe`, the goal only when shown, "and N more"; "See the group" opens
+  the race page (`RacesView`'s `openEditionId`, no join sheet) and "Invite
+  another" the invite sheet (when `canInvite`). It is spent by
+  `useSeenOnScreen` or either button (`markGroupSeen`; the hub drops the news
+  only when that write succeeds), and `Dashboard` holds the copy from the first
+  render it arrives in so spending can't pull it from under the reader. Server
+  state, no flag.
 - **Goal sync**: `setGoal` and `updateTargetGoal` (and its undo) call
   `syncGroupGoal` next to `syncFieldGoal`.
 
@@ -658,14 +664,13 @@ participles ("Via ton lien").
   a week with a single open. Its `docs/telemetry.md` entry says exactly this.
 - **Membership tables are personal-data ledgers** (ids, instants), read only
   as aggregates by `admin_metrics()` and disclosed in `public/privacy.html`.
-- `admin_metrics()` (package 5, a new migration that replaces the whole
-  function from its latest definition, `20261216192840_signup_source_counts.sql`)
-  gains the section below, counted from **member rows**, never `race_groups`
+- `admin_metrics()` (`20261217153729_admin_metrics_groups.sql`, the previous
+  definition plus this one section, key `race_groups`) counts from **member rows**, never the `race_groups` table
   (a link, leave, link loop leaves empty groups). A starter is the row from the
   group's own transaction (`joined_at = created_at`); a join is any later row.
 
 ```sql
-'groups', jsonb_build_object(
+'race_groups', jsonb_build_object(
   'created_7d', (select count(*) from public.race_group_members m join public.race_groups g on g.id = m.group_id
                where m.joined_at = g.created_at and g.created_at >= b.t_7),
   'joins_7d', (select count(*) from public.race_group_members m join public.race_groups g on g.id = m.group_id
@@ -681,10 +686,10 @@ participles ("Via ton lien").
                where o.week = date_trunc('week', current_date)::date - 7), '{}'::jsonb))
 ```
 
-- Digest (`_shared/adminMetrics.mjs`, `groupsSection`): "Running it together"
+- Digest (`_shared/adminMetrics.mjs`, `raceGroupsSection`, omitted when the field is absent): "Running it together"
   with "This week: 3 groups started, 5 joined by link (2 new runners)",
-  "Invite page, last full week: 9 opened (1 full, 2 dead links)", "Upcoming
-  groups of 2+: 4".
+  "Invite page: last full week: 9 opened (1 full, 2 dead links)", "Upcoming
+  groups: 4 of 2+".
 - No product-analytics events in v1.
 
 ## Account deletion, backup, purge
@@ -696,52 +701,24 @@ participles ("Via ton lien").
 - **Whole-database restore** (`docs/backups.md`): clear `race_group_members`
   and `race_groups` before serving traffic, as for fields.
 - **Purge**: `race_group_purge()` inside the writing definers; no job.
-- **Privacy page** (package 5; it has no public-name or field text yet): a
-  section "Running a race with others" covering the public name, the field and
+- **Privacy page** (`public/privacy.html`, "Running a race with others"): the public name, the field and
   groups (who sees what, anyone with your link can join, reset, leave, removed
   with your name, "no longer shown from the day after the race, and deleted
   afterwards", no number of days), and the invite page (nothing stored on load;
   a tap keeps the invite in your browser up to 24 hours, until used or you sign
   out). "How long we keep" repeats the group line.
 
-## Test plan
+## Tests
 
-- **Conventions**: `CLIENT_CALLABLE_DEFINERS` and `scripts/log-scan.sh` gain the
-  three client definers (exact signatures above; `logScan.test.ts` pins the
-  names); `log-scan.sql` lists the three tables and `group-invite`; the purge,
-  preview and trigger functions are revoked from client roles.
-- **`src/raceGroupMigration.test.ts`** (text-level): `revoke all` then exactly
-  the grants above; no select grant on `invited_by`/`group_id`; one policy on
-  members, none elsewhere; cascades and `set null (invited_by)`; preview granted
-  to `service_role` only; token check equals `GROUP_TOKEN_RE`; the `seen_at`
-  trigger; `profiles_name_withdrawn` deletes group rows; both writers call
-  `race_group_purge()`.
-- **SQL behaviour**, in a scratch PGlite harness with stubbed `auth` as for the
-  field PR (no database tests in CI; results recorded in the PR), then for real
-  on the PR's Preview branch: create, link, reset (old token `gone` in preview
-  and join, members kept); own link `already`; 12th join ok, 13th `full`, two
-  concurrent joins at 11 leave 12; `other_group`, then switch; `name_required`;
-  a name clear removes rows; an inviter's leave nulls `invited_by`; past,
-  unverified, unknown editions share shapes; B can't read A's row, update
-  `invite_token`/`group_id`/`joined_at`, or insert; **a member writes `seen_at
-  = '2000-01-01'` and the stored value is `now()`**; the 21st upcoming group
-  `limit`; the purge drops a group 8 days past and an empty day-old one, skips
-  a locked group, stops at 50; `delete_my_account` leaves no member rows; each
-  preview shape; a malformed token counts nothing, an unknown well-formed one
-  counts `gone` in this ISO week's row.
-- **Unit**: `raceGroup.ts` status mapping, and every chain names its columns
-  (no `*`, no bare `.select()`); owed leaves cover both tables; `groupNewsFor`;
-  `landingIntent` (tap-only write, 24 h expiry, consumed once, sign-out clear,
-  storage blocked); `scrubUrl('/join/x')`; `previewBody`; digest lines.
-- **Components**: `PublicInvite` (every state, meta tags, nothing stored on
-  load, buttons store token + `editionId`, no `src/supabase.ts` import);
-  `RaceGroupCard` (also for an unlisted race) and the three sheets ("Joining
-  as", name required, goal switch, share fallback, statuses); `FieldJoinSheet`
-  through the extraction; `PublicNamePage` "Your groups"; `GroupNewsCard` and
-  the slot order; wizard pre-pick; `RunningCoach` reader and `goHome`;
-  `MarketingGate` from the stash.
-- `npm run typecheck:all`; an **Opus security review** of the final migration
-  and edge function before merge.
+`raceGroupMigration.test.ts` (grants, policies, cascades, the `seen_at`
+trigger, the name-clear delete, purge calls), `raceGroup.test.ts` and
+`raceGroupNews.test.ts` (status mapping, named columns, owed leaves, news
+selection), `landingIntent`, `PublicInvite`, the card and sheets,
+`Dashboard.groupNews.test.tsx`, `adminMetrics.test.ts` (digest with and without
+the section). The SQL behaviour (caps, `other_group`, `seen_at` forced to
+`now()`, purge, metrics counts) was checked on a scratch Postgres with stubbed
+`auth`; there are no database tests in CI. An Opus security review of the
+migration and edge function precedes merge.
 
 ## Deploy ordering
 
@@ -749,49 +726,3 @@ One PR, but migration, function and bundle still land in any order:
 `group-invite` first answers 503 (retry); the app first gets failed reads (card
 hidden), a failed link (toast), and owed leaves retrying until the migration
 lands. An old bundle calls none of it and sends no group leave.
-
-## Work packages (sequential commits on one branch, one PR)
-
-Merged once, so migration, UI, privacy text and purge reach production
-together; no feature flag. Each commit leaves lint, `typecheck:all` and tests
-green.
-
-1. **Server and data layer.** Creates the migration (`supabase migration new
-   race_group`: tables, grants, policy, `seen_at` trigger, the five functions,
-   `profiles_name_withdrawn` replaced), `supabase/functions/_shared/raceGroup.mjs`,
-   `src/raceGroup.ts`, `src/raceGroupMigration.test.ts`, `src/raceGroup.test.ts`.
-   Edits `src/raceField.ts` (+ test), `src/migrationConventions.test.ts`,
-   `scripts/log-scan.sh`, `scripts/log-scan.sql` (tables), `CLAUDE.md` (two
-   doors, accepted lints), `docs/telemetry.md` (`race_group_opens`). Accept:
-   the SQL behaviour cases pass; no UI change.
-2. **Preview and invite page.** Creates `supabase/functions/group-invite/`
-   (`index.ts`, `deno.json`), `src/raceGroupInvite.ts`,
-   `src/utils/landingIntent.ts`, `src/join/PublicInvite.tsx`, tests. Edits
-   `supabase/config.toml`, `scripts/log-scan.sql` (functions), `src/main.tsx`,
-   `src/telemetry/scrub.ts` (+ test), `public/robots.txt`, locales
-   (`groupInvite.*`). Accept: every state tested; the buttons store token +
-   `editionId` and land on `/`, which ignores the stash until package 4.
-3. **In-app group.** Creates `src/components/PublicNameInline.tsx`,
-   `src/components/races/RaceGroupCard.tsx`, `src/modals/GroupInviteSheet.tsx`,
-   `src/modals/GroupJoinSheet.tsx`, `src/modals/GroupManageSheet.tsx`,
-   `src/share/shareLinkText.ts`, tests. Edits `src/modals/FieldJoinSheet.tsx`,
-   `src/modals/RaceSheet.tsx`, `src/views/RacesView.tsx`, `src/RunningCoach.tsx`
-   (goal sync), `src/modals/settings/PublicNamePage.tsx` ("Your groups",
-   warning), `supabase/functions/notify-contribution/index.ts`, locales. Accept:
-   invite, join from a second account, manage, leave (also unlisted), reset,
-   report on dev; field card unchanged.
-4. **Sign-up carry.** Edits `src/App.tsx` (sign-out clear),
-   `src/marketing/MarketingGate.tsx`, `src/modals/OnboardingWizard.tsx`,
-   `src/RunningCoach.tsx` (`pendingGroupJoin`, `goHome`),
-   `src/views/RacesView.tsx`, tests; no `LoginScreen` change. Accept: page,
-   Google sign-up, onboarding with the race picked, join sheet; the same via an
-   email confirmation opened in a new tab of the same browser.
-5. **Return signal, metrics, privacy.** Creates
-   `src/components/races/GroupNewsCard.tsx`, the `admin_metrics` migration
-   (`supabase migration new admin_metrics_groups`), tests. Edits
-   `src/views/Dashboard.tsx`, `src/RunningCoach.tsx` (`groupNews`),
-   `supabase/functions/_shared/adminMetrics.mjs` (+ test), `public/privacy.html`,
-   `docs/backups.md`, `docs/races.md`, `docs/social.md`,
-   `docs/product-metrics.md`, this file (reduced to what is built). Accept: one
-   Home card after a join, gone once seen; the digest renders with and without
-   the section.
