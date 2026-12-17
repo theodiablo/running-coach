@@ -123,7 +123,9 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
       style={{ height: "calc(44px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
       <div className="min-w-0">
         <p className="text-fg text-sm font-semibold truncate">{fmt.date(run.date)}</p>
-        <p className="text-fg-muted text-xs">{run.km ? run.km + " km · " + fmt.dur(run.durationSec) : fmt.dur(run.durationSec)}</p>
+        <p className="text-fg-muted text-xs truncate">
+          {(run.km ? run.km + " km · " + fmt.dur(run.durationSec) : fmt.dur(run.durationSec)) + (run.device ? " · " + run.device : "")}
+        </p>
       </div>
       <div className="flex items-center gap-2">
         {canShareImage() && !(route === undefined && hasGpsTrace) && (

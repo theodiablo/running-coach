@@ -4,6 +4,7 @@ import { useDismissable } from "../hooks/useDismissable";
 import { Trash2, AlertTriangle } from "lucide-react";
 import { supabase } from "../supabase";
 import { revokeAppleGrants } from "../auth/appleSignIn";
+import { deregisterGarmin } from "../imports/providers/garmin";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 
@@ -22,7 +23,8 @@ export function DeleteAccountModal({ onSignOut, onClose }: DeleteAccountModalPro
     setBusy(true);
     setError(null);
     // Before the delete: the stored grants cascade away with the user row.
-    await revokeAppleGrants((await supabase.auth.getSession()).data.session);
+    const session = (await supabase.auth.getSession()).data.session;
+    await Promise.all([revokeAppleGrants(session), deregisterGarmin()]);
     const { error: rpcError } = await supabase.rpc("delete_my_account");
     if (rpcError) {
       setError(SUPPORT_EMAIL ? t("settings.deleteAccount.errorWithEmail", { email: SUPPORT_EMAIL }) : t("settings.deleteAccount.error"));

@@ -1,0 +1,128 @@
+// The one place that knows Garmin's Activity API vocabulary (push payloads, field
+// names, units). Plain ESM so Vitest covers it (src/imports/garminActivity.test.ts);
+// garmin-webhook stages what normalizeActivity returns. docs/integrations-garmin.md.
+
+const num = (v) => {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+const round = (v, dp) => Math.round(v * 10 ** dp) / 10 ** dp;
+
+// activityType is an open enum (RUNNING, TRAIL_RUNNING, TREADMILL_RUNNING,
+// ULTRA_RUN, WALKING, HIKING, …), so match families rather than a closed list.
+export function garminSport(activityType) {
+  const t = String(activityType ?? "").toUpperCase();
+  if (!t) return null;
+  if (/WALK|HIKING/.test(t)) return "walk";
+  if (/RUN/.test(t)) return "run";
+  return null;
+}
+
+export const isIndoorType = (activityType) =>
+  /TREADMILL|INDOOR|VIRTUAL/.test(String(activityType ?? "").toUpperCase());
+
+// Brand guidelines require "Garmin [device model]" wherever the data shows.
+// deviceName arrives as a slug ("forerunner965"); "Garmin" alone when unknown.
+export function deviceLabel(deviceName) {
+  const s = String(deviceName ?? "").trim();
+  if (!s || /^unknown/i.test(s)) return "Garmin";
+  const pretty = s
+    .replace(/^garmin[\s_-]*/i, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z])(\d)/gi, "$1 $2")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b[a-z]/g, c => c.toUpperCase());
+  return pretty ? `Garmin ${pretty}` : "Garmin";
+}
+
+// One activity summary or activity-details record → our staged shape, or null
+// when it is not an importable run/walk. A details record nests the summary
+// under `summary` and adds `samples`; a summary record is flat.
+export function normalizeActivity(item) {
+  if (!item || typeof item !== "object") return null;
+  const s = item.summary && typeof item.summary === "object" ? item.summary : item;
+  const sport = garminSport(s.activityType);
+  if (!sport) return null;
+  const rawId = item.activityId ?? s.activityId
+    ?? (item.summaryId != null ? String(item.summaryId).replace(/-detail$/, "") : null);
+  const key = rawId != null ? String(rawId) : "";
+  if (!key) return null;
+  const startSec = num(s.startTimeInSeconds);
+  if (!startSec) return null;
+  const offsetSec = num(s.startTimeOffsetInSeconds);
+
+  const samples = Array.isArray(item.samples) ? item.samples : null;
+  const points = [];
+  const hr = [];
+  for (const p of samples || []) {
+    if (!p || typeof p !== "object") continue;
+    let t = num(p.startTimeInSeconds);
+    if (t == null) continue;
+    // CALIBRATE: documented as epoch seconds; a small value is read as an offset.
+    if (t < 1e9) t += startSec;
+    const tMs = Math.round(t * 1000);
+    const lat = num(p.latitudeInDegree);
+    const lng = num(p.longitudeInDegree);
+    if (lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0)) {
+      const alt = num(p.elevationInMeters);
+      points.push([round(lat, 6), round(lng, 6), tMs, alt == null ? null : round(alt, 1)]);
+    }
+    const bpm = num(p.heartRate);
+    if (bpm != null && bpm > 0 && bpm < 255) hr.push([tMs, Math.round(bpm)]);
+  }
+  points.sort((a, b) => a[2] - b[2]);
+  hr.sort((a, b) => a[0] - b[0]);
+
+  return {
+    key,
+    startTime: startSec * 1000,
+    utcOffsetMin: offsetSec == null ? null : Math.round(offsetSec / 60),
+    sport,
+    indoor: isIndoorType(s.activityType),
+    manual: s.manual === true,
+    device: deviceLabel(s.deviceName),
+    distanceM: num(s.distanceInMeters),
+    durationSec: num(s.durationInSeconds),
+    hrAvg: num(s.averageHeartRateInBeatsPerMinute),
+    hrMax: num(s.maxHeartRateInBeatsPerMinute),
+    elevationGainM: num(s.totalElevationGainInMeters),
+    detail: samples != null,
+    points,
+    hr,
+  };
+}
+
+// Payload keys a push notification can carry, by whether the record has samples.
+const ACTIVITY_FEEDS = [["activityDetails", true], ["activities", false], ["manuallyUpdatedActivities", false]];
+
+// Sort one push body into what garmin-webhook acts on. `pings` counts records
+// carrying a callbackURL (Ping/Pull mode, Enterprise only) — not handled yet.
+export function readNotification(body) {
+  const out = { workouts: [], deregistered: [], permissions: [], skipped: 0, pings: 0 };
+  if (!body || typeof body !== "object") return out;
+  for (const [feed] of ACTIVITY_FEEDS) {
+    const list = Array.isArray(body[feed]) ? body[feed] : [];
+    for (const item of list) {
+      const userId = item?.userId != null ? String(item.userId) : "";
+      if (!userId) { out.skipped++; continue; }
+      if (typeof item.callbackURL === "string") { out.pings++; continue; }
+      const workout = normalizeActivity(item);
+      if (workout) out.workouts.push({ userId, workout });
+      else out.skipped++;
+    }
+  }
+  for (const item of Array.isArray(body.deregistrations) ? body.deregistrations : []) {
+    if (item?.userId != null) out.deregistered.push(String(item.userId));
+  }
+  for (const item of Array.isArray(body.userPermissionsChange) ? body.userPermissionsChange : []) {
+    if (item?.userId == null) continue;
+    const permissions = Array.isArray(item.permissions) ? item.permissions.map(String) : [];
+    out.permissions.push({ userId: String(item.userId), permissions });
+  }
+  return out;
+}
+
+export const canExportActivities = (permissions) =>
+  Array.isArray(permissions) && permissions.includes("ACTIVITY_EXPORT");

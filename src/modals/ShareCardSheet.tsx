@@ -135,20 +135,21 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   };
   useDismissable(true, close);
 
+  const source = run.device || null;
   const view: CardView = (() => {
     const date = fmt.sht(run.date);
     if (style === "route") {
-      return { style, t: tf, date, showRoute, shape: masked, model: routeModel(input, showPace, showHr),
+      return { style, t: tf, source, date, showRoute, shape: masked, model: routeModel(input, showPace, showHr),
         footer: { key: APP_STORE_URL ? "shareCard.footerStores" : "shareCard.footer" } };
     }
     const week = style === "week" ? weekModel(input, showPace, showHr) : null;
     if (week) {
       const [figure, ...rest] = week.stats;
-      return { style: "week", t: tf, model: week, dayLabels: Array.from({ length: 7 }, (_, i) => dayName(i)),
+      return { style: "week", t: tf, source, model: week, dayLabels: Array.from({ length: 7 }, (_, i) => dayName(i)),
         runFigure: indoor ? fmt.dur(run.durationSec) : figure.value + (figure.unit ? " " + figure.unit : ""),
         runLine: (indoor ? week.stats.slice(1) : rest).map(s => s.value + (s.unit ? " " + s.unit : "")).join(" · ") };
     }
-    return { style: "number", t: tf, date, model: numberModel(input, showPace, showHr) };
+    return { style: "number", t: tf, source, date, model: numberModel(input, showPace, showHr) };
   })();
 
   useEffect(() => {

@@ -14,6 +14,7 @@ import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from 
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
 import { buildPlan, carryProgress, type PlanSessionInput } from "./utils/plan";
+import { hasGarminData } from "./utils/attribution";
 import { breaksRamp, seenHorizon } from "./utils/horizon";
 import { applySessionEdit, findSession, lightenRecovery, type SessionEdit } from "./utils/planEdit";
 import { recentRace, goalKind } from "./utils/recovery";
@@ -245,6 +246,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       ageMin: recovery.savedAt ? Math.max(0, Math.round((Date.now() - recovery.savedAt) / 60000)) : null,
     });
   }, [recovery, showTracker]);
+  const garminData = useMemo(() => hasGarminData(runs), [runs]);
   const recoveryInfo = useMemo(() => recovery ? {
     km: distanceKm(recovery.points || []),
     startedAt: recovery.startedAt || recovery.savedAt || null,
@@ -1651,7 +1653,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         <ChunkLoadBoundary fallback={null}
           onError={() => { setShowCoach(false); showToast(t("coach.errors.transport.offline"), "err"); }}>
           <Suspense fallback={<div className="fixed inset-0 bg-page z-50"/>}>
-            <CoachChat plan={plan} onApplyPlan={applyCoachPlan} sessionContext={coachSession}
+            <CoachChat plan={plan} garminData={garminData} onApplyPlan={applyCoachPlan} sessionContext={coachSession}
               appendUserContext={appendUserContext} showToast={showToast}
               onFeedback={() => openFeedback("coach")} onClose={() => setShowCoach(false)}
               onNavigate={goCoachLink} resume={coachResume} onSuspend={setCoachResume}/>
