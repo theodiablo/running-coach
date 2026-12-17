@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { StatsView } from "../views/StatsView";
 import { ymd } from "../utils/format";
 import type { Run, SettingsState } from "../types";
@@ -21,5 +21,12 @@ describe("period comparisons gate", () => {
     expect(screen.getByText("Compare periods")).toBeInTheDocument();
     expect(screen.getByText("Last 4 weeks vs the 4 before")).toBeInTheDocument();
     expect(screen.getByText("Distance")).toBeInTheDocument();
+  });
+  it("names the two years apart in the year preset", () => {
+    const lastYear = { id: "ly", date: day(365), type: "EASY", km: 8, durationSec: 2900 } as unknown as Run;
+    render(<StatsView runs={[...mkRuns(), lastYear]} settings={settings} isPremium/>);
+    fireEvent.click(screen.getByRole("radio", { name: "Year" }));
+    expect(screen.getByRole("columnheader", { name: "2026" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "2025" })).toBeInTheDocument();
   });
 });

@@ -244,7 +244,7 @@
     },
     "noEarlier": "Aucune sortie sur la période précédente, il n'y a donc rien à comparer. Continue, ça se remplira.",
     "metric": "Mesure",
-    "change": "Écart",
+    "change": "Évolution",
     "metrics": {
       "km": "Distance",
       "runs": "Sorties",

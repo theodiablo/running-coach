@@ -47,7 +47,7 @@ describe("Pacing plan on the race page", () => {
   it("switching to a faster-late plan keeps the finish on the goal", () => {
     sheet({ isPremium: true });
     fireEvent.click(screen.getByRole("button", ACTION));
-    fireEvent.click(screen.getByRole("radio", { name: "Faster late" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Faster second half" }));
     expect(screen.getByTestId("checkpoint-finish")).toHaveTextContent("1:45:00");
     expect(screen.getByTestId("checkpoint-5k")).toBeInTheDocument();
   });
@@ -66,8 +66,8 @@ describe("Pacing plan on the race page", () => {
     const runs = [{ id: "a", date: addDays(TODAY, -5), type: "EASY", km: 10, durationSec: 3000 } as Run];
     sheet({ isPremium: true, settings: settingsOf({ goalSec: "" }), runs });
     fireEvent.click(screen.getByRole("button", ACTION));
-    expect(screen.getByText("Projected time")).toBeInTheDocument();
-    expect(screen.getByText(/projection from your recent runs/)).toBeInTheDocument();
+    expect(screen.getByText("Predicted time")).toBeInTheDocument();
+    expect(screen.getByText(/prediction from your recent runs/)).toBeInTheDocument();
   });
 
   it("adds the hills line only when a significant climb is known", () => {
