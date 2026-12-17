@@ -13,6 +13,20 @@
     "featureBadges": "Earn badges as you build the habit",
     "namePlaceholder": "Your name (optional)"
   },
+  "source": {
+    "title": "How did you find Running Coach?",
+    "subtitle": "Optional. We only count the answers: yours is not saved with your account.",
+    "skip": "Skip this question",
+    "options": {
+      "friend": "Someone told me about it",
+      "shared_run": "I saw a run someone shared",
+      "live": "I followed someone's live run",
+      "flyer": "A flyer or a QR code",
+      "store": "Searching the app store",
+      "search": "A web search",
+      "other": "Something else"
+    }
+  },
   "intent": {
     "title": "What brings you here?",
     "titleNamed": "Hi {{name}}! What brings you here?",

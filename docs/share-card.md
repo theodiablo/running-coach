@@ -10,8 +10,10 @@ the reference.
 
 ## What the runner gets
 
-A **Share this run** action on the finish screen (`RunCelebration`) and in the
-run detail (`RunDetailModal`). It opens a **share builder**: a live preview of
+A **Share this run** action on the finish screen (`RunCelebration`, which shows
+the card itself above the button and waits for the runner,
+`docs/run-celebration.md`) and in the run detail (`RunDetailModal`). It opens a
+**share builder**: a live preview of
 the card, three style chips, a few switches, and one **Share image** button that
 hands a 1080×1920 PNG to the OS share sheet (or downloads it on a desktop browser
 that can't share files).
@@ -35,6 +37,9 @@ the canvas drawing code and the fonts never weigh on app start.
   and which is pre-selected (`cardStyles`, below). No DOM.
 - `src/share/routeShape.ts`: **pure**. Trims, projects, simplifies and fits a
   trace into the card's route box.
+- `src/share/cardView.ts`: `useCardInput` and `cardView`, what a card draws for
+  one run. Shared by the builder and the finish screen's preview, so the two
+  can't show different cards.
 - `src/share/drawCard.ts`: draws a model onto a `CanvasRenderingContext2D`.
   One function per style plus small helpers (`wrapText`, `fitText`,
   `roundRectPath`).
@@ -45,6 +50,10 @@ the canvas drawing code and the fonts never weigh on app start.
   ("Analytics").
 - `src/modals/ShareCardSheet.tsx`: the builder. Registers `useDismissable`.
   `ShareCardGate.tsx` lazy-loads it behind `ChunkLoadBoundary`.
+- `src/modals/ShareCardPreview.tsx`: the small card on the finish screen, one
+  button that opens the builder. Same chunk, loaded when the finish screen
+  mounts (`ShareCardPreviewGate`); a chunk that won't load shows no card and
+  leaves the Share button, whose gate toasts the failure.
 - `src/i18n/locales/{en,fr,es}/shareCard.json`: all copy.
 
 ## Rendering: Canvas 2D

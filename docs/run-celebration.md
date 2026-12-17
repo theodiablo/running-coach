@@ -58,9 +58,20 @@ is read. The hub's "Badge unlocked" toast after saving still fires.
 ## Timing
 
 The thumb that just held Finish lifts onto this screen, so taps are ignored for
-the first ~0.45 s. Without effort rows it moves on to the summary by itself
-after 4 s or on a tap; with effort rows or an unlocked badge it waits for
-Continue, since there is something to read.
+the first ~0.45 s, Share included. With effort rows, an unlocked badge or a card
+to share it waits for Continue, since there is something to read or to do.
+Otherwise (no share data, or a shell that can't share an image) it moves on to
+the summary by itself after 4 s or on a tap.
+
+## The card on the screen
+
+When the run can be shared, the screen shows its card as the builder would
+first open it (`ShareCardPreviewGate`, the pre-selected style, default switches),
+then **Share this run** as the primary button and Continue as the secondary one.
+The card and the button both open the builder (`docs/share-card.md`). It used to
+be a secondary button on a screen that closed itself after 4 s: in the first 18
+days of counting, the builder was never opened from here. The screen scrolls
+when a small phone can't fit the card under effort rows and a badge.
 
 ## One reward per run
 

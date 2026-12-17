@@ -49,6 +49,7 @@ make the pitch fit the moment.
 - **Deferred: A "Send a cheer"** — anonymous one-tap cheers the runner hears.
   Kept as a follow-up once the rest ships: unlikely to move conversion much,
   and the screen-off Android path (no JS runs) makes it the heaviest piece.
+  Reopened in 2026-12 in a lighter form, see "Growth review" below.
 - Rejected for now: C "Do you run too?" (a question splitting runners from
   supporters).
 
@@ -72,6 +73,46 @@ Canvas: https://claude.ai/artifact/6c47MzKHHGboxxcoWJLUsp
   forgiving consistency). Don't add finish positions or a leaderboard
   without revisiting this deliberately.
 - **Rejected for now: D, a live map of the field on race day.**
+
+## Growth review (2026-12)
+
+Canvas: https://claude.ai/artifact/AuqXkjMEPNbcnYiitevZQH
+
+Production on 2026-12-16 (128 accounts, 10 active in 7 days, about 10 runs a
+week): the three features each make something to send, and none brings a new
+runner back. The share builder was never opened from the finish screen, 2 of 19
+live runs were watched by anyone, and no race field has reached 3 runners.
+Nothing comes back to the runner who shared, and a sign-up carries no source,
+so no loop can be measured.
+
+Decided by the maintainer, in this order:
+
+1. **Finish screen: the card is on the screen and the screen waits** (built,
+   `docs/run-celebration.md`). Share is the primary button.
+2. **A source on every sign-up**, as an anonymous count in the weekly digest,
+   in two parts:
+   - **Asked** (built): one optional onboarding question, "How did you find
+     Running Coach?", right after the welcome screen. One tap answers and moves
+     on; the answer is counted once when onboarding completes, as a total per
+     month (`signup_source_counts`, `docs/product-metrics.md`), and is never
+     saved with the account. It works the same on every platform and is the only thing
+     that sees word of mouth.
+   - **Carried** (next, not built): the `src` word of the link that brought the
+     visitor, passed through sign-up. Shared links mostly open on phones, where
+     `/get` sends Android to Play (the install referrer carries it: needs a
+     native plugin and a store release) and iPhone to TestFlight (which drops
+     it), so until the App Store listing exists this measures desktop web and
+     Android only. On the web it must survive the OAuth round trip without
+     storage kept for measurement, which would need consent.
+3. **Cheers, delivered at the finish** (agreed in principle, not designed).
+   Watchers tap a cheer on the watch page; the runner sees the total on the
+   finish screen, never during the run, where it would interrupt. No code
+   runs with the screen off, which is what deferred the live version.
+
+Proposed on the canvas and not decided: a public page per race, an invite from
+a race field that is waiting for its third runner, a race-week prompt to send
+the live link, a public page behind a shared run, and sharing moments beyond a
+single run (a finished week).
 
 ## Leaderboards: still premature, and against the grain
 

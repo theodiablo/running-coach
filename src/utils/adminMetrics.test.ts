@@ -168,6 +168,19 @@ describe("formatDigest", () => {
     expect(formatDigest(METRICS).text).not.toContain("Share card");
   });
 
+  it("reports how new runners found the app per month, with the skipped question as the denominator", () => {
+    const signup_source = { since: "2026-12", month: { friend: 2, shared_run: 1, unanswered: 1 }, prev_month: {},
+      total: { friend: 5, flyer: 2, shared_run: 1, unanswered: 4 } };
+    const { text } = formatDigest({ ...METRICS, signup_source });
+    expect(text).toContain("How new runners found the app (calendar months, approximate)");
+    expect(text).toContain("This month        3 of 4 answered: friend 2, shared_run 1");
+    expect(text).toContain("Last month        nobody asked yet");
+    expect(text).toContain("Since 2026-12     8 of 12 answered: friend 5, flyer 2, shared_run 1");
+    expect(formatDigest({ ...METRICS, signup_source: { since: null, month: { unanswered: 2 } } }).text)
+      .toContain("This month        0 of 2 answered: none");
+    expect(formatDigest(METRICS).text).not.toContain("found the app");
+  });
+
   it("says none rather than leaving a tally blank", () => {
     expect(formatDigest({ ...METRICS, integrations: {} }).text).toContain("Integrations      none");
   });

@@ -1,8 +1,10 @@
-import { Suspense, lazy } from "react";
+import { Component, Suspense, lazy } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChunkLoadBoundary } from "../components/ChunkLoadBoundary";
 import { useDismissable } from "../hooks/useDismissable";
 import type { ShareCardProps } from "./ShareCardSheet";
+import type { SharePreviewProps } from "./ShareCardPreview";
 
 // The builder, its canvas code and its fonts live in their own chunk, fetched on first open.
 const load = () => lazy(() => import("./ShareCardSheet"));
@@ -22,5 +24,30 @@ export function ShareCardGate(props: ShareCardProps) {
         <ShareCardSheet {...props} />
       </Suspense>
     </ChunkLoadBoundary>
+  );
+}
+
+const loadPreview = () => lazy(() => import("./ShareCardPreview"));
+let ShareCardPreview = loadPreview();
+
+// The preview is decoration on the finish screen: whatever fails in it (the chunk, the card's
+// data, the drawing), it goes blank and the screen stays up. The Share button still opens the builder.
+class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error: unknown) {
+    ShareCardPreview = loadPreview();
+    console.warn("share preview failed", error);
+  }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+export function ShareCardPreviewGate(props: SharePreviewProps) {
+  return (
+    <PreviewBoundary>
+      <Suspense fallback={<div className="mx-auto rounded-xl bg-page border border-line-subtle" style={{ width: props.width, aspectRatio: "9 / 16" }} />}>
+        <ShareCardPreview {...props} />
+      </Suspense>
+    </PreviewBoundary>
   );
 }

@@ -49,6 +49,17 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
 - **Store link scans** come from `qr_scans` (`docs/store-redirect.md`); the
   digest omits the section when the field is absent, and the by-source line
   before the `by_src_7d` migration.
+- **How new runners found the app** comes from `signup_source_counts`: the
+  one optional onboarding question ("How did you find Running Coach?"), counted
+  once when onboarding completes and kept as non-personal totals **per calendar
+  month** (UTC), never with the account (`docs/telemetry.md`, "Non-personal
+  server counters"). Only runners who were shown the question are counted, so a
+  runner already part-way through onboarding when it shipped is not in it. A
+  skipped question is `unanswered`, so each line reads "answered of everyone
+  asked". A runner who reloads after answering resumes past the question and is
+  not counted either way. The digest shows this
+  month, last month and all time; it is self-reported, and not comparable row
+  by row with "New this week". Omitted before the migration lands.
 - **Share card** comes from `share_card_counts`, daily non-personal totals
   (`docs/telemetry.md`, "Non-personal server counters"; what each count means in
   `docs/share-card.md`, "Analytics"), so it counts every runner, not the opt-in
