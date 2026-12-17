@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import type { TFunction } from "i18next";
-import { TrendingUp } from "lucide-react";
+import { ChevronDown, TrendingUp } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid, ReferenceLine } from "recharts";
 import { VERT_COST } from "../constants";
 import { fmt, weekKey, weekStart, ymd } from "../utils/format";
@@ -30,6 +30,7 @@ type StatsViewProps = {
 };
 type StatCard = { l: string; v: string; s: string; c: string };
 type Period = "4w" | "12w" | "all";
+type Windowed = StatsViewProps & { period: Period };
 
 // Whole Mon-Sun weeks, this one included, so the oldest weekly bar is never a partial week.
 function periodRuns<T extends { date: string }>(items: T[], period: Period): T[] {
@@ -40,27 +41,55 @@ function periodRuns<T extends { date: string }>(items: T[], period: Period): T[]
   return items.filter(r => r.date >= from);
 }
 
-export function StatsView(props: StatsViewProps) {
-  const { t } = useTranslation();
-  const { runs, settings } = props;
+// Totals and the weekly bars lead; everything that takes explaining sits behind its own heading.
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="max-w-lg mx-auto">
-      <div className="px-4 pt-6 pb-0">
-        <h2 className="text-xl font-bold">{t("progress.stats.title")}</h2>
+    <div>
+      <div className="px-4">
+        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open}
+          className="w-full flex items-center justify-between rounded-xl border border-line px-4 py-3 text-sm font-semibold text-fg-subtle">
+          <span>{title}</span>
+          <ChevronDown size={18} className={"text-fg-muted transition-transform " + (open ? "rotate-180" : "")}/>
+        </button>
       </div>
-      <Overview runs={runs} settings={settings} stretchLog={props.stretchLog} plan={props.plan} races={props.races}/>
-      {(props.isPremium || canShowPremiumTeaser) && runs.length > 0 && (
-        <div className="px-4 pb-4"><PeriodCompareCard runs={runs}/></div>
-      )}
-      <RacePredictions {...props}/>
-      <HRZonesCard runs={runs} settings={settings}/>
+      {open && children}
     </div>
   );
 }
 
-function Overview({runs, settings, stretchLog = [], plan, races}: StatsViewProps) {
+export function StatsView(props: StatsViewProps) {
   const { t } = useTranslation();
+  const { runs, settings } = props;
+  // One window for the whole screen: two selectors let the totals and the predictions disagree.
   const [period, setPeriod] = useState<Period>("12w");
+  return (
+    <div className="max-w-lg mx-auto pb-4 space-y-4">
+      <div className="px-4 pt-6 pb-0 flex items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">{t("progress.stats.title")}</h2>
+        {runs.length > 0 && (
+          <div className="flex bg-surface rounded-xl p-1 gap-0.5">
+            {(["4w","12w","all"] as const).map(p => (
+              <button key={p} onClick={() => setPeriod(p)} aria-pressed={period === p}
+                className={"text-xs px-3 py-1.5 rounded-lg transition-colors " + (period === p ? "bg-accent text-fg" : "text-fg-muted hover:text-fg")}>
+                {t("progress.stats.period." + p)}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <Overview runs={runs} settings={settings} stretchLog={props.stretchLog} plan={props.plan} races={props.races} period={period}/>
+      {(props.isPremium || canShowPremiumTeaser) && runs.length > 0 && (
+        <div className="px-4"><PeriodCompareCard runs={runs}/></div>
+      )}
+      <RacePredictions {...props} period={period}/>
+      {runs.length > 0 && <Fold title={t("progress.zones.title")}><HRZonesCard runs={runs} settings={settings}/></Fold>}
+    </div>
+  );
+}
+
+function Overview({runs, settings, stretchLog = [], plan, races, period}: Windowed) {
+  const { t } = useTranslation();
   // The user's goal pace, drawn on the pace trend so the reference line tracks
   // their actual target rather than a hardcoded 6:00. Dropped once the race is
   // behind them: a finished goal is not a line to chase.
@@ -145,18 +174,9 @@ function Overview({runs, settings, stretchLog = [], plan, races}: StatsViewProps
   );
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex justify-between items-center">
-        <p className="text-fg-muted text-xs">{t("progress.stats.totalsCaption")}</p>
-        <div className="flex bg-surface rounded-xl p-1 gap-0.5">
-          {(["4w","12w","all"] as const).map(p => (
-            <button key={p} onClick={() => setPeriod(p)}
-              className={"text-xs px-3 py-1.5 rounded-lg transition-colors " + (period === p ? "bg-accent text-fg" : "text-fg-muted hover:text-fg")}>
-              {t("progress.stats.period." + p)}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className="space-y-4">
+      <div className="px-4 space-y-4">
+      <p className="text-fg-muted text-xs">{t("progress.stats.totalsCaption")}</p>
       <div className="grid grid-cols-2 gap-3">
         {stats.map(s => (
           <div key={s.l} className="bg-surface rounded-xl p-4">
@@ -180,6 +200,11 @@ function Overview({runs, settings, stretchLog = [], plan, races}: StatsViewProps
           </ResponsiveContainer>
         </div>
       )}
+      {stretchCard}
+      </div>
+      {((totElev > 0 && wkElevBars.length > 1) || pLine.length > 2) && (
+      <Fold title={t("progress.stats.trends")}>
+      <div className="p-4 pb-0 space-y-4">
       {totElev > 0 && wkElevBars.length > 1 && (
         <div className="bg-surface rounded-2xl p-4">
           <p className="text-fg-muted text-sm font-medium mb-3">{t("progress.stats.weeklyElevation")}</p>
@@ -217,7 +242,9 @@ function Overview({runs, settings, stretchLog = [], plan, races}: StatsViewProps
           </ResponsiveContainer>
         </div>
       )}
-      {stretchCard}
+      </div>
+      </Fold>
+      )}
     </div>
   );
 }
@@ -261,10 +288,10 @@ const gapLabel = (diffSec: number, t: TFunction) =>
     : t("progress.predictions." + (diffSec > 0 ? "gapOver" : "gapUnder"), {d: fmt.dur(Math.abs(diffSec))});
 
 // Project finish times from logged runs.
-function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
+function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
   const { t } = useTranslation();
-  const [period, setPeriod] = useState<Period>("12w");
   const [showLadder, setShowLadder] = useState(false);
+  const [showHow, setShowHow] = useState(false);
 
   // Same period filter the Overview uses, so both halves of Stats agree.
   const fRuns = periodRuns(runs, period);
@@ -305,23 +332,13 @@ function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
   if (!runs.length) return null;
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-lg font-bold">{t("progress.predictions.title")}</h3>
-            <PredictionsInfo/>
-          </div>
-          <p className="text-fg-muted text-xs mt-0.5">{t("progress.predictions.subtitle")}</p>
+    <div className="px-4 space-y-4">
+      <div>
+        <div className="flex items-center gap-2">
+          <h3 className="text-lg font-bold">{t("progress.predictions.title")}</h3>
+          <PredictionsInfo/>
         </div>
-        <div className="flex bg-surface rounded-xl p-1 gap-0.5">
-          {(["4w","12w","all"] as const).map(p => (
-            <button key={p} onClick={() => setPeriod(p)}
-              className={"text-xs px-3 py-1.5 rounded-lg transition-colors " + (period === p ? "bg-accent text-fg" : "text-fg-muted hover:text-fg")}>
-              {t("progress.stats.period." + p)}
-            </button>
-          ))}
-        </div>
+        <p className="text-fg-muted text-xs mt-0.5">{t("progress.predictions.subtitle")}</p>
       </div>
 
       {!best ? (
@@ -408,7 +425,11 @@ function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
             </div>
           )}
 
-          <div className="bg-surface/50 rounded-xl p-4 space-y-2">
+          <button type="button" onClick={() => setShowHow(v => !v)} aria-expanded={showHow}
+            className="text-xs font-semibold text-fg-muted hover:text-fg-soft underline underline-offset-2">
+            {t("progress.predictions.howWorked")}
+          </button>
+          {showHow && <div className="bg-surface/50 rounded-xl p-4 space-y-2">
             <p className="text-fg-muted text-xs">
               <Trans i18nKey="progress.predictions.bestEffortExplainer"
                 values={{run: (best.raw.elevation || 0) > 0
@@ -428,7 +449,7 @@ function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
               </p>
             )}
             <p className="text-fg-muted text-xs">{t("progress.predictions.gradeNote")}</p>
-          </div>
+          </div>}
         </>
       )}
     </div>

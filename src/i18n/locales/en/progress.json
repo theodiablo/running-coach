@@ -63,7 +63,8 @@
       "km": "{{v}} km",
       "m": "{{v}} m",
       "perKm": "{{v}}/km"
-    }
+    },
+    "trends": "Pace and climb over time"
   },
   "detail": {
     "series": {
@@ -161,7 +162,8 @@
     "gapLevel": "right on it",
     "climbUnknown": "Projected as flat — we have no climb on record for this race.",
     "addClimb": "Add climb",
-    "gradeNote": "Runs are grade-adjusted for elevation gain. Listed times are for a flat course, except a race card with a climb on record."
+    "gradeNote": "Runs are grade-adjusted for elevation gain. Listed times are for a flat course, except a race card with a climb on record.",
+    "howWorked": "Which runs these come from"
   },
   "zones": {
     "title": "Heart Rate Zones",

@@ -63,7 +63,8 @@
       "km": "{{v}} km",
       "m": "{{v}} m",
       "perKm": "{{v}}/km"
-    }
+    },
+    "trends": "Allure et dénivelé dans le temps"
   },
   "detail": {
     "series": {
@@ -161,7 +162,8 @@
     "gapLevel": "pile dessus",
     "climbUnknown": "Projection à plat : nous n'avons aucun dénivelé enregistré pour cette course.",
     "addClimb": "Ajouter le dénivelé",
-    "gradeNote": "Les sorties sont ajustées selon le dénivelé. Les temps affichés valent pour un parcours plat, sauf sur une carte de course dont le dénivelé est connu."
+    "gradeNote": "Les sorties sont ajustées selon le dénivelé. Les temps affichés valent pour un parcours plat, sauf sur une carte de course dont le dénivelé est connu.",
+    "howWorked": "D'où viennent ces estimations"
   },
   "zones": {
     "title": "Zones de fréquence cardiaque",

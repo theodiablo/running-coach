@@ -63,7 +63,8 @@
       "km": "{{v}} km",
       "m": "{{v}} m",
       "perKm": "{{v}}/km"
-    }
+    },
+    "trends": "Ritmo y desnivel a lo largo del tiempo"
   },
   "detail": {
     "series": {
@@ -161,7 +162,8 @@
     "gapLevel": "justo en el punto",
     "climbUnknown": "Proyectado en llano: no tenemos ningún desnivel registrado para esta carrera.",
     "addClimb": "Añadir desnivel",
-    "gradeNote": "Los entrenamientos se ajustan por desnivel. Los tiempos mostrados son para un recorrido llano, salvo en una tarjeta de carrera con desnivel conocido."
+    "gradeNote": "Los entrenamientos se ajustan por desnivel. Los tiempos mostrados son para un recorrido llano, salvo en una tarjeta de carrera con desnivel conocido.",
+    "howWorked": "De qué entrenamientos salen"
   },
   "zones": {
     "title": "Zonas de frecuencia cardíaca",
