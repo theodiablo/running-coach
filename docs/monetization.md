@@ -196,13 +196,11 @@ RLS still let a user read their own state):
   the loyalty datum ("supporter since …") no later history table could
   backfill, which is why it exists before there's a feature using it.
 
-Deliberately **no history table yet**: cumulative-months and lapse/return
-history should be modelled on what the payment provider's webhook actually
-sends, and adding a table later is a cheap append-only migration. **The first
-automated writer must dual-write an append-only entitlement-events table**, and
-from then on manual comps go through the provider's *granted entitlements* so
-the webhook stays the single writer to these columns (otherwise an `EXPIRATION`
-event silently revokes a hand-granted comp).
+The history lives in `public.entitlement_events` (`20261217230503_revenuecat_entitlements.sql`,
+append-only, service-role only, no raw payload), written by the RevenueCat webhook,
+which is the single automated writer of these columns. Manual comps therefore go
+through RevenueCat's *granted entitlements* (see "The purchase flow"): a hand
+edit here is overwritten by the next `EXPIRATION` event.
 
 **Enforcement** is always server-side, per feature:
 
@@ -240,11 +238,10 @@ update public.profiles
 ```
 
 The same statement from the app (anon/authenticated) fails on column
-privileges — a useful self-test of the seam. There is **no purchase flow yet**,
-so this is the only way in; consider granting it to existing tip-jar supporters
-and beta testers so the feature has real users and the lock isn't purely
-theoretical. Lapse is silent (no cron, no notice): acceptable while the gated
-feature is ephemeral route suggestions and grants are manual.
+privileges, a useful self-test of the seam. Direct SQL is for development and
+emergencies only: once the webhook is live, the next `EXPIRATION` or `RENEWAL`
+event for that user overwrites it, so real comps are RevenueCat granted
+entitlements.
 
 **Free-user UX: nothing at all, on every platform.** `canShowPremiumTeaser` is
 `false`, so a free user sees no premium entry point anywhere — for the route
@@ -275,30 +272,105 @@ the re-read. They recover on the next sign-in or app restart. Acceptable while
 grants are manual and few; if the re-read ever becomes the only recovery path,
 give `App.tsx` a retry instead of bringing the locked button back.
 
-## Payments path (researched 2026-07)
+## Payments path (decided 2026-12-17)
 
-Rates verified July 2026; re-check before building, these move.
+**Store-only purchases, unified by RevenueCat.** Apple App Store and Google Play
+in-app subscriptions, two plans (monthly and annual, annual the default
+selection), one entitlement (`premium`). The stores are merchant of record, so
+there is no VAT/OSS admin. RevenueCat is free below $2,500 monthly tracked
+revenue, then 1%.
 
-| Route | Fees on a €4.99/mo sub | Notes |
-|---|---|---|
-| **IAP + RevenueCat** | ~15% | RevenueCat free below $2,500 MTR, then 1%. Stores are merchant of record → **zero VAT admin**. |
-| Direct store IAP | ~15% | Same fees, but you own two receipt-validation paths + ASSN/RTDN webhooks. |
-| Stripe web checkout | ~8-9% | Cheapest, but **you** become merchant of record → VAT/OSS registration and filings. |
-| Merchant-of-record (Paddle etc.) | ~15% effective | 5% + $0.50 — the fixed fee eats a €4.99 ticket. Only sensible on an annual plan. |
+Why not web checkout (Stripe, Lemon Squeezy, Paddle):
 
-**Recommendation: native IAP on both stores unified by RevenueCat.** It is free
-at this scale, collapses the plumbing to one webhook writing `premium_until`
-(plus the events table above), supports granted entitlements for comps, and the
-stores handle all tax. Requires enrolling in Apple's **Small Business Program**
-(15% instead of 30%). Google Play subscriptions are 15% with Play Billing,
-dropping to ~10% via external/alternative billing in covered regions since June
-2026.
+- Web is not where the users are: 0 signed-in web users in the last 30 days (as
+  of 2026-12-17), and the app is going mobile-first.
+- The saving is about €0.17 per monthly charge, not worth a second payment path,
+  merchant-of-record duties and a second webhook.
+- Lemon Squeezy was reported to be closing (secondary source, unverified).
+- Outside the US storefront, App Store guideline 3.1.3(b) needs IAP alongside any
+  web unlock anyway, so web could only ever be an addition.
 
-Add **Stripe web checkout** later as a secondary channel, not a replacement:
-outside the US storefront, guideline 3.1.3(b) requires a subscription unlocked
-in the iOS app to *also* be available as IAP, so web-only is not App-Store-safe.
-US iOS external links are currently 0% commission pending the Supreme Court
-ruling (~2027) — treat that as temporary. EU DMA terms land around 7-15% all-in,
-so they beat nothing at this scale.
+Fee caveats: Apple's rates (15% under the Small Business Program, which must be
+enrolled in) are first-party; the other fee figures in the earlier research
+(Google 15%, Stripe, Paddle) came from secondary sources. Apple's EU terms
+changed on 2026-10-01 and were not re-read for this decision. Re-check before
+quoting any number. Revisit web checkout only if signed-in web usage becomes
+material.
 
 When purchases ship, the privacy policy needs a payments-processor entry.
+
+## The purchase flow
+
+Client: RevenueCat SDK; `logIn(<supabase auth user id>)` so the RevenueCat app
+user id is the auth user id (client half owns this). Server:
+`supabase/functions/revenuecat-webhook` (`verify_jwt = false` in
+`supabase/config.toml`), pure logic in `_shared/revenuecat.mjs` (tests:
+`src/utils/revenuecat.test.ts`).
+
+1. **Auth:** the `Authorization` header must equal `REVENUECAT_WEBHOOK_AUTH`
+   (SHA-256 then constant-time compare). Unset: 503 (dormant, fail closed).
+   Wrong: 401. POST only.
+2. **Parse** (`parseEvent`, tolerant of `{api_version, event}` or a bare event);
+   malformed answers 200 `ignored`.
+3. **Record** in `entitlement_events` (unique `event_id`): a duplicate answers
+   200 without re-applying. The row holds only type, product, store, period,
+   environment, timestamps and the resolved `user_id`, never the payload. The
+   user is the first of `app_user_id`, `original_app_user_id`, `aliases` (UUID
+   shaped) that exists in `profiles`; none: recorded with a null user.
+4. **Apply** (`entitlementChange`) only when the environment is `PRODUCTION`
+   (`SANDBOX` only if `REVENUECAT_APPLY_SANDBOX` is `true`; anything else is
+   recorded, not applied) and no already-applied event for that user has a later
+   `event_at`. It sets `premium_until` and, when granting, `premium_since =
+   coalesce(premium_since, now())`. Rules: purchase/renewal/product
+   change/uncancellation/extension/grant carry the later of expiration and grace
+   expiration; `BILLING_ISSUE` the grace expiration if any; `CANCELLATION` no
+   change (runs to expiry) unless refunded (`cancel_reason` `CUSTOMER_SUPPORT`),
+   which ends premium at the event time; `EXPIRATION` ends it at the expiration;
+   pause, test and unknown types change nothing. An event that does not list our
+   entitlement never changes anything. A one-off purchase with no expiry gets
+   `2100-01-01`; a subscription event with no expiry is ignored. Never
+   `infinity`.
+5. **Failures:** our own errors answer 500 (RevenueCat retries) and drop the
+   unapplied event row so the retry reprocesses it; the table missing
+   (42P01/PGRST205) answers 503, so merge order with the migration is safe.
+
+**Secrets** (`supabase secrets set`): `REVENUECAT_WEBHOOK_AUTH` (the value
+RevenueCat is configured to send in `Authorization`; any long random string),
+`REVENUECAT_ENTITLEMENT_ID` (optional, default `premium`),
+`REVENUECAT_APPLY_SANDBOX` (optional, `true` only while testing end to end).
+
+**Manual comps** go through RevenueCat granted entitlements (Customer page, user
+id = auth user id, grant `premium` for a duration). The grant arrives as an
+event and the webhook writes it; a hand SQL edit would be reverted.
+
+**Known limitation, TRANSFER.** The event names `transferred_from` and
+`transferred_to` but no expiry. The function ends premium for the `from` users
+(when it would run past the event time) and leaves the `to` users unchanged; the
+next event for that user (renewal or any granting event) sets their expiry. A
+transferred subscriber can therefore read free until then.
+
+**Unverified payload.** The event and field names were written from memory of
+RevenueCat's webhook format; the build sandbox cannot reach revenuecat.com.
+Before unveiling, send RevenueCat's test event and one sandbox purchase and
+compare the stored `entitlement_events` row and the fields against
+`parseEvent`; fix the parser, not the data.
+
+### Activation checklist (maintainer)
+
+1. RevenueCat project with the iOS and Android apps added.
+2. App Store Connect: enrol in the Small Business Program; create a
+   subscription group with monthly and annual products. Play Console: the same
+   two products. Connect both stores to RevenueCat (shared secret / service
+   credentials).
+3. RevenueCat entitlement `premium` attached to both products; an offering with
+   `monthly` and `annual` packages, annual the default.
+4. Webhook in RevenueCat: URL `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`,
+   Authorization header value = `REVENUECAT_WEBHOOK_AUTH`.
+5. Function secrets above set; the migration has landed (merge first, verify with
+   `to_regclass('public.entitlement_events')`).
+6. Repo variables `VITE_REVENUECAT_KEY_ANDROID` and `VITE_REVENUECAT_KEY_IOS`
+   (RevenueCat public SDK keys; names owned by the client).
+7. Send the test event, then one sandbox purchase with `REVENUECAT_APPLY_SANDBOX=true`;
+   check the stored row and `profiles.premium_until`; then unset the flag.
+8. Privacy policy: add the payments-processor entry (RevenueCat, Apple, Google).
+9. Only then flip `canShowPremiumTeaser`.

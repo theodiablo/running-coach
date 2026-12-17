@@ -388,6 +388,14 @@ as `coach-agent` above): `liveShare.mjs` for `live-watch`, `livePublish.mjs`
 migration applied (it is) or it answers 500 by design. See
 `docs/live-sharing.md` for the capability model.
 
+**`revenuecat-webhook` is a third `verify_jwt: false` function** (RevenueCat calls
+with no Supabase JWT; the `Authorization` header is checked inside). It needs
+`_shared/revenuecat.mjs` beside `source/index.ts`, and its secrets
+(`REVENUECAT_WEBHOOK_AUTH`, optional `REVENUECAT_ENTITLEMENT_ID`,
+`REVENUECAT_APPLY_SANDBOX`) are set with `supabase secrets set`; unset, it
+answers 503. Merge order with its migration is safe (42P01/PGRST205 answers
+503). Detail and activation: `docs/monetization.md`.
+
 Large payloads occasionally drop the MCP connection mid-call (~60KB of files) —
 retry `deploy_edge_function` verbatim; it's a transient reconnect. The remote
 sandbox's outbound proxy blocks arbitrary domains (`supabase.co` included), so
