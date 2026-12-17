@@ -418,6 +418,13 @@ client and pinned to the SQL check; `previewBody(raw)`).
 - **Per-IP limit**, 30 a minute, `live-watch`'s code (courtesy; entropy is the
   control): over it, `429 {code:"RATE_LIMIT"}`. `Cache-Control: no-store`,
   CORS `*` for `live-watch`'s reason.
+- **Answers**: `200` with the preview (`previewResponse` whitelists the RPC
+  result, so a column added later cannot leak; anything malformed becomes the
+  one `gone`), `400` for a body that is not `{ t: string, open? }` (512 bytes
+  at most), `405` for anything but POST/OPTIONS, `429`, `503`. A malformed
+  token answers `gone` without calling the database (the SQL check stays as
+  the second wall). `countsOpen(open, isBot(user-agent))` is the pure rule for
+  `p_count`.
 - The RPC failing (including the function deploying before its migration,
   `PGRST202`) answers `503`, never `gone`: a dead link and a broken server are
   different messages to the visitor. This deliberately differs from
@@ -526,8 +533,14 @@ No token ever goes into an auth request or a confirmation email, and no
   `.select()` after an update/delete is `42501`).
 - `src/raceGroupInvite.ts` (no supabase import, so the public chunk stays
   small): `parseJoinToken`, `inviteUrl`, `fetchInvitePreview(token, { open })`,
-  `inviteMessage(t, race, url)`.
-- `src/utils/landingIntent.ts` (above).
+  `inviteMessage(t, race, url)` (reads `races.group.invite.message`, added with
+  the public page's copy since the module lives here), and `isGroupToken`
+  re-exported. A full group stores no intent: its one button just opens the app.
+- `src/utils/landingIntent.ts` (above): `captureJoinIntent({ token, editionId,
+  auth: "signup" | "signin" })` (false when storage is blocked), `peekJoinIntent()`,
+  `consumeJoinIntent()`, `clearLandingIntent()`; each read validates and drops a
+  stale or junk stash. It imports `isGroupToken` from `raceGroupInvite.ts`, never
+  `raceGroup.ts`, which pulls in the supabase client.
 - `src/raceField.ts`: `sendLeaves` deletes field and group rows for owed
   editions and clears an entry only when both succeed; leaves owed before the
   migration lands keep retrying on the existing backoff until it does.

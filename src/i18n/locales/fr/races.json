@@ -321,5 +321,10 @@
     "body": "Ton plan prépare toujours {{label}}. La retirer de ta liste ne change pas ton plan.",
     "keep": "La garder",
     "remove": "Retirer"
+  },
+  "group": {
+    "invite": {
+      "message": "Je cours {{race}} le {{date}}. Rejoins-moi sur Running Coach : {{url}}"
+    }
   }
 }

@@ -444,6 +444,11 @@ deno_version = 2
 [functions.live-watch]
 verify_jwt = false
 
+# The public invite page (/join/:token) is opened by people with no account; the member's invite
+# token is the capability. See supabase/functions/group-invite/index.ts.
+[functions.group-invite]
+verify_jwt = false
+
 # The native screen-off uploader authenticates with the per-run publish token,
 # not a JWT (a foreground service can't refresh one mid-run). Same capability
 # model as live-watch, write side — see supabase/functions/live-publish/index.ts.

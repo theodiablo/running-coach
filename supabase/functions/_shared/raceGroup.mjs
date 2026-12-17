@@ -5,3 +5,38 @@ export const GROUP_TOKEN_RE = /^[0-9a-f]{32}$/;
 export function isGroupToken(value) {
   return typeof value === "string" && GROUP_TOKEN_RE.test(value);
 }
+
+export const PREVIEW_MAX_BODY = 512;
+
+// The POST body of group-invite: { t: token, open?: true }. Null = a bad request (400).
+export function previewBody(raw) {
+  let body;
+  try { body = JSON.parse(raw); } catch { return null; }
+  if (!body || typeof body !== "object" || typeof body.t !== "string" || body.t.length > 64) return null;
+  return { token: body.t, open: body.open === true };
+}
+
+// Only the page's first read counts an open, and never a crawler or link-preview fetcher.
+export function countsOpen(open, isBotUa) {
+  return open === true && !isBotUa;
+}
+
+const str = (v, max) => (typeof v === "string" && v.length > 0 && v.length <= max ? v : null);
+
+// The RPC result as the page sees it: a whitelist, so nothing the database adds later can leak.
+// Anything that is not a well-formed ok/full answer is the one `gone` shape.
+export function previewResponse(data) {
+  const gone = { state: "gone" };
+  if (!data || typeof data !== "object") return gone;
+  const { state, editionId, race, inviter, count } = data;
+  if (state !== "ok" && state !== "full") return gone;
+  const name = str(race?.name, 300), date = str(race?.date, 10), who = str(inviter, 200);
+  const id = str(editionId, 200);
+  if (!name || !date || !who || !id || !Number.isInteger(count) || count < 1 || count > 12) return gone;
+  const distanceKm = typeof race.distanceKm === "number" && Number.isFinite(race.distanceKm) ? race.distanceKm : null;
+  return {
+    state, editionId: id,
+    race: { name, date, distanceKm, city: str(race.city, 200) },
+    inviter: who, count,
+  };
+}

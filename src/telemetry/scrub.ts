@@ -5,7 +5,7 @@
 const URL_PROP = /(url|pathname|referrer)$/i;
 
 export function scrubUrl(value: string): string {
-  const redact = (path: string) => path.replace(/\/watch\/[^/?#]+/g, "/watch/:token");
+  const redact = (path: string) => path.replace(/\/watch\/[^/?#]+/g, "/watch/:token").replace(/\/join\/[^/?#]+/g, "/join/:token");
   try {
     const u = new URL(value);
     return `${u.origin}${redact(u.pathname)}`;

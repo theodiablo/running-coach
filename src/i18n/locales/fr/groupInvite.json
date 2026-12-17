@@ -1,0 +1,23 @@
+{
+  "docTitle": "Courir ensemble · Running Coach",
+  "loading": "Chargement de l'invitation",
+  "title": "{{name}} t'invite à courir cette course ensemble",
+  "solo": "{{name}} participe",
+  "count_one": "{{name}} et 1 autre personne participent",
+  "count_other": "{{name}} et {{count}} autres personnes participent",
+  "createAccount": "Créer un compte pour rejoindre",
+  "haveAccount": "J'ai déjà Running Coach",
+  "foot": "Ton groupe voit le nom que tu choisis, et ton objectif de temps seulement si tu l'affiches. Ça marche dans ton navigateur, rien à installer. Tu as l'app ? Rejoins ici avec le même compte, le groupe s'affichera dans l'app une fois à jour.",
+  "full": {
+    "title": "Ce groupe est complet",
+    "body": "Le groupe de {{name}} compte déjà 12 personnes pour {{race}}. Running Coach reste utile pour ton propre plan."
+  },
+  "open": "Ouvrir Running Coach",
+  "goneTitle": "Invitation indisponible",
+  "gone": "Ce lien ne marche plus. Demande-en un nouveau à la personne qui te l'a envoyé.",
+  "error": {
+    "title": "Impossible de charger cette invitation",
+    "hint": "Vérifie ta connexion et réessaie."
+  },
+  "retry": "Réessayer"
+}

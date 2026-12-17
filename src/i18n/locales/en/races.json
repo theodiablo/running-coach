@@ -321,5 +321,10 @@
     "body": "Your plan still trains for {{label}}. Removing it from your list doesn't change the plan.",
     "keep": "Keep it",
     "remove": "Remove"
+  },
+  "group": {
+    "invite": {
+      "message": "I'm running {{race}} on {{date}}. Join me on Running Coach: {{url}}"
+    }
   }
 }
