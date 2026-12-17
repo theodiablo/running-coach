@@ -321,5 +321,33 @@
     "body": "Your plan still trains for {{label}}. Removing it from your list doesn't change the plan.",
     "keep": "Keep it",
     "remove": "Remove"
+  },
+  "pacing": {
+    "action": "Pacing plan",
+    "title": "Race-day pacing plan",
+    "distance": "{{d}} km",
+    "targetTime": "Target time",
+    "projectedTime": "Projected time",
+    "projectedNote": "This is a projection from your recent runs, not a goal you set. Set a goal time to plan for it.",
+    "avgPace": "Average pace",
+    "strategy": "Pacing strategy",
+    "even": "Even",
+    "negative": "Faster late",
+    "evenHint": "The same pace from start to finish.",
+    "negativeHint": "About 1.5% slower than average in the first half, then faster in the second. You still finish on your target time.",
+    "checkpoints": "Checkpoints",
+    "mark": {
+      "5k": "5 km",
+      "10k": "10 km",
+      "half": "Half marathon",
+      "30k": "30 km",
+      "finish": "Finish"
+    },
+    "hills": "This course climbs about {{m}} m. Individual kilometres will run slower uphill and faster downhill than this table, so run the hills by effort and use the checkpoints to stay on track.",
+    "showKm": "Show every kilometre",
+    "hideKm": "Hide kilometres",
+    "colKm": "Km",
+    "colPace": "Pace",
+    "colTime": "Time"
   }
 }

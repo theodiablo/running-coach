@@ -321,5 +321,33 @@
     "body": "Tu plan sigue preparando {{label}}. Quitarla de tu lista no cambia el plan.",
     "keep": "Mantenerla",
     "remove": "Quitar"
+  },
+  "pacing": {
+    "action": "Plan de ritmo",
+    "title": "Plan de ritmo para el día de la carrera",
+    "distance": "{{d}} km",
+    "targetTime": "Tiempo objetivo",
+    "projectedTime": "Tiempo estimado",
+    "projectedNote": "Es una estimación a partir de tus últimas salidas, no un objetivo que hayas fijado. Fija un tiempo objetivo para planificarlo.",
+    "avgPace": "Ritmo medio",
+    "strategy": "Estrategia de ritmo",
+    "even": "Constante",
+    "negative": "Más rápido al final",
+    "evenHint": "El mismo ritmo de la salida a la meta.",
+    "negativeHint": "Un 1,5 % más lento que la media en la primera mitad y más rápido en la segunda. Terminas igualmente en tu tiempo objetivo.",
+    "checkpoints": "Puntos de paso",
+    "mark": {
+      "5k": "5 km",
+      "10k": "10 km",
+      "half": "Media maratón",
+      "30k": "30 km",
+      "finish": "Meta"
+    },
+    "hills": "Este recorrido sube unos {{m}} m. Cada kilómetro será más lento en las subidas y más rápido en las bajadas que en esta tabla: corre las cuestas por sensaciones y usa los puntos de paso para no perder el hilo.",
+    "showKm": "Mostrar cada kilómetro",
+    "hideKm": "Ocultar kilómetros",
+    "colKm": "Km",
+    "colPace": "Ritmo",
+    "colTime": "Tiempo"
   }
 }
