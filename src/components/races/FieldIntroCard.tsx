@@ -73,23 +73,23 @@ export function FieldIntroCard({ candidates, goals, publicName, onSeen, onNameSa
   };
 
   return (
-    <div ref={seenRef} className="rounded-2xl bg-slate-800 border border-sky-500/30 p-4 space-y-2.5">
+    <div ref={seenRef} className="rounded-2xl bg-surface border border-info/30 p-4 space-y-2.5">
       <div className="flex items-start gap-3">
-        <span className="w-9 h-9 shrink-0 rounded-full bg-sky-500/15 text-sky-300 grid place-items-center"><Users size={17}/></span>
+        <span className="w-9 h-9 shrink-0 rounded-full bg-info/15 text-info-fg grid place-items-center"><Users size={17}/></span>
         <div className="min-w-0">
           <p className="text-sm font-bold text-slate-100">
             {shown.others != null ? t("races.field.intro.titleOpen", { count: shown.others, race: shown.name }) : t("races.field.intro.titleFirst", { race: shown.name })}
           </p>
-          <p className="text-xs text-slate-400 leading-snug mt-0.5">{t("races.field.intro.body")}</p>
+          <p className="text-xs text-fg-muted leading-snug mt-0.5">{t("races.field.intro.body")}</p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setSheet(true)}
-          className="min-h-[40px] px-3.5 rounded-xl bg-sky-500/15 text-sky-200 hover:bg-sky-500/25 text-xs font-bold transition-colors">
+          className="min-h-[40px] px-3.5 rounded-xl bg-info/15 text-sky-200 hover:bg-info/25 text-xs font-bold transition-colors">
           {t("races.field.intro.choose")}
         </button>
         <button type="button" onClick={() => { setGone(true); onSeen(); }}
-          className="min-h-[40px] px-3.5 rounded-xl text-slate-400 hover:text-slate-200 text-xs font-semibold">
+          className="min-h-[40px] px-3.5 rounded-xl text-fg-muted hover:text-fg-soft text-xs font-semibold">
           {t("races.field.intro.notNow")}
         </button>
       </div>

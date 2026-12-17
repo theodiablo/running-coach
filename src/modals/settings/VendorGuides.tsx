@@ -16,28 +16,28 @@ export function VendorGuides({ onImportFile }: { onImportFile?: () => void }) {
   const syncKey = !isNative ? "syncWeb" : isAndroid ? "syncAndroid" : "syncIos";
 
   return (
-    <div className="bg-slate-800 rounded-2xl p-4 space-y-3">
-      <p className="text-sm font-semibold text-slate-200">{t("settings.guides.title")}</p>
-      <p className="text-xs text-slate-400 -mt-1">{t("settings.guides.subtitle")}</p>
+    <div className="bg-surface rounded-2xl p-4 space-y-3">
+      <p className="text-sm font-semibold text-fg-soft">{t("settings.guides.title")}</p>
+      <p className="text-xs text-fg-muted -mt-1">{t("settings.guides.subtitle")}</p>
 
       {VENDORS.map(v => (
-        <div key={v} className="pt-3 border-t border-slate-700/60">
+        <div key={v} className="pt-3 border-t border-line/60">
           <HowItWorks label={t(`settings.guides.${v}.title`)}>
-            <p className="text-slate-400 font-medium">{t("settings.guides.pastRuns")}</p>
+            <p className="text-fg-muted font-medium">{t("settings.guides.pastRuns")}</p>
             <p>{t(`settings.guides.${v}.history`)}</p>
             {onImportFile && (
               <button type="button" onClick={onImportFile}
-                className="w-full mt-1 py-2 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 transition-colors">
+                className="w-full mt-1 py-2 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 transition-colors">
                 <Upload size={15}/>{t("settings.guides.importCta")}
               </button>
             )}
-            <p className="text-slate-400 font-medium pt-1">{t("settings.guides.newRuns")}</p>
+            <p className="text-fg-muted font-medium pt-1">{t("settings.guides.newRuns")}</p>
             <p>{t(`settings.guides.${v}.${syncKey}`)}</p>
           </HowItWorks>
         </div>
       ))}
 
-      <p className="text-xs text-slate-500 pt-1">{t("settings.guides.recordNote")}</p>
+      <p className="text-xs text-fg-faint pt-1">{t("settings.guides.recordNote")}</p>
     </div>
   );
 }

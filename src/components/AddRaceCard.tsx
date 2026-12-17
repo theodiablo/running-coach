@@ -16,18 +16,18 @@ export function AddRaceCard({ onClick, subtitle, children }: AddRaceCardProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
-        <div className="h-px flex-1 bg-slate-800"/>
-        <span className="text-xs text-slate-500">{t("races.addCard.dontSee")}</span>
-        <div className="h-px flex-1 bg-slate-800"/>
+        <div className="h-px flex-1 bg-surface"/>
+        <span className="text-xs text-fg-faint">{t("races.addCard.dontSee")}</span>
+        <div className="h-px flex-1 bg-surface"/>
       </div>
       <button onClick={onClick}
-        className="w-full flex items-center gap-3 text-left rounded-xl border border-dashed border-orange-400/50 bg-orange-500/10 hover:bg-orange-500/15 hover:border-orange-400 px-4 py-3 transition-colors">
-        <div className="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center shrink-0">
-          <Plus size={16} className="text-orange-300"/>
+        className="w-full flex items-center gap-3 text-left rounded-xl border border-dashed border-orange-400/50 bg-accent/10 hover:bg-accent/15 hover:border-orange-400 px-4 py-3 transition-colors">
+        <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center shrink-0">
+          <Plus size={16} className="text-accent-fg-soft"/>
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-orange-200">{t("races.addCard.addIt")}</p>
-          <p className="text-xs text-slate-400">{subtitle}</p>
+          <p className="text-xs text-fg-muted">{subtitle}</p>
         </div>
       </button>
       {children}

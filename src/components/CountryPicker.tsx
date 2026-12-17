@@ -64,18 +64,18 @@ export function CountryPicker({ id, value, onChange, locale, placeholder, noMatc
         onBlur={() => setQuery(null)}
         onKeyDown={onKeyDown}/>
       {open && (
-        <ul ref={listRef} id={listId} role="listbox" className="mt-1 max-h-52 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900/40 p-1">
+        <ul ref={listRef} id={listId} role="listbox" className="mt-1 max-h-52 overflow-y-auto rounded-xl border border-line bg-page/40 p-1">
           {matches.map((o, i) => (
             <li key={o.code} id={optionId(o.code)} role="option" aria-selected={o.code === value}
               onMouseDown={e => e.preventDefault()} onClick={() => pick(o.code)}
-              className={`px-2 py-1.5 rounded-lg text-sm cursor-pointer flex items-center justify-between gap-2 ${i === active ? "bg-slate-700/60" : ""}`}>
+              className={`px-2 py-1.5 rounded-lg text-sm cursor-pointer flex items-center justify-between gap-2 ${i === active ? "bg-raised/60" : ""}`}>
               <span className="truncate">{o.name}</span>
-              {o.code === value && <Check size={13} className="text-orange-400 shrink-0"/>}
+              {o.code === value && <Check size={13} className="text-accent-fg shrink-0"/>}
             </li>
           ))}
         </ul>
       )}
-      {open && matches.length === 0 && <p className="text-xs text-slate-500 mt-1 px-1">{noMatch}</p>}
+      {open && matches.length === 0 && <p className="text-xs text-fg-faint mt-1 px-1">{noMatch}</p>}
     </div>
   );
 }

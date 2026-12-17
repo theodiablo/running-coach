@@ -74,11 +74,11 @@ function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on
   return (
     <div className="flex items-center gap-3 px-4 py-2.5">
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-white">{label}</p>
-        <p className="text-xs text-slate-400">{hint}</p>
+        <p className="text-sm font-semibold text-fg">{label}</p>
+        <p className="text-xs text-fg-muted">{hint}</p>
       </div>
       <button type="button" aria-pressed={on} aria-label={label} onClick={() => onChange(!on)}
-        className={"shrink-0 w-12 h-7 rounded-full p-0.5 flex transition-colors " + (on ? "bg-orange-500 justify-end" : "bg-slate-600 justify-start")}>
+        className={"shrink-0 w-12 h-7 rounded-full p-0.5 flex transition-colors " + (on ? "bg-accent justify-end" : "bg-raised-hover justify-start")}>
         <span className="w-6 h-6 rounded-full bg-white block" />
       </button>
     </div>
@@ -265,18 +265,18 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   };
 
   const chip = (on: boolean) => "min-h-11 rounded-xl text-sm font-semibold border transition-colors "
-    + (on ? "border-orange-500 bg-orange-500/10 text-orange-300" : "border-slate-700 text-slate-300");
+    + (on ? "border-accent bg-accent/10 text-accent-fg-soft" : "border-line text-fg-subtle");
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="share-card-title"
       onClick={e => e.stopPropagation()}
-      className="fixed inset-0 z-[2050] bg-slate-900 flex flex-col animate-slide-up"
+      className="fixed inset-0 z-[2050] bg-page flex flex-col animate-slide-up"
       style={{ paddingTop: "calc(1rem + var(--safe-top))", paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
       <div className="flex-1 overflow-y-auto px-4 max-w-md w-full mx-auto space-y-4">
         <div className="flex items-center justify-between">
-          <h2 id="share-card-title" className="text-xl font-extrabold text-white">{t("shareCard.title")}</h2>
+          <h2 id="share-card-title" className="text-xl font-extrabold text-fg">{t("shareCard.title")}</h2>
           <button type="button" onClick={close} aria-label={t("common.close")}
-            className="w-11 h-11 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+            className="w-11 h-11 rounded-full bg-surface text-fg-muted hover:text-fg flex items-center justify-center">
             <X size={18} aria-hidden />
           </button>
         </div>
@@ -285,8 +285,8 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
           className="mx-auto block rounded-2xl shadow-2xl bg-slate-950"
           style={{ width: PREVIEW_W, height: PREVIEW_H }} />
         {view.style === "route" && view.showRoute && view.shape && (
-          <p className="flex items-start justify-center gap-1.5 text-xs text-slate-400 text-center">
-            <ShieldCheck size={14} className="shrink-0 mt-px text-slate-500" aria-hidden />
+          <p className="flex items-start justify-center gap-1.5 text-xs text-fg-muted text-center">
+            <ShieldCheck size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
             {t("shareCard.privacyNote")}
           </p>
         )}
@@ -300,7 +300,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
           ))}
         </div>
 
-        <div className="rounded-2xl bg-slate-800 divide-y divide-slate-900">
+        <div className="rounded-2xl bg-surface divide-y divide-slate-900">
           {style === "route" && (
             <Toggle label={t("shareCard.toggles.route")} hint={t("shareCard.toggles.routeHint")} on={showRoute} onChange={setShowRoute} />
           )}
@@ -310,7 +310,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       </div>
       <div className="px-4 pt-3 max-w-md w-full mx-auto">
         <button type="button" onClick={() => void share()} disabled={busy || !fontsReady}
-          className="w-full min-h-[52px] rounded-2xl bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-slate-950 font-extrabold">
+          className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-slate-950 font-extrabold">
           {busy || !fontsReady ? t("shareCard.preparing") : t(opensShareSheet() ? "shareCard.share" : "shareCard.download")}
         </button>
       </div>

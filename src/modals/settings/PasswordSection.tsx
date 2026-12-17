@@ -43,7 +43,7 @@ export function PasswordSection({ user, showToast }: { user: User; showToast?: (
   };
 
   return (
-    <div className="space-y-2 pt-3 border-t border-slate-700/60">
+    <div className="space-y-2 pt-3 border-t border-line/60">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <KeyRound size={16} className="text-accent-fg shrink-0"/>

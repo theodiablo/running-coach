@@ -60,31 +60,31 @@ export function RunCelebration({ celebration, run, onClose, share }: Props) {
         className="fixed inset-0 z-[2000] bg-slate-950/95 flex items-center justify-center px-6 animate-overlay-fade"
         style={{ paddingTop: "calc(1.5rem + var(--safe-top))", paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}>
         <div className="max-w-sm w-full text-center space-y-4">
-          <div className="mx-auto w-16 h-16 rounded-full bg-orange-500/15 border border-orange-500/40 flex items-center justify-center animate-pop">
-            <Icon size={30} className="text-orange-300" aria-hidden />
+          <div className="mx-auto w-16 h-16 rounded-full bg-accent/15 border border-accent/40 flex items-center justify-center animate-pop">
+            <Icon size={30} className="text-accent-fg-soft" aria-hidden />
           </div>
           {rare && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-semibold uppercase tracking-wide bg-amber-400/15 text-amber-300 border border-amber-400/40">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-semibold uppercase tracking-wide bg-amber-400/15 text-warn-fg border border-amber-400/40">
               <Sparkles size={12} aria-hidden />{t("celebration.rareTag")}
             </span>
           )}
-          <h2 id="run-celebration-title" className="text-3xl font-extrabold text-white leading-tight animate-scale-in">
+          <h2 id="run-celebration-title" className="text-3xl font-extrabold text-fg leading-tight animate-scale-in">
             {t(headline)}
           </h2>
           {fact && <p className="text-base font-medium text-orange-200 animate-slide-up">{t(fact.key, fact.vars)}</p>}
-          <p className="text-sm text-slate-400 tabular-nums">{summary}</p>
+          <p className="text-sm text-fg-muted tabular-nums">{summary}</p>
           {badge && (badge.kind === "unlocked" ? (
-            <div className="flex items-center gap-3 rounded-xl border border-orange-500/40 bg-orange-500/10 px-4 py-3 text-left animate-slide-up">
-              <BadgeGlyph name={badge.badge.Icon} size={26} className="text-orange-300 flex-shrink-0"/>
+            <div className="flex items-center gap-3 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-left animate-slide-up">
+              <BadgeGlyph name={badge.badge.Icon} size={26} className="text-accent-fg-soft flex-shrink-0"/>
               <div className="min-w-0">
-                <p className="text-2xs font-semibold uppercase tracking-wide text-orange-300">{t("celebration.badge.unlocked")}</p>
-                <p className="text-sm font-semibold text-white">{badge.badge.label}</p>
-                {badge.more > 0 && <p className="text-xs text-slate-400">{t("celebration.badge.more", { count: badge.more })}</p>}
+                <p className="text-2xs font-semibold uppercase tracking-wide text-accent-fg-soft">{t("celebration.badge.unlocked")}</p>
+                <p className="text-sm font-semibold text-fg">{badge.badge.label}</p>
+                {badge.more > 0 && <p className="text-xs text-fg-muted">{t("celebration.badge.more", { count: badge.more })}</p>}
               </div>
             </div>
           ) : (
-            <p className="flex items-center justify-center gap-1.5 text-sm text-slate-300">
-              <BadgeGlyph name={badge.badge.Icon} size={15} className="text-orange-300 flex-shrink-0"/>
+            <p className="flex items-center justify-center gap-1.5 text-sm text-fg-subtle">
+              <BadgeGlyph name={badge.badge.Icon} size={15} className="text-accent-fg-soft flex-shrink-0"/>
               {t("celebration.badge.closer", { label: badge.badge.label, hint: badge.badge.hint })}
             </p>
           ))}
@@ -95,17 +95,17 @@ export function RunCelebration({ celebration, run, onClose, share }: Props) {
           )}
           {share && canShareImage() && (
             <button type="button" onClick={e => { e.stopPropagation(); setShared(true); setSharing(true); }}
-              className="w-full py-3 rounded-xl text-sm font-semibold border border-orange-500/50 bg-orange-500/10 text-orange-300 flex items-center justify-center gap-2">
+              className="w-full py-3 rounded-xl text-sm font-semibold border border-accent/50 bg-accent/10 text-accent-fg-soft flex items-center justify-center gap-2">
               <Share2 size={16} aria-hidden />{t("shareCard.open")}
             </button>
           )}
           {lingers ? (
             <button onClick={e => { e.stopPropagation(); if (armed) onClose(); }}
-              className="w-full py-3 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white">
+              className="w-full py-3 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong text-fg">
               {t("celebration.continue")}
             </button>
           ) : (
-            <p className="text-xs text-slate-500">{t("celebration.tapHint")}</p>
+            <p className="text-xs text-fg-faint">{t("celebration.tapHint")}</p>
           )}
         </div>
       </div>

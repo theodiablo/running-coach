@@ -35,12 +35,12 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
       headerRight={<ToggleSwitch on={on} onToggle={onToggle} label={t("tracker.audio.title")} />}>
       <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">{t("tracker.audio.betaNote", { button: t("feedback.button") })}</p>
       {!on ? (
-        <p className="py-6 text-center text-sm text-slate-400">{t("tracker.audio.offBody")}</p>
+        <p className="py-6 text-center text-sm text-fg-muted">{t("tracker.audio.offBody")}</p>
       ) : (
         <>
-          <div className="rounded-xl bg-slate-900 px-3 py-2.5 text-xs text-slate-300 space-y-1">
+          <div className="rounded-xl bg-page px-3 py-2.5 text-xs text-fg-subtle space-y-1">
             <p>{targets ? t("tracker.audio.against", { targets }) : t("tracker.audio.noTargets")}</p>
-            <button onClick={onEditWorkout} className="font-semibold text-orange-300 underline">
+            <button onClick={onEditWorkout} className="font-semibold text-accent-fg-soft underline">
               {t(targets ? "tracker.audio.changeRun" : "tracker.audio.addTarget")}
             </button>
           </div>
@@ -48,7 +48,7 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
           <SheetLabel>{t("tracker.audio.every")}</SheetLabel>
           <Segmented label={t("tracker.audio.every")} value={prefs.freq} onChange={freq => set({ freq })}
             options={CALLOUT_FREQS.map(f => ({ value: f, label: f === "km" ? t("tracker.audio.eachKm") : f >= 120 ? `${f / 60} min` : `${f} s` }))} />
-          <p className="text-xs text-slate-400">{t("tracker.audio.stepsAlways")}</p>
+          <p className="text-xs text-fg-muted">{t("tracker.audio.stepsAlways")}</p>
 
           <SheetLabel>{t("tracker.audio.leeway")}</SheetLabel>
           <Stepper name={t("tracker.audio.leewayName")} muted={!pace}
@@ -59,7 +59,7 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
           <Segmented label={t("tracker.audio.hrWarn")} value={prefs.hrWarn} disabled={!hrWarnUsable}
             onChange={hrWarn => set({ hrWarn })}
             options={HR_WARNS.map(w => ({ value: w, label: t("tracker.audio.hrWarnOpt." + w) }))} />
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-fg-muted">
             {!hasHrSensor ? t("tracker.audio.hrNeedsSensor") : !hr ? t("tracker.audio.hrNeedsTarget") : t("tracker.audio.hrRightAway")}
           </p>
 
@@ -68,7 +68,7 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
             {parts.map(k => (
               <button key={k} aria-pressed={prefs.say[k]} onClick={() => set({ say: { ...prefs.say, [k]: !prefs.say[k] } })}
                 className={"rounded-full border px-3 py-1 text-xs font-semibold transition-colors "
-                  + (prefs.say[k] ? "border-orange-500/60 bg-orange-500/15 text-orange-200" : "border-slate-600 text-slate-400")}>
+                  + (prefs.say[k] ? "border-accent/60 bg-accent/15 text-orange-200" : "border-line-strong text-fg-muted")}>
                 {t("tracker.audio.part." + k)}
               </button>
             ))}
@@ -78,11 +78,11 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
           <Segmented label={t("tracker.audio.left.title")} value={prefs.say.left}
             onChange={left => set({ say: { ...prefs.say, left } })}
             options={LEFT_MODES.map(m => ({ value: m, label: t("tracker.audio.left." + m) }))} />
-          <p className="text-xs text-slate-400">{t("tracker.audio.left.hint." + prefs.say.left)}</p>
-          <div className="flex items-start gap-2 rounded-xl bg-slate-900 px-3 py-2.5">
-            <p className="flex-1 text-xs italic text-slate-300">{sample ? `“${sample}”` : t("tracker.audio.nothingSelected")}</p>
+          <p className="text-xs text-fg-muted">{t("tracker.audio.left.hint." + prefs.say.left)}</p>
+          <div className="flex items-start gap-2 rounded-xl bg-page px-3 py-2.5">
+            <p className="flex-1 text-xs italic text-fg-subtle">{sample ? `“${sample}”` : t("tracker.audio.nothingSelected")}</p>
             <button onClick={onHear} disabled={!sample}
-              className="flex items-center gap-1 rounded-lg border border-slate-600 px-2 py-1 text-xs font-semibold text-slate-200 disabled:opacity-50">
+              className="flex items-center gap-1 rounded-lg border border-line-strong px-2 py-1 text-xs font-semibold text-fg-soft disabled:opacity-50">
               <Play size={12} />{t("tracker.audio.hear")}
             </button>
           </div>

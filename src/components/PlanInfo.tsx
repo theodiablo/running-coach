@@ -8,23 +8,23 @@ export function PlanInfoBody() {
   const { t } = useTranslation();
   return (
     <>
-      <p className="text-slate-300 text-sm">
+      <p className="text-fg-subtle text-sm">
         <Trans i18nKey="progress.planInfo.intro" components={[
-          <span className="text-white font-medium"/>,
-          <span className="text-white font-medium"/>,
-          <span className="text-white font-medium"/>,
+          <span className="text-fg font-medium"/>,
+          <span className="text-fg font-medium"/>,
+          <span className="text-fg font-medium"/>,
         ]}/>
       </p>
 
       <InfoSection title={t("progress.planInfo.s1Title")}>
         <p>
-          <Trans i18nKey="progress.planInfo.s1P1" components={[<span className="text-orange-300"/>]}/>
+          <Trans i18nKey="progress.planInfo.s1P1" components={[<span className="text-accent-fg-soft"/>]}/>
         </p>
         <p>{t("progress.planInfo.s1P2")}</p>
         <ul className="list-disc pl-4 space-y-0.5">
           <li><Trans i18nKey="progress.planInfo.s1Easy" components={[<span className="text-emerald-400 font-medium"/>]}/></li>
           <li><Trans i18nKey="progress.planInfo.s1Tempo" components={[<span className="text-yellow-400 font-medium"/>]}/></li>
-          <li><Trans i18nKey="progress.planInfo.s1Intervals" components={[<span className="text-orange-400 font-medium"/>]}/></li>
+          <li><Trans i18nKey="progress.planInfo.s1Intervals" components={[<span className="text-accent-fg font-medium"/>]}/></li>
         </ul>
       </InfoSection>
 
@@ -35,7 +35,7 @@ export function PlanInfoBody() {
         <ul className="list-disc pl-4 space-y-0.5">
           <li><Trans i18nKey="progress.planInfo.s2Base" components={[<span className="text-sky-400 font-medium"/>]}/></li>
           <li><Trans i18nKey="progress.planInfo.s2Build" components={[<span className="text-yellow-400 font-medium"/>]}/></li>
-          <li><Trans i18nKey="progress.planInfo.s2Peak" components={[<span className="text-red-400 font-medium"/>]}/></li>
+          <li><Trans i18nKey="progress.planInfo.s2Peak" components={[<span className="text-danger-fg font-medium"/>]}/></li>
           <li><Trans i18nKey="progress.planInfo.s2Taper" components={[<span className="text-emerald-400 font-medium"/>]}/></li>
         </ul>
       </InfoSection>
@@ -49,7 +49,7 @@ export function PlanInfoBody() {
         </p>
       </InfoSection>
 
-      <p className="text-slate-500 text-xs">
+      <p className="text-fg-faint text-xs">
         {t("progress.planInfo.footer")}
       </p>
     </>

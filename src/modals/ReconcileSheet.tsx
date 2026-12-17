@@ -62,7 +62,7 @@ export function ReconcileSheet({ session, runs, canMoveTo, onConfirm, onClose }:
           return (
             <label key={r.id}
               className={"flex items-start gap-3 px-3 py-2.5 rounded-xl border-2 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-orange-400 "
-                + (on ? "border-orange-500 bg-orange-500/10" : "border-line bg-slate-900/40 hover:border-line-strong")}>
+                + (on ? "border-accent bg-accent/10" : "border-line bg-page/40 hover:border-line-strong")}>
               <input type="radio" name="reconcile-run" value={r.id} checked={on}
                 onChange={() => setPicked(r.id)}
                 className="w-4 h-4 mt-0.5 accent-orange-500 flex-shrink-0"/>
@@ -70,7 +70,7 @@ export function ReconcileSheet({ session, runs, canMoveTo, onConfirm, onClose }:
                 <span className="block text-sm text-fg font-medium">
                   {fmt.sht(r.date) + (isCrossTraining(r) ? "" : " · " + r.km + " km")}
                   {i === 0 && runs.length > 1 && (
-                    <span className="ml-2 align-middle text-2xs font-bold uppercase tracking-wide text-accent-fg-soft border border-orange-500/40 rounded-full px-1.5 py-px">
+                    <span className="ml-2 align-middle text-2xs font-bold uppercase tracking-wide text-accent-fg-soft border border-accent/40 rounded-full px-1.5 py-px">
                       {t("dashboard.reconcile.closest")}
                     </span>
                   )}

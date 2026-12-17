@@ -22,7 +22,7 @@ function NavBtn({ item, active, onClick }: { item: NavItem; active: boolean; onC
       onClick={onClick}
       className={
         "relative flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-[color,transform] active:scale-95 " +
-        (active ? "text-orange-400" : "text-slate-400 hover:text-slate-200")
+        (active ? "text-accent-fg" : "text-fg-muted hover:text-fg-soft")
       }
     >
       {active && (
@@ -54,7 +54,7 @@ export function BottomNav({ active, className = "", onTab, onRecord, onProgress 
   };
   return (
     <nav
-      className={"bg-slate-800 border-t border-slate-700 flex items-stretch " + className}
+      className={"bg-surface border-t border-line flex items-stretch " + className}
       // Grow past the 64px bar height by the iOS home-indicator inset and pad
       // the buttons up off it (0 on web/Android). Marketing renders a static
       // preview and no longer mounts this, so the inset never affects the mock.
@@ -68,7 +68,7 @@ export function BottomNav({ active, className = "", onTab, onRecord, onProgress 
         <button
           onClick={onRecord}
           aria-label={t("nav.record")}
-          className="flex items-center justify-center bg-orange-500 hover:bg-orange-600 text-white rounded-full shadow-lg transition-[background-color,transform] active:scale-90"
+          className="flex items-center justify-center bg-accent hover:bg-accent-strong text-fg rounded-full shadow-lg transition-[background-color,transform] active:scale-90"
           style={{ width: 54, height: 54, marginTop: -18 }}
         >
           <Plus size={26} />

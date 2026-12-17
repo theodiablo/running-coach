@@ -26,7 +26,7 @@ function StoreButton({ store, placement, primary, compact }: {
         aria-label={t(ios ? "liveShare.public.store.iosAria" : "liveShare.public.store.playAria")}
         className={`flex items-center justify-center gap-2.5 rounded-2xl ${NAVY} transition-colors
           ${compact ? "min-h-[50px] px-3 py-1.5" : "min-h-14 px-4 py-2"}
-          ${primary ? "bg-orange-500 hover:bg-orange-400" : "bg-slate-100 hover:bg-white"}`}>
+          ${primary ? "bg-accent hover:bg-orange-400" : "bg-slate-100 hover:bg-white"}`}>
         <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden className="shrink-0">
           <path d={ios ? APPLE_PATH : PLAY_PATH} />
         </svg>
@@ -58,7 +58,7 @@ export function StoreButtons({ platform, placement, compact }: {
     return (
       <div className="flex flex-col gap-2.5">
         <StoreButton store="ios" placement={placement} primary compact={compact} />
-        <p className="text-center text-xs text-slate-400">{t("liveShare.public.store.iosNote")}</p>
+        <p className="text-center text-xs text-fg-muted">{t("liveShare.public.store.iosNote")}</p>
         <StoreButton store="play" placement={placement} primary={false} compact={compact} />
       </div>
     );
@@ -81,8 +81,8 @@ export function AppFeatures() {
   return (
     <ul className="space-y-3">
       {rows.map(({ Icon, text }) => (
-        <li key={text} className="flex items-center gap-3 text-sm text-slate-300 leading-snug">
-          <span className="shrink-0 grid place-items-center w-8 h-8 rounded-[10px] bg-orange-500/10 text-orange-400">
+        <li key={text} className="flex items-center gap-3 text-sm text-fg-subtle leading-snug">
+          <span className="shrink-0 grid place-items-center w-8 h-8 rounded-[10px] bg-accent/10 text-accent-fg">
             <Icon size={16} aria-hidden />
           </span>
           {text}
@@ -94,7 +94,7 @@ export function AppFeatures() {
 
 export function AppMark({ size = 40 }: { size?: number }) {
   return (
-    <span className={`shrink-0 grid place-items-center rounded-xl bg-orange-500 ${NAVY}`} style={{ width: size, height: size }}>
+    <span className={`shrink-0 grid place-items-center rounded-xl bg-accent ${NAVY}`} style={{ width: size, height: size }}>
       <BrandLogo size={Math.round(size * 0.3)} />
     </span>
   );
@@ -103,7 +103,7 @@ export function AppMark({ size = 40 }: { size?: number }) {
 export function SiteLink({ placement, label }: { placement: PromoPlacement; label: string }) {
   return (
     <a href={siteLink(placement)} {...external}
-      className="self-center inline-flex items-center gap-1.5 min-h-8 text-sm text-slate-400 hover:text-slate-200">
+      className="self-center inline-flex items-center gap-1.5 min-h-8 text-sm text-fg-muted hover:text-fg-soft">
       {label} <ExternalLink size={13} aria-hidden />
     </a>
   );
@@ -113,12 +113,12 @@ export function SiteLink({ placement, label }: { placement: PromoPlacement; labe
 export function LivePromo({ platform }: { platform: VisitorPlatform }) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-2xl bg-navy border border-slate-800 p-3.5 space-y-3">
+    <div className="rounded-2xl bg-navy border border-line-subtle p-3.5 space-y-3">
       <div className="flex items-center gap-3">
         <AppMark />
         <div className="flex-1 min-w-0">
           <p translate="no" className="text-sm font-bold">Running Coach</p>
-          <p className="text-xs text-slate-400 leading-snug">{t("liveShare.public.rowBody")}</p>
+          <p className="text-xs text-fg-muted leading-snug">{t("liveShare.public.rowBody")}</p>
         </div>
       </div>
       <StoreButtons platform={platform} placement="live" compact />
@@ -131,15 +131,15 @@ export function LivePromo({ platform }: { platform: VisitorPlatform }) {
 export function PinnedPromo({ ended, onAbout }: { ended: boolean; onAbout: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center gap-3 px-4 pt-2.5 border-t border-slate-800 bg-navy"
+    <div className="flex items-center gap-3 px-4 pt-2.5 border-t border-line-subtle bg-navy"
       style={{ paddingBottom: "calc(0.625rem + var(--safe-bottom))" }}>
       <AppMark size={36} />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold leading-tight">{ended ? t("liveShare.public.endedTitle") : <span translate="no">Running Coach</span>}</p>
-        <p className="text-xs text-slate-400 leading-snug truncate">{t("liveShare.public.rowBody")}</p>
+        <p className="text-xs text-fg-muted leading-snug truncate">{t("liveShare.public.rowBody")}</p>
       </div>
       <button onClick={onAbout}
-        className="shrink-0 min-h-10 px-3.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-ink text-sm font-bold">
+        className="shrink-0 min-h-10 px-3.5 rounded-xl bg-accent hover:bg-orange-400 text-ink text-sm font-bold">
         {t("liveShare.public.rowCta")}
       </button>
     </div>
@@ -150,12 +150,12 @@ export function PinnedPromo({ ended, onAbout }: { ended: boolean; onAbout: () =>
 export function EndedPromo({ platform }: { platform: VisitorPlatform }) {
   const { t } = useTranslation();
   return (
-    <section className="rounded-[20px] bg-navy border border-orange-500/35 p-4 space-y-3.5">
+    <section className="rounded-[20px] bg-navy border border-accent/35 p-4 space-y-3.5">
       <div className="flex items-center gap-3">
         <AppMark size={44} />
         <div>
           <h2 className="text-lg font-extrabold leading-tight">{t("liveShare.public.endedTitle")}</h2>
-          <p className="mt-0.5 text-sm text-slate-400 leading-snug">{t("liveShare.public.endedBody")}</p>
+          <p className="mt-0.5 text-sm text-fg-muted leading-snug">{t("liveShare.public.endedBody")}</p>
         </div>
       </div>
       <StoreButtons platform={platform} placement="ended" compact />
@@ -171,22 +171,22 @@ export function AboutSheet({ platform, onClose }: { platform: VisitorPlatform; o
       onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-label={t("liveShare.public.aboutTitle")}
         onClick={e => e.stopPropagation()}
-        className="w-full md:max-w-md max-h-full overflow-y-auto bg-navy border-t md:border border-slate-700
+        className="w-full md:max-w-md max-h-full overflow-y-auto bg-navy border-t md:border border-line
           rounded-t-3xl md:rounded-3xl px-5 pt-2.5 md:pt-5 flex flex-col gap-4 animate-scale-in"
         style={{ paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}>
-        <div className="md:hidden self-center w-10 h-1 rounded-full bg-slate-700" aria-hidden />
+        <div className="md:hidden self-center w-10 h-1 rounded-full bg-raised" aria-hidden />
         <div className="flex items-center gap-3">
           <AppMark size={48} />
           <div className="flex-1">
             <h2 translate="no" className="text-xl font-extrabold">Running Coach</h2>
-            <p className="text-sm text-slate-400">{t("liveShare.public.sheetSubtitle")}</p>
+            <p className="text-sm text-fg-muted">{t("liveShare.public.sheetSubtitle")}</p>
           </div>
           <button onClick={onClose} aria-label={t("liveShare.public.close")}
-            className="shrink-0 grid place-items-center w-11 h-11 rounded-full bg-slate-800 text-slate-400 hover:text-slate-200">
+            className="shrink-0 grid place-items-center w-11 h-11 rounded-full bg-surface text-fg-muted hover:text-fg-soft">
             <X size={18} />
           </button>
         </div>
-        <p className="text-sm leading-relaxed text-slate-300">{t("liveShare.public.sheetBody")}</p>
+        <p className="text-sm leading-relaxed text-fg-subtle">{t("liveShare.public.sheetBody")}</p>
         <AppFeatures />
         <StoreButtons platform={platform} placement="sheet" />
         <SiteLink placement="sheet" label={t("liveShare.public.website")} />
