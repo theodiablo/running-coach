@@ -28,13 +28,12 @@ for text on the dark background; `-bright` (400) is for icons, dots and
 emphasised words; `-pale` is text inside a tinted notice. Missed-session copy is `warn`, never `danger`
 (the anti-streak stance in CLAUDE.md).
 
-New code uses tokens. Every raw class with an exact alias has been swapped
-(outside `src/marketing/`); the raw shades left have no token yet (`slate-100`,
-`emerald-400`, `amber-400`, the teal stretching accent, the session-type palette
-in `TCLR`/`TBG`, ...), each waiting on its own design call: a new token, or a
-merge into an existing one. Merging two shades (e.g. slate-300 text into
-`fg-soft`) is a visible design change, so it gets its own PR and a screenshot
-review.
+New code uses tokens. Outside `src/marketing/`, the raw palette left in the app
+is a few dozen one-off shades with no token yet (`amber-100`, `sky-200`,
+`slate-950`, ...) and the developer diagnostics logs. Each one-off waits on its
+own design call: a new token, or a merge into an existing one. Merging two shades
+(e.g. amber-100 text into `warn-fg-pale`) is a visible design change, so it gets
+its own PR and a screenshot review.
 
 Tailwind orders utilities of the same property by name, so a rename can change
 which of two conflicting classes on one element wins. A swap PR checks that no
