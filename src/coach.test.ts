@@ -44,3 +44,22 @@ describe("coachUsage (best-effort, hides ring on failure)", () => {
     expect(await coachUsage()).toBeNull();
   });
 });
+
+describe("weekly allowance (server-flagged)", () => {
+  beforeEach(() => invokeMock.mockReset());
+  const allowance = { used: 2, limit: 2, resetsAt: "2026-12-21T00:00:00.000Z" };
+
+  it("carries reason and allowance on the exhausted rate-limit error, localized apart from the daily cap", async () => {
+    invokeMock.mockResolvedValue({ data: { error: "x", code: "RATE_LIMIT", reason: "weekly_allowance", allowance }, error: null });
+    await expect(coachPropose("hi")).rejects.toMatchObject({
+      code: "RATE_LIMIT", reason: "weekly_allowance", allowance, message: expect.stringMatching(/this week/i),
+    });
+  });
+
+  it("coachUsage passes the allowance through, and omits it when the server sends none", async () => {
+    invokeMock.mockResolvedValue({ data: { used: 0, limit: 15, allowance }, error: null });
+    expect(await coachUsage()).toEqual({ used: 0, limit: 15, allowance });
+    invokeMock.mockResolvedValue({ data: { used: 0, limit: 5 }, error: null });
+    expect(await coachUsage()).toEqual({ used: 0, limit: 5 });
+  });
+});

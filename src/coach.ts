@@ -9,7 +9,7 @@ import { FunctionsHttpError, FunctionsFetchError, FunctionsRelayError } from "@s
 import { t } from "./i18n";
 import { track } from "./telemetry";
 import type { Plan } from "./types";
-import type { CoachUsage } from "./utils/coachUsage";
+import { coerceAllowance, type CoachAllowance, type CoachUsage } from "./utils/coachUsage";
 
 // A server-carried application error (rate limit, closed trajectory, …). Unlike
 // a bare Error it preserves the stable `code` (so callers can react to
@@ -18,11 +18,16 @@ import type { CoachUsage } from "./utils/coachUsage";
 export class CoachServerError extends Error {
   code?: string;
   usage?: CoachUsage;
-  constructor(message: string, code?: unknown, usage?: unknown) {
+  // "weekly_allowance" tells the free allowance apart from the daily safety cap (both are RATE_LIMIT).
+  reason?: string;
+  allowance?: CoachAllowance;
+  constructor(message: string, code?: unknown, usage?: unknown, extra?: { reason?: unknown; allowance?: unknown }) {
     super(message);
     this.name = "CoachServerError";
     if (typeof code === "string") this.code = code;
     this.usage = coerceUsage(usage);
+    if (typeof extra?.reason === "string") this.reason = extra.reason;
+    this.allowance = coerceAllowance(extra?.allowance);
   }
 }
 
@@ -73,6 +78,7 @@ export type CoachResponse = {
   roundIndex?: number;
   text?: string;
   usage?: CoachUsage;
+  allowance?: CoachAllowance;
   [key: string]: unknown;
 };
 
@@ -100,10 +106,11 @@ function transportMessage(error: unknown) {
 // Localize a server-carried app error via its stable `code`, falling back to the
 // server's English `error` text for any code we don't have a translation for
 // (old clients / new codes stay readable rather than blank).
-function serverMessage(data: { error?: string; code?: unknown }) {
+function serverMessage(data: { error?: string; code?: unknown; reason?: unknown }) {
   const fallback = data.error ?? t("coach.errors.transport.unavailable");
-  return typeof data.code === "string"
-    ? t(`coach.errors.server.${data.code}`, { defaultValue: fallback })
+  const code = data.code === "RATE_LIMIT" && data.reason === "weekly_allowance" ? "RATE_LIMIT_WEEKLY" : data.code;
+  return typeof code === "string"
+    ? t(`coach.errors.server.${code}`, { defaultValue: fallback })
     : fallback;
 }
 
@@ -124,7 +131,7 @@ async function recoverRound(requestId: string): Promise<CoachResponse | null> {
       continue;
     }
     transportFailures = 0;
-    if (data?.error) throw new CoachServerError(serverMessage(data), data.code, data.usage);
+    if (data?.error) throw new CoachServerError(serverMessage(data), data.code, data.usage, data);
     if (data?.found) {
       track("coach_round_recovered", { attempts: attempt + 1 });
       const recovered = { ...data } as CoachResponse & { found?: boolean };
@@ -155,7 +162,7 @@ async function invoke(body: CoachAction): Promise<CoachResponse> {
     }
     throw new Error(transportMessage(error));
   }
-  if (data?.error) throw new CoachServerError(serverMessage(data), data.code, data.usage);
+  if (data?.error) throw new CoachServerError(serverMessage(data), data.code, data.usage, data);
   return data;
 }
 
@@ -183,7 +190,10 @@ export async function coachUsage(): Promise<CoachUsage | null> {
       timeout: COACH_INVOKE_TIMEOUT_MS,
     });
     if (error || !data || data.error) return null;
-    return coerceUsage(data) ?? null;
+    const usage = coerceUsage(data);
+    if (!usage) return null;
+    const allowance = coerceAllowance(data.allowance);
+    return allowance ? { ...usage, allowance } : usage;
   } catch {
     return null;
   }
@@ -203,4 +213,29 @@ export function coachReview(week: string): Promise<CoachResponse> {
     reviewsInFlight.set(week, pending);
   }
   return pending;
+}
+
+// The post-run debrief (premium; docs/coach-agent.md "Post-run debrief"): the coach's two or three sentences
+// on one just-saved run, or null. Never throws and never routes through invoke(): it flushes the blob (the
+// server reads the saved run from it) but takes no recovery polls, and EVERY failure (offline, not premium,
+// limit, model down) is the same silence, because the finish flow must never wait on or hear about it.
+// One retry on a transport failure is free: a stored debrief replays with no model call.
+export async function coachDebrief(runId: string): Promise<string | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await flushNow();
+      const { data, error } = await supabase.functions.invoke("coach-agent", {
+        body: { action: "debrief", runId },
+        timeout: COACH_INVOKE_TIMEOUT_MS,
+      });
+      if (!error) {
+        const text = !data?.error && typeof data?.text === "string" ? data.text.trim() : "";
+        return text || null;
+      }
+    } catch {
+      // fall through to the retry
+    }
+    if (attempt === 0) await sleep(2000);
+  }
+  return null;
 }

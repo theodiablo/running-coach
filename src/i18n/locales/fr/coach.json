@@ -43,7 +43,9 @@
       "NO_OPEN_PROPOSAL": "Il n'y a aucune proposition ouverte à appliquer.",
       "PROPOSAL_INVALID": "La proposition n'est plus valide. Rien n'a été appliqué.",
       "REVIEW_PENDING": "Ton bilan est encore en cours d'écriture. Réessaie dans un instant.",
-      "PREMIUM_REQUIRED": "Le bilan hebdomadaire est une fonctionnalité premium."
+      "PREMIUM_REQUIRED": "Le bilan hebdomadaire est une fonctionnalité premium.",
+      "RATE_LIMIT_WEEKLY": "Tu as utilisé les conversations avec le coach de cette semaine. Elles reviennent lundi.",
+      "CONVERSATION_FULL": "Cette conversation est arrivée au bout. Démarres-en une nouvelle pour continuer."
     },
     "transport": {
       "timeout": "Le coach a mis trop de temps à démarrer. Réessaie dans un instant.",
@@ -118,5 +120,17 @@
       "cta": "Voir le bilan",
       "dismiss": "Pas cette semaine"
     }
+  },
+  "debrief": {
+    "title": "Ton coach sur cette sortie",
+    "close": "Terminé"
+  },
+  "allowance": {
+    "left_zero": "Plus de nouvelle conversation cette semaine",
+    "left_one": "{{count}} nouvelle conversation restante cette semaine",
+    "left_other": "{{count}} nouvelles conversations restantes cette semaine",
+    "resets": "se renouvelle {{day}}",
+    "exhausted": "Tu as utilisé les conversations avec le coach de cette semaine. Elles reviennent {{day}}.",
+    "premiumLink": "Voir Premium"
   }
 }

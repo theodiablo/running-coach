@@ -43,7 +43,9 @@
       "NO_OPEN_PROPOSAL": "There's no open proposal to apply.",
       "PROPOSAL_INVALID": "The proposal no longer validates — nothing was applied.",
       "REVIEW_PENDING": "Your review is still being written. Try again in a moment.",
-      "PREMIUM_REQUIRED": "The weekly review is a premium feature."
+      "PREMIUM_REQUIRED": "The weekly review is a premium feature.",
+      "RATE_LIMIT_WEEKLY": "You've used this week's coach conversations. They come back on Monday.",
+      "CONVERSATION_FULL": "This conversation has run its course. Start a new one to keep going."
     },
     "transport": {
       "timeout": "The coach took too long to start up — try again in a moment.",
@@ -118,5 +120,17 @@
       "cta": "Open review",
       "dismiss": "Not this week"
     }
+  },
+  "debrief": {
+    "title": "Your coach on this run",
+    "close": "Done"
+  },
+  "allowance": {
+    "left_zero": "No new conversations left this week",
+    "left_one": "{{count}} new conversation left this week",
+    "left_other": "{{count}} new conversations left this week",
+    "resets": "resets {{day}}",
+    "exhausted": "You've used this week's coach conversations. They come back on {{day}}.",
+    "premiumLink": "See Premium"
   }
 }

@@ -43,7 +43,9 @@
       "NO_OPEN_PROPOSAL": "No hay ninguna propuesta abierta para aplicar.",
       "PROPOSAL_INVALID": "La propuesta ya no es válida. No se aplicó ningún cambio.",
       "REVIEW_PENDING": "Tu balance todavía se está escribiendo. Inténtalo de nuevo en un momento.",
-      "PREMIUM_REQUIRED": "El balance semanal es una función premium."
+      "PREMIUM_REQUIRED": "El balance semanal es una función premium.",
+      "RATE_LIMIT_WEEKLY": "Has usado las conversaciones con el entrenador de esta semana. Vuelven el lunes.",
+      "CONVERSATION_FULL": "Esta conversación ha llegado a su fin. Empieza una nueva para seguir."
     },
     "transport": {
       "timeout": "El entrenador tardó demasiado en iniciarse. Inténtalo de nuevo en un momento.",
@@ -118,5 +120,17 @@
       "cta": "Ver el balance",
       "dismiss": "Esta semana no"
     }
+  },
+  "debrief": {
+    "title": "Tu coach sobre este entrenamiento",
+    "close": "Listo"
+  },
+  "allowance": {
+    "left_zero": "No quedan conversaciones nuevas esta semana",
+    "left_one": "Queda {{count}} conversación nueva esta semana",
+    "left_other": "Quedan {{count}} conversaciones nuevas esta semana",
+    "resets": "se renueva el {{day}}",
+    "exhausted": "Has usado las conversaciones con el entrenador de esta semana. Vuelven el {{day}}.",
+    "premiumLink": "Ver Premium"
   }
 }
