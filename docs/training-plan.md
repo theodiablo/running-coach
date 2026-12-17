@@ -47,6 +47,9 @@ week's sessions** and the two are derived from one set of boundaries in
   ladder** — an absolute one ignores how small the ramp actually stayed, and on
   a short or base-credited block `runwalk` raised its short days *above* their
   peak, making the first taper week the biggest of the plan (`TAPER_VOLUME`).
+  The easy days of `balanced`, `polarized` and `lowfreq` still start from a
+  ladder (4 / 3.5 / 3 km), so `taperEasyKm` holds them under 0.85x that week's
+  long run: a 5K's long run is too small to carry the shed on its own.
 - **base** = the first `min(4, ceil((N-3)/2))` weeks *minus the runner's base
   credit* (below): easy running only, no quality. Capping it at *half the
   pre-taper runway* is what keeps a short plan honest — from 11 weeks up it is

@@ -606,12 +606,16 @@ const easyLine = (c: WeekCtx, budgetKm: number, start: number, step: number,
   return Math.min(budgetKm, Math.max(line, Math.min(c.easyFloor, longKm * 0.85)));
 };
 
+// Taper easy day: an absolute ladder, held under the week's own long run so a short race's taper still sheds volume.
+const taperEasyKm = (c: WeekCtx, budgetKm: number) =>
+  Math.min(budgetKm, Math.max(2, 4 - (c.w - (c.N - 3)) * 0.5), c.longKm * 0.85);
+
 // ── Style week composers ─────────────────────────────────────────────────────
 // One function per style fills a week's sessions. `balanced` is the pre-styles loop body moved verbatim (snapshot-frozen); the
 // others stay inside the validator envelope: hard days via pickHardDays (+ sweep above), gentle growth, no tempo/intervals in taper.
 
 function composeBalanced(c: WeekCtx) {
-  const { w, N, isBase, isTaper, addS, tgt } = c;
+  const { isBase, isTaper, addS, tgt } = c;
   const { easy, tmpo } = c.paces;
   addS(c.longSess.dayOffset, "LONG", c.longKm,
     "Long run — easy effort at " + fmt.pace(easy) + "/km", easy,
@@ -623,7 +627,7 @@ function composeBalanced(c: WeekCtx) {
     if (isBase || isTaper) {
       type = "EASY"; pace = easy;
       km   = isBase ? easyLine(c, maxQ, 2.5, 0.2)
-        : Math.min(maxQ, Math.max(2, 4 - (w - (N - 3)) * 0.5));
+        : taperEasyKm(c, maxQ);
       desc = "Easy run — relaxed aerobic effort";
       sd   = { kind: "easy", variant: "relaxed" };
     } else {
@@ -653,7 +657,7 @@ function composeBalanced(c: WeekCtx) {
 // and truly easy. The hard slot goes to the quality day farthest from the
 // long run so the week breathes.
 function composePolarized(c: WeekCtx) {
-  const { w, N, isBase, isTaper, addS } = c;
+  const { isBase, isTaper, addS } = c;
   const { easy, tmpo, intv, long } = c.paces;
   addS(c.longSess.dayOffset, "LONG", c.longKm,
     "Long run — easy effort at " + fmt.pace(long) + "/km", long,
@@ -669,7 +673,7 @@ function composePolarized(c: WeekCtx) {
       // the same 2.5 start) so the week-5 hard session lands on top of a
       // smooth easy-volume curve instead of a step — the ramp rule's margin
       // is thinnest exactly at that transition.
-      const easyKm = isTaper ? Math.min(maxQ, Math.max(2, 4 - (w - (N - 3)) * 0.5))
+      const easyKm = isTaper ? taperEasyKm(c, maxQ)
         : easyLine(c, maxQ, 2.5, isBase ? 0.2 : 0.3);
       addS(q.dayOffset, "EASY", easyKm,
         "Easy run — relaxed, conversational pace", easy,
@@ -726,7 +730,7 @@ function composeRunwalk(c: WeekCtx) {
 // FIRST-style "3 quality runs": long + intervals + tempo, pace-prescribed and a notch faster; extra days become optional
 // cross-training (OTHER, constant volume so it never drives the ramp). <3 days: 2 = long + alternating quality; 1 = long only.
 function composeLowfreq(c: WeekCtx) {
-  const { w, N, isBase, isTaper, addS } = c;
+  const { isBase, isTaper, addS } = c;
   const { easy, tmpo, intv, long } = c.paces;
   addS(c.longSess.dayOffset, "LONG", c.longKm,
     "Long run — steady effort at " + fmt.pace(long) + "/km", long,
@@ -752,7 +756,7 @@ function composeLowfreq(c: WeekCtx) {
     }
     if (isBase || isTaper) {
       const easyKm = isBase ? easyLine(c, maxQ, 2.5, 0.2)
-        : Math.min(maxQ, Math.max(2, 4 - (w - (N - 3)) * 0.5));
+        : taperEasyKm(c, maxQ);
       addS(q.dayOffset, "EASY", easyKm,
         "Easy run — relaxed aerobic effort", easy,
         { kind: "easy", variant: "relaxed" });

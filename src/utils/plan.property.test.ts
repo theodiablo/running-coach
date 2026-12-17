@@ -39,6 +39,11 @@ const raceArb = fc.record({
   recovery: fc.boolean(),
 });
 type RaceInput = typeof raceArb extends fc.Arbitrary<infer T> ? T : never;
+// A 5K on three short days: the long run is too small for the taper to shed volume through it alone.
+const SHORT_RACE_TAPER: RaceInput = {
+  anchor: "2027-11-15", weeksOut: 8, distanceKm: 5, paceSec: 336, elevation: 0, style: "lowfreq", level: undefined, recovery: false,
+  layout: [1, 4, 6].map(dayOffset => ({ dayOffset, minutes: 30 })),
+};
 
 const build = (r: RaceInput, extra: BuildPlanOptions = {}) => {
   pinClock(r.anchor);
@@ -83,7 +88,7 @@ describe("buildPlan (properties)", () => {
       fc.pre(r.style !== "balanced" || !hasAdjacentDays(r.layout));
       const errors = validatePlan(build(r), { today: r.anchor }).errors as { code: string }[];
       expect(errors.filter(e => e.code !== "RAMP_EXCEEDED")).toEqual([]);
-    }), RUNS);
+    }), { ...RUNS, examples: [[SHORT_RACE_TAPER]] });
   });
 
   // Aimed at where challenging plans live: a half or marathon, soon, on few days.
