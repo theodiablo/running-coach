@@ -1621,13 +1621,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         settings={settings} onSettingsPatch={patchSettings}
         minimized={recorderMinimized} onMinimize={() => setRecorderMinimized(true)} onRestore={() => setRecorderMinimized(false)}
         onConfigureHr={page => configureHrFrom("tracker", page)}
-        onDeclineHr={() => saveSettings({ ...settings, hrOptOut: true })}
+        onDeclineHr={() => patchSettings({ hrOptOut: true })} onHrSetupAsked={() => patchSettings({ hrSetupAsked: true })}
         onFinish={prefill => { setShowTracker(false); setRecorderMinimized(false); goLog({ ...prefill, ...chosenOrOffered(trackerLink, prefill) }); setTrackerLink(null); setTrackerFindKm(undefined); }}
         onClose={() => { setShowTracker(false); setRecorderMinimized(false); setTrackerLink(null); setTrackerFindKm(undefined); }}/>}
       {showIndoor && <IndoorTracker showToast={showToast} settings={settings} runs={runs} plan={plan} participations={races.participations} session={indoorSession} initialActivity={indoorLink?.activity}
         minimized={recorderMinimized} onMinimize={() => setRecorderMinimized(true)} onRestore={() => setRecorderMinimized(false)}
         onConfigureHr={page => configureHrFrom("indoor", page)}
-        onDeclineHr={() => saveSettings({ ...settings, hrOptOut: true })}
+        onDeclineHr={() => patchSettings({ hrOptOut: true })} onHrSetupAsked={() => patchSettings({ hrSetupAsked: true })}
         // An indoor save can only tick a cross-training day, never that day's
         // easy run — and the GPS tracker above is filtered the other way.
         onFinish={prefill => { setShowIndoor(false); setRecorderMinimized(false); goLog({ ...prefill, ...chosenOrOffered(indoorLink, prefill) }); setIndoorLink(null); }}

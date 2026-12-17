@@ -101,10 +101,12 @@ describe("ConnectionsCard (Android shell)", () => {
   it("offers to undo the heart-rate opt-out, and hides once it is undone", () => {
     const saved: SettingsState[] = [];
     const { rerender } = render(<ConnectionsCard
-      settings={{ hrMethod: "off", hrOptOut: true } as SettingsState}
+      settings={{ hrMethod: "off", hrOptOut: true, hrSetupAsked: true } as SettingsState}
       saveSettings={s => saved.push(s)} />);
     fireEvent.click(screen.getByRole("button", { name: "Turn back on" }));
     expect(saved[0].hrOptOut).toBe(false);
+    // Opting out also spent the one ask, so "back on" has to hand it back.
+    expect(saved[0].hrSetupAsked).toBe(false);
 
     rerender(<ConnectionsCard settings={saved[0]} saveSettings={s => saved.push(s)} />);
     expect(screen.queryByRole("button", { name: "Turn back on" })).toBeNull();

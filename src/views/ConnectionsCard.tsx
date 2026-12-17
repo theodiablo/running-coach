@@ -153,13 +153,13 @@ function BleRow({ settings, saveSettings, showToast }: ConnectionsProps) {
 
 // The tracker's "don't record heart rate" is otherwise a one-way door: it sets
 // settings.hrOptOut, which silences every future prompt on every device, and
-// nothing else ever writes it back. This row is where it comes undone.
+// nothing else ever writes it back. This row is where it comes undone, question included.
 function HrOptOutRow({ settings, saveSettings }: ConnectionsProps) {
   const { t } = useTranslation();
   return (
     <div className="flex items-center justify-between gap-3 bg-warn/10 border border-warn/25 rounded-xl px-3 py-2">
       <p className="text-xs text-warn-fg-pale min-w-0">{t("settings.connections.hrOptOut.note")}</p>
-      <button type="button" onClick={() => saveSettings({ ...settings, hrOptOut: false })}
+      <button type="button" onClick={() => saveSettings({ ...settings, hrOptOut: false, hrSetupAsked: false })}
         className="text-xs font-semibold text-amber-100 hover:text-fg underline underline-offset-2 shrink-0">
         {t("settings.connections.hrOptOut.undo")}
       </button>

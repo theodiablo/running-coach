@@ -26,7 +26,7 @@ export type RecorderHrSetup = {
  * What a recorder settles about HR before starting: the synced `hrMethod` narrowed to what
  * this device holds, falling back to "off" with a `nudge`, never blocking Start.
  */
-export function recorderHrSetup(hrMethod: HrMethod, hrOptOut?: boolean): RecorderHrSetup {
+export function recorderHrSetup(hrMethod: HrMethod, hrOptOut?: boolean, setupAsked?: boolean): RecorderHrSetup {
   const pairedHrDevice = !!getPairedDevice();
   const healthConnectAuthorized = hasHealthConnectAuthorization();
   const healthKitAuthorized = hasHealthKitAuthorization();
@@ -39,7 +39,7 @@ export function recorderHrSetup(hrMethod: HrMethod, hrOptOut?: boolean): Recorde
     method: ready ? hrMethod : "off",
     nudge: hrNudgeFor({
       isNative, isAndroid, isIos, hrMethod,
-      healthConnectAuthorized, healthKitAuthorized, pairedHrDevice, hrOptOut: !!hrOptOut,
+      healthConnectAuthorized, healthKitAuthorized, pairedHrDevice, hrOptOut: !!hrOptOut, setupAsked: !!setupAsked,
     }),
   };
 }

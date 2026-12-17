@@ -206,9 +206,13 @@ for Bluetooth, `hasHealthConnectAuthorization()` for Health Connect).
 not ready here) and prompts the user to pair/authorize in Settings before
 Start, without blocking the run. BLE pairing reuses the disclosure→OS-prompt
 pattern (`HrSensorDisclosure`, `HR_BLE_DISCLOSED_KEY`). A skippable nudge (in
-`LiveRunTracker`) offers setup on run start while HR is off; it reappears each
-run until the user sets HR up or taps "Don't record heart rate", which sets the
-synced `settings.hrOptOut`. It never blocks Start.
+both recorders) offers setup on run start while HR is off, **once per account**
+(`settings.hrSetupAsked`, synced, set however the sheet is closed): asked before
+every run it stood between the runner and a run they were ready to start. After
+that the idle "Connect a sensor" row is the standing surface. "Don't record
+heart rate" sets the synced `settings.hrOptOut`. The pair/re-authorize prompts
+are about a setup the runner chose and that is broken here, so they keep
+asking. None of them blocks Start.
 
 **Both recorders go through one module either side of the seam.**
 `src/hr/runHr.ts` holds `recorderHrSetup` (the synced preference narrowed by
