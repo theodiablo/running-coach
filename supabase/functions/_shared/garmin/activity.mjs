@@ -9,6 +9,15 @@ const num = (v) => {
 };
 const round = (v, dp) => Math.round(v * 10 ** dp) / 10 ** dp;
 
+// Push caps: ~14 h of 1 Hz samples per activity, and a generous batch per push.
+export const MAX_SAMPLES = 50_000;
+export const MAX_RECORDS = 500;
+// Postgres refuses NUL in text and jsonb: one such string would fail the whole push's write, on every redelivery.
+// deno-lint-ignore no-control-regex
+const clean = (v) => String(v).replace(/[\u0000-\u001f\u007f\ud800-\udfff]/g, "");
+// A Garmin user id is an opaque token; anything else is skipped rather than sent into a query that would fail.
+const garminId = (v) => (v != null && /^[A-Za-z0-9_-]{1,128}$/.test(String(v)) ? String(v) : "");
+
 // activityType is an open enum (RUNNING, TRAIL_RUNNING, TREADMILL_RUNNING,
 // ULTRA_RUN, WALKING, HIKING, …), so match families rather than a closed list.
 export function garminSport(activityType) {
@@ -47,13 +56,14 @@ export function normalizeActivity(item) {
   if (!sport) return null;
   const rawId = item.activityId ?? s.activityId
     ?? (item.summaryId != null ? String(item.summaryId).replace(/-detail$/, "") : null);
-  const key = rawId != null ? String(rawId) : "";
+  const key = rawId != null ? clean(rawId) : "";
   if (!key) return null;
   const startSec = num(s.startTimeInSeconds);
   if (!startSec) return null;
   const offsetSec = num(s.startTimeOffsetInSeconds);
 
-  const samples = Array.isArray(item.samples) ? item.samples : null;
+  // An oversized series is kept as a summary rather than parsed.
+  const samples = Array.isArray(item.samples) && item.samples.length <= MAX_SAMPLES ? item.samples : null;
   const points = [];
   const hr = [];
   for (const p of samples || []) {
@@ -82,7 +92,7 @@ export function normalizeActivity(item) {
     sport,
     indoor: isIndoorType(s.activityType),
     manual: s.manual === true,
-    device: deviceLabel(s.deviceName),
+    device: deviceLabel(s.deviceName == null ? s.deviceName : clean(s.deviceName)),
     distanceM: num(s.distanceInMeters),
     durationSec: num(s.durationInSeconds),
     hrAvg: num(s.averageHeartRateInBeatsPerMinute),
@@ -102,10 +112,12 @@ const ACTIVITY_FEEDS = [["activityDetails", true], ["activities", false], ["manu
 export function readNotification(body) {
   const out = { workouts: [], deregistered: [], permissions: [], skipped: 0, pings: 0 };
   if (!body || typeof body !== "object") return out;
+  let seen = 0;
   for (const [feed] of ACTIVITY_FEEDS) {
     const list = Array.isArray(body[feed]) ? body[feed] : [];
     for (const item of list) {
-      const userId = item?.userId != null ? String(item.userId) : "";
+      if (++seen > MAX_RECORDS) { out.skipped++; continue; }
+      const userId = garminId(item?.userId);
       if (!userId) { out.skipped++; continue; }
       if (typeof item.callbackURL === "string") { out.pings++; continue; }
       const workout = normalizeActivity(item);
@@ -113,13 +125,13 @@ export function readNotification(body) {
       else out.skipped++;
     }
   }
-  for (const item of Array.isArray(body.deregistrations) ? body.deregistrations : []) {
-    if (item?.userId != null) out.deregistered.push(String(item.userId));
+  for (const item of (Array.isArray(body.deregistrations) ? body.deregistrations : []).slice(0, MAX_RECORDS)) {
+    if (garminId(item?.userId)) out.deregistered.push(garminId(item.userId));
   }
-  for (const item of Array.isArray(body.userPermissionsChange) ? body.userPermissionsChange : []) {
-    if (item?.userId == null) continue;
+  for (const item of (Array.isArray(body.userPermissionsChange) ? body.userPermissionsChange : []).slice(0, MAX_RECORDS)) {
+    if (!garminId(item?.userId)) continue;
     const permissions = Array.isArray(item.permissions) ? item.permissions.map(String) : [];
-    out.permissions.push({ userId: String(item.userId), permissions });
+    out.permissions.push({ userId: garminId(item.userId), permissions });
   }
   return out;
 }

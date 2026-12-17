@@ -1,6 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import {
-  readNotification, normalizeActivity, garminSport, deviceLabel, canExportActivities,
+  readNotification, normalizeActivity, garminSport, deviceLabel, canExportActivities, MAX_SAMPLES, MAX_RECORDS,
   // @ts-expect-error — plain ESM module shared with the garmin-webhook edge function.
 } from "../../../supabase/functions/_shared/garmin/activity.mjs";
 
@@ -84,6 +84,46 @@ describe("garmin activity vocabulary", () => {
     expect(w.hr).toEqual([[START * 1000, 120]]);
   });
 
+  it("keeps an oversized sample series as a summary instead of parsing it", () => {
+    const huge = Array.from({ length: MAX_SAMPLES + 1 }, (_, i) => ({ startTimeInSeconds: START + i, heartRate: 140 }));
+    const w = normalizeActivity({ ...detailRecord, samples: huge })!;
+    expect(w).toMatchObject({ key: "9001", detail: false, distanceM: 5012.4 });
+    expect(w.points).toEqual([]);
+  });
+
+  it("caps how many records one push is read for", () => {
+    const flat = { userId: "g-user", summaryId: "9001", ...summary };
+    const note = readNotification({ activities: Array.from({ length: MAX_RECORDS + 3 }, () => flat) });
+    expect(note.workouts).toHaveLength(MAX_RECORDS);
+    expect(note.skipped).toBe(3);
+  });
+
+  it("strips control characters Postgres would refuse from the key and device name", () => {
+    const w = normalizeActivity({ ...summary, activityId: "90\u000001", deviceName: "forerunner\u0000965" })!;
+    expect(w.key).toBe("9001");
+    expect(w.device).toBe("Garmin Forerunner 965");
+  });
+
+  it("skips user ids that aren't an opaque token, and lone surrogates in stored strings", () => {
+    const note = readNotification({
+      activities: [{ ...summary, userId: 'g"x' }, { ...summary, userId: "g-ok", deviceName: "fenix\ud800" }],
+      deregistrations: [{ userId: "a\u0000b" }],
+      userPermissionsChange: [{ userId: "", permissions: [] }],
+    });
+    expect(note.workouts.map((w: { userId: string }) => w.userId)).toEqual(["g-ok"]);
+    expect(note.workouts[0].workout.device).toBe("Garmin Fenix");
+    expect(note.skipped).toBe(1);
+    expect(note.deregistered).toEqual([]);
+    expect(note.permissions).toEqual([]);
+  });
+
+  it("caps deregistrations and permission changes per push too", () => {
+    const many = Array.from({ length: MAX_RECORDS + 5 }, (_, i) => ({ userId: `g-${i}`, permissions: [] }));
+    const note = readNotification({ deregistrations: many, userPermissionsChange: many });
+    expect(note.deregistered).toHaveLength(MAX_RECORDS);
+    expect(note.permissions).toHaveLength(MAX_RECORDS);
+  });
+
   it("reads a flat summary record as summary-only", () => {
     const w = normalizeActivity({ userId: "g-user", summaryId: "9001", ...summary })!;
     expect(w.detail).toBe(false);
@@ -141,6 +181,17 @@ describe("garminWorkoutToRun", () => {
     const run = garminWorkoutToRun(normalizeActivity({ ...summary, activityType: "TREADMILL_RUNNING" }) as GarminWorkout)!;
     expect(run).toMatchObject({ km: 5.01, durationSec: 1500, hr: 148, elevation: 42 });
     expect(run.points).toBeUndefined();
+  });
+
+  it("keeps the trace's own climb when the watch reports 0 over a trace", () => {
+    const run = garminWorkoutToRun(normalizeActivity({ ...detailRecord, summary: { ...summary, totalElevationGainInMeters: 0 } }) as GarminWorkout)!;
+    expect(run.elevation).toBeGreaterThan(0);
+  });
+
+  it("credits a run typed into Garmin Connect to Garmin Connect, not a device", () => {
+    const run = garminWorkoutToRun(normalizeActivity({ ...summary, manual: true }) as GarminWorkout)!;
+    expect(run.device).toBe("Garmin Connect");
+    expect(run.notes).toBe("Imported from Garmin Connect");
   });
 
   it("maps walks and refuses a record with no distance", () => {

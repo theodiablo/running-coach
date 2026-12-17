@@ -2,12 +2,13 @@ import { useTranslation } from "react-i18next";
 import { Upload } from "lucide-react";
 import { isNative, isAndroid } from "../../native";
 import { HowItWorks } from "../../views/ConnectionsCard";
+import { garminEnabled } from "../../imports/providers/garmin";
 
 // Vendors we can't connect to, explained rather than integrated: Strava's API bans AI use of its
-// data (docs/health-integrations.md), Zepp has no indie cloud API, Garmin's cloud import is dormant until configured.
-// All three work via a file export/import (past runs) or the vendor app writing to the
-// platform health store (new runs).
-const VENDORS = ["strava", "zepp", "garmin"] as const;
+// data (docs/health-integrations.md), Zepp has no indie cloud API. Garmin's guide only shows in a build
+// without its cloud import. All work via a file export/import (past runs) or the vendor app writing
+// to the platform health store (new runs).
+const VENDORS = (["strava", "zepp", "garmin"] as const).filter(v => v !== "garmin" || !garminEnabled);
 
 export function VendorGuides({ onImportFile }: { onImportFile?: () => void }) {
   const { t } = useTranslation();
