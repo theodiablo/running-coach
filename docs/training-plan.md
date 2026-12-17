@@ -38,8 +38,8 @@ week's sessions** and the two are derived from one set of boundaries in
 `buildPlan`:
 
 - **taper** = the last 3 weeks before race week, or all of them when the race
-  is closer than that: a short runway is never padded, so no week starts after
-  race day (easy only — the validator also
+  is closer than that: a short runway is never padded, so no training week starts
+  after race day, and it gets the last rungs of the shed ladder (easy only — the validator also
   forbids tempo/intervals inside 7 days of the race). The week's shed
   multiplier is the style's own `taperMults` ladder, handed to the composers as
   `WeekCtx.taperMult` so long run and short days shed on one ladder. **Every

@@ -917,7 +917,7 @@ describe.each([
 
   const raceIn = (days: number) => { const d = new Date(anchor + "T00:00:00"); d.setDate(d.getDate() + days); return ymd(d); };
   const DAYS = [{dayOffset: 1, minutes: 60}, {dayOffset: 2, minutes: 60}, {dayOffset: 4, minutes: 60}, {dayOffset: 6, minutes: 120}];
-  const week1Easy = (opts: object, days = 17) => {
+  const week1Easy = (opts: object, days = 35) => {
     const plan = buildPlan(raceIn(days), 6600, DAYS, 21.1, 150, opts);
     return plan.weeks[0]!.sessions.filter(s => s.type === "EASY").map(s => s.km as number);
   };
