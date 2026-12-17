@@ -54,7 +54,8 @@
     "time": "durée",
     "pace": "allure",
     "elev": "déniv.",
-    "heart": "cardio"
+    "heart": "cardio",
+    "avgPace": "allure moy."
   },
   "hr": {
     "bpm": "bpm",
@@ -329,7 +330,7 @@
     "audioOn": "Audio activé",
     "audioOff": "Audio coupé",
     "sharing": "En direct",
-    "notShared": "Non partagé"
+    "notShared": "Partager en direct"
   },
   "tour": {
     "next": "Suivant",

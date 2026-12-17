@@ -54,7 +54,8 @@
     "time": "duración",
     "pace": "ritmo",
     "elev": "desnivel",
-    "heart": "pulso"
+    "heart": "pulso",
+    "avgPace": "ritmo medio"
   },
   "hr": {
     "bpm": "ppm",
@@ -329,7 +330,7 @@
     "audioOn": "Audio activado",
     "audioOff": "Audio apagado",
     "sharing": "En directo",
-    "notShared": "Sin compartir"
+    "notShared": "Compartir en directo"
   },
   "tour": {
     "next": "Siguiente",

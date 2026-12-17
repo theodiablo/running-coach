@@ -54,7 +54,8 @@
     "time": "time",
     "pace": "pace",
     "elev": "elev",
-    "heart": "heart"
+    "heart": "heart",
+    "avgPace": "avg pace"
   },
   "hr": {
     "bpm": "bpm",
@@ -329,7 +330,7 @@
     "audioOn": "Audio on",
     "audioOff": "Audio off",
     "sharing": "Sharing live",
-    "notShared": "Not shared"
+    "notShared": "Share live"
   },
   "tour": {
     "next": "Next",
