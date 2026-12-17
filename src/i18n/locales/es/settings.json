@@ -179,6 +179,7 @@
   },
   "guides": {
     "title": "Strava, Zepp, Garmin y otras apps",
+    "titleNoGarmin": "Strava, Zepp y otras apps",
     "subtitle": "Tus entrenamientos de estas apps también llegan aquí: impórtalos en unos toques o deja que se sincronicen automáticamente por Health Connect o Apple Salud.",
     "pastRuns": "Entrenamientos anteriores, uno a uno",
     "newRuns": "Entrenamientos nuevos, automáticamente",
@@ -241,7 +242,7 @@
       },
       "garmin": {
         "label": "Garmin Connect",
-        "help": "Conecta tu cuenta de Garmin Connect para importar los entrenamientos terminados, con ruta, ritmo, desnivel y frecuencia cardíaca, desde tu reloj Garmin, incluso si dejas el teléfono en casa. Los entrenamientos nuevos llegan en cuanto tu reloj se sincroniza. Para los más antiguos, expórtalos como archivos .fit desde connect.garmin.com."
+        "help": "Conecta tu cuenta de Garmin Connect para importar los entrenamientos terminados, con ruta, ritmo, desnivel y frecuencia cardíaca, desde tu reloj Garmin, incluso si dejas el teléfono en casa. Los entrenamientos nuevos llegan en cuanto tu reloj se sincroniza. Para los más antiguos: abre la actividad en connect.garmin.com, pulsa el icono del engranaje arriba a la derecha → Exportar original, e importa aquí ese archivo .fit. La exportación solo está en la web, no en la app del móvil."
       }
     }
   },
