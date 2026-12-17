@@ -190,6 +190,9 @@ connection is labelled "Garmin Connect" in full.
      (trailing slash; it must equal `redirectUri()` in
      `src/imports/cloudOauth.ts`, byte for byte).
    - Note the **client id** (consumer key) and **client secret**.
+   - Branding image (max 300×300): `https://run.camboulive.solutions/brand-300.png`
+     (`public/brand-300.png`, the app icon resized from
+     `store-assets/play-store-icon-512.png`).
 3. **Generate a webhook secret**: `openssl rand -hex 32`.
 4. **Configure push endpoints** in the portal's endpoint configuration, all on
    the same URL, each in **Push** mode:
