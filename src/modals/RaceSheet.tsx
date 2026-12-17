@@ -12,6 +12,8 @@ import { fmtKm } from "../hooks/useNearMeFilter";
 import { DurationInput } from "../components/DurationInput";
 import { RaceMiniMap } from "../components/races/RaceMiniMap";
 import { ReportForm, ResultForm, UnverifiedTag } from "../components/races/RaceForms";
+import { PacingPlanLink } from "../components/PacingPlanLink";
+import { canShowPremiumTeaser } from "../premium";
 import { RaceFieldCard } from "../components/races/RaceFieldCard";
 import type { JoinedRace } from "../components/races/RaceForms";
 import type { CatalogueEdition, CatalogueRace, Participation, Plan, Run, SettingsState } from "../types";
@@ -35,6 +37,7 @@ type Props = {
   // Race field (docs/race-field.md): the runner's public name and the door to setting it.
   publicName?: string | null;
   onPublicNameSaved: (name: string) => void;
+  isPremium?: boolean;
   showToast?: (msg: string, type?: string) => void;
   onClose: () => void;
 };
@@ -53,7 +56,7 @@ function editionsOf(race: CatalogueRace | JoinedRace): CatalogueEdition[] {
 }
 
 // The race page: one edition's details, the runner's goal for it, and what they can do with it.
-export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWishlist, setGoal, removePart, promote, saveResult, report, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, showToast, onClose }: Props) {
+export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWishlist, setGoal, removePart, promote, saveResult, report, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, isPremium, showToast, onClose }: Props) {
   const { t, i18n } = useTranslation();
   useDismissable(true, onClose);
   const today = ymd(new Date());
@@ -225,6 +228,10 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
                   className="w-full flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-bold transition-colors">
                   <Target size={15}/>{preview ? t("races.goal.updatePlan", { time: fmt.dur(goalSec) }) : t("races.goal.saveGoal")}
                 </button>
+              )}
+              {isTarget && (isPremium || canShowPremiumTeaser) && (
+                <PacingPlanLink distanceKm={ed.distanceKm} goalSec={savedGoal} runs={runs}
+                  elevation={Number(settings.raceElevation) || ed.elevation || 0} raceName={String(race.name)}/>
               )}
             </div>
           </Section>

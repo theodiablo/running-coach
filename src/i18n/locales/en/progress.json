@@ -229,5 +229,29 @@
     "s3Title": "3 · Sizing each session",
     "s3Body": "Your longest available day becomes the <0>long run</0>; its distance grows week to week and is capped by the minutes you said you have (time ÷ easy pace). Your other days become the <1>quality</1> sessions — easy in base/taper, tempo or intervals in build. Every distance is clamped so a session never exceeds the time you committed to.",
     "footer": "Changing the goal, date, elevation, or training days and regenerating rebuilds the whole schedule from scratch."
+  },
+  "compare": {
+    "title": "Compare periods",
+    "preset": {
+      "4w": "4 weeks",
+      "12w": "12 weeks",
+      "yoy": "Year"
+    },
+    "presetLong": {
+      "4w": "Last 4 weeks vs the 4 before",
+      "12w": "Last 12 weeks vs the 12 before",
+      "yoy": "This year vs last year, same dates"
+    },
+    "noEarlier": "No runs in the earlier period yet, so there is nothing to compare. Keep going and this will fill in.",
+    "metric": "Measure",
+    "change": "Change",
+    "metrics": {
+      "km": "Distance",
+      "runs": "Runs",
+      "timeSec": "Time",
+      "longestKm": "Longest run",
+      "paceSecPerKm": "Average pace",
+      "avgHr": "Avg heart rate"
+    }
   }
 }

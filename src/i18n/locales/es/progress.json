@@ -229,5 +229,29 @@
     "s3Title": "3 · Duración y distancia de cada sesión",
     "s3Body": "Tu día disponible más largo se convierte en la <0>tirada larga</0>; su distancia aumenta cada semana. Los demás días se convierten en sesiones de <1>calidad</1>: suaves durante la base y la descarga, y de tempo o series durante el desarrollo.",
     "footer": "Cambiar el objetivo, la fecha, el desnivel o los días de entrenamiento y regenerar reconstruye todo el calendario desde cero."
+  },
+  "compare": {
+    "title": "Comparar periodos",
+    "preset": {
+      "4w": "4 semanas",
+      "12w": "12 semanas",
+      "yoy": "Año"
+    },
+    "presetLong": {
+      "4w": "Las últimas 4 semanas frente a las 4 anteriores",
+      "12w": "Las últimas 12 semanas frente a las 12 anteriores",
+      "yoy": "Este año frente al pasado, mismas fechas"
+    },
+    "noEarlier": "No hay entrenamientos en el periodo anterior, así que no hay nada que comparar. Sigue así y se irá llenando.",
+    "metric": "Medida",
+    "change": "Cambio",
+    "metrics": {
+      "km": "Distancia",
+      "runs": "Entrenamientos",
+      "timeSec": "Tiempo",
+      "longestKm": "El más largo",
+      "paceSecPerKm": "Ritmo medio",
+      "avgHr": "FC media"
+    }
   }
 }

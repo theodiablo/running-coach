@@ -65,14 +65,41 @@ reached.
 | 2 | **Coach conversations** | a weekly allowance (see below) | the daily safety budget (`PREMIUM_RATE_LIMIT_PER_DAY`, 40) | Free side still on the old daily cap; the allowance ships with the unveil |
 | 3 | **Post-run debrief**: two or three sentences on the run just saved, on the finish screen | absent | every saved run | Planned |
 | 4 | **Speaks up when something changes**: missed sessions, a steep load ramp or drifting heart rate raise a proposed change | absent | yes | Planned |
-| 5 | **Race-week briefing and race-day pacing plan**: per-kilometre splits for the course's elevation, from the existing predictions | absent | yes | Planned; the strongest missing piece |
-| 6 | **Period comparisons** in Progress → Stats: this build against the last one, year over year, a year in review, PB progression | current stats and PBs | the comparisons | Planned |
+| 5 | **Race-week briefing and race-day pacing plan**: per-kilometre splits for the course's elevation, from the existing predictions | absent | yes | **Partly built**: the race-day pacing plan (below), premium only. The race-week briefing text is not built |
+| 6 | **Period comparisons** in Progress → Stats: this build against the last one, year over year, a year in review, PB progression | current stats and PBs | the comparisons | **Partly built**: the Stats "Compare periods" card (last 4 / 12 weeks vs the period before, this year vs last year), premium only. PB progression and the year in review are not built |
 | 7 | **Route finder** (`docs/route-finder.md`) | a small monthly taste (about two routes), once unveiled | unlimited within the quota | **Built**, hidden behind `canShowPremiumTeaser`; the free taste is not built |
 
 The list stops there on purpose: a short list where each item is clearly good
 sells better than a long one. The weekly review is first because it gives the
 subscription a visible moment every week, which is what keeps it from being
 cancelled.
+
+### Period comparisons
+
+`PeriodCompareCard` in Progress → Stats, math in `src/utils/periodCompare.ts`:
+two date ranges of the runner's own `runs`, in memory, no server work. Running
+distance, pace and heart rate exclude cross-training (`isCrossTraining`), which
+counts toward time and its own count only. Changes are signed plain numbers in
+neutral colour, never red, and an empty earlier period says so instead of
+showing numbers. **The gate is client-only**: there is no server half to
+protect, so it is `isPremium || canShowPremiumTeaser` in `StatsView` and a free
+runner sees nothing (no locked card).
+
+### Race-day pacing plan
+
+`PacingPlanSheet` (`src/modals/PacingPlanSheet.tsx`), math in
+`src/utils/pacingPlan.ts`: by-time splits for a finish time, even or a gentle
+negative split (first half 1.5% slower than average, second faster, summing
+exactly to the target), checkpoints at 5K, 10K, half, 30K and the finish. The
+time is `settings.goalSec`, else `predictRaceSec` labelled as a projection;
+with neither, nothing renders. **The app knows only a total climb**
+(`raceElevation` / the edition's `elevation`), no per-km profile, so there is no
+per-km elevation adjustment: a significant climb (`HILLY_M_PER_KM`) adds one
+line saying hills will move single kilometres and to run them by effort.
+Entry points through `PacingPlanLink`: the target race's goal card on the race
+page (`isPremium || canShowPremiumTeaser`) and the Home phase card during
+`raceWeek` (`isPremium` only, the app raising it itself). **The gate is
+client-only**: no server half, no model call, and a free runner sees nothing.
 
 ## Price and model
 
