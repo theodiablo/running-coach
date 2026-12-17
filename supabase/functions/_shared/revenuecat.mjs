@@ -1,5 +1,6 @@
 // RevenueCat webhook logic, pure. Imported by the revenuecat-webhook function (Deno) and Vitest.
-// UNVERIFIED against live payloads: field and event names are from memory of RevenueCat's format (docs/monetization.md, activation).
+// UNVERIFIED against live payloads or the REST API: field and event names are from memory of RevenueCat's formats (docs/monetization.md, activation).
+// The webhook event is only a trigger: the subscriber read (entitlementFromSubscriber) is what gets written.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Concrete stand-in for "no expiry" (never 'infinity': see isPremiumActive).
@@ -36,37 +37,57 @@ export function parseEvent(body) {
     cancelReason: upper(e.cancel_reason),
     transferredFrom: uuids(e.transferred_from),
     transferredTo: uuids(e.transferred_to),
+    affectedIds: [...new Set([
+      ...uuids([e.app_user_id, e.original_app_user_id, ...(Array.isArray(e.aliases) ? e.aliases : [])]),
+      ...uuids(e.transferred_from), ...uuids(e.transferred_to),
+    ])],
   };
 }
 
-const GRANTING = new Set([
-  "INITIAL_PURCHASE", "RENEWAL", "PRODUCT_CHANGE", "UNCANCELLATION",
-  "NON_RENEWING_PURCHASE", "SUBSCRIPTION_EXTENDED", "TEMPORARY_ENTITLEMENT_GRANT",
-]);
-
-const latest = (...xs) => {
-  const v = xs.filter((x) => typeof x === "number");
-  return v.length ? Math.max(...v) : null;
+const dateMs = (v) => {
+  if (typeof v !== "string" || !v) return NaN;
+  return Date.parse(v);
 };
 
-// -> { premiumUntilMs } | null (null = leave premium_until alone). TRANSFER is the function's job.
-export function entitlementChange(event, { entitlementId = "premium" } = {}) {
-  if (!event) return null;
-  // An event that doesn't name our entitlement (or names none) never moves premium: fail closed.
-  if (!event.entitlementIds || !event.entitlementIds.includes(entitlementId)) return null;
-  const { type } = event;
-  if (GRANTING.has(type)) {
-    const until = latest(event.expirationAtMs, event.gracePeriodExpirationAtMs);
-    if (until !== null) return { premiumUntilMs: until };
-    // Only a one-off purchase can legitimately have no expiry (lifetime); a subscription event without one is malformed.
-    return type === "NON_RENEWING_PURCHASE" ? { premiumUntilMs: FAR_FUTURE_MS } : null;
+// RevenueCat REST `GET /v1/subscribers/{id}` body -> the user's whole current state for one entitlement.
+// UNVERIFIED shape (from memory): {subscriber:{entitlements:{<id>:{expires_date, grace_period_expires_date}}}}, null expiry = lifetime.
+// -> {status:"present", untilMs, lifetime, active} | {status:"absent"} | {status:"malformed"}; callers never write on "malformed".
+export function entitlementFromSubscriber(json, entitlementId = "premium", nowMs = Date.now()) {
+  const sub = json && typeof json === "object" ? json.subscriber : null;
+  if (!sub || typeof sub !== "object" || Array.isArray(sub)) return { status: "malformed" };
+  const ents = sub.entitlements;
+  if (!ents || typeof ents !== "object" || Array.isArray(ents)) return { status: "malformed" };
+  if (!Object.prototype.hasOwnProperty.call(ents, entitlementId)) return { status: "absent" };
+  const ent = ents[entitlementId];
+  if (!ent || typeof ent !== "object" || Array.isArray(ent)) return { status: "malformed" };
+  const exp = ent.expires_date;
+  const grace = ent.grace_period_expires_date;
+  if (exp === null) {
+    if (grace !== null && grace !== undefined) return { status: "malformed" };
+    return { status: "present", untilMs: FAR_FUTURE_MS, lifetime: true, active: true };
   }
-  if (type === "BILLING_ISSUE") {
-    return event.gracePeriodExpirationAtMs !== null ? { premiumUntilMs: event.gracePeriodExpirationAtMs } : null;
+  const expMs = dateMs(exp);
+  if (!Number.isFinite(expMs)) return { status: "malformed" };
+  let untilMs = expMs;
+  if (grace !== null && grace !== undefined) {
+    const g = dateMs(grace);
+    if (!Number.isFinite(g)) return { status: "malformed" };
+    untilMs = Math.max(expMs, g);
   }
-  if (type === "CANCELLATION") {
-    return event.cancelReason === "CUSTOMER_SUPPORT" ? { premiumUntilMs: event.eventAtMs } : null;
-  }
-  if (type === "EXPIRATION") return { premiumUntilMs: event.expirationAtMs ?? event.eventAtMs };
-  return null;
+  return { status: "present", untilMs, lifetime: false, active: untilMs > nowMs };
+}
+
+// profile: {premiumUntilMs: number|null, premiumSince: string|null}; state: entitlementFromSubscriber result.
+// -> {premiumUntilMs, setSince} | null (null = nothing to write). premium_since is only ever set, never moved or cleared.
+export function premiumWrite(profile, state, nowMs = Date.now()) {
+  if (!state || (state.status !== "present" && state.status !== "absent")) return null;
+  const cur = profile && typeof profile.premiumUntilMs === "number" && Number.isFinite(profile.premiumUntilMs) ? profile.premiumUntilMs : null;
+  const hasSince = !!(profile && profile.premiumSince);
+  let until;
+  if (state.status === "present") until = state.untilMs;
+  else if (cur !== null && cur > nowMs) until = nowMs;
+  else return null;
+  const setSince = until > nowMs && !hasSince;
+  if (until === cur && !setSince) return null;
+  return { premiumUntilMs: until, setSince };
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // @ts-expect-error -- plain ESM module shared with the revenuecat-webhook edge function.
-import { parseEvent, entitlementChange, FAR_FUTURE_MS } from "../../supabase/functions/_shared/revenuecat.mjs";
+import { parseEvent, entitlementFromSubscriber, premiumWrite, FAR_FUTURE_MS } from "../../supabase/functions/_shared/revenuecat.mjs";
 
 const U1 = "11111111-1111-4111-8111-111111111111";
 const U2 = "22222222-2222-4222-8222-222222222222";
@@ -20,7 +20,6 @@ const raw = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const ev = (over: Record<string, unknown> = {}) => parseEvent({ api_version: "1.0", event: raw(over) })!;
-const change = (over: Record<string, unknown> = {}, id = "premium") => entitlementChange(ev(over), { entitlementId: id });
 
 describe("parseEvent", () => {
   it("normalises the wrapped and the bare shape identically", () => {
@@ -49,41 +48,82 @@ describe("parseEvent", () => {
     "rejects malformed input %#", (b) => expect(parseEvent(b)).toBeNull());
 });
 
-describe("entitlementChange", () => {
-  const exp = T + 30 * 86_400_000;
-  it.each(["INITIAL_PURCHASE", "RENEWAL", "PRODUCT_CHANGE", "UNCANCELLATION", "NON_RENEWING_PURCHASE", "SUBSCRIPTION_EXTENDED", "TEMPORARY_ENTITLEMENT_GRANT"])(
-    "%s grants until the expiration", (type) => expect(change({ type })).toEqual({ premiumUntilMs: exp }));
-  it("takes the later of expiration and grace period", () => {
-    expect(change({ grace_period_expiration_at_ms: exp + 5 })).toEqual({ premiumUntilMs: exp + 5 });
-    expect(change({ grace_period_expiration_at_ms: exp - 5 })).toEqual({ premiumUntilMs: exp });
+const DAY = 86_400_000;
+const iso = (m: number) => new Date(m).toISOString();
+const sub = (ents: unknown) => ({ subscriber: { entitlements: ents } });
+
+describe("entitlementFromSubscriber", () => {
+  it("reads a running subscription", () => {
+    const r = entitlementFromSubscriber(sub({ premium: { expires_date: iso(T + DAY), grace_period_expires_date: null, product_identifier: "annual" } }), "premium", T);
+    expect(r).toEqual({ status: "present", untilMs: T + DAY, lifetime: false, active: true });
   });
-  it("ignores a different or absent entitlement", () => {
-    expect(change({ entitlement_ids: ["other"] })).toBeNull();
-    expect(change({ entitlement_ids: undefined })).toBeNull();
-    expect(change({}, "pro")).toBeNull();
+  it("keeps an expired entitlement as present, inactive, with its own date", () => {
+    const r = entitlementFromSubscriber(sub({ premium: { expires_date: iso(T - DAY) } }), "premium", T);
+    expect(r).toMatchObject({ status: "present", untilMs: T - DAY, active: false });
   });
-  it("gives a lifetime one-off a concrete far-future date, but never a subscription without expiry", () => {
-    expect(change({ type: "NON_RENEWING_PURCHASE", expiration_at_ms: null })).toEqual({ premiumUntilMs: FAR_FUTURE_MS });
-    expect(Number.isFinite(FAR_FUTURE_MS)).toBe(true);
-    expect(change({ type: "INITIAL_PURCHASE", expiration_at_ms: null })).toBeNull();
-    expect(change({ type: "RENEWAL", expiration_at_ms: null })).toBeNull();
+  it("takes the later of expiry and grace", () => {
+    expect(entitlementFromSubscriber(sub({ premium: { expires_date: iso(T - DAY), grace_period_expires_date: iso(T + DAY) } }), "premium", T))
+      .toMatchObject({ untilMs: T + DAY, active: true });
+    expect(entitlementFromSubscriber(sub({ premium: { expires_date: iso(T + DAY), grace_period_expires_date: iso(T) } }), "premium", T))
+      .toMatchObject({ untilMs: T + DAY });
   });
-  it("BILLING_ISSUE uses the grace period only", () => {
-    expect(change({ type: "BILLING_ISSUE", grace_period_expiration_at_ms: exp + 9 })).toEqual({ premiumUntilMs: exp + 9 });
-    expect(change({ type: "BILLING_ISSUE" })).toBeNull();
+  it("null expiry is a lifetime grant, the far-future date", () => {
+    const r = entitlementFromSubscriber(sub({ premium: { expires_date: null } }), "premium", T);
+    expect(r).toEqual({ status: "present", untilMs: FAR_FUTURE_MS, lifetime: true, active: true });
   });
-  it("CANCELLATION runs to expiry, except a refund", () => {
-    expect(change({ type: "CANCELLATION", cancel_reason: "UNSUBSCRIBE" })).toBeNull();
-    expect(change({ type: "CANCELLATION" })).toBeNull();
-    expect(change({ type: "CANCELLATION", cancel_reason: "customer_support" })).toEqual({ premiumUntilMs: T });
+  it("absent entitlement, empty or only another one", () => {
+    expect(entitlementFromSubscriber(sub({}), "premium", T)).toEqual({ status: "absent" });
+    expect(entitlementFromSubscriber(sub({ pro: { expires_date: iso(T + DAY) } }), "premium", T)).toEqual({ status: "absent" });
   });
-  it("EXPIRATION ends at the expiration, else the event time", () => {
-    expect(change({ type: "EXPIRATION", expiration_at_ms: T - 1000 })).toEqual({ premiumUntilMs: T - 1000 });
-    expect(change({ type: "EXPIRATION", expiration_at_ms: undefined })).toEqual({ premiumUntilMs: T });
-  });
-  it.each(["SUBSCRIPTION_PAUSED", "TEST", "TRANSFER", "INVOICE_ISSUANCE", "NOPE"])("%s changes nothing", (type) =>
-    expect(change({ type })).toBeNull());
-  it("null event changes nothing", () => expect(entitlementChange(null)).toBeNull());
+  it.each([null, undefined, "x", 5, [], {}, { subscriber: null }, { subscriber: {} }, { subscriber: { entitlements: [] } },
+    sub({ premium: null }), sub({ premium: {} }), sub({ premium: { expires_date: "soon" } }), sub({ premium: { expires_date: 5 } }),
+    sub({ premium: { expires_date: iso(T), grace_period_expires_date: "nope" } }), sub({ premium: { expires_date: null, grace_period_expires_date: iso(T) } }),
+  ])("malformed body %#", (b) => expect(entitlementFromSubscriber(b, "premium", T)).toEqual({ status: "malformed" }));
   it("defaults the entitlement id to premium", () =>
-    expect(entitlementChange(ev())).toEqual({ premiumUntilMs: T + 30 * 86_400_000 }));
+    expect(entitlementFromSubscriber(sub({ premium: { expires_date: iso(T + DAY) } })).status).toBe("present"));
+});
+
+describe("premiumWrite", () => {
+  const present = (untilMs: number) => ({ status: "present", untilMs, lifetime: false, active: untilMs > T });
+  const absent = { status: "absent" };
+  it("annual with an expiring monthly elsewhere keeps the annual (the read already merges them)", () => {
+    const w = premiumWrite({ premiumUntilMs: T + 300 * DAY, premiumSince: "2026-01-01" }, present(T + 300 * DAY), T);
+    expect(w).toBeNull();
+  });
+  it("writes the user's whole state, even a shorter one", () => {
+    expect(premiumWrite({ premiumUntilMs: T + 300 * DAY, premiumSince: "x" }, present(T + 10 * DAY), T)).toEqual({ premiumUntilMs: T + 10 * DAY, setSince: false });
+  });
+  it("a comp and a renewal both count: the read's later date wins", () => {
+    expect(premiumWrite({ premiumUntilMs: T + 5 * DAY, premiumSince: "x" }, present(T + 90 * DAY), T)).toEqual({ premiumUntilMs: T + 90 * DAY, setSince: false });
+  });
+  it("absent entitlement ends a future premium at now", () => {
+    expect(premiumWrite({ premiumUntilMs: T + 30 * DAY, premiumSince: "x" }, absent, T)).toEqual({ premiumUntilMs: T, setSince: false });
+  });
+  it("absent entitlement leaves an already-past or empty premium alone", () => {
+    expect(premiumWrite({ premiumUntilMs: T - DAY, premiumSince: "x" }, absent, T)).toBeNull();
+    expect(premiumWrite({ premiumUntilMs: null, premiumSince: null }, absent, T)).toBeNull();
+  });
+  it("premium_since is set only when granting a future date and none exists", () => {
+    expect(premiumWrite({ premiumUntilMs: null, premiumSince: null }, present(T + DAY), T)).toEqual({ premiumUntilMs: T + DAY, setSince: true });
+    expect(premiumWrite({ premiumUntilMs: null, premiumSince: "2025-01-01" }, present(T + DAY), T)).toEqual({ premiumUntilMs: T + DAY, setSince: false });
+    expect(premiumWrite({ premiumUntilMs: null, premiumSince: null }, present(T - DAY), T)).toEqual({ premiumUntilMs: T - DAY, setSince: false });
+  });
+  it("stamps premium_since even when the date is unchanged but the stamp is missing", () => {
+    expect(premiumWrite({ premiumUntilMs: T + DAY, premiumSince: null }, present(T + DAY), T)).toEqual({ premiumUntilMs: T + DAY, setSince: true });
+  });
+  it("a lifetime grant writes the far-future date", () => {
+    expect(premiumWrite({ premiumUntilMs: null, premiumSince: null }, entitlementFromSubscriber(sub({ premium: { expires_date: null } }), "premium", T), T))
+      .toEqual({ premiumUntilMs: FAR_FUTURE_MS, setSince: true });
+  });
+  it("never writes on malformed or missing state", () => {
+    expect(premiumWrite({ premiumUntilMs: T + DAY, premiumSince: "x" }, { status: "malformed" }, T)).toBeNull();
+    expect(premiumWrite({ premiumUntilMs: T + DAY, premiumSince: "x" }, null, T)).toBeNull();
+  });
+});
+
+describe("parseEvent affectedIds", () => {
+  it("unions every UUID from user, alias and transfer fields", () => {
+    const e = ev({ type: "TRANSFER", app_user_id: "$RCAnonymousID:a", aliases: [U2], transferred_from: [U1], transferred_to: [U2] });
+    expect(e.affectedIds).toEqual([U2, U1]);
+  });
 });
