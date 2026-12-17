@@ -1,7 +1,6 @@
-// A race plan is "challenging" when its own build-up breaks the validator's ramp
-// rule, or its first long run sits far above where this runner would start (a short
-// runway has no build to ramp): the check is the plan, so distance, days, fitness, horizon and goal pace all count. The plan is still built as asked; this only warns and works out
-// which change would clear it. docs/training-plan.md ("A challenging horizon").
+// A race plan is "challenging" when its build-up breaks the validator's ramp rule, or its first long run
+// sits far above where this runner would start. The plan is still built as asked; this only warns and
+// works out which change would clear it. docs/training-plan.md ("A challenging horizon").
 import { validatePlan, steepStart } from "./coachValidation";
 import { ymd } from "./format";
 import type { PlanSessionInput } from "./plan";
@@ -77,6 +76,18 @@ export function assessHorizon(
     }
   }
   return check;
+}
+
+// The Plan tab's note: the fixes come from a rebuild today, so a ramp break the runner made by skipping gets no
+// note with nothing to offer. Week 1's long run is the exception: a midweek rebuild starts next Monday and
+// cannot see it, so the stored plan speaks for itself, with no fix.
+export function liveHorizon(
+  plan: { weeks: PlanWeek[]; startLongKm?: number; horizon?: HorizonCheck } | null,
+  rebuilt: () => HorizonCheck | undefined,
+  today = ymd(new Date()),
+): HorizonCheck | null {
+  if (!plan?.horizon || plan.horizon.dismissed || !breaksRamp(plan, today)) return null;
+  return rebuilt() ?? (steepStart(plan, today) ? { challenging: true, start: true } : null);
 }
 
 // Onboarding's summary already showed the note, so the plan it saves arrives with it read.

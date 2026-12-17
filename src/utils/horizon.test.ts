@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { seenHorizon, withMoreDays, type HorizonCheck } from "./horizon";
+import { breaksRamp, liveHorizon, seenHorizon, withMoreDays, type HorizonCheck } from "./horizon";
+// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
+import { addDays } from "../../supabase/functions/_shared/coach/weeks.mjs";
 import { carryProgress } from "./plan";
 import type { Plan } from "../types";
 
@@ -48,5 +50,66 @@ describe("carryProgress and the horizon note", () => {
   it("drops the note when the rebuild is no longer steep, and never dismisses an unread one", () => {
     expect(carryProgress(plan({ challenging: true, dismissed: true }), plan(), "rebuild").horizon).toBeUndefined();
     expect(carryProgress(plan({ challenging: true }), plan({ challenging: true }), "rebuild").horizon?.dismissed).toBeUndefined();
+  });
+});
+
+// A hand-made plan, so the rule is read off its inputs and not off buildPlan's current tuning.
+describe("breaksRamp on a runway with no build", () => {
+  const week = (weekNumber: number, startDate: string, phase: string, longKm: number, extra: object = {}) => ({
+    weekNumber, startDate, phase,
+    sessions: [
+      { id: `w${weekNumber}d1`, date: startDate, type: "EASY", desc: "", km: 5, pace: 400, done: false },
+      { id: `w${weekNumber}d6`, date: addDays(startDate, 5), type: "LONG", desc: "", km: longKm, pace: 420, done: false, ...extra },
+    ],
+  });
+  const MON = "2026-10-19";
+  const close = (startLongKm: number | undefined, extra: object = {}) => ({
+    raceDate: addDays(MON, 20), ...(startLongKm ? { startLongKm } : {}),
+    weeks: [week(1, MON, "TAPER", 16, extra), week(2, addDays(MON, 7), "TAPER", 12), week(3, addDays(MON, 14), "TAPER", 8)],
+  }) as unknown as Plan;
+  const today = addDays(MON, -3);
+
+  it("is steep when week 1's long run is far above the runner's start, and only then", () => {
+    expect(breaksRamp(close(4.5), today)).toBe(true);
+    expect(breaksRamp(close(12), today)).toBe(false);
+    // 16 km sits exactly on 10 x 1.3 + 3: on the line is not over it.
+    expect(breaksRamp(close(10), today)).toBe(false);
+    expect(breaksRamp(close(9.9), today)).toBe(true);
+  });
+
+  it("stops warning once that long run is behind the runner", () => {
+    expect(breaksRamp(close(4.5), addDays(MON, 6))).toBe(true);
+    expect(breaksRamp(close(4.5), addDays(MON, 7))).toBe(false);
+    expect(breaksRamp(close(4.5, { done: true }), today)).toBe(false);
+    expect(breaksRamp(close(4.5, { skipped: true }), today)).toBe(false);
+  });
+
+  it("says nothing about a plan built before the start was recorded", () => {
+    expect(breaksRamp(close(undefined), today)).toBe(false);
+  });
+
+  // From Tuesday of week 1 a rebuild starts next Monday, so it cannot see the long run the note is about.
+  it("keeps the Plan tab's note through week 1 when a rebuild today no longer reaches it", () => {
+    const flagged = { ...close(4.5), horizon: { challenging: true as const, start: true as const } };
+    const midweek = addDays(MON, 2);
+    expect(liveHorizon(flagged, () => undefined, midweek)).toEqual({ challenging: true, start: true });
+    // A rebuild that is steep itself still supplies the note, fixes included.
+    expect(liveHorizon(flagged, () => ({ challenging: true, goalSec: 9000 }), midweek)).toEqual({ challenging: true, goalSec: 9000 });
+    expect(liveHorizon(flagged, () => undefined, addDays(MON, 7))).toBeNull();
+    expect(liveHorizon({ ...flagged, horizon: { ...flagged.horizon, dismissed: true } }, () => undefined, midweek)).toBeNull();
+    expect(liveHorizon(close(4.5), () => undefined, midweek)).toBeNull();
+  });
+
+  it("skips a history week emptied of its sessions", () => {
+    const plan = close(4.5);
+    const emptied = { weekNumber: 1, startDate: addDays(MON, -7), phase: "BUILD", sessions: [] };
+    expect(breaksRamp({ ...plan, weeks: [emptied, ...plan.weeks] } as unknown as Plan, today)).toBe(true);
+  });
+
+  it("reads the first week the rebuild wrote, not the history carried in front of it", () => {
+    const past = { ...week(1, addDays(MON, -7), "BUILD", 30), sessions: [{ id: "past-w1d6", date: addDays(MON, -2), type: "LONG", desc: "", km: 30, pace: 420, done: true }] };
+    const plan = close(4.5);
+    expect(breaksRamp({ ...plan, weeks: [past, ...plan.weeks] } as unknown as Plan, today)).toBe(true);
+    expect(breaksRamp({ ...close(12), weeks: [past, ...close(12).weeks] } as unknown as Plan, today)).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
 import { buildPlan, carryProgress, type PlanSessionInput } from "./utils/plan";
 import { hasGarminData } from "./utils/attribution";
-import { breaksRamp, seenHorizon } from "./utils/horizon";
+import { liveHorizon, seenHorizon } from "./utils/horizon";
 import { applySessionEdit, findSession, lightenRecovery, type SessionEdit } from "./utils/planEdit";
 import { recentRace, goalKind } from "./utils/recovery";
 import { autoStartDue, buildOpenPlan, extendedOpenPlan, extensionDue, openSettingsPatch, raceKey, type OpenChoice } from "./utils/openPlan";
@@ -904,8 +904,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   };
   // Shown while the weeks ahead still break the ramp AND a rebuild today would too, which is where its fixes come from.
   const horizonNote = useMemo(() => {
-    if (!plan?.horizon || plan.horizon.dismissed || !breaksRamp(plan)) return null;
-    return rebuiltPlan(settings, races.participations || [])?.horizon ?? null;
+    return liveHorizon(plan, () => rebuiltPlan(settings, races.participations || [])?.horizon);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuiltPlan reads exactly these
   }, [plan, settings, races, runs]);
   // Not savePlan: dismissing a heads-up is not a new plan.

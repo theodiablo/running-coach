@@ -208,7 +208,9 @@ runner on (recent runs, else the stated level), and `steepStart`
 slack against it. It is part of `breaksRamp`, so the note, its worked-out fixes,
 the live re-check and the coach's `BUILD-UP:` line all follow; `horizon.start`
 marks a plan steep in that way only, and picks copy about the first long run
-rather than a build-up. It goes quiet once week 1 is lived. Plans built before
+rather than a build-up. It goes quiet once that long run is done or week 1 is lived. During week 1 a rebuild
+starts next Monday and cannot see that run, so the Plan tab shows the stored
+note with no fix (`liveHorizon`) and stays in step with the coach. Plans built before
 `startLongKm` have none and get no such note.
 
 The composers read `isBase`/`isTaper`/`phase` from those same boundaries, and

@@ -17,14 +17,14 @@ const RAMP_FACTOR = 1.3;
 const RAMP_SLACK_KM = 3;
 
 // Week 1 has no earlier week to ramp from, so its long run is held to the same factor against
-// plan.startLongKm: the long run buildPlan would start this runner on. Quiet once that week is lived.
+// plan.startLongKm: the long run buildPlan would start this runner on. Quiet once that run is done or the week lived.
 export function steepStart(plan, today = todayYmd()) {
   const start = Number(plan && plan.startLongKm);
   if (!(start > 0) || !Array.isArray(plan.weeks)) return false;
   const first = plan.weeks.find(w => w && w.phase !== "RECOVERY"
-    && Array.isArray(w.sessions) && !w.sessions.some(s => String(s && s.id).startsWith("past-")));
+    && Array.isArray(w.sessions) && w.sessions.length > 0 && !w.sessions.some(s => String(s && s.id).startsWith("past-")));
   if (!first || first.phase === "RACE" || isElapsedWeek(first, today)) return false;
-  const long = Math.max(0, ...first.sessions.filter(s => s.type === "LONG" && !s.skipped).map(s => Number(s.km) || 0));
+  const long = Math.max(0, ...first.sessions.filter(s => s.type === "LONG" && !s.skipped && !s.done).map(s => Number(s.km) || 0));
   return long > start * RAMP_FACTOR + RAMP_SLACK_KM;
 }
 // A single *training* session longer than this is never OK (ultra long-run
