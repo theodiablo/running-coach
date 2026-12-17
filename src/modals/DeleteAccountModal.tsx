@@ -4,6 +4,7 @@ import { useDismissable } from "../hooks/useDismissable";
 import { Trash2, AlertTriangle } from "lucide-react";
 import { supabase } from "../supabase";
 import { revokeAppleGrants } from "../auth/appleSignIn";
+import { deregisterGarmin } from "../imports/providers/garmin";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 
@@ -22,7 +23,8 @@ export function DeleteAccountModal({ onSignOut, onClose }: DeleteAccountModalPro
     setBusy(true);
     setError(null);
     // Before the delete: the stored grants cascade away with the user row.
-    await revokeAppleGrants((await supabase.auth.getSession()).data.session);
+    const session = (await supabase.auth.getSession()).data.session;
+    await Promise.all([revokeAppleGrants(session), deregisterGarmin()]);
     const { error: rpcError } = await supabase.rpc("delete_my_account");
     if (rpcError) {
       setError(SUPPORT_EMAIL ? t("settings.deleteAccount.errorWithEmail", { email: SUPPORT_EMAIL }) : t("settings.deleteAccount.error"));
@@ -38,7 +40,7 @@ export function DeleteAccountModal({ onSignOut, onClose }: DeleteAccountModalPro
       style={{ paddingTop: "calc(1rem + var(--safe-top))", paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
       <div className="bg-surface rounded-2xl p-5 w-full max-w-sm space-y-4 animate-scale-in">
         <div className="flex items-center gap-3">
-          <div className="bg-red-500/20 rounded-full p-2 shrink-0">
+          <div className="bg-danger/20 rounded-full p-2 shrink-0">
             <AlertTriangle size={20} className="text-danger-fg"/>
           </div>
           <p className="text-base font-semibold text-slate-100">{t("settings.deleteAccount.title")}</p>

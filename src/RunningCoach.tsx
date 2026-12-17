@@ -14,6 +14,7 @@ import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from 
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
 import { buildPlan, carryProgress, type PlanSessionInput } from "./utils/plan";
+import { hasGarminData } from "./utils/attribution";
 import { breaksRamp, seenHorizon } from "./utils/horizon";
 import { applySessionEdit, findSession, lightenRecovery, type SessionEdit } from "./utils/planEdit";
 import { recentRace, goalKind } from "./utils/recovery";
@@ -245,6 +246,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       ageMin: recovery.savedAt ? Math.max(0, Math.round((Date.now() - recovery.savedAt) / 60000)) : null,
     });
   }, [recovery, showTracker]);
+  const garminData = useMemo(() => hasGarminData(runs), [runs]);
   const recoveryInfo = useMemo(() => recovery ? {
     km: distanceKm(recovery.points || []),
     startedAt: recovery.startedAt || recovery.savedAt || null,
@@ -1296,8 +1298,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   };
 
   if (loading) return (
-    <div className="h-screen bg-slate-900 flex items-center justify-center">
-      <Loader className="text-orange-400 animate-spin" size={32}/>
+    <div className="h-screen bg-page flex items-center justify-center">
+      <Loader className="text-accent-fg animate-spin" size={32}/>
     </div>
   );
 
@@ -1552,7 +1554,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Record is a center FAB (an action, not a destination), so the row holds the
   // four real destinations, split 2 / 2 around it.
   return (
-    <div className="bg-slate-900 text-white min-h-screen" style={{fontFamily:"system-ui,-apple-system,sans-serif"}}>
+    <div className="bg-page text-fg min-h-screen" style={{fontFamily:"system-ui,-apple-system,sans-serif"}}>
       {toastP.rendered && <Toast key={toastP.rendered.id} {...toastP.rendered} closing={toastP.closing}/>}
       {celebrate   && <Confetti onDone={() => setCelebrate(false)}/>}
       {onboarding  && <OnboardingWizard settings={settings}
@@ -1599,7 +1601,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       {stretchOpen && !(stretchOpen.afterRun && achievement) && (
         <ChunkLoadBoundary fallback={null}
           onError={() => { setStretchOpen(null); showToast(t("stretch.loadError"), "err"); }}>
-          <Suspense fallback={<div className="fixed inset-0 bg-slate-900 z-50"/>}>
+          <Suspense fallback={<div className="fixed inset-0 bg-page z-50"/>}>
             <StretchSheet target={stretchOpen.target} weekCount={stretchesThisWeek(stretchLog, new Date())} log={stretchLog}
               voice={settings.stretchVoice !== false} onVoiceChange={on => patchSettings({ stretchVoice: on })}
               onComplete={logStretch} onClose={() => setStretchOpen(null)}/>
@@ -1650,8 +1652,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         // (unmounting resets the boundary so re-opening retries the import).
         <ChunkLoadBoundary fallback={null}
           onError={() => { setShowCoach(false); showToast(t("coach.errors.transport.offline"), "err"); }}>
-          <Suspense fallback={<div className="fixed inset-0 bg-slate-900 z-50"/>}>
-            <CoachChat plan={plan} onApplyPlan={applyCoachPlan} sessionContext={coachSession}
+          <Suspense fallback={<div className="fixed inset-0 bg-page z-50"/>}>
+            <CoachChat plan={plan} garminData={garminData} onApplyPlan={applyCoachPlan} sessionContext={coachSession}
               appendUserContext={appendUserContext} showToast={showToast}
               onFeedback={() => openFeedback("coach")} onClose={() => setShowCoach(false)}
               onNavigate={goCoachLink} resume={coachResume} onSuspend={setCoachResume}/>
@@ -1702,13 +1704,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
           onDismiss={markFeedbackIntroSeen}/>
       )}
 
-      <header className="fixed top-0 inset-x-0 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 z-20"
+      <header className="fixed top-0 inset-x-0 bg-page border-b border-line-subtle flex items-center justify-between px-4 z-20"
         style={{height:"calc(44px + var(--safe-top))", paddingTop:"var(--safe-top)"}}>
         {/* The brand mark doubles as the way Home from anywhere. No aria-label:
             the wordmark beside it is the accessible name. */}
         <button onClick={goHome} title={t("app.header.home")}
-          className="flex items-center gap-1.5 -mx-1 px-1 py-1 rounded-lg hover:bg-slate-800 transition-colors">
-          <BrandLogo size={15} className="text-orange-400"/>
+          className="flex items-center gap-1.5 -mx-1 px-1 py-1 rounded-lg hover:bg-surface transition-colors">
+          <BrandLogo size={15} className="text-accent-fg"/>
           <span translate="no" className="text-sm font-semibold">Running Coach</span>
         </button>
         <div className="flex items-center gap-2">
@@ -1720,12 +1722,12 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
             // coach". The cog beside it stays bare on purpose — see the comment
             // there. No aria-label: the visible text is the accessible name.
             <button onClick={() => openCoach(null, "header")} title={t("app.header.coachTitle")}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-semibold text-orange-400 hover:text-orange-300 rounded-full border border-orange-500/50 bg-orange-500/10 hover:bg-orange-500/20 transition-colors">
+              className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-semibold text-accent-fg hover:text-accent-fg-soft rounded-full border border-accent/50 bg-accent/10 hover:bg-accent/20 transition-colors">
               <MessageCircle size={14}/>{t("app.header.coach")}
             </button>
           )}
           <button onClick={openSettings} aria-label={t("app.header.settings")}
-            className="flex items-center justify-center text-slate-400 hover:text-white p-1.5 rounded-lg border border-slate-700 hover:border-slate-500 hover:bg-slate-800 transition-colors">
+            className="flex items-center justify-center text-fg-muted hover:text-fg p-1.5 rounded-lg border border-line hover:border-line-hover hover:bg-surface transition-colors">
             <Settings size={15}/>
           </button>
         </div>

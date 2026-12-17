@@ -295,7 +295,7 @@ describe("IndoorTracker", () => {
 
       act(() => hr.watches[0].onSample({ bpm: 152, t: Date.now() }));
       expect(screen.queryByText(/reconnecting/i)).not.toBeInTheDocument();
-      expect(screen.getByText("152")).toHaveClass("text-white");
+      expect(screen.getByText("152")).toHaveClass("text-fg");
     });
 
     // A healthy strap notifies at ~1-2Hz — it must never flicker into "lost".
@@ -307,7 +307,7 @@ describe("IndoorTracker", () => {
         act(() => hr.watches[0].onSample({ bpm: 150, t: Date.now() }));
       }
       expect(screen.queryByText(/reconnecting/i)).not.toBeInTheDocument();
-      expect(screen.getByText("150")).toHaveClass("text-white");
+      expect(screen.getByText("150")).toHaveClass("text-fg");
     });
   });
 

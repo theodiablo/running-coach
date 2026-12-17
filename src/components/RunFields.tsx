@@ -34,11 +34,11 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
     ? { km: t("log.edit.kmPh"), avgHr: t("log.edit.avgHrPh"), maxHr: t("log.edit.maxHrPh"), elev: t("log.edit.elevPh") }
     : { km: t("log.fields.kmPh"), avgHr: t("log.fields.avgHrPh"), maxHr: t("log.fields.maxHrPh"), elev: t("log.fields.elevPh") };
   const isCross = f.type === "OTHER";
-  const optional = <span className="text-slate-500">{t("log.fields.optional")}</span>;
+  const optional = <span className="text-fg-faint">{t("log.fields.optional")}</span>;
   // Swap the border colour rather than appending one: two border-* utilities
   // have equal specificity, so the winner is whichever Tailwind emits last, not
   // whichever is last in the class attribute.
-  const errCls = (bad?: boolean) => bad ? INPUT_CLS.replace("border-slate-600", "border-red-400") : INPUT_CLS;
+  const errCls = (bad?: boolean) => bad ? INPUT_CLS.replace("border-line-strong", "border-red-400") : INPUT_CLS;
 
   // The one number that confirms the entry at a glance — and exposes 80 km or
   // 4 minutes as the typo it is. Meaningless without a running distance.
@@ -93,26 +93,26 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
           className={errCls(errors?.duration) + " text-lg font-semibold tabular-nums text-center"}/>
         {errors?.duration
           ? <p id={durId + "-err"} className="text-xs text-red-300 mt-1.5">{t("log.validation.duration")}</p>
-          : !f.dur && <p id={durId + "-hint"} className="text-xs text-slate-500 mt-1.5">{t("log.fields.durationHint")}</p>}
+          : !f.dur && <p id={durId + "-hint"} className="text-xs text-fg-faint mt-1.5">{t("log.fields.durationHint")}</p>}
       </div>
 
       {warning && (
-        <p role="status" className="flex gap-2 text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2.5">
+        <p role="status" className="flex gap-2 text-xs text-amber-200 bg-warn/10 border border-warn/30 rounded-xl px-3 py-2.5">
           <AlertTriangle size={14} className="shrink-0 mt-0.5"/>
           {t(warning.kind === "fast" ? "log.fields.paceFast" : "log.fields.paceSlow", { pace: fmt.pace(warning.pace) })}
         </p>
       )}
       {pace > 0 && !warning && (
-        <div className="flex items-baseline justify-between rounded-xl bg-orange-500/10 border border-orange-500/25 px-4 py-2.5">
-          <span className="text-xs text-slate-400">{t("log.fields.paceLabel")}</span>
-          <span className="text-base font-bold text-orange-300 tabular-nums">{fmt.pace(pace)}/km</span>
+        <div className="flex items-baseline justify-between rounded-xl bg-accent/10 border border-accent/25 px-4 py-2.5">
+          <span className="text-xs text-fg-muted">{t("log.fields.paceLabel")}</span>
+          <span className="text-base font-bold text-accent-fg-soft tabular-nums">{fmt.pace(pace)}/km</span>
         </div>
       )}
-      {isCross && <p className="text-xs text-slate-500">{t("log.fields.crossNoDistance")}</p>}
+      {isCross && <p className="text-xs text-fg-faint">{t("log.fields.crossNoDistance")}</p>}
 
       {!open && (
         <button type="button" onClick={() => setOpen(true)} aria-expanded={false} aria-controls={fid("details")}
-          className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-dashed border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-500 text-sm font-medium transition-colors">
+          className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-dashed border-line-strong text-fg-muted hover:text-fg-soft hover:border-line-hover text-sm font-medium transition-colors">
           <Plus size={14}/>{isCross ? t("log.fields.addDetailsCross") : t("log.fields.addDetails")}
           <ChevronDown size={14}/>
         </button>
@@ -133,7 +133,7 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
           )}
           <div>
             <label className={LABEL_CLS}>
-              {t("log.fields.effort")} <span className={effort > EFFORT_UNSET ? "text-white font-semibold" : "text-slate-500"}>
+              {t("log.fields.effort")} <span className={effort > EFFORT_UNSET ? "text-fg font-semibold" : "text-fg-faint"}>
                 {effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortUnset")}
               </span>
             </label>
@@ -142,7 +142,7 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
               aria-label={t("log.fields.effort")}
               aria-valuetext={effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortUnset")}
               className="w-full accent-orange-500"/>
-            <div className="flex justify-between text-2xs text-slate-500 -mt-0.5">
+            <div className="flex justify-between text-2xs text-fg-faint -mt-0.5">
               <span>{t("log.fields.effortEasy")}</span>
               <span>{t("log.fields.effortSteady")}</span>
               <span>{t("log.fields.effortMax")}</span>

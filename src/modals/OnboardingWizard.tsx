@@ -323,13 +323,13 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   ];
 
   return (
-    <div className="fixed inset-0 bg-slate-900 z-50 flex flex-col animate-view-fade">
-      <header className="flex items-center justify-between px-4 border-b border-slate-800 shrink-0"
+    <div className="fixed inset-0 bg-page z-50 flex flex-col animate-view-fade">
+      <header className="flex items-center justify-between px-4 border-b border-line-subtle shrink-0"
         style={{height:"calc(44px + var(--safe-top))", paddingTop:"var(--safe-top)"}}>
         <div className="flex items-center gap-2">
           {stepIdx > 0 && (
             <button onClick={back}
-              className="flex items-center gap-0.5 text-xs text-slate-400 hover:text-white transition-colors -ml-1 pr-1">
+              className="flex items-center gap-0.5 text-xs text-fg-muted hover:text-fg transition-colors -ml-1 pr-1">
               <ChevronLeft size={16}/>{t("onboarding.back")}
             </button>
           )}
@@ -337,7 +337,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
         <div className="flex items-center gap-1.5">
           {seq.map((_, i) => (
             <span key={i}
-              className={"h-1.5 rounded-full transition-all " + (i === stepIdx ? "w-5 bg-orange-400" : "w-1.5 bg-slate-700")}/>
+              className={"h-1.5 rounded-full transition-all " + (i === stepIdx ? "w-5 bg-orange-400" : "w-1.5 bg-raised")}/>
           ))}
         </div>
         {cur === "health" || cur === "summary" ? (
@@ -346,7 +346,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
           // "Skip" the optional setup — but funnel to the mandatory health step
           // rather than out of onboarding, so the gate can't be bypassed.
           <button onClick={skip}
-            className="text-xs text-slate-400 hover:text-white transition-colors">
+            className="text-xs text-fg-muted hover:text-fg transition-colors">
             {t("onboarding.skip")}
           </button>
         )}
@@ -354,26 +354,26 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
 
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-sm mx-auto p-5" style={{paddingBottom:"calc(1.25rem + var(--safe-bottom))"}}>
-          <p className="text-xs text-slate-500 mb-4">{t("onboarding.stepOf", {step: stepIdx + 1, total: seq.length})}</p>
+          <p className="text-xs text-fg-faint mb-4">{t("onboarding.stepOf", {step: stepIdx + 1, total: seq.length})}</p>
 
           {cur === "welcome" && (
             <div className="text-center space-y-5">
-              <div className="w-12 h-12 rounded-full bg-orange-500/15 flex items-center justify-center mx-auto">
-                <Activity size={22} className="text-orange-400"/>
+              <div className="w-12 h-12 rounded-full bg-accent/15 flex items-center justify-center mx-auto">
+                <Activity size={22} className="text-accent-fg"/>
               </div>
               <div>
                 <p className="font-bold text-lg">{t("onboarding.welcome.title")}</p>
-                <p className="text-sm text-slate-400 mt-1">{t("onboarding.welcome.subtitle")}</p>
+                <p className="text-sm text-fg-muted mt-1">{t("onboarding.welcome.subtitle")}</p>
               </div>
-              <ul className="text-left space-y-2.5 bg-slate-800 rounded-2xl p-4">
+              <ul className="text-left space-y-2.5 bg-surface rounded-2xl p-4">
                 {[
                   {Icon: Target, text: t("onboarding.welcome.featurePlan")},
                   {Icon: MapPin, text: t("onboarding.welcome.featureGps")},
                   {Icon: Radio, text: t("onboarding.welcome.featureLive"), live: true},
                   {Icon: Trophy, text: t("onboarding.welcome.featureBadges")},
                 ].map(({Icon, text, live: isLive}, i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-sm text-slate-300">
-                    <Icon size={16} className={(isLive ? "text-emerald-400" : "text-orange-400") + " shrink-0 mt-0.5"}/>{text}
+                  <li key={i} className="flex items-start gap-2.5 text-sm text-fg-subtle">
+                    <Icon size={16} className={(isLive ? "text-emerald-400" : "text-accent-fg") + " shrink-0 mt-0.5"}/>{text}
                   </li>
                 ))}
               </ul>
@@ -382,7 +382,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   <button key={l.id} type="button" onClick={() => pickLang(l.id)}
                     role="radio" aria-checked={uiLang === l.id}
                     className={"py-2 rounded-xl text-sm font-semibold transition-colors " +
-                      (uiLang === l.id ? "bg-orange-500 text-white" : "bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-200")}>
+                      (uiLang === l.id ? "bg-accent text-fg" : "bg-surface border border-line hover:bg-raised text-fg-soft")}>
                     {l.label}
                   </button>
                 ))}
@@ -392,9 +392,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   onChange={e => setName(e.target.value)}
                   onKeyDown={e => { if (e.key === "Enter") go("intent", {name: trimmedName}); }}
                   placeholder={t("onboarding.welcome.namePlaceholder")}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm text-white text-center focus:outline-none focus:border-orange-400 placeholder-slate-500"/>
+                  className="w-full bg-surface border border-line rounded-xl p-3 text-sm text-fg text-center focus:outline-none focus:border-orange-400 placeholder-fg-faint"/>
                 <button onClick={() => go("intent", {name: trimmedName})}
-                  className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                  className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                   {t("onboarding.getStarted")}
                 </button>
               </div>
@@ -405,37 +405,37 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
             <div className="space-y-5">
               <div>
                 <p className="font-bold text-lg">{trimmedName ? t("onboarding.intent.titleNamed", {name: trimmedName}) : t("onboarding.intent.title")}</p>
-                <p className="text-sm text-slate-400 mt-1">{t("onboarding.intent.subtitle")}</p>
+                <p className="text-sm text-fg-muted mt-1">{t("onboarding.intent.subtitle")}</p>
               </div>
               <div className="space-y-3">
                 <button onClick={() => go("race", {}, "race")}
-                  className="w-full text-left bg-slate-800 rounded-2xl p-4 border border-slate-700 hover:border-orange-400/60 transition-colors flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-orange-500/15 flex items-center justify-center shrink-0">
-                    <Trophy size={20} className="text-orange-400"/>
+                  className="w-full text-left bg-surface rounded-2xl p-4 border border-line hover:border-orange-400/60 transition-colors flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-full bg-accent/15 flex items-center justify-center shrink-0">
+                    <Trophy size={20} className="text-accent-fg"/>
                   </div>
                   <div>
                     <p className="font-semibold">{t("onboarding.intent.race.title")}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">{t("onboarding.intent.race.sub")}</p>
+                    <p className="text-xs text-fg-muted mt-0.5">{t("onboarding.intent.race.sub")}</p>
                   </div>
                 </button>
                 <button onClick={() => go("training", {}, "fitness")}
-                  className="w-full text-left bg-slate-800 rounded-2xl p-4 border border-slate-700 hover:border-orange-400/60 transition-colors flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-orange-500/15 flex items-center justify-center shrink-0">
-                    <Sparkles size={20} className="text-orange-400"/>
+                  className="w-full text-left bg-surface rounded-2xl p-4 border border-line hover:border-orange-400/60 transition-colors flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-full bg-accent/15 flex items-center justify-center shrink-0">
+                    <Sparkles size={20} className="text-accent-fg"/>
                   </div>
                   <div>
                     <p className="font-semibold">{t("onboarding.intent.fitness.title")}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">{t("onboarding.intent.fitness.sub")}</p>
+                    <p className="text-xs text-fg-muted mt-0.5">{t("onboarding.intent.fitness.sub")}</p>
                   </div>
                 </button>
                 <button onClick={() => go("liveRace", {}, "live")}
-                  className="w-full text-left bg-emerald-500/5 rounded-2xl p-4 border border-emerald-500/40 hover:border-emerald-400/70 transition-colors flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
-                    <Radio size={20} className="text-emerald-300"/>
+                  className="w-full text-left bg-ok/5 rounded-2xl p-4 border border-ok/40 hover:border-emerald-400/70 transition-colors flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-full bg-ok/15 flex items-center justify-center shrink-0">
+                    <Radio size={20} className="text-ok-fg"/>
                   </div>
                   <div>
                     <p className="font-semibold">{t("onboarding.intent.live.title")}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">{t("onboarding.intent.live.sub")}</p>
+                    <p className="text-xs text-fg-muted mt-0.5">{t("onboarding.intent.live.sub")}</p>
                   </div>
                 </button>
               </div>
@@ -446,25 +446,25 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
             <div className="space-y-5">
               <div>
                 <p className="font-bold text-lg">{t(live ? "onboarding.liveRace.title" : "onboarding.race.title")}</p>
-                <p className="text-sm text-slate-400 mt-1">{t(live ? "onboarding.liveRace.subtitle" : "onboarding.race.subtitle")}</p>
+                <p className="text-sm text-fg-muted mt-1">{t(live ? "onboarding.liveRace.subtitle" : "onboarding.race.subtitle")}</p>
               </div>
 
               {pickedLabel ? (
-                <div className="bg-slate-800 rounded-2xl p-4 flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
+                <div className="bg-surface rounded-2xl p-4 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-ok/15 flex items-center justify-center shrink-0">
                     <Check size={18} className="text-emerald-400"/>
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold truncate">{pickedLabel}</p>
-                    <p className="text-xs text-slate-400">{fmt.date(raceDate) + " · " + distanceKm + " km" + (raceElevation ? " · +" + raceElevation + "m" : "")}</p>
+                    <p className="text-xs text-fg-muted">{fmt.date(raceDate) + " · " + distanceKm + " km" + (raceElevation ? " · +" + raceElevation + "m" : "")}</p>
                   </div>
-                  <button onClick={clearPick} className="text-xs text-slate-400 hover:text-white shrink-0">{t("onboarding.race.change")}</button>
+                  <button onClick={clearPick} className="text-xs text-fg-muted hover:text-fg shrink-0">{t("onboarding.race.change")}</button>
                 </div>
               ) : (
                 <>
                   <div className="space-y-2">
                     <div className="relative">
-                      <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"/>
+                      <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-faint"/>
                       <input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder={t("onboarding.race.searchPlaceholder")}
                         className={INPUT_CLS + " pl-9"}/>
                     </div>
@@ -472,40 +472,40 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     <div className="flex gap-1.5 flex-wrap items-center">
                       <button onClick={toggleNearMe} disabled={locStatus === "locating"}
                         className={"inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-colors border disabled:opacity-60 " +
-                          (nearMe ? "bg-orange-500 text-white border-orange-500" : "bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-500")}>
+                          (nearMe ? "bg-accent text-fg border-accent" : "bg-surface text-fg-subtle border-line hover:border-line-hover")}>
                         {locStatus === "locating" ? <Loader size={13} className="animate-spin"/> : <Navigation size={13}/>}
                         {t("races.find.nearMe")}
                       </button>
-                      {nearMe && <span className="text-2xs text-slate-500 mx-1">{t("races.find.within")}</span>}
+                      {nearMe && <span className="text-2xs text-fg-faint mx-1">{t("races.find.within")}</span>}
                       {nearMe && RADII.map(r => <Chip key={r} active={radius === r} onClick={() => setRadius(r)}>{r} km</Chip>)}
                     </div>
                     {locStatus === "denied" && (
-                      <p className="text-xs text-red-400">{t("races.find.locationDenied")}</p>
+                      <p className="text-xs text-danger-fg">{t("races.find.locationDenied")}</p>
                     )}
                   </div>
                   {search.status === "loading" && (
-                    <p className="text-xs text-slate-500 flex items-center gap-1.5"><Loader size={12} className="animate-spin"/>{t("races.find.searching")}</p>
+                    <p className="text-xs text-fg-faint flex items-center gap-1.5"><Loader size={12} className="animate-spin"/>{t("races.find.searching")}</p>
                   )}
                   {search.status === "error" && (
-                    <p className="text-xs text-slate-400">{t("races.find.searchFailed")}{" "}
-                      <button onClick={search.retry} className="text-orange-400 font-semibold">{t("races.find.retry")}</button></p>
+                    <p className="text-xs text-fg-muted">{t("races.find.searchFailed")}{" "}
+                      <button onClick={search.retry} className="text-accent-fg font-semibold">{t("races.find.retry")}</button></p>
                   )}
                   {search.status === "ready" && editionResults.length === 0 && (
-                    <p className="text-xs text-slate-500">{nearMe ? t("races.find.noneInRadius", { radius }) : t("races.find.noMatch")}</p>
+                    <p className="text-xs text-fg-faint">{nearMe ? t("races.find.noneInRadius", { radius }) : t("races.find.noMatch")}</p>
                   )}
                   {search.status === "ready" && editionResults.length > 0 && (
                     <div className="space-y-2 max-h-72 overflow-y-auto">
                       {editionResults.map(({ e, distKm }) => (
                         <button key={e.edition.id} onClick={() => pick(e)}
-                          className="w-full text-left bg-slate-800 rounded-xl border border-slate-700 px-4 py-3 hover:border-orange-400/50 transition-colors">
+                          className="w-full text-left bg-surface rounded-xl border border-line px-4 py-3 hover:border-orange-400/50 transition-colors">
                           <p className="font-semibold truncate">{String(e.name)}</p>
-                          <p className="text-xs text-slate-400">{[e.city, e.country].filter(Boolean).join(", ") + " · " + fmt.date(e.edition.date) + " · " + e.edition.distanceKm + " km"}
+                          <p className="text-xs text-fg-muted">{[e.city, e.country].filter(Boolean).join(", ") + " · " + fmt.date(e.edition.date) + " · " + e.edition.distanceKm + " km"}
                             {distKm != null && " · " + t("races.card.away", { dist: fmtKm(distKm * 1000) })}</p>
                         </button>
                       ))}
                       {search.hasMore && (
                         <button onClick={search.loadMore} disabled={search.loadingMore}
-                          className="w-full py-2.5 rounded-xl border border-dashed border-slate-600 text-sm font-semibold text-slate-300 disabled:opacity-60">
+                          className="w-full py-2.5 rounded-xl border border-dashed border-line-strong text-sm font-semibold text-fg-subtle disabled:opacity-60">
                           {search.loadingMore ? t("races.find.searching") : t("races.find.loadMore")}
                         </button>
                       )}
@@ -516,28 +516,28 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                       branch has no "just for myself" entry: adding the race is the way. */}
                   <AddRaceCard onClick={() => setShowAddRace(true)} subtitle={t(live ? "onboarding.liveRace.addSubtitle" : "onboarding.race.addSubtitle")}>
                     {live ? null : !manual ? (
-                      <button onClick={() => setManual(true)} className="text-xs text-slate-400 hover:text-slate-200 transition-colors">
+                      <button onClick={() => setManual(true)} className="text-xs text-fg-muted hover:text-fg-soft transition-colors">
                         {t("onboarding.race.manualLink")}
                       </button>
                     ) : (
                       <div className="space-y-4 pt-1">
                         <div>
-                          <label className="text-xs text-slate-400 block mb-1.5">{t("onboarding.race.dateLabel")}</label>
+                          <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.race.dateLabel")}</label>
                           <input type="date" value={raceDate} min={tomorrow} onChange={e => { setRaceDate(e.target.value); onManualEdit(); }}
-                            className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-orange-400"/>
+                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-orange-400"/>
                         </div>
                         <div>
-                          <label className="text-xs text-slate-400 block mb-1.5">{t("onboarding.race.distanceLabel")}</label>
+                          <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.race.distanceLabel")}</label>
                           <input type="number" min="1" max="200" step="0.1" value={distanceKm} placeholder={t("onboarding.race.distancePlaceholder")}
                             onChange={e => { const n = parseFloat(e.target.value); setDist(isNaN(n) ? "" : n); onManualEdit(); }}
-                            className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-orange-400 placeholder-slate-500"/>
+                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-orange-400 placeholder-fg-faint"/>
                         </div>
                         <div>
-                          <label className="text-xs text-slate-400 block mb-1.5">{t("onboarding.race.elevationLabel")}</label>
+                          <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.race.elevationLabel")}</label>
                           <input type="number" min="0" max="10000" step="10" value={raceElevation} placeholder="0"
                             onChange={e => { const v = e.target.value; setElev(v === "" ? "" : Math.max(0, parseInt(v) || 0)); onManualEdit(); }}
-                            className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-orange-400 placeholder-slate-500"/>
-                          <p className="text-slate-500 text-xs mt-1">{t("onboarding.race.elevationHint")}</p>
+                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-orange-400 placeholder-fg-faint"/>
+                          <p className="text-fg-faint text-xs mt-1">{t("onboarding.race.elevationHint")}</p>
                         </div>
                       </div>
                     )}
@@ -547,21 +547,21 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
 
               {live ? (
                 <div className="space-y-3">
-                  {pickedLabel && <p className="text-xs text-slate-400">{t("onboarding.liveRace.savedNote")}</p>}
+                  {pickedLabel && <p className="text-xs text-fg-muted">{t("onboarding.liveRace.savedNote")}</p>}
                   <button onClick={() => go(nextAfter("liveRace"), {targetEditionId: targetEditionId || null})} disabled={!targetEditionId}
-                    className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                    className="w-full bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                     {t("onboarding.continue")}
                   </button>
                   <button onClick={() => { clearPick(); go(nextAfter("liveRace"), {targetEditionId: null}); }}
-                    className="w-full text-xs text-slate-400 hover:text-slate-200 transition-colors">
+                    className="w-full text-xs text-fg-muted hover:text-fg-soft transition-colors">
                     {t("onboarding.liveRace.noRace")}
                   </button>
                 </div>
               ) : (
                 <>
-                  {raceDate && raceDate <= today && <p role="alert" className="text-amber-300 text-xs">{t("onboarding.race.dateInPast")}</p>}
+                  {raceDate && raceDate <= today && <p role="alert" className="text-warn-fg text-xs">{t("onboarding.race.dateInPast")}</p>}
                   <button onClick={() => go("raceGoal", {raceDate, distanceKm, raceElevation: Number(raceElevation) || 0, targetEditionId})} disabled={!raceDate || raceDate <= today || !distanceKm}
-                    className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                    className="w-full bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                     {t("onboarding.continue")}
                   </button>
                 </>
@@ -573,11 +573,11 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
             <div className="space-y-5">
               <div>
                 <p className="font-bold text-lg">{t("onboarding.liveReady.title")}</p>
-                <p className="text-sm text-slate-400 mt-1">{t("onboarding.liveReady.subtitle")}</p>
+                <p className="text-sm text-fg-muted mt-1">{t("onboarding.liveReady.subtitle")}</p>
               </div>
               <ReadinessChecklist/>
               <button onClick={() => go(nextAfter("liveReady"))}
-                className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>
             </div>
@@ -592,7 +592,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
             <div className="space-y-5">
               <div>
                 <p className="font-bold text-lg">{t("onboarding.raceGoal.title")}</p>
-                <p className="text-sm text-slate-400 mt-1">{t("onboarding.raceGoal.subtitle")}</p>
+                <p className="text-sm text-fg-muted mt-1">{t("onboarding.raceGoal.subtitle")}</p>
               </div>
               <LevelTiles value={level} onChange={setLevel}/>
               <GoalConfigurator distanceKm={distanceKm} goalSec={goalSec} onChange={setGoal}/>
@@ -600,12 +600,12 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 sessions={customSessions} distanceKm={distanceKm} trainingLevel={level}
                 onDaysChange={n => setAvailDays(clampDays(n))} onBandChange={setAvailBand} onSessionsChange={setSess}/>
               <div>
-                <label className="text-xs text-slate-400 block mb-2">{t("onboarding.styleLabel")}</label>
+                <label className="text-xs text-fg-muted block mb-2">{t("onboarding.styleLabel")}</label>
                 <StylePicker value={effectiveStyle} onChange={setPlanStyle} recommended={recommendedStyle}
                   runWalk={ratio} onRunWalkChange={setRatio}/>
               </div>
               <button onClick={() => go("hr", {goalSec, planSessions, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta})}
-                className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>
             </div>
@@ -615,11 +615,11 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
             <div className="space-y-5">
               <div>
                 <p className="font-bold text-lg">{t("onboarding.training.title")}</p>
-                <p className="text-sm text-slate-400 mt-1">{t("onboarding.training.subtitle")}</p>
+                <p className="text-sm text-fg-muted mt-1">{t("onboarding.training.subtitle")}</p>
               </div>
               <LevelTiles value={level} onChange={setLevel}/>
               <div>
-                <label className="text-xs text-slate-400 block mb-2">{t("onboarding.training.buildLabel")}</label>
+                <label className="text-xs text-fg-muted block mb-2">{t("onboarding.training.buildLabel")}</label>
                 <div className="grid grid-cols-2 gap-2">
                   {distOptions.map(o => {
                     const id = o.key || String(o.km);
@@ -627,10 +627,10 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     return (
                       <button key={id} onClick={() => { setSelKey(id); setFitDist(o.km); }}
                         className={"text-left rounded-xl border p-3 transition-colors " + (selected
-                          ? "bg-orange-500/15 border-orange-500/60"
-                          : "bg-slate-800 border-slate-700 hover:border-slate-600")}>
+                          ? "bg-accent/15 border-accent/60"
+                          : "bg-surface border-line hover:border-line-strong")}>
                         <p className="font-semibold text-sm">{o.label}</p>
-                        <p className="text-xs text-slate-400">{o.sub}</p>
+                        <p className="text-xs text-fg-muted">{o.sub}</p>
                       </button>
                     );
                   })}
@@ -640,12 +640,12 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 sessions={customSessions} distanceKm={fitDist} trainingLevel={level}
                 onDaysChange={n => setAvailDays(clampDays(n))} onBandChange={setAvailBand} onSessionsChange={setSess}/>
               <div>
-                <label className="text-xs text-slate-400 block mb-2">{t("onboarding.styleLabel")}</label>
+                <label className="text-xs text-fg-muted block mb-2">{t("onboarding.styleLabel")}</label>
                 <StylePicker value={effectiveStyle} onChange={setPlanStyle} recommended={recommendedStyle}
                   runWalk={ratio} onRunWalkChange={setRatio}/>
               </div>
               <button onClick={finishTraining}
-                className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>
             </div>
@@ -655,30 +655,30 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
             <div className="space-y-5">
               <div>
                 <p className="font-bold text-lg">{t("onboarding.hr.title")}</p>
-                <p className="text-sm text-slate-400 mt-1">{t("onboarding.hr.subtitle")}</p>
+                <p className="text-sm text-fg-muted mt-1">{t("onboarding.hr.subtitle")}</p>
               </div>
               <div className="grid grid-cols-3 gap-3">
-                <div><label className="text-xs text-slate-400 block mb-1.5">{t("onboarding.hr.birthYear")}</label>
+                <div><label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.hr.birthYear")}</label>
                   <input type="number" min={thisYear - 90} max={thisYear - 10} placeholder="1990" value={birthYear} onChange={e => setBirthYear(e.target.value)} className={INPUT_CLS}/></div>
-                <div><label className="text-xs text-slate-400 block mb-1.5">{t("onboarding.hr.maxHR")}</label>
+                <div><label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.hr.maxHR")}</label>
                   <input type="number" min="100" max="230" placeholder={t("onboarding.hr.autoPlaceholder")} value={maxHR} onChange={e => setMaxHR(e.target.value)} className={INPUT_CLS}/></div>
-                <div><label className="text-xs text-slate-400 block mb-1.5">{t("onboarding.hr.restHR")}</label>
+                <div><label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.hr.restHR")}</label>
                   <input type="number" min="30" max="120" placeholder="60" value={restHR} onChange={e => setRestHR(e.target.value)} className={INPUT_CLS}/></div>
               </div>
 
               {isNative && (
-                <div className="bg-slate-800 rounded-2xl p-3 space-y-2">
-                  <p className="text-sm font-semibold text-slate-200">{t("onboarding.hr.sensorTitle")}</p>
-                  <p className="text-xs text-slate-400">{t("onboarding.hr.sensorBody")}</p>
+                <div className="bg-surface rounded-2xl p-3 space-y-2">
+                  <p className="text-sm font-semibold text-fg-soft">{t("onboarding.hr.sensorTitle")}</p>
+                  <p className="text-xs text-fg-muted">{t("onboarding.hr.sensorBody")}</p>
                   {sensor ? (
-                    <p className="text-xs text-emerald-300 flex items-center gap-1.5">
+                    <p className="text-xs text-ok-fg flex items-center gap-1.5">
                       <Check size={13} className="shrink-0"/>{t("onboarding.hr.sensorPaired", { name: sensor.name })}
                     </p>
                   ) : sensorOpen ? (
                     <BleScanList pairing={sensorPairing}/>
                   ) : (
                     <button type="button" onClick={() => { setSensorOpen(true); sensorPairing.startScan(); }}
-                      className="w-full py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 transition-colors">
+                      className="w-full py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 transition-colors">
                       <Bluetooth size={15}/>{t("onboarding.hr.sensorCta")}
                     </button>
                   )}
@@ -688,15 +688,15 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               <div>
                 {!(parseInt(maxHR) || 0) && (
                   <button type="button" onClick={estimateHR}
-                    className="text-xs text-sky-300 hover:text-sky-200 underline underline-offset-2 transition-colors">
+                    className="text-xs text-info-fg hover:text-sky-200 underline underline-offset-2 transition-colors">
                     {t("onboarding.hr.dontKnow")}
                   </button>
                 )}
-                {maxHRHint && <p className="text-xs text-slate-500 mt-1.5">{maxHRHint}</p>}
+                {maxHRHint && <p className="text-xs text-fg-faint mt-1.5">{maxHRHint}</p>}
               </div>
 
               <button onClick={() => go("health")}
-                className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>
             </div>
@@ -705,21 +705,21 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
           {cur === "health" && (
             <div className="space-y-5">
               <div className="text-center space-y-3">
-                <div className="w-12 h-12 rounded-full bg-orange-500/15 flex items-center justify-center mx-auto">
-                  <ShieldAlert size={22} className="text-orange-400"/>
+                <div className="w-12 h-12 rounded-full bg-accent/15 flex items-center justify-center mx-auto">
+                  <ShieldAlert size={22} className="text-accent-fg"/>
                 </div>
                 <div>
                   <p className="font-bold text-lg">{t("onboarding.health.title")}</p>
-                  <p className="text-sm text-slate-400 mt-1">{t("onboarding.health.subtitle")}</p>
+                  <p className="text-sm text-fg-muted mt-1">{t("onboarding.health.subtitle")}</p>
                 </div>
               </div>
 
-              <div className="bg-slate-800 rounded-2xl p-4 space-y-3">
-                <p className="text-sm text-slate-200">{t("onboarding.health.question")}</p>
+              <div className="bg-surface rounded-2xl p-4 space-y-3">
+                <p className="text-sm text-fg-soft">{t("onboarding.health.question")}</p>
                 <ul className="space-y-1.5">
                   {healthItems.map((item, i) => (
-                    <li key={i} className="flex gap-2 text-xs text-slate-400">
-                      <span className="text-orange-400 shrink-0">•</span>
+                    <li key={i} className="flex gap-2 text-xs text-fg-muted">
+                      <span className="text-accent-fg shrink-0">•</span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -729,8 +729,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     <button key={opt.l} onClick={() => setScreenApplies(opt.v)}
                       className={"py-2.5 rounded-xl border text-sm font-semibold transition-colors " + (
                         screenApplies === opt.v
-                          ? (opt.v ? "bg-red-500/15 border-red-500/50 text-red-300" : "bg-emerald-500/15 border-emerald-500/50 text-emerald-300")
-                          : "bg-slate-700 border-slate-600 text-slate-400 hover:text-slate-200")}>
+                          ? (opt.v ? "bg-danger/15 border-danger/50 text-red-300" : "bg-ok/15 border-ok/50 text-ok-fg")
+                          : "bg-raised border-line-strong text-fg-muted hover:text-fg-soft")}>
                       {opt.l}
                     </button>
                   ))}
@@ -738,9 +738,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               </div>
 
               {flagged && (
-                <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-4 space-y-3">
+                <div className="rounded-2xl border border-danger/40 bg-danger/10 p-4 space-y-3">
                   <div className="flex items-start gap-2">
-                    <AlertTriangle size={18} className="text-red-400 shrink-0 mt-0.5"/>
+                    <AlertTriangle size={18} className="text-danger-fg shrink-0 mt-0.5"/>
                     <div>
                       <p className="text-sm font-semibold text-red-200">{t("onboarding.health.doctorTitle")}</p>
                       <p className="text-xs text-red-200/80 mt-1">{t("onboarding.health.doctorBody")}</p>
@@ -756,22 +756,22 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
 
               {/* Medical / liability disclaimer — PLACEHOLDER copy, pending review
                   by a qualified lawyer before launch. Do not treat as final. */}
-              <div className="bg-slate-800 rounded-2xl p-4 space-y-3">
-                <p className="text-sm font-semibold text-slate-200">{t("onboarding.health.disclaimerTitle")}</p>
-                <p className="text-xs text-slate-400 leading-relaxed">{t("onboarding.health.disclaimerBody")}</p>
+              <div className="bg-surface rounded-2xl p-4 space-y-3">
+                <p className="text-sm font-semibold text-fg-soft">{t("onboarding.health.disclaimerTitle")}</p>
+                <p className="text-xs text-fg-muted leading-relaxed">{t("onboarding.health.disclaimerBody")}</p>
                 <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer"
-                  className="inline-block text-xs text-orange-400 hover:text-orange-300">
+                  className="inline-block text-xs text-accent-fg hover:text-accent-fg-soft">
                   {t("onboarding.health.readFull")}
                 </a>
                 <label className="flex items-start gap-2.5 cursor-pointer">
                   <input type="checkbox" checked={ackChecked} onChange={e => setAckChecked(e.target.checked)}
                     className="mt-0.5 w-4 h-4 rounded accent-orange-500 shrink-0"/>
-                  <span className="text-xs text-slate-200">{t("onboarding.health.ack")}</span>
+                  <span className="text-xs text-fg-soft">{t("onboarding.health.ack")}</span>
                 </label>
               </div>
 
               <button onClick={() => (buildsPlan ? go("summary") : complete())} disabled={!canPassHealth}
-                className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                className="w-full bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>
             </div>
@@ -787,29 +787,29 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
             return (
               <div className="space-y-5 text-center">
                 <Confetti/>
-                <div className="w-12 h-12 rounded-full bg-emerald-500/15 flex items-center justify-center mx-auto animate-pop">
+                <div className="w-12 h-12 rounded-full bg-ok/15 flex items-center justify-center mx-auto animate-pop">
                   <Check size={24} className="text-emerald-400"/>
                 </div>
                 <div>
                   <p className="font-bold text-lg">{trimmedName ? t("onboarding.summary.titleNamed", {name: trimmedName}) : t("onboarding.summary.title")}</p>
-                  <p className="text-sm text-slate-400 mt-1">{t("onboarding.summary.subtitle")}</p>
+                  <p className="text-sm text-fg-muted mt-1">{t("onboarding.summary.subtitle")}</p>
                 </div>
-                <div className="bg-slate-800 rounded-2xl p-4 space-y-3 text-left">
+                <div className="bg-surface rounded-2xl p-4 space-y-3 text-left">
                   <div className="flex items-center gap-3">
-                    <Target size={18} className="text-orange-400 shrink-0"/>
+                    <Target size={18} className="text-accent-fg shrink-0"/>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold truncate">{label}</p>
-                      <p className="text-xs text-slate-400">{block ? t("onboarding.summary.metaBlock", {km: distanceKm}) : t("onboarding.summary.meta", {km: distanceKm, date: fmt.date(raceDate)})}</p>
+                      <p className="text-xs text-fg-muted">{block ? t("onboarding.summary.metaBlock", {km: distanceKm}) : t("onboarding.summary.meta", {km: distanceKm, date: fmt.date(raceDate)})}</p>
                     </div>
                   </div>
-                  <div className="border-t border-slate-700/50 pt-3 grid grid-cols-2 gap-3">
+                  <div className="border-t border-line/50 pt-3 grid grid-cols-2 gap-3">
                     <div>
-                      <p className="text-xl font-bold text-orange-300">{weeks}</p>
-                      <p className="text-xs text-slate-400">{t(block ? "onboarding.summary.blockWeeks" : "onboarding.summary.weekPlan")}</p>
+                      <p className="text-xl font-bold text-accent-fg-soft">{weeks}</p>
+                      <p className="text-xs text-fg-muted">{t(block ? "onboarding.summary.blockWeeks" : "onboarding.summary.weekPlan")}</p>
                     </div>
                     <div>
-                      <p className="text-xl font-bold text-orange-300">{planSessions.length}</p>
-                      <p className="text-xs text-slate-400">{t("onboarding.summary.sessionsPerWeek")}</p>
+                      <p className="text-xl font-bold text-accent-fg-soft">{planSessions.length}</p>
+                      <p className="text-xs text-fg-muted">{t("onboarding.summary.sessionsPerWeek")}</p>
                     </div>
                   </div>
                 </div>
@@ -822,22 +822,22 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     example (phrases a runner would actually type) rather than by
                     feature list, and the propose-and-confirm guarantee, which is
                     otherwise only discoverable by opening the chat. */}
-                <div className="bg-slate-800 rounded-2xl p-4 space-y-3 text-left">
+                <div className="bg-surface rounded-2xl p-4 space-y-3 text-left">
                   <div className="flex items-center gap-2.5">
                     <CoachAvatar chip size={15} className="w-7 h-7"/>
                     <p className="text-sm font-semibold">{t("onboarding.summary.coach.title")}</p>
                   </div>
                   <div className="space-y-1.5">
                     {(["ex1", "ex2", "ex3"] as const).map(k => (
-                      <p key={k} className="text-xs text-slate-300 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5">
+                      <p key={k} className="text-xs text-fg-subtle bg-page border border-line rounded-lg px-2.5 py-1.5">
                         {t("onboarding.summary.coach." + k)}
                       </p>
                     ))}
                   </div>
-                  <p className="text-xs text-sky-300">{t("onboarding.summary.coach.guarantee")}</p>
+                  <p className="text-xs text-info-fg">{t("onboarding.summary.coach.guarantee")}</p>
                 </div>
                 <button onClick={complete}
-                  className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                  className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                   {t("onboarding.getStarted")}
                 </button>
               </div>
@@ -869,24 +869,24 @@ function LiveLinkStep({ shareOn, onShareOn, onSent, showToast, onContinue }: {
     <div className="space-y-5">
       <div>
         <p className="font-bold text-lg">{t("onboarding.liveLink.title")}</p>
-        <p className="text-sm text-slate-400 mt-1">{t("onboarding.liveLink.subtitle")}</p>
+        <p className="text-sm text-fg-muted mt-1">{t("onboarding.liveLink.subtitle")}</p>
       </div>
       <ShareLinkPanel link={link} active={shareOn} confirmCreate={false} onSent={onSent}/>
-      <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950/40 p-3 space-y-1">
-        <p className="text-2xs uppercase tracking-widest text-slate-500">{t("onboarding.liveLink.previewLabel")}</p>
-        <p className="text-sm font-semibold text-slate-200">{t("onboarding.liveLink.previewTitle")}</p>
-        <p className="text-xs text-slate-400">{t("onboarding.liveLink.previewBody")}</p>
+      <div className="rounded-2xl border border-dashed border-line bg-slate-950/40 p-3 space-y-1">
+        <p className="text-2xs uppercase tracking-widest text-fg-faint">{t("onboarding.liveLink.previewLabel")}</p>
+        <p className="text-sm font-semibold text-fg-soft">{t("onboarding.liveLink.previewTitle")}</p>
+        <p className="text-xs text-fg-muted">{t("onboarding.liveLink.previewBody")}</p>
       </div>
-      <div className="bg-slate-800 rounded-2xl p-3 flex items-center gap-3">
+      <div className="bg-surface rounded-2xl p-3 flex items-center gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold">{t("onboarding.liveLink.toggleTitle")}</p>
-          <p className="text-xs text-slate-400">{t("onboarding.liveLink.toggleSub")}</p>
+          <p className="text-xs text-fg-muted">{t("onboarding.liveLink.toggleSub")}</p>
         </div>
         <ToggleSwitch on={shareOn} onToggle={() => onShareOn(!shareOn)} label={t("onboarding.liveLink.toggleTitle")}/>
       </div>
-      <p className="text-xs text-slate-500">{t("liveShare.toggle.hint")}</p>
+      <p className="text-xs text-fg-faint">{t("liveShare.toggle.hint")}</p>
       <button onClick={onContinue}
-        className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+        className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
         {t("onboarding.continue")}
       </button>
     </div>
@@ -900,15 +900,15 @@ function LevelTiles({ value, onChange }: { value: TrainingLevel | null; onChange
   const { t } = useTranslation();
   return (
     <div>
-      <label className="text-xs text-slate-400 block mb-2">{t("onboarding.level.label")}</label>
+      <label className="text-xs text-fg-muted block mb-2">{t("onboarding.level.label")}</label>
       <div className="grid grid-cols-2 gap-2">
         {trainingLevels().map(l => (
           <button key={l.id} onClick={() => onChange(l.id)}
             className={"text-left rounded-xl border p-3 transition-colors " + (value === l.id
-              ? "bg-orange-500/15 border-orange-500/60"
-              : "bg-slate-800 border-slate-700 hover:border-slate-600")}>
+              ? "bg-accent/15 border-accent/60"
+              : "bg-surface border-line hover:border-line-strong")}>
             <p className="font-semibold text-sm">{l.label}</p>
-            <p className="text-xs text-slate-400">{l.sub}</p>
+            <p className="text-xs text-fg-muted">{l.sub}</p>
           </button>
         ))}
       </div>
@@ -931,12 +931,12 @@ function AvailabilityStep({ mode, setMode, days, band, sessions, distanceKm, tra
   return (
     <div>
       <div className="flex items-center justify-between mb-2 gap-2">
-        <label className="text-xs text-slate-400">{t("onboarding.daysLabel")}</label>
-        <div className="flex bg-slate-800 rounded-lg p-0.5 gap-0.5 flex-shrink-0">
+        <label className="text-xs text-fg-muted">{t("onboarding.daysLabel")}</label>
+        <div className="flex bg-surface rounded-lg p-0.5 gap-0.5 flex-shrink-0">
           {(["simple", "custom"] as AvailabilityMode[]).map(m => (
             <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
               className={"px-3 py-1 rounded-md text-xs font-semibold transition-colors " +
-                (mode === m ? "bg-orange-500 text-slate-900" : "text-slate-400 hover:text-slate-200")}>
+                (mode === m ? "bg-accent text-slate-900" : "text-fg-muted hover:text-fg-soft")}>
               {t("plan.avail.mode." + m)}
             </button>
           ))}

@@ -50,22 +50,22 @@ export function UpdateRequired({ pending = false, onRecheck }: { pending?: boole
     try { await onRecheck?.(); } finally { setChecking(false); }
   };
   return (
-    <div className="fixed inset-0 z-[3000] bg-slate-900 flex items-center justify-center p-6"
+    <div className="fixed inset-0 z-[3000] bg-page flex items-center justify-center p-6"
       style={{ paddingTop: "calc(1.5rem + var(--safe-top))", paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}>
       <div className="max-w-sm text-center space-y-4">
-        <div className="mx-auto w-12 h-12 rounded-2xl bg-orange-500/15 flex items-center justify-center">
-          <Download className="text-orange-400" size={24} />
+        <div className="mx-auto w-12 h-12 rounded-2xl bg-accent/15 flex items-center justify-center">
+          <Download className="text-accent-fg" size={24} />
         </div>
-        <h1 className="text-xl font-bold text-white">{t("app.update.requiredTitle")}</h1>
-        <p className="text-sm text-slate-400">
+        <h1 className="text-xl font-bold text-fg">{t("app.update.requiredTitle")}</h1>
+        <p className="text-sm text-fg-muted">
           {pending ? t(isIos ? "app.update.pendingBodyIos" : "app.update.pendingBodyAndroid") : t("app.update.requiredBody")}
         </p>
         <button onClick={pending ? recheck : updateNow} disabled={checking || pending === null}
-          className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition-colors">
+          className="w-full bg-accent hover:bg-accent-strong disabled:opacity-60 text-fg font-semibold py-3 rounded-xl transition-colors">
           {pending ? t("app.update.checkAgain") : t("app.update.updateNow")}
         </button>
         {pending && (
-          <button onClick={openStore} className="text-sm font-medium text-slate-400 hover:text-slate-200 py-1">
+          <button onClick={openStore} className="text-sm font-medium text-fg-muted hover:text-fg-soft py-1">
             {t(isIos ? "app.update.openStoreIos" : "app.update.openStoreAndroid")}
           </button>
         )}
@@ -89,7 +89,7 @@ export function UpdateCard({ update, recorderOpen = false }: { update: AppUpdate
     if (update.status === "downloaded") {
       if (recorderOpen) return null;
       return (
-        <Row icon={<RotateCw size={16} className="text-orange-400"/>}
+        <Row icon={<RotateCw size={16} className="text-accent-fg"/>}
           title={t("app.update.readyTitle")} sub={t("app.update.readyBody")}>
           <Action onClick={restart} disabled={restarting}>{t("app.update.restart")}</Action>
         </Row>
@@ -98,11 +98,11 @@ export function UpdateCard({ update, recorderOpen = false }: { update: AppUpdate
     if (update.status === "pending" || update.status === "downloading") {
       const pct = update.progress != null ? Math.round(update.progress * 100) : null;
       return (
-        <Row icon={<Download size={16} className="text-orange-400"/>}
+        <Row icon={<Download size={16} className="text-accent-fg"/>}
           title={t("app.update.downloading")} sub={pct != null ? `${pct}%` : t("app.update.downloadingBody")}>
           {pct != null && (
-            <span className="w-14 h-1.5 rounded-full bg-slate-700 overflow-hidden flex-shrink-0 mr-2" aria-hidden>
-              <span className="block h-full bg-orange-500 transition-[width]" style={{ width: `${pct}%` }}/>
+            <span className="w-14 h-1.5 rounded-full bg-raised overflow-hidden flex-shrink-0 mr-2" aria-hidden>
+              <span className="block h-full bg-accent transition-[width]" style={{ width: `${pct}%` }}/>
             </span>
           )}
         </Row>
@@ -114,11 +114,11 @@ export function UpdateCard({ update, recorderOpen = false }: { update: AppUpdate
   if (dismissed || !storeVersion) return null;
   const dismiss = () => { writeDismissed(storeVersion); setDismissed(true); };
   return (
-    <Row icon={<Download size={16} className="text-orange-400"/>}
+    <Row icon={<Download size={16} className="text-accent-fg"/>}
       title={t("app.update.title")} sub={t("app.update.version", { version: storeVersion })}>
       <Action onClick={openStore}>{t("app.update.update")}</Action>
       <button onClick={dismiss} aria-label={t("app.update.dismiss")}
-        className="p-2 -mr-1 text-slate-500 hover:text-slate-300 flex-shrink-0">
+        className="p-2 -mr-1 text-fg-faint hover:text-fg-subtle flex-shrink-0">
         <X size={15}/>
       </button>
     </Row>
@@ -127,11 +127,11 @@ export function UpdateCard({ update, recorderOpen = false }: { update: AppUpdate
 
 function Row({ icon, title, sub, children }: { icon: ReactNode; title: string; sub: string; children?: ReactNode }) {
   return (
-    <div role="status" className="rounded-xl pl-3 pr-1.5 py-2.5 bg-slate-800/70 border border-slate-700/60 flex items-center gap-3">
-      <span className="w-8 h-8 rounded-lg bg-orange-500/15 flex items-center justify-center flex-shrink-0">{icon}</span>
+    <div role="status" className="rounded-xl pl-3 pr-1.5 py-2.5 bg-surface/70 border border-line/60 flex items-center gap-3">
+      <span className="w-8 h-8 rounded-lg bg-accent/15 flex items-center justify-center flex-shrink-0">{icon}</span>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-slate-100 truncate">{title}</p>
-        <p className="text-xs text-slate-400 truncate">{sub}</p>
+        <p className="text-xs text-fg-muted truncate">{sub}</p>
       </div>
       {children}
     </div>
@@ -141,7 +141,7 @@ function Row({ icon, title, sub, children }: { icon: ReactNode; title: string; s
 function Action({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) {
   return (
     <button onClick={onClick} disabled={disabled}
-      className="bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors flex-shrink-0">
+      className="bg-accent hover:bg-accent-strong disabled:opacity-60 text-fg text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors flex-shrink-0">
       {children}
     </button>
   );

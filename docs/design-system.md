@@ -25,10 +25,17 @@ The base status token (500) is for fills, tints and borders; the `-fg` token is
 for text on the dark background. Missed-session copy is `warn`, never `danger`
 (the anti-streak stance in CLAUDE.md).
 
-New code uses tokens. The raw palette in older files is legacy, migrated as files
-are touched: swap only to an exact alias. Merging two shades (e.g. slate-300 text
-into `fg-soft`) is a visible design change, so it gets its own PR and a
-screenshot review.
+New code uses tokens. Every raw class with an exact alias has been swapped
+(outside `src/marketing/`); the raw shades left have no token yet (`slate-100`,
+`emerald-400`, `amber-400`, the teal stretching accent, the session-type palette
+in `TCLR`/`TBG`, ...), each waiting on its own design call: a new token, or a
+merge into an existing one. Merging two shades (e.g. slate-300 text into
+`fg-soft`) is a visible design change, so it gets its own PR and a screenshot
+review.
+
+Tailwind orders utilities of the same property by name, so a rename can change
+which of two conflicting classes on one element wins. A swap PR checks that no
+conflicting pair is reordered on a shared element, not just the screenshots.
 
 ## Type scale
 

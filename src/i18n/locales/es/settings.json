@@ -238,6 +238,10 @@
       "coros": {
         "label": "COROS",
         "help": "Conecta tu cuenta de COROS para importar los entrenamientos terminados, con ruta, ritmo, desnivel y frecuencia cardíaca, desde tu reloj COROS, incluso si dejas el teléfono en casa. COROS solo comparte los últimos tres meses, así que los entrenamientos más antiguos no se pueden importar."
+      },
+      "garmin": {
+        "label": "Garmin Connect",
+        "help": "Conecta tu cuenta de Garmin Connect para importar los entrenamientos terminados, con ruta, ritmo, desnivel y frecuencia cardíaca, desde tu reloj Garmin, incluso si dejas el teléfono en casa. Los entrenamientos nuevos llegan en cuanto tu reloj se sincroniza. Para los más antiguos, expórtalos como archivos .fit desde connect.garmin.com."
       }
     }
   },

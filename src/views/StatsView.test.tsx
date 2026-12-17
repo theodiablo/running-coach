@@ -32,7 +32,7 @@ const RACES = {
 const view = (over: Partial<Parameters<typeof StatsView>[0]> = {}) =>
   render(<StatsView runs={RUNS} settings={SETTINGS} races={RACES} {...over}/>);
 
-const card = (name: string | RegExp) => screen.getByText(name).closest("div.bg-slate-800") as HTMLElement;
+const card = (name: string | RegExp) => screen.getByText(name).closest("div.bg-surface") as HTMLElement;
 
 beforeEach(() => {
   vi.useFakeTimers();

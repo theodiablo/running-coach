@@ -32,9 +32,9 @@ function RouteMapLoader({run}: RouteMapLoaderProps) {
   const { t } = useTranslation();
   const { route } = useRouteTrace(run);
   if (route === undefined)
-    return <div className="h-20 rounded-xl bg-slate-800 flex items-center justify-center text-slate-500 text-sm">{t("progress.history.loadingRoute")}</div>;
+    return <div className="h-20 rounded-xl bg-surface flex items-center justify-center text-fg-faint text-sm">{t("progress.history.loadingRoute")}</div>;
   if (!route)
-    return <div className="h-20 rounded-xl bg-slate-800 flex items-center justify-center text-slate-500 text-sm">{t("progress.history.routeUnavailable")}</div>;
+    return <div className="h-20 rounded-xl bg-surface flex items-center justify-center text-fg-faint text-sm">{t("progress.history.routeUnavailable")}</div>;
   return (
     <>
       {!run.routeId && (
@@ -64,9 +64,9 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
   if (!runs.length) return (
     <div className="max-w-lg mx-auto flex flex-col items-center justify-center pt-24 text-center gap-3 p-4">
       <History size={48} className="text-slate-700"/>
-      <p className="text-slate-400">{t("progress.history.empty")}</p>
+      <p className="text-fg-muted">{t("progress.history.empty")}</p>
       <button onClick={() => goTab && goTab("log")}
-        className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+        className="bg-accent hover:bg-accent-strong text-fg px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
         {t("progress.history.recordFirst")}
       </button>
     </div>
@@ -101,7 +101,7 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
     <div className="max-w-lg mx-auto p-4">
       <div className="mt-4 mb-4">
         <h2 className="text-xl font-bold">{t("progress.history.title")}</h2>
-        <p className="text-slate-400 text-xs mt-0.5">
+        <p className="text-fg-muted text-xs mt-0.5">
           {t("progress.history.subtitle", {count: runs.length, km: totKm.toFixed(0)})}
         </p>
       </div>
@@ -110,8 +110,8 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
         {groups.map(g => (
           <div key={g.key}>
             <div className="flex items-baseline justify-between mb-2">
-              <p className="text-slate-400 text-xs uppercase tracking-widest">{weekLabel(g.key)}</p>
-              {g.km > 0 && <p className="text-slate-500 text-xs">{t("progress.history.weekKm", {km: g.km.toFixed(1)})}</p>}
+              <p className="text-fg-muted text-xs uppercase tracking-widest">{weekLabel(g.key)}</p>
+              {g.km > 0 && <p className="text-fg-faint text-xs">{t("progress.history.weekKm", {km: g.km.toFixed(1)})}</p>}
             </div>
             <div className="space-y-2">
               {g.items.map(r => (
@@ -124,24 +124,24 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
                     confirmId === r.id ? (
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <button onClick={() => { if (r.id) deleteRun(r.id); setConfirmId(null); setMapId(m => m === r.id ? null : m); }}
-                          className="text-xs font-semibold text-red-400 hover:text-red-300 px-2 py-2">{t("common.delete")}</button>
+                          className="text-xs font-semibold text-danger-fg hover:text-red-300 px-2 py-2">{t("common.delete")}</button>
                         <button onClick={() => setConfirmId(null)}
-                          className="text-xs text-slate-400 hover:text-slate-200 px-2 py-2">{t("common.cancel")}</button>
+                          className="text-xs text-fg-muted hover:text-fg-soft px-2 py-2">{t("common.cancel")}</button>
                       </div>
                     ) : (
                       <div className="flex items-center gap-0.5 flex-shrink-0">
                         {(r.routeId || r.routeTmp) && (
                           <button onClick={() => setMapId(mapId === r.id ? null : r.id || null)} aria-label={t("progress.history.viewRoute")}
-                            className={"flex items-center justify-center transition-colors " + (mapId === r.id ? "text-orange-400" : "text-slate-400 hover:text-orange-400")} style={{minWidth:40, minHeight:40}}>
+                            className={"flex items-center justify-center transition-colors " + (mapId === r.id ? "text-accent-fg" : "text-fg-muted hover:text-accent-fg")} style={{minWidth:40, minHeight:40}}>
                             <MapIcon size={16}/>
                           </button>
                         )}
                         <button onClick={() => setEditRun(r)} aria-label={t("progress.history.editRun")}
-                          className="flex items-center justify-center text-slate-400 hover:text-orange-400 transition-colors" style={{minWidth:40, minHeight:40}}>
+                          className="flex items-center justify-center text-fg-muted hover:text-accent-fg transition-colors" style={{minWidth:40, minHeight:40}}>
                           <Pencil size={16}/>
                         </button>
                         <button onClick={() => setConfirmId(r.id || null)} aria-label={t("progress.history.deleteRun")}
-                          className="flex items-center justify-center text-slate-400 hover:text-red-400 transition-colors" style={{minWidth:40, minHeight:40}}>
+                          className="flex items-center justify-center text-fg-muted hover:text-danger-fg transition-colors" style={{minWidth:40, minHeight:40}}>
                           <Trash2 size={16}/>
                         </button>
                       </div>

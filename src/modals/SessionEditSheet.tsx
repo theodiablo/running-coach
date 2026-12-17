@@ -124,7 +124,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
   );
 
   const chip = (on: boolean) => "rounded-lg border text-xs font-semibold transition-colors disabled:opacity-30 " +
-    (on ? "border-orange-500 bg-orange-500/15 text-orange-200" : "border-line-strong text-fg-subtle hover:bg-raised");
+    (on ? "border-accent bg-accent/15 text-orange-200" : "border-line-strong text-fg-subtle hover:bg-raised");
 
   const weekDays = viewWeek?.startDate ? Array.from({ length: 7 }, (_, i) => addDays(viewWeek.startDate!, i)) : [];
   const typeChoices = (EDIT_TYPES as readonly string[]).includes(initType) ? EDIT_TYPES : [...EDIT_TYPES, initType];

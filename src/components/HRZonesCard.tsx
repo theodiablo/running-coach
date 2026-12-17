@@ -20,9 +20,9 @@ export function HRZonesCard({runs, settings}: HRZonesCardProps) {
 
   return (
     <div className="p-4 space-y-5">
-      <div className="bg-slate-800 rounded-2xl p-4">
+      <div className="bg-surface rounded-2xl p-4">
         <div className="flex items-center justify-between gap-2 mb-4">
-          <p className="text-sm font-semibold text-slate-200">{t("progress.zones.title")}</p>
+          <p className="text-sm font-semibold text-fg-soft">{t("progress.zones.title")}</p>
           <HrZonesInfo settings={settings}/>
         </div>
         <div className="mb-4"><HRZoneBar effMax={effMax} restHR={restHR}/></div>
@@ -30,21 +30,21 @@ export function HRZonesCard({runs, settings}: HRZonesCardProps) {
           {HR_ZONES.map(z => {
             const r = hrZoneBpm(z.lo, z.hi, effMax, restHR);
             const aeroClass = z.type === "Aerobic"
-              ? "bg-emerald-500/15 text-emerald-400"
-              : "bg-orange-500/15 text-orange-400";
+              ? "bg-ok/15 text-emerald-400"
+              : "bg-accent/15 text-accent-fg";
             return (
-              <div key={z.n} className="flex items-center gap-3 py-2.5 border-b border-slate-700/50 last:border-0">
+              <div key={z.n} className="flex items-center gap-3 py-2.5 border-b border-line/50 last:border-0">
                 <div className="w-3 h-3 rounded-full flex-shrink-0" style={{background:z.clr}}/>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-white">{t("progress.zones.zoneLabel", {n: z.n, name: t("progress.zones.names." + z.n)})}</span>
+                    <span className="text-sm font-semibold text-fg">{t("progress.zones.zoneLabel", {n: z.n, name: t("progress.zones.names." + z.n)})}</span>
                     <span className={"text-xs px-1.5 py-0.5 rounded-full " + aeroClass}>{t("progress.zones.types." + z.type)}</span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5 leading-snug">{t("progress.zones.descs." + z.n)}</p>
+                  <p className="text-xs text-fg-faint mt-0.5 leading-snug">{t("progress.zones.descs." + z.n)}</p>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <p className="text-sm font-bold text-white">{r ? (r.lo + "–" + r.hi) : "-"}</p>
-                  <p className="text-xs text-slate-500">{Math.round(z.lo*100) + "–" + Math.round(z.hi*100) + "%"}</p>
+                  <p className="text-sm font-bold text-fg">{r ? (r.lo + "–" + r.hi) : "-"}</p>
+                  <p className="text-xs text-fg-faint">{Math.round(z.lo*100) + "–" + Math.round(z.hi*100) + "%"}</p>
                 </div>
               </div>
             );
@@ -53,18 +53,18 @@ export function HRZonesCard({runs, settings}: HRZonesCardProps) {
       </div>
 
       {hrRuns.length > 0 && (
-        <div className="bg-slate-800 rounded-2xl p-4">
-          <p className="text-sm font-semibold text-slate-200 mb-3">{t("progress.zones.recentTitle")}</p>
+        <div className="bg-surface rounded-2xl p-4">
+          <p className="text-sm font-semibold text-fg-soft mb-3">{t("progress.zones.recentTitle")}</p>
           <div className="space-y-1">
             {hrRuns.map(r => {
               const zIdx  = runZoneIndex(r.hr, effMax, restHR);
               const zData = zIdx ? HR_ZONES[zIdx - 1] : null;
               return (
-                <div key={r.id} className="flex items-center gap-3 py-2 border-b border-slate-700/30 last:border-0">
+                <div key={r.id} className="flex items-center gap-3 py-2 border-b border-line/30 last:border-0">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-white">{t("progress.zones.runLine", {date: fmt.sht(r.date), km: r.km})}</p>
-                    <p className="text-xs text-slate-500">
-                      {t("progress.zones.avgHrLabel")}<span className="text-red-400">{t("progress.zones.bpmValue", {bpm: r.hr})}</span>
+                    <p className="text-sm text-fg">{t("progress.zones.runLine", {date: fmt.sht(r.date), km: r.km})}</p>
+                    <p className="text-xs text-fg-faint">
+                      {t("progress.zones.avgHrLabel")}<span className="text-danger-fg">{t("progress.zones.bpmValue", {bpm: r.hr})}</span>
                     </p>
                   </div>
                   {zData ? (
@@ -73,7 +73,7 @@ export function HRZonesCard({runs, settings}: HRZonesCardProps) {
                         style={{background: zData.clr + "25", color: zData.clr}}>
                         {t("progress.zones.zoneLabel", {n: zData.n, name: t("progress.zones.names." + zData.n)})}
                       </span>
-                      <p className={"text-xs mt-0.5 " + (zData.type === "Aerobic" ? "text-emerald-400" : "text-orange-400")}>
+                      <p className={"text-xs mt-0.5 " + (zData.type === "Aerobic" ? "text-emerald-400" : "text-accent-fg")}>
                         {t("progress.zones.types." + zData.type)}
                       </p>
                     </div>

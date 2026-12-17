@@ -11,7 +11,7 @@ let ShareCardSheet = load();
 
 function Loading({ onClose }: { onClose: () => void }) {
   useDismissable(true, onClose);
-  return <div className="fixed inset-0 z-[2050] bg-slate-900" />;
+  return <div className="fixed inset-0 z-[2050] bg-page" />;
 }
 
 export function ShareCardGate(props: ShareCardProps) {

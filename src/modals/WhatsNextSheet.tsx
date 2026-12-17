@@ -74,7 +74,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
   };
 
   const raceRow = (name: string, date: string, km: number, onPick: () => void, sub?: string) => (
-    <div key={name + date} className="flex items-center gap-3 rounded-xl bg-slate-900/60 px-3 py-2.5">
+    <div key={name + date} className="flex items-center gap-3 rounded-xl bg-page/60 px-3 py-2.5">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold truncate">{name}</p>
         <p className="text-xs text-fg-muted truncate">{[fmt.date(date), km + " km", t("whatsNext.race.weeks", { count: weeksAway(date) }), sub].filter(Boolean).join(" · ")}</p>
@@ -85,7 +85,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
 
   const option = (o: GoalOption) => {
     if (o === "race") return (
-      <div key="race" className={OPTION + "border-orange-500/30 bg-orange-500/5 space-y-2.5"}>
+      <div key="race" className={OPTION + "border-accent/30 bg-accent/5 space-y-2.5"}>
         <div className="flex items-start gap-2.5">
           <Flag size={18} className="text-accent-fg-soft shrink-0 mt-0.5"/>
           <div>
@@ -104,7 +104,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
               <p className="text-2xs font-semibold uppercase tracking-wider text-fg-faint">{t("whatsNext.race.suggested")}</p>
               <button onClick={() => void near.toggleNearMe()} aria-pressed={near.nearMe}
                 className={"flex items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-semibold transition-colors " + (near.nearMe
-                  ? "text-accent-fg-soft bg-orange-500/10 border-orange-500/40" : "text-fg-muted border-line-strong hover:text-fg-soft")}>
+                  ? "text-accent-fg-soft bg-accent/10 border-accent/40" : "text-fg-muted border-line-strong hover:text-fg-soft")}>
                 <MapPin size={11}/>{near.status === "locating" ? t("whatsNext.race.locating") : t("whatsNext.race.nearMe")}
               </button>
             </div>
@@ -127,7 +127,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
       </div>
     );
     if (o === "improve") return (
-      <div key="improve" className={OPTION + "border-line bg-slate-900/40 space-y-2.5"}>
+      <div key="improve" className={OPTION + "border-line bg-page/40 space-y-2.5"}>
         <div className="flex items-start gap-2.5">
           <Sparkles size={18} className="text-ok-fg shrink-0 mt-0.5"/>
           <div>
@@ -166,7 +166,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
       </div>
     );
     return (
-      <div key="lighter" className={OPTION + "border-emerald-500/30 bg-emerald-500/5 space-y-2.5"}>
+      <div key="lighter" className={OPTION + "border-ok/30 bg-ok/5 space-y-2.5"}>
         <div className="flex items-start gap-2.5">
           <Target size={18} className="text-ok-fg shrink-0 mt-0.5"/>
           <div>
@@ -209,7 +209,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
           <div className="space-y-2">
             {FEELINGS.map(f => (
               <button key={f} onClick={() => { setFeeling(f); setStep("goals"); }}
-                className="w-full text-left rounded-xl bg-slate-900/60 hover:bg-slate-700/60 border border-line px-4 py-3 transition-colors">
+                className="w-full text-left rounded-xl bg-page/60 hover:bg-raised/60 border border-line px-4 py-3 transition-colors">
                 <span className="block text-sm font-semibold">{t("whatsNext.feeling." + f)}</span>
                 <span className="block text-xs text-fg-muted mt-0.5">{t("whatsNext.feeling." + f + "Sub")}</span>
               </button>

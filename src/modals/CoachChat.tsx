@@ -57,6 +57,8 @@ type CoachResult = {
 
 type CoachChatProps = {
   plan: Plan;
+  // Some of the runner's runs came from a Garmin device, so the advice must say it draws on them.
+  garminData?: boolean;
   onApplyPlan: (plan: Plan) => void;
   appendUserContext: (text: string) => boolean;
   showToast: (msg: string, type?: string) => void;
@@ -95,7 +97,7 @@ export type CoachChatSnapshot = {
   sessionKey: string | null;
 };
 
-export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend }: CoachChatProps) {
+export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend }: CoachChatProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
 
@@ -358,12 +360,12 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900 z-50 flex flex-col animate-slide-up">
-      <div className="flex justify-between items-center px-2 border-b border-slate-800 flex-shrink-0"
+    <div className="fixed inset-0 bg-page z-50 flex flex-col animate-slide-up">
+      <div className="flex justify-between items-center px-2 border-b border-line-subtle flex-shrink-0"
         style={{height:"calc(44px + var(--safe-top))", paddingTop:"var(--safe-top)"}}>
         {viewingClosed ? (
           <div className="flex items-center gap-1 min-w-0">
-            <button onClick={() => setShowHistory(true)} aria-label={t("common.back")} className="text-slate-400 hover:text-white p-1.5"><ArrowLeft size={18}/></button>
+            <button onClick={() => setShowHistory(true)} aria-label={t("common.back")} className="text-fg-muted hover:text-fg p-1.5"><ArrowLeft size={18}/></button>
             <span className="text-2xs font-bold uppercase tracking-wide"
               style={{ color: viewingClosed === "accepted" ? "#34d399" : "#64748b" }}>
               {t("coach.history.status." + viewingClosed)}
@@ -371,7 +373,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
           </div>
         ) : (
           <div className="flex items-center gap-1.5 pl-1.5">
-            <CoachAvatar size={15} className="text-orange-400"/>
+            <CoachAvatar size={15} className="text-accent-fg"/>
             <span className="text-sm font-semibold">{t("coach.title")}</span>
           </div>
         )}
@@ -379,11 +381,11 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
           {/* Fresh chat from any ongoing conversation: a resumed OPEN trajectory has
               no other way out. Hidden on the untouched initial state (a no-op). */}
           {(viewingClosed !== null || trajectoryId !== null || msgs.length > 1) && (
-            <button onClick={startNewChat} aria-label={t("coach.history.startNew")} className="text-slate-400 hover:text-white p-1.5"><MessageSquarePlus size={17}/></button>
+            <button onClick={startNewChat} aria-label={t("coach.history.startNew")} className="text-fg-muted hover:text-fg p-1.5"><MessageSquarePlus size={17}/></button>
           )}
-          <button onClick={onFeedback} aria-label={t("feedback.aria")} className="text-slate-400 hover:text-white p-1.5"><MessageSquare size={17}/></button>
-          <button onClick={() => setShowHistory(true)} aria-label={t("coach.history.aria")} className="text-slate-400 hover:text-white p-1.5"><History size={17}/></button>
-          <button onClick={onClose} aria-label={t("common.close")} className="text-slate-400 hover:text-white p-1.5"><X size={18}/></button>
+          <button onClick={onFeedback} aria-label={t("feedback.aria")} className="text-fg-muted hover:text-fg p-1.5"><MessageSquare size={17}/></button>
+          <button onClick={() => setShowHistory(true)} aria-label={t("coach.history.aria")} className="text-fg-muted hover:text-fg p-1.5"><History size={17}/></button>
+          <button onClick={onClose} aria-label={t("common.close")} className="text-fg-muted hover:text-fg p-1.5"><X size={18}/></button>
         </div>
       </div>
 
@@ -399,25 +401,25 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
             )}
             <div className={"rounded-2xl px-3.5 py-2.5 text-sm max-w-[85%] " +
               (m.role === "user"
-                ? "whitespace-pre-wrap bg-orange-500/20 border border-orange-500/30"
-                : "bg-slate-800 border border-slate-700")}>
+                ? "whitespace-pre-wrap bg-accent/20 border border-accent/30"
+                : "bg-surface border border-line")}>
               {m.role === "user" ? m.text : <CoachText text={m.text} onNavigate={onNavigate}/>}
               {m.sessionCard && (
-                <div className="mt-3 pt-3 border-t border-slate-700">
+                <div className="mt-3 pt-3 border-t border-line">
                   <div className="flex items-center gap-2">
                     <span className={"text-xs font-bold uppercase " + m.sessionCard.typeColor}>{m.sessionCard.typeLabel}</span>
-                    <span className="text-xs text-slate-500">{m.sessionCard.date}</span>
+                    <span className="text-xs text-fg-faint">{m.sessionCard.date}</span>
                   </div>
-                  <p className="text-sm font-semibold text-slate-200 leading-snug mt-0.5">{m.sessionCard.title}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">{m.sessionCard.meta}</p>
+                  <p className="text-sm font-semibold text-fg-soft leading-snug mt-0.5">{m.sessionCard.title}</p>
+                  <p className="text-xs text-fg-muted mt-0.5">{m.sessionCard.meta}</p>
                 </div>
               )}
               {m.proposal && (
-                <div className="mt-3 pt-3 border-t border-slate-700 space-y-2">
+                <div className="mt-3 pt-3 border-t border-line space-y-2">
                   {m.proposal.diff.map(w => (
                     <div key={w.weekNumber}>
-                      <p className="text-xs font-semibold text-slate-300">{t("coach.week", { num: w.weekNumber })}</p>
-                      {w.changes.map((c, j) => <p key={j} className="text-xs text-slate-400">· {c}</p>)}
+                      <p className="text-xs font-semibold text-fg-subtle">{t("coach.week", { num: w.weekNumber })}</p>
+                      {w.changes.map((c, j) => <p key={j} className="text-xs text-fg-muted">· {c}</p>)}
                     </div>
                   ))}
                   {i === lastProposalIndex && trajectoryId && (
@@ -425,7 +427,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
                       <p className="mt-1 text-xs text-amber-400/90 leading-relaxed">{t("coach.history.planChanged")}</p>
                     ) : (
                       <button onClick={accept} disabled={busy}
-                        className="w-full mt-1 bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white py-2 rounded-xl text-sm font-semibold transition-colors">
+                        className="w-full mt-1 bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2 rounded-xl text-sm font-semibold transition-colors">
                         {t("coach.apply")}
                       </button>
                     )
@@ -433,19 +435,19 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
                 </div>
               )}
               {(m.memorySuggestions || []).filter(s => s.status !== "dismissed").map(s => (
-                <div key={s.id} className="mt-3 pt-3 border-t border-slate-700 space-y-2">
-                  <p className="text-xs font-semibold text-slate-300">{t("coach.memory.prompt")}</p>
-                  <p className="text-xs text-slate-400 whitespace-pre-wrap">{s.text}</p>
+                <div key={s.id} className="mt-3 pt-3 border-t border-line space-y-2">
+                  <p className="text-xs font-semibold text-fg-subtle">{t("coach.memory.prompt")}</p>
+                  <p className="text-xs text-fg-muted whitespace-pre-wrap">{s.text}</p>
                   {s.status === "saved" ? (
                     <p className="text-xs text-emerald-400">{t("coach.memory.saved")}</p>
                   ) : (
                     <div className="flex gap-2">
                       <button onClick={() => saveMemorySuggestion(i, s.id, s.text)}
-                        className="text-xs bg-orange-500 hover:bg-orange-600 text-white px-2.5 py-1 rounded-lg transition-colors">
+                        className="text-xs bg-accent hover:bg-accent-strong text-fg px-2.5 py-1 rounded-lg transition-colors">
                         {t("coach.memory.save")}
                       </button>
                       <button onClick={() => dismissMemorySuggestion(i, s.id)}
-                        className="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg transition-colors">
+                        className="text-xs text-fg-muted hover:text-fg px-2.5 py-1 rounded-lg transition-colors">
                         {t("common.notNow")}
                       </button>
                     </div>
@@ -454,26 +456,26 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
               ))}
               {m.trajectoryId != null && m.roundIndex != null && (
                 flaggedKeys.has(`${m.trajectoryId}:${m.roundIndex}`) ? (
-                  <p className="mt-2 text-xs text-slate-500">{t("coach.flag.thanks")}</p>
+                  <p className="mt-2 text-xs text-fg-faint">{t("coach.flag.thanks")}</p>
                 ) : flaggingIndex === i ? (
-                  <div className="mt-2 pt-2 border-t border-slate-700 space-y-1.5">
+                  <div className="mt-2 pt-2 border-t border-line space-y-1.5">
                     <textarea value={flagText} onChange={e => setFlagText(e.target.value)}
                       placeholder={t("coach.flag.placeholder")} rows={2} autoFocus
-                      className="w-full bg-slate-900/60 border border-slate-700 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-orange-400 placeholder-slate-500 resize-none"/>
+                      className="w-full bg-page/60 border border-line rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-orange-400 placeholder-fg-faint resize-none"/>
                     <div className="flex gap-2">
                       <button onClick={() => submitFlag(m)} disabled={flagBusy || busy || !flagText.trim()}
-                        className="text-xs bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white px-2.5 py-1 rounded-lg transition-colors">
+                        className="text-xs bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg px-2.5 py-1 rounded-lg transition-colors">
                         {t("coach.send")}
                       </button>
                       <button onClick={() => { setFlaggingIndex(-1); setFlagText(""); }} disabled={flagBusy}
-                        className="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg transition-colors">
+                        className="text-xs text-fg-muted hover:text-fg px-2.5 py-1 rounded-lg transition-colors">
                         {t("common.cancel")}
                       </button>
                     </div>
                   </div>
                 ) : (
                   <button onClick={() => { setFlaggingIndex(i); setFlagText(""); }}
-                    className="mt-2 flex items-center gap-1 text-xs text-slate-500 hover:text-slate-300 transition-colors">
+                    className="mt-2 flex items-center gap-1 text-xs text-fg-faint hover:text-fg-subtle transition-colors">
                     <Flag size={11}/> {t("coach.flag.cta")}
                   </button>
                 )
@@ -485,7 +487,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
           <div className="flex flex-wrap gap-2 pt-1">
             {(sessionContext ? COACH_SESSION_EXAMPLE_KEYS : COACH_EXAMPLE_KEYS).map(k => (
               <button key={k} onClick={() => fillInput(t(k))}
-                className="text-xs text-slate-300 bg-slate-800 border border-slate-700 hover:border-orange-400/60 hover:text-white rounded-full px-3 py-1.5 transition-colors">
+                className="text-xs text-fg-subtle bg-surface border border-line hover:border-orange-400/60 hover:text-fg rounded-full px-3 py-1.5 transition-colors">
                 {t(k)}
               </button>
             ))}
@@ -495,15 +497,15 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
             restores msgs.length > 1) must still surface the privacy notice
             until the user dismisses it on this device. */}
         {showDetailNotice && (
-          <div className="flex items-start gap-2 text-2xs text-slate-400 bg-slate-800/60 border border-slate-700/60 rounded-lg px-3 py-2">
+          <div className="flex items-start gap-2 text-2xs text-fg-muted bg-surface/60 border border-line/60 rounded-lg px-3 py-2">
             <span className="flex-1">{t("coach.detailNotice.text")}</span>
             <button onClick={dismissDetailNotice}
-              className="text-slate-300 hover:text-white font-medium shrink-0">
+              className="text-fg-subtle hover:text-fg font-medium shrink-0">
               {t("coach.detailNotice.gotIt")}
             </button>
           </div>
         )}
-        {busy && <div className="flex items-center gap-2 text-slate-400 text-xs">
+        {busy && <div className="flex items-center gap-2 text-fg-muted text-xs">
           <CoachAvatar chip className="w-7 h-7" size={14}/>
           <Loader size={14} className="animate-spin"/>
           {t("coach.thinking")}
@@ -511,20 +513,21 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
         <div ref={endRef}/>
       </div>
 
-      <div className="border-t border-slate-800 p-3 flex-shrink-0" style={{paddingBottom:"calc(0.75rem + var(--safe-bottom))"}}>
+      <div className="border-t border-line-subtle p-3 flex-shrink-0" style={{paddingBottom:"calc(0.75rem + var(--safe-bottom))"}}>
         <div className="max-w-lg mx-auto flex items-end gap-2 mb-2">
-          <div className="flex-1 text-2xs text-slate-500">
+          <div className="flex-1 text-2xs text-fg-faint">
             {/* Children stay in one text flow so the <1>/<3> element indices in the
                 dictionary string line up with the two anchors. */}
-            <Trans i18nKey="coach.footer">Your coach uses your message, plan, recent runs, and saved memory to answer. See our <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-orange-300 underline underline-offset-2">privacy policy</a> and <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-orange-300 underline underline-offset-2">safety note</a>.</Trans>
+            <Trans i18nKey="coach.footer">Your coach uses your message, plan, recent runs, and saved memory to answer. See our <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-accent-fg-soft underline underline-offset-2">privacy policy</a> and <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-accent-fg-soft underline underline-offset-2">safety note</a>.</Trans>
+            {garminData && <p className="mt-1">{t("coach.garminSource")}</p>}
           </div>
           {usageLoading ? <CoachUsageRingSkeleton/> : usage && <CoachUsageRing usage={usage}/>}
         </div>
         {viewingClosed ? (
           <div className="max-w-lg mx-auto">
-            <p className="text-2xs text-slate-500 mb-2 text-center">{t("coach.history.readOnly")}</p>
+            <p className="text-2xs text-fg-faint mb-2 text-center">{t("coach.history.readOnly")}</p>
             <button onClick={startNewChat}
-              className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+              className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
               {t("coach.history.startNew")}
             </button>
           </div>
@@ -539,9 +542,9 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
                 disabled={exhausted}
                 onKeyDown={e => { if (e.key === "Enter") send(); }}
                 placeholder={trajectoryId ? t("coach.input.placeholderFollowUp") : t("coach.input.placeholder")}
-                className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-400 placeholder-slate-500 disabled:opacity-50"/>
+                className="flex-1 bg-surface border border-line rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-400 placeholder-fg-faint disabled:opacity-50"/>
               <button onClick={send} disabled={busy || !input.trim() || exhausted} aria-label={t("coach.send")}
-                className="bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white px-4 rounded-xl transition-colors">
+                className="bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg px-4 rounded-xl transition-colors">
                 <Send size={16}/>
               </button>
             </div>

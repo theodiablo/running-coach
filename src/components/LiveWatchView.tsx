@@ -24,21 +24,21 @@ export type LiveWatchStatus = {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-slate-800 rounded-xl px-3 py-2.5 text-center">
-      <p className="text-2xl font-bold text-white leading-tight tabular-nums">{value}</p>
-      <p className="text-2xs text-slate-400 uppercase tracking-wide">{label}</p>
+    <div className="bg-surface rounded-xl px-3 py-2.5 text-center">
+      <p className="text-2xl font-bold text-fg leading-tight tabular-nums">{value}</p>
+      <p className="text-2xs text-fg-muted uppercase tracking-wide">{label}</p>
     </div>
   );
 }
 
 // The live/paused/ended dot, so both headers read identically at a glance.
 export function LiveWatchDot({ ended, paused }: { ended: boolean; paused: boolean }) {
-  if (ended) return <Radio size={15} className="text-slate-500" />;
+  if (ended) return <Radio size={15} className="text-fg-faint" />;
   if (paused) return <Pause size={15} className="text-amber-400" />;
   return (
     <span className="relative flex h-2.5 w-2.5" aria-hidden>
       <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
-      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
     </span>
   );
 }
@@ -79,13 +79,13 @@ export function LiveRunStatus({ state }: { state: LiveRowState }) {
   const { ended, paused, quiet } = state;
   const fresh = freshness(state);
   return ended ? (
-    <p className="text-sm text-center text-slate-400">{t("liveShare.watch.ended")}</p>
+    <p className="text-sm text-center text-fg-muted">{t("liveShare.watch.ended")}</p>
   ) : quiet ? (
     <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs leading-snug text-amber-100 text-center">
       {t("liveShare.watch.signalLost")}
     </p>
   ) : (
-    <p className="text-2xs text-center text-slate-500">
+    <p className="text-2xs text-center text-fg-faint">
       {paused ? t("liveShare.watch.paused") + " · " : ""}{fresh ? t(fresh.key, fresh.params ?? {}) : ""}
     </p>
   );
@@ -149,7 +149,7 @@ export function LiveWatchView(
           interactive cacheTiles={cacheTiles} className="h-full w-full" style={{}} />
         {!hasTrack && (
           <div className="absolute inset-x-0 bottom-3 flex justify-center pointer-events-none">
-            <span className="rounded-full bg-slate-900/85 border border-slate-700 px-3 py-1.5 text-xs text-slate-300">
+            <span className="rounded-full bg-page/85 border border-line px-3 py-1.5 text-xs text-fg-subtle">
               {t("liveShare.watch.waiting")}
             </span>
           </div>
@@ -159,14 +159,14 @@ export function LiveWatchView(
       {/* Beside the map when the container is wide, below it when narrow. The
           panel scrolls on its own so a tall chart can never squeeze the map away
           on a phone. */}
-      <div className="border-t border-slate-800 max-h-[55%] overflow-y-auto shrink-0
+      <div className="border-t border-line-subtle max-h-[55%] overflow-y-auto shrink-0
           @3xl:border-t-0 @3xl:border-l @3xl:w-96 @3xl:max-h-none"
         style={bottomInset ? { paddingBottom: "var(--safe-bottom)" } : undefined}>
         <div className="p-4 space-y-3">
           <LiveRunStats stats={stats} state={state} elevGain={elevGain} hasElev={hasElev} />
 
           {hasChart && (
-            <div className="bg-slate-800 rounded-2xl p-3 space-y-2">
+            <div className="bg-surface rounded-2xl p-3 space-y-2">
               <RunChart series={series} show={{ elev: true, pace: true, hr: false }}
                 hasElev={hasElev} hasHr={false} onCursor={onCursor} />
               <Readout row={active != null ? series[active] : null} hasHr={false} hasElev={hasElev} />

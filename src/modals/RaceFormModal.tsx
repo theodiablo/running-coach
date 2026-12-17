@@ -200,10 +200,10 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
     <>
     <div className="fixed inset-0 bg-black/70 z-50 flex items-end justify-center p-4 animate-overlay-fade" onClick={onClose}
       style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
-      <div className="bg-slate-800 rounded-2xl w-full max-w-lg border border-slate-700 flex flex-col max-h-[90vh] overflow-hidden animate-slide-up" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center px-4 py-3 border-b border-slate-700 shrink-0">
+      <div className="bg-surface rounded-2xl w-full max-w-lg border border-line flex flex-col max-h-[90vh] overflow-hidden animate-slide-up" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-between items-center px-4 py-3 border-b border-line shrink-0">
           <p className="font-semibold text-sm">{t("races.form.title")}</p>
-          <button onClick={onClose} aria-label={t("common.close")} className="text-slate-400 hover:text-white text-lg leading-none px-1">x</button>
+          <button onClick={onClose} aria-label={t("common.close")} className="text-fg-muted hover:text-fg text-lg leading-none px-1">x</button>
         </div>
 
         <div className="p-4 space-y-4 overflow-y-auto">
@@ -212,12 +212,12 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
             onDifferent={() => { setDupe(null); void submit(null, [...dupe.distinctFrom, dupe.match.race.slug || dupe.match.race.id]); }}
             onBack={() => setDupe(null)}/> : <>
           {selected ? (
-            <div className="flex items-center justify-between gap-2 bg-slate-700/50 rounded-xl p-3">
+            <div className="flex items-center justify-between gap-2 bg-raised/50 rounded-xl p-3">
               <div className="min-w-0">
-                <p className="text-xs text-slate-400">{t("races.form.addingDateTo")}</p>
+                <p className="text-xs text-fg-muted">{t("races.form.addingDateTo")}</p>
                 <p className="font-semibold truncate">{selected.name}</p>
               </div>
-              <button onClick={() => setSelected(null)} className="text-xs text-orange-400 hover:text-orange-300 shrink-0">{t("races.form.change")}</button>
+              <button onClick={() => setSelected(null)} className="text-xs text-accent-fg hover:text-accent-fg-soft shrink-0">{t("races.form.change")}</button>
             </div>
           ) : (
             <>
@@ -226,29 +226,29 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
                 <input value={f.name} onChange={e => set("name", e.target.value)} placeholder={t("races.form.namePlaceholder")} maxLength={120} className={INPUT_CLS}/>
               </div>
               {matches.length > 0 && (
-                <div className="rounded-xl border border-slate-700 bg-slate-900/40 p-2 space-y-1">
-                  <p className="text-2xs text-slate-400 px-1">{t("races.form.alreadyListed")}</p>
+                <div className="rounded-xl border border-line bg-page/40 p-2 space-y-1">
+                  <p className="text-2xs text-fg-muted px-1">{t("races.form.alreadyListed")}</p>
                   {matches.map(r => (
                     <button key={r.slug} onClick={() => setSelected(r)}
-                      className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-slate-700/60 text-sm flex items-center gap-2">
+                      className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-raised/60 text-sm flex items-center gap-2">
                       <Check size={13} className="text-emerald-400 shrink-0"/>
-                      <span className="truncate">{r.name}<span className="text-slate-500"> · {[r.city, r.country].filter(Boolean).join(", ")}</span></span>
+                      <span className="truncate">{r.name}<span className="text-fg-faint"> · {[r.city, r.country].filter(Boolean).join(", ")}</span></span>
                     </button>
                   ))}
                 </div>
               )}
               <div>
                 <label className={LABEL_CLS}>{t("races.form.location")}</label>
-                {!loc && <p className="text-2xs text-slate-500 -mt-1 mb-1.5">{t("races.form.locationHint")}</p>}
+                {!loc && <p className="text-2xs text-fg-faint -mt-1 mb-1.5">{t("races.form.locationHint")}</p>}
                 {loc ? (
                   <div className="flex items-center gap-3">
                     <span className="flex items-center gap-1.5 text-sm text-emerald-400"><MapPin size={14}/>{t("races.form.locationSet")}</span>
-                    {locating && <Loader size={13} className="animate-spin text-slate-400" aria-label={t("races.form.locating")}/>}
-                    <button onClick={() => setShowPicker(true)} className="text-xs text-orange-400 hover:text-orange-300 font-semibold">{t("races.form.change")}</button>
+                    {locating && <Loader size={13} className="animate-spin text-fg-muted" aria-label={t("races.form.locating")}/>}
+                    <button onClick={() => setShowPicker(true)} className="text-xs text-accent-fg hover:text-accent-fg-soft font-semibold">{t("races.form.change")}</button>
                   </div>
                 ) : (
                   <button onClick={() => setShowPicker(true)}
-                    className="flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-xl text-sm font-semibold transition-colors">
+                    className="flex items-center gap-2 bg-raised hover:bg-raised-hover text-fg-soft px-3 py-2 rounded-xl text-sm font-semibold transition-colors">
                     <MapPin size={14}/>{t("races.form.setLocation")}
                   </button>
                 )}
@@ -257,9 +257,9 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
                 <CountryPicker id="race-country" value={f.country} onChange={code => set("country", code)} locale={i18n.language}
                   placeholder={t("races.form.countryPlaceholder")} noMatch={t("races.form.countryNoMatch")}/>
                 {pinCountryOff && pinCountry && (
-                  <p className="flex items-center gap-2 text-2xs text-amber-300 mt-1.5">
+                  <p className="flex items-center gap-2 text-2xs text-warn-fg mt-1.5">
                     <span>{t("races.form.pinCountry", { country: countryName(pinCountry, i18n.language) || pinCountry })}</span>
-                    <button onClick={() => set("country", pinCountry)} className="text-orange-400 hover:text-orange-300 font-semibold">
+                    <button onClick={() => set("country", pinCountry)} className="text-accent-fg hover:text-accent-fg-soft font-semibold">
                       {t("races.form.usePinCountry", { country: countryName(pinCountry, i18n.language) || pinCountry })}
                     </button>
                   </p>
@@ -267,13 +267,13 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
               <div><label htmlFor="race-city" className={LABEL_CLS}>{t("races.form.city")}</label>
                 <input id="race-city" value={f.city} onChange={e => { const city = e.target.value; setF(prev => ({ ...prev, city, cityFromMap: false })); }} placeholder={t("races.form.cityPlaceholder")} maxLength={80} className={INPUT_CLS}
                   aria-invalid={!!fieldErr.city} aria-describedby={fieldErr.city ? "race-city-err" : undefined}/>
-                {fieldErr.city && <p id="race-city-err" className="text-xs text-red-400 mt-1">{fieldErr.city}</p>}</div>
+                {fieldErr.city && <p id="race-city-err" className="text-xs text-danger-fg mt-1">{fieldErr.city}</p>}</div>
               <div role="group" aria-label={t("races.filters.terrain")}>
                 <span className={LABEL_CLS}>{t("races.filters.terrain")}</span>
-                <div className="flex bg-slate-900 rounded-xl p-1 gap-1">
+                <div className="flex bg-page rounded-xl p-1 gap-1">
                   {(["road", "trail"] as const).map(v => (
                     <button key={v} aria-pressed={terrain === v} onClick={() => setTerrain(v)}
-                      className={"flex-1 py-1.5 rounded-lg text-sm font-semibold transition-colors " + (terrain === v ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200")}>
+                      className={"flex-1 py-1.5 rounded-lg text-sm font-semibold transition-colors " + (terrain === v ? "bg-raised text-fg" : "text-fg-muted hover:text-fg-soft")}>
                       {t("races.filters." + v)}
                     </button>
                   ))}
@@ -285,8 +285,8 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
                   placeholder={t("races.form.officialSitePlaceholder")} maxLength={300} className={INPUT_CLS}
                   aria-invalid={!!fieldErr.url} aria-describedby={fieldErr.url ? "race-url-err" : urlPreview ? "race-url-preview" : undefined}/>
                 {fieldErr.url
-                  ? <p id="race-url-err" className="text-xs text-red-400 mt-1">{fieldErr.url}</p>
-                  : urlPreview && <p id="race-url-preview" className="text-2xs text-slate-500 mt-1 truncate">{t("races.form.urlPreview", { url: urlPreview.replace(/^https?:\/\//, "").replace(/\/$/, "") })}</p>}</div>
+                  ? <p id="race-url-err" className="text-xs text-danger-fg mt-1">{fieldErr.url}</p>
+                  : urlPreview && <p id="race-url-preview" className="text-2xs text-fg-faint mt-1 truncate">{t("races.form.urlPreview", { url: urlPreview.replace(/^https?:\/\//, "").replace(/\/$/, "") })}</p>}</div>
             </>
           )}
 
@@ -294,28 +294,28 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
             <input id="race-date" type="date" min={dateBounds.min} max={dateBounds.max} value={f.date}
               onChange={e => { set("date", e.target.value); setFieldErr(prev => ({ ...prev, date: undefined })); }} className={INPUT_CLS}
               aria-invalid={!!fieldErr.date} aria-describedby={fieldErr.date ? "race-date-err" : undefined}/>
-            {fieldErr.date && <p id="race-date-err" className="text-xs text-red-400 mt-1">{fieldErr.date}</p>}</div>
+            {fieldErr.date && <p id="race-date-err" className="text-xs text-danger-fg mt-1">{fieldErr.date}</p>}</div>
           <div className="grid grid-cols-2 gap-3">
             <div><label htmlFor="race-distance" className={LABEL_CLS}>{t("races.form.distanceKm")}</label>
               <input id="race-distance" type="number" step="0.1" min="0" value={f.distanceKm} onChange={e => set("distanceKm", e.target.value)} placeholder={t("races.form.distanceKmPlaceholder")} className={INPUT_CLS}/></div>
             <div><label htmlFor="race-elevation" className={LABEL_CLS}>{t("races.form.elevation")}</label>
               <input id="race-elevation" type="number" min="0" value={f.elevation} onChange={e => set("elevation", e.target.value)} placeholder={t("races.form.elevationPlaceholder")} className={INPUT_CLS}/></div>
           </div>
-          {climbHigh && <p className="text-2xs text-amber-300 -mt-2">{t("races.form.climbHigh")}</p>}
+          {climbHigh && <p className="text-2xs text-warn-fg -mt-2">{t("races.form.climbHigh")}</p>}
 
-          <div className="flex items-start gap-2 text-2xs text-slate-400 bg-amber-500/5 border border-amber-500/20 rounded-xl p-2.5">
+          <div className="flex items-start gap-2 text-2xs text-fg-muted bg-warn/5 border border-warn/20 rounded-xl p-2.5">
             <AlertTriangle size={14} className="text-amber-400 shrink-0 mt-0.5"/>
             <span>{t("races.form.disclaimer")}</span>
           </div>
 
-          {err && <p className="text-sm text-red-400">{err}</p>}
+          {err && <p className="text-sm text-danger-fg">{err}</p>}
 
           <div className="flex gap-2">
             <button onClick={() => void submit()} disabled={busy || locating}
-              className="flex-1 flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-xl font-semibold transition-colors disabled:opacity-60">
+              className="flex-1 flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong text-fg py-3 rounded-xl font-semibold transition-colors disabled:opacity-60">
               {busy ? <Loader size={16} className="animate-spin"/> : <Plus size={16}/>}{t("races.form.submit")}
             </button>
-            <button onClick={onClose} className="px-3 text-sm text-slate-400 hover:text-slate-200">{t("common.cancel")}</button>
+            <button onClick={onClose} className="px-3 text-sm text-fg-muted hover:text-fg-soft">{t("common.cancel")}</button>
           </div>
           </>}
         </div>
@@ -346,21 +346,21 @@ function DuplicatePrompt({ dupe, busy, onUse, onAddDate, onDifferent, onBack }: 
   return (
     <div className="space-y-3">
       <p className="font-semibold">{t("races.form.dupe.title")}</p>
-      <p className="text-sm text-slate-400">{t(dupe.refused ? "races.form.dupe.blockingBody" : "races.form.dupe.body")}</p>
-      <div className="bg-slate-700/50 rounded-xl p-3">
+      <p className="text-sm text-fg-muted">{t(dupe.refused ? "races.form.dupe.blockingBody" : "races.form.dupe.body")}</p>
+      <div className="bg-raised/50 rounded-xl p-3">
         <p className="font-semibold">{race.name}</p>
-        {place && <p className="text-xs text-slate-400">{place}</p>}
-        {edition && <p className="text-xs text-slate-300 mt-1">{fmt.date(edition.date)} · {fmt.km(edition.distanceKm)} km</p>}
+        {place && <p className="text-xs text-fg-muted">{place}</p>}
+        {edition && <p className="text-xs text-fg-subtle mt-1">{fmt.date(edition.date)} · {fmt.km(edition.distanceKm)} km</p>}
         {!race.verified && <p className="text-2xs text-amber-400 mt-1">{t("races.unverifiedTag")}</p>}
       </div>
       <div className="space-y-2">
         {editionId
-          ? <button onClick={onUse} disabled={busy} className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-xl font-semibold transition-colors disabled:opacity-60">{t("races.form.dupe.use")}</button>
-          : <button onClick={onAddDate} disabled={busy} className="w-full flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-xl font-semibold transition-colors disabled:opacity-60">
+          ? <button onClick={onUse} disabled={busy} className="w-full bg-accent hover:bg-accent-strong text-fg py-3 rounded-xl font-semibold transition-colors disabled:opacity-60">{t("races.form.dupe.use")}</button>
+          : <button onClick={onAddDate} disabled={busy} className="w-full flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong text-fg py-3 rounded-xl font-semibold transition-colors disabled:opacity-60">
               {busy && <Loader size={16} className="animate-spin"/>}{t("races.form.dupe.addDate")}
             </button>}
-        {!dupe.adding && <button onClick={onDifferent} disabled={busy} className="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60">{t("races.form.dupe.different")}</button>}
-        <button onClick={onBack} disabled={busy} className="w-full text-sm text-slate-400 hover:text-slate-200 py-1">{t("races.form.dupe.back")}</button>
+        {!dupe.adding && <button onClick={onDifferent} disabled={busy} className="w-full bg-raised hover:bg-raised-hover text-fg-soft py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60">{t("races.form.dupe.different")}</button>}
+        <button onClick={onBack} disabled={busy} className="w-full text-sm text-fg-muted hover:text-fg-soft py-1">{t("races.form.dupe.back")}</button>
       </div>
     </div>
   );

@@ -18,7 +18,7 @@ export type JoinedRace = Omit<Partial<JoinedEdition>, "edition"> & {
 export function UnverifiedTag() {
   const { t } = useTranslation();
   return (
-    <span className="inline-flex items-center gap-1 text-2xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded-md">
+    <span className="inline-flex items-center gap-1 text-2xs font-semibold text-warn-fg bg-warn/10 border border-warn/25 px-1.5 py-0.5 rounded-md">
       <AlertTriangle size={10}/>{t("races.unverifiedTag")}
     </span>
   );
@@ -46,23 +46,23 @@ export function ResultForm({ joined, onSave, onCancel }: ResultFormProps) {
   };
 
   return (
-    <div className="mt-3 pt-3 border-t border-slate-700/50 space-y-3 w-full">
+    <div className="mt-3 pt-3 border-t border-line/50 space-y-3 w-full">
       <div>
         <label className={LABEL_CLS} htmlFor={id}>{t("races.result.finishTime")}</label>
         <DurationInput id={id} value={dur} onChange={setDur} placeholder={t("races.goal.placeholder")}
           className={INPUT_CLS + " text-lg font-semibold tabular-nums text-center"}/>
       </div>
       <input value={notes} onChange={e => setNotes(e.target.value)} placeholder={t("races.result.notesPlaceholder")} className={INPUT_CLS}/>
-      <label className="flex items-center gap-2 text-xs text-slate-300">
+      <label className="flex items-center gap-2 text-xs text-fg-subtle">
         <input type="checkbox" checked={alsoLog} onChange={e => setAlsoLog(e.target.checked)} className="accent-orange-500"/>
         {t("races.result.alsoLog")}
       </label>
       <div className="flex gap-2">
         <button onClick={submit} disabled={!durToSec(dur)}
-          className="flex-1 flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white py-2 rounded-xl text-sm font-semibold transition-colors">
+          className="flex-1 flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong disabled:opacity-50 text-fg py-2 rounded-xl text-sm font-semibold transition-colors">
           <Plus size={14}/>{t("races.result.save")}
         </button>
-        <button onClick={onCancel} className="px-3 text-sm text-slate-400 hover:text-slate-200">{t("common.cancel")}</button>
+        <button onClick={onCancel} className="px-3 text-sm text-fg-muted hover:text-fg-soft">{t("common.cancel")}</button>
       </div>
     </div>
   );
@@ -91,10 +91,10 @@ export function ReportForm({ onSubmit, onCancel }: ReportFormProps) {
       <input value={note} onChange={e => setNote(e.target.value)} placeholder={t("races.report.notePlaceholder")} className={INPUT_CLS}/>
       <div className="flex gap-2">
         <button onClick={() => onSubmit(reason, note)}
-          className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-xl text-sm font-semibold transition-colors">
+          className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2 rounded-xl text-sm font-semibold transition-colors">
           {t("races.report.send")}
         </button>
-        <button onClick={onCancel} className="px-3 text-sm text-slate-400 hover:text-slate-200">{t("common.cancel")}</button>
+        <button onClick={onCancel} className="px-3 text-sm text-fg-muted hover:text-fg-soft">{t("common.cancel")}</button>
       </div>
     </div>
   );

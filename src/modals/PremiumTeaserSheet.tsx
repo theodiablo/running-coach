@@ -22,7 +22,7 @@ export function PremiumTeaserSheet({ feature, onClose }: PremiumTeaserSheetProps
 
   return (
     <Modal onClose={onClose} label={t("premium.teaser.title")} padding="lg" className="text-center">
-      <div className="mx-auto w-11 h-11 rounded-full bg-orange-500/15 border border-orange-500/40 flex items-center justify-center">
+      <div className="mx-auto w-11 h-11 rounded-full bg-accent/15 border border-accent/40 flex items-center justify-center">
         <Lock size={20} className="text-accent-fg-soft" />
       </div>
       <h3 className="text-lg font-bold text-fg">{t("premium.teaser.title")}</h3>
