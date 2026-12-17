@@ -165,6 +165,8 @@ export const PRIVACY_URL = WEB_APP_ORIGIN + "/privacy.html";
 // Public health & safety / medical disclaimer (static page in public/disclaimer.html).
 // Linked from the in-app onboarding disclaimer so the full version is reachable.
 export const DISCLAIMER_URL = WEB_APP_ORIGIN + "/disclaimer.html";
+// Apple's standard licence: the Terms of use link App Review 3.1.2 wants beside a subscription (no custom EULA exists).
+export const APPLE_EULA_URL = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/";
 
 // Mirrors `minimum_password_length` in supabase/config.toml. Sign-up and the
 // Settings -> Account password form both validate against it so a rejection

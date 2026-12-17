@@ -18,6 +18,10 @@
       "title": "Profil d'entraînement",
       "desc": "Fréquence cardiaque et ce que ton coach retient de toi."
     },
+    "premium": {
+      "title": "Premium",
+      "desc": "Ce que Premium ajoute, et ton abonnement."
+    },
     "help": {
       "title": "Aide et FAQ",
       "desc": "Comment l'app fonctionne, de ton plan aux prévisions de course."
@@ -302,6 +306,6 @@
     "removeGroups_one": "Retirer ton nom te fait aussi quitter ton groupe.",
     "removeGroups_other": "Retirer ton nom te fait aussi quitter tes groupes ({{count}}).",
     "removeGroupsMaybe": "Retirer ton nom te fait aussi quitter les groupes dans lesquels tu es.",
-  "removeConfirm": "Retirer"
+    "removeConfirm": "Retirer"
   }
 }

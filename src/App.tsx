@@ -22,6 +22,7 @@ import { readRecoveryBuffer } from "./utils/runRecovery";
 import { INDOOR_RUN_KEY } from "./constants";
 import { fetchPremiumUntil } from "./premium";
 import { identifyUser, resetUser } from "./telemetry";
+import { billingLogIn, billingLogOut } from "./billing";
 import { settleOAuth, trackAuthCompleted, trackAuthFailed } from "./auth/authTelemetry";
 import i18n from "./i18n";
 import { ConsentBanner } from "./components/ConsentBanner";
@@ -520,6 +521,7 @@ export default function App() {
       if (loadedUidRef.current === session.user.id) return; // already loaded
       // Tie telemetry to the Supabase user id (no-op without consent/provider).
       identifyUser(session.user.id);
+      void billingLogIn(session.user.id);
       setStoreReady(false);
       initStore(session.user.id).then((result) => {
         if (cancelled) return;
@@ -548,6 +550,7 @@ export default function App() {
       // there's no session, and the next sign-in resets it before reloading.
       loadedUidRef.current = null;
       resetUser();
+      void billingLogOut();
       clearStore();
       // The entitlement needs no reset here: it carries the uid it was read
       // for, so it stops matching the moment the session goes.

@@ -18,6 +18,10 @@
       "title": "Training profile",
       "desc": "Heart rate and what your coach remembers about you."
     },
+    "premium": {
+      "title": "Premium",
+      "desc": "What Premium adds, and your subscription."
+    },
     "help": {
       "title": "Help & FAQ",
       "desc": "How the app works, from your plan to race predictions."
@@ -302,6 +306,6 @@
     "removeGroups_one": "Removing your name also takes you out of your group.",
     "removeGroups_other": "Removing your name also takes you out of your groups ({{count}}).",
     "removeGroupsMaybe": "Removing your name also takes you out of any group you are in.",
-  "removeConfirm": "Remove"
+    "removeConfirm": "Remove"
   }
 }

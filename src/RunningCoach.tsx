@@ -1500,7 +1500,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // never counts as a page, the same shape openTracker/openCoach use.
   const openSettings = (page?: unknown) => {
     saveUserContext(userContextRef.current);
-    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" ? page : null);
+    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" || page === "premium" ? page : null);
     setShowSettings(true);
   };
   // Leaving settings FOR another full-screen flow (backup, restore, coach,
@@ -1714,6 +1714,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         settings={settings} saveSettings={saveSettings} userContext={userContext} saveUserContext={saveUserContext} showToast={showToast}
         scanImportsNow={shared.scanImportsNow} user={user} plan={plan} initialPage={settingsPage ?? undefined}
         publicName={publicName} onPublicNameSaved={setPublicName} clearGroupNews={clearGroupNews}
+        isPremium={isPremium} premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium}
         canRate={!!reviewChannel?.link} onRate={review.rateFromSettings}
         onBackup={()  => { leaveSettings(); exportData(); }}
         onRestore={() => { leaveSettings(); setShowRestore(true); }}

@@ -275,6 +275,14 @@ choice either way.
   sell — but it is **dormant today**: premium entry points are hidden from free
   users (`canShowPremiumTeaser === false`), so this fires ~never until the tier
   is unveiled. Don't read the silence as no demand. See `docs/monetization.md`.
+- Purchases (`src/modals/settings/PremiumPage.tsx`, native apps only): `premium_page_opened`
+  `{source:"hub"|"teaser"}`; `purchase_started` / `purchase_completed` / `purchase_cancelled`
+  `{plan:"annual"|"monthly"}`; `purchase_failed` `{plan:"annual"|"monthly"|"none", stage:"purchase"|
+  "activation"|"restore"}` (`activation` = paid but `premium_until` had not changed after ~60 s;
+  `plan:"none"` on a restore); `purchase_restored` `{found:boolean}`. Enums only: no price,
+  currency, product or store id, and never the RevenueCat customer. `purchase_completed` fires only
+  once the server entitlement (`profiles.premium_until`) is seen active, not on the SDK's say-so.
+  Dormant for free runners until `canShowPremiumTeaser` flips.
 - Store prompts (`docs/release.md`, "Store prompts"): `app_update_prompted`
   `{outcome:"accepted"|"declined"|"failed"|"unavailable"}` when Play's flexible
   update dialog was opened (`src/components/StorePrompts.tsx`);

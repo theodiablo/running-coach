@@ -995,7 +995,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
       )}
 
       {premiumTeaser && (
-        <PremiumTeaserSheet feature={premiumTeaser} onClose={() => setPremiumTeaser(null)} />
+        <PremiumTeaserSheet feature={premiumTeaser} onClose={() => setPremiumTeaser(null)}
+          onOpenPremium={onConfigureHr ? () => { setPremiumTeaser(null); onConfigureHr("premium"); } : undefined} />
       )}
 
       {celebration && (

@@ -6,7 +6,74 @@
     "bodies": {
       "routeFinder": "Les suggestions d'itinéraires feront partie d'une offre premium. Elle n'est pas encore disponible et aucune date n'est prévue. Tout ce dont tu as besoin pour t'entraîner reste gratuit."
     },
-    "ok": "J'ai compris"
+    "ok": "J'ai compris",
+    "bodyOpen": "Cette fonctionnalité fait partie de Premium. Tout ce dont tu as besoin pour t'entraîner reste gratuit.",
+    "bodiesOpen": {
+      "routeFinder": "Les suggestions d'itinéraires font partie de Premium. Tout ce dont tu as besoin pour t'entraîner reste gratuit."
+    },
+    "see": "Découvrir Premium"
   },
-  "required": "Cette fonctionnalité est premium."
+  "required": "Cette fonctionnalité est premium.",
+  "page": {
+    "featuresTitle": "Ce que Premium ajoute",
+    "features": {
+      "review": "Un bilan chaque semaine : ton coach lit ta semaine face au plan et propose au plus un ajustement.",
+      "coach": "Plus de conversations avec le coach chaque jour.",
+      "compare": "Comparer des périodes dans les stats, par exemple ce bloc d'entraînement avec le précédent.",
+      "pacing": "Un plan d'allure pour le jour J, avec les temps de passage pour ton objectif.",
+      "routes": "Des suggestions de boucles près de chez toi."
+    },
+    "stillFree": "Tout ce dont tu as besoin pour t'entraîner reste gratuit.",
+    "planLabel": "Choisis une formule",
+    "plan": {
+      "annual": "Annuelle",
+      "monthly": "Mensuelle"
+    },
+    "perYear": "{{price}} par an",
+    "perMonth": "{{price}} par mois",
+    "perMonthEquivalent": "Soit {{price}} par mois.",
+    "trial": {
+      "day_one": "Commence par {{count}} jour offert.",
+      "day_other": "Commence par {{count}} jours offerts.",
+      "week_one": "Commence par {{count}} semaine offerte.",
+      "week_other": "Commence par {{count}} semaines offertes.",
+      "month_one": "Commence par {{count}} mois offert.",
+      "month_other": "Commence par {{count}} mois offerts.",
+      "year_one": "Commence par {{count}} an offert.",
+      "year_other": "Commence par {{count}} ans offerts."
+    },
+    "introPrice": "Prix de lancement : {{price}} pour la première période.",
+    "subscribe": "S'abonner",
+    "waitingStore": "En attente du store…",
+    "autoRenew": "{{plan}}. Ton abonnement se renouvelle automatiquement jusqu'à ce que tu l'annules, et le paiement passe par ton compte {{store}}. Tu peux l'annuler à tout moment dans les réglages {{store}}, au moins 24 heures avant la date de renouvellement.",
+    "storeApple": "Apple",
+    "storeGoogle": "Google Play",
+    "restore": "Restaurer les achats",
+    "restoring": "Restauration…",
+    "restoreNone": "Nous n'avons trouvé aucun achat antérieur sur ce compte du store.",
+    "loadingPlans": "Chargement des prix…",
+    "retry": "Réessayer",
+    "checkAgain": "Vérifier à nouveau",
+    "activating": "Activation de ton Premium. Cela peut prendre jusqu'à une minute.",
+    "slow": "Ton achat est passé, mais il met plus de temps que d'habitude à apparaître. Il s'affichera ici tout seul. Sinon, essaie Restaurer les achats.",
+    "pending": "Ton achat attend une validation. Premium se débloque dès qu'il est approuvé.",
+    "errors": {
+      "plans": "Nous n'avons pas pu charger les prix. Vérifie ta connexion et réessaie.",
+      "network": "Nous n'avons pas pu joindre le store. Vérifie ta connexion et réessaie.",
+      "not_allowed": "Les achats sont désactivés sur cet appareil.",
+      "unavailable": "Premium n'est pas disponible pour le moment. Réessaie plus tard.",
+      "store": "Le store n'a pas pu terminer l'opération. Réessaie dans un instant.",
+      "unknown": "Un problème est survenu et tu n'as pas été débité. Réessaie.",
+      "manage": "Nous n'avons pas pu ouvrir les réglages de ton abonnement. Ouvre plutôt la page des abonnements de ton store."
+    },
+    "youArePremium": "Tu es Premium",
+    "until": "Actif jusqu'au {{date}}.",
+    "renewsUnlessCancelled": "Il se renouvelle automatiquement, sauf si tu l'annules dans ton store.",
+    "manageInApp": "Gère ton abonnement dans l'appli Android ou iPhone où tu l'as souscrit.",
+    "manage": "Gérer l'abonnement",
+    "appOnly": "Premium est un abonnement que tu démarres dans l'appli Android ou iPhone. Une fois activé, il se débloque ici aussi.",
+    "terms": "Conditions d'utilisation (standard Apple)",
+    "disclaimer": "Avertissement santé et sécurité",
+    "privacy": "Politique de confidentialité"
+  }
 }

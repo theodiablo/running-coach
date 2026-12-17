@@ -1,0 +1,25 @@
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { render, screen, cleanup } from "@testing-library/react";
+
+vi.mock("../imports/cloudStatus", () => ({ prefetchCloudStatus: vi.fn() }));
+const { SettingsModal } = await import("./SettingsModal");
+
+afterEach(cleanup);
+
+const base: Pick<React.ComponentProps<typeof SettingsModal>, "settings" | "saveSettings" | "userContext" | "saveUserContext" | "onBackup" | "onRestore" | "onClose" | "onFeedback"> = {
+  settings: {} as never, saveSettings: vi.fn(), userContext: {} as never, saveUserContext: vi.fn(),
+  onBackup: vi.fn(), onRestore: vi.fn(), onClose: vi.fn(), onFeedback: vi.fn(),
+};
+
+describe("SettingsModal premium entry", () => {
+  it("is invisible to a free runner today", () => {
+    render(<SettingsModal {...base} isPremium={false}/>);
+    expect(screen.getByText("Account")).toBeInTheDocument();
+    expect(screen.queryByText("Premium")).toBeNull();
+  });
+
+  it("shows for a premium runner and opens the page", () => {
+    render(<SettingsModal {...base} isPremium premiumUntil={new Date(Date.now() + 864e5 * 9).toISOString()}/>);
+    expect(screen.getByText("Premium")).toBeInTheDocument();
+  });
+});
