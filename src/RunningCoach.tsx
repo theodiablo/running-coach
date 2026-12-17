@@ -371,6 +371,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // links close the chat to land the runner on a screen, and coming back should
   // continue where they left off.
   const [coachResume, setCoachResume] = useState<CoachChatSnapshot | null>(null);
+  // The week whose review the chat was opened for (Home's card), null for any other open.
+  const [coachReviewWeek, setCoachReviewWeek] = useState<string | null>(null);
   // Non-null while the beta feedback sheet is open; the value is the screen it
   // was opened from.
   const [feedbackSource, setFeedbackSource] = useState<FeedbackSource | null>(null);
@@ -1466,10 +1468,15 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // retained conversation is already about that same session. A bare open
     // (header pill, dashboard) always resumes what was left.
     if (ctx) setCoachResume(r => (r && r.sessionKey === coachSessionKey(ctx) ? r : null));
-    setCoachSession(ctx); setShowCoach(true);
+    setCoachSession(ctx); setCoachReviewWeek(null); setShowCoach(true);
     // Opening the coach answers the pointer, whatever led here.
     if (settings.coachIntroSeen === false) markCoachIntroSeen();
     track("coach_opened", { source: source || (ctx ? "plan_session" : "other") });
+  };
+  const openWeekReview = (week: string) => {
+    setCoachResume(null); setCoachSession(null); setCoachReviewWeek(week); setShowCoach(true);
+    if (settings.coachIntroSeen === false) markCoachIntroSeen();
+    track("coach_opened", { source: "weekly_review" });
   };
   const logStretch = (routine: RoutineId, variant: VariantId, sec: number) => {
     const now = new Date();
@@ -1540,7 +1547,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       const r = run && typeof run === "object" && "durationSec" in run ? run as Run : null;
       if (r) setDetailRun(r);
     },
-    openCoach, markCoachOverdueIntroSeen,
+    openCoach, openWeekReview, markCoachOverdueIntroSeen,
     // An interrupted run waiting to be resumed/saved (Dashboard banner). The
     // tracker owns the actual resume/discard; the banner is just the way in.
     recovery: recoveryInfo,
@@ -1656,7 +1663,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
             <CoachChat plan={plan} garminData={garminData} onApplyPlan={applyCoachPlan} sessionContext={coachSession}
               appendUserContext={appendUserContext} showToast={showToast}
               onFeedback={() => openFeedback("coach")} onClose={() => setShowCoach(false)}
-              onNavigate={goCoachLink} resume={coachResume} onSuspend={setCoachResume}/>
+              onNavigate={goCoachLink} resume={coachResume} onSuspend={setCoachResume}
+              reviewWeek={coachReviewWeek}
+              onReviewShown={week => patchSettings({ weeklyReviewSeen: week })}/>
           </Suspense>
         </ChunkLoadBoundary>
       )}

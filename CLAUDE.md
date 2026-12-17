@@ -400,9 +400,12 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   the feature's edge function. `App.tsx` owns the fetch and threads `isPremium`
   through the `shared` bag. A failed read means free, so premium checks must
   degrade safely. **The tier is not unveiled yet:** `canShowPremiumTeaser` is
-  `false` — gate every premium affordance on `isPremium || canShowPremiumTeaser`,
-  never on `isPremium` alone, so the whole tier reveals by flipping that one
-  flag. New premium features land premium-first — never claw back something
+  `false` — gate every premium affordance the runner reaches for on
+  `isPremium || canShowPremiumTeaser`, never on `isPremium` alone, so the whole
+  tier reveals by flipping that one flag. **Selling follows the no-nag
+  contract**: no unprompted paywall, and no locked card in a free screen, so a
+  surface the app raises itself (the weekly review's Home card) is `isPremium`
+  only. New premium features land premium-first — never claw back something
   already free. See `docs/monetization.md`.
 - **Telemetry:** everything goes through the vendor-agnostic seam
   `src/telemetry/index.ts`; only `src/telemetry/posthog.ts` imports the SDK
@@ -563,7 +566,9 @@ scenarios you edited, whose graders you edited, or that exercise the prompt
 rule/tool you changed — at 1 trial (3 only to measure a flaky one). A full run
 (`all`) only when the model changes or the maintainer asks; offline tests and
 `COACH_EVAL_MOCK=1` are free for everything else. `evals/coach/README.md`
-"What to run".
+"What to run". The premium **weekly review** is a `propose` whose report the app
+writes (`review` action, one per runner per week); that report is read by the
+safety detectors, so reword it only with `weeklyReview.test.ts` green.
 
 ## Data shapes
 - **Run:** `{id, date, type, km, durationSec, hr, hrMax, elevation, effort,
