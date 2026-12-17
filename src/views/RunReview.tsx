@@ -70,6 +70,12 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
   const sketch = indoor ? "" : routeSketchPath(prefill.previewTrack, SKETCH_W, SKETCH_H, 14);
   const effort = Number(f.effort);
 
+  const sessionMins = session && Number(session.sd?.minutes) > 0 ? Number(session.sd?.minutes) : 0;
+  const target = !session ? ""
+    : Number(session.km) > 0 ? t("log.session.targetRun", {
+      km: session.km, type: t("common.types." + session.type, { defaultValue: session.type }), pace: fmt.pace(session.pace) })
+    : sessionMins ? t("log.session.targetOther", { mins: fmt.mins(sessionMins) }) : "";
+
   const startTime = prefill.startedAt ? new Date(prefill.startedAt) : null;
   const when = fmt.sht(f.date) + (startTime && !Number.isNaN(startTime.getTime())
     ? ", " + startTime.toLocaleTimeString(currentLocaleTag(), { hour: "2-digit", minute: "2-digit" }) : "");
@@ -118,8 +124,8 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
         <div className="grid grid-cols-3 gap-2 px-4 pt-3">
           {indoor ? <>
             {stat(sec ? fmt.dur(sec) : "--", t("log.review.time"))}
-            {stat(f.hr || "--", t("log.review.avgHr"))}
-            {stat(f.hrMax || "--", t("log.review.maxHr"))}
+            {f.hr && stat(f.hr, t("log.review.avgHr"))}
+            {f.hrMax && stat(f.hrMax, t("log.review.maxHr"))}
           </> : <>
             {stat(kmText, t("log.review.km"))}
             {stat(sec ? fmt.dur(sec) : "--", t("log.review.time"))}
@@ -200,10 +206,11 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
                 ? t("log.session.offerHeading", { date: fmt.sht(session.date) })
                 : t("log.session.heading", { week: session.wNum, date: fmt.sht(session.date) })}
             </p>
+            {target && <p className="text-sm text-accent-fg-pale">{target}</p>}
             <p className="text-xs text-fg-muted">{t("log.session.ticksOff")}</p>
             {offered && (
               <button type="button" onClick={() => setDeclined(true)}
-                className="pt-1 text-xs font-semibold text-fg-muted hover:text-fg-soft underline underline-offset-2">
+                className="pt-1.5 text-sm font-semibold text-fg-soft hover:text-fg underline underline-offset-2">
                 {t("log.session.decline")}
               </button>
             )}
@@ -256,7 +263,7 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
           <div className="flex justify-between text-2xs text-fg-faint mt-1">
             <span>{t("log.fields.effortEasy")}</span>
             <span className={effort > EFFORT_UNSET ? "text-accent-fg-soft font-semibold" : ""}>
-              {effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortSteady")}
+              {effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortUnset")}
             </span>
             <span>{t("log.fields.effortMax")}</span>
           </div>

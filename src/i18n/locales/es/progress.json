@@ -80,7 +80,6 @@
     "readout": {
       "hint": "Pasa o toca el gráfico para inspeccionar un punto."
     },
-    "noRoute": "No se registró ninguna ruta para este entrenamiento.",
     "zones": {
       "title": "Tiempo por zona de frecuencia cardíaca",
       "zone": "Zona {{n}}"
@@ -99,7 +98,8 @@
       "avgPace": "Ritmo medio",
       "elevation": "Desnivel",
       "avgHr": "FC media",
-      "maxHr": "FC máx"
+      "maxHr": "FC máx",
+      "effort": "Esfuerzo"
     },
     "hrPartial": "El sensor se desconectó: la frecuencia cardíaca solo cubre el {{pct}}% de este entrenamiento.",
     "runWalk": {

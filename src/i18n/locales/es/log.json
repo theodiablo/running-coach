@@ -31,9 +31,10 @@
     "targetOther": "Entrenamiento cruzado · {{mins}}",
     "ticksOff": "Al guardar, la sesión queda marcada como hecha.",
     "offerHeading": "Cuenta para tu sesión del {{date}}",
-    "decline": "No es esta",
+    "decline": "No marcar esta sesión",
     "declineUndo": "Mejor sí, contarla para la sesión del {{date}}",
-    "noLongerFits": "Con tus cambios ya no cuadra con la sesión del {{date}}, así que no se marcará como hecha."
+    "noLongerFits": "Con tus cambios ya no cuadra con la sesión del {{date}}, así que no se marcará como hecha.",
+    "ticked": "Sesión del {{date}} marcada"
   },
   "import": {
     "gpx": "<0>FIT / GPX / TCX:</0> una actividad con el mapa de su ruta, el desnivel y la frecuencia cardíaca",

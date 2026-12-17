@@ -167,6 +167,18 @@ describe("RunReview · the session a recorded run is offered", () => {
     expect(screen.getByRole("button", { name: /Save and tick off/ })).toBeInTheDocument();
   });
 
+  // Two sessions can sit either side of a run: the date alone does not say which one gets ticked.
+  it("names the session by what it was, not only by its date", () => {
+    setup(withOffer);
+    expect(screen.getByText("Tempo · 8 km at 5:00/km")).toBeInTheDocument();
+  });
+
+  it("shows no answer on the effort scale until the runner gives one", () => {
+    setup(withOffer);
+    expect(screen.getByText("not set")).toBeInTheDocument();
+    expect(screen.queryByText("steady")).toBeNull();
+  });
+
   it("ticks that session off on save, and keeps the offer out of the run", () => {
     const { addRuns, onSaved } = setup(withOffer);
     save();
@@ -177,11 +189,11 @@ describe("RunReview · the session a recorded run is offered", () => {
 
   it("saves the run on its own once declined, and lets the decline be taken back", () => {
     const { onSaved } = setup(withOffer);
-    fireEvent.click(screen.getByRole("button", { name: "Not this one" }));
+    fireEvent.click(screen.getByRole("button", { name: "Don't tick this session" }));
     expect(screen.queryByText(/Counts toward your session on/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Actually, count it/ }));
     expect(screen.getByText(/Counts toward your session on/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Not this one" }));
+    fireEvent.click(screen.getByRole("button", { name: "Don't tick this session" }));
     save();
     expect(onSaved).toHaveBeenCalledWith(expect.anything(), null);
   });
@@ -197,7 +209,7 @@ describe("RunReview · the session a recorded run is offered", () => {
 
   it("does not offer to decline a session the runner chose", () => {
     setup({ ...withOffer, date: "2026-03-12", sessionOffered: false });
-    expect(screen.queryByRole("button", { name: "Not this one" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Don't tick this session" })).toBeNull();
     expect(screen.getByText(/Week 3/)).toBeInTheDocument();
   });
 });

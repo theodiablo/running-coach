@@ -39,10 +39,8 @@ type LogViewProps = {
 
 export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: LogViewProps) {
   const { t } = useTranslation();
-  // A plan session prefills an estimate from km × prescribed pace.
-  const estSec = prefill?.durationSec != null
-    ? prefill.durationSec
-    : (prefill?.km && prefill?.pace ? Math.round(prefill.km * prefill.pace) : 0);
+  // A plan session prefills its distance, never a time: km x planned pace is a run nobody measured.
+  const estSec = prefill?.durationSec ?? 0;
   const INIT: RunFormValues = {
     date:   prefill?.date || ymd(new Date()),
     type:   prefill?.type || "EASY",

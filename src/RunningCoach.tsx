@@ -70,6 +70,7 @@ import type { StretchTarget } from "./modals/StretchSheet";
 import type { RoutineId, VariantId } from "./stretch/routines";
 import { LiveWatchModal } from "./modals/LiveWatchModal";
 import { RunDetailModal } from "./modals/RunDetailModal";
+import { EditRunModal } from "./modals/EditRunModal";
 import { RunAchievementSheet } from "./modals/RunAchievementSheet";
 import { StorePrompts } from "./components/StorePrompts";
 import type { ReviewChannel } from "./storeBridge";
@@ -371,6 +372,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const [raceForm,setRaceForm]= useState<{ onPicked?: (race: CatalogueRace, editionId: string | null) => void } | null>(null);
   const showRaceForm = !!raceForm;
   const [detailRun,   setDetailRun]   = useState<Run | null>(null);
+  const [editingDetail, setEditingDetail] = useState(false);
   const [showCoach,   setShowCoach]   = useState(false);
   // Set when the coach is opened about a specific plan session (see openCoach) so
   // the chat greets/steers about it and rides its context; null on a plain open.
@@ -1590,7 +1592,12 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // The link is whatever the save screen ended up with: the session the runner arrived on,
   // or the offered one they didn't decline.
   const onLogSaved = (saved: Run[], link: { wNum: number; sId: string } | null) => {
-    if (link) linkSess(link.wNum, link.sId, saved[0]?.id || null);
+    if (link) {
+      linkSess(link.wNum, link.sId, saved[0]?.id || null);
+      const ticked = plan?.weeks.find(w => w.weekNumber === link.wNum)?.sessions.find(s => s.id === link.sId);
+      if (ticked) showToast(t("log.session.ticked", { date: fmt.sht(ticked.date) }), "ok",
+        { label: t("common.undo"), onClick: () => unlinkSess(link.wNum, link.sId) });
+    }
     // A saved single-run import review (prefill carries the provider extId) confirms the cloud page.
     if (logPrefill?.extId) commitCloudScans();
     if (logPrefill?.source === "gps") offerStretchAfterRun(saved);
@@ -1760,7 +1767,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         addRace={addRace} addEdition={addEdition}
         onContributed={refreshCatalogue} showToast={showToast} onCreated={undefined}
         onUseExisting={raceForm?.onPicked} onClose={() => setRaceForm(null)}/>}
-      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onClose={() => setDetailRun(null)}/>}
+      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onClose={() => setDetailRun(null)}
+        {...(detailRun.id ? { onEdit: () => setEditingDetail(true) } : {})}/>}
+      {detailRun?.id && editingDetail && <EditRunModal run={detailRun}
+        onSave={(patch: RunPatch) => { updateRun(detailRun.id!, patch); setDetailRun(d => (d ? { ...d, ...patch } : d)); }}
+        onClose={() => setEditingDetail(false)}/>}
       {achievement && <RunAchievementSheet {...achievement} onClose={() => setAchievement(null)}/>}
       <StorePrompts calm={calm && !nextSheet} update={availableUpdate} runs={runs}
         reviewChannel={reviewChannel} reviewState={settings.reviewPrompt} reviewMoment={review.moment} onMomentSpent={review.spendMoment}/>

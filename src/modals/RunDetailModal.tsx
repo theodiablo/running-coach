@@ -1,6 +1,6 @@
 import { useMemo, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Share2, X } from "lucide-react";
+import { Pencil, Share2, X } from "lucide-react";
 import { RouteMap } from "../components/RouteMap";
 import { RunChart, Readout, Chip, ELEV_CLR, PACE_CLR, HR_CLR } from "../components/RunChart";
 import { EffortRow } from "../components/EffortRow";
@@ -24,7 +24,7 @@ import { canShareImage } from "../share/shareImage";
 // (an in-memory scan — see src/utils/bestEfforts.ts). Optional so a render test
 // can mount the modal without one.
 type Props = {
-  run: Run; settings: SettingsState; runs?: Run[]; onClose: () => void;
+  run: Run; settings: SettingsState; runs?: Run[]; onClose: () => void; onEdit?: () => void;
   // For the share card only.
   plan?: Plan | null; participations?: Participation[]; showToast?: (msg: string, type?: string) => void;
 };
@@ -42,7 +42,7 @@ function Tile({ label, value }: { label: string; value: string }) {
 // with toggleable series, a per-km split table, an HR time-in-zone card (BLE runs
 // only), best efforts, and summary tiles. Self-fetches the trace (kept out of
 // the synced blob).
-export function RunDetailModal({ run, settings, runs, onClose, plan = null, participations = [], showToast }: Props) {
+export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = null, participations = [], showToast }: Props) {
   const { t } = useTranslation();
   const { route } = useRouteTrace(run, { withStats: true });
   const [show, setShow] = useState({ elev: true, pace: true, hr: true });
@@ -118,16 +118,25 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
   // and identically for a manual run with no trace to fetch.
   const efforts = useMemo(() => rankRunEfforts(run, runs || []), [run, runs]);
 
+  const kind = run.type === "OTHER" && run.activity
+    ? t("common.activities." + run.activity, { defaultValue: "" })
+    : t("common.types." + run.type, { defaultValue: "" });
   const header = (
     <header className="flex items-center justify-between px-4 border-b border-line-subtle shrink-0"
       style={{ height: "calc(44px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
       <div className="min-w-0">
         <p className="text-fg text-sm font-semibold truncate">{fmt.date(run.date)}</p>
         <p className="text-fg-muted text-xs truncate">
-          {(run.km ? run.km + " km · " + fmt.dur(run.durationSec) : fmt.dur(run.durationSec)) + (run.device ? " · " + run.device : "")}
+          {[kind, run.km ? run.km + " km" : "", fmt.dur(run.durationSec), run.device || ""].filter(Boolean).join(" · ")}
         </p>
       </div>
       <div className="flex items-center gap-2">
+        {onEdit && (
+          <button onClick={onEdit} aria-label={t("progress.history.editRun")}
+            className="flex items-center justify-center text-fg-muted hover:text-fg p-1.5 rounded-lg border border-line hover:border-line-hover transition-colors">
+            <Pencil size={18} />
+          </button>
+        )}
         {canShareImage() && !(route === undefined && hasGpsTrace) && (
           <button onClick={() => setSharing(true)} aria-label={t("shareCard.open")}
             className="flex items-center justify-center text-fg-muted hover:text-fg p-1.5 rounded-lg border border-line hover:border-line-hover transition-colors">
@@ -152,6 +161,7 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
       {!!run.elevation && <Tile label={t("progress.detail.tiles.elevation")} value={run.elevation + " m"} />}
       {!!run.hr && <Tile label={t("progress.detail.tiles.avgHr")} value={t("progress.detail.tooltip.hr", { bpm: run.hr })} />}
       {!!run.hrMax && <Tile label={t("progress.detail.tiles.maxHr")} value={t("progress.detail.tooltip.hr", { bpm: run.hrMax })} />}
+      {!!run.effort && <Tile label={t("progress.detail.tiles.effort")} value={t("log.fields.effortValue", { value: run.effort })} />}
     </div>
   );
 
@@ -160,6 +170,8 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
       {header}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 max-w-lg w-full mx-auto"
         style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
+
+        {tiles}
 
         {/* Map-shaped loader only when a GPS route is actually expected. */}
         {route === undefined && hasGpsTrace && (
@@ -263,7 +275,7 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
               </thead>
               <tbody>
                 {splits.map(s => (
-                  <tr key={s.km} className={"tabular-nums " + (s.fastest ? "text-ok-bright" : s.slowest ? "text-warn-bright" : "text-fg-soft")}>
+                  <tr key={s.km} className={"tabular-nums " + (s.fastest ? "text-ok-bright" : "text-fg-soft")}>
                     <td className="py-1">{s.distKm >= 0.999 ? s.km : t("progress.detail.splits.partial", { km: s.distKm.toFixed(2) })}</td>
                     <td className="py-1 text-right">{fmt.pace(s.paceSecPerKm)}</td>
                     <td className="py-1 text-right text-fg-muted">{s.elevGainM > 0 ? "+" + s.elevGainM + " m" : "—"}</td>
@@ -278,13 +290,9 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
         {/* Resolved but no map: an empty GPS route or no trace at all. Suppressed for
             an HR-only import (run.hrRouteId), which never had a route; a failed HR
             fetch there just means no zone card, not an error. */}
-        {route !== undefined && !hasPoints && !hasHr && !run.hrRouteId && (
-          <p className="text-fg-faint text-sm text-center">
-            {t(hasGpsTrace ? "progress.history.routeUnavailable" : "progress.detail.noRoute")}
-          </p>
+        {route !== undefined && !hasPoints && !hasHr && !run.hrRouteId && hasGpsTrace && (
+          <p className="text-fg-faint text-sm text-center">{t("progress.history.routeUnavailable")}</p>
         )}
-
-        {tiles}
 
         {/* A dropped sensor leaves a stream that measured part of the run. Say so
             here, so a short HR line reads as a dropout rather than as the run. */}

@@ -80,7 +80,6 @@
     "readout": {
       "hint": "Hover or tap the chart to inspect any point."
     },
-    "noRoute": "No route was recorded for this run.",
     "zones": {
       "title": "Time in heart-rate zones",
       "zone": "Zone {{n}}"
@@ -99,7 +98,8 @@
       "avgPace": "Avg pace",
       "elevation": "Elevation",
       "avgHr": "Avg HR",
-      "maxHr": "Max HR"
+      "maxHr": "Max HR",
+      "effort": "Effort"
     },
     "hrPartial": "Sensor dropped out: heart rate covers only {{pct}}% of this run.",
     "runWalk": {
