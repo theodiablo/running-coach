@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Star, Target, X, Check, Plus, Trophy, ChevronRight } from "lucide-react";
@@ -6,7 +6,7 @@ import { t as tGlobal } from "../i18n";
 import { track } from "../telemetry";
 import { fmt, ymd } from "../utils/format";
 import { findEdition, editionLabel, isPersonalBest, knownRaces } from "../utils/races";
-import { reportRace } from "../races";
+import { listKnownRaces, reportRace } from "../races";
 import { syncFieldGoal } from "../raceField";
 import { syncGroupGoal } from "../raceGroup";
 import { currentUserId } from "../db";
@@ -47,6 +47,9 @@ type RacesViewProps = {
   // undefined = not read yet (or the read failed).
   publicName?: string | null;
   onPublicNameSaved: (name: string | null) => void;
+  // An invite carried through sign-up: opens that race's page with the join sheet (docs/race-group.md).
+  pendingGroupJoin?: { token: string; editionId: string } | null;
+  onGroupJoinClosed?: () => void;
 };
 type OpenRace = { race: CatalogueRace | JoinedRace; editionId: string | null };
 
@@ -61,12 +64,37 @@ function resolveJoined(part: Participation): JoinedRace | JoinedEdition {
   };
 }
 
-export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, removeRace, addRuns, showToast, openRaceForm, runs, plan, settleRace, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved }: RacesViewProps) {
+export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, removeRace, addRuns, showToast, openRaceForm, runs, plan, settleRace, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, pendingGroupJoin, onGroupJoinClosed }: RacesViewProps) {
   const { t } = useTranslation();
   const [seg, setSeg] = useState<Segment>("mine");
   const [logFor, setLogFor] = useState<string | null>(null); // editionId being logged
   const [open, setOpen] = useState<OpenRace | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<Participation | null>(null);
+  const [joinToken, setJoinToken] = useState<string | null>(null);
+  const endJoin = () => { setJoinToken(null); onGroupJoinClosed?.(); };
+
+  // Resolve the invited edition (verified only); one that does not resolve is a dead link.
+  const joinEditionId = pendingGroupJoin?.editionId;
+  const joinTokenIn = pendingGroupJoin?.token;
+  const closeJoinRef = useRef(onGroupJoinClosed);
+  // eslint-disable-next-line react-hooks/refs
+  closeJoinRef.current = onGroupJoinClosed;
+  const toastRef = useRef(showToast);
+  // eslint-disable-next-line react-hooks/refs
+  toastRef.current = showToast;
+  useEffect(() => {
+    if (!joinEditionId || !joinTokenIn) return;
+    let alive = true;
+    void (async () => {
+      const found = await listKnownRaces({ editionIds: [joinEditionId] }).catch(() => []);
+      if (!alive) return;
+      const race = found.find(r => r.editions.some(e => e.id === joinEditionId && e.verified === true));
+      if (!race) { toastRef.current(tGlobal("groupInvite.gone"), "err"); closeJoinRef.current?.(); return; }
+      setOpen({ race, editionId: joinEditionId });
+      setJoinToken(joinTokenIn);
+    })();
+    return () => { alive = false; };
+  }, [joinEditionId, joinTokenIn]);
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const todayStr = ymd(today);
@@ -313,7 +341,8 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
           addWishlist={addWishlist} setGoal={setGoal} removePart={id => removePart(id)} promote={setTarget}
           saveResult={saveResult} report={report} previewTargetGoal={previewTargetGoal} updateTargetGoal={updateTargetGoal}
           publicName={publicName} onPublicNameSaved={onPublicNameSaved} showToast={showToast}
-          onClose={() => setOpen(null)}/>
+          groupJoin={joinToken} onGroupJoinClosed={endJoin}
+          onClose={() => { setOpen(null); if (joinToken) endJoin(); }}/>
       )}
       {confirmRemove?.editionId && (
         <RemoveTargetConfirm label={confirmRemove.label || tGlobal("races.fallbackName")}

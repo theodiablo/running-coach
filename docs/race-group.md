@@ -499,21 +499,29 @@ No token ever goes into an auth request or a confirmation email, and no
   page's followed-runners list (`rc_watch_follows`, written only on Follow).
   Not sessionStorage, because an email confirmation opens in a new tab.
 - **Signed out**: `MarketingGate` opens `LoginScreen` on first render with
-  `intent` from the stash. Google and Apple return to the same browser; an
+  `intent` from the stash (peeked, never spent); the static fallback in `App.tsx`
+  (marketing chunk failed to load) does the same, so the form opens either way.
+  Google and Apple return to the same browser; an
   email confirmation opened in the same browser finds the stash in its new
   tab. One opened on another device or browser (a chat app's in-app browser
   counts) loses it; the invitee reopens their link, signed in, and lands on the
   join sheet.
-- **Onboarding**: with a `join` stashed, `OnboardingWizard` pre-selects
-  `intent: "race"` when none is saved and pre-picks the edition on the race
-  step (`listKnownRaces({ editionIds })`, verified only, through the search's
-  own `pick()`). Every step stays; the wizard only **peeks**, and an id that
-  no longer resolves falls back to the normal picker.
-- **Onboarded**: `RunningCoach`, once `settings.onboarded &&
-  isStoreReconciled()`, consumes the stash into `pendingGroupJoin` (in
-  `goHome`'s reset) and `setTab("races")`; `RacesView` resolves the edition,
-  opens its `RaceSheet` with `groupJoin={token}`, and the card opens the join
-  sheet ("Joining as <public name>"). Nothing is written before Join.
+- **Onboarding**: with a `join` stashed, `OnboardingWizard` starts on the race
+  branch when no intent is saved and pre-picks the edition once
+  (`listKnownRaces({ editionIds })`, verified and after today only, through
+  `pick()`), unless the runner chose another branch or already picked a race.
+  Every step stays; the wizard only **peeks**, and an id that no longer
+  resolves falls back to the normal picker silently.
+- **Onboarded**: `RunningCoach`, once the store is loaded and reconciled and
+  onboarding is not running (`!loading && !onboarding`, which also covers old
+  accounts with a name but no `onboarded` flag), consumes the stash into
+  `pendingGroupJoin` (cleared by `goHome`) and `setTab("races")`; this is the
+  one reader, run from an effect and `subscribeStoreReconciled`. `RacesView`
+  resolves the edition (verified only; otherwise a "no longer works" toast and
+  the intent ends), opens its `RaceSheet` with `groupJoin={token}`, and the card
+  opens the join sheet ("Joining as <public name>"). Closing either sheet ends
+  `pendingGroupJoin`. Nothing is written before Join, and the race is not
+  listed until then. Sign-out (`signOutFlushed`) clears the stash.
 
 ## Client data flow
 

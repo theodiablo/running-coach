@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Activity, ChevronLeft, ShieldAlert, AlertTriangle, Search, Check, Target, Sparkles, MapPin, Trophy, Navigation, Loader, Bluetooth, Radio } from "lucide-react";
 import { INPUT_CLS, DISCLAIMER_VERSION, DISCLAIMER_URL, LIVE_SHARE_KEY } from "../constants";
@@ -34,6 +34,8 @@ import { Button } from "../components/ui/Button";
 import { useBlePairing, type BleDevice } from "../hooks/useBlePairing";
 import { BleScanList } from "../components/BleScanList";
 import { editionLabel, findEdition } from "../utils/races";
+import { listKnownRaces } from "../races";
+import { peekJoinIntent } from "../utils/landingIntent";
 import { useRaceSearch } from "../hooks/useRaceSearch";
 import { ANY_DISTANCE, DEFAULT_FILTERS, RADII, matchingEditions, searchParams } from "../utils/raceFilters";
 import type { DistanceRange, RaceFilters } from "../utils/raceFilters";
@@ -100,7 +102,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const today = ymd(new Date());
   const tomorrow = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); })();
 
-  const [intent, setIntent] = useState<Intent>(settings.intent || null); // null | "race" | "fitness"
+  // A group invite carried through sign-up is only peeked here; RunningCoach spends it after onboarding.
+  const [invitedEdition] = useState(() => peekJoinIntent()?.editionId ?? null);
+  const [intent, setIntent] = useState<Intent>(settings.intent || (invitedEdition ? "race" : null)); // null | "race" | "fitness"
   const seq = onboardingSteps(intent, { android: isAndroid });
 
   const [stepIdx, setStepIdx] = useState(() =>
@@ -257,7 +261,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   // Pick a catalogue edition → autofill the race fields + set it as the training
   // target (mirrors RunningCoach's promoteEdition, but onboarding builds the plan
   // straight away so we set targetEditionId here).
-  const pick = (e: JoinedEdition) => {
+  const raceTouched = useRef(false);
+  const pick = (e: JoinedEdition, auto = false) => {
+    if (!auto) raceTouched.current = true;
     setRaceDate(e.edition.date);
     setDist(e.edition.distanceKm);
     setElev(e.edition.elevation || 0);
@@ -265,11 +271,26 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     setPickedLabel(editionLabel({ name: String(e.name) }, e.edition));
   };
   const clearPick = () => {
+    raceTouched.current = true;
     setPickedLabel(""); setTargetEditionId(undefined);
     setRaceDate(""); setDist(""); setElev(0);
   };
   // Manual edits decouple from the catalogue (no targetEditionId → no auto-detect
   // against a now-irrelevant edition).
+  // The invited race, picked once if the runner is on the race branch with nothing chosen yet.
+  const prepickable = !!invitedEdition && !settings.targetEditionId && (settings.intent || "race") === "race";
+  useEffect(() => {
+    if (!prepickable || !invitedEdition) return;
+    let alive = true;
+    void (async () => {
+      const found = await listKnownRaces({ editionIds: [invitedEdition] }).catch(() => []);
+      const race = found.find(r => r.editions.some(e => e.id === invitedEdition && e.verified === true));
+      const edition = race?.editions.find(e => e.id === invitedEdition);
+      if (!alive || raceTouched.current || !race || !edition || edition.date <= ymd(new Date())) return;
+      pick({ ...race, raceId: race.id, edition } as JoinedEdition, true);
+    })();
+    return () => { alive = false; };
+  }, [prepickable, invitedEdition]);
   const onManualEdit = () => { if (targetEditionId) { setTargetEditionId(undefined); setPickedLabel(""); } };
 
   // A race contributed to the catalogue from here becomes the training target:

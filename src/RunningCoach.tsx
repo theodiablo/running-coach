@@ -11,6 +11,7 @@ import { BrandLogo } from "./components/BrandLogo";
 import { db, currentUserId, isCached, isStoreLoaded, isStoreReconciled, subscribeStoreReconciled } from "./db";
 import { isPremiumActive } from "./premium";
 import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from "./constants";
+import { consumeJoinIntent } from "./utils/landingIntent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
 import { buildPlan, carryProgress, type PlanSessionInput } from "./utils/plan";
@@ -394,6 +395,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Bumped by goHome so the Home view remounts even when it's already the active
   // tab — with no router, remounting IS how a view's own screen state is dropped.
   const [homeNonce,    setHomeNonce]    = useState(0);
+  // A group invite carried through sign-up, spent once the app is ready (docs/race-group.md).
+  const [pendingGroupJoin, setPendingGroupJoin] = useState<{ token: string; editionId: string } | null>(null);
 
   // An optional `action` ({label, onClick}) turns the toast into an undoable one.
   const showToast = (msg: string, type = "ok", action?: ToastAction) =>
@@ -687,6 +690,21 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   }, [loading]);
   // A slow or offline boot reconciles after loading; the automation's once-per-boot turn is then.
   useEffect(() => subscribeStoreReconciled(() => planAutomationRef.current()), []);
+
+  // The one reader of the stashed invite: only a loaded, reconciled, onboarded app spends it, and
+  // it only opens the race page, where the join sheet waits for the runner's tap.
+  const claimGroupJoinRef = useRef<() => void>(() => {});
+  const claimGroupJoin = () => {
+    if (loading || onboarding || recorderOpen || !isStoreLoaded() || !isStoreReconciled()) return;
+    const j = consumeJoinIntent();
+    if (!j) return;
+    setPendingGroupJoin({ token: j.token, editionId: j.editionId });
+    setTab("races");
+  };
+  // eslint-disable-next-line react-hooks/refs
+  claimGroupJoinRef.current = claimGroupJoin;
+  useEffect(() => { claimGroupJoinRef.current(); }, [loading, onboarding, recorderOpen]);
+  useEffect(() => subscribeStoreReconciled(() => claimGroupJoinRef.current()), []);
 
   // Race field (docs/race-field.md). The public name lives on profiles, never in the blob;
   // undefined = not read (yet, or the read failed).
@@ -1424,6 +1442,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     dismissAll();
     setLogPrefill(null); setLogImportOpen(false); setPlanPrefill(null); setCoachResume(null);
     setProgressSub("log"); setHighlight(null); setStretchOpen(null);
+    setPendingGroupJoin(null);
     setTab("dash"); setHomeNonce(n => n + 1);
     window.scrollTo(0, 0);
   };
@@ -1754,7 +1773,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         {tab === "log" && (isRecordedArrival(logPrefill)
           ? <RunReview addRuns={addRuns} key={prefillVer} prefill={logPrefill!} onSaved={onLogSaved} onDone={onLogDone}/>
           : <LogView {...shared} key={prefillVer} prefill={logPrefill} openImport={logImportOpen} onSaved={onLogSaved} onDone={onLogDone}/>)}
-        {tab === "races" && <RacesView {...shared}/>}
+        {tab === "races" && <RacesView {...shared} pendingGroupJoin={pendingGroupJoin} onGroupJoinClosed={() => setPendingGroupJoin(null)}/>}
         {tab === "progress" && <ProgressView {...shared} initialSub={progressSub} navKey={progressNonce}/>}
       </div>
 

@@ -28,6 +28,7 @@ import { ChunkLoadBoundary } from "./components/ChunkLoadBoundary";
 import { StoreLoadError } from "./components/StoreLoadError";
 import RunningCoach from "./RunningCoach";
 import LoginScreen from "./LoginScreen";
+import { clearLandingIntent, peekJoinIntent } from "./utils/landingIntent";
 import ResetPasswordScreen from "./ResetPasswordScreen";
 
 // Web-only marketing landing for signed-out visitors. VITE_NATIVE_BUILD (Android
@@ -585,6 +586,7 @@ export default function App() {
   // JWT is gone and the write would fail RLS, so the last ~600ms of edits
   // (ticking a session, editing a run) would silently never reach the row.
   const signOutFlushed = useCallback(() => {
+    clearLandingIntent();
     flushNow().finally(() => { supabase.auth.signOut(); });
   }, []);
 
@@ -614,7 +616,7 @@ export default function App() {
               mid-session redeploy, or a network drop) fall back to the plain,
               statically-imported LoginScreen rather than crashing the app —
               signing out must never throw into the error boundary. */}
-          <ChunkLoadBoundary fallback={<LoginScreen authError={authError} onClearAuthError={() => setAuthError(null)} />}>
+          <ChunkLoadBoundary fallback={<LoginScreen authError={authError} onClearAuthError={() => setAuthError(null)} intent={peekJoinIntent()?.auth} />}>
             <Suspense fallback={<Splash />}>
               <MarketingGate />
             </Suspense>

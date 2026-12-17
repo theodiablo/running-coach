@@ -23,6 +23,7 @@ import {
 // copy.json, the source shared with the OG-image generator). Importing it here
 // keeps those strings in this chunk — out of the APK.
 import { ensureMarketingI18n, setMarketingLocale } from "./i18n";
+import { peekJoinIntent } from "../utils/landingIntent";
 // Real app screenshots, imported so Vite bundles them into this web-only chunk
 // (dropped from the APK along with the rest of the marketing code).
 import planShot from "./assets/02-plan.png";
@@ -53,8 +54,10 @@ function PhoneFrame({ children }: { children: ReactNode }) {
 
 export default function MarketingGate() {
   const { t } = useTranslation("marketing");
-  const [showLogin, setShowLogin] = useState(false);
-  const [loginMode, setLoginMode] = useState<"signin" | "signup">("signup");
+  // An invite carried here from /join/<token> opens the form it asked for; peeked, never spent.
+  const [landing] = useState(peekJoinIntent);
+  const [showLogin, setShowLogin] = useState(!!landing);
+  const [loginMode, setLoginMode] = useState<"signin" | "signup">(landing?.auth ?? "signup");
   // "Get started" CTAs open the form set up to create an account; "Log in" /
   // "already have an account" open it set up to sign in. The modal unmounts on
   // close, so reopening always re-seeds LoginScreen from the intent passed here.
