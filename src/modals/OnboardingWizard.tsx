@@ -288,7 +288,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     setAutoPicked(false); setPickedLabel(""); setTargetEditionId(undefined);
     setRaceDate(""); setDist(""); setElev(0);
   };
-  if (invited && cur === "race" && !raceTouched && !autoPicked && !targetEditionId) pick(invited, true);
+  if (invited && cur === "race" && !raceTouched && !autoPicked && !targetEditionId && !raceDate && !distanceKm) pick(invited, true);
   useEffect(() => {
     if (!invitedEdition || settings.targetEditionId) return;
     let alive = true;

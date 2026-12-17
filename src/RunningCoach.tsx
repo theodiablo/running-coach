@@ -338,8 +338,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       }
       if (spent) patchSettings(spend);
     }
-    // An invite being resolved or answered belongs to the Races tab it opened.
-    if (next !== "races") { setPendingGroupJoin(null); setOpenGroupEdition(null); }
+    if (next !== "races") leaveRacesIntent();
     setTabState(next);
   };
   const planRef = useRef(plan);
@@ -401,6 +400,16 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const [homeNonce,    setHomeNonce]    = useState(0);
   // A group invite carried through sign-up, spent once the app is ready (docs/race-group.md).
   const [pendingGroupJoin, setPendingGroupJoin] = useState<{ token: string; editionId: string } | null>(null);
+  // Walking away from the Races tab ends an invite still being resolved or answered there.
+  const pendingGroupJoinRef = useRef(pendingGroupJoin);
+  useEffect(() => { pendingGroupJoinRef.current = pendingGroupJoin; }, [pendingGroupJoin]);
+  const leaveRacesIntent = () => {
+    if (pendingGroupJoinRef.current) clearLandingIntent();
+    setPendingGroupJoin(null); setOpenGroupEdition(null);
+  };
+  const leaveRacesRef = useRef(leaveRacesIntent);
+  // eslint-disable-next-line react-hooks/refs
+  leaveRacesRef.current = leaveRacesIntent;
   // Home's "someone joined your group" card, and the race page "See the group" opens (docs/race-group.md).
   const [groupNews, setGroupNews] = useState<GroupHomeNews | null>(null);
   const [openGroupEdition, setOpenGroupEdition] = useState<string | null>(null);
@@ -634,7 +643,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       if (dismissTop()) return true;
       // Raw setter: this listener is registered once, and going TO Home is the
       // one tab change with nothing to spend (see `setTab`).
-      if (tabRef.current !== "dash") { setTabState("dash"); return true; }
+      if (tabRef.current !== "dash") { if (tabRef.current === "races") leaveRacesRef.current(); setTabState("dash"); return true; }
       // Never exit over a minimized recording: finishing the activity stops the
       // services recording it. Back returns to the recorder instead.
       if (recorderMinimizedRef.current) { setRecorderMinimized(false); return true; }
@@ -702,10 +711,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // it only opens the race page, where the join sheet waits for the runner's tap. The stash is
   // spent once the race resolved (or is positively gone), never by a failed read.
   const claimGroupJoinRef = useRef<() => void>(() => {});
+  // Once per app session: a later claim could pull the runner off a screen holding unsaved work.
+  const groupJoinClaimed = useRef(false);
   const claimGroupJoin = () => {
-    if (loading || onboarding || recorderOpen || pendingGroupJoin || !isStoreLoaded() || !isStoreReconciled()) return;
+    if (groupJoinClaimed.current || loading || onboarding || recorderOpen || pendingGroupJoin || !isStoreLoaded() || !isStoreReconciled()) return;
     const j = peekJoinIntent();
     if (!j) return;
+    groupJoinClaimed.current = true;
     setPendingGroupJoin({ token: j.token, editionId: j.editionId });
     setTab("races");
   };

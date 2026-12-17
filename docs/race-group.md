@@ -539,8 +539,11 @@ No token ever goes into an auth request or a confirmation email, and no
   edition resolved the stash is spent (`onGroupJoinResolved`) and the page
   opens its `RaceSheet` with `groupJoin={token}`; the card opens the join sheet
   ("Joining as <public name>"). Closing either sheet ends `pendingGroupJoin`.
-  Leaving the Races tab (in `setTab`) and `goHome` drop `pendingGroupJoin` and
-  `openGroupEdition`; `goHome` also drops the stash. Nothing is written before
+  The reader claims at most once per app session, so it can never pull the
+  runner off a screen holding unsaved work (a just-recorded run on review).
+  Leaving the Races tab (a tab tap, back/Escape) and `goHome` drop
+  `pendingGroupJoin` and `openGroupEdition`, and an invite still pending there
+  drops the stash too: walking away, even during a slow read, ends it. Nothing is written before
   Join, and the race is not listed until then. Sign-out (`signOutFlushed`) and
   account deletion (`DeleteAccountModal`) clear the stash; the generic
   `SIGNED_OUT` event does not (a visitor with a stale session who just tapped

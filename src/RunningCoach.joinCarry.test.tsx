@@ -94,6 +94,27 @@ describe("RunningCoach: invite carried through sign-up", () => {
     expect(screen.getByText("races tab no join")).toBeInTheDocument();
   });
 
+  it("leaving Races before the invite resolves ends it: nothing pulls the runner back later", async () => {
+    seed(ONBOARDED); stash();
+    await boot();
+    expect(screen.getByText(`races tab join ${EDITION}`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Plan" }));
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
+    stash();
+    act(() => { reconciledListeners.forEach(cb => cb()); });
+    expect(screen.queryByText(/races tab/)).toBeNull();
+  });
+
+  it("back from Races before the invite resolves ends it too", async () => {
+    seed(ONBOARDED); stash();
+    await boot();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByText(/races tab/)).toBeNull();
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Races" }));
+    expect(screen.getByText("races tab no join")).toBeInTheDocument();
+  });
+
   it("goHome drops a pending invite", async () => {
     seed(ONBOARDED); stash();
     await boot();
