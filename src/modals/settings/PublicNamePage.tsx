@@ -79,13 +79,13 @@ export function PublicNamePage({ publicName, onSaved, showToast }: PublicNamePag
         <p className="text-xs font-semibold text-fg-muted">{t("settings.publicName.preview")}</p>
         <div className="flex items-center gap-3">
           <span className="w-10 h-10 rounded-full bg-orange-700 text-orange-50 grid place-items-center text-sm font-extrabold">{initials(name)}</span>
-          <span className="font-bold text-slate-100">{shown}</span>
+          <span className="font-bold text-fg-strong">{shown}</span>
         </div>
       </div>
 
       <div className="space-y-2.5">
         <p className="text-sm font-bold text-fg-subtle">{t("settings.publicName.whereTitle")}</p>
-        <p className="flex gap-2.5 text-sm text-fg-soft"><Check size={17} className="text-emerald-400 shrink-0 mt-0.5"/>{t("settings.publicName.whereYes")}</p>
+        <p className="flex gap-2.5 text-sm text-fg-soft"><Check size={17} className="text-ok-bright shrink-0 mt-0.5"/>{t("settings.publicName.whereYes")}</p>
         <p className="flex gap-2.5 text-sm text-fg-soft"><X size={17} className="text-fg-muted shrink-0 mt-0.5"/>{t("settings.publicName.whereNo")}</p>
         <p className="text-xs text-fg-muted">{t("settings.publicName.sameName")}</p>
       </div>

@@ -66,7 +66,7 @@ export function FieldListSheet({ editionId, count, named, goalSec, canChange, on
             <li key={i} className="flex items-center gap-3 rounded-xl bg-page/60 px-3 py-2">
               <span className="w-9 h-9 shrink-0 rounded-full bg-orange-700 text-orange-50 grid place-items-center text-xs font-extrabold">{initials(n.name)}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-slate-100 truncate">
+                <span className="block text-sm font-semibold text-fg-strong truncate">
                   {n.name}{n.me && <span className="text-fg-muted font-normal"> {t("races.field.list.you")}</span>}
                 </span>
                 {n.goalSec != null && <span className="block text-xs text-fg-muted">{t("races.field.list.goal", { time: fmt.dur(n.goalSec) })}</span>}
@@ -99,7 +99,7 @@ export function FieldListSheet({ editionId, count, named, goalSec, canChange, on
           {me ? t("races.field.list.appearAs", { name: me.name }) : t("races.field.list.appearCount")}
         </p>
         {canChange && (
-          <button type="button" onClick={onChange} className="shrink-0 text-xs font-semibold text-accent-fg-soft hover:text-orange-200">
+          <button type="button" onClick={onChange} className="shrink-0 text-xs font-semibold text-accent-fg-soft hover:text-accent-fg-pale">
             {t("races.field.card.change")}
           </button>
         )}

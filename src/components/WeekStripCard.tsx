@@ -6,9 +6,9 @@ import { weekStrip, type WeekDayState } from "../utils/weekStrip";
 import type { Plan, Run } from "../types";
 
 const DOT: Record<WeekDayState, string> = {
-  done: "bg-emerald-400 border-emerald-400",
+  done: "bg-ok-bright border-ok-bright",
   planned: "border-line-hover",
-  open: "border-amber-400/70 bg-amber-400/15",
+  open: "border-warn-bright/70 bg-warn-bright/15",
   rest: "border-line border-dashed",
 };
 

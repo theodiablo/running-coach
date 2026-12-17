@@ -63,7 +63,7 @@ export function RaceRow({ race, editions, highlightKm, onList, isTarget, onOpen 
           {isTarget ? (
             <span className="inline-flex items-center gap-0.5 text-2xs font-bold text-accent-fg-soft"><Target size={10}/>{t("races.upcoming.trainingTarget")}</span>
           ) : onList && (
-            <span className="inline-flex items-center gap-0.5 text-2xs font-bold text-emerald-400"><Check size={10}/>{t("races.card.onYourList")}</span>
+            <span className="inline-flex items-center gap-0.5 text-2xs font-bold text-ok-bright"><Check size={10}/>{t("races.card.onYourList")}</span>
           )}
           {!race.verified && (
             <span title={t("races.card.unverifiedTitle")} className="inline-flex items-center gap-0.5 text-2xs font-bold text-warn-fg">

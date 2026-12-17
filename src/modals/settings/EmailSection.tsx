@@ -86,7 +86,7 @@ export function EmailSection({ user, showToast }: { user: User; showToast?: (msg
           <div className="space-y-1.5">
             <p>{t("settings.account.emailPending", { email: user.new_email })}</p>
             <button type="button" onClick={() => { void recheck(); }} disabled={checking}
-              className="flex items-center gap-1.5 text-warn-fg hover:text-amber-200 disabled:opacity-50">
+              className="flex items-center gap-1.5 text-warn-fg hover:text-warn-fg-pale disabled:opacity-50">
               {checking && <Loader size={12} className="animate-spin"/>}
               {t("settings.account.emailPendingCheck")}
             </button>

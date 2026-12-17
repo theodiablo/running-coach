@@ -38,7 +38,7 @@ function RouteMapLoader({run}: RouteMapLoaderProps) {
   return (
     <>
       {!run.routeId && (
-        <p className="text-2xs text-amber-400 text-center">{t("progress.history.pendingSync")}</p>
+        <p className="text-2xs text-warn-bright text-center">{t("progress.history.pendingSync")}</p>
       )}
       <RouteMap points={route.points} interactive expandable className="h-56 rounded-xl overflow-hidden" style={{}}/>
     </>
@@ -124,7 +124,7 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
                     confirmId === r.id ? (
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <button onClick={() => { if (r.id) deleteRun(r.id); setConfirmId(null); setMapId(m => m === r.id ? null : m); }}
-                          className="text-xs font-semibold text-danger-fg hover:text-red-300 px-2 py-2">{t("common.delete")}</button>
+                          className="text-xs font-semibold text-danger-fg hover:text-danger-fg-soft px-2 py-2">{t("common.delete")}</button>
                         <button onClick={() => setConfirmId(null)}
                           className="text-xs text-fg-muted hover:text-fg-soft px-2 py-2">{t("common.cancel")}</button>
                       </div>

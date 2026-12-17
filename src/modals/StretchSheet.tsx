@@ -32,7 +32,7 @@ const routineFor = (sel: Selection, focus: CooldownFocus): Routine =>
 
 const CHIP = "px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ";
 const chipCls = (on: boolean) => CHIP + (on
-  ? "bg-teal-500/10 border-teal-500/40 text-teal-300"
+  ? "bg-stretch/10 border-stretch/40 text-stretch-fg"
   : "bg-surface border-line text-fg-subtle hover:border-line-hover");
 
 /** The versions of one routine: the same muscles, other moves. */
@@ -59,11 +59,11 @@ function WeekLine({ count, onHistory }: { count: number; onHistory?: () => void 
   return (
     <div className="flex items-center gap-2 text-xs text-fg-muted">
       <span className="flex gap-1 shrink-0" aria-hidden>
-        {[0, 1, 2].map(i => <span key={i} className={"w-2 h-2 rounded-full " + (i < count ? "bg-teal-400" : "bg-raised")}/>)}
+        {[0, 1, 2].map(i => <span key={i} className={"w-2 h-2 rounded-full " + (i < count ? "bg-stretch-bright" : "bg-raised")}/>)}
       </span>
       <span className="flex-1 min-w-0">{count > 0 ? t("stretch.sheet.week", { count }) : t("stretch.sheet.weekNone")} · {t("stretch.sheet.weekAim")}</span>
       {onHistory && (
-        <button onClick={onHistory} className="shrink-0 font-semibold text-teal-300 hover:text-teal-200 transition-colors">
+        <button onClick={onHistory} className="shrink-0 font-semibold text-stretch-fg hover:text-stretch-fg-pale transition-colors">
           {t("stretch.history.open")}
         </button>
       )}
@@ -82,7 +82,7 @@ function ItemRow({ item, onOpen }: { item: RoutineItem; onOpen: () => void }) {
           <span className="block text-xs text-fg-muted">{t(`stretch.moves.${item.move}.target`)}</span>
         </span>
         <span className="text-xs text-fg-subtle tabular-nums shrink-0">{itemTime(t, item)}</span>
-        <ChevronRight size={14} className="text-slate-600 shrink-0"/>
+        <ChevronRight size={14} className="text-fg-dim shrink-0"/>
       </button>
     </li>
   );
@@ -138,7 +138,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
               <div className="space-y-1">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="text-xl font-bold">{t(`stretch.routines.${selected.id}.name`)}</h2>
-                  <span className="text-sm text-teal-300 font-semibold shrink-0">{t("stretch.sheet.minutes", { count: routineMinutes(selected) })}</span>
+                  <span className="text-sm text-stretch-fg font-semibold shrink-0">{t("stretch.sheet.minutes", { count: routineMinutes(selected) })}</span>
                 </div>
                 <p className="text-sm text-fg-muted">{t(`stretch.routines.${selected.id}.when`)}</p>
               </div>
@@ -163,7 +163,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
               </div>
               <p className="text-xs text-fg-faint">{t(`stretch.routines.${selected.id}.why`)}</p>
               <WeekLine count={weekCount} onHistory={openHistory}/>
-              <p className="text-xs text-amber-200/80">{t("stretch.sheet.safety")}</p>
+              <p className="text-xs text-warn-fg-pale/80">{t("stretch.sheet.safety")}</p>
             </>
           ) : (
             <>
@@ -179,7 +179,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
                         <span className="block text-sm font-semibold">{t(`stretch.routines.${id}.name`)}</span>
                         <span className="block text-xs text-fg-muted">{t(`stretch.routines.${id}.when`)}</span>
                       </span>
-                      <span className="text-xs text-teal-300 font-semibold shrink-0">{t("stretch.sheet.minutes", { count: routineMinutes(r) })}</span>
+                      <span className="text-xs text-stretch-fg font-semibold shrink-0">{t("stretch.sheet.minutes", { count: routineMinutes(r) })}</span>
                       <ChevronRight size={16} className="text-fg-faint shrink-0"/>
                     </button>
                   );

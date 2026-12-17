@@ -9,8 +9,8 @@ import type { Workout, WorkoutStepKind } from "../utils/workout";
 // opens WorkoutSheet before Start; once running the guided panel takes over.
 
 const STEP_BG: Record<WorkoutStepKind, string> = {
-  warmup: "bg-emerald-400", cooldown: "bg-emerald-400", work: "bg-orange-400", steady: "bg-orange-400",
-  recover: "bg-sky-400", run: "bg-orange-400", walk: "bg-cyan-400",
+  warmup: "bg-ok-bright", cooldown: "bg-ok-bright", work: "bg-accent-fg", steady: "bg-accent-fg",
+  recover: "bg-info-bright", run: "bg-accent-fg", walk: "bg-type-walk",
 };
 
 const SPEC_PLAN_TYPE = { regular: "EASY", tempo: "TEMPO", intervals: "INTERVALS", runwalk: "WALK" } as const;

@@ -39,7 +39,7 @@ export function Coachmark({ title, body, cta, onDismiss, anchor = "header" }: Co
           <div className="absolute -bottom-1.5 right-6 w-3 h-3 rotate-45 bg-surface border-r border-b border-accent/40"/>
         )}
         <div className="flex items-start justify-between gap-2">
-          <p className="text-sm font-semibold text-slate-100">{title}</p>
+          <p className="text-sm font-semibold text-fg-strong">{title}</p>
           <button onClick={onDismiss} aria-label={t("app.coachmark.dismiss")}
             className="-mr-1 -mt-0.5 p-1 text-fg-faint hover:text-fg-soft transition-colors">
             <X size={14}/>

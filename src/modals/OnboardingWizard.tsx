@@ -335,7 +335,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
         <div className="flex items-center gap-1.5">
           {seq.map((_, i) => (
             <span key={i}
-              className={"h-1.5 rounded-full transition-all " + (i === stepIdx ? "w-5 bg-orange-400" : "w-1.5 bg-raised")}/>
+              className={"h-1.5 rounded-full transition-all " + (i === stepIdx ? "w-5 bg-accent-fg" : "w-1.5 bg-raised")}/>
           ))}
         </div>
         {cur === "health" || cur === "summary" ? (
@@ -371,7 +371,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   {Icon: Trophy, text: t("onboarding.welcome.featureBadges")},
                 ].map(({Icon, text, live: isLive}, i) => (
                   <li key={i} className="flex items-start gap-2.5 text-sm text-fg-subtle">
-                    <Icon size={16} className={(isLive ? "text-emerald-400" : "text-accent-fg") + " shrink-0 mt-0.5"}/>{text}
+                    <Icon size={16} className={(isLive ? "text-ok-bright" : "text-accent-fg") + " shrink-0 mt-0.5"}/>{text}
                   </li>
                 ))}
               </ul>
@@ -390,7 +390,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   onChange={e => setName(e.target.value)}
                   onKeyDown={e => { if (e.key === "Enter") go("intent", {name: trimmedName}); }}
                   placeholder={t("onboarding.welcome.namePlaceholder")}
-                  className="w-full bg-surface border border-line rounded-xl p-3 text-sm text-fg text-center focus:outline-none focus:border-orange-400 placeholder-fg-faint"/>
+                  className="w-full bg-surface border border-line rounded-xl p-3 text-sm text-fg text-center focus:outline-none focus:border-accent-fg placeholder-fg-faint"/>
                 <button onClick={() => go("intent", {name: trimmedName})}
                   className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                   {t("onboarding.getStarted")}
@@ -407,7 +407,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               </div>
               <div className="space-y-3">
                 <button onClick={() => go("race", {}, "race")}
-                  className="w-full text-left bg-surface rounded-2xl p-4 border border-line hover:border-orange-400/60 transition-colors flex items-start gap-3">
+                  className="w-full text-left bg-surface rounded-2xl p-4 border border-line hover:border-accent-fg/60 transition-colors flex items-start gap-3">
                   <div className="w-10 h-10 rounded-full bg-accent/15 flex items-center justify-center shrink-0">
                     <Trophy size={20} className="text-accent-fg"/>
                   </div>
@@ -417,7 +417,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   </div>
                 </button>
                 <button onClick={() => go("training", {}, "fitness")}
-                  className="w-full text-left bg-surface rounded-2xl p-4 border border-line hover:border-orange-400/60 transition-colors flex items-start gap-3">
+                  className="w-full text-left bg-surface rounded-2xl p-4 border border-line hover:border-accent-fg/60 transition-colors flex items-start gap-3">
                   <div className="w-10 h-10 rounded-full bg-accent/15 flex items-center justify-center shrink-0">
                     <Sparkles size={20} className="text-accent-fg"/>
                   </div>
@@ -427,7 +427,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   </div>
                 </button>
                 <button onClick={() => go("liveRace", {}, "live")}
-                  className="w-full text-left bg-ok/5 rounded-2xl p-4 border border-ok/40 hover:border-emerald-400/70 transition-colors flex items-start gap-3">
+                  className="w-full text-left bg-ok/5 rounded-2xl p-4 border border-ok/40 hover:border-ok-bright/70 transition-colors flex items-start gap-3">
                   <div className="w-10 h-10 rounded-full bg-ok/15 flex items-center justify-center shrink-0">
                     <Radio size={20} className="text-ok-fg"/>
                   </div>
@@ -450,7 +450,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               {pickedLabel ? (
                 <div className="bg-surface rounded-2xl p-4 flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-ok/15 flex items-center justify-center shrink-0">
-                    <Check size={18} className="text-emerald-400"/>
+                    <Check size={18} className="text-ok-bright"/>
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold truncate">{pickedLabel}</p>
@@ -495,7 +495,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     <div className="space-y-2 max-h-72 overflow-y-auto">
                       {editionResults.map(({ e, distKm }) => (
                         <button key={e.edition.id} onClick={() => pick(e)}
-                          className="w-full text-left bg-surface rounded-xl border border-line px-4 py-3 hover:border-orange-400/50 transition-colors">
+                          className="w-full text-left bg-surface rounded-xl border border-line px-4 py-3 hover:border-accent-fg/50 transition-colors">
                           <p className="font-semibold truncate">{String(e.name)}</p>
                           <p className="text-xs text-fg-muted">{[e.city, e.country].filter(Boolean).join(", ") + " · " + fmt.date(e.edition.date) + " · " + e.edition.distanceKm + " km"}
                             {distKm != null && " · " + t("races.card.away", { dist: fmtKm(distKm * 1000) })}</p>
@@ -522,19 +522,19 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                         <div>
                           <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.race.dateLabel")}</label>
                           <input type="date" value={raceDate} min={tomorrow} onChange={e => { setRaceDate(e.target.value); onManualEdit(); }}
-                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-orange-400"/>
+                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-accent-fg"/>
                         </div>
                         <div>
                           <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.race.distanceLabel")}</label>
                           <input type="number" min="1" max="200" step="0.1" value={distanceKm} placeholder={t("onboarding.race.distancePlaceholder")}
                             onChange={e => { const n = parseFloat(e.target.value); setDist(isNaN(n) ? "" : n); onManualEdit(); }}
-                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-orange-400 placeholder-fg-faint"/>
+                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint"/>
                         </div>
                         <div>
                           <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.race.elevationLabel")}</label>
                           <input type="number" min="0" max="10000" step="10" value={raceElevation} placeholder="0"
                             onChange={e => { const v = e.target.value; setElev(v === "" ? "" : Math.max(0, parseInt(v) || 0)); onManualEdit(); }}
-                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-orange-400 placeholder-fg-faint"/>
+                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint"/>
                           <p className="text-fg-faint text-xs mt-1">{t("onboarding.race.elevationHint")}</p>
                         </div>
                       </div>
@@ -727,7 +727,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     <button key={opt.l} onClick={() => setScreenApplies(opt.v)}
                       className={"py-2.5 rounded-xl border text-sm font-semibold transition-colors " + (
                         screenApplies === opt.v
-                          ? (opt.v ? "bg-danger/15 border-danger/50 text-red-300" : "bg-ok/15 border-ok/50 text-ok-fg")
+                          ? (opt.v ? "bg-danger/15 border-danger/50 text-danger-fg-soft" : "bg-ok/15 border-ok/50 text-ok-fg")
                           : "bg-raised border-line-strong text-fg-muted hover:text-fg-soft")}>
                       {opt.l}
                     </button>
@@ -787,7 +787,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               <div className="space-y-5 text-center">
                 <Confetti/>
                 <div className="w-12 h-12 rounded-full bg-ok/15 flex items-center justify-center mx-auto animate-pop">
-                  <Check size={24} className="text-emerald-400"/>
+                  <Check size={24} className="text-ok-bright"/>
                 </div>
                 <div>
                   <p className="font-bold text-lg">{trimmedName ? t("onboarding.summary.titleNamed", {name: trimmedName}) : t("onboarding.summary.title")}</p>
@@ -935,7 +935,7 @@ function AvailabilityStep({ mode, setMode, days, band, sessions, distanceKm, tra
           {(["simple", "custom"] as AvailabilityMode[]).map(m => (
             <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
               className={"px-3 py-1 rounded-md text-xs font-semibold transition-colors " +
-                (mode === m ? "bg-accent text-slate-900" : "text-fg-muted hover:text-fg-soft")}>
+                (mode === m ? "bg-accent text-on-accent" : "text-fg-muted hover:text-fg-soft")}>
               {t("plan.avail.mode." + m)}
             </button>
           ))}

@@ -174,12 +174,12 @@ function AddRunner({ onToken }: { onToken: (token: string) => void }) {
         <input id="watch-add" value={value} onChange={e => { setValue(e.target.value); setInvalid(false); }}
           inputMode="url" autoComplete="off" placeholder={t("liveShare.public.multi.addPlaceholder")}
           aria-invalid={invalid || undefined}
-          className="flex-1 min-w-0 rounded-xl bg-page border border-line px-3 py-2 text-sm text-slate-100 placeholder:text-fg-faint focus:outline-none focus:border-accent" />
+          className="flex-1 min-w-0 rounded-xl bg-page border border-line px-3 py-2 text-sm text-fg-strong placeholder:text-fg-faint focus:outline-none focus:border-accent" />
         <button type="submit" className="shrink-0 rounded-xl bg-surface border border-line px-3 text-sm font-semibold text-fg-soft hover:bg-raised">
           {t("liveShare.public.multi.addButton")}
         </button>
       </div>
-      {invalid && <p role="alert" className="text-xs text-amber-200">{t("liveShare.public.multi.addInvalid")}</p>}
+      {invalid && <p role="alert" className="text-xs text-warn-fg-pale">{t("liveShare.public.multi.addInvalid")}</p>}
     </form>
   );
 }
@@ -251,7 +251,7 @@ export default function MultiWatch() {
       <div className="flex items-center gap-2 min-w-0">
         {liveCount ? (
           <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
-            <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
+            <span className="absolute inline-flex h-full w-full rounded-full bg-danger-fg opacity-75 animate-ping" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
           </span>
         ) : <Users size={15} className="text-fg-muted shrink-0" aria-hidden />}
@@ -273,7 +273,7 @@ export default function MultiWatch() {
 
   if (!list.length) {
     return (
-      <div className="fixed inset-0 bg-page text-slate-100 flex flex-col">
+      <div className="fixed inset-0 bg-page text-fg-strong flex flex-col">
         {header}
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-5xl mx-auto px-4 py-5 md:px-12 md:py-16 grid gap-6 md:grid-cols-2 md:gap-12 md:items-center">
@@ -299,7 +299,7 @@ export default function MultiWatch() {
   }
 
   return (
-    <div className="fixed inset-0 bg-page text-slate-100 flex flex-col">
+    <div className="fixed inset-0 bg-page text-fg-strong flex flex-col">
       {header}
       <div className="flex-1 min-h-0 @container flex flex-col">
         <div className="flex-1 min-h-0 flex flex-col @3xl:flex-row">
@@ -327,7 +327,7 @@ export default function MultiWatch() {
                   <button type="button" onClick={() => pick(r.token)} aria-pressed={r.token === focused}
                     className={"w-full grid grid-cols-[28px_minmax(0,1fr)_auto] gap-3 items-center px-4 py-2.5 text-left @3xl:rounded-xl "
                       + (r.token === focused ? "bg-surface" : "hover:bg-surface/50")}>
-                    <span className="w-7 h-7 rounded-full grid place-items-center text-xs font-extrabold text-slate-900"
+                    <span className="w-7 h-7 rounded-full grid place-items-center text-xs font-extrabold text-on-accent"
                       style={{ background: r.color, opacity: data.run ? 1 : 0.45 }} aria-hidden>
                       {(name.trim()[0] ?? "?").toUpperCase()}
                     </span>
@@ -341,7 +341,7 @@ export default function MultiWatch() {
                           <span className="block text-base font-bold">{(data.run.stats.km ?? 0).toFixed(1)}</span>
                           <span className="block text-2xs text-fg-muted">{t("liveShare.public.multi.km")}</span>
                         </>
-                      ) : <span className="text-slate-600">–</span>}
+                      ) : <span className="text-fg-dim">–</span>}
                     </span>
                   </button>
                 </li>
@@ -353,7 +353,7 @@ export default function MultiWatch() {
                 <>
                   <p className="flex items-center gap-2 text-xs text-fg-muted">
                     <span className="w-2.5 h-1 rounded-full" style={{ background: sel.r.color }} aria-hidden />
-                    <span className="font-bold text-slate-100 truncate">{sel.name}</span>
+                    <span className="font-bold text-fg-strong truncate">{sel.name}</span>
                   </p>
                   {sel.data.run ? (
                     <>

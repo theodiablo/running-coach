@@ -77,7 +77,7 @@ export function FieldIntroCard({ candidates, goals, publicName, onSeen, onNameSa
       <div className="flex items-start gap-3">
         <span className="w-9 h-9 shrink-0 rounded-full bg-info/15 text-info-fg grid place-items-center"><Users size={17}/></span>
         <div className="min-w-0">
-          <p className="text-sm font-bold text-slate-100">
+          <p className="text-sm font-bold text-fg-strong">
             {shown.others != null ? t("races.field.intro.titleOpen", { count: shown.others, race: shown.name }) : t("races.field.intro.titleFirst", { race: shown.name })}
           </p>
           <p className="text-xs text-fg-muted leading-snug mt-0.5">{t("races.field.intro.body")}</p>

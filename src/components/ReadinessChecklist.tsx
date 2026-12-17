@@ -55,7 +55,7 @@ export function ReadinessChecklist() {
                 <Check size={14} className="text-ok-fg"/>
               </span>
             ) : (
-              <span className="w-6 h-6 rounded-full border-2 border-dashed border-amber-400/70 shrink-0" aria-hidden/>
+              <span className="w-6 h-6 rounded-full border-2 border-dashed border-warn-bright/70 shrink-0" aria-hidden/>
             )}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-fg-soft">{t(`onboarding.liveReady.${id}.title`)}</p>
@@ -63,7 +63,7 @@ export function ReadinessChecklist() {
             </div>
             {!ok && (
               <button type="button" onClick={() => onFix(id)} disabled={blocked || busy !== null}
-                className="shrink-0 text-xs font-semibold text-orange-200 bg-accent/15 hover:bg-accent/25 rounded-lg px-3 py-1.5 disabled:opacity-40 transition-colors">
+                className="shrink-0 text-xs font-semibold text-accent-fg-pale bg-accent/15 hover:bg-accent/25 rounded-lg px-3 py-1.5 disabled:opacity-40 transition-colors">
                 {busy === id ? <Loader size={13} className="animate-spin"/> : t(`onboarding.liveReady.${id}.action`)}
               </button>
             )}

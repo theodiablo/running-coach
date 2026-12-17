@@ -73,7 +73,7 @@ export function GoalConfigurator({distanceKm, goalSec, onChange}: GoalConfigurat
     setPaceDigits(null);
   };
 
-  const fieldCls = "w-full bg-raised border border-line-strong rounded-lg px-2 py-1.5 text-fg text-sm text-center tabular-nums focus:outline-none focus:border-orange-400";
+  const fieldCls = "w-full bg-raised border border-line-strong rounded-lg px-2 py-1.5 text-fg text-sm text-center tabular-nums focus:outline-none focus:border-accent-fg";
 
   return (
     <div>

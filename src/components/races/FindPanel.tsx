@@ -239,7 +239,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
       {search.status === "error" && (
         <div className="bg-surface rounded-2xl p-6 text-center text-sm text-fg-muted space-y-3">
           <p>{t(typeof navigator !== "undefined" && navigator.onLine === false ? "races.find.offline" : "races.find.searchFailed")}</p>
-          <button onClick={search.retry} className="bg-raised hover:bg-raised-hover text-slate-100 px-4 py-2 rounded-xl text-sm font-semibold">{t("races.find.retry")}</button>
+          <button onClick={search.retry} className="bg-raised hover:bg-raised-hover text-fg-strong px-4 py-2 rounded-xl text-sm font-semibold">{t("races.find.retry")}</button>
         </div>
       )}
       {search.status === "ready" && !rows.length && (

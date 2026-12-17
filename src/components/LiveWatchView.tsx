@@ -34,10 +34,10 @@ function Stat({ label, value }: { label: string; value: string }) {
 // The live/paused/ended dot, so both headers read identically at a glance.
 export function LiveWatchDot({ ended, paused }: { ended: boolean; paused: boolean }) {
   if (ended) return <Radio size={15} className="text-fg-faint" />;
-  if (paused) return <Pause size={15} className="text-amber-400" />;
+  if (paused) return <Pause size={15} className="text-warn-bright" />;
   return (
     <span className="relative flex h-2.5 w-2.5" aria-hidden>
-      <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
+      <span className="absolute inline-flex h-full w-full rounded-full bg-danger-fg opacity-75 animate-ping" />
       <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
     </span>
   );
@@ -81,7 +81,7 @@ export function LiveRunStatus({ state }: { state: LiveRowState }) {
   return ended ? (
     <p className="text-sm text-center text-fg-muted">{t("liveShare.watch.ended")}</p>
   ) : quiet ? (
-    <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs leading-snug text-amber-100 text-center">
+    <p className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2 text-xs leading-snug text-amber-100 text-center">
       {t("liveShare.watch.signalLost")}
     </p>
   ) : (

@@ -48,7 +48,7 @@ export function StretchMovePreview({ items, start, onClose }: StretchMovePreview
               {(["left", "right"] as const).map(s => (
                 <button key={s} onClick={() => setSide(s)} aria-pressed={side === s}
                   className={"py-1.5 rounded-lg text-xs font-semibold transition-colors " + (side === s
-                    ? "text-teal-200 bg-teal-400/15"
+                    ? "text-stretch-fg-pale bg-stretch-bright/15"
                     : "text-fg-muted hover:text-fg-soft")}>
                   {t(s === "left" ? "stretch.player.left" : "stretch.player.right")}
                 </button>
@@ -59,7 +59,7 @@ export function StretchMovePreview({ items, start, onClose }: StretchMovePreview
           <div className="space-y-1">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-xl font-bold leading-tight">{name}</h2>
-              <span className="text-sm text-teal-300 font-semibold shrink-0 tabular-nums">{itemTime(t, item)}</span>
+              <span className="text-sm text-stretch-fg font-semibold shrink-0 tabular-nums">{itemTime(t, item)}</span>
             </div>
             <p className="text-sm text-fg-muted">
               {t(`stretch.moves.${item.move}.target`)} · {t(MOVE_KIND[item.move] === "drill" ? "stretch.preview.drill" : "stretch.preview.hold")}
@@ -71,7 +71,7 @@ export function StretchMovePreview({ items, start, onClose }: StretchMovePreview
             <ul className="space-y-2">
               {[1, 2, 3].map(n => (
                 <li key={n} className="flex gap-2.5 text-sm text-fg-soft leading-snug">
-                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-teal-400 shrink-0" aria-hidden/>
+                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-stretch-bright shrink-0" aria-hidden/>
                   {t(`stretch.moves.${item.move}.cue${n}`)}
                 </li>
               ))}

@@ -195,13 +195,13 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         <div className="flex items-center gap-1.5">
           {state === "tracking" ? (
             <span className="relative flex h-2.5 w-2.5" aria-hidden>
-              <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
+              <span className="absolute inline-flex h-full w-full rounded-full bg-danger-fg opacity-75 animate-ping" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
             </span>
           ) : state === "paused" ? (
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" aria-hidden />
+            <span className="h-2.5 w-2.5 rounded-full bg-warn-bright" aria-hidden />
           ) : (
-            <Bike size={15} className="text-violet-400" />
+            <Bike size={15} className="text-type-other" />
           )}
           <span className="text-sm font-semibold">
             {state === "stopped" ? t("tracker.indoor.complete") : t("tracker.indoor.title")}
@@ -215,12 +215,12 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
             the handlebars, with the zone it lands in. */}
         <div className="text-center">
           <p className="flex items-center justify-center gap-2 text-fg-muted text-xs uppercase tracking-wide">
-            <HeartPulse size={14} className={stats.hr != null && !hrStale ? "text-danger-fg" : "text-slate-600"} />
+            <HeartPulse size={14} className={stats.hr != null && !hrStale ? "text-danger-fg" : "text-fg-dim"} />
             {t("tracker.hr.bpm")}
             <BetaBadge />
           </p>
           <p className={"text-7xl font-extrabold tabular-nums leading-none mt-1 "
-            + (hrStale ? "text-slate-600" : "text-fg")}>{stats.hr ?? "--"}</p>
+            + (hrStale ? "text-fg-dim" : "text-fg")}>{stats.hr ?? "--"}</p>
           <p className="text-xs text-fg-faint mt-2">
             {!liveHr ? (hrSrc
               ? t("tracker.hr.postRun", { store: hrSrc.id === "healthkit" ? "Apple Health" : "Health Connect" })
@@ -256,7 +256,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
                   <button key={a} onClick={() => pickActivity(a)} aria-pressed={activity === a}
                     className={"py-2 rounded-xl text-xs font-semibold border transition-colors "
                       + (activity === a
-                        ? "bg-violet-500/20 border-violet-500/50 text-violet-200"
+                        ? "bg-type-other-tint/20 border-type-other-tint/50 text-violet-200"
                         : "bg-surface border-line text-fg-subtle hover:bg-raised")}>
                     {t("common.activities." + a)}
                   </button>
@@ -295,7 +295,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         )}
         {state === "tracking" && (
           <div className="flex gap-2">
-            <Ctrl onClick={rt.pause} color="bg-raised hover:bg-raised-hover text-slate-100"><Pause size={20} />{t("tracker.controls.pause")}</Ctrl>
+            <Ctrl onClick={rt.pause} color="bg-raised hover:bg-raised-hover text-fg-strong"><Pause size={20} />{t("tracker.controls.pause")}</Ctrl>
             <HoldCtrl onHold={finishSession} hint={t("tracker.controls.holdToFinish")} color="bg-danger hover:bg-danger-strong text-fg"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
           </div>
         )}

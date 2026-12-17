@@ -143,7 +143,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
           </div>
           {url && (
             <a href={url} target="_blank" rel="noopener noreferrer"
-              className="mt-3 w-full flex flex-col items-center justify-center bg-surface/80 border border-line-strong hover:border-slate-400 text-slate-100 py-2 rounded-xl transition-colors">
+              className="mt-3 w-full flex flex-col items-center justify-center bg-surface/80 border border-line-strong hover:border-slate-400 text-fg-strong py-2 rounded-xl transition-colors">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold">
                 {t(editions.some(e => e.date >= today) ? "races.sheet.signUpOfficial" : "races.card.officialSite")}<ExternalLink size={14}/>
               </span>
@@ -158,7 +158,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
               {choices.chips.map(e => (
                 <button key={e.id} aria-pressed={e.id === ed.id} onClick={() => { setSelId(e.id); setLogging(false); }}
                   className={"text-left rounded-xl border px-3 py-1.5 text-xs transition-colors " + (e.id === ed.id
-                    ? "border-accent bg-accent/10 text-orange-200" : "border-line bg-surface text-fg-subtle hover:border-line-hover")
+                    ? "border-accent bg-accent/10 text-accent-fg-pale" : "border-line bg-surface text-fg-subtle hover:border-line-hover")
                     + (e.date < today ? " opacity-70" : "")}>
                   <span className="block text-sm font-bold">{e.distanceKm} km</span>{fmt.sht(e.date) + " " + e.date.slice(0, 4)}
                 </button>
@@ -211,7 +211,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
                         <tr key={c.type}>
                           <td className="py-0.5 text-fg-subtle">{t("races.goal.paceRow." + c.type)}</td>
                           <td className="py-0.5 text-right text-fg-faint">{fmt.pace(c.before)}</td>
-                          <td className="py-0.5 w-5 text-center text-slate-600"><ArrowRight size={11} className="inline"/></td>
+                          <td className="py-0.5 w-5 text-center text-fg-dim"><ArrowRight size={11} className="inline"/></td>
                           <td className="py-0.5 text-right font-bold text-accent-fg-soft">{fmt.pace(c.after)} {t("races.goal.perKm")}</td>
                         </tr>
                       ))}
@@ -242,7 +242,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
           <div className="space-y-2">
             {!part && (
               <button onClick={() => { addWishlist(joined); if (fieldEligible) setAskField(ed.id); }}
-                className="w-full flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-slate-100 py-2.5 rounded-xl text-sm font-bold transition-colors">
+                className="w-full flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-fg-strong py-2.5 rounded-xl text-sm font-bold transition-colors">
                 <Star size={15}/>{t("races.sheet.addToList")}
               </button>
             )}

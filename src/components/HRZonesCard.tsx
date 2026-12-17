@@ -30,7 +30,7 @@ export function HRZonesCard({runs, settings}: HRZonesCardProps) {
           {HR_ZONES.map(z => {
             const r = hrZoneBpm(z.lo, z.hi, effMax, restHR);
             const aeroClass = z.type === "Aerobic"
-              ? "bg-ok/15 text-emerald-400"
+              ? "bg-ok/15 text-ok-bright"
               : "bg-accent/15 text-accent-fg";
             return (
               <div key={z.n} className="flex items-center gap-3 py-2.5 border-b border-line/50 last:border-0">
@@ -73,12 +73,12 @@ export function HRZonesCard({runs, settings}: HRZonesCardProps) {
                         style={{background: zData.clr + "25", color: zData.clr}}>
                         {t("progress.zones.zoneLabel", {n: zData.n, name: t("progress.zones.names." + zData.n)})}
                       </span>
-                      <p className={"text-xs mt-0.5 " + (zData.type === "Aerobic" ? "text-emerald-400" : "text-accent-fg")}>
+                      <p className={"text-xs mt-0.5 " + (zData.type === "Aerobic" ? "text-ok-bright" : "text-accent-fg")}>
                         {t("progress.zones.types." + zData.type)}
                       </p>
                     </div>
                   ) : (
-                    <span className="text-xs text-slate-600">–</span>
+                    <span className="text-xs text-fg-dim">–</span>
                   )}
                 </div>
               );

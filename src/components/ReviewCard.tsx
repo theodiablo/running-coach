@@ -23,7 +23,7 @@ export function ReviewCard({ ask, onSeen, onAnswer }: {
           <Star size={16} className="text-accent-fg"/>
         </span>
         <div className="flex-1 min-w-0 space-y-1">
-          <p className="text-sm font-medium text-slate-100">{t("app.review.title")}</p>
+          <p className="text-sm font-medium text-fg-strong">{t("app.review.title")}</p>
           <p className="text-xs text-fg-subtle leading-relaxed">{t(isIos ? "app.review.bodyIos" : "app.review.bodyAndroid")}</p>
           <p className="text-xs text-fg-muted italic">{DEVELOPER_SIGNATURE}</p>
         </div>

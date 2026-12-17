@@ -166,7 +166,7 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
             className="text-accent-fg hover:text-accent-fg-soft">
             {t("settings.privacy.policyLink")}
           </a>
-          <span className="text-slate-600">·</span>
+          <span className="text-fg-dim">·</span>
           <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer"
             className="text-accent-fg hover:text-accent-fg-soft">
             {t("settings.privacy.disclaimerLink")}

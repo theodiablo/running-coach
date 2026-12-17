@@ -99,7 +99,7 @@ function EventRow({ e }: { e: GeoDiagEvent }) {
       {e.sinceMs != null && <span className={big ? "text-rose-400 font-semibold" : "text-fg-faint"}>{secs(e.sinceMs)}</span>}
       {e.bpm != null && <span className="text-pink-300 font-semibold">{e.bpm}bpm</span>}
       {e.n != null && <span className="text-fg-faint">×{e.n}</span>}
-      {e.kind === "perm" && <span className={e.ok ? "text-emerald-400" : "text-rose-400"}>{e.ok ? "granted" : "denied"}</span>}
+      {e.kind === "perm" && <span className={e.ok ? "text-ok-bright" : "text-rose-400"}>{e.ok ? "granted" : "denied"}</span>}
     </div>
   );
 }
@@ -142,7 +142,7 @@ function ShellSection({ report, onRefresh }: { report: ShellDiagReport; onRefres
         <button type="button" aria-label="Send shell log to the maintainer" onClick={send} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><Upload size={13} /></button>
         <button type="button" aria-label="Clear shell log" onClick={wipe} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><Trash2 size={13} /></button>
       </div>
-      {sent && <p className={`text-2xs ${sent === "sent" ? "text-emerald-400" : "text-rose-400"}`}>
+      {sent && <p className={`text-2xs ${sent === "sent" ? "text-ok-bright" : "text-rose-400"}`}>
         {SEND_RESULT[sent]}
       </p>}
       <p className="text-2xs text-fg-faint -mt-1">

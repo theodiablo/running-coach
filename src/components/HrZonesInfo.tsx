@@ -54,12 +54,12 @@ export function HrZonesInfoBody({settings}: HrZonesInfoProps) {
         <p>{t("progress.zones.info.sessions")}</p>
       </InfoSection>
 
-      <InfoSection title={t("progress.zones.info.inputsTitle")} accent="text-sky-400">
+      <InfoSection title={t("progress.zones.info.inputsTitle")} accent="text-info-bright">
         <p>{t("progress.zones.info.inputsMax")}</p>
         <p>{t("progress.zones.info.inputsRest")}</p>
       </InfoSection>
 
-      <InfoSection title={t("progress.zones.info.otherTitle")} accent="text-emerald-400">
+      <InfoSection title={t("progress.zones.info.otherTitle")} accent="text-ok-bright">
         <p>{t("progress.zones.info.otherP1")}</p>
         <p>{t("progress.zones.info.otherP2")}</p>
       </InfoSection>

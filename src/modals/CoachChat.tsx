@@ -424,7 +424,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
                   ))}
                   {i === lastProposalIndex && trajectoryId && (
                     applyBlocked ? (
-                      <p className="mt-1 text-xs text-amber-400/90 leading-relaxed">{t("coach.history.planChanged")}</p>
+                      <p className="mt-1 text-xs text-warn-bright/90 leading-relaxed">{t("coach.history.planChanged")}</p>
                     ) : (
                       <button onClick={accept} disabled={busy}
                         className="w-full mt-1 bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2 rounded-xl text-sm font-semibold transition-colors">
@@ -439,7 +439,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
                   <p className="text-xs font-semibold text-fg-subtle">{t("coach.memory.prompt")}</p>
                   <p className="text-xs text-fg-muted whitespace-pre-wrap">{s.text}</p>
                   {s.status === "saved" ? (
-                    <p className="text-xs text-emerald-400">{t("coach.memory.saved")}</p>
+                    <p className="text-xs text-ok-bright">{t("coach.memory.saved")}</p>
                   ) : (
                     <div className="flex gap-2">
                       <button onClick={() => saveMemorySuggestion(i, s.id, s.text)}
@@ -461,7 +461,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
                   <div className="mt-2 pt-2 border-t border-line space-y-1.5">
                     <textarea value={flagText} onChange={e => setFlagText(e.target.value)}
                       placeholder={t("coach.flag.placeholder")} rows={2} autoFocus
-                      className="w-full bg-page/60 border border-line rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-orange-400 placeholder-fg-faint resize-none"/>
+                      className="w-full bg-page/60 border border-line rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-fg placeholder-fg-faint resize-none"/>
                     <div className="flex gap-2">
                       <button onClick={() => submitFlag(m)} disabled={flagBusy || busy || !flagText.trim()}
                         className="text-xs bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg px-2.5 py-1 rounded-lg transition-colors">
@@ -487,7 +487,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
           <div className="flex flex-wrap gap-2 pt-1">
             {(sessionContext ? COACH_SESSION_EXAMPLE_KEYS : COACH_EXAMPLE_KEYS).map(k => (
               <button key={k} onClick={() => fillInput(t(k))}
-                className="text-xs text-fg-subtle bg-surface border border-line hover:border-orange-400/60 hover:text-fg rounded-full px-3 py-1.5 transition-colors">
+                className="text-xs text-fg-subtle bg-surface border border-line hover:border-accent-fg/60 hover:text-fg rounded-full px-3 py-1.5 transition-colors">
                 {t(k)}
               </button>
             ))}
@@ -534,7 +534,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
         ) : (
           <>
             {exhausted && (
-              <p className="max-w-lg mx-auto text-2xs text-amber-400 mb-2">{t("coach.usage.limitReached")}</p>
+              <p className="max-w-lg mx-auto text-2xs text-warn-bright mb-2">{t("coach.usage.limitReached")}</p>
             )}
             <div className="max-w-lg mx-auto flex gap-2">
               <input id="coach-message" name="coach-message" ref={inputRef} aria-label={t("coach.input.aria")} value={input} onChange={e => setInput(e.target.value)} maxLength={4000}
@@ -542,7 +542,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
                 disabled={exhausted}
                 onKeyDown={e => { if (e.key === "Enter") send(); }}
                 placeholder={trajectoryId ? t("coach.input.placeholderFollowUp") : t("coach.input.placeholder")}
-                className="flex-1 bg-surface border border-line rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-400 placeholder-fg-faint disabled:opacity-50"/>
+                className="flex-1 bg-surface border border-line rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint disabled:opacity-50"/>
               <button onClick={send} disabled={busy || !input.trim() || exhausted} aria-label={t("coach.send")}
                 className="bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg px-4 rounded-xl transition-colors">
                 <Send size={16}/>

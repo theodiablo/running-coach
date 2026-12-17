@@ -131,7 +131,7 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 mt-3 border-t border-line text-xs text-fg-muted">
           <span>{provenance}</span>
           <button type="button" onClick={() => setCorrecting(c => !c)} aria-expanded={correcting} aria-controls={correcting ? fid("correct") : undefined}
-            className="font-semibold text-accent-fg-soft hover:text-orange-200 underline underline-offset-2">
+            className="font-semibold text-accent-fg-soft hover:text-accent-fg-pale underline underline-offset-2">
             {correcting ? t("log.review.correctDone") : t("log.review.correct")}
           </button>
         </div>
@@ -142,15 +142,15 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
                 <div><label className={LABEL_CLS} htmlFor={fid("km")}>{t("log.fields.distanceKm")}</label>
                   <input id={fid("km")} type="number" step="0.01" min="0" value={f.km} onChange={e => set("km", e.target.value)}
                     aria-invalid={errors?.km || undefined}
-                    className={errors?.km ? INPUT_CLS.replace("border-line-strong", "border-red-400") : INPUT_CLS}/>
-                  {errors?.km && <p className="text-xs text-red-300 mt-1">{t("log.validation.km")}</p>}
+                    className={errors?.km ? INPUT_CLS.replace("border-line-strong", "border-danger-fg") : INPUT_CLS}/>
+                  {errors?.km && <p className="text-xs text-danger-fg-soft mt-1">{t("log.validation.km")}</p>}
                   {recordedNote("km", recorded.km)}</div>
               )}
               <div><label className={LABEL_CLS} htmlFor={fid("dur")}>{t("log.fields.duration")}</label>
                 <DurationInput id={fid("dur")} value={f.dur} onChange={v => set("dur", v)} placeholder={t("log.fields.durationPh")}
                   aria-invalid={errors?.duration || undefined}
-                  className={(errors?.duration ? INPUT_CLS.replace("border-line-strong", "border-red-400") : INPUT_CLS) + " tabular-nums"}/>
-                {errors?.duration && <p className="text-xs text-red-300 mt-1">{t("log.validation.duration")}</p>}
+                  className={(errors?.duration ? INPUT_CLS.replace("border-line-strong", "border-danger-fg") : INPUT_CLS) + " tabular-nums"}/>
+                {errors?.duration && <p className="text-xs text-danger-fg-soft mt-1">{t("log.validation.duration")}</p>}
                 {recordedNote("dur", fmt.dur(durToSec(recorded.dur)))}</div>
               <div><label className={LABEL_CLS} htmlFor={fid("date")}>{t("log.fields.date")}</label>
                 <input id={fid("date")} type="date" value={f.date} onChange={e => set("date", e.target.value)} className={INPUT_CLS}/>
@@ -165,7 +165,7 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
                 <input id={fid("hrMax")} type="number" min="0" max="250" value={f.hrMax} onChange={e => set("hrMax", e.target.value)} className={INPUT_CLS}/></div>
             </div>
             {warning && (
-              <div role="status" className="flex gap-2 text-xs text-amber-200 bg-warn/10 border border-warn/30 rounded-xl px-3 py-2.5">
+              <div role="status" className="flex gap-2 text-xs text-warn-fg-pale bg-warn/10 border border-warn/30 rounded-xl px-3 py-2.5">
                 <AlertTriangle size={14} className="shrink-0 mt-0.5"/>
                 <div>
                   <p>{t(warning.kind === "fast" ? "log.fields.paceFast" : "log.fields.paceSlow", { pace: fmt.pace(warning.pace) })}</p>
@@ -279,7 +279,7 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
           {session ? t("log.saveAndTick") : indoor ? t("log.review.saveSession") : t("log.saveRun")}
         </button>
         {attempted && !runFormComplete(f) && (
-          <p className="text-xs text-red-300 text-center -mt-2">{t("log.validation.fixAbove")}</p>
+          <p className="text-xs text-danger-fg-soft text-center -mt-2">{t("log.validation.fixAbove")}</p>
         )}
       </div>
     </div>

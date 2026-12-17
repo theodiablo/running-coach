@@ -31,7 +31,7 @@ function SessionRow({ s }: { s: ScanLogSession }) {
       <span className={`px-1.5 py-0.5 rounded border font-semibold ${OUTCOME_CLS[s.outcome] || OUTCOME_CLS.invalid}`}>{s.outcome}</span>
       <span className="text-fg-subtle">{exLabel(s.exerciseType)}</span>
       <span className="text-fg-muted">{km(s.distanceM)}</span>
-      <span className={s.elevationGainM == null ? "text-amber-400" : "text-fg-muted"}>{elev(s.elevationGainM)}</span>
+      <span className={s.elevationGainM == null ? "text-warn-bright" : "text-fg-muted"}>{elev(s.elevationGainM)}</span>
       {s.hrAvg != null && <span className="text-fg-muted">{s.hrAvg} bpm</span>}
       {s.dataOrigin && <span className="text-fg-faint basis-full truncate">{s.dataOrigin}</span>}
     </div>

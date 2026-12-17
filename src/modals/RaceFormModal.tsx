@@ -198,7 +198,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
 
   return (
     <>
-    <div className="fixed inset-0 bg-black/70 z-50 flex items-end justify-center p-4 animate-overlay-fade" onClick={onClose}
+    <div className="fixed inset-0 bg-scrim/70 z-50 flex items-end justify-center p-4 animate-overlay-fade" onClick={onClose}
       style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
       <div className="bg-surface rounded-2xl w-full max-w-lg border border-line flex flex-col max-h-[90vh] overflow-hidden animate-slide-up" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center px-4 py-3 border-b border-line shrink-0">
@@ -231,7 +231,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
                   {matches.map(r => (
                     <button key={r.slug} onClick={() => setSelected(r)}
                       className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-raised/60 text-sm flex items-center gap-2">
-                      <Check size={13} className="text-emerald-400 shrink-0"/>
+                      <Check size={13} className="text-ok-bright shrink-0"/>
                       <span className="truncate">{r.name}<span className="text-fg-faint"> · {[r.city, r.country].filter(Boolean).join(", ")}</span></span>
                     </button>
                   ))}
@@ -242,7 +242,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
                 {!loc && <p className="text-2xs text-fg-faint -mt-1 mb-1.5">{t("races.form.locationHint")}</p>}
                 {loc ? (
                   <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1.5 text-sm text-emerald-400"><MapPin size={14}/>{t("races.form.locationSet")}</span>
+                    <span className="flex items-center gap-1.5 text-sm text-ok-bright"><MapPin size={14}/>{t("races.form.locationSet")}</span>
                     {locating && <Loader size={13} className="animate-spin text-fg-muted" aria-label={t("races.form.locating")}/>}
                     <button onClick={() => setShowPicker(true)} className="text-xs text-accent-fg hover:text-accent-fg-soft font-semibold">{t("races.form.change")}</button>
                   </div>
@@ -304,7 +304,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
           {climbHigh && <p className="text-2xs text-warn-fg -mt-2">{t("races.form.climbHigh")}</p>}
 
           <div className="flex items-start gap-2 text-2xs text-fg-muted bg-warn/5 border border-warn/20 rounded-xl p-2.5">
-            <AlertTriangle size={14} className="text-amber-400 shrink-0 mt-0.5"/>
+            <AlertTriangle size={14} className="text-warn-bright shrink-0 mt-0.5"/>
             <span>{t("races.form.disclaimer")}</span>
           </div>
 
@@ -351,7 +351,7 @@ function DuplicatePrompt({ dupe, busy, onUse, onAddDate, onDifferent, onBack }: 
         <p className="font-semibold">{race.name}</p>
         {place && <p className="text-xs text-fg-muted">{place}</p>}
         {edition && <p className="text-xs text-fg-subtle mt-1">{fmt.date(edition.date)} · {fmt.km(edition.distanceKm)} km</p>}
-        {!race.verified && <p className="text-2xs text-amber-400 mt-1">{t("races.unverifiedTag")}</p>}
+        {!race.verified && <p className="text-2xs text-warn-bright mt-1">{t("races.unverifiedTag")}</p>}
       </div>
       <div className="space-y-2">
         {editionId

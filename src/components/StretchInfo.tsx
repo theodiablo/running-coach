@@ -11,7 +11,7 @@ export function StretchInfoBody() {
   return (
     <>
       <p className="text-fg-subtle text-sm">{t("stretch.info.intro")}</p>
-      <InfoSection title={t("stretch.info.researchTitle")} accent="text-teal-300">
+      <InfoSection title={t("stretch.info.researchTitle")} accent="text-stretch-fg">
         {RESEARCH.map(n => (
           <div key={n} className="space-y-0.5">
             <p className="text-fg-soft font-medium">{t(`stretch.info.q${n}`)}</p>
@@ -19,7 +19,7 @@ export function StretchInfoBody() {
           </div>
         ))}
       </InfoSection>
-      <InfoSection title={t("stretch.info.methodTitle")} accent="text-teal-300">
+      <InfoSection title={t("stretch.info.methodTitle")} accent="text-stretch-fg">
         {METHOD.map(n => (
           <div key={n} className="space-y-0.5">
             <p className="text-fg-soft font-medium">{t(`stretch.info.m${n}`)}</p>

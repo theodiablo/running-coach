@@ -232,7 +232,7 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
           <div className="bg-surface rounded-2xl p-4 space-y-3">
             <p className="text-fg-muted text-sm font-medium">{t("progress.detail.runWalk.title")}</p>
             <div className="grid grid-cols-2 gap-3">
-              {([["running", runWalk.run, "text-emerald-400"], ["walking", runWalk.walk, "text-fg-subtle"]] as const).map(([key, part, clr]) => (
+              {([["running", runWalk.run, "text-ok-bright"], ["walking", runWalk.walk, "text-fg-subtle"]] as const).map(([key, part, clr]) => (
                 <div key={key} className="rounded-xl bg-page/60 p-3">
                   <p className="text-fg-muted text-xs">{t("progress.detail.runWalk." + key)}</p>
                   <p className={"text-xl font-bold mt-1 tabular-nums " + clr}>{fmt.pace(part.paceSecPerKm)}<span className="text-xs font-medium text-fg-faint">/km</span></p>
@@ -263,7 +263,7 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
               </thead>
               <tbody>
                 {splits.map(s => (
-                  <tr key={s.km} className={"tabular-nums " + (s.fastest ? "text-emerald-400" : s.slowest ? "text-amber-400" : "text-fg-soft")}>
+                  <tr key={s.km} className={"tabular-nums " + (s.fastest ? "text-ok-bright" : s.slowest ? "text-warn-bright" : "text-fg-soft")}>
                     <td className="py-1">{s.distKm >= 0.999 ? s.km : t("progress.detail.splits.partial", { km: s.distKm.toFixed(2) })}</td>
                     <td className="py-1 text-right">{fmt.pace(s.paceSecPerKm)}</td>
                     <td className="py-1 text-right text-fg-muted">{s.elevGainM > 0 ? "+" + s.elevGainM + " m" : "—"}</td>
@@ -289,7 +289,7 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
         {/* A dropped sensor leaves a stream that measured part of the run. Say so
             here, so a short HR line reads as a dropout rather than as the run. */}
         {hasHr && coverage < 0.9 && (
-          <p className="text-xs text-amber-400/90 bg-amber-400/10 rounded-xl px-3 py-2">
+          <p className="text-xs text-warn-bright/90 bg-warn-bright/10 rounded-xl px-3 py-2">
             {t("progress.detail.hrPartial", { pct: Math.round(coverage * 100) })}
           </p>
         )}

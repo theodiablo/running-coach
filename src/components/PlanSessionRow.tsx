@@ -47,8 +47,8 @@ export function PlanSessionRow({
   if (s.done) {
     return (
       <div className="rounded-xl bg-surface/60 px-4 py-3 opacity-75 flex items-start gap-3">
-        <span className="w-5 h-5 rounded-full bg-ok/15 border-[1.5px] border-emerald-400 flex items-center justify-center flex-shrink-0 mt-0.5">
-          <Check size={11} className="text-emerald-400"/>
+        <span className="w-5 h-5 rounded-full bg-ok/15 border-[1.5px] border-ok-bright flex items-center justify-center flex-shrink-0 mt-0.5">
+          <Check size={11} className="text-ok-bright"/>
         </span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
@@ -101,7 +101,7 @@ export function PlanSessionRow({
             <ChevronDown size={12} className={"transition-transform " + (notesOpen ? "rotate-180" : "")}/>
           </span>
         </div>
-        <p className="text-sm font-semibold text-slate-100 leading-snug mt-1">{title}</p>
+        <p className="text-sm font-semibold text-fg-strong leading-snug mt-1">{title}</p>
         <div className="flex items-center gap-2 mt-0.5">
           <p className="text-xs text-fg-muted flex-1 min-w-0">{meta}</p>
           {onEdit && (
@@ -127,7 +127,7 @@ export function PlanSessionRow({
       {/* Action footer */}
       <div className="relative flex items-center gap-2 px-4 py-2.5 border-t border-line/50">
         {onRecord && <button onClick={onRecord}
-          className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold px-3 py-1.5 rounded-lg bg-accent text-slate-900 hover:bg-orange-400 transition-[background-color,transform] active:scale-95">
+          className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold px-3 py-1.5 rounded-lg bg-accent text-on-accent hover:bg-accent-fg transition-[background-color,transform] active:scale-95">
           <Play size={13}/>{t("plan.session.startRun")}
         </button>}
         <button onClick={onDone}
@@ -138,7 +138,7 @@ export function PlanSessionRow({
         <button onClick={() => setMenuOpen(v => !v)}
           aria-label={t("plan.session.moreActions")} aria-expanded={menuOpen}
           className={"w-9 h-9 rounded-lg border flex items-center justify-center transition-colors " +
-            (menuOpen ? "bg-raised border-line-strong text-slate-100" : "border-line-strong text-fg-muted hover:bg-raised")}>
+            (menuOpen ? "bg-raised border-line-strong text-fg-strong" : "border-line-strong text-fg-muted hover:bg-raised")}>
           <MoreHorizontal size={16}/>
         </button>
 
@@ -155,7 +155,7 @@ export function PlanSessionRow({
             {onFindRoute && (
               <button onClick={() => { setMenuOpen(false); onFindRoute(); }}
                 className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-fg-soft hover:bg-raised transition-colors border-b border-line/60">
-                <Route size={14} className="text-sky-400"/>{t("routeFinder.button")}
+                <Route size={14} className="text-info-bright"/>{t("routeFinder.button")}
               </button>
             )}
             <button onClick={() => { setMenuOpen(false); onSkip(); }}

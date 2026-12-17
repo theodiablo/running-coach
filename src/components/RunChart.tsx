@@ -82,7 +82,7 @@ export function Readout({ row, hasHr, hasElev }: { row: RunSeriesRow | null; has
     <div aria-live="polite" className="flex flex-wrap items-center gap-x-4 gap-y-1 min-h-[1.75rem] text-sm">
       {row ? (
         <>
-          <span className="text-slate-100 font-semibold tabular-nums">{t("progress.detail.tooltip.km", { v: row.distKm.toFixed(2) })}</span>
+          <span className="text-fg-strong font-semibold tabular-nums">{t("progress.detail.tooltip.km", { v: row.distKm.toFixed(2) })}</span>
           <span className="tabular-nums" style={{ color: PACE_CLR }}>
             {row.paceSecPerKm != null ? t("progress.detail.tooltip.pace", { pace: fmt.pace(row.paceSecPerKm) }) : "—"}
           </span>

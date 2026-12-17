@@ -130,7 +130,7 @@ function Row({ icon, title, sub, children }: { icon: ReactNode; title: string; s
     <div role="status" className="rounded-xl pl-3 pr-1.5 py-2.5 bg-surface/70 border border-line/60 flex items-center gap-3">
       <span className="w-8 h-8 rounded-lg bg-accent/15 flex items-center justify-center flex-shrink-0">{icon}</span>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-slate-100 truncate">{title}</p>
+        <p className="text-sm font-medium text-fg-strong truncate">{title}</p>
         <p className="text-xs text-fg-muted truncate">{sub}</p>
       </div>
       {children}

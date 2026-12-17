@@ -30,7 +30,7 @@ export function PredictionsInfoBody() {
         </p>
       </InfoSection>
 
-      <InfoSection title={t("progress.predictions.info.hrTitle")} accent="text-sky-400">
+      <InfoSection title={t("progress.predictions.info.hrTitle")} accent="text-info-bright">
         <p>
           <Trans i18nKey="progress.predictions.info.hrP1" components={[<span className="text-info-fg"/>]}/>
         </p>
@@ -39,7 +39,7 @@ export function PredictionsInfoBody() {
         </p>
       </InfoSection>
 
-      <InfoSection title={t("progress.predictions.info.elevTitle")} accent="text-emerald-400">
+      <InfoSection title={t("progress.predictions.info.elevTitle")} accent="text-ok-bright">
         <p>
           <Trans i18nKey="progress.predictions.info.elevBody" components={[<span className="text-accent-fg-soft"/>]}/>
         </p>

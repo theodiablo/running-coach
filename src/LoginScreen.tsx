@@ -21,8 +21,8 @@ type LoginIntent = "signin" | "signup";
 type LoginMessage = { type: "err" | "ok" | "info"; text: string };
 const MSG_CLS: Record<LoginMessage["type"], string> = {
   err: "text-danger-fg",
-  ok: "text-emerald-400",
-  info: "text-amber-400",
+  ok: "text-ok-bright",
+  info: "text-warn-bright",
 };
 // The two dead ends the one form can hit, each with both ways out offered
 // inline. Cleared as soon as the email or password changes — a fork is about
@@ -350,7 +350,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
                 type="button"
                 onClick={withApple}
                 disabled={busy}
-                className="mt-2 w-full flex items-center justify-center gap-2 bg-black hover:bg-slate-950 disabled:opacity-60 text-fg font-medium py-2.5 rounded-lg border border-line-strong transition"
+                className="mt-2 w-full flex items-center justify-center gap-2 bg-scrim hover:bg-slate-950 disabled:opacity-60 text-fg font-medium py-2.5 rounded-lg border border-line-strong transition"
               >
                 <AppleIcon />
                 {t("login.continueWithApple")}
@@ -435,7 +435,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
           )}
         </div>
 
-        <p className="text-center text-xs text-slate-600 mt-4">
+        <p className="text-center text-xs text-fg-dim mt-4">
           {t("login.dataSync")}{" "}
           <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer"
             className="text-fg-faint underline hover:text-fg-subtle">{t("login.privacy")}</a>

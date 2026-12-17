@@ -128,7 +128,7 @@ function BleRow({ settings, saveSettings, showToast }: ConnectionsProps) {
       {paired && (
         <div className="flex items-center justify-between gap-2 bg-raised/60 rounded-xl px-3 py-2">
           <span className="flex items-center gap-2 text-sm text-fg-soft min-w-0">
-            <Bluetooth size={14} className="text-sky-400 shrink-0" />
+            <Bluetooth size={14} className="text-info-bright shrink-0" />
             <span className="truncate">{paired.name}</span>
           </span>
           <span className="flex items-center gap-3 shrink-0">
@@ -151,7 +151,7 @@ function HrOptOutRow({ settings, saveSettings }: ConnectionsProps) {
   const { t } = useTranslation();
   return (
     <div className="flex items-center justify-between gap-3 bg-warn/10 border border-warn/25 rounded-xl px-3 py-2">
-      <p className="text-xs text-amber-200 min-w-0">{t("settings.connections.hrOptOut.note")}</p>
+      <p className="text-xs text-warn-fg-pale min-w-0">{t("settings.connections.hrOptOut.note")}</p>
       <button type="button" onClick={() => saveSettings({ ...settings, hrOptOut: false })}
         className="text-xs font-semibold text-amber-100 hover:text-fg underline underline-offset-2 shrink-0">
         {t("settings.connections.hrOptOut.undo")}

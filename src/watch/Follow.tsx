@@ -35,7 +35,7 @@ export function FollowSheet(
   };
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-end md:items-center justify-center bg-black/70 animate-overlay-fade"
+    <div className="fixed inset-0 z-[2000] flex items-end md:items-center justify-center bg-scrim/70 animate-overlay-fade"
       onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-labelledby="follow-title"
         onClick={e => e.stopPropagation()}
@@ -58,7 +58,7 @@ export function FollowSheet(
             <p className="text-sm text-fg-soft">{t("liveShare.public.follow.replaceQ", { name: replace.name })}</p>
             <div className="grid gap-2">
               <button type="button" onClick={() => commit(replace.token)} autoFocus
-                className="rounded-xl bg-accent hover:bg-orange-400 text-fg font-bold py-2.5 text-sm">
+                className="rounded-xl bg-accent hover:bg-accent-fg text-fg font-bold py-2.5 text-sm">
                 {t("liveShare.public.follow.replaceYes")}
               </button>
               <button type="button" onClick={() => commit(null)}
@@ -72,14 +72,14 @@ export function FollowSheet(
             <label htmlFor="follow-name" className="block text-xs font-semibold text-fg-subtle">{t("liveShare.public.follow.nameLabel")}</label>
             <input id="follow-name" value={name} onChange={e => setName(e.target.value)} maxLength={FOLLOW_NAME_MAX}
               autoFocus autoComplete="off" placeholder={t("liveShare.public.follow.namePlaceholder")}
-              className="w-full rounded-xl bg-page border border-line px-3 py-2.5 text-sm text-slate-100 placeholder:text-fg-faint focus:outline-none focus:border-accent" />
+              className="w-full rounded-xl bg-page border border-line px-3 py-2.5 text-sm text-fg-strong placeholder:text-fg-faint focus:outline-none focus:border-accent" />
             <button type="submit"
-              className="w-full rounded-xl bg-accent hover:bg-orange-400 text-fg font-bold py-2.5 text-sm">
+              className="w-full rounded-xl bg-accent hover:bg-accent-fg text-fg font-bold py-2.5 text-sm">
               {t("liveShare.public.follow.confirm")}
             </button>
           </form>
         )}
-        {full && <p role="alert" className="text-xs text-amber-200">{t("liveShare.public.follow.full", { max: FOLLOW_MAX })}</p>}
+        {full && <p role="alert" className="text-xs text-warn-fg-pale">{t("liveShare.public.follow.full", { max: FOLLOW_MAX })}</p>}
         <p className="text-xs text-fg-faint leading-snug">{t("liveShare.public.follow.savedHere")}</p>
       </section>
     </div>
