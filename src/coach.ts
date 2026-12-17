@@ -215,11 +215,9 @@ export function coachReview(week: string): Promise<CoachResponse> {
   return pending;
 }
 
-// The post-run debrief (premium; docs/coach-agent.md "Post-run debrief"): the coach's two or three sentences
-// on one just-saved run, or null. Never throws and never routes through invoke(): it flushes the blob (the
-// server reads the saved run from it) but takes no recovery polls, and EVERY failure (offline, not premium,
-// limit, model down) is the same silence, because the finish flow must never wait on or hear about it.
-// One retry on a transport failure is free: a stored debrief replays with no model call.
+// The post-run debrief (premium; docs/coach-agent.md "Post-run debrief"): the coach's few sentences on one
+// just-saved run, or null. Never throws, and EVERY failure is the same silence: the finish flow never waits
+// on or hears about it. One retry on a transport failure is free (a stored debrief replays, no model call).
 export async function coachDebrief(runId: string): Promise<string | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {

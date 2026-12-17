@@ -203,6 +203,9 @@ export type Run = Record<string, unknown> & {
   // covers no standard distance; absent = never measured (readers fall back to the
   // whole-run estimate via effortsFor()).
   bestEfforts?: Record<string, number>;
+  // The premium coach's comment on this run (docs/coach-agent.md "Post-run debrief"), written by the app
+  // when the debrief arrives. Plain text; never read by the coach, the safety detectors or any aggregate.
+  debrief?: string;
   // Health Connect exercise-session id this run was imported from (source:"watch").
   // Used to dedupe repeated scans idempotently.
   hcId?: string;

@@ -12,7 +12,8 @@ import { validatePlan } from "../utils/coachValidation";
 import { fmt } from "../utils/format";
 import { track } from "../telemetry";
 import { PRIVACY_URL, DISCLAIMER_URL, COACH_DETAIL_NOTICE_KEY } from "../constants";
-import { usageLeft, type CoachUsage } from "../utils/coachUsage";
+import { usageLeft, coerceAllowance, allowanceLeft, allowanceResetDay, type CoachAllowance, type CoachUsage } from "../utils/coachUsage";
+import { currentLocaleTag } from "../i18n";
 import { buildSessionCard, plansDiffer, type CoachMessage } from "../utils/coachTranscript";
 import { CoachHistorySheet } from "./CoachHistorySheet";
 import { CoachUsageRing, CoachUsageRingSkeleton } from "./CoachUsageRing";
@@ -53,6 +54,7 @@ type CoachResult = {
   changed?: boolean;
   proposedPlan?: Plan;
   usage?: CoachUsage;
+  allowance?: unknown;
 };
 
 type CoachChatProps = {
@@ -84,6 +86,9 @@ type CoachChatProps = {
   reviewWeek?: string | null;
   /** The review reached the screen, so its Home card is spent. */
   onReviewShown?: (week: string) => void;
+  /** Present only when premium affordances may show (`isPremium || canShowPremiumTeaser`): the exhausted
+   *  allowance message then carries one link to the Premium page. Absent = no link. */
+  onOpenPremium?: () => void;
 };
 
 // What "come back to where I was" needs: the bubbles, which conversation they
@@ -103,7 +108,7 @@ export type CoachChatSnapshot = {
   reviewing?: boolean;
 };
 
-export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend, reviewWeek, onReviewShown }: CoachChatProps) {
+export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend, reviewWeek, onReviewShown, onOpenPremium }: CoachChatProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
 
@@ -144,6 +149,8 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
   // holds its status so the header can label it. null = live/resumed chat.
   const [viewingClosed, setViewingClosed] = useState<TrajectoryStatus | null>(resume?.viewingClosed ?? null);
   const [usage, setUsage] = useState<CoachUsage | null>(null);
+  // The free weekly allowance, when the server reports one (flag on, free account). Replaces the daily ring.
+  const [allowance, setAllowance] = useState<CoachAllowance | null>(null);
   // True until the mount-time usage fetch settles: the footer shows a skeleton
   // in the ring's slot so the ring doesn't pop out of nowhere seconds later.
   const [usageLoading, setUsageLoading] = useState(true);
@@ -180,7 +187,9 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
   useEffect(() => () => suspendRef.current(), []);
 
   const left = usage ? usageLeft(usage) : null;
-  const exhausted = left === 0;
+  const allowanceUsedUp = allowance ? allowanceLeft(allowance) === 0 : false;
+  // Spent allowance only blocks starting a conversation; a follow-up in the open one is still free.
+  const exhausted = allowance ? allowanceUsedUp && trajectoryId === null : left === 0;
 
   // Tapping a starter chip fills the composer instead of firing straight off, so
   // the user can tweak the phrasing before sending — the chips are prompts, not
@@ -196,7 +205,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
   useEffect(() => {
     coachPing();
     let alive = true;
-    coachUsage().then(u => { if (alive) { setUsage(u); setUsageLoading(false); } });
+    coachUsage().then(u => { if (alive) { setUsage(u); setAllowance(u?.allowance ?? null); setUsageLoading(false); } });
     return () => { alive = false; };
   }, []);
 
@@ -206,6 +215,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
   const absorbServerError = (err: unknown) => {
     if (err instanceof CoachServerError) {
       if (err.usage) { setUsage(err.usage); setUsageLoading(false); }
+      if (err.allowance) setAllowance(err.allowance);
       if (err.code === "TRAJECTORY_CLOSED" || err.code === "TRAJECTORY_NOT_FOUND") setTrajectoryId(null);
     }
   };
@@ -259,6 +269,8 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
   const applyCoachResult = (res: CoachResult) => {
     track("coach_proposal", { status: res.status, round: res.roundIndex });
     if (res.usage) { setUsage(res.usage); setUsageLoading(false); }
+    const a = coerceAllowance(res.allowance);
+    if (a) setAllowance(a);
     if (res.status === "no_valid_adjustment") {
       setTrajectoryId(res.trajectoryClosed ? null : res.trajectoryId ?? null);
       setMsgs(m => [...m, coachMsg(res, t("coach.fallback.noValidAdjustment"))]);
@@ -549,7 +561,9 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
             <Trans i18nKey="coach.footer">Your coach uses your message, plan, recent runs, and saved memory to answer. See our <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-accent-fg-soft underline underline-offset-2">privacy policy</a> and <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-accent-fg-soft underline underline-offset-2">safety note</a>.</Trans>
             {garminData && <p className="mt-1">{t("coach.garminSource")}</p>}
           </div>
-          {usageLoading ? <CoachUsageRingSkeleton/> : usage && <CoachUsageRing usage={usage}/>}
+          {usageLoading ? <CoachUsageRingSkeleton/>
+            : allowance ? <AllowanceLine allowance={allowance}/>
+            : usage && <CoachUsageRing usage={usage}/>}
         </div>
         {viewingClosed ? (
           <div className="max-w-lg mx-auto">
@@ -561,7 +575,13 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
           </div>
         ) : (
           <>
-            {exhausted && (
+            {exhausted && allowance ? (
+              <p className="max-w-lg mx-auto text-xs text-fg-muted mb-2">
+                {t("coach.allowance.exhausted", { day: allowanceResetDay(allowance.resetsAt, currentLocaleTag()) })}
+                {onOpenPremium && <>{" "}<button type="button" onClick={onOpenPremium}
+                  className="text-accent-fg-soft underline underline-offset-2">{t("coach.allowance.premiumLink")}</button></>}
+              </p>
+            ) : exhausted && (
               <p className="max-w-lg mx-auto text-2xs text-warn-bright mb-2">{t("coach.usage.limitReached")}</p>
             )}
             <div className="max-w-lg mx-auto flex gap-2">
@@ -584,5 +604,16 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
         <CoachHistorySheet currentPlan={plan} onClose={() => setShowHistory(false)} onOpen={openFromHistory} showToast={showToast}/>
       )}
     </div>
+  );
+}
+
+// One quiet line, not a banner and never red: how many new conversations the week still holds.
+function AllowanceLine({ allowance }: { allowance: CoachAllowance }) {
+  const { t } = useTranslation();
+  return (
+    <span className="text-2xs text-fg-faint shrink-0 text-right">
+      {t("coach.allowance.left", { count: allowanceLeft(allowance) })}
+      {" · "}{t("coach.allowance.resets", { day: allowanceResetDay(allowance.resetsAt, currentLocaleTag()) })}
+    </span>
   );
 }

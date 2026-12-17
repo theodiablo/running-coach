@@ -237,19 +237,22 @@ export function rankCandidates(routes: SuggestedRoute[], targetKm: number, eleva
 
 // ── Edge-function call (never throws) ───────────────────────────────────────
 
-// Generation outcome, kept distinct so the sheet shows the RIGHT message:
-// ok (a routable loop) | empty (server found no loop) | rateLimited (daily cap spent) |
-// premiumRequired (account isn't premium) | error (transport failure, unconfigured,
-// offline).
+// Outcomes stay distinct so the sheet shows the RIGHT message: ok | empty (no loop) | rateLimited
+// (daily cap) | tasteUsedUp (free monthly taste spent) | premiumRequired | error (transport, offline).
+// Free runner's monthly taste, reported by the server only while it is on (docs/monetization.md).
+export type RouteTaste = { remaining: number; limit: number; resetsOn: string };
+
 export type RouteSuggestResult =
-  | { status: "ok"; routes: SuggestedRoute[] }
+  | { status: "ok"; routes: SuggestedRoute[]; taste?: RouteTaste }
+  | { status: "tasteUsedUp"; taste: RouteTaste }
   | { status: "empty" }
   | { status: "rateLimited" }
   | { status: "premiumRequired" }
   | { status: "error" };
 
 type FetchOutcome =
-  | { kind: "features"; features: unknown[] }
+  | { kind: "features"; features: unknown[]; taste?: RouteTaste }
+  | { kind: "tasteUsedUp"; taste: RouteTaste }
   | { kind: "rateLimited" }
   | { kind: "premiumRequired" }
   | { kind: "error" };
@@ -257,6 +260,12 @@ type FetchOutcome =
 // One generation call to the proxy. Never throws. Distinguishes the rate-limit
 // reply (200 with code:"RATE_LIMIT") from an unconfigured/transport error and
 // from a successful-but-empty feature list.
+function readTaste(v: unknown): RouteTaste | undefined {
+  const o = v && typeof v === "object" ? v as Record<string, unknown> : null;
+  if (!o || !Number.isFinite(Number(o.remaining)) || !Number.isFinite(Number(o.limit)) || typeof o.resetsOn !== "string") return undefined;
+  return { remaining: Math.max(0, Number(o.remaining)), limit: Number(o.limit), resetsOn: o.resetsOn };
+}
+
 async function fetchFeatures(params: RouteSuggestParams, seedBase: number, count: number): Promise<FetchOutcome> {
   try {
     const { data, error } = await supabase.functions.invoke("route-suggest", {
@@ -268,8 +277,12 @@ async function fetchFeatures(params: RouteSuggestParams, seedBase: number, count
     // fetch" and lose their specific message.
     if (data?.code === "RATE_LIMIT") return { kind: "rateLimited" };
     if (data?.code === "PREMIUM_REQUIRED") return { kind: "premiumRequired" };
+    if (data?.code === "TASTE_USED_UP") {
+      const taste = readTaste(data.taste);
+      return taste ? { kind: "tasteUsedUp", taste } : { kind: "premiumRequired" };
+    }
     if (!data || data.configured === false || data.error) return { kind: "error" };
-    return { kind: "features", features: Array.isArray(data.features) ? data.features : [] };
+    return { kind: "features", features: Array.isArray(data.features) ? data.features : [], taste: readTaste(data.taste) };
   } catch {
     return { kind: "error" };
   }
@@ -284,6 +297,7 @@ export async function routeSuggest(params: RouteSuggestParams, opts: { seedBase?
   const seedBase = opts.seedBase ?? 0;
   const outcome = await fetchFeatures(params, seedBase, CANDIDATES_PER_GEN);
   if (outcome.kind === "rateLimited") return { status: "rateLimited" };
+  if (outcome.kind === "tasteUsedUp") return { status: "tasteUsedUp", taste: outcome.taste };
   // Normally unreachable (the sheet only opens for premium users), but real:
   // an entitlement can lapse or be revoked mid-session, or another device can
   // hold staler state. Surfaced rather than swallowed as a generic failure.
@@ -296,5 +310,5 @@ export async function routeSuggest(params: RouteSuggestParams, opts: { seedBase?
   // by tolerance here — that made the count flap between 1 and 3; the spread
   // keeps the three closest accurate instead.
   const routes = rankCandidates(all, params.km, params.elevation).slice(0, 3);
-  return { status: "ok", routes };
+  return { status: "ok", routes, ...(outcome.taste ? { taste: outcome.taste } : {}) };
 }

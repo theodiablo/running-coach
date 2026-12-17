@@ -391,6 +391,65 @@ the same engine, tools, validator, proposal card, Confirm and history.
 - Reviews count as conversations in `admin_metrics()` and `agent_metrics`.
 - No live-eval scenario covers the review yet; add one before tuning its wording.
 
+## Post-run debrief (premium)
+
+Two or three plain sentences from the coach about the run just saved. A read-only comment: no tools, no
+plan, no Confirm. Product framing: `docs/monetization.md` ("Post-run debrief").
+
+- **Action `debrief`** (`coach-agent/index.ts` `handleDebrief`; pure rules, prompt and cleaning in
+  `_shared/coach/debrief.mjs`, tests `src/utils/coachDebrief.test.ts`). Body `{ action, runId }`. The server
+  reads the run from the runner's own `app_state` (the client flushes first), never from the request.
+  Answers `{ text }` (text null = nothing to say) or an `error` + `code` the client turns into silence:
+  `PREMIUM_REQUIRED`, `NOT_ELIGIBLE` (+ `reason`), `RUN_NOT_FOUND`, `DEBRIEF_PENDING`, `DEBRIEF_LIMIT`,
+  `DEBRIEF_UNAVAILABLE`.
+- **Premium only, server-side.** `getEntitlement` (the shared `isPremiumActive` predicate); a failed
+  entitlement read is treated as free, before any model call.
+- **Eligibility** (`debriefEligibility`): a run dated within the last 2 days, no provider id (`extId`/`hcId`:
+  an import or a watch sync never fans out into model calls), not an accidental recording (under 2 min and
+  200 m). The client also asks only for a single run saved through `RunReview` (`wantsDebrief`,
+  `src/utils/runDebrief.ts`), so a typed run, a CSV batch and a free runner make no request.
+- **One per run, idempotent: the `run_debriefs` table** (`20261217232807_run_debriefs.sql`, primary key
+  `(user_id, run_id)`, service-role only, RLS on with no policy). Why a table and not `agent_trajectories`:
+  the free allowance counts `review_week is null` trajectories, so a debrief stored there would spend a
+  conversation, and the review's unique index keys on a week. The row is first a **claim** (text null,
+  inserted before the model call, so concurrent requests cannot both pass) and then the stored answer. A
+  second call replays it with no model call and no count; a claim younger than `DEBRIEF_PENDING_MS` answers
+  `DEBRIEF_PENDING`, an older one is a dead call and is replaced. A call the model never answered releases
+  its claim. An answer dropped by the guards below is stored as an empty text, so the run is never asked
+  again. The function tolerates the migration not having landed (`42P01`/`PGRST205` is
+  `DEBRIEF_UNAVAILABLE`): without the table there is no idempotency, so no debrief.
+- **Caps.** A ceiling of its own, `DEBRIEF_DAILY_CAP` (env, default 10 per runner per UTC day, counted from
+  `run_debriefs.created_at`, re-checked after the claim for concurrent requests), plus `max_tokens` 400.
+  It is deliberately NOT charged against `agent_usage`: a debrief must never eat the coach chat's daily
+  budget, and a busy chat day must never silence it. It is no conversation and touches no allowance.
+  `DEBRIEF_MODEL` (default `COACH_MODEL`) can point it at a cheaper model.
+- **Prompt** (`DEBRIEF_SYSTEM_PROMPT`, separate from the editor's `SYSTEM_PROMPT`, whose cache and evals are
+  untouched): 2 or 3 sentences, how it went against the planned session (found by the `runId` link, never
+  guessed) or recent runs, one thing noticed in the data, at most one gentle pointer; no medical claims,
+  no guilt, no plan promises; the runner's language (`REPLY LANGUAGE`). Provider-agnostic like the engine
+  (`makeMistralModel` gained `maxTokens` and omits `tools` when there are none).
+- **Context** (`buildDebriefContext`): the run's own fields, the linked session, a coordinate-free digest
+  summary (`digestFacts`: fastest/slowest km, first vs second half, time in zones, climb) and up to 6 earlier
+  runs, **all pre-formatted** (`5:01/km`, `42:10`) so the model copies instead of computing. Run notes are
+  free text and never go in. Degradations are lines in the context, pinned by tests: cross-training or
+  `km` 0 gets no distance or pace and a "do not mention pace" note; a walk gets no pace; no `hr` gets "do not
+  mention heart rate" (the below-`HR_MIN_COVERAGE` rule already stripped `hr`, so a dropped sensor reads as
+  none); no linked session says there is nothing to compare with.
+- **Numbers guard** (`unknownNumbers`): every number in the answer must appear in the facts, or the answer is
+  dropped (and stored empty). `cleanDebrief` strips markdown and em dashes, refuses links, caps at 600 chars.
+- **Where the text lives**: the server row holds it for replay (so a response lost in transit costs no second
+  call); the app also writes it on the run as `debrief` (plain string, silent `setRuns`, no toast) so it
+  survives leaving the screen and shows in `RunDetailModal`. It is not in `recentRuns`, so the coach never
+  reads it, and it is no round: the weekly-review detectors read `context.report` of agent rounds and a
+  debrief never reaches one.
+- **Surface**: the run is only in the blob once saved, and the finish screen (`RunCelebration`) comes
+  *before* the save, so the debrief arrives after it: `RunDebriefSheet` opens over Home when the text
+  lands and never before, so a failure (offline, rate limit, not premium, model down) shows nothing, and
+  nothing waits on it. No loading line: the sheet would have to open before an answer that may never come.
+- Telemetry: `run_debrief { outcome: "shown" | "none" }` (`docs/telemetry.md`).
+- No live-eval scenario covers it (it has no plan tools to grade); read a handful of real debriefs from
+  `run_debriefs` before tuning the prompt.
+
 ## Validator rules (safety > consistency > peak performance)
 
 | Code | Severity | Rule |
@@ -577,6 +636,9 @@ built around, not because Mistral was shown to coach badly.
 | `RATE_LIMIT_PER_DAY` | `5` | model-calling rounds per user per day (confirm/result/usage are free); enforced via the atomic `increment_agent_usage` SQL function. A per-user override lives in `profiles.coach_daily_limit` (nullable; NULL → this default) — the premium seam, service-role-writable only |
 | `NEW_USER_RATE_LIMIT_PER_DAY` | `15` | the free daily budget for an account's first 3 days (from `auth.users.created_at`): a new runner's first conversations shape their plan, and a cap of 5 ended one mid-conversation on day one. Only ever raises the budget |
 | — | — | A round whose model call throws (outage, exhausted credits) is refunded (`refundUsage`, compare-and-set on `agent_usage`): the runner got no answer, so it costs no round. A validator-failed round still counts — it was a real answer |
+| `COACH_WEEKLY_ALLOWANCE` | unset (off) | **Dormant flag** (`true`/`1`/`on`). Off: everything above applies unchanged and no response carries an allowance. On: free accounts (not premium, no `coach_daily_limit` override) get a weekly allowance of conversations instead of the daily round cap; see "Weekly allowance" below |
+| `COACH_ALLOWANCE_CONVERSATIONS` | `2` | new conversations per free account per week, when the flag is on |
+| `DEBRIEF_DAILY_CAP` | `10` | post-run debriefs per premium runner per UTC day (own ceiling, not the coach budget); `DEBRIEF_MODEL` (default `COACH_MODEL`) picks its model |
 | `MOCK_LLM` | unset | `1` → canned responses from `_shared/coach/mock.mjs`, zero model calls (CI, local dev) |
 
 The **`usage`** action (authed, no model call, no charge) returns
@@ -585,6 +647,35 @@ from `agent_usage` via the admin client (the table has no client RLS policy).
 `propose`/`critique` responses (and the `RATE_LIMIT` error body) also carry
 `usage` so the chat's footer ring stays live after each send. Driven client-side
 by `coachUsage()` (`src/coach.ts`) on chat open; the ring is `src/modals/CoachUsageRing.tsx`.
+
+### Weekly allowance (free, dormant)
+
+Pure rules in `_shared/coach/allowance.mjs` (tests: `src/utils/coachAllowance.test.ts`), wired in
+`coach-agent/index.ts`. Product rationale and the unveil: `docs/monetization.md` ("The coach allowance").
+
+- **A conversation is an `agent_trajectories` row opened by `propose`** (`review_week` null). The server
+  creates it, so a client cannot mint, hide or reset one; users have `select` only on the table. The count is
+  the caller's such rows since the week start, read at the moment of a new `propose`, so it matches what the
+  chat shows.
+- **Spent only by a new `propose`.** Not by `critique` (it continues its conversation), `confirm`, `result`,
+  `usage`, `ping`, or `review` (premium, one per week, never charged). A `propose` whose model never answered
+  deletes its trajectory (alongside the daily refund), so a failure costs nothing.
+- **Week** = Monday 00:00 UTC to the next (`mondayOf`); `resetsAt` rides every answer. The client names the
+  weekday in the runner's own zone.
+- **New-account grace**: inside `NEW_USER_DAYS` (3) nothing is enforced and nothing is counted; counting starts
+  when the grace ends (or the week start, if later). The daily 15 still bounds that first stretch.
+- **Daily cap becomes a safety bound** for governed accounts: `max(free, NEW_USER_RATE_LIMIT_PER_DAY)`. A
+  daily rejection carries `reason: "daily"` so it is told apart from the allowance.
+- **A conversation holds at most 8 rounds** (`ALLOWANCE_MAX_ROUNDS`) for governed accounts, else one open
+  conversation would be unlimited use. The 9th critique answers `CONVERSATION_FULL`.
+- **Concurrency**: after inserting the trajectory, the count is re-read; over the limit, the new row is deleted
+  and the daily charge refunded (two simultaneous proposes cannot both pass).
+- **Wire shape**: `propose`/`critique` responses and the `usage` action carry
+  `allowance: { used, limit, resetsAt }` for governed accounts only (absent for premium, overrides, grace, flag
+  off). Exhausted: `{ error, code: "RATE_LIMIT", reason: "weekly_allowance", allowance }`. The client
+  (`CoachServerError.reason/.allowance`, `CoachChat`) swaps the daily ring for one quiet line and, when spent,
+  a calm message; the Premium link shows only when `isPremium || canShowPremiumTeaser`.
+- Tolerates `review_week` missing (42703): every trajectory then counts as a conversation. No migration.
 
 Entry points: every one of them funnels through the hub's single `openCoach`
 seam (`src/RunningCoach.tsx`; the weekly review has its own `openWeekReview`) — the app header button (global, the primary

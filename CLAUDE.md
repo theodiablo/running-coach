@@ -574,7 +574,8 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 
 ## Data shapes
 - **Run:** `{id, date, type, km, durationSec, hr, hrMax, elevation, effort,
-  notes}` plus, for GPS-tracked runs, `{source:"gps", routeId}`; HR-only
+  notes}` plus, for a premium runner's saved run, the coach's `debrief` text
+  (`docs/coach-agent.md`); plus, for GPS-tracked runs, `{source:"gps", routeId}`; HR-only
   sidecar rides `hrRouteId`; transient post-run-HR markers are the
   per-platform fields `hrPending` / `hrPendingHk` (see
   `docs/health-integrations.md`). `id` is generated in `addRuns` if absent;

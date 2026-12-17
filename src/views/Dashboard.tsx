@@ -42,6 +42,7 @@ import { hasTestRun, inRaceDayMode, upcomingRace } from "../utils/raceDay";
 import { catalogueRaceLabel, findEdition } from "../utils/races";
 import { useSeenOnScreen } from "../hooks/useSeenOnScreen";
 import { PacingPlanLink } from "../components/PacingPlanLink";
+import { RaceBriefingLink } from "../components/RaceBriefingLink";
 import { isCrossTraining } from "../types";
 import type { CoachSource, JoinedEdition, Plan, PlanSession, RacesState, Run, RunActivity, RunPatch, RunType, SettingsPage, SettingsState } from "../types";
 
@@ -388,7 +389,8 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           </button>
         )}
         {racePhase?.phase === "raceWeek" && isPremium && (
-          <div className="mt-3 pt-3 border-t border-accent/20 flex justify-end">
+          <div className="mt-3 pt-3 border-t border-accent/20 flex flex-wrap justify-end gap-1">
+            <RaceBriefingLink variant="link" plan={plan} settings={settings} participations={races?.participations || []} runs={runs} today={todayStr}/>
             <PacingPlanLink variant="link" distanceKm={racePhase.race.km} goalSec={Number(settings.goalSec)} runs={runs}
               elevation={Number(settings.raceElevation) || 0}/>
           </div>

@@ -116,16 +116,17 @@ export function makeMistralModel({
   systemPrompt,
   maxRetries = 3,
   timeoutMs = 60000,
+  maxTokens = 4096,
   baseUrl = "https://api.mistral.ai",
   fetchImpl = fetch,
 }) {
   return async (messages, tools) => {
     const body = JSON.stringify({
       model,
-      max_tokens: 4096,
+      max_tokens: maxTokens,
       messages: toMistralMessages(systemPrompt, messages),
-      tools: toMistralTools(tools),
-      tool_choice: "auto",
+      // A tool-less call (the post-run debrief) sends neither field.
+      ...(tools?.length ? { tools: toMistralTools(tools), tool_choice: "auto" } : {}),
     });
     for (let attempt = 0; ; attempt++) {
       let res;

@@ -62,12 +62,12 @@ reached.
 | # | Feature | Free | Premium | Status |
 |---|---|---|---|---|
 | 1 | **Weekly review**: the coach reads last week against the plan and proposes at most one adjustment (`docs/coach-agent.md`, "Weekly review") | absent | one per week, offered on Home Monday to Thursday | **Built**, premium accounts only |
-| 2 | **Coach conversations** | a weekly allowance (see below) | the daily safety budget (`PREMIUM_RATE_LIMIT_PER_DAY`, 40) | Free side still on the old daily cap; the allowance ships with the unveil |
-| 3 | **Post-run debrief**: two or three sentences on the run just saved, on the finish screen | absent | every saved run | Planned |
+| 2 | **Coach conversations** | a weekly allowance (see below) | the daily safety budget (`PREMIUM_RATE_LIMIT_PER_DAY`, 40) | **Built, dormant** (`COACH_WEEKLY_ALLOWANCE`, off): free side still on the old daily cap until the flag is set at the unveil |
+| 3 | **Post-run debrief**: two or three sentences on the run just saved (`docs/coach-agent.md`, "Post-run debrief") | absent | every run saved through the review flow | **Built**, premium accounts only (no teaser: an app-raised surface) |
 | 4 | **Speaks up when something changes**: missed sessions, a steep load ramp or drifting heart rate raise a proposed change | absent | yes | Planned |
-| 5 | **Race-week briefing and race-day pacing plan**: per-kilometre splits for the course's elevation, from the existing predictions | absent | yes | **Partly built**: the race-day pacing plan (below), premium only. The race-week briefing text is not built |
-| 6 | **Period comparisons** in Progress → Stats: this build against the last one, year over year, a year in review, PB progression | current stats and PBs | the comparisons | **Partly built**: the Stats "Compare periods" card (last 4 / 12 weeks vs the period before, this year vs last year), premium only. PB progression and the year in review are not built |
-| 7 | **Route finder** (`docs/route-finder.md`) | a small monthly taste (about two routes), once unveiled | unlimited within the quota | **Built**, hidden behind `canShowPremiumTeaser`; the free taste is not built |
+| 5 | **Race-week briefing and race-day pacing plan**: per-kilometre splits for the course's elevation, from the existing predictions | absent | yes | **Built**: the race-day pacing plan and the race-week briefing (below), both client-only; the pacing plan and the race page's briefing link behind `canShowPremiumTeaser`, the Home links `isPremium` only |
+| 6 | **Period comparisons** in Progress → Stats: this build against the last one, year over year, a year in review, PB progression | current stats and PBs | the comparisons | **Built**, hidden behind `canShowPremiumTeaser`: the Stats "Compare periods", "Personal best progress" and "Year in review" cards, premium only |
+| 7 | **Route finder** (`docs/route-finder.md`) | a small monthly taste (about two routes), once unveiled | unlimited within the quota | **Built, dormant** (`ROUTE_FREE_TASTE`, off), hidden behind `canShowPremiumTeaser`: free side stays premium-only until the flag is set at the unveil |
 
 The list stops there on purpose: a short list where each item is clearly good
 sells better than a long one. The weekly review is first because it gives the
@@ -85,6 +85,53 @@ showing numbers. **The gate is client-only**: there is no server half to
 protect, so it is `isPremium || canShowPremiumTeaser` in `StatsView` and a free
 runner sees nothing (no locked card).
 
+### PB progression
+
+`PbProgressionCard`, math in `src/utils/pbProgression.ts`: per standard distance,
+the successive bests in date order, read only through `effortsFor` /
+`rankRunEfforts` (so walks and cross-training stay out). An improvement is a
+**strictly** faster time than every earlier one; a repeat is not a step. An
+estimated effort is labelled "(estimate)" with a footnote, and a distance with
+one effort reads as a first time, never a PB. A distance with no efforts is not
+offered, and no efforts at all hides the card. Client-only gate, like the compare card.
+
+### Year in review
+
+`YearInReviewCard`, math in `src/utils/yearInReview.ts` (reusing `periodStats`):
+runs, distance, time, elevation, longest run, busiest month, weeks with
+activity and PBs set, for a picked calendar year (only years with runs; the
+current year, else the latest). Cross-training counts toward time and weeks
+only. **Busiest month** is the one with the most running distance; an **active
+week** is a Mon-Sun week with any logged activity. PBs set are the progression
+steps dated in the year that beat an earlier time (first efforts excluded).
+No streaks, no verdicts: a quiet year is just smaller numbers. Client-only gate.
+
+### The route finder taste
+
+**Built and dormant**: `route-suggest` grants a free runner 2 suggestions per
+calendar month (UTC) only while the function env `ROUTE_FREE_TASTE` is `true`
+(or `1`); unset = today's `PREMIUM_REQUIRED`, exactly. Premium is never governed
+by it and stays within `ROUTE_SUGGEST_LIMIT_PER_DAY`.
+
+- **One use = one generation the runner received**: a response with at least
+  one drawable loop, however many candidates it carries. A provider error, zero
+  usable loops or a refused request is refunded and costs nothing.
+- **Counter**: the existing `route_suggest_usage` day rows, summed over the
+  month (no migration). The unit is charged first, then the month is read and
+  the charge refunded if it went over the cap, so concurrent requests can't both
+  slip under. A failed or malformed read is "no taste" (`PREMIUM_REQUIRED`),
+  never a pass. Premium days from the same month count too, so a lapsed
+  premium account that used its routes this month has no taste left until the 1st.
+- **Replies**: a free success carries `taste:{used,limit,remaining,resetsOn}`;
+  a spent taste is `{code:"TASTE_USED_UP", taste}`. The client shows a quiet
+  "N free route searches left this month" line only once the server reports it,
+  and when spent a calm message with the reset date and one link to the Premium
+  page (an allowed paywall spot: the runner exhausted an allowance). While the
+  flag is off the sheet hands a free runner's `PREMIUM_REQUIRED` to the
+  teaser. Premium sees nothing new.
+- **Flipping it** changes only the server's answer to free callers; the client
+  is already shipped and still gated on `isPremium || canShowPremiumTeaser`.
+
 ### Race-day pacing plan
 
 `PacingPlanSheet` (`src/modals/PacingPlanSheet.tsx`), math in
@@ -100,6 +147,40 @@ Entry points through `PacingPlanLink`: the target race's goal card on the race
 page (`isPremium || canShowPremiumTeaser`) and the Home phase card during
 `raceWeek` (`isPremium` only, the app raising it itself). **The gate is
 client-only**: no server half, no model call, and a free runner sees nothing.
+
+### Race-week briefing
+
+`RaceBriefingSheet` (`src/modals/RaceBriefingSheet.tsx`), facts from the pure
+`raceBriefing` (`src/utils/raceBriefing.ts`): deterministic, no model call, no
+server. It exists only while `planPhase` is `raceWeek` (null otherwise) and
+returns typed sections the sheet words through `races.briefing.*`; each section
+is null when its data is missing. Sections: the race (days to go, distance,
+climb with `elevationKnown` keeping "flat" apart from "unknown"); the goal
+(`settings.goalSec`, never `plan.goalSec`) against the `predictRaceSec`
+projection as ahead of / in line with / behind (within 2%), or the prediction
+alone with no goal, nothing when there is none; the pacing headline (even
+pace, first checkpoint) with a button into `PacingPlanSheet`; the sessions
+still open before the race (read-only, never a word about missed ones); this
+week's planned km against the peak week; the longest run and total running km
+since the plan began (`isCrossTraining` out); and three generic reminders. No
+nutrition or medical advice, no number the data does not support. Entry points
+through `RaceBriefingLink`: the target race's page (`isPremium ||
+canShowPremiumTeaser`) and the Home phase card (`isPremium` only, app-raised).
+Client-only gate, a free runner sees nothing.
+
+### Post-run debrief
+
+After a run saved through the finish/review flow, premium runners get two or three plain sentences from
+the coach about that run: how it went against what was planned, one thing noticed in the data, at most one
+gentle pointer. It never proposes or changes the plan. It is an app-raised surface, so it is gated on
+`isPremium` alone (never `canShowPremiumTeaser`) and a free runner sees nothing, no locked card, and the
+client makes no request for them. The gate is the edge function's.
+
+Decisions: the server is the one source of "one per run" (`run_debriefs`), so a replayed or double-fired
+request costs nothing; imports and typed runs get none, which also bounds cost; it has its own small daily
+ceiling (10) instead of the coach budget; the text is also kept on the run so it can be read again from the
+run's detail. It arrives on a sheet over Home after the save, because the run must be saved before the
+server can read it. Detail: `docs/coach-agent.md`.
 
 ## Price and model
 
@@ -117,21 +198,41 @@ client-only**: no server half, no model call, and a free runner sees nothing.
 
 Today the free cap is `RATE_LIMIT_PER_DAY` = 5 model rounds a day: up to 150 a
 month, so a free runner never meets a limit and there is nothing to upgrade to.
-The decided shape:
+The decided shape, **built and dormant** (server flag `COACH_WEEKLY_ALLOWANCE`,
+unset = today's behaviour exactly; mechanics in `docs/coach-agent.md`, "Weekly
+allowance"):
 
 - **Weekly, not monthly.** The plan runs in weeks, and a monthly allowance spent
   on day two leaves four dead weeks in which the coach is forgotten.
-- **Counted in conversations, not rounds** (about two a week). A runner can
-  reason about a conversation; a round is invisible to them.
-- **The remaining count shows quietly in the coach screen**, so reaching the end
-  is never a surprise.
-- A new account's first days keep their higher budget
-  (`NEW_USER_RATE_LIMIT_PER_DAY`): the first conversations shape the plan.
+- **Counted in conversations, not rounds: 2 a week.** A conversation is the
+  server's own `agent_trajectories` row opened by a `propose`, which the client
+  cannot create or hide, so no new model call or client trust is needed. Its
+  follow-ups (critiques) belong to it, capped at 8 rounds so one open
+  conversation is not unlimited use. The confirm, the premium weekly review and
+  every no-model action cost nothing, and a round the model never answered
+  costs nothing. Premium and accounts with a `coach_daily_limit` override are
+  not governed.
+- **The week turns on Monday 00:00 UTC** (`mondayOf`); the chat names the
+  weekday in the runner's own zone.
+- **The remaining count shows quietly in the coach screen**: one small grey line
+  ("1 new conversation left this week · resets Monday") in place of the daily
+  ring, never a banner, never red, nothing for premium or while the flag is off.
+  When spent, a calm message with the weekday it returns, and one link to the
+  Premium page only where premium affordances may show
+  (`isPremium || canShowPremiumTeaser`). This is one of the only two places a
+  paywall may appear (the runner exhausted an allowance). A conversation already
+  open can still be continued.
+- **The new-account grace** (`NEW_USER_DAYS`, 3) enforces and counts nothing, so
+  the first conversations that shape the plan are generous; counting starts when
+  it ends. The daily budget stays as a safety bound (15 for governed accounts).
 
 **This is the one deliberate exception to "nothing free is taken back", and it
 ships only together with the purchase flow.** Lowering the free allowance while
 there is nothing to buy would take something away and offer no way to get it
-back. Until the unveil the daily cap stays as it is.
+back. Until the unveil the flag stays unset. **Flipping it** (function secret
+`COACH_WEEKLY_ALLOWANCE=true`, with `canShowPremiumTeaser` in the same unveil)
+changes: free accounts move from 5 rounds a day to 2 conversations a week, the
+chat shows the line above, and the exhausted state offers the Premium link.
 
 ## Decided against
 
@@ -200,7 +301,7 @@ The history lives in `public.entitlement_events` (`20261217230503_revenuecat_ent
 append-only, service-role only, no raw payload), written by the RevenueCat webhook,
 which is the single automated writer of these columns. Manual comps therefore go
 through RevenueCat's *granted entitlements* (see "The purchase flow"): a hand
-edit here is overwritten by the next `EXPIRATION` event.
+edit here is overwritten by the next event for that user.
 
 **Enforcement** is always server-side, per feature:
 
@@ -239,8 +340,8 @@ update public.profiles
 
 The same statement from the app (anon/authenticated) fails on column
 privileges, a useful self-test of the seam. Direct SQL is for development and
-emergencies only: once the webhook is live, the next `EXPIRATION` or `RENEWAL`
-event for that user overwrites it, so real comps are RevenueCat granted
+emergencies only: once the webhook is live, the next event
+for that user overwrites it, so real comps are RevenueCat granted
 entitlements.
 
 **Free-user UX: nothing at all, on every platform.** `canShowPremiumTeaser` is
@@ -308,52 +409,72 @@ user id is the auth user id (client half owns this). Server:
 `src/utils/revenuecat.test.ts`).
 
 1. **Auth:** the `Authorization` header must equal `REVENUECAT_WEBHOOK_AUTH`
-   (SHA-256 then constant-time compare). Unset: 503 (dormant, fail closed).
-   Wrong: 401. POST only.
+   (SHA-256 then constant-time compare). Unset (or `REVENUECAT_API_KEY` unset):
+   503 (dormant, fail closed). Wrong: 401. POST only.
 2. **Parse** (`parseEvent`, tolerant of `{api_version, event}` or a bare event);
    malformed answers 200 `ignored`.
-3. **Record** in `entitlement_events` (unique `event_id`): a duplicate answers
-   200 without re-applying. The row holds only type, product, store, period,
-   environment, timestamps and the resolved `user_id`, never the payload. The
-   user is the first of `app_user_id`, `original_app_user_id`, `aliases` (UUID
-   shaped) that exists in `profiles`; none: recorded with a null user.
-4. **Apply** (`entitlementChange`) only when the environment is `PRODUCTION`
-   (`SANDBOX` only if `REVENUECAT_APPLY_SANDBOX` is `true`; anything else is
-   recorded, not applied) and no already-applied event for that user has a later
-   `event_at`. It sets `premium_until` and, when granting, `premium_since =
-   coalesce(premium_since, now())`. Rules: purchase/renewal/product
-   change/uncancellation/extension/grant carry the later of expiration and grace
-   expiration; `BILLING_ISSUE` the grace expiration if any; `CANCELLATION` no
-   change (runs to expiry) unless refunded (`cancel_reason` `CUSTOMER_SUPPORT`),
-   which ends premium at the event time; `EXPIRATION` ends it at the expiration;
-   pause, test and unknown types change nothing. An event that does not list our
-   entitlement never changes anything. A one-off purchase with no expiry gets
-   `2100-01-01`; a subscription event with no expiry is ignored. Never
-   `infinity`.
-5. **Failures:** our own errors answer 500 (RevenueCat retries) and drop the
-   unapplied event row so the retry reprocesses it; the table missing
-   (42P01/PGRST205) answers 503, so merge order with the migration is safe.
+3. **Record** in `entitlement_events` (unique `event_id`): the row holds only
+   type, product, store, period, environment, timestamps and the resolved
+   `user_id` (first UUID-shaped `app_user_id` / `original_app_user_id` / alias
+   in `profiles`), never the payload. A duplicate `event_id` is acknowledged
+   only if its row has `processed_at`; otherwise the redelivery reprocesses it.
+4. **The event is only a trigger; RevenueCat's API is the truth.** The affected
+   users are every UUID in `app_user_id`, `original_app_user_id`, `aliases`,
+   `transferred_from`, `transferred_to` that exists in `profiles`. For each, the
+   function reads `GET /v1/subscribers/{id}` (`Authorization: Bearer
+   REVENUECAT_API_KEY`, 8 s timeout) and writes that user's whole state
+   (`entitlementFromSubscriber`, `premiumWrite`): entitlement with an expiry ->
+   `premium_until` = later of expiry and grace expiry (past or future); null
+   expiry (lifetime, the only path to `2100-01-01`) -> far future; entitlement
+   absent -> a future `premium_until` is cut to now, a past one is left alone.
+   `premium_since = coalesce(premium_since, now())` only when the written value
+   is in the future. Event types do not matter for the write, so there is no
+   per-event arithmetic and no ordering guard: a stale event reads the same
+   current state. TEST events and non-`PRODUCTION` environments (`SANDBOX` only
+   if `REVENUECAT_APPLY_SANDBOX` is `true`) are recorded and trigger nothing.
+   Never `infinity`.
+5. **Failures never write on doubt.** A malformed body, a non-2xx, a network
+   error or a timeout answers 500 (RevenueCat retries); the row stays
+   unprocessed so the retry runs again. A 404 (unknown subscriber) counts as
+   "entitlement absent" only for a user with an already-applied RevenueCat event
+   in `entitlement_events`, else nothing changes. `processed_at` is set when
+   processing completes, changed or not; `applied` means a profile row was
+   written. The table missing (42P01/PGRST205) answers 503, so merge order with
+   the migration is safe. Logs carry type, environment, counts and an error
+   code only.
 
 **Secrets** (`supabase secrets set`): `REVENUECAT_WEBHOOK_AUTH` (the value
 RevenueCat is configured to send in `Authorization`; any long random string),
+`REVENUECAT_API_KEY` (the project's SECRET API key, v1 REST read access),
 `REVENUECAT_ENTITLEMENT_ID` (optional, default `premium`),
 `REVENUECAT_APPLY_SANDBOX` (optional, `true` only while testing end to end).
 
+**Why the API read.** The public SDK key lets anyone who learns an auth user id
+`logIn` as them, buy or cancel a trial, or trigger a TRANSFER. Applying each
+event's own expiry would let that overwrite the victim's real premium (an annual
+subscriber demoted by an expiring monthly on the other store, a comp overwritten
+by a renewal). Re-reading the subscriber makes the write the user's whole
+current state, so the worst a forged event can do is cause a re-read.
+
 **Manual comps** go through RevenueCat granted entitlements (Customer page, user
 id = auth user id, grant `premium` for a duration). The grant arrives as an
-event and the webhook writes it; a hand SQL edit would be reverted.
+event, the read sees it, and the webhook writes it; a hand SQL edit would be
+reverted by the next event for that user.
 
-**Known limitation, TRANSFER.** The event names `transferred_from` and
-`transferred_to` but no expiry. The function ends premium for the `from` users
-(when it would run past the event time) and leaves the `to` users unchanged; the
-next event for that user (renewal or any granting event) sets their expiry. A
-transferred subscriber can therefore read free until then.
+**TRANSFER.** Restoring on a new account moves the entitlement in RevenueCat
+(requires restore behaviour "transfer to the new app user id"). The event lists
+`transferred_from` and `transferred_to`; both sides are affected users, each
+re-read, so the `from` user loses premium and the `to` user gains it from the
+same event, with no waiting for a later one.
 
-**Unverified payload.** The event and field names were written from memory of
-RevenueCat's webhook format; the build sandbox cannot reach revenuecat.com.
-Before unveiling, send RevenueCat's test event and one sandbox purchase and
-compare the stored `entitlement_events` row and the fields against
-`parseEvent`; fix the parser, not the data.
+**Unverified payload and REST response.** The event and field names, and the
+REST subscriber shape (`subscriber.entitlements.<id>.expires_date`,
+`grace_period_expires_date`, null expiry = lifetime), were written from memory of
+RevenueCat's formats; the build sandbox cannot reach revenuecat.com. Before
+unveiling, send RevenueCat's test event and one sandbox purchase and compare the
+stored `entitlement_events` row and the fields against `parseEvent`, and a real
+subscriber read against `entitlementFromSubscriber`; fix the parsers, not the
+data. Anything the parser does not recognise answers 500 and writes nothing.
 
 ### Activation checklist (maintainer)
 
@@ -366,11 +487,15 @@ compare the stored `entitlement_events` row and the fields against
    `monthly` and `annual` packages, annual the default.
 4. Webhook in RevenueCat: URL `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`,
    Authorization header value = `REVENUECAT_WEBHOOK_AUTH`.
-5. Function secrets above set; the migration has landed (merge first, verify with
+5. Function secrets above set (including `REVENUECAT_API_KEY`); RevenueCat
+   restore behaviour set to transfer to the new app user id (not legacy
+   aliasing); the migration has landed (merge first, verify with
    `to_regclass('public.entitlement_events')`).
-6. Repo variables `VITE_REVENUECAT_KEY_ANDROID` and `VITE_REVENUECAT_KEY_IOS`
-   (RevenueCat public SDK keys; names owned by the client).
+6. Repo SECRETS `VITE_REVENUECAT_KEY_ANDROID` and `VITE_REVENUECAT_KEY_IOS`
+   (RevenueCat public SDK keys; the workflows read `secrets.*`). PR/preview APK
+   builds carry the production SDK keys.
 7. Send the test event, then one sandbox purchase with `REVENUECAT_APPLY_SANDBOX=true`;
-   check the stored row and `profiles.premium_until`; then unset the flag.
+   check the stored row and `profiles.premium_until`; then unset the flag
+   immediately (sandbox entitlements may still appear in the subscriber read).
 8. Privacy policy: add the payments-processor entry (RevenueCat, Apple, Google).
 9. Only then flip `canShowPremiumTeaser`.

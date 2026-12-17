@@ -80,3 +80,10 @@ prefill (dropped by `carryPrefill`, never stored on the run); `RunReview` passes
 it to `addRuns`, which then skips `RunAchievementSheet`. That sheet still fires
 for a manual entry or a single import, which never passed through a finish
 screen.
+
+## Premium debrief comes after, not here
+
+The celebration runs at Finish, before the run is saved, and the coach's debrief needs the saved run, so it
+is never part of this screen and never delays it. Premium runners get it on `RunDebriefSheet` once the save
+has landed and the text has arrived; free runners and any failure see nothing
+(`docs/coach-agent.md`, "Post-run debrief").

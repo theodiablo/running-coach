@@ -13,6 +13,7 @@ import { DurationInput } from "../components/DurationInput";
 import { RaceMiniMap } from "../components/races/RaceMiniMap";
 import { ReportForm, ResultForm, UnverifiedTag } from "../components/races/RaceForms";
 import { PacingPlanLink } from "../components/PacingPlanLink";
+import { RaceBriefingLink } from "../components/RaceBriefingLink";
 import { canShowPremiumTeaser } from "../premium";
 import { RaceFieldCard } from "../components/races/RaceFieldCard";
 import { RaceGroupCard } from "../components/races/RaceGroupCard";
@@ -234,6 +235,10 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
                   className="w-full flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-bold transition-colors">
                   <Target size={15}/>{preview ? t("races.goal.updatePlan", { time: fmt.dur(goalSec) }) : t("races.goal.saveGoal")}
                 </button>
+              )}
+              {isTarget && (isPremium || canShowPremiumTeaser) && (
+                <RaceBriefingLink plan={plan} settings={settings} participations={Object.values(byId)} runs={runs} today={today}
+                  raceName={String(race.name)} elevationOf={() => ed.elevation ?? null}/>
               )}
               {isTarget && (isPremium || canShowPremiumTeaser) && (
                 <PacingPlanLink distanceKm={ed.distanceKm} goalSec={savedGoal} runs={runs}

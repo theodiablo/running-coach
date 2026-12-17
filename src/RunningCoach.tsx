@@ -9,7 +9,7 @@ import i18n, { isLangId, setLocale } from "./i18n";
 import { Loader, MessageCircle, Settings } from "lucide-react";
 import { BrandLogo } from "./components/BrandLogo";
 import { db, currentUserId, isCached, isStoreLoaded, isStoreReconciled, subscribeStoreReconciled } from "./db";
-import { isPremiumActive } from "./premium";
+import { canShowPremiumTeaser, isPremiumActive } from "./premium";
 import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from "./constants";
 import { clearLandingIntent, peekJoinIntent } from "./utils/landingIntent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
@@ -71,6 +71,9 @@ import type { RoutineId, VariantId } from "./stretch/routines";
 import { LiveWatchModal } from "./modals/LiveWatchModal";
 import { RunDetailModal } from "./modals/RunDetailModal";
 import { RunAchievementSheet } from "./modals/RunAchievementSheet";
+import { RunDebriefSheet } from "./modals/RunDebriefSheet";
+import { coachDebrief } from "./coach";
+import { wantsDebrief } from "./utils/runDebrief";
 import { StorePrompts } from "./components/StorePrompts";
 import type { ReviewChannel } from "./storeBridge";
 import { ranRecently } from "./utils/storePrompts";
@@ -192,6 +195,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // three for a standard distance. Null the rest of the time — there is no
   // "nothing to report" sheet.
   const [achievement, setAchievement] = useState<{ run: Run; efforts: EffortRank[]; confetti: boolean } | null>(null);
+  // The premium coach's comment on the run just saved (docs/coach-agent.md "Post-run debrief"): set only when
+  // the text arrives, so a failed or empty answer leaves nothing on screen.
+  const [debrief, setDebrief] = useState<string | null>(null);
   // "What's next?" opened by something other than the post-race trigger: the
   // race-first variant (a live-first runner's race just ran) or the manual one.
   // Home opens the post-race variant itself, derived from the plan phase below.
@@ -1580,6 +1586,23 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // A saved single-run import review (prefill carries the provider extId) confirms the cloud page.
     if (logPrefill?.extId) commitCloudScans();
     if (logPrefill?.source === "gps") offerStretchAfterRun(saved);
+    // Premium only, and only a run saved through the finish/review flow, never a batch or an imported one
+    // (the server refuses those too).
+    if (wantsDebrief(isPremium, logPrefill, saved)) requestDebrief(saved[0]);
+  };
+  const requestDebrief = (run: Run) => {
+    const id = run.id;
+    if (!id) return;
+    void coachDebrief(id).then(text => {
+      track("run_debrief", { outcome: text ? "shown" : "none" });
+      if (!text) return;
+      setRuns(prev => {
+        const next = prev.map(r => r.id === id ? { ...r, debrief: text } : r);
+        db.set(STORAGE_KEYS.RUNS, next);
+        return next;
+      });
+      setDebrief(text);
+    });
   };
   const onLogDone = () => { setLogPrefill(null); setTab("dash"); };
   // "What's next?": the post-race trigger is derived from where the runner
@@ -1739,6 +1762,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
               onFeedback={() => openFeedback("coach")} onClose={() => setShowCoach(false)}
               onNavigate={goCoachLink} resume={coachResume} onSuspend={setCoachResume}
               reviewWeek={coachReviewWeek}
+              onOpenPremium={isPremium || canShowPremiumTeaser ? () => { setShowCoach(false); openSettings("premium"); } : undefined}
               onReviewShown={week => patchSettings({ weeklyReviewSeen: week })}/>
           </Suspense>
         </ChunkLoadBoundary>
@@ -1749,6 +1773,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         onUseExisting={raceForm?.onPicked} onClose={() => setRaceForm(null)}/>}
       {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onClose={() => setDetailRun(null)}/>}
       {achievement && <RunAchievementSheet {...achievement} onClose={() => setAchievement(null)}/>}
+      {debrief && !achievement && !recorderOpen && <RunDebriefSheet text={debrief} onClose={() => setDebrief(null)}/>}
       <StorePrompts calm={calm && !nextSheet} update={availableUpdate} runs={runs}
         reviewChannel={reviewChannel} reviewState={settings.reviewPrompt} reviewMoment={review.moment} onMomentSpent={review.spendMoment}/>
       {/* After the achievement sheet, never stacked on it. Spent on any answer. */}

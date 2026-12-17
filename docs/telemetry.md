@@ -251,6 +251,8 @@ choice either way.
   returns, `coach_plan_applied` when the user accepts one —
   `src/modals/CoachChat.tsx`. Limited: never the message text, the plan, or the
   tool calls (those live server-side in `agent_rounds`).
+- `run_debrief` `{outcome:"shown"|"none"}` when a premium runner's post-run debrief request settles
+  (`src/RunningCoach.tsx`; `none` covers every failure and an empty answer). Enums only; never the text.
 - Stretching (`docs/stretching.md`): `stretch_completed`
   `{routine:"cooldown"|"recovery"|"warmup"|"restday", variant:"classic"|"standing"|"floor"|"mix"|"hips"|"wall"}`
   when a routine reaches its end (`src/RunningCoach.tsx`). Enums only. It

@@ -161,6 +161,16 @@ Bias hard toward well-mapped paths at the request level (green/quiet weightings,
   just gets the "couldn't fetch" toast, nothing is exposed. Deploys via the
   existing changed-function detection in `deploy-supabase-functions.yml`.
 
+## Free taste (dormant)
+
+With the function env `ROUTE_FREE_TASTE=true`, a free runner gets 2 generations
+per UTC calendar month, counted from `route_suggest_usage` (shared helpers in
+`supabase/functions/_shared/routeTaste.mjs`); off, free callers get
+`PREMIUM_REQUIRED` as before. The sheet shows the remaining count quietly and a
+calm used-up message with one Premium link. Definition of a use, fail-closed
+reads and the premium-day caveat: `docs/monetization.md` ("The route finder
+taste").
+
 ## Telemetry
 
 Two consent-gated count events: `route_suggested` (no properties), fired when a

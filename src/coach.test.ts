@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // Mock the network + side-effect seams so we can drive coach.ts's error mapping
 // deterministically. The real ./supabase would build a client from env config.
@@ -7,7 +7,7 @@ vi.mock("./supabase", () => ({ supabase: { functions: { invoke: (...a: unknown[]
 vi.mock("./db", () => ({ flushNow: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("./telemetry", () => ({ track: vi.fn() }));
 
-import { coachPropose, coachUsage, CoachServerError } from "./coach";
+import { coachPropose, coachUsage, coachDebrief, CoachServerError } from "./coach";
 
 describe("coach server-error mapping (regression: primary invoke path)", () => {
   beforeEach(() => invokeMock.mockReset());
@@ -61,5 +61,34 @@ describe("weekly allowance (server-flagged)", () => {
     expect(await coachUsage()).toEqual({ used: 0, limit: 15, allowance });
     invokeMock.mockResolvedValue({ data: { used: 0, limit: 5 }, error: null });
     expect(await coachUsage()).toEqual({ used: 0, limit: 5 });
+  });
+});
+
+describe("coachDebrief (silent on every failure)", () => {
+  beforeEach(() => { invokeMock.mockReset(); vi.useFakeTimers(); });
+  afterEach(() => vi.useRealTimers());
+  const run = async (p: Promise<unknown>) => { await vi.runAllTimersAsync(); return p; };
+
+  it("returns the text and asks for the debrief action of that run", async () => {
+    invokeMock.mockResolvedValue({ data: { text: " Steady run. " }, error: null });
+    expect(await run(coachDebrief("r1"))).toBe("Steady run.");
+    expect(invokeMock.mock.calls[0][1].body).toEqual({ action: "debrief", runId: "r1" });
+  });
+  it("a server refusal (not premium, limit, not eligible) is null, with no retry", async () => {
+    invokeMock.mockResolvedValue({ data: { error: "x", code: "PREMIUM_REQUIRED" }, error: null });
+    expect(await run(coachDebrief("r1"))).toBeNull();
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+  });
+  it("an empty debrief is null", async () => {
+    invokeMock.mockResolvedValue({ data: { text: null }, error: null });
+    expect(await run(coachDebrief("r1"))).toBeNull();
+  });
+  it("a transport failure retries once, then is null; never throws", async () => {
+    invokeMock.mockResolvedValue({ data: null, error: new Error("offline") });
+    expect(await run(coachDebrief("r1"))).toBeNull();
+    expect(invokeMock).toHaveBeenCalledTimes(2);
+    invokeMock.mockReset();
+    invokeMock.mockRejectedValue(new Error("boom"));
+    expect(await run(coachDebrief("r1"))).toBeNull();
   });
 });

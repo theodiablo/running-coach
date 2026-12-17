@@ -436,5 +436,44 @@
     "colKm": "Km",
     "colPace": "Pace",
     "colTime": "Time"
+  },
+  "briefing": {
+    "action": "Race-week briefing",
+    "title": "Race-week briefing",
+    "daysToGo_one": "{{count}} day to go",
+    "daysToGo_other": "{{count}} days to go",
+    "daysToGo_zero": "Race day",
+    "elevationKnown": "about {{m}} m of climb",
+    "elevationUnknown": "climb not known",
+    "goalTitle": "Your goal",
+    "goal": "Goal time {{time}}, about {{pace}} {{unit}}.",
+    "relation": {
+      "ahead": "Your goal is ahead of the {{time}} predicted from your recent runs.",
+      "inLine": "Your goal is in line with the {{time}} predicted from your recent runs.",
+      "behind": "Your goal is behind the {{time}} predicted from your recent runs."
+    },
+    "predictionTitle": "Prediction",
+    "prediction": "Predicted from your recent runs: {{time}}. You haven't set a goal time.",
+    "pacingTitle": "Pacing",
+    "pacingGoal": "Aim for about {{pace}} {{unit}} to finish in {{time}}.",
+    "pacingProjected": "Aim for about {{pace}} {{unit}} to finish in the predicted {{time}}.",
+    "strategyEven": "An even pace from start to finish. You can switch to a faster second half in the pacing plan.",
+    "firstCheckpoint": "First checkpoint: {{mark}} at {{time}}.",
+    "hilly": "The course climbs, so run the hills by effort.",
+    "openPacing": "Open the pacing plan",
+    "weekTitle": "Still to come this week",
+    "weekNone": "Nothing left in your plan before the race.",
+    "taperTitle": "Easing off",
+    "taper": "This week's plan is {{week}} km, {{pct}}% of your biggest week ({{peak}} km). Less training now lets your legs freshen up.",
+    "builtTitle": "What you've done",
+    "remindersTitle": "Quick reminders",
+    "reminder": {
+      "nothingNew": "Nothing new on race day: same shoes, kit and breakfast as in training.",
+      "kit": "Lay out your kit and bib the night before.",
+      "early": "Arrive early so you aren't rushing."
+    },
+    "footnote": "Built from your plan and your logged runs.",
+    "built_one": "1 run since your plan began: {{total}} km.",
+    "built_other": "{{count}} runs since your plan began: {{total}} km in total, longest {{longest}} km."
   }
 }

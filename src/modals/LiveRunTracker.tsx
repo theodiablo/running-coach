@@ -184,15 +184,17 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   // purely visual, the runner follows it by eye. Ephemeral: never saved, gone
   // on close.
   const routeFinderReady = routeSuggestEnabled && isPremium;
+  // A free runner reaches the finder only where the premium tier may show at all; the server alone
+  // decides whether they get the monthly taste (ROUTE_FREE_TASTE) and answers PREMIUM_REQUIRED otherwise.
+  const freeFinderReachable = routeSuggestEnabled && !isPremium && canShowPremiumTeaser;
   // While `canShowPremiumTeaser` is false a free user has no entry point to tap
   // and can't be sent here from a plan session either, so both of these stay
   // false for them. The teaser wiring is kept for the entitlement re-read below
   // and for the unveil (see src/premium.ts).
-  const [showFinder, setShowFinder] = useState(routeFinderReady && !!initialFindKm);
+  const [showFinder, setShowFinder] = useState((routeFinderReady || freeFinderReachable) && !!initialFindKm);
   // Which premium feature slug the teaser is standing in for (null = closed);
   // more than one entry point on this screen now routes here.
-  const [premiumTeaser, setPremiumTeaser] = useState<string | null>(
-    routeSuggestEnabled && !isPremium && canShowPremiumTeaser && !!initialFindKm ? "routeFinder" : null);
+  const [premiumTeaser, setPremiumTeaser] = useState<string | null>(null);
   const [plannedRoute, setPlannedRoute] = useState<SuggestedRoute | null>(null);
   // Re-read the entitlement on tap and DECIDE ON THAT READ: the sign-in fetch runs once and may have
   // failed offline or predated a grant, so a premium user can look free here (and a lapsed grant gets
@@ -204,7 +206,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     setCheckingPremium(true);
     const until = await onRefreshPremium?.();
     setCheckingPremium(false);
-    if (routeSuggestEnabled && isPremiumActive(until)) setShowFinder(true);
+    if (routeSuggestEnabled && (isPremiumActive(until) || freeFinderReachable)) setShowFinder(true);
     else setPremiumTeaser("routeFinder");
   };
   // ── Live sharing ──────────────────────────────────────────────────────────
@@ -990,6 +992,9 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
           location={location ? { lat: location.lat, lng: location.lng } : null}
           showToast={showToast}
           initialKm={initialFindKm}
+          isPremium={isPremium}
+          onPremiumRequired={() => { setShowFinder(false); setPremiumTeaser("routeFinder"); }}
+          onOpenPremium={onConfigureHr ? () => { setShowFinder(false); onConfigureHr("premium"); } : undefined}
           onSelect={setPlannedRoute}
           onClose={() => setShowFinder(false)} />
       )}
