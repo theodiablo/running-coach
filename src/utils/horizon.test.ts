@@ -106,6 +106,12 @@ describe("breaksRamp on a runway with no build", () => {
     expect(breaksRamp({ ...plan, weeks: [emptied, ...plan.weeks] } as unknown as Plan, today)).toBe(true);
   });
 
+  it("does not read week 2 as the first when the runner emptied week 1", () => {
+    const plan = close(4.5);
+    const weeks = [{ ...plan.weeks[0], sessions: [] }, ...plan.weeks.slice(1)];
+    expect(breaksRamp({ ...plan, weeks } as unknown as Plan, today)).toBe(false);
+  });
+
   it("reads the first week the rebuild wrote, not the history carried in front of it", () => {
     const past = { ...week(1, addDays(MON, -7), "BUILD", 30), sessions: [{ id: "past-w1d6", date: addDays(MON, -2), type: "LONG", desc: "", km: 30, pace: 420, done: true }] };
     const plan = close(4.5);
