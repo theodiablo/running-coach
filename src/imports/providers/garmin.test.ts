@@ -98,6 +98,19 @@ describe("garmin activity vocabulary", () => {
     expect(note.skipped).toBe(3);
   });
 
+  it("strips control characters Postgres would refuse from the key and device name", () => {
+    const w = normalizeActivity({ ...summary, activityId: "90\u000001", deviceName: "forerunner\u0000965" })!;
+    expect(w.key).toBe("9001");
+    expect(w.device).toBe("Garmin Forerunner 965");
+  });
+
+  it("caps deregistrations and permission changes per push too", () => {
+    const many = Array.from({ length: MAX_RECORDS + 5 }, (_, i) => ({ userId: `g-${i}`, permissions: [] }));
+    const note = readNotification({ deregistrations: many, userPermissionsChange: many });
+    expect(note.deregistered).toHaveLength(MAX_RECORDS);
+    expect(note.permissions).toHaveLength(MAX_RECORDS);
+  });
+
   it("reads a flat summary record as summary-only", () => {
     const w = normalizeActivity({ userId: "g-user", summaryId: "9001", ...summary })!;
     expect(w.detail).toBe(false);

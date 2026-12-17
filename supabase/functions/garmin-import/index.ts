@@ -234,20 +234,19 @@ Deno.serve(async (req) => {
 
       const existing = await loadRow();
       if (existing && existing.external_user_id !== garminUserId) {
-        await admin.from("integration_staged_workouts").delete().eq("user_id", user.id).eq("provider", "garmin");
+        const { error: ownErr } = await admin.from("integration_staged_workouts").delete().eq("user_id", user.id).eq("provider", "garmin");
+        if (ownErr) throw ownErr;
       }
       // One Garmin account feeds one app account: the newest link wins, or every push would fan out to all of them.
-      const { data: others, error: othersErr } = await admin.from("integration_connections")
-        .select("user_id").eq("provider", "garmin").eq("external_user_id", garminUserId).neq("user_id", user.id);
+      const { data: others, error: othersErr } = await admin.from("integration_connections").delete()
+        .eq("provider", "garmin").eq("external_user_id", garminUserId).neq("user_id", user.id).select("user_id");
       if (othersErr) throw othersErr;
       const otherIds = (others || []).map((r: { user_id: string }) => r.user_id);
       if (otherIds.length) {
+        // A failure here leaves rows the webhook's TTL sweep expires.
         const { error: stagedErr } = await admin.from("integration_staged_workouts").delete()
           .eq("provider", "garmin").in("user_id", otherIds);
         if (stagedErr) throw stagedErr;
-        const { error: connDelErr } = await admin.from("integration_connections").delete()
-          .eq("provider", "garmin").in("user_id", otherIds);
-        if (connDelErr) throw connDelErr;
         console.log(`garmin-import exchange unlinked ${otherIds.length} older link(s)`);
       }
       const { error } = await admin.from("integration_connections").upsert({

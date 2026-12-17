@@ -12,6 +12,9 @@ const round = (v, dp) => Math.round(v * 10 ** dp) / 10 ** dp;
 // Push caps: ~14 h of 1 Hz samples per activity, and a generous batch per push.
 export const MAX_SAMPLES = 50_000;
 export const MAX_RECORDS = 500;
+// Postgres refuses NUL in text and jsonb: one such string would fail the whole push's write, on every redelivery.
+// deno-lint-ignore no-control-regex
+const clean = (v) => String(v).replace(/[\u0000-\u001f\u007f]/g, "");
 
 // activityType is an open enum (RUNNING, TRAIL_RUNNING, TREADMILL_RUNNING,
 // ULTRA_RUN, WALKING, HIKING, …), so match families rather than a closed list.
@@ -51,7 +54,7 @@ export function normalizeActivity(item) {
   if (!sport) return null;
   const rawId = item.activityId ?? s.activityId
     ?? (item.summaryId != null ? String(item.summaryId).replace(/-detail$/, "") : null);
-  const key = rawId != null ? String(rawId) : "";
+  const key = rawId != null ? clean(rawId) : "";
   if (!key) return null;
   const startSec = num(s.startTimeInSeconds);
   if (!startSec) return null;
@@ -87,7 +90,7 @@ export function normalizeActivity(item) {
     sport,
     indoor: isIndoorType(s.activityType),
     manual: s.manual === true,
-    device: deviceLabel(s.deviceName),
+    device: deviceLabel(s.deviceName == null ? s.deviceName : clean(s.deviceName)),
     distanceM: num(s.distanceInMeters),
     durationSec: num(s.durationInSeconds),
     hrAvg: num(s.averageHeartRateInBeatsPerMinute),
@@ -120,10 +123,10 @@ export function readNotification(body) {
       else out.skipped++;
     }
   }
-  for (const item of Array.isArray(body.deregistrations) ? body.deregistrations : []) {
+  for (const item of (Array.isArray(body.deregistrations) ? body.deregistrations : []).slice(0, MAX_RECORDS)) {
     if (item?.userId != null) out.deregistered.push(String(item.userId));
   }
-  for (const item of Array.isArray(body.userPermissionsChange) ? body.userPermissionsChange : []) {
+  for (const item of (Array.isArray(body.userPermissionsChange) ? body.userPermissionsChange : []).slice(0, MAX_RECORDS)) {
     if (item?.userId == null) continue;
     const permissions = Array.isArray(item.permissions) ? item.permissions.map(String) : [];
     out.permissions.push({ userId: String(item.userId), permissions });

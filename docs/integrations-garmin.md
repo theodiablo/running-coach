@@ -86,11 +86,16 @@ not connected. A later `userPermissionsChange` push flips the flag either way.
 - **`garmin-webhook`** (public, `verify_jwt = false`) does the following:
   - It checks the token and maps `userId` to the connected app user.
   - Bodies over 32 MB answer 413. A push is read for at most 500 records, and
-    an activity with more than 50,000 samples stages as its summary.
+    an activity with more than 50,000 samples stages without its detail and imports without a map.
   - **Details upsert. A summary inserts only if nothing is staged**, so a
     summary arriving after its details never downgrades the row.
   - It always answers 200 for content problems, and 500 for its own failures
-    (a database error), so Garmin redelivers; staging is idempotent. It logs
+    (a database error), so Garmin redelivers; staging is idempotent. Input that
+    could make a write fail on every redelivery is defused first: control
+    characters are stripped from stored strings, every feed is capped at 500
+    records, and user lookups go 100 ids at a time.
+  - Each push also expires every user's staged rows older than 60 days, so a
+    row staged as its link was being removed can't outlive the TTL. It logs
     counts only, never bodies, because a body is the user's location history.
 - **`garmin-import`** (JWT) has these actions: `status`, `exchange` (tokens,
   user id, permissions, background backfill), `sync`, `ack` and `disconnect`.
@@ -139,7 +144,7 @@ on every view showing Garmin data:
 Garmin may suspend access for non-compliance.
 
 What is done: every imported run carries `device` (e.g. "Garmin Forerunner
-965", or "Garmin" when unknown, built by `deviceLabel`) and the same text in
+965", or "Garmin" when unknown, built by `deviceLabel`; a run typed into Garmin Connect by hand has no device and reads "Garmin Connect") and the same text in
 `notes`. `RunRow`, `RunDetailModal` and `RunReview` show it under the title;
 the share card draws it on every style (`sourceTag`); the coach footer adds
 `coach.garminSource` whenever any run came from Garmin (`hasGarminData`); the

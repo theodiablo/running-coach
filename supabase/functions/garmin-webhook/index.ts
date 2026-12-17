@@ -8,6 +8,7 @@ import { readNotification, canExportActivities } from "../_shared/garmin/activit
 
 const WEBHOOK_SECRET = Deno.env.get("GARMIN_WEBHOOK_SECRET");
 const MAX_BODY_BYTES = 32 * 1024 * 1024;
+const STAGED_TTL_MS = 60 * 24 * 60 * 60 * 1000;
 
 const ok = (body: unknown = { ok: true }) =>
   new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -29,12 +30,14 @@ type Staged = { userId: string; workout: { key: string; detail: boolean } & Reco
 
 async function usersFor(admin: SupabaseClient, garminUserIds: string[]): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
-  if (!garminUserIds.length) return out;
-  const { data, error } = await admin.from("integration_connections")
-    .select("user_id, external_user_id").eq("provider", "garmin").in("external_user_id", garminUserIds);
-  if (error) throw error;
-  for (const r of (data || []) as { user_id: string; external_user_id: string }[]) {
-    out.set(r.external_user_id, [...(out.get(r.external_user_id) || []), r.user_id]);
+  // Chunked: the ids ride the query string, and a too-long URL fails the same way on every redelivery.
+  for (let i = 0; i < garminUserIds.length; i += 100) {
+    const { data, error } = await admin.from("integration_connections")
+      .select("user_id, external_user_id").eq("provider", "garmin").in("external_user_id", garminUserIds.slice(i, i + 100));
+    if (error) throw error;
+    for (const r of (data || []) as { user_id: string; external_user_id: string }[]) {
+      out.set(r.external_user_id, [...(out.get(r.external_user_id) || []), r.user_id]);
+    }
   }
   return out;
 }
@@ -118,6 +121,11 @@ Deno.serve(async (req) => {
         if (updErr) throw updErr;
       }
     }
+
+    // Every user's, connected or not: a row staged as its link was removed has no sync left to expire it.
+    const { error: ttlErr } = await admin.from("integration_staged_workouts").delete()
+      .eq("provider", "garmin").lt("created_at", new Date(Date.now() - STAGED_TTL_MS).toISOString());
+    if (ttlErr) console.error("garmin-webhook ttl sweep failed", ttlErr.message);
 
     // Counts only, never bodies: the activity data is the user's location history.
     console.log(`garmin-webhook workouts=${note.workouts.length} staged=${stagedCount} skipped=${note.skipped} pings=${note.pings} dereg=${note.deregistered.length} perms=${note.permissions.length}`);
