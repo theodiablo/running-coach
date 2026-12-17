@@ -270,7 +270,7 @@
     "whereTitle": "Where it can appear",
     "whereYes": "Races where you choose to show your name. You decide race by race.",
     "whereNo": "Never next to your runs, routes, plan or email.",
-    "sameName": "If you show it in several races, runners in those races see the same name.",
+    "sameName": "If you show it in several races, or in a group, the runners there see the same name. A group always shows it.",
     "save": "Save",
     "remove": "Remove my public name",
     "removeNote": "Without a name, you still count in the races you joined, just without your name.",
@@ -286,6 +286,20 @@
       "invisible": "That name contains hidden characters.",
       "link": "No links or email addresses.",
       "letter": "Use at least one letter."
-    }
+    },
+    "groups": {
+      "title": "Your groups",
+      "intro": "Private groups you joined by invite link. You can leave any of them here.",
+      "leave": "Leave",
+      "leaveAria": "Leave the group for {{race}}",
+      "unknown": "A race",
+      "confirm": "Leave the group for {{race}}?",
+      "left": "You left the group.",
+      "error": "Couldn't leave the group. Try again.",
+      "cancel": "Cancel"
+    },
+    "removeGroups_one": "Removing your name also takes you out of your group.",
+    "removeGroups_other": "Removing your name also takes you out of your groups ({{count}}).",
+    "removeConfirm": "Remove"
   }
 }

@@ -5,9 +5,7 @@ import { Sheet } from "../components/ui/Sheet";
 import { Button } from "../components/ui/Button";
 import { RadioRow } from "../components/ui/RowButton";
 import { ToggleSwitch } from "../components/ToggleSwitch";
-import { INPUT_CLS } from "../constants";
-import { currentUserId } from "../db";
-import { normalizePublicName, publicNameIssue, savePublicName } from "../publicName";
+import { PublicNameInline } from "../components/PublicNameInline";
 import type { FieldChoice, MyMembership } from "../raceField";
 
 // How the runner appears in one race's field (docs/race-field.md): count me in or not, and,
@@ -30,13 +28,8 @@ export function FieldJoinSheet({ publicName, current, others, hasGoal, onNameSav
   const [showName, setShowName] = useState(current ? current.visibility === "named" : !!publicName);
   const [showGoal, setShowGoal] = useState(current ? current.goalSec != null : false);
   const [settingName, setSettingName] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [savingName, setSavingName] = useState(false);
-  const [nameFailed, setNameFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const name = normalizePublicName(draft);
-  const issue = name ? publicNameIssue(name) : null;
   const named = inField && showName && !!publicName;
 
   const toggleName = () => {
@@ -44,14 +37,7 @@ export function FieldJoinSheet({ publicName, current, others, hasGoal, onNameSav
     if (publicName) setShowName(true); else setSettingName(true);
   };
 
-  const saveName = async () => {
-    const uid = currentUserId();
-    if (!uid || !name || issue) return;
-    setSavingName(true);
-    setNameFailed(false);
-    const ok = await savePublicName(uid, name);
-    setSavingName(false);
-    if (!ok) { setNameFailed(true); return; }
+  const nameSaved = (name: string) => {
     onNameSaved(name);
     setSettingName(false);
     setShowName(true);
@@ -79,7 +65,7 @@ export function FieldJoinSheet({ publicName, current, others, hasGoal, onNameSav
 
       <div role="radiogroup" aria-label={t("races.field.join.how")} className="space-y-2">
         {option(inField, t("races.field.join.in"), t("races.field.join.inHint"), () => setInField(true))}
-        {option(!inField, t("races.field.join.none"), t("races.field.join.noneHint"), () => { setInField(false); setSettingName(false); setDraft(""); })}
+        {option(!inField, t("races.field.join.none"), t("races.field.join.noneHint"), () => { setInField(false); setSettingName(false); })}
       </div>
 
       {inField && (
@@ -94,24 +80,7 @@ export function FieldJoinSheet({ publicName, current, others, hasGoal, onNameSav
             <ToggleSwitch on={showName && !!publicName} onToggle={toggleName} label={t("races.field.join.showName")}/>
           </div>
 
-          {settingName && !publicName && (
-            <div className="space-y-2 border-t border-line pt-2.5">
-              <p className="text-xs text-fg-subtle leading-relaxed">{t("races.field.join.nameWhy")}</p>
-              <input value={draft} onChange={e => setDraft(e.target.value)} autoComplete="nickname" autoFocus
-                aria-label={t("races.field.join.nameLabel")} placeholder={t("races.field.join.namePlaceholder")}
-                aria-invalid={!!issue} aria-describedby={issue || nameFailed ? "field-name-issue" : undefined} className={INPUT_CLS}/>
-              {issue && <p id="field-name-issue" className="text-xs text-warn-fg">{t("settings.publicName.issue." + issue)}</p>}
-              {nameFailed && !issue && <p id="field-name-issue" className="text-xs text-warn-fg">{t("settings.publicName.error")}</p>}
-              <div className="flex gap-2">
-                <Button variant="secondary" size="sm" onClick={() => { setSettingName(false); setDraft(""); }}>
-                  {t("races.field.join.nameCancel")}
-                </Button>
-                <Button size="sm" className="flex-1" onClick={() => void saveName()} disabled={!name || !!issue || savingName}>
-                  {savingName && <Loader size={13} className="animate-spin"/>}{t("races.field.join.nameSave")}
-                </Button>
-              </div>
-            </div>
-          )}
+          {settingName && !publicName && <PublicNameInline onSaved={nameSaved} onCancel={() => setSettingName(false)}/>}
 
           {named && hasGoal && (
             <div className="flex items-center gap-3 border-t border-line pt-2.5">

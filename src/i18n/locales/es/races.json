@@ -324,7 +324,82 @@
   },
   "group": {
     "invite": {
-      "message": "Voy a correr {{race}} el {{date}}. Únete en Running Coach: {{url}}"
+      "message": "Voy a correr {{race}} el {{date}}. Únete en Running Coach: {{url}}",
+      "title": "Invitar a alguien",
+      "name": "Tu nombre",
+      "changeName": "Cambiar",
+      "nameRequired": "Elige el nombre que verá tu grupo.",
+      "goal": "Mostrar mi tiempo objetivo",
+      "goalNeeded": "Fija un tiempo objetivo para esta carrera para mostrarlo.",
+      "never": "Nunca tus salidas, rutas, plan ni correo.",
+      "preview": "Lo que vas a enviar",
+      "linkHere": "tu enlace",
+      "send": "Enviar el enlace",
+      "sendAgain": "Compartir el enlace",
+      "sentCopied": "Enlace copiado. Pégalo en un mensaje.",
+      "foot": "Hasta 12 personas. Cualquiera con tu enlace puede unirse. Cualquiera puede salir, y puedes restablecer tu enlace para que deje de funcionar para quien aún no se haya unido."
+    },
+    "entry": {
+      "title": "¿Corres con alguien?",
+      "body": "Invita a la gente con la que corres esta carrera. Solo ven el grupo quienes se unen con tu enlace."
+    },
+    "card": {
+      "title_one": "En grupo en esta carrera · solo tú",
+      "title_other": "En grupo en esta carrera · {{count}} personas",
+      "you": "(tú)",
+      "goal": "Objetivo {{time}}",
+      "noGoal": "Sin objetivo visible",
+      "invite": "Invitar a alguien más",
+      "manage": "Gestionar",
+      "foot": "Sin tiempos ni clasificación después de la carrera. El grupo se cierra al día siguiente."
+    },
+    "join": {
+      "title_one": "¿Correr con {{name}} y {{count}} persona más?",
+      "title_other": "¿Correr con {{name}} y {{count}} personas más?",
+      "titleAlone": "¿Correr con {{name}}?",
+      "as": "Te unes como {{name}}",
+      "changeName": "Cambiar",
+      "goal": "Mostrar mi tiempo objetivo",
+      "count": "Contarme entre los corredores de la app",
+      "countHint": "Sumas uno al número de corredores de la app en esta carrera.",
+      "done": "Unirme al grupo",
+      "later": "Ahora no, solo el plan",
+      "loading": "Leyendo la invitación",
+      "switch": "Ya estás en un grupo para esta carrera. ¿Cambiar al de {{name}}?",
+      "switchDo": "Cambiar al grupo de {{name}}",
+      "full": "Este grupo está completo (12 personas).",
+      "gone": "Este enlace ya no funciona. Pide uno nuevo a quien te lo envió.",
+      "error": "No se pudo leer la invitación. Revisa tu conexión.",
+      "retry": "Reintentar",
+      "foot": "Tu grupo ve el nombre que elijas, y tu tiempo objetivo solo si lo activas."
+    },
+    "manage": {
+      "title": "Tu grupo",
+      "goal": "Mostrar mi tiempo objetivo",
+      "goalNeeded": "Fija un tiempo objetivo para esta carrera para mostrarlo.",
+      "reset": "Restablecer mi enlace",
+      "resetConfirm": "¿Restablecer tu enlace? El anterior dejará de funcionar para quien aún no se haya unido. Quienes ya están dentro se quedan.",
+      "resetDo": "Restablecer",
+      "resetDone": "Tu enlace se restableció. Envía el nuevo desde Invitar a alguien más.",
+      "leave": "Salir del grupo",
+      "leaveConfirm": "¿Salir de este grupo? Podrás volver con el enlace de alguien del grupo.",
+      "leaveDo": "Salir",
+      "left": "Saliste del grupo.",
+      "report": "Denunciar un nombre",
+      "reportPick": "¿Qué nombre?",
+      "reportConfirm": "¿Denunciar el nombre «{{name}}»? Miramos el nombre, no al corredor, y lo quitamos si no es correcto.",
+      "reportSend": "Denunciar",
+      "reported": "Gracias. Revisaremos ese nombre.",
+      "cancel": "Cancelar"
+    },
+    "toast": {
+      "error": "No se pudo hacer. Revisa tu conexión e inténtalo de nuevo.",
+      "closed": "El grupo de esta carrera no está abierto.",
+      "limit": "Ya estás en 20 grupos próximos. Sal de uno para crear o unirte a otro.",
+      "nameRequired": "Elige primero un nombre público.",
+      "joined": "Estás en el grupo.",
+      "full": "Este grupo está completo.",
+      "gone": "Este enlace ya no funciona. Pide uno nuevo a quien te lo envió."
     }
   }
 }

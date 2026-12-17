@@ -456,7 +456,7 @@ client and pinned to the SQL check; `previewBody(raw)`).
   are booleans about the caller's own relation.
 - **Reported names**: the Manage sheet writes `race_reports` (`reason =
   'group_name'`, `edition_id`, name text in `note`; `reason` is free text).
-  `notify-contribution` gains the case; moderation is the field's SQL over
+  `notify-contribution` gains the case (built); moderation is the field's SQL over
   `race_group_members`, and clearing the name removes the runner from groups.
 
 ## URL and routing
@@ -546,7 +546,11 @@ No token ever goes into an auth request or a confirmation email, and no
   migration lands keep retrying on the existing backoff until it does.
 - `src/share/shareLinkText.ts`: `shareText({ text, url })`: Capacitor `Share`
   on native (Android System WebView has no `navigator.share`), `navigator.share`
-  on the web, then clipboard, then a toast. A dismissed sheet is a "no".
+  on the web, then clipboard. Returns `shared | copied | dismissed | blocked |
+  failed`: a dismissed sheet is a "no", and `blocked` (`NotAllowedError`, the
+  tap's activation expired during the await) copies nothing, so the sheet can ask
+  for a second tap. `text` already carries the link; `url` is what the caller
+  toasts when even the clipboard fails.
 
 ### Surfaces
 
@@ -555,33 +559,42 @@ All sheets use `Sheet` (which registers `useDismissable`), `Button`,
 
 - **`PublicNameInline`** (`src/components/`), extracted from `FieldJoinSheet`
   and shared with the invite and join sheets: one name field everywhere (the
-  "improve the flow" ask). A failed name read shows a retry, never an empty
-  field.
+  "improve the flow" ask). `PublicNameRow` is the group sheets' name line (name
+  and Change, or the field itself when there is none); a failed name read shows
+  `PublicNameRetry`, never an empty field.
 - **Race page**: `RaceGroupCard` (`src/components/races/`) above
   `RaceFieldCard` in `RaceSheet`. In a group (4d), whether or not the race is
   still listed: title, rows of name + goal or "no goal shown" (yours marked),
   "Invite someone else" (upcoming only), "Manage", footnote; opening it marks
   the group seen. Not in one, on a listed, upcoming, verified catalogue
   edition: one row, "Running it with someone?", opening the invite sheet.
+  `RaceSheet` shows it for any verified catalogue edition (past ones too: the
+  server closes the group the day after) and takes `groupJoin` (a token) and
+  `onGroupJoinClosed`; the card's `joinToken` opens the join sheet over it, and
+  a join lists the race (`addWishlist`).
 - **Invite sheet** (4a, `src/modals/GroupInviteSheet.tsx`): your name (Change
   opens the inline field; required), goal switch (off, disabled without a
   goal), "Never your runs, routes, plan or email", message preview, "Send the
   link", footnote. Send runs `getGroupLink` then `shareText`; a share refused
-  after the await (`NotAllowedError`) leaves the link on screen for a second tap.
+  after the await (`NotAllowedError`, result `blocked`) leaves the link on screen
+  for a second tap ("Share the link"); the sheet closes only on a share or a copy.
+  The goal switch is written by the first link on a new group, and through
+  `setGroupGoal` once a row exists.
 - **Join sheet** (4c, `src/modals/GroupJoinSheet.tsx`): reads the preview
   (`open: false`); "Joining as <public name>" over the prefilled name field (so
   another account on a shared browser sees whose name it is), goal switch
   (off), "Count me among app runners" (off, only when not in the field; a
   `count` membership via `setFieldChoice`), "Join the group", "Not now, just
   the plan". `other_group` offers "Switch to Marta G.'s group"; other refusals
-  toast and close.
+  toast and close (a failed call toasts and stays). An invite whose edition is not
+  the race page's own reads as a dead link.
 - **Manage sheet** (`src/modals/GroupManageSheet.tsx`): goal switch (through
   `setGroupGoal`, also for the invite sheet's switch once a row exists), "Reset
   my link" and "Leave the group" (each confirmed with `ModalOverlay` +
   `ConfirmButtons`), "Report a name" (one of the others).
 - **Public name page**: a "Your groups" list (`fetchMyGroups`, race label and
-  Leave per row), the way out that never depends on the race list or the race
-  page; Remove warns with the group count first.
+  Leave per row, confirmed), the way out that never depends on the race list or
+  the race page; Remove, with groups, asks first and names the group count.
 - **Home** (4e, `src/components/races/GroupNewsCard.tsx`): slot `groupNews`
   after `weekReview`, before `overdue`. `RunningCoach` builds it once per
   session after reconciliation and on foreground: `fetchMyGroups`, then

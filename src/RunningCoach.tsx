@@ -85,6 +85,7 @@ import { RacesView } from "./views/RacesView";
 import { ProgressView } from "./views/ProgressView";
 import { BottomNav } from "./components/BottomNav";
 import { createFieldReconciler, leavePendingFields, noteListedEditions, syncFieldGoal } from "./raceField";
+import { syncGroupGoal } from "./raceGroup";
 import { usePublicName } from "./hooks/usePublicName";
 import { coachSessionKey, isCrossTraining } from "./types";
 import type {
@@ -880,9 +881,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (parts !== races.participations) commitRaces({ ...races, participations: parts });
     const rebuilt = !!plan && goalKind(plan) === "race" && rebuildPlanWith(next, parts);
     const fieldEdition = settings.targetEditionId;
-    if (uid && fieldEdition) void syncFieldGoal(uid, fieldEdition, goalSec);
+    if (uid && fieldEdition) { void syncFieldGoal(uid, fieldEdition, goalSec); void syncGroupGoal(uid, fieldEdition, goalSec); }
     showToast(t(rebuilt ? "races.goal.planUpdated" : "races.goal.saved"), "ok", { label: t("common.undo"), onClick: () => {
-      if (uid && fieldEdition) void syncFieldGoal(uid, fieldEdition, Number(prevSettings.goalSec) || null);
+      if (uid && fieldEdition) {
+        const before = Number(prevSettings.goalSec) || null;
+        void syncFieldGoal(uid, fieldEdition, before);
+        void syncGroupGoal(uid, fieldEdition, before);
+      }
       saveSettings(prevSettings);
       commitRaces(prevRaces);
       if (rebuilt && prevPlan) restorePlan(prevPlan);

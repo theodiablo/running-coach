@@ -270,7 +270,7 @@
     "whereTitle": "Dónde puede aparecer",
     "whereYes": "Las carreras donde eliges mostrar tu nombre. Tú decides carrera por carrera.",
     "whereNo": "Nunca junto a tus entrenamientos, rutas, plan o correo.",
-    "sameName": "Si lo muestras en varias carreras, los corredores de esas carreras ven el mismo nombre.",
+    "sameName": "Si lo muestras en varias carreras, o en un grupo, los corredores de esas carreras ven el mismo nombre. Un grupo siempre lo muestra.",
     "save": "Guardar",
     "remove": "Quitar mi nombre público",
     "removeNote": "Sin nombre, sigues contando en las carreras a las que te uniste, solo que sin tu nombre.",
@@ -286,6 +286,20 @@
       "invisible": "Ese nombre tiene caracteres ocultos.",
       "link": "Sin enlaces ni correos.",
       "letter": "Usa al menos una letra."
-    }
+    },
+    "groups": {
+      "title": "Tus grupos",
+      "intro": "Los grupos privados a los que te uniste con un enlace de invitación. Puedes salir de cualquiera aquí.",
+      "leave": "Salir",
+      "leaveAria": "Salir del grupo de {{race}}",
+      "unknown": "Una carrera",
+      "confirm": "¿Salir del grupo de {{race}}?",
+      "left": "Saliste del grupo.",
+      "error": "No se pudo salir del grupo. Inténtalo de nuevo.",
+      "cancel": "Cancelar"
+    },
+    "removeGroups_one": "Quitar tu nombre también te saca de tu grupo.",
+    "removeGroups_other": "Quitar tu nombre también te saca de tus grupos ({{count}}).",
+    "removeConfirm": "Quitar"
   }
 }

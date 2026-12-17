@@ -8,6 +8,7 @@ import { fmt, ymd } from "../utils/format";
 import { findEdition, editionLabel, isPersonalBest, knownRaces } from "../utils/races";
 import { reportRace } from "../races";
 import { syncFieldGoal } from "../raceField";
+import { syncGroupGoal } from "../raceGroup";
 import { currentUserId } from "../db";
 import { RaceDateChanges } from "../components/RaceDateChangeCard";
 import type { RaceDateChange } from "../utils/races";
@@ -110,7 +111,10 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
     const listed = parts.some(p => p.editionId === joined.edition.id);
     upsertPart(joined, { goalSec });
     const uid = currentUserId();
-    if (uid) void syncFieldGoal(uid, joined.edition.id, goalSec);
+    if (uid) {
+      void syncFieldGoal(uid, joined.edition.id, goalSec);
+      void syncGroupGoal(uid, joined.edition.id, goalSec);
+    }
     showToast(t(!goalSec ? "races.goal.cleared" : listed ? "races.goal.savedToast" : "races.goal.savedListedToast"));
   };
 
