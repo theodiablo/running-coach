@@ -40,12 +40,12 @@ describe("Dashboard · a plan with no race", () => {
     expect(screen.getByText(/Block 1 · checkpoint run/)).toBeInTheDocument();
     expect(screen.queryByText("Race Day")).toBeNull();
     expect(screen.queryByText("days to go")).toBeNull();
-    expect(screen.queryByText("Build your training plan")).toBeNull();
+    expect(screen.queryByText("Set up your training plan")).toBeNull();
   });
 
   it("with no plan and no race, asks once to set one up", () => {
     const props = renderDash({ plan: null, settings: settings({ distanceKm: "", goalKind: undefined }) });
-    expect(screen.getByText("Build your training plan")).toBeInTheDocument();
+    expect(screen.getByText("Set up your training plan")).toBeInTheDocument();
     expect(screen.queryByText("No training plan yet. Ready to get started?")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Set up my plan" }));
     expect(props.goTab).toHaveBeenCalledWith("plan");
