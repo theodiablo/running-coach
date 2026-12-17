@@ -1,0 +1,30 @@
+{
+  "docTitle": "Correr juntos · Running Coach",
+  "loading": "Cargando la invitación",
+  "title": "{{name}} te invita a correr juntos",
+  "solo": "{{name}} participa",
+  "count_one": "{{name}} y 1 persona más participan",
+  "count_other": "{{name}} y {{count}} personas más participan",
+  "createAccount": "Crea una cuenta para unirte",
+  "haveAccount": "Ya uso Running Coach",
+  "benefits": {
+    "plan": "Un plan de entrenamiento gratis que termina el día de la carrera",
+    "group": "Mira quién de tu grupo la corre y el tiempo que busca cada uno",
+    "live": "El día de la carrera, un enlace en directo para que los demás te sigan"
+  },
+  "foot": "Tu grupo ve el nombre que elijas, y tu tiempo objetivo solo si lo activas. Funciona en tu navegador, sin instalar nada. ¿Tienes la app? Únete aquí con la misma cuenta; el grupo aparecerá en la app cuando esté actualizada.",
+  "full": {
+    "title": "Este grupo está completo",
+    "body": "El grupo de {{name}} ya tiene 12 personas para {{race}}. Running Coach te sirve igualmente para tu propio plan."
+  },
+  "open": "Abrir Running Coach",
+  "goneTitle": "Invitación no disponible",
+  "gone": "Este enlace ya no funciona. Pide uno nuevo a quien te lo envió.",
+  "error": {
+    "title": "No pudimos cargar esta invitación",
+    "hint": "Revisa tu conexión e inténtalo de nuevo."
+  },
+  "storageBlocked": "Tu navegador no nos dejó recordar esta invitación. Crea tu cuenta y vuelve a abrir este enlace.",
+  "storageContinue": "Continuar",
+  "retry": "Reintentar"
+}

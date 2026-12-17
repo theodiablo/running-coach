@@ -84,7 +84,8 @@ const EDITION_COLS = "id, race_slug, date, distance_km, elevation, verified, cre
 
 // The races this account needs offline (src/utils/races.ts caches them): the editions it planned
 // around plus its own contributions (races, and dates added to anyone's race). Failure-tolerant: [] on error, callers keep their snapshots.
-export async function listKnownRaces({ editionIds = [], userId = null }: { editionIds?: string[]; userId?: string | null }): Promise<CatalogueRace[]> {
+// `strict` throws on a failed read instead of answering [], for callers that must tell "failed" from "none".
+export async function listKnownRaces({ editionIds = [], userId = null, strict = false }: { editionIds?: string[]; userId?: string | null; strict?: boolean }): Promise<CatalogueRace[]> {
   const ids = [...new Set(editionIds.filter(Boolean))];
   const none = { data: [] as { race_slug: string }[], error: null };
   const [edsRes, mineRes, myEdsRes] = await Promise.all([
@@ -93,7 +94,7 @@ export async function listKnownRaces({ editionIds = [], userId = null }: { editi
     userId ? supabase.from("race_editions").select("race_slug").eq("created_by", userId) : Promise.resolve(none),
   ]);
   const failed = edsRes.error || mineRes.error || myEdsRes.error;
-  if (failed) { console.error("known races load failed", failed); return []; }
+  if (failed) { console.error("known races load failed", failed); if (strict) throw new Error("known races load failed"); return []; }
   const slugs = [...new Set([
     ...(edsRes.data || []).map(e => e.race_slug), ...(mineRes.data || []).map(r => r.slug), ...(myEdsRes.data || []).map(e => e.race_slug),
   ])];
@@ -102,7 +103,7 @@ export async function listKnownRaces({ editionIds = [], userId = null }: { editi
     supabase.from("races").select(RACE_COLS).in("slug", slugs),
     supabase.from("race_editions").select(EDITION_COLS).in("race_slug", slugs),
   ]);
-  if (racesRes.error || allEdsRes.error) { console.error("known races load failed", racesRes.error || allEdsRes.error); return []; }
+  if (racesRes.error || allEdsRes.error) { console.error("known races load failed", racesRes.error || allEdsRes.error); if (strict) throw new Error("known races load failed"); return []; }
   const byRace: Record<string, EditionRow[]> = {};
   for (const e of allEdsRes.data || []) (byRace[e.race_slug] ||= []).push(e);
   return (racesRes.data || []).map(r => toRace(r, byRace[r.slug]));

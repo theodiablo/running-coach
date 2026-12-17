@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Star, Target, X, Check, Plus, Trophy, ChevronRight } from "lucide-react";
@@ -6,8 +6,9 @@ import { t as tGlobal } from "../i18n";
 import { track } from "../telemetry";
 import { fmt, ymd } from "../utils/format";
 import { findEdition, editionLabel, isPersonalBest, knownRaces } from "../utils/races";
-import { reportRace } from "../races";
+import { listKnownRaces, reportRace } from "../races";
 import { syncFieldGoal } from "../raceField";
+import { syncGroupGoal } from "../raceGroup";
 import { currentUserId } from "../db";
 import { RaceDateChanges } from "../components/RaceDateChangeCard";
 import type { RaceDateChange } from "../utils/races";
@@ -46,6 +47,15 @@ type RacesViewProps = {
   // undefined = not read yet (or the read failed).
   publicName?: string | null;
   onPublicNameSaved: (name: string | null) => void;
+  // An invite carried through sign-up: opens that race's page with the join sheet (docs/race-group.md).
+  pendingGroupJoin?: { token: string; editionId: string } | null;
+  onGroupJoinClosed?: () => void;
+  // The invited race resolved: the invite no longer needs keeping.
+  onGroupJoinResolved?: () => void;
+  clearGroupNews?: (editionId?: string) => void;
+  // Opens that edition's race page with no join sheet (Home's group card).
+  openEditionId?: string | null;
+  onEditionOpened?: () => void;
   isPremium?: boolean;
 };
 type OpenRace = { race: CatalogueRace | JoinedRace; editionId: string | null };
@@ -61,12 +71,69 @@ function resolveJoined(part: Participation): JoinedRace | JoinedEdition {
   };
 }
 
-export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, removeRace, addRuns, showToast, openRaceForm, runs, plan, settleRace, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, isPremium }: RacesViewProps) {
+export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, removeRace, addRuns, showToast, openRaceForm, runs, plan, settleRace, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, pendingGroupJoin, onGroupJoinClosed, onGroupJoinResolved, clearGroupNews, openEditionId, onEditionOpened, isPremium }: RacesViewProps) {
   const { t } = useTranslation();
   const [seg, setSeg] = useState<Segment>("mine");
   const [logFor, setLogFor] = useState<string | null>(null); // editionId being logged
   const [open, setOpen] = useState<OpenRace | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<Participation | null>(null);
+  const [joinToken, setJoinToken] = useState<string | null>(null);
+  const endJoin = () => { setJoinToken(null); onGroupJoinClosed?.(); };
+
+  // Resolve the invited edition (verified only). Only a successful read that lacks it is a dead
+  // link; a failed read keeps the invite and tries again when the connection or the app is back.
+  const [retry, setRetry] = useState(0);
+  const joinEditionId = pendingGroupJoin?.editionId;
+  const joinTokenIn = pendingGroupJoin?.token;
+  const closeJoinRef = useRef(onGroupJoinClosed);
+  // eslint-disable-next-line react-hooks/refs
+  closeJoinRef.current = onGroupJoinClosed;
+  const toastRef = useRef(showToast);
+  // eslint-disable-next-line react-hooks/refs
+  toastRef.current = showToast;
+  const resolvedRef = useRef(onGroupJoinResolved);
+  // eslint-disable-next-line react-hooks/refs
+  resolvedRef.current = onGroupJoinResolved;
+  useEffect(() => {
+    if (!joinEditionId || !joinTokenIn) return;
+    let alive = true;
+    let cleanup = () => {};
+    void (async () => {
+      let found: CatalogueRace[];
+      try { found = await listKnownRaces({ editionIds: [joinEditionId], strict: true }); } catch {
+        if (!alive) return;
+        toastRef.current(tGlobal("races.group.join.error"), "err");
+        const again = () => { if (document.visibilityState === "visible") setRetry(n => n + 1); };
+        window.addEventListener("online", again);
+        document.addEventListener("visibilitychange", again);
+        cleanup = () => { window.removeEventListener("online", again); document.removeEventListener("visibilitychange", again); };
+        return;
+      }
+      if (!alive) return;
+      const race = found.find(r => r.editions.some(e => e.id === joinEditionId && e.verified === true));
+      if (!race) { toastRef.current(tGlobal("groupInvite.gone"), "err"); closeJoinRef.current?.(); return; }
+      resolvedRef.current?.();
+      setOpen({ race, editionId: joinEditionId });
+      setJoinToken(joinTokenIn);
+    })();
+    return () => { alive = false; cleanup(); };
+  }, [joinEditionId, joinTokenIn, retry]);
+
+  const openedRef = useRef(onEditionOpened);
+  // eslint-disable-next-line react-hooks/refs
+  openedRef.current = onEditionOpened;
+  useEffect(() => {
+    if (!openEditionId) return;
+    let alive = true;
+    void (async () => {
+      const found = await listKnownRaces({ editionIds: [openEditionId] }).catch(() => []);
+      if (!alive) return;
+      const race = found.find(r => r.editions.some(e => e.id === openEditionId));
+      if (race) setOpen({ race, editionId: openEditionId });
+      openedRef.current?.();
+    })();
+    return () => { alive = false; };
+  }, [openEditionId]);
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const todayStr = ymd(today);
@@ -111,7 +178,10 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
     const listed = parts.some(p => p.editionId === joined.edition.id);
     upsertPart(joined, { goalSec });
     const uid = currentUserId();
-    if (uid) void syncFieldGoal(uid, joined.edition.id, goalSec);
+    if (uid) {
+      void syncFieldGoal(uid, joined.edition.id, goalSec);
+      void syncGroupGoal(uid, joined.edition.id, goalSec);
+    }
     showToast(t(!goalSec ? "races.goal.cleared" : listed ? "races.goal.savedToast" : "races.goal.savedListedToast"));
   };
 
@@ -309,8 +379,9 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
         <RaceSheet race={open.race} editionId={open.editionId} byId={byId} settings={settings} plan={plan} runs={runs || []}
           addWishlist={addWishlist} setGoal={setGoal} removePart={id => removePart(id)} promote={setTarget}
           saveResult={saveResult} report={report} previewTargetGoal={previewTargetGoal} updateTargetGoal={updateTargetGoal}
-          publicName={publicName} onPublicNameSaved={onPublicNameSaved} isPremium={isPremium} showToast={showToast}
-          onClose={() => setOpen(null)}/>
+          publicName={publicName} onPublicNameSaved={onPublicNameSaved} clearGroupNews={clearGroupNews} isPremium={isPremium} showToast={showToast}
+          groupJoin={joinToken} onGroupJoinClosed={endJoin}
+          onClose={() => { setOpen(null); if (joinToken) endJoin(); }}/>
       )}
       {confirmRemove?.editionId && (
         <RemoveTargetConfirm label={confirmRemove.label || tGlobal("races.fallbackName")}

@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 // CLAUDE.md: public functions pin `search_path = ''`; a security definer one is
 // service-role-only unless the client is its intended caller.
 const DIR = join(process.cwd(), "supabase", "migrations");
-// race_field: the race field's one cross-user read (docs/race-field.md).
-const CLIENT_CALLABLE_DEFINERS = new Set(["delete_my_account", "race_field", "share_card_count", "signup_source_count"]);
+// race_field: the race field's one cross-user read (docs/race-field.md); race_group*: the
+// group's members' read and its two writers, which no client insert can replace (docs/race-group.md).
+const CLIENT_CALLABLE_DEFINERS = new Set(["delete_my_account", "race_field", "race_group", "race_group_join", "race_group_link", "share_card_count", "signup_source_count"]);
 
 const strip = (sql: string) => sql.replace(/--.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
 const files = readdirSync(DIR).filter((n) => n.endsWith(".sql")).sort();

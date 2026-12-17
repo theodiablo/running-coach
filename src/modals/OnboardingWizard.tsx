@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Activity, ChevronLeft, ShieldAlert, AlertTriangle, Search, Check, Target, Sparkles, MapPin, Trophy, Navigation, Loader, Bluetooth, Radio } from "lucide-react";
 import { INPUT_CLS, DISCLAIMER_VERSION, DISCLAIMER_URL, LIVE_SHARE_KEY } from "../constants";
@@ -34,6 +34,8 @@ import { Button } from "../components/ui/Button";
 import { useBlePairing, type BleDevice } from "../hooks/useBlePairing";
 import { BleScanList } from "../components/BleScanList";
 import { editionLabel, findEdition } from "../utils/races";
+import { listKnownRaces } from "../races";
+import { peekJoinIntent } from "../utils/landingIntent";
 import { useRaceSearch } from "../hooks/useRaceSearch";
 import { ANY_DISTANCE, DEFAULT_FILTERS, RADII, matchingEditions, searchParams } from "../utils/raceFilters";
 import type { DistanceRange, RaceFilters } from "../utils/raceFilters";
@@ -100,6 +102,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const today = ymd(new Date());
   const tomorrow = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); })();
 
+  // A group invite carried through sign-up is only peeked here; RunningCoach spends it after onboarding.
+  const [invitedEdition] = useState(() => peekJoinIntent()?.editionId ?? null);
   const [intent, setIntent] = useState<Intent>(settings.intent || null); // null | "race" | "fitness"
   const seq = onboardingSteps(intent, { android: isAndroid });
 
@@ -239,12 +243,13 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     const idx = ns.indexOf(key);
     if (idx < 0) return;
     if (nextIntent !== intent) setIntent(nextIntent);
+    if (nextIntent === "fitness" || nextIntent === "live") dropAutoPick();
     if (key === "source") setSourceAsked(true);
     setStepIdx(idx);
     onSaveProgress({...partial, intent: nextIntent}, Math.min(idx, ns.indexOf("health")));
   };
   const back = () => { if (stepIdx > 0) go(seq[stepIdx - 1]); };
-  const skip = () => go("health");
+  const skip = () => { dropAutoPick(); go("health"); };
   const answerSource = (s: SignupSource | null) => { setSource(s); go("intent"); };
 
   const estimateHR = () => {
@@ -257,7 +262,11 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   // Pick a catalogue edition → autofill the race fields + set it as the training
   // target (mirrors RunningCoach's promoteEdition, but onboarding builds the plan
   // straight away so we set targetEditionId here).
-  const pick = (e: JoinedEdition) => {
+  const [raceTouched, setRaceTouched] = useState(false);
+  const [autoPicked, setAutoPicked] = useState(false);
+  const pick = (e: JoinedEdition, auto = false) => {
+    if (!auto) setRaceTouched(true);
+    setAutoPicked(auto);
     setRaceDate(e.edition.date);
     setDist(e.edition.distanceKm);
     setElev(e.edition.elevation || 0);
@@ -265,11 +274,33 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     setPickedLabel(editionLabel({ name: String(e.name) }, e.edition));
   };
   const clearPick = () => {
+    setRaceTouched(true); setAutoPicked(false);
     setPickedLabel(""); setTargetEditionId(undefined);
     setRaceDate(""); setDist(""); setElev(0);
   };
   // Manual edits decouple from the catalogue (no targetEditionId → no auto-detect
   // against a now-irrelevant edition).
+  // The invited race (held apart from the race fields) fills them only on the race step of the
+  // race branch, while the runner has chosen nothing; any other path never carries it.
+  const [invited, setInvited] = useState<JoinedEdition | null>(null);
+  const dropAutoPick = () => {
+    if (!autoPicked) return;
+    setAutoPicked(false); setPickedLabel(""); setTargetEditionId(undefined);
+    setRaceDate(""); setDist(""); setElev(0);
+  };
+  if (invited && cur === "race" && !raceTouched && !autoPicked && !targetEditionId && !raceDate && !distanceKm) pick(invited, true);
+  useEffect(() => {
+    if (!invitedEdition || settings.targetEditionId) return;
+    let alive = true;
+    void (async () => {
+      const found = await listKnownRaces({ editionIds: [invitedEdition] }).catch(() => []);
+      const race = found.find(r => r.editions.some(e => e.id === invitedEdition && e.verified === true));
+      const edition = race?.editions.find(e => e.id === invitedEdition);
+      if (!alive || !race || !edition || edition.date <= ymd(new Date())) return;
+      setInvited({ ...race, raceId: race.id, edition } as JoinedEdition);
+    })();
+    return () => { alive = false; };
+  }, [invitedEdition, settings.targetEditionId]);
   const onManualEdit = () => { if (targetEditionId) { setTargetEditionId(undefined); setPickedLabel(""); } };
 
   // A race contributed to the catalogue from here becomes the training target:

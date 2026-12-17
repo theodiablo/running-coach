@@ -181,6 +181,17 @@ describe("formatDigest", () => {
     expect(formatDigest(METRICS).text).not.toContain("found the app");
   });
 
+  it("reports running it together, and omits it when the function predates the migration", () => {
+    const race_groups = { created_7d: 3, joins_7d: 5, new_runner_joins_7d: 2, active: 4, opens_last_week: { ok: 6, full: 1, gone: 2 } };
+    const { text } = formatDigest({ ...METRICS, race_groups });
+    expect(text).toContain("Running it together");
+    expect(text).toContain("This week         3 groups started, 5 joined by link (2 new runners)");
+    expect(text).toContain("Invite page       last full week: 9 opened (1 full, 2 dead links)");
+    expect(text).toContain("Upcoming groups   4 of 2+");
+    expect(formatDigest({ ...METRICS, race_groups: { ...race_groups, opens_last_week: {} } }).text).toContain("last full week: 0 opened");
+    expect(formatDigest(METRICS).text).not.toContain("Running it together");
+  });
+
   it("says none rather than leaving a tally blank", () => {
     expect(formatDigest({ ...METRICS, integrations: {} }).text).toContain("Integrations      none");
   });

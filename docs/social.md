@@ -109,6 +109,14 @@ Decided by the maintainer, in this order:
    finish screen, never during the run, where it would interrupt. No code
    runs with the screen off, which is what deferred the live version.
 
+4. **Running it together** (built, `docs/race-group.md`): a private group per
+   race, joined by each member's own invite link. It gives the sharer something
+   that comes back: the next time they open the app, Home says who joined and
+   whether it was through their link, and an invite page (`/join/`) turns a
+   shared link into a sign-up with the race already picked. Counted in the
+   weekly digest (`docs/product-metrics.md`). No rankings, results or
+   positions, as everywhere here.
+
 Proposed on the canvas and not decided: a public page per race, an invite from
 a race field that is waiting for its third runner, a race-week prompt to send
 the live link, a public page behind a shared run, and sharing moments beyond a

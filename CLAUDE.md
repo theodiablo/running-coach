@@ -176,8 +176,8 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   function must touch something the caller can't (the `auth` schema, another
   user's row) — then revoke `EXECUTE` from `public, anon, authenticated` and
   grant it to `service_role` alone, unless the client is the intended caller
-  (`delete_my_account`, `race_field`, `share_card_count`,
-  `signup_source_count`: the accepted lint-0029 findings, listed in
+  (`delete_my_account`, `race_field`, `race_group`, `race_group_link`,
+  `race_group_join`, `share_card_count`, `signup_source_count`: the accepted lint-0029 findings, listed in
   `src/migrationConventions.test.ts`). Service-role-only
   tables pair `enable row level security` (no policies = deny all) with an
   explicit `revoke all ... from anon, authenticated`; the linter's INFO
@@ -249,12 +249,13 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   through GoTrue, whose mailer is transactional-only.
 - **Multi-user:** open public signups — no single-user assumptions; per-user
   isolation via RLS on `app_state` and `profiles`.
-- **The race field is the only cross-user read of runner data, and
-  `race_field()` is its one door** (`security definer`, client-callable,
-  nothing until 3 others joined, no ids). Memberships and the opt-in
-  `profiles.public_name` are server-side consent, never in the blob, and are
-  written by their owner only. Widening what crosses users is a design change
-  with its own security review, never a side effect: `docs/race-field.md`.
+- **Runner data crosses users through two doors only.** The race field
+  (`race_field()`: nothing until 3 others joined, no ids) and the race group
+  (`race_group()` for members, `race_group_preview()` behind the `group-invite`
+  function for a link holder: public names and opted-in goals of people who
+  joined by link, no ids). Memberships and `profiles.public_name` are
+  server-side consent, never in the blob. Widening either is a design change
+  with its own security review: `docs/race-field.md`, `docs/race-group.md`.
 - **Plan building:** `buildPlan(raceDate, goalSec, planSessions, distanceKm,
   raceElevation, opts)` (`src/utils/plan.ts`) is the one plan author. Style
   pace multipliers live in `supabase/functions/_shared/coach/styles.mjs`
@@ -829,6 +830,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 - `docs/social.md` — social features: what is decided (share card, watch-page CTA, race field), what is rejected and why (rankings, leaderboards).
 - `docs/share-card.md` — post-run share card: Canvas 2D rendering, pre-selection, route masking, web/native sharing, analytics.
 - `docs/races.md` — race catalogue (server-side search, filters, race page and goals), contributions, badges.
+- `docs/race-group.md` — running a race together: private groups by invite link, the invite page, Home's return card, the security model.
 - `docs/race-crawler.md` — the scheduled catalogue crawler: sources, curated policy, matching.
 - `docs/best-efforts.md` — best-effort extraction, PB ranking, post-run reward.
 - `docs/run-celebration.md` — the finish-screen celebration: headline pools, own-log facts, the rare draw.

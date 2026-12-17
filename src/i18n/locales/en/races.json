@@ -322,6 +322,93 @@
     "keep": "Keep it",
     "remove": "Remove"
   },
+  "group": {
+    "invite": {
+      "message": "I'm running {{race}} on {{date}}. Join me on Running Coach: {{url}}",
+      "title": "Invite someone",
+      "name": "Your name",
+      "changeName": "Change",
+      "nameRequired": "Pick the name your group will see.",
+      "goal": "Show my goal time",
+      "never": "Never your runs, routes, plan or email.",
+      "preview": "What you will send",
+      "linkHere": "your link",
+      "send": "Send the link",
+      "sendAgain": "Share the link",
+      "sentCopied": "Link copied. Paste it in a message.",
+      "ready": "Your link is ready. Tap Share the link.",
+      "foot": "Up to 12 people. Anyone with your link can join. Anyone can leave, and you can reset your link so it stops working for people who have not joined yet."
+    },
+    "home": {
+      "joined": "{{name}} is running it with you.",
+      "viaMe": "Joined from your link.",
+      "more": "and {{count}} more",
+      "see": "See the group",
+      "invite": "Invite someone else"
+    },
+    "entry": {
+      "title": "Running it with someone?",
+      "body": "Invite the people you run this race with. Only the ones who join through your link see the group."
+    },
+    "card": {
+      "title_one": "Running it together · just you",
+      "title_other": "Running it together · {{count}} of you",
+      "you": "(you)",
+      "goal": "Goal {{time}}",
+      "noGoal": "No goal shown",
+      "invite": "Invite someone else",
+      "manage": "Manage",
+      "foot": "No times, no positions, no ranking after the race. The group stays until the end of the day after the race, then it is deleted."
+    },
+    "join": {
+      "title_one": "Run it with {{name}} and {{count}} other?",
+      "title_other": "Run it with {{name}} and {{count}} others?",
+      "titleAlone": "Run it with {{name}}?",
+      "as": "Joining as {{name}}",
+      "changeName": "Change",
+      "goal": "Show my goal time",
+      "count": "Count me among app runners",
+      "countHint": "You add one to the number of app runners in this race.",
+      "done": "Join the group",
+      "later": "Not now, just the plan",
+      "loading": "Reading the invite",
+      "switch": "You're already in a group for this race. Switch to {{name}}'s?",
+      "switchDo": "Switch to {{name}}'s group",
+      "full": "This group is full (12 people).",
+      "gone": "This link no longer works. Ask whoever sent it for a new one.",
+      "error": "Couldn't read the invite. Check your connection.",
+      "retry": "Try again",
+      "foot": "Your group sees the name you choose, and your goal time only if you turn it on."
+    },
+    "manage": {
+      "title": "Your group",
+      "goal": "Show my goal time",
+      "reset": "Reset my link",
+      "resetConfirm": "Reset your link? The old one stops working for people who have not joined yet. Everyone already in stays.",
+      "resetDo": "Reset",
+      "resetDone": "Your link was reset. Send the new one from Invite someone else.",
+      "leave": "Leave the group",
+      "leaveConfirm": "Leave this group? You can come back with a link from someone in it.",
+      "leaveDo": "Leave",
+      "left": "You left the group.",
+      "report": "Report a name",
+      "reportPick": "Which name?",
+      "reportConfirm": "Report the name “{{name}}”? We look at the name, not the runner, and remove it if it isn't OK.",
+      "reportSend": "Report",
+      "reported": "Thanks. We'll take a look at that name.",
+      "cancel": "Cancel"
+    },
+    "toast": {
+      "error": "Couldn't do that. Check your connection and try again.",
+      "closed": "This race's group isn't open.",
+      "limit": "You're already in 20 upcoming groups. Leave one to start or join another.",
+      "nameRequired": "Pick a public name first.",
+      "joined": "You're in the group.",
+      "full": "This group is full.",
+      "gone": "This link no longer works. Ask whoever sent it for a new one."
+    },
+    "goalAdd": "Add a goal time on the race page to show it."
+  },
   "pacing": {
     "action": "Pacing plan",
     "title": "Race-day pacing plan",

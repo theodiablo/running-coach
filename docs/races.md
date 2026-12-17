@@ -251,7 +251,10 @@ exported.
 Not in the blob, on purpose: whether the runner joined a race's field of app
 runners, and their public name. Those are server-side consent
 (`race_field_members`, `profiles.public_name`), never exported or restored
-(`docs/race-field.md`).
+(`docs/race-field.md`). A race group (`race_group_members`, private, joined by
+invite link) is the same: server-side, never in the blob, never exported
+(`docs/race-group.md`); the race page's group card and Home's "is running it
+with you" card read it.
 
 ## Training target & multi-race plans
 

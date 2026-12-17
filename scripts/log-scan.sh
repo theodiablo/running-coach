@@ -15,6 +15,9 @@ summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 # or schema still alerts. INFO lints are not checked. A grouped shape (findings[]) is read too.
 ACCEPTED_LINTS='authenticated_security_definer_function_executable:public.delete_my_account()
 authenticated_security_definer_function_executable:public.race_field(p_edition_id text)
+authenticated_security_definer_function_executable:public.race_group(p_edition_id text)
+authenticated_security_definer_function_executable:public.race_group_join(p_token text, p_goal_sec integer, p_switch boolean)
+authenticated_security_definer_function_executable:public.race_group_link(p_edition_id text, p_goal_sec integer, p_reset boolean)
 authenticated_security_definer_function_executable:public.share_card_count(p_event text, p_entry text, p_preselected text, p_chosen text, p_platform text, p_first_share boolean)
 authenticated_security_definer_function_executable:public.signup_source_count(p_source text)
 auth_leaked_password_protection:Auth'

@@ -14,6 +14,7 @@ import { initTelemetry, initPublicPageTelemetry, installGlobalErrorHandlers } fr
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ChunkLoadBoundary } from './components/ChunkLoadBoundary'
 import { isWatchListPath, parseWatchToken } from './live/shareLink'
+import { parseJoinToken } from './raceGroupInvite'
 import App from './App'
 
 // The app's one route. `/watch/:token` is public (maybe no account), so the branch happens
@@ -26,6 +27,12 @@ const PublicWatch = import.meta.env.VITE_NATIVE_BUILD
 const watchToken = PublicWatch ? parseWatchToken(window.location.pathname) : null
 // `/watch/` is the follow list: the same public page, with no token.
 const watchPage = !!PublicWatch && (watchToken !== null || isWatchListPath(window.location.pathname))
+// `/join/:token` is the group invite page: public, so the same branch-before-App rule applies.
+const PublicInvite = import.meta.env.VITE_NATIVE_BUILD
+  ? null
+  : lazy(() => import('./join/PublicInvite'))
+const joinToken = PublicInvite ? parseJoinToken(window.location.pathname) : null
+const joinPage = !!PublicInvite && joinToken !== null
 // `?ds`: the design-system gallery, in dev and PR previews only (folded out of production and native).
 const Gallery = (import.meta.env.DEV || import.meta.env.VITE_APP_ENV === 'preview') && !import.meta.env.VITE_NATIVE_BUILD
   ? lazy(() => import('./ds/Gallery'))
@@ -34,9 +41,9 @@ const galleryPage = !!Gallery && new URLSearchParams(window.location.search).has
 
 // Start telemetry (no-op until a provider is wired in and the user consents)
 // and catch foreground errors that escape React. Both honour the consent flag.
-// The public watch page instead counts anonymous, storage-free pageviews.
+// The public watch page instead counts anonymous, storage-free pageviews; the invite page sends nothing.
 if (watchPage) initPublicPageTelemetry()
-else if (!galleryPage) initTelemetry()
+else if (!galleryPage && !joinPage) initTelemetry()
 installGlobalErrorHandlers()
 
 const root = document.getElementById('root')
@@ -54,6 +61,12 @@ const tree = () =>
     <ChunkLoadBoundary fallback={<App />}>
       <Suspense fallback={<div className="h-screen bg-page" />}>
         <PublicWatch token={watchToken} />
+      </Suspense>
+    </ChunkLoadBoundary>
+  ) : joinToken !== null && PublicInvite ? (
+    <ChunkLoadBoundary fallback={<App />}>
+      <Suspense fallback={<div className="h-screen bg-page" />}>
+        <PublicInvite token={joinToken} />
       </Suspense>
     </ChunkLoadBoundary>
   ) : (

@@ -27,9 +27,10 @@ import stretch from "./stretch.json";
 import raceDay from "./raceDay.json";
 import whatsNext from "./whatsNext.json";
 import shareCard from "./shareCard.json";
+import groupInvite from "./groupInvite.json";
 
 export default {
   common, nav, dashboard, plan, styles, races, coach, tracker,
   log, progress, badges, settings, onboarding, login, app, authErrors, routeFinder, premium, liveShare,
-  bestEfforts, reminders, feedback, celebration, stretch, raceDay, whatsNext, shareCard,
+  bestEfforts, reminders, feedback, celebration, stretch, raceDay, whatsNext, shareCard, groupInvite,
 };

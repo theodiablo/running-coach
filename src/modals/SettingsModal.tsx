@@ -42,13 +42,14 @@ type SettingsModalProps = {
   initialPage?: SettingsPage;
   publicName?: string | null;
   onPublicNameSaved?: (name: string | null) => void;
+  clearGroupNews?: (editionId?: string) => void;
 };
 
 // Settings is a hub: the root is a menu and every control lives on a sub-page. A sub-page
 // mounts on top and registers its OWN dismiss handler, so back/Escape pops one level.
 // Flows that replace the whole screen (backup, restore, delete account, coach) close
 // settings first; RunningCoach wires their handlers that way.
-export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, canRate = false, onRate, publicName, onPublicNameSaved}: SettingsModalProps) {
+export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, canRate = false, onRate, publicName, onPublicNameSaved, clearGroupNews}: SettingsModalProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
   useEffect(() => { prefetchCloudStatus(); }, []);
@@ -118,7 +119,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
               publicName={publicName} onOpenPublicName={onPublicNameSaved ? () => setPage("publicName") : undefined}/>
           )}
           {page === "publicName" && onPublicNameSaved && (
-            <PublicNamePage publicName={publicName} onSaved={onPublicNameSaved} showToast={showToast}/>
+            <PublicNamePage publicName={publicName} onSaved={onPublicNameSaved} clearGroupNews={clearGroupNews} showToast={showToast}/>
           )}
           {page === "integrations" && (
             <IntegrationsPage settings={settings} saveSettings={saveSettings}

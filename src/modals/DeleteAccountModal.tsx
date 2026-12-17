@@ -5,6 +5,7 @@ import { Trash2, AlertTriangle } from "lucide-react";
 import { supabase } from "../supabase";
 import { revokeAppleGrants } from "../auth/appleSignIn";
 import { deregisterGarmin } from "../imports/providers/garmin";
+import { clearLandingIntent } from "../utils/landingIntent";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 
@@ -31,6 +32,7 @@ export function DeleteAccountModal({ onSignOut, onClose }: DeleteAccountModalPro
       setBusy(false);
       return;
     }
+    clearLandingIntent();
     await supabase.auth.signOut();
     onSignOut();
   };

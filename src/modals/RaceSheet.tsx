@@ -15,6 +15,7 @@ import { ReportForm, ResultForm, UnverifiedTag } from "../components/races/RaceF
 import { PacingPlanLink } from "../components/PacingPlanLink";
 import { canShowPremiumTeaser } from "../premium";
 import { RaceFieldCard } from "../components/races/RaceFieldCard";
+import { RaceGroupCard } from "../components/races/RaceGroupCard";
 import type { JoinedRace } from "../components/races/RaceForms";
 import type { CatalogueEdition, CatalogueRace, Participation, Plan, Run, SettingsState } from "../types";
 
@@ -36,7 +37,11 @@ type Props = {
   updateTargetGoal?: (goalSec: number) => void;
   // Race field (docs/race-field.md): the runner's public name and the door to setting it.
   publicName?: string | null;
-  onPublicNameSaved: (name: string) => void;
+  onPublicNameSaved: (name: string | null) => void;
+  // An invite to answer (docs/race-group.md): opens the join sheet on this race's page.
+  groupJoin?: string | null;
+  onGroupJoinClosed?: () => void;
+  clearGroupNews?: (editionId?: string) => void;
   isPremium?: boolean;
   showToast?: (msg: string, type?: string) => void;
   onClose: () => void;
@@ -56,7 +61,7 @@ function editionsOf(race: CatalogueRace | JoinedRace): CatalogueEdition[] {
 }
 
 // The race page: one edition's details, the runner's goal for it, and what they can do with it.
-export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWishlist, setGoal, removePart, promote, saveResult, report, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, isPremium, showToast, onClose }: Props) {
+export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWishlist, setGoal, removePart, promote, saveResult, report, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, groupJoin, onGroupJoinClosed, clearGroupNews, isPremium, showToast, onClose }: Props) {
   const { t, i18n } = useTranslation();
   useDismissable(true, onClose);
   const today = ymd(new Date());
@@ -105,7 +110,8 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
   const url = typeof race.url === "string" ? race.url : null;
   const host = url ? hostOf(url) : "";
   const distKm = typeof race.distKm === "number" ? race.distKm : null;
-  const fieldEligible = upcoming && ed.verified === true && !("orphan" in race && race.orphan);
+  const catalogued = ed.verified === true && !("orphan" in race && race.orphan);
+  const fieldEligible = upcoming && catalogued;
 
   // A non-target goal saves as soon as it settles; on a race not yet listed it lists it too.
   const commitGoal = (digits: string) => {
@@ -237,11 +243,18 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
           </Section>
         )}
 
-        {fieldEligible && (
+        {catalogued && (
           <Section>
-            <RaceFieldCard editionId={ed.id} listed={!!part} ask={askField === ed.id && !!part} publicName={publicName}
-              goalSec={savedGoal || null} onAsked={() => setAskField(null)}
-              onNameSaved={onPublicNameSaved} showToast={showToast}/>
+            <div className="space-y-3">
+              <RaceGroupCard editionId={ed.id} race={{ name: String(race.name), date: ed.date }} canStart={fieldEligible && !!part}
+                publicName={publicName} goalSec={savedGoal || null} joinToken={groupJoin} onJoinClosed={onGroupJoinClosed}
+                onJoined={() => { if (!part) addWishlist(joined); }} onNameSaved={onPublicNameSaved} clearGroupNews={clearGroupNews} showToast={showToast}/>
+              {fieldEligible && (
+                <RaceFieldCard editionId={ed.id} listed={!!part} ask={askField === ed.id && !!part} publicName={publicName}
+                  goalSec={savedGoal || null} onAsked={() => setAskField(null)}
+                  onNameSaved={onPublicNameSaved} showToast={showToast}/>
+              )}
+            </div>
           </Section>
         )}
 

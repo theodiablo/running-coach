@@ -136,6 +136,15 @@ async function notificationContext(admin: DbClient, userId: string, payload: Rec
         thanksName: null,
       };
     }
+    if (data.reason === "group_name") {
+      return {
+        kind,
+        reference: data.id,
+        maintainerSubject: "Running Coach - race group name report",
+        maintainerText: `A user reported a public name in a race group.\n\nReporter row owner: ${userId}\n\nReport: ${data.id}\nEdition: ${data.edition_id ?? ""}\nName (as reported): ${data.note ?? ""}\nCreated: ${data.created_at}\n\nModerate by name text, as for the field (docs/race-field.md, "Name abuse and moderation"; docs/race-group.md): clearing the account's public_name also removes it from every group. Then delete the report.`,
+        thanksName: null,
+      };
+    }
     return {
       kind,
       reference: data.id,

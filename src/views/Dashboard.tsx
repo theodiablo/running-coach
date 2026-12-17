@@ -29,6 +29,8 @@ import { StretchBanner } from "../components/StretchBanner";
 import { stretchSuggestion, stretchesThisWeek } from "../utils/stretchSuggest";
 import { fieldIntroCandidates } from "../raceField";
 import { FieldIntroCard } from "../components/races/FieldIntroCard";
+import { GroupNewsCard } from "../components/races/GroupNewsCard";
+import type { GroupHomeNews } from "../raceGroup";
 import type { StretchLogEntry, StretchSuggestion } from "../utils/stretchSuggest";
 import type { RaceDateChange } from "../utils/races";
 import { ReconcileSheet } from "../modals/ReconcileSheet";
@@ -51,6 +53,10 @@ type DashboardProps = {
   races: RacesState | null;
   publicName?: string | null;
   onPublicNameSaved?: (name: string | null) => void;
+  // Someone joined a group of the runner's (docs/race-group.md); spent by the card, never a setting.
+  groupNews?: GroupHomeNews | null;
+  spendGroupNews?: (editionId: string) => void;
+  openRaceGroup?: (editionId: string) => void;
   goTab: (tab: string) => void;
   goProgress: (sub: string) => void;
   goLog: (prefill: Partial<Run>) => void;
@@ -117,7 +123,7 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, openWeekReview}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
@@ -258,12 +264,16 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   // The race field's intro reaches existing runners too: absent = not yet shown (docs/race-field.md).
   const [showFieldIntro] = useState(settings.raceFieldIntroSeen !== true);
   const fieldIntro = showFieldIntro ? fieldIntroCandidates(races?.participations || [], todayStr) : [];
+  // Group news is held from the first render it arrives in, so spending it (the hub drops it) can't pull the card from under the reader.
+  const [heldGroupNews, setHeldGroupNews] = useState(groupNews ?? null);
+  if (groupNews && groupNews.key !== heldGroupNews?.key) setHeldGroupNews(groupNews);
   // Premium only, with no locked twin for free accounts (docs/monetization.md, "The no-nag contract").
   const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;
   // Home shows one thing that needs attention, the most pressing first.
   const slot = dateChanges?.length && applyRaceDateChange && keepRaceDate ? "dates"
     : stretch && openStretch && saveSettings ? "stretch"
     : reviewWeek && openWeekReview && saveSettings && !recorderOpen ? "weekReview"
+    : heldGroupNews && spendGroupNews && openRaceGroup && !recorderOpen ? "groupNews"
     : overdueShown.length ? "overdue"
     : availableUpdate ? "update"
     : reviewCard && !recorderOpen ? "review"
@@ -506,6 +516,12 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       {slot === "weekReview" && reviewWeek && openWeekReview && saveSettings && (
         <WeekReviewCard onOpen={() => openWeekReview(reviewWeek)}
           onDismiss={() => saveSettings({ ...settings, weeklyReviewSeen: reviewWeek })}/>
+      )}
+      {slot === "groupNews" && heldGroupNews && spendGroupNews && openRaceGroup && (
+        <GroupNewsCard key={heldGroupNews.key} item={heldGroupNews} publicName={publicName}
+          goalSec={(races?.participations || []).find(p => p.editionId === heldGroupNews.editionId)?.goalSec ?? null}
+          onSeen={() => spendGroupNews(heldGroupNews.editionId)} onOpenRace={openRaceGroup}
+          onNameSaved={onPublicNameSaved ?? (() => {})} showToast={showToast}/>
       )}
       {slot === "fieldIntro" && saveSettings && (
         <FieldIntroCard candidates={fieldIntro} publicName={publicName}
