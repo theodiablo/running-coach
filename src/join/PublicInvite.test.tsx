@@ -33,6 +33,9 @@ describe("PublicInvite", () => {
     expect(screen.getByText("Bilbao Half")).toBeInTheDocument();
     expect(screen.getByText(/21\.1 km/)).toBeInTheDocument();
     expect(screen.getByText("Marta G. and 2 others are in")).toBeInTheDocument();
+    expect(screen.getByText("A free training plan that ends on race day")).toBeInTheDocument();
+    expect(screen.getByText("See who in your group is running it, and the time each is aiming for")).toBeInTheDocument();
+    expect(screen.getByText("On the day, a live link so the others can follow you")).toBeInTheDocument();
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
     expect(fetchInvitePreview).toHaveBeenCalledWith(TOKEN, { open: true });
@@ -62,6 +65,7 @@ describe("PublicInvite", () => {
     render(<PublicInvite token={TOKEN} />);
     expect(await screen.findByText("This group is full")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create an account to join" })).toBeNull();
+    expect(screen.queryByText(/free training plan/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open Running Coach" }));
     expect(localStorage.length).toBe(0);
     expect(assign).toHaveBeenCalledWith("/");

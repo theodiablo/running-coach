@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader, Users } from "lucide-react";
+import { Check, Loader, Users } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -107,6 +107,14 @@ function Invite({ token, preview }: { token: string; preview: InvitePreview }) {
         <p className="text-sm text-fg-subtle">
           {others > 0 ? t("groupInvite.count", { count: others, name: inviter }) : t("groupInvite.solo", { name: inviter })}
         </p>
+        <ul className="w-full flex flex-col gap-2 text-left text-sm text-fg-soft">
+          {(["plan", "group", "live"] as const).map(k => (
+            <li key={k} className="flex items-start gap-2.5">
+              <Check size={16} className="mt-0.5 shrink-0 text-accent-fg" aria-hidden />
+              <span>{t(`groupInvite.benefits.${k}`)}</span>
+            </li>
+          ))}
+        </ul>
         <div className="w-full mt-1 flex flex-col gap-2">
           <Button fullWidth size="lg" onClick={() => choose("signup")}>{t("groupInvite.createAccount")}</Button>
           <Button fullWidth size="lg" variant="outline" onClick={() => choose("signin")}>{t("groupInvite.haveAccount")}</Button>

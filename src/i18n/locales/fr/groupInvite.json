@@ -7,6 +7,11 @@
   "count_other": "{{name}} et {{count}} autres personnes participent",
   "createAccount": "Créer un compte pour rejoindre",
   "haveAccount": "J'ai déjà Running Coach",
+  "benefits": {
+    "plan": "Un plan d'entraînement gratuit qui se termine le jour de la course",
+    "group": "Vois qui de ton groupe la court, et le temps que chacun vise",
+    "live": "Le jour J, un lien en direct pour que les autres te suivent"
+  },
   "foot": "Ton groupe voit le nom que tu choisis, et ton objectif de temps seulement si tu l'affiches. Ça marche dans ton navigateur, rien à installer. Tu as l'app ? Rejoins ici avec le même compte, le groupe s'affichera dans l'app une fois à jour.",
   "full": {
     "title": "Ce groupe est complet",
