@@ -5,12 +5,13 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { isPremiumActive } from "../_shared/premium.mjs";
-import { monthBounds, monthUsed, routeAccess, tasteState } from "../_shared/routeTaste.mjs";
+import { monthBounds, monthUsed, refundEmpty, routeAccess, tasteState } from "../_shared/routeTaste.mjs";
+import { envInt } from "../_shared/envInt.mjs";
 
 const ORS_API_KEY = Deno.env.get("ORS_API_KEY");
 // Hosted ORS needs the /openrouteservice segment and no trailing slash (docs/route-finder.md).
 const ORS_BASE = (Deno.env.get("ORS_BASE_URL") || "https://api.heigit.org/openrouteservice").replace(/\/+$/, "");
-const LIMIT_PER_DAY = Number(Deno.env.get("ROUTE_SUGGEST_LIMIT_PER_DAY") ?? 30);
+const LIMIT_PER_DAY = envInt(Deno.env.get("ROUTE_SUGGEST_LIMIT_PER_DAY"), 30);
 // Dormant: free runners get the monthly taste only while this is "true" (docs/monetization.md).
 const FREE_TASTE_FLAG = Deno.env.get("ROUTE_FREE_TASTE");
 const MAX_CANDIDATES = 5; // hard cap on ORS calls per generation (quota guard)
@@ -213,10 +214,10 @@ Deno.serve(async (req) => {
     // reject must not be billed (see isUsableFeature).
     const features = results.map(r => r.feature).filter(isUsableFeature);
 
-    // Refund the charge when the generation produced no usable loop, so a barren
-    // area (or an ORS hiccup) costs the user nothing from their daily budget.
-    if (!features.length) { await refund(); monthTotal = Math.max(0, monthTotal - 1); }
-    // One use = one successful generation the runner received (all its candidate loops together).
+    // Premium: no usable loop is refunded. A free taste caller is refunded only for a provider fault, so
+    // looping barren searches spends the taste (and the day's budget) instead of the shared provider quota.
+    if (!features.length && refundEmpty({ taste, errors: results.map(r => r.err) })) { await refund(); monthTotal = Math.max(0, monthTotal - 1); }
+    // Premium: one use = one generation received. Free: one search; a barren one counts.
     return json({ configured: true, features, usage: { used, limit: LIMIT_PER_DAY },
       ...(taste ? { taste: tasteView(tasteState(monthTotal, month.resetsOn)) } : {}) });
   } catch (err) {

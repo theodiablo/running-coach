@@ -407,15 +407,17 @@ plan, no Confirm. Product framing: `docs/monetization.md` ("Post-run debrief").
 - **Eligibility** (`debriefEligibility`): a run dated within the last 2 days, no provider id (`extId`/`hcId`:
   an import or a watch sync never fans out into model calls), not an accidental recording (under 2 min and
   200 m). The client also asks only for a single run saved through `RunReview` (`wantsDebrief`,
-  `src/utils/runDebrief.ts`), so a typed run, a CSV batch and a free runner make no request.
+  `src/utils/runDebrief.ts`), so a typed run, a CSV batch and a free runner make no request (a courtesy: the server does not enforce it).
 - **One per run, idempotent: the `run_debriefs` table** (`20261217232807_run_debriefs.sql`, primary key
   `(user_id, run_id)`, service-role only, RLS on with no policy). Why a table and not `agent_trajectories`:
   the free allowance counts `review_week is null` trajectories, so a debrief stored there would spend a
   conversation, and the review's unique index keys on a week. The row is first a **claim** (text null,
   inserted before the model call, so concurrent requests cannot both pass) and then the stored answer. A
-  second call replays it with no model call and no count; a claim younger than `DEBRIEF_PENDING_MS` answers
+  second call replays it with no model call and no count; a claim younger than `DEBRIEF_PENDING_MS` (10 min, longer than a worst-case retried model call) answers
   `DEBRIEF_PENDING`, an older one is a dead call and is replaced. A call the model never answered releases
-  its claim. An answer dropped by the guards below is stored as an empty text, so the run is never asked
+  its claim; a failed save of the text keeps it (already counted today) and answers `DEBRIEF_UNAVAILABLE`. The facts block is
+  bounded (strict `YYYY-MM-DD` dates, capped strings, 30 runs scanned, `DEBRIEF_CONTEXT_MAX_CHARS`); an unbuildable one is
+  `NOT_ELIGIBLE` with no model call. Numeric env limits parse through `envInt` (`_shared/envInt.mjs`): garbage means the default. An answer dropped by the guards below is stored as an empty text, so the run is never asked
   again. The function tolerates the migration not having landed (`42P01`/`PGRST205` is
   `DEBRIEF_UNAVAILABLE`): without the table there is no idempotency, so no debrief.
 - **Caps.** A ceiling of its own, `DEBRIEF_DAILY_CAP` (env, default 10 per runner per UTC day, counted from

@@ -21,6 +21,7 @@ import {
   ALLOWANCE_CONVERSATIONS_PER_WEEK, allowanceApplies, allowanceEnabled, allowanceExhausted, allowanceExhaustedBody,
   allowanceView, allowanceWindow, conversationFull,
 } from "../_shared/coach/allowance.mjs";
+import { envInt } from "../_shared/envInt.mjs";
 
 const MOCK = Boolean(Deno.env.get("MOCK_LLM"));
 const DEFAULT_MODEL = Deno.env.get("COACH_MODEL") ?? "claude-sonnet-5-5";
@@ -34,12 +35,12 @@ const NEW_USER_DAYS = 3;
 // Dormant until the unveil: when on, FREE accounts get a weekly allowance of conversations instead of the daily
 // round cap (docs/monetization.md "The coach allowance"). Off = today's behaviour exactly.
 const WEEKLY_ALLOWANCE = allowanceEnabled(Deno.env.get("COACH_WEEKLY_ALLOWANCE"));
-const ALLOWANCE_CONVERSATIONS = Number(Deno.env.get("COACH_ALLOWANCE_CONVERSATIONS") ?? ALLOWANCE_CONVERSATIONS_PER_WEEK);
+const ALLOWANCE_CONVERSATIONS = envInt(Deno.env.get("COACH_ALLOWANCE_CONVERSATIONS"), ALLOWANCE_CONVERSATIONS_PER_WEEK);
 // A review row with no stored answer this young is still being written; older, its round died.
 // Longer than any round can run, so a slow one is never replaced under itself.
 const REVIEW_PENDING_MS = 600_000;
 // The post-run debrief's own ceiling per runner per UTC day (docs/coach-agent.md "Post-run debrief"); never the coach budget.
-const DEBRIEF_CAP = Number(Deno.env.get("DEBRIEF_DAILY_CAP") ?? DEBRIEF_DAILY_CAP);
+const DEBRIEF_CAP = envInt(Deno.env.get("DEBRIEF_DAILY_CAP"), DEBRIEF_DAILY_CAP);
 const DEBRIEF_MODEL = Deno.env.get("DEBRIEF_MODEL") ?? DEFAULT_MODEL;
 // Explicit retry/timeout bounds (not the SDK's maxRetries:2 default) so an
 // overloaded model doesn't sink a round, and no single attempt hangs forever.
@@ -256,7 +257,7 @@ async function handleDebrief(body: any, user: any, userClient: any, admin: any) 
 
   // Claim the run before any model call: the primary key lets exactly one concurrent request through.
   if (decision.replace) {
-    const { error: delErr } = await admin.from("run_debriefs").delete().eq("user_id", user.id).eq("run_id", runId).is("text", null);
+    const { error: delErr } = await admin.from("run_debriefs").delete().eq("user_id", user.id).eq("run_id", runId).is("text", null).eq("created_at", row.created_at);
     if (delErr) throw delErr;
   }
   const { error: claimErr } = await admin.from("run_debriefs").insert({ user_id: user.id, run_id: runId });
@@ -276,8 +277,12 @@ async function handleDebrief(body: any, user: any, userClient: any, admin: any) 
   const replyLanguage = settings.language === "es" || settings.language === "fr" ? settings.language : "en";
   const facts = buildDebriefContext({
     run, planned: plannedSessionFor(blob.rc_plan, runId), digest: "unavailable" in digest ? null : digest,
-    runs: (blob.rc_runs ?? []).slice(0, 30), today, replyLanguage,
+    runs: Array.isArray(blob.rc_runs) ? blob.rc_runs.slice(0, 30) : [], today, replyLanguage,
   });
+  if (facts === null) {
+    await release();
+    return { error: "this run gets no debrief", code: "NOT_ELIGIBLE", reason: "unreadable" };
+  }
   let raw = "", model = "mock", usage = { input_tokens: 0, output_tokens: 0 };
   try {
     if (MOCK) {
@@ -299,7 +304,11 @@ async function handleDebrief(body: any, user: any, userClient: any, admin: any) 
   const { error: saveErr } = await admin.from("run_debriefs").update({
     text, model, input_tokens: usage.input_tokens, output_tokens: usage.output_tokens,
   }).eq("user_id", user.id).eq("run_id", runId);
-  if (saveErr) console.error("coach-agent: debrief save failed", saveErr);
+  // The claim stays (already counted today): the run is regenerated later, as one row, once it goes stale.
+  if (saveErr) {
+    console.error("coach-agent: debrief save failed", saveErr.code);
+    return { error: "debrief unavailable", code: "DEBRIEF_UNAVAILABLE" };
+  }
   return { text: text || null };
 }
 

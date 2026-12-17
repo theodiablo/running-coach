@@ -113,9 +113,12 @@ calendar month (UTC) only while the function env `ROUTE_FREE_TASTE` is `true`
 (or `1`); unset = today's `PREMIUM_REQUIRED`, exactly. Premium is never governed
 by it and stays within `ROUTE_SUGGEST_LIMIT_PER_DAY`.
 
-- **One use = one generation the runner received**: a response with at least
-  one drawable loop, however many candidates it carries. A provider error, zero
-  usable loops or a refused request is refunded and costs nothing.
+- **One use = one search**, for a free runner: a request that reached the
+  provider spends one of the 2, whether or not it drew a loop, so looping barren
+  requests drains the runner's own taste, never the shared provider quota. Only a
+  provider fault on every seed (thrown fetch, 5xx, 429) or a refused request is
+  refunded (`refundEmpty`, `routeTaste.mjs`). Premium is unchanged: a response with
+  no drawable loop is refunded and costs nothing.
 - **Counter**: the existing `route_suggest_usage` day rows, summed over the
   month (no migration). The unit is charged first, then the month is read and
   the charge refunded if it went over the cap, so concurrent requests can't both
@@ -177,7 +180,7 @@ gentle pointer. It never proposes or changes the plan. It is an app-raised surfa
 client makes no request for them. The gate is the edge function's.
 
 Decisions: the server is the one source of "one per run" (`run_debriefs`), so a replayed or double-fired
-request costs nothing; imports and typed runs get none, which also bounds cost; it has its own small daily
+request costs nothing; imports get none (the server refuses a provider id; the client also asks only for a single run saved through the review flow, so a typed run makes no request, though the server does not enforce that: its real bounds are eligibility, a run dated in the last 2 days, and the daily cap); it has its own small daily
 ceiling (10) instead of the coach budget; the text is also kept on the run so it can be read again from the
 run's detail. It arrives after the save, because the run must be saved before the server can read it, and
 it never opens by itself ("nothing interrupts"): when the text lands the hub shows a quiet toast, "Your coach

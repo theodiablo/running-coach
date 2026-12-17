@@ -1,18 +1,20 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, act } from "@testing-library/react";
+import { render, screen, cleanup, act, fireEvent } from "@testing-library/react";
 import { CoachChat } from "./CoachChat";
 import type { CoachUsage } from "../utils/coachUsage";
 import type { Plan } from "../types";
 
 const usageMock = vi.hoisted(() => vi.fn());
+const proposeMock = vi.hoisted(() => vi.fn());
+const critiqueMock = vi.hoisted(() => vi.fn());
 vi.mock("../coach", () => ({
   coachPing: () => Promise.resolve(),
   coachUsage: usageMock,
-  coachPropose: () => Promise.resolve({}),
-  coachCritique: () => Promise.resolve({}),
+  coachPropose: proposeMock,
+  coachCritique: critiqueMock,
   coachConfirm: () => Promise.resolve({ plan: null }),
   coachReview: () => Promise.resolve({}),
-  CoachServerError: class extends Error {},
+  CoachServerError: class extends Error { code?: string; constructor(m: string, code?: string) { super(m); this.code = code; } },
 }));
 
 Element.prototype.scrollIntoView = () => {};
@@ -55,5 +57,24 @@ describe("CoachChat weekly allowance", () => {
     await open({ used: 2, limit: 15, allowance: { used: 2, limit: 2, resetsAt } }, onOpenPremium);
     screen.getByRole("button", { name: /see premium/i }).click();
     expect(onOpenPremium).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CoachChat full conversation", () => {
+  it("CONVERSATION_FULL clears the conversation so the next send starts a new one", async () => {
+    const { CoachServerError } = await import("../coach");
+    proposeMock.mockReset().mockResolvedValue({ trajectoryId: "t1", report: "ok", proposal: null });
+    critiqueMock.mockReset().mockRejectedValue(new CoachServerError("this conversation is full", "CONVERSATION_FULL"));
+    await open({ used: 0, limit: 15 });
+    const box = screen.getByLabelText("Message to coach");
+    const send = async (t: string) => {
+      await act(async () => { fireEvent.change(box, { target: { value: t } }); });
+      await act(async () => { fireEvent.keyDown(box, { key: "Enter" }); });
+    };
+    await send("one");
+    await send("two");
+    await send("three");
+    expect(critiqueMock).toHaveBeenCalledTimes(1);
+    expect(proposeMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildDebriefContext, cleanDebrief, DEBRIEF_DAILY_CAP, DEBRIEF_MAX_CHARS, DEBRIEF_PENDING_MS, DEBRIEF_SYSTEM_PROMPT,
+  buildDebriefContext, cleanDebrief, DEBRIEF_CONTEXT_MAX_CHARS, DEBRIEF_DAILY_CAP, DEBRIEF_MAX_CHARS, DEBRIEF_PENDING_MS, DEBRIEF_SYSTEM_PROMPT,
   debriefDecision, debriefEligibility, digestFacts, mockDebrief, plannedSessionFor, unknownNumbers,
   // @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
 } from "../../supabase/functions/_shared/coach/debrief.mjs";
@@ -159,4 +159,38 @@ describe("the prompt", () => {
       expect(DEBRIEF_SYSTEM_PROMPT.toLowerCase()).toContain(rule.toLowerCase());
     }
   });
+});
+
+describe("buildDebriefContext bounds (the blob is user-writable)", () => {
+  const base = { today: TODAY, runs: [] as unknown[] };
+  const huge = "X".repeat(50_000);
+  it("caps every string that reaches the model", () => {
+    const c = buildDebriefContext({
+      ...base, run: { ...run, type: huge }, planned: { date: TODAY, type: huge, km: 8, desc: huge },
+    });
+    expect(c.length).toBeLessThan(1000);
+    expect(c).not.toContain("X".repeat(201));
+  });
+  it("refuses a run with a malformed date and drops malformed previous runs and sessions", () => {
+    expect(buildDebriefContext({ ...base, run: { ...run, date: huge } })).toBeNull();
+    const prev = { id: "p", km: 5, durationSec: 1500 };
+    const c = buildDebriefContext({
+      ...base, run, planned: { date: huge, type: "EASY", km: 8 },
+      runs: [{ ...prev, date: huge }, { ...prev, id: "q", date: "2026-12-15" }],
+    });
+    expect(c).toContain("none was linked");
+    expect(c).not.toContain("XXXX");
+    expect(c).toContain("2026-12-15");
+  });
+  it("reads only a bounded slice of previous runs", () => {
+    const old = Array.from({ length: 30 }, (_, i) => ({ id: `n${i}`, date: "2026-12-16", km: 5, durationSec: 1500 }));
+    const c = buildDebriefContext({ ...base, run, runs: [...old, { id: "late", date: "2026-12-15", km: 9, durationSec: 3000 }] });
+    expect(c).not.toContain("2026-12-15");
+    expect((c.match(/^- 2026-12-16/gm) ?? []).length).toBe(6);
+  });
+  it("refuses a context over the byte ceiling", () => {
+    const c = buildDebriefContext({ ...base, run, digest: { hrZones: Array.from({ length: 2000 }, (_, i) => ({ zone: i, label: "L".repeat(50), pctTime: 1 })) } });
+    expect(c === null || c.length <= DEBRIEF_CONTEXT_MAX_CHARS).toBe(true);
+  });
+  it("the pending window outlives a worst-case model call", () => expect(DEBRIEF_PENDING_MS).toBe(600_000));
 });

@@ -9,10 +9,15 @@ export const DEBRIEF_DAILY_CAP = 10;
 export const DEBRIEF_MAX_TOKENS = 400;
 export const DEBRIEF_MAX_CHARS = 600;
 // A claim row with no stored text this young is still being written; older, its call died.
-export const DEBRIEF_PENDING_MS = 300_000;
+export const DEBRIEF_PENDING_MS = 600_000;
 // A debrief is for the run just saved: the save screen is the only door, so anything older is not that.
 const MAX_AGE_DAYS = 2;
 const RECENT_RUNS = 6;
+// The blob is user-writable: only a bounded slice of it is read, and the built facts have a size ceiling.
+const SCAN_RUNS = 30;
+export const DEBRIEF_CONTEXT_MAX_CHARS = 4000;
+const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+const ymd = (v) => (typeof v === "string" && YMD.test(v) ? v : null);
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -89,12 +94,15 @@ const LANG_NAME = { es: "Spanish (español)", fr: "French (français)" };
 
 // The facts block the model sees: only what exists, already formatted. Run notes are the runner's free
 // text and never go in (nothing to inject through, nothing private to echo).
+// Returns null when the facts cannot be built within bounds (no valid run date, or over the size ceiling).
 export function buildDebriefContext({ run, planned = null, digest = null, runs = [], today, replyLanguage = "en" }) {
+  const runDate = ymd(run?.date);
+  if (!runDate) return null;
   const cross = isCrossTrainingRun(run);
   const walk = isWalk(run);
   const paceable = !cross && !walk && pos(run.durationSec);
-  const lines = [`TODAY: ${today}`, "", "THIS RUN (just saved):", `- date: ${run.date}`];
-  lines.push(`- kind: ${cross ? `cross-training${run.activity ? ` (${String(run.activity).slice(0, 20)})` : ""}, not a running session` : walk ? "walk" : String(run.type || "run").toLowerCase()}`);
+  const lines = [`TODAY: ${today}`, "", "THIS RUN (just saved):", `- date: ${runDate}`];
+  lines.push(`- kind: ${cross ? `cross-training${run.activity ? ` (${str(run.activity, 20)})` : ""}, not a running session` : walk ? "walk" : (str(run.type, 16) || "run").toLowerCase()}`);
   if (!cross) lines.push(`- distance: ${km1(run.km)} km`);
   if (pos(run.durationSec)) lines.push(`- duration: ${fmtDur(run.durationSec)}`);
   if (paceable) lines.push(`- average pace: ${fmtPace(run.durationSec / run.km)}`);
@@ -102,17 +110,17 @@ export function buildDebriefContext({ run, planned = null, digest = null, runs =
   if (pos(run.elevation)) lines.push(`- elevation gain: ${Math.round(run.elevation)} m`);
   if (pos(run.effort)) lines.push(`- effort the runner rated it: ${Math.round(run.effort)} out of 10`);
 
-  const s = planned;
+  const s = planned && ymd(planned.date) ? planned : null;
   lines.push("", s
-    ? `PLANNED SESSION THIS RUN SETTLED: ${s.date}, ${s.type}, ${num(Number(s.km)) ? `${km1(Number(s.km))} km planned` : "no distance"}` +
+    ? `PLANNED SESSION THIS RUN SETTLED: ${s.date}, ${str(s.type, 16)}, ${num(Number(s.km)) ? `${km1(Number(s.km))} km planned` : "no distance"}` +
       `${pos(s.pace) && !cross && !walk ? `, target pace ${fmtPace(s.pace)}` : ""}${s.desc ? `. Plan said: ${String(s.desc).slice(0, 200)}` : ""}`
     : "PLANNED SESSION: none was linked to this run (do not compare it with the plan).");
 
   const facts = digestFacts(digest, { pace: paceable });
   if (facts.length) lines.push("", "FROM THE RECORDING:", ...facts.map((f) => `- ${f}`));
 
-  const prior = (runs ?? [])
-    .filter((r) => r && r.id !== run.id && typeof r.date === "string" && r.date <= run.date && pos(r.durationSec))
+  const prior = (Array.isArray(runs) ? runs.slice(0, SCAN_RUNS) : [])
+    .filter((r) => r && r.id !== run.id && ymd(r.date) && r.date <= runDate && pos(r.durationSec))
     .slice(0, RECENT_RUNS);
   if (prior.length) {
     lines.push("", "THE RUNNER'S PREVIOUS RUNS (newest first):");
@@ -134,7 +142,8 @@ export function buildDebriefContext({ run, planned = null, digest = null, runs =
   else if (walk) lines.push("", "NOTE: a walk. Do not mention pace or speed.");
   if (!pos(run.hr)) lines.push("", "NOTE: no heart rate was recorded. Do not mention heart rate.");
   if (LANG_NAME[replyLanguage]) lines.push("", `REPLY LANGUAGE: ${LANG_NAME[replyLanguage]}.`);
-  return lines.join("\n");
+  const out = lines.join("\n");
+  return out.length > DEBRIEF_CONTEXT_MAX_CHARS ? null : out;
 }
 
 // A separate prompt (never SYSTEM_PROMPT): a read-only comment has no tools and no plan, so none of the

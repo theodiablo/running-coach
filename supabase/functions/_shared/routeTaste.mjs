@@ -40,3 +40,14 @@ export function tasteState(used, resetsOn, cap = FREE_TASTE_PER_MONTH) {
   const u = Math.max(0, Math.floor(Number(used) || 0));
   return { over: u > cap, used: Math.min(u, cap), limit: cap, remaining: Math.max(0, cap - u), resetsOn };
 }
+
+// A provider fault: a thrown fetch, a 5xx or a 429. A 4xx (e.g. ORS 404 "no routable point") is a barren answer.
+const providerFault = (err) => typeof err === "string" && (err.startsWith("threw") || /^status=(5\d\d|429)\b/.test(err));
+
+// Refund the charge for a request that returned no drawable loop? Premium: always (as before). Free taste:
+// only when every seed hit a provider fault; a barren answer stays charged, so looping them drains the
+// runner's own taste, never the shared provider quota. `errors` = each seed's error string or undefined.
+export function refundEmpty({ taste, errors }) {
+  if (!taste) return true;
+  return Array.isArray(errors) && errors.length > 0 && errors.every(providerFault);
+}

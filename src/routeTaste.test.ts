@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import { FREE_TASTE_PER_MONTH, freeTasteEnabled, monthBounds, monthUsed, routeAccess, tasteState } from "../supabase/functions/_shared/routeTaste.mjs";
+import { FREE_TASTE_PER_MONTH, freeTasteEnabled, monthBounds, monthUsed, refundEmpty, routeAccess, tasteState } from "../supabase/functions/_shared/routeTaste.mjs";
 
 describe("freeTasteEnabled / routeAccess", () => {
   it("is dormant unless the flag is exactly on", () => {
@@ -53,5 +53,21 @@ describe("tasteState (used includes the unit just charged)", () => {
   it("the third is over and never reads past the cap", () => {
     expect(tasteState(3, r)).toMatchObject({ over: true, used: 2, remaining: 0 });
     expect(tasteState(50, r).used).toBe(2);
+  });
+});
+
+describe("refundEmpty (no drawable loop)", () => {
+  it("premium is always refunded, as before", () => {
+    expect(refundEmpty({ taste: false, errors: [undefined, undefined] })).toBe(true);
+    expect(refundEmpty({ taste: false, errors: ["status=404 x"] })).toBe(true);
+  });
+  it("a free barren search stays charged, with or without a 4xx answer", () => {
+    expect(refundEmpty({ taste: true, errors: [undefined, undefined, undefined] })).toBe(false);
+    expect(refundEmpty({ taste: true, errors: ["status=404 no routable point", "status=404 x"] })).toBe(false);
+    expect(refundEmpty({ taste: true, errors: ["status=500 x", undefined] })).toBe(false);
+  });
+  it("a free search is refunded only when every seed was a provider fault", () => {
+    expect(refundEmpty({ taste: true, errors: ["status=503 x", "threw TypeError", "status=429 x"] })).toBe(true);
+    expect(refundEmpty({ taste: true, errors: [] })).toBe(false);
   });
 });

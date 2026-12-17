@@ -218,7 +218,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
     if (err instanceof CoachServerError) {
       if (err.usage) { setUsage(err.usage); setUsageLoading(false); }
       if (err.allowance) setAllowance(err.allowance);
-      if (err.code === "TRAJECTORY_CLOSED" || err.code === "TRAJECTORY_NOT_FOUND") setTrajectoryId(null);
+      if (err.code === "TRAJECTORY_CLOSED" || err.code === "TRAJECTORY_NOT_FOUND" || err.code === "CONVERSATION_FULL") setTrajectoryId(null);
     }
   };
 
