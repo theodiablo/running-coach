@@ -243,10 +243,10 @@ Deno.serve(async (req) => {
       if (othersErr) throw othersErr;
       const otherIds = (others || []).map((r: { user_id: string }) => r.user_id);
       if (otherIds.length) {
-        // A failure here leaves rows the webhook's TTL sweep expires.
+        // Logged, not thrown: the caller's link still completes, and the webhook's TTL sweep expires what's left.
         const { error: stagedErr } = await admin.from("integration_staged_workouts").delete()
           .eq("provider", "garmin").in("user_id", otherIds);
-        if (stagedErr) throw stagedErr;
+        if (stagedErr) console.error("garmin-import exchange staged cleanup failed", stagedErr.message);
         console.log(`garmin-import exchange unlinked ${otherIds.length} older link(s)`);
       }
       const { error } = await admin.from("integration_connections").upsert({

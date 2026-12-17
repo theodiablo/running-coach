@@ -104,6 +104,19 @@ describe("garmin activity vocabulary", () => {
     expect(w.device).toBe("Garmin Forerunner 965");
   });
 
+  it("skips user ids that aren't an opaque token, and lone surrogates in stored strings", () => {
+    const note = readNotification({
+      activities: [{ ...summary, userId: 'g"x' }, { ...summary, userId: "g-ok", deviceName: "fenix\ud800" }],
+      deregistrations: [{ userId: "a\u0000b" }],
+      userPermissionsChange: [{ userId: "", permissions: [] }],
+    });
+    expect(note.workouts.map((w: { userId: string }) => w.userId)).toEqual(["g-ok"]);
+    expect(note.workouts[0].workout.device).toBe("Garmin Fenix");
+    expect(note.skipped).toBe(1);
+    expect(note.deregistered).toEqual([]);
+    expect(note.permissions).toEqual([]);
+  });
+
   it("caps deregistrations and permission changes per push too", () => {
     const many = Array.from({ length: MAX_RECORDS + 5 }, (_, i) => ({ userId: `g-${i}`, permissions: [] }));
     const note = readNotification({ deregistrations: many, userPermissionsChange: many });

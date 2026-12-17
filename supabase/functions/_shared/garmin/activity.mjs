@@ -14,7 +14,9 @@ export const MAX_SAMPLES = 50_000;
 export const MAX_RECORDS = 500;
 // Postgres refuses NUL in text and jsonb: one such string would fail the whole push's write, on every redelivery.
 // deno-lint-ignore no-control-regex
-const clean = (v) => String(v).replace(/[\u0000-\u001f\u007f]/g, "");
+const clean = (v) => String(v).replace(/[\u0000-\u001f\u007f\ud800-\udfff]/g, "");
+// A Garmin user id is an opaque token; anything else is skipped rather than sent into a query that would fail.
+const garminId = (v) => (v != null && /^[A-Za-z0-9_-]{1,128}$/.test(String(v)) ? String(v) : "");
 
 // activityType is an open enum (RUNNING, TRAIL_RUNNING, TREADMILL_RUNNING,
 // ULTRA_RUN, WALKING, HIKING, …), so match families rather than a closed list.
@@ -115,7 +117,7 @@ export function readNotification(body) {
     const list = Array.isArray(body[feed]) ? body[feed] : [];
     for (const item of list) {
       if (++seen > MAX_RECORDS) { out.skipped++; continue; }
-      const userId = item?.userId != null ? String(item.userId) : "";
+      const userId = garminId(item?.userId);
       if (!userId) { out.skipped++; continue; }
       if (typeof item.callbackURL === "string") { out.pings++; continue; }
       const workout = normalizeActivity(item);
@@ -124,12 +126,12 @@ export function readNotification(body) {
     }
   }
   for (const item of (Array.isArray(body.deregistrations) ? body.deregistrations : []).slice(0, MAX_RECORDS)) {
-    if (item?.userId != null) out.deregistered.push(String(item.userId));
+    if (garminId(item?.userId)) out.deregistered.push(garminId(item.userId));
   }
   for (const item of (Array.isArray(body.userPermissionsChange) ? body.userPermissionsChange : []).slice(0, MAX_RECORDS)) {
-    if (item?.userId == null) continue;
+    if (!garminId(item?.userId)) continue;
     const permissions = Array.isArray(item.permissions) ? item.permissions.map(String) : [];
-    out.permissions.push({ userId: String(item.userId), permissions });
+    out.permissions.push({ userId: garminId(item.userId), permissions });
   }
   return out;
 }
