@@ -74,7 +74,7 @@ export function buildSessionCard(s: SessionCardSource): { greeting: string; card
     greeting: t("coach.sessionGreeting", { type: typeLabel, date: fmt.sht(s.date), km: s.km }),
     card: {
       typeLabel,
-      typeColor: (TCLR as Record<string, string>)[String(s.type)] || "text-violet-400",
+      typeColor: (TCLR as Record<string, string>)[String(s.type)] || "text-type-other",
       date: fmt.sht(s.date),
       title: describeSession(s as PlanSession),
       meta: [s.km + " km", est && "~" + est, s.pace ? fmt.pace(s.pace) + "/km" : ""]

@@ -11,19 +11,19 @@ export function BleScanList({ pairing, pairedId }: { pairing: ReturnType<typeof 
   return (
     <div className="space-y-2">
       <button type="button" onClick={startScan} disabled={scanning}
-        className="w-full py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 disabled:opacity-50">
+        className="w-full py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 disabled:opacity-50">
         {scanning ? <Loader size={15} className="animate-spin" /> : <Bluetooth size={15} />}
         {scanning ? t("settings.hrSensor.scanning") : t("settings.hrSensor.pair")}
       </button>
       {found.map(d => (
         <button key={d.id} type="button" onClick={() => choose(d)}
-          className="w-full flex items-center justify-between gap-2 bg-slate-700/60 hover:bg-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200">
+          className="w-full flex items-center justify-between gap-2 bg-raised/60 hover:bg-raised rounded-xl px-3 py-2 text-sm text-fg-soft">
           <span className="truncate">{d.name}</span>
-          {pairedId === d.id && <Check size={15} className="text-emerald-400 shrink-0" />}
+          {pairedId === d.id && <Check size={15} className="text-ok-bright shrink-0" />}
         </button>
       ))}
       {!scanning && !found.length && (
-        <p className="text-xs text-slate-500">{t("settings.hrSensor.pairHelp")}</p>
+        <p className="text-xs text-fg-faint">{t("settings.hrSensor.pairHelp")}</p>
       )}
       {showDisclosure && <HrSensorDisclosure onAccept={acceptDisclosure} onCancel={cancelDisclosure} />}
     </div>

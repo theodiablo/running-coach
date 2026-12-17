@@ -58,23 +58,23 @@ export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRe
   };
 
   return (
-    <div className="bg-slate-800 rounded-2xl p-4 space-y-3">
+    <div className="bg-surface rounded-2xl p-4 space-y-3">
       <div className="flex items-start gap-2">
-        <BellRing size={16} className="text-orange-400 flex-shrink-0 mt-0.5"/>
+        <BellRing size={16} className="text-accent-fg flex-shrink-0 mt-0.5"/>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-200">{t("reminders.settings.title")}</p>
-          <p className="text-xs text-slate-400 mt-1">{t("reminders.settings.subtitle")}</p>
+          <p className="text-sm font-semibold text-fg-soft">{t("reminders.settings.title")}</p>
+          <p className="text-xs text-fg-muted mt-1">{t("reminders.settings.subtitle")}</p>
         </div>
       </div>
 
       <label className="flex items-center justify-between gap-3 cursor-pointer">
-        <span className="text-sm text-slate-300">{t("reminders.settings.toggle")}</span>
+        <span className="text-sm text-fg-subtle">{t("reminders.settings.toggle")}</span>
         <input type="checkbox" checked={on} onChange={onToggle}
           className="w-4 h-4 accent-orange-500 flex-shrink-0"/>
       </label>
 
       {denied && (
-        <p className="text-xs text-amber-300 leading-snug">{t("reminders.settings.denied")}</p>
+        <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.denied")}</p>
       )}
 
       {on && (
@@ -94,7 +94,7 @@ export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRe
               </select>
             </div>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-fg-faint">
             {preview
               ? t("reminders.settings.nextUp", {when: fmt.sht(ymd(preview)) + " · " + prefs.time})
               : t("reminders.settings.nonePlanned")}

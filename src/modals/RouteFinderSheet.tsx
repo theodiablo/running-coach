@@ -183,15 +183,15 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900 z-[60] flex flex-col animate-slide-up">
-      <header className="flex items-center justify-between px-4 border-b border-slate-800"
+    <div className="fixed inset-0 bg-page z-[60] flex flex-col animate-slide-up">
+      <header className="flex items-center justify-between px-4 border-b border-line-subtle"
         style={{ height: "calc(44px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         <div className="flex items-center gap-1.5">
-          <Search size={15} className="text-orange-400" />
+          <Search size={15} className="text-accent-fg" />
           <span className="text-sm font-semibold">{t("routeFinder.title")}</span>
         </div>
         <button onClick={onClose} aria-label={t("common.close")}
-          className="text-slate-400 hover:text-white p-1.5"><X size={18} /></button>
+          className="text-fg-muted hover:text-fg p-1.5"><X size={18} /></button>
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
@@ -200,19 +200,19 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
             onGuidePick={pickStart ? undefined : setSelectedId}
             onPick={pickStart ? onPick : undefined} className="h-full w-full" style={{}} />
           {pickStart && (
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[1000] bg-slate-900/85 text-slate-200 text-xs rounded-full px-3 py-1.5 border border-slate-700">
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[1000] bg-page/85 text-fg-soft text-xs rounded-full px-3 py-1.5 border border-line">
               {t("routeFinder.pickStartHint")}
             </div>
           )}
         </div>
 
         <div className="p-4 space-y-4">
-          <p className="text-xs text-slate-400 -mb-1">{t("routeFinder.subtitle")}</p>
+          <p className="text-xs text-fg-muted -mb-1">{t("routeFinder.subtitle")}</p>
           {/* Distance: a slider (touch-friendly, no keyboard) with preset quick-picks */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <p className="text-xs text-slate-400">{t("routeFinder.distance.label")}</p>
-              <span className="text-base font-bold text-white tabular-nums">{t("routeFinder.distance.chip", { km: sliderKm })}</span>
+              <p className="text-xs text-fg-muted">{t("routeFinder.distance.label")}</p>
+              <span className="text-base font-bold text-fg tabular-nums">{t("routeFinder.distance.chip", { km: sliderKm })}</span>
             </div>
             <input type="range" min={DISTANCE_MIN} max={DISTANCE_MAX} step={1} value={sliderKm}
               onChange={e => changeDistance(e.target.value)}
@@ -223,8 +223,8 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
                 return (
                   <button key={d} onClick={() => changeDistance(String(d))}
                     className={"px-3 py-1 rounded-full text-xs font-semibold border " + (on
-                      ? "bg-orange-500 border-orange-500 text-white"
-                      : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500")}>
+                      ? "bg-accent border-accent text-fg"
+                      : "bg-surface border-line text-fg-subtle hover:border-line-hover")}>
                     {t("routeFinder.distance.chip", { km: d })}
                   </button>
                 );
@@ -234,15 +234,15 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
 
           {/* Terrain */}
           <div>
-            <p className="text-xs text-slate-400 mb-1.5">{t("routeFinder.terrain.label")}</p>
+            <p className="text-xs text-fg-muted mb-1.5">{t("routeFinder.terrain.label")}</p>
             <div className="flex gap-2">
               {TERRAINS.map(tr => {
                 const on = terrain === tr;
                 return (
                   <button key={tr} onClick={() => changeTerrain(tr)}
                     className={"flex-1 px-3 py-1.5 rounded-lg text-sm font-semibold border " + (on
-                      ? "bg-slate-700 border-orange-400 text-white"
-                      : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500")}>
+                      ? "bg-raised border-accent-fg text-fg"
+                      : "bg-surface border-line text-fg-subtle hover:border-line-hover")}>
                     {t("routeFinder.terrain." + tr)}
                   </button>
                 );
@@ -254,19 +254,19 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setSomewhereNew(v => !v)} aria-pressed={somewhereNew}
               className={"flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border " + (somewhereNew
-                ? "bg-sky-500/20 border-sky-400 text-sky-200"
-                : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500")}>
+                ? "bg-info/20 border-info-bright text-sky-200"
+                : "bg-surface border-line text-fg-subtle hover:border-line-hover")}>
               <Sparkles size={13} />{t("routeFinder.somewhereNew")}
             </button>
             <button onClick={() => setPickStart(v => !v)} aria-pressed={pickStart}
               className={"flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border " + (pickStart || customStart
-                ? "bg-sky-500/20 border-sky-400 text-sky-200"
-                : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500")}>
+                ? "bg-info/20 border-info-bright text-sky-200"
+                : "bg-surface border-line text-fg-subtle hover:border-line-hover")}>
               <MapPin size={13} />{t("routeFinder.pickStart")}
             </button>
             {customStart && (
               <button onClick={() => changeStart(null)}
-                className="px-3 py-1.5 rounded-full text-xs font-semibold border bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-500">
+                className="px-3 py-1.5 rounded-full text-xs font-semibold border bg-surface border-line text-fg-muted hover:border-line-hover">
                 {t("routeFinder.useMyLocation")}
               </button>
             )}
@@ -278,7 +278,7 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
                 asks for different loops (onGenerate), which costs a generation, so
                 it must not keep saying "find routes". */}
             <button onClick={onGenerate} disabled={loading || !(km > 0)}
-              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white disabled:opacity-50">
+              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong text-fg disabled:opacity-50">
               {loading ? <Loader size={16} className="animate-spin" />
                 : candidates?.length ? <RefreshCw size={16} /> : <Search size={16} />}
               {loading ? t("routeFinder.searching")
@@ -294,19 +294,19 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
                 return (
                   <button key={c.id} onClick={() => setSelectedId(c.id)}
                     className={"w-full text-left rounded-xl border p-3 transition-colors " + (on
-                      ? "bg-sky-500/10 border-sky-400"
-                      : "bg-slate-800 border-slate-700 hover:border-slate-500")}>
+                      ? "bg-info/10 border-info-bright"
+                      : "bg-surface border-line hover:border-line-hover")}>
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-white">
+                      <span className="text-sm font-semibold text-fg">
                         {t("routeFinder.card.candidate", { n: i + 1 })}
                       </span>
-                      {on && <span className="flex items-center gap-1 text-2xs text-sky-300"><Check size={13} />{t("routeFinder.selected")}</span>}
+                      {on && <span className="flex items-center gap-1 text-2xs text-info-fg"><Check size={13} />{t("routeFinder.selected")}</span>}
                     </div>
-                    <div className="mt-1 flex items-center gap-3 text-sm text-slate-300">
-                      <span className="font-semibold text-white">{t("routeFinder.card.distance", { km: c.km.toFixed(1) })}</span>
-                      <span className="text-slate-400">{t("routeFinder.card.elevation", { m: c.elevation })}</span>
-                      {c.character && <span className="text-slate-400">{t("routeFinder.character." + c.character)}</span>}
-                      <span className="ml-auto text-slate-500 hover:text-sky-300"
+                    <div className="mt-1 flex items-center gap-3 text-sm text-fg-subtle">
+                      <span className="font-semibold text-fg">{t("routeFinder.card.distance", { km: c.km.toFixed(1) })}</span>
+                      <span className="text-fg-muted">{t("routeFinder.card.elevation", { m: c.elevation })}</span>
+                      {c.character && <span className="text-fg-muted">{t("routeFinder.character." + c.character)}</span>}
+                      <span className="ml-auto text-fg-faint hover:text-info-fg"
                         role="button" tabIndex={0} aria-label={t("routeFinder.save")}
                         onClick={e => { e.stopPropagation(); onSave(c); }}
                         onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); onSave(c); } }}>
@@ -322,42 +322,42 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
           {/* Saved favourites */}
           {saved.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs text-slate-400">{t("routeFinder.favorites")}</p>
+              <p className="text-xs text-fg-muted">{t("routeFinder.favorites")}</p>
               {saved.map(s => (
-                <div key={s.id} className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 py-2 pl-3 pr-2">
+                <div key={s.id} className="flex items-center gap-2 rounded-xl border border-line bg-surface py-2 pl-3 pr-2">
                   <div className="flex-1 min-w-0">
                     <input value={s.label ?? ""}
                       onChange={e => onEditSavedLabel(s.id, e.target.value)}
                       onBlur={e => onCommitSavedLabel(s.id, e.target.value)}
                       onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
                       placeholder={t("routeFinder.namePlaceholder")} aria-label={t("routeFinder.namePlaceholder")}
-                      className="w-full bg-transparent text-sm font-semibold text-white outline-none placeholder-slate-500" />
-                    <span className="text-xs text-slate-400">
+                      className="w-full bg-transparent text-sm font-semibold text-fg outline-none placeholder-fg-faint" />
+                    <span className="text-xs text-fg-muted">
                       {t("routeFinder.card.distance", { km: s.km.toFixed(1) })} · {t("routeFinder.card.elevation", { m: s.elevation })}
                     </span>
                   </div>
                   <button onClick={() => { onSelect(s); onClose(); }} aria-label={t("routeFinder.confirm")}
-                    className="p-1.5 text-sky-400 hover:text-sky-300"><Play size={16} /></button>
+                    className="p-1.5 text-info-bright hover:text-info-fg"><Play size={16} /></button>
                   <button onClick={() => onDeleteSaved(s.id)} aria-label={t("routeFinder.removeSaved")}
-                    className="p-1.5 text-slate-500 hover:text-red-400"><Trash2 size={16} /></button>
+                    className="p-1.5 text-fg-faint hover:text-danger-fg"><Trash2 size={16} /></button>
                 </div>
               ))}
             </div>
           )}
 
           {/* Safety framing — always visible, factual, not dismissable */}
-          <p className="text-2xs leading-snug text-amber-200/90 bg-amber-400/10 border border-amber-400/20 rounded-xl px-3 py-2">
+          <p className="text-2xs leading-snug text-warn-fg-pale/90 bg-warn-bright/10 border border-warn-bright/20 rounded-xl px-3 py-2">
             {t("routeFinder.safety")}
           </p>
-          <p className="text-2xs text-slate-500 leading-snug">{t("routeFinder.attribution")}</p>
+          <p className="text-2xs text-fg-faint leading-snug">{t("routeFinder.attribution")}</p>
         </div>
       </div>
 
       {/* Confirm bar */}
       {selected && (
-        <div className="p-4 border-t border-slate-800" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
+        <div className="p-4 border-t border-line-subtle" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
           <button onClick={confirm}
-            className="w-full py-3.5 rounded-2xl text-base font-semibold bg-orange-500 hover:bg-orange-600 text-white">
+            className="w-full py-3.5 rounded-2xl text-base font-semibold bg-accent hover:bg-accent-strong text-fg">
             {t("routeFinder.confirm")}
           </button>
         </div>

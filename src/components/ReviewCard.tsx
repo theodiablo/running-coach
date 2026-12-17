@@ -17,13 +17,13 @@ export function ReviewCard({ ask, onSeen, onAnswer }: {
   const { t } = useTranslation();
   const ref = useSeenOnScreen<HTMLDivElement>(true, onSeen);
   return (
-    <div ref={ref} role="status" className="rounded-xl p-3.5 bg-slate-800/70 border border-slate-700/60 space-y-3">
+    <div ref={ref} role="status" className="rounded-xl p-3.5 bg-surface/70 border border-line/60 space-y-3">
       <div className="flex items-start gap-3">
-        <span className="w-8 h-8 rounded-lg bg-orange-500/15 flex items-center justify-center flex-shrink-0">
+        <span className="w-8 h-8 rounded-lg bg-accent/15 flex items-center justify-center flex-shrink-0">
           <Star size={16} className="text-accent-fg"/>
         </span>
         <div className="flex-1 min-w-0 space-y-1">
-          <p className="text-sm font-medium text-slate-100">{t("app.review.title")}</p>
+          <p className="text-sm font-medium text-fg-strong">{t("app.review.title")}</p>
           <p className="text-xs text-fg-subtle leading-relaxed">{t(isIos ? "app.review.bodyIos" : "app.review.bodyAndroid")}</p>
           <p className="text-xs text-fg-muted italic">{DEVELOPER_SIGNATURE}</p>
         </div>

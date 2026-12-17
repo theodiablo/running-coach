@@ -34,11 +34,3 @@ export function makeCloudProvider(config: CloudProviderConfig): ImportProvider {
     },
   };
 }
-
-// Example registration proving the wiring end-to-end while staying invisible
-// (no VITE_GARMIN_CLIENT_ID exists, so isAvailable() is false everywhere).
-export const garminCloudProvider = makeCloudProvider({
-  id: "garmin",
-  label: "Garmin Connect",
-  clientId: import.meta.env?.VITE_GARMIN_CLIENT_ID,
-});

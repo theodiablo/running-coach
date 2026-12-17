@@ -21,7 +21,7 @@ export function HrSensorDisclosure({ onAccept, onCancel }: HrSensorDisclosurePro
         <BetaBadge label={t("settings.newBeta")} />
       </div>
       <div className="p-4 space-y-3 text-sm text-fg-subtle">
-        <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs leading-snug text-amber-100">
+        <div className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2 text-xs leading-snug text-amber-100">
           {t("settings.hrDisclosure.warning")}
         </div>
         <p>

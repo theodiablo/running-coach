@@ -93,7 +93,7 @@ export function HoldCtrl({ onHold, color, children, hint, holdMs = HOLD_MS }: {
           reduced-motion block (src/index.css), like the spinner. Inline transform:
           Tailwind v4's scale-x-* sets `scale`, which this transition ignores. */}
       <span aria-hidden="true" data-testid="hold-fill"
-        className="hold-fill absolute inset-0 origin-left bg-black/25"
+        className="hold-fill absolute inset-0 origin-left bg-scrim/25"
         style={{ transform: `scaleX(${holding ? 1 : 0})`, transitionProperty: "transform", transitionTimingFunction: "linear", transitionDuration: holding ? `${holdMs}ms` : "0ms" }} />
       <span aria-live="polite" className="relative flex items-center justify-center gap-2">
         {hinting ? hint : children}
@@ -109,9 +109,9 @@ export function CountdownOverlay({ count, onCancel }: { count: number; onCancel:
   const { t } = useTranslation();
   return (
     <button type="button" onClick={onCancel} aria-label={t("common.cancel")}
-      className="absolute inset-0 z-[1100] flex items-center justify-center bg-slate-900/85">
+      className="absolute inset-0 z-[1100] flex items-center justify-center bg-page/85">
       <span key={count} aria-live="assertive"
-        className="text-8xl font-extrabold text-orange-400 tabular-nums animate-countdown">
+        className="text-8xl font-extrabold text-accent-fg tabular-nums animate-countdown">
         {count > 0 ? count : t("tracker.countdown.go")}
       </span>
     </button>
@@ -139,7 +139,7 @@ export function DiscardConfirm({ message, onCancel, onAccept }: {
 export function RecorderExitBtn({ onClick, label }: { onClick: () => void; label: string }) {
   return (
     <button onClick={onClick} aria-label={label}
-      className="-ml-1.5 text-slate-400 hover:text-white p-1.5"><ChevronDown size={20} /></button>
+      className="-ml-1.5 text-fg-muted hover:text-fg p-1.5"><ChevronDown size={20} /></button>
   );
 }
 
@@ -150,21 +150,21 @@ export function MinimizedRecorderBar({ state, title, detail, onOpen }: {
   const { t } = useTranslation();
   return (
     <button type="button" onClick={onOpen}
-      className="fixed inset-x-3 z-30 flex items-center gap-2.5 px-3.5 py-3 rounded-2xl bg-slate-800 border border-orange-500/50 shadow-lg text-left active:scale-[0.98] transition-transform animate-slide-up"
+      className="fixed inset-x-3 z-30 flex items-center gap-2.5 px-3.5 py-3 rounded-2xl bg-surface border border-accent/50 shadow-lg text-left active:scale-[0.98] transition-transform animate-slide-up"
       style={{ bottom: "calc(64px + var(--safe-bottom) + 0.75rem)" }}>
       {state === "tracking" ? (
         <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
-          <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+          <span className="absolute inline-flex h-full w-full rounded-full bg-danger-fg opacity-75 animate-ping" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
         </span>
       ) : (
-        <span className={"h-2.5 w-2.5 rounded-full shrink-0 " + (state === "paused" ? "bg-amber-400" : "bg-emerald-400")} aria-hidden />
+        <span className={"h-2.5 w-2.5 rounded-full shrink-0 " + (state === "paused" ? "bg-warn-bright" : "bg-ok-bright")} aria-hidden />
       )}
       <span className="flex-1 min-w-0">
-        <span className="block text-sm font-semibold text-white truncate">{title}</span>
-        <span className="block text-xs text-slate-400 tabular-nums truncate">{detail}</span>
+        <span className="block text-sm font-semibold text-fg truncate">{title}</span>
+        <span className="block text-xs text-fg-muted tabular-nums truncate">{detail}</span>
       </span>
-      <span className="flex items-center gap-1 text-xs font-semibold text-orange-300 shrink-0">
+      <span className="flex items-center gap-1 text-xs font-semibold text-accent-fg-soft shrink-0">
         {t("tracker.minimize.open")}<ChevronUp size={16} />
       </span>
     </button>

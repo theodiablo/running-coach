@@ -24,7 +24,7 @@ beforeAll(() => {
   for (const [family, file] of FONT_FILES) GlobalFonts.registerFromPath(require.resolve(file), family);
 });
 
-type Drawn = { s: string; x: number; w: number; align: string };
+type Drawn = { s: string; x: number; y: number; w: number; align: string };
 
 // A real canvas behind a proxy that records text and refuses what iOS 15.4 lacks.
 function instrumented() {
@@ -35,7 +35,7 @@ function instrumented() {
   const ctx = new Proxy(target, {
     get(t, k) {
       if (k === "roundRect") throw new Error("ctx.roundRect is iOS 16+");
-      if (k === "fillText") return (s: string, x: number, y: number) => { texts.push({ s, x, w: t.measureText(s).width, align: t.textAlign }); t.fillText(s, x, y); };
+      if (k === "fillText") return (s: string, x: number, y: number) => { texts.push({ s, x, y, w: t.measureText(s).width, align: t.textAlign }); t.fillText(s, x, y); };
       if (k === "stroke") return () => { strokes.push(t.lineWidth); t.stroke(); };
       const v = Reflect.get(t, k);
       return typeof v === "function" ? v.bind(t) : v;
@@ -125,6 +125,17 @@ describe("render for eyes", () => {
 
 describe("drawCard details", () => {
   const t = tFor("en");
+
+  it("keeps a device attribution on every card style, without overlapping the footer", () => {
+    for (const view of views(t)) {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, { ...view, source: "Garmin Forerunner 965" });
+      const tag = texts.find(d => d.s === "Garmin Forerunner 965");
+      expect(tag, view.style).toBeDefined();
+      const sameRow = texts.filter(d => d !== tag && d.y === tag!.y);
+      for (const d of sameRow) expect(d.x + d.w, `${view.style}: ${d.s}`).toBeLessThanOrEqual(tag!.x - tag!.w);
+    }
+  });
 
   it("wraps a word wider than the line without overflowing any line", () => {
     const view = views(t)[3] as Extract<CardView, { style: "week" }>;

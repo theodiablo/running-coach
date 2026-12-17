@@ -20,9 +20,9 @@ type LoginIntent = "signin" | "signup";
 // on its way, or a limiter wants a moment.
 type LoginMessage = { type: "err" | "ok" | "info"; text: string };
 const MSG_CLS: Record<LoginMessage["type"], string> = {
-  err: "text-red-400",
-  ok: "text-emerald-400",
-  info: "text-amber-400",
+  err: "text-danger-fg",
+  ok: "text-ok-bright",
+  info: "text-warn-bright",
 };
 // The two dead ends the one form can hit, each with both ways out offered
 // inline. Cleared as soon as the email or password changes — a fork is about
@@ -257,16 +257,16 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
 
   const emailField = (
     <label className="block">
-      <span className="text-xs text-slate-400">{t("login.email")}</span>
-      <div className="mt-1 flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3">
-        <Mail size={16} className="text-slate-500" />
+      <span className="text-xs text-fg-muted">{t("login.email")}</span>
+      <div className="mt-1 flex items-center gap-2 bg-page border border-line rounded-lg px-3">
+        <Mail size={16} className="text-fg-faint" />
         <input
           type="email"
           required
           autoComplete="email"
           value={email}
           onChange={edit(setEmail)}
-          className="flex-1 bg-transparent py-2 text-sm text-white outline-none"
+          className="flex-1 bg-transparent py-2 text-sm text-fg outline-none"
           placeholder={t("login.emailPlaceholder")}
         />
       </div>
@@ -278,23 +278,23 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
   );
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-page flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="flex items-center justify-center gap-2 mb-6">
-          <BrandLogo className="text-orange-400" size={26} />
-          <h1 className="text-xl font-bold text-white">{t("login.brand")}</h1>
+          <BrandLogo className="text-accent-fg" size={26} />
+          <h1 className="text-xl font-bold text-fg">{t("login.brand")}</h1>
         </div>
 
-        <div className="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
+        <div className="bg-surface border border-line rounded-2xl p-5 shadow-xl">
           {sent ? (
             /* An email is out. Show where it went and how to get out of here,
                with nothing left to press. */
             <div className="text-center space-y-3">
-              <div className="mx-auto w-12 h-12 rounded-2xl bg-orange-500/15 flex items-center justify-center">
-                <MailCheck className="text-orange-400" size={24} />
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-accent/15 flex items-center justify-center">
+                <MailCheck className="text-accent-fg" size={24} />
               </div>
-              <h2 className="text-lg font-bold text-white">{t("login.sent.title")}</h2>
-              <p className="text-sm text-slate-300">
+              <h2 className="text-lg font-bold text-fg">{t("login.sent.title")}</h2>
+              <p className="text-sm text-fg-subtle">
                 {/* Reset never claims an email was sent: Supabase answers a
                     reset request the same way for a known and an unknown
                     address, so "we sent it" would be a claim the server never
@@ -303,35 +303,35 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
                   ? t("login.reset.sentBody", { email: sent.email })
                   : t("login.sent.body", { email: sent.email })}
               </p>
-              <p className="text-xs text-slate-500">{t("login.sent.spam")}</p>
+              <p className="text-xs text-fg-faint">{t("login.sent.spam")}</p>
               <button type="button" onClick={backToForm}
-                className="text-sm text-slate-400 hover:text-slate-200 underline">
+                className="text-sm text-fg-muted hover:text-fg-soft underline">
                 {sent.kind === "reset" ? t("login.reset.back") : t("login.sent.back")}
               </button>
             </div>
           ) : askingReset ? (
             <>
               <div className="text-center space-y-1 mb-4">
-                <h2 className="text-lg font-bold text-white">{t("login.reset.title")}</h2>
-                <p className="text-sm text-slate-400">{t("login.reset.intro")}</p>
+                <h2 className="text-lg font-bold text-fg">{t("login.reset.title")}</h2>
+                <p className="text-sm text-fg-muted">{t("login.reset.intro")}</p>
               </div>
               <form onSubmit={run(sendResetLink)} className="space-y-3">
                 {emailField}
                 <button type="submit" disabled={busy}
-                  className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-medium py-2.5 rounded-lg transition">
+                  className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-strong disabled:opacity-60 text-fg font-medium py-2.5 rounded-lg transition">
                   {busy && <Loader size={16} className="animate-spin" />}
                   {t("login.reset.send")}
                 </button>
               </form>
               <button type="button" onClick={backToForm}
-                className="mt-3 w-full text-sm text-slate-400 hover:text-slate-200 underline">
+                className="mt-3 w-full text-sm text-fg-muted hover:text-fg-soft underline">
                 {t("login.reset.back")}
               </button>
               {message}
             </>
           ) : (
             <>
-              <h2 className="text-lg font-bold text-white text-center mb-4">
+              <h2 className="text-lg font-bold text-fg text-center mb-4">
                 {intent === "signup" ? t("login.headingSignup") : t("login.heading")}
               </h2>
 
@@ -350,25 +350,25 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
                 type="button"
                 onClick={withApple}
                 disabled={busy}
-                className="mt-2 w-full flex items-center justify-center gap-2 bg-black hover:bg-slate-950 disabled:opacity-60 text-white font-medium py-2.5 rounded-lg border border-slate-600 transition"
+                className="mt-2 w-full flex items-center justify-center gap-2 bg-scrim hover:bg-slate-950 disabled:opacity-60 text-fg font-medium py-2.5 rounded-lg border border-line-strong transition"
               >
                 <AppleIcon />
                 {t("login.continueWithApple")}
               </button>
 
               <div className="flex items-center gap-3 my-4">
-                <div className="h-px flex-1 bg-slate-700" />
-                <span className="text-xs text-slate-500">{t("login.orWithEmail")}</span>
-                <div className="h-px flex-1 bg-slate-700" />
+                <div className="h-px flex-1 bg-raised" />
+                <span className="text-xs text-fg-faint">{t("login.orWithEmail")}</span>
+                <div className="h-px flex-1 bg-raised" />
               </div>
 
               <form onSubmit={onSubmit} className="space-y-3">
                 {emailField}
 
                 <label className="block">
-                  <span className="text-xs text-slate-400">{t("login.password")}</span>
-                  <div className="mt-1 flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3">
-                    <Lock size={16} className="text-slate-500" />
+                  <span className="text-xs text-fg-muted">{t("login.password")}</span>
+                  <div className="mt-1 flex items-center gap-2 bg-page border border-line rounded-lg px-3">
+                    <Lock size={16} className="text-fg-faint" />
                     <input
                       type="password"
                       required
@@ -379,20 +379,20 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
                       autoComplete={intent === "signup" ? "new-password" : "current-password"}
                       value={password}
                       onChange={edit(setPassword)}
-                      className="flex-1 bg-transparent py-2 text-sm text-white outline-none"
+                      className="flex-1 bg-transparent py-2 text-sm text-fg outline-none"
                       placeholder={t("login.passwordPlaceholder")}
                     />
                   </div>
                 </label>
 
                 {intent === "signup" && (
-                  <p className="text-xs text-slate-500">{t("settings.account.passwordRules")}</p>
+                  <p className="text-xs text-fg-faint">{t("settings.account.passwordRules")}</p>
                 )}
 
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-medium py-2.5 rounded-lg transition"
+                  className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-strong disabled:opacity-60 text-fg font-medium py-2.5 rounded-lg transition"
                 >
                   {busy && <Loader size={16} className="animate-spin" />}
                   {intent === "signup" ? t("login.createAccount") : t("login.continue")}
@@ -400,32 +400,32 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
               </form>
 
               {fork ? (
-                <div className="mt-4 border border-slate-600 rounded-xl p-3 space-y-2.5 bg-slate-900/50">
-                  <p className="text-sm text-slate-300">
+                <div className="mt-4 border border-line-strong rounded-xl p-3 space-y-2.5 bg-page/50">
+                  <p className="text-sm text-fg-subtle">
                     {fork === "email-taken" ? t("login.fork.takenTitle") : t("login.fork.signInFailedTitle")}
                   </p>
                   {fork === "signin-failed" ? (
                     <>
                       <button type="button" disabled={busy} onClick={run(createAccount)}
-                        className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-sm font-medium py-2.5 rounded-lg transition">
+                        className="w-full bg-accent hover:bg-accent-strong disabled:opacity-60 text-fg text-sm font-medium py-2.5 rounded-lg transition">
                         {t("login.fork.create")}
                       </button>
-                      <p className="text-xs text-slate-500">{t("settings.account.passwordRules")}</p>
+                      <p className="text-xs text-fg-faint">{t("settings.account.passwordRules")}</p>
                     </>
                   ) : (
                     <button type="button" disabled={busy} onClick={run(signIn)}
-                      className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-sm font-medium py-2.5 rounded-lg transition">
+                      className="w-full bg-accent hover:bg-accent-strong disabled:opacity-60 text-fg text-sm font-medium py-2.5 rounded-lg transition">
                       {t("login.fork.signIn")}
                     </button>
                   )}
                   <button type="button" disabled={busy} onClick={run(sendResetLink)}
-                    className="w-full bg-slate-700 hover:bg-slate-600 disabled:opacity-60 text-slate-200 text-sm font-medium py-2.5 rounded-lg transition">
+                    className="w-full bg-raised hover:bg-raised-hover disabled:opacity-60 text-fg-soft text-sm font-medium py-2.5 rounded-lg transition">
                     {t("login.fork.reset")}
                   </button>
                 </div>
               ) : (
                 <button type="button" onClick={() => { setAskingReset(true); setMsg(null); onClearAuthError?.(); }}
-                  className="mt-3 w-full text-sm text-slate-400 hover:text-slate-200 underline">
+                  className="mt-3 w-full text-sm text-fg-muted hover:text-fg-soft underline">
                   {t("login.forgot")}
                 </button>
               )}
@@ -435,10 +435,10 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
           )}
         </div>
 
-        <p className="text-center text-xs text-slate-600 mt-4">
+        <p className="text-center text-xs text-fg-dim mt-4">
           {t("login.dataSync")}{" "}
           <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer"
-            className="text-slate-500 underline hover:text-slate-300">{t("login.privacy")}</a>
+            className="text-fg-faint underline hover:text-fg-subtle">{t("login.privacy")}</a>
         </p>
       </div>
     </div>

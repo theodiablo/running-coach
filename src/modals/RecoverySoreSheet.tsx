@@ -27,7 +27,7 @@ export function RecoverySoreSheet({ onLighter, onCoach, onClose }: RecoverySoreS
         <span className="block text-xs text-orange-100/90 mt-0.5">{t("dashboard.sore.lighterHint")}</span>
       </button>
       <button onClick={onCoach}
-        className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-raised hover:bg-raised-hover text-slate-100 py-3 text-sm font-semibold transition-colors">
+        className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-raised hover:bg-raised-hover text-fg-strong py-3 text-sm font-semibold transition-colors">
         <CoachAvatar chip size={15}/>{t("dashboard.sore.coach")}
       </button>
       <p className="flex items-start gap-1.5 text-2xs text-fg-muted leading-snug">

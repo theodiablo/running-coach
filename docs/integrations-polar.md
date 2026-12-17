@@ -68,7 +68,7 @@ user's token — neither ever reaches the SPA bundle, mirroring `coach-agent`.
 
 ## Activation (maintainer)
 
-Dormant until configured — exactly like `garminCloudProvider` and telemetry.
+Dormant until configured — exactly like the other cloud providers and telemetry.
 Without the pieces below, `isAvailable()` is `false`, nothing renders, and the
 edge function returns `{ skipped }`. To turn it on:
 

@@ -457,8 +457,8 @@ pipeline needs no changes. Three providers:
   + `integration_connections` table (service-role-only), and the provider's
   `isAvailable()` is false without `VITE_POLAR_CLIENT_ID` (wired into
   `deploy.yml`/`deploy-pr.yml` AND `release.yml`/`android-pr.yml`) — so it
-  ships as a safe no-op, like `garminCloudProvider` (`providers/cloud.ts`,
-  still scaffold-only). The edge function returns each exercise's raw **GPX**,
+  ships as a safe no-op, like every cloud provider (Suunto, COROS, Garmin:
+  `docs/integrations-*.md`). The edge function returns each exercise's raw **GPX**,
   parsed **client-side** by the app's existing `parseActivityFile`.
   `completePolarAuth()` (RunningCoach boot + the `rc-cloud-oauth-return` event)
   finishes the OAuth return, gated on a `state` marker so it never collides

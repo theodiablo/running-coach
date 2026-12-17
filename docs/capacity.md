@@ -62,7 +62,7 @@ watcher"). Past the cap a channel fails and the banner falls back to polling.
 ## Shared third-party quotas
 - **Anthropic API** (coach): org-level rate limits and spend.
 - **OpenRouteService** (route finder): one key, one quota for every user.
-- **Polar / Suunto / COROS**: per-app API limits.
+- **Polar / Suunto / COROS / Garmin**: per-app API limits (Garmin's Starter tier also caps how many users can connect).
 - **PostHog**: plan event cap (opt-in consent keeps volume low).
 
 ## Database

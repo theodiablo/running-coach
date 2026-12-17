@@ -64,7 +64,7 @@ export default function ResetPasswordScreen({ email, onDone }: { email?: string 
 
         <Card variant="bordered" padding="lg" elevated>
           <div className="text-center space-y-3 mb-4">
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-orange-500/15 flex items-center justify-center">
+            <div className="mx-auto w-12 h-12 rounded-2xl bg-accent/15 flex items-center justify-center">
               <KeyRound className="text-accent-fg" size={24} />
             </div>
             <h2 className="text-lg font-bold text-fg">{t("login.newPassword.title")}</h2>

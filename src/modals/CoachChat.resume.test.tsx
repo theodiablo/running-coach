@@ -106,4 +106,15 @@ describe("CoachChat weekly review", () => {
     expect(onReviewShown).toHaveBeenCalledWith("2026-01-05");
     expect(screen.getByLabelText("Message to coach").getAttribute("placeholder")).toBe("Suggest an edit…");
   });
+
+  it("is still a review when reopened: titled as one, with no starter prompts under it", async () => {
+    const onSuspend = vi.fn<(s: CoachChatSnapshot | null) => void>();
+    let first!: ReturnType<typeof render>;
+    await act(async () => { first = render(<CoachChat {...props({ reviewWeek: "2026-01-05", onSuspend })} />); });
+    first.unmount();
+    render(<CoachChat {...props({ resume: onSuspend.mock.calls.at(-1)?.[0] })} />);
+    expect(screen.getByText("review of 2026-01-05")).toBeInTheDocument();
+    expect(screen.getByText("Your week in review")).toBeInTheDocument();
+    expect(screen.queryByText(/fresh/i)).toBeNull();
+  });
 });

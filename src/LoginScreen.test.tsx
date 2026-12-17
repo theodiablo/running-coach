@@ -177,7 +177,7 @@ describe("LoginScreen — password reset", () => {
     fireEvent.click(submitButton());
 
     const note = await screen.findByText(/We just sent you an email/);
-    expect(note).toHaveClass("text-amber-400");
+    expect(note).toHaveClass("text-warn-bright");
     expect(screen.getByText(/52s/)).toBeInTheDocument();
   });
 
@@ -263,8 +263,8 @@ describe("LoginScreen — sign-up", () => {
     signUpAndSubmit();
 
     const note = await screen.findByText(/We just sent you an email/);
-    expect(note).toHaveClass("text-amber-400");
-    expect(note).not.toHaveClass("text-red-400");
+    expect(note).toHaveClass("text-warn-bright");
+    expect(note).not.toHaveClass("text-danger-fg");
   });
 
   it("still styles a real failure as one", async () => {
@@ -278,7 +278,7 @@ describe("LoginScreen — sign-up", () => {
     render(<LoginScreen intent="signup" />);
     signUpAndSubmit();
 
-    expect(await screen.findByText(/couldn't send that email/)).toHaveClass("text-red-400");
+    expect(await screen.findByText(/couldn't send that email/)).toHaveClass("text-danger-fg");
   });
 
   it("keeps the server's own message when nothing maps", async () => {
@@ -411,7 +411,7 @@ describe("LoginScreen — Apple's native sheet", () => {
     fireEvent.click(apple());
     await vi.waitFor(() => expect(apple()).not.toBeDisabled());
     expect(signInWithOAuth).not.toHaveBeenCalled();
-    expect(document.querySelector(".text-red-400")).toBeNull();
+    expect(document.querySelector(".text-danger-fg")).toBeNull();
   });
 
   it("shows a real failure and frees the form", async () => {

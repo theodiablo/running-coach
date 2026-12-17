@@ -11,7 +11,7 @@ const CoachLink = ({ target, onNavigate, children }: {
   children?: ReactNode;
 }) => (
   <button type="button" onClick={() => onNavigate(target)}
-    className="text-orange-400 underline underline-offset-2 hover:text-orange-300 text-left">
+    className="text-accent-fg underline underline-offset-2 hover:text-accent-fg-soft text-left">
     {children}
   </button>
 );
@@ -20,11 +20,11 @@ const CoachLink = ({ target, onNavigate, children }: {
 // string to sanitize). Component overrides keep every element in the chat bubble's dark
 // slate / orange-500 palette.
 const mdComponents = (onNavigate?: (t: CoachLinkTarget) => void) => ({
-  h1: (p: ComponentPropsWithoutRef<"p">) => <p className="text-sm font-bold text-slate-100 mt-2 mb-1 first:mt-0" {...p}/>,
-  h2: (p: ComponentPropsWithoutRef<"p">) => <p className="text-sm font-bold text-slate-100 mt-2 mb-1 first:mt-0" {...p}/>,
-  h3: (p: ComponentPropsWithoutRef<"p">) => <p className="text-sm font-semibold text-slate-100 mt-2 mb-1 first:mt-0" {...p}/>,
+  h1: (p: ComponentPropsWithoutRef<"p">) => <p className="text-sm font-bold text-fg-strong mt-2 mb-1 first:mt-0" {...p}/>,
+  h2: (p: ComponentPropsWithoutRef<"p">) => <p className="text-sm font-bold text-fg-strong mt-2 mb-1 first:mt-0" {...p}/>,
+  h3: (p: ComponentPropsWithoutRef<"p">) => <p className="text-sm font-semibold text-fg-strong mt-2 mb-1 first:mt-0" {...p}/>,
   p: (p: ComponentPropsWithoutRef<"p">) => <p className="mb-2 last:mb-0 leading-relaxed" {...p}/>,
-  strong: (p: ComponentPropsWithoutRef<"strong">) => <strong className="font-semibold text-slate-100" {...p}/>,
+  strong: (p: ComponentPropsWithoutRef<"strong">) => <strong className="font-semibold text-fg-strong" {...p}/>,
   ul: (p: ComponentPropsWithoutRef<"ul">) => <ul className="list-disc pl-4 mb-2 space-y-0.5 last:mb-0" {...p}/>,
   ol: (p: ComponentPropsWithoutRef<"ol">) => <ol className="list-decimal pl-4 mb-2 space-y-0.5 last:mb-0" {...p}/>,
   li: (p: ComponentPropsWithoutRef<"li">) => <li className="leading-relaxed" {...p}/>,
@@ -34,13 +34,13 @@ const mdComponents = (onNavigate?: (t: CoachLinkTarget) => void) => ({
       ? <CoachLink target={target} onNavigate={onNavigate}>{children}</CoachLink>
       : <span>{children}</span>;
   },
-  code: (p: ComponentPropsWithoutRef<"code">) => <code className="bg-slate-900/60 px-1 py-0.5 rounded text-orange-300 text-xs font-mono" {...p}/>,
-  pre: (p: ComponentPropsWithoutRef<"pre">) => <pre className="bg-slate-900/60 rounded-lg p-2 overflow-x-auto text-xs font-mono mb-2 last:mb-0" {...p}/>,
-  blockquote: (p: ComponentPropsWithoutRef<"blockquote">) => <blockquote className="border-l-2 border-slate-600 pl-2 italic text-slate-400 mb-2 last:mb-0" {...p}/>,
-  hr: () => <hr className="border-slate-700 my-2"/>,
+  code: (p: ComponentPropsWithoutRef<"code">) => <code className="bg-page/60 px-1 py-0.5 rounded text-accent-fg-soft text-xs font-mono" {...p}/>,
+  pre: (p: ComponentPropsWithoutRef<"pre">) => <pre className="bg-page/60 rounded-lg p-2 overflow-x-auto text-xs font-mono mb-2 last:mb-0" {...p}/>,
+  blockquote: (p: ComponentPropsWithoutRef<"blockquote">) => <blockquote className="border-l-2 border-line-strong pl-2 italic text-fg-muted mb-2 last:mb-0" {...p}/>,
+  hr: () => <hr className="border-line my-2"/>,
   table: (p: ComponentPropsWithoutRef<"table">) => <div className="overflow-x-auto mb-2 last:mb-0"><table className="w-full text-xs border-collapse" {...p}/></div>,
-  th: (p: ComponentPropsWithoutRef<"th">) => <th className="border border-slate-700 px-2 py-1 text-left font-semibold bg-slate-800/60" {...p}/>,
-  td: (p: ComponentPropsWithoutRef<"td">) => <td className="border border-slate-700 px-2 py-1 align-top" {...p}/>,
+  th: (p: ComponentPropsWithoutRef<"th">) => <th className="border border-line px-2 py-1 text-left font-semibold bg-surface/60" {...p}/>,
+  td: (p: ComponentPropsWithoutRef<"td">) => <td className="border border-line px-2 py-1 align-top" {...p}/>,
 });
 
 

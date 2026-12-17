@@ -207,6 +207,8 @@ export type Run = Record<string, unknown> & {
   // Generic external id for other import providers (cloud APIs etc.) — same
   // dedupe role as hcId, one field per id-space so the two never collide.
   extId?: string;
+  // The recording device as its vendor requires it attributed ("Garmin Forerunner 965"); cloud imports only.
+  device?: string;
   // ISO start instant of the run, when known (GPS-tracked or watch-imported).
   // Powers time-overlap dedupe between phone-tracked and watch-imported runs.
   startedAt?: string;

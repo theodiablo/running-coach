@@ -26,5 +26,5 @@ export function RaceMiniMap({ lat, lng, label }: { lat: number; lng: number; lab
     L.marker([lat, lng], { icon: PIN, interactive: false, keyboard: false }).addTo(map);
     return () => { map.remove(); };
   }, [lat, lng]);
-  return <div ref={el} role="img" aria-label={label} className="h-36 rounded-xl overflow-hidden border border-slate-700 bg-slate-800 z-0 relative"/>;
+  return <div ref={el} role="img" aria-label={label} className="h-36 rounded-xl overflow-hidden border border-line bg-surface z-0 relative"/>;
 }

@@ -25,7 +25,7 @@ export function CoachAvatar({ size = 18, chip, className, title }: CoachAvatarPr
   );
   if (!chip) return svg;
   return (
-    <div className={"rounded-full bg-orange-500/15 text-orange-400 flex items-center justify-center flex-shrink-0 " + (className || "w-9 h-9")}>
+    <div className={"rounded-full bg-accent/15 text-accent-fg flex items-center justify-center flex-shrink-0 " + (className || "w-9 h-9")}>
       {svg}
     </div>
   );

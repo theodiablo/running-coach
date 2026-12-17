@@ -103,6 +103,7 @@
     "thanks": "Gracias. Queda anotado."
   },
   "send": "Enviar",
+  "garminSource": "Los consejos se basan en parte en los datos de tu dispositivo Garmin.",
   "thinking": "El entrenador está pensando…",
   "footer": "Tu entrenador usa tu mensaje, tu plan, tus entrenamientos recientes y la memoria guardada para responder. Consulta nuestra <1>política de privacidad</1> y el <3>aviso de seguridad</3>.",
   "input": {
@@ -113,7 +114,7 @@
   "review": {
     "title": "El balance de tu semana",
     "card": {
-      "body": "Mira cómo fue tu semana respecto a tu plan y si la que empieza necesita algún ajuste.",
+      "body": "Mira cómo fue la semana pasada respecto a tu plan y si esta necesita algún ajuste.",
       "cta": "Ver el balance",
       "dismiss": "Esta semana no"
     }

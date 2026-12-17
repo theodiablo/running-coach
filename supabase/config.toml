@@ -419,6 +419,10 @@ allow_dynamic_registration = false
 [functions.suunto-webhook]
 verify_jwt = false
 
+# Garmin pushes without a user JWT; the URL's ?token= secret is checked inside (docs/integrations-garmin.md).
+[functions.garmin-webhook]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

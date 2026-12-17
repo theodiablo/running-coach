@@ -11,9 +11,9 @@ import type { Plan } from "../types";
 // the orange accent + a highlighted row; the rest are read-only transcripts.
 const STATUS_STYLE: Record<TrajectoryStatus, { color: string; row: string }> = {
   open: { color: "#f97316", row: "border-accent/25 bg-navy-raised" },
-  accepted: { color: "#34d399", row: "border-slate-700/60 bg-slate-800/40" },
-  abandoned: { color: "#64748b", row: "border-slate-700/60 bg-slate-800/40" },
-  no_valid_adjustment: { color: "#64748b", row: "border-slate-700/60 bg-slate-800/40" },
+  accepted: { color: "#34d399", row: "border-line/60 bg-surface/40" },
+  abandoned: { color: "#64748b", row: "border-line/60 bg-surface/40" },
+  no_valid_adjustment: { color: "#64748b", row: "border-line/60 bg-surface/40" },
 };
 
 type Props = {
@@ -65,35 +65,35 @@ export function CoachHistorySheet({ currentPlan, onClose, onOpen, showToast }: P
     <div className="fixed inset-0 z-50 flex flex-col justify-end">
       <div className="absolute inset-0" style={{ background: "rgba(4,8,15,0.55)" }} onClick={onClose} />
       <div
-        className="relative flex flex-col rounded-t-[20px] border-t border-slate-700 animate-slide-up"
+        className="relative flex flex-col rounded-t-[20px] border-t border-line animate-slide-up"
         style={{ background: "#0f1a2b", maxHeight: "72%", paddingBottom: "var(--safe-bottom)" }}
       >
         <div className="flex flex-col items-center pt-2.5 pb-1 flex-shrink-0">
-          <div className="h-1 w-9 rounded-full bg-slate-600" />
+          <div className="h-1 w-9 rounded-full bg-raised-hover" />
         </div>
         <div className="flex items-baseline justify-between px-4 pb-2 flex-shrink-0">
-          <h2 className="text-sm font-semibold text-slate-100">{t("coach.history.title")}</h2>
-          <span className="text-2xs text-slate-500">{t("coach.history.window")}</span>
+          <h2 className="text-sm font-semibold text-fg-strong">{t("coach.history.title")}</h2>
+          <span className="text-2xs text-fg-faint">{t("coach.history.window")}</span>
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 pb-3 max-w-lg w-full mx-auto">
           {state === "loading" && (
-            <div className="flex items-center justify-center gap-2 py-10 text-slate-400 text-sm">
+            <div className="flex items-center justify-center gap-2 py-10 text-fg-muted text-sm">
               <Loader size={16} className="animate-spin" />{t("coach.history.loading")}
             </div>
           )}
           {state === "error" && (
             <div className="flex flex-col items-center gap-3 py-10 text-center">
-              <p className="text-sm text-slate-400">{t("coach.history.loadFailed")}</p>
-              <button onClick={retry} className="text-xs bg-slate-800 border border-slate-700 hover:border-orange-400/60 text-slate-200 rounded-full px-4 py-1.5 transition-colors">
+              <p className="text-sm text-fg-muted">{t("coach.history.loadFailed")}</p>
+              <button onClick={retry} className="text-xs bg-surface border border-line hover:border-accent-fg/60 text-fg-soft rounded-full px-4 py-1.5 transition-colors">
                 {t("coach.history.retry")}
               </button>
             </div>
           )}
           {state === "ready" && rows.length === 0 && (
             <div className="flex flex-col items-center gap-3 py-12 text-center px-6">
-              <MessageSquareText size={22} className="text-slate-600" />
-              <p className="text-sm text-slate-400">{t("coach.history.empty")}</p>
+              <MessageSquareText size={22} className="text-fg-dim" />
+              <p className="text-sm text-fg-muted">{t("coach.history.empty")}</p>
             </div>
           )}
           {state === "ready" && rows.map(row => {
@@ -104,14 +104,14 @@ export function CoachHistorySheet({ currentPlan, onClose, onOpen, showToast }: P
                 key={row.id}
                 onClick={() => openRow(row)}
                 disabled={!!openingId}
-                className={"w-full text-left flex items-center gap-3 rounded-xl border px-3 py-2.5 mb-2 transition-colors disabled:opacity-60 " + st.row + " hover:border-orange-400/50"}
+                className={"w-full text-left flex items-center gap-3 rounded-xl border px-3 py-2.5 mb-2 transition-colors disabled:opacity-60 " + st.row + " hover:border-accent-fg/50"}
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-slate-200 truncate">{row.review ? t("coach.review.title") : row.preview || t("coach.title")}</p>
-                  <p className="text-2xs text-slate-500 mt-0.5">{fmt.sht(row.createdAt.slice(0, 10))}</p>
+                  <p className="text-sm text-fg-soft truncate">{row.review ? t("coach.review.title") : row.preview || t("coach.title")}</p>
+                  <p className="text-2xs text-fg-faint mt-0.5">{fmt.sht(row.createdAt.slice(0, 10))}</p>
                 </div>
                 {busy
-                  ? <Loader size={14} className="animate-spin text-slate-400 shrink-0" />
+                  ? <Loader size={14} className="animate-spin text-fg-muted shrink-0" />
                   : <span className="text-2xs font-bold uppercase tracking-wide shrink-0" style={{ color: st.color }}>{t("coach.history.status." + row.status)}</span>}
               </button>
             );

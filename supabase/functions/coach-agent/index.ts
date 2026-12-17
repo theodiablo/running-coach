@@ -24,7 +24,8 @@ const PREMIUM_RATE_LIMIT_PER_DAY = Number(Deno.env.get("PREMIUM_RATE_LIMIT_PER_D
 const NEW_USER_RATE_LIMIT_PER_DAY = Number(Deno.env.get("NEW_USER_RATE_LIMIT_PER_DAY") ?? 15);
 const NEW_USER_DAYS = 3;
 // A review row with no stored answer this young is still being written; older, its round died.
-const REVIEW_PENDING_MS = 120_000;
+// Longer than any round can run, so a slow one is never replaced under itself.
+const REVIEW_PENDING_MS = 600_000;
 // Explicit retry/timeout bounds (not the SDK's maxRetries:2 default) so an
 // overloaded model doesn't sink a round, and no single attempt hangs forever.
 const MODEL_MAX_RETRIES = Number(Deno.env.get("COACH_MODEL_MAX_RETRIES") ?? 4);
@@ -55,6 +56,13 @@ const CORS = {
 function pickModel(_message: string): string {
   return DEFAULT_MODEL;
 }
+
+// What a proposal can change in a plan (the client's plansDiffer reads the same fields).
+// deno-lint-ignore no-explicit-any
+const planSignature = (plan: any) =>
+  // deno-lint-ignore no-explicit-any
+  (plan?.weeks ?? []).flatMap((w: any) => (w?.sessions ?? []).map((x: any) => `${x?.id}|${x?.type}|${x?.date}|${x?.km}|${x?.pace ?? ""}`))
+    .sort().join("\n");
 
 function cleanUserContext(value: unknown): { notes: string } {
   const notes = typeof value === "object" && value && "notes" in value
@@ -298,16 +306,26 @@ async function handle(req: Request): Promise<any> {
   const week = isReview ? reviewWeek(body.week, today) : null;
   if (isReview) {
     const { data: prior, error: priorErr } = await admin.from("agent_trajectories")
-      .select("id, created_at").eq("user_id", user.id).eq("review_week", week).maybeSingle();
+      .select("id, status, created_at").eq("user_id", user.id).eq("review_week", week).maybeSingle();
     if (priorErr) throw priorErr;
     if (prior) {
-      const { data: r0, error: r0Err } = await admin.from("agent_rounds")
-        .select("response").eq("trajectory_id", prior.id).eq("round_index", 0).maybeSingle();
-      if (r0Err) throw r0Err;
-      if (r0?.response) return r0.response;
+      const { data: rounds, error: roundsErr } = await admin.from("agent_rounds")
+        .select("round_index, response, baseline:input_context->plan").eq("trajectory_id", prior.id)
+        .order("round_index", { ascending: true });
+      if (roundsErr) throw roundsErr;
+      const r0 = rounds?.[0];
+      if (r0?.response) {
+        // Its proposal is only still confirmable as shown while nothing has moved since: the conversation is
+        // open with no later round, and the plan is the one it was written against. Otherwise the text alone.
+        const live = prior.status === "open" && rounds.length === 1 && planSignature(plan) === planSignature(r0.baseline);
+        return live ? r0.response : { ...r0.response, changed: false, proposedPlan: undefined, trajectoryId: null, trajectoryClosed: true };
+      }
       if (Date.now() - Date.parse(prior.created_at) < REVIEW_PENDING_MS) {
         return { error: "this week's review is still being written", code: "REVIEW_PENDING" };
       }
+      // A second attempt at the same week is charged like a conversation, so a review that keeps failing is bounded.
+      const rl = await checkRateLimit();
+      if (rl.error) return { error: rl.error, code: "RATE_LIMIT", usage: rl.usage };
       const { error: delErr } = await admin.from("agent_trajectories").delete().eq("id", prior.id);
       if (delErr) throw delErr;
     }
@@ -319,17 +337,17 @@ async function handle(req: Request): Promise<any> {
       if (rl.error) return { error: rl.error, code: "RATE_LIMIT", usage: rl.usage };
       usage = rl.usage;
     }
-    // One live conversation at a time: anything still open is now abandoned
-    // (feedback given but never accepted — a distinct fate in the metrics).
-    await admin.from("agent_trajectories")
-      .update({ status: "abandoned", updated_at: new Date().toISOString() })
-      .eq("user_id", user.id).eq("status", "open");
     const { data: traj, error } = await admin.from("agent_trajectories")
       .insert(isReview ? { user_id: user.id, review_week: week } : { user_id: user.id }).select("id").single();
     // 23505: a concurrent request already opened this week's review.
     if (isReview && error?.code === "23505") return { error: "this week's review is still being written", code: "REVIEW_PENDING" };
     if (error) throw error;
     trajectoryId = traj.id;
+    // One live conversation at a time: anything else still open is now abandoned
+    // (feedback given but never accepted — a distinct fate in the metrics).
+    await admin.from("agent_trajectories")
+      .update({ status: "abandoned", updated_at: new Date().toISOString() })
+      .eq("user_id", user.id).eq("status", "open").neq("id", trajectoryId);
   } else {
     trajectoryId = String(body.trajectoryId ?? "");
     const { data: traj, error: trajErr } = await admin.from("agent_trajectories")
@@ -451,8 +469,9 @@ async function handle(req: Request): Promise<any> {
     if (modelAnswers === 0 && !isReview) {
       await refundUsage(admin, user.id, today).catch((e) => console.error("coach-agent: usage refund failed", e));
     }
-    // A review that produced nothing must not hold the week's one slot.
-    if (isReview) {
+    // A review the model never answered must not hold the week's one slot. One it did answer
+    // keeps its row, so the retry waits out REVIEW_PENDING_MS and is charged.
+    if (isReview && modelAnswers === 0) {
       const { error: delErr } = await admin.from("agent_trajectories").delete().eq("id", trajectoryId);
       if (delErr) console.error("coach-agent: failed review cleanup", delErr);
     }

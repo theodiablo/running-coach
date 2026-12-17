@@ -34,7 +34,7 @@ export function RunAchievementSheet({ run, efforts, confetti, onClose }: Props) 
       {confetti && <Confetti />}
       <Modal onClose={onClose} label={t("bestEfforts.sheet." + title)} padding="lg" spacing="loose">
         <div className="text-center space-y-1.5">
-          <div className="mx-auto w-11 h-11 rounded-full bg-orange-500/15 border border-orange-500/40 flex items-center justify-center">
+          <div className="mx-auto w-11 h-11 rounded-full bg-accent/15 border border-accent/40 flex items-center justify-center">
             <Trophy size={20} className="text-accent-fg-soft" />
           </div>
           <h3 className="text-lg font-bold text-fg">{t("bestEfforts.sheet." + title)}</h3>

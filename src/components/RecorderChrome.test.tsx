@@ -7,7 +7,7 @@ afterEach(() => { vi.useRealTimers(); cleanup(); });
 
 const setup = () => {
   const onHold = vi.fn();
-  render(<HoldCtrl onHold={onHold} hint="Hold to finish" color="bg-red-500">Finish</HoldCtrl>);
+  render(<HoldCtrl onHold={onHold} hint="Hold to finish" color="bg-danger">Finish</HoldCtrl>);
   return { onHold, btn: screen.getByRole("button") };
 };
 
@@ -77,10 +77,10 @@ describe("HoldCtrl", () => {
 
   it("reads the callback as it is at fire time, not at press time", () => {
     const first = vi.fn(), second = vi.fn();
-    const { rerender } = render(<HoldCtrl onHold={first} hint="Hold to finish" color="bg-red-500">Finish</HoldCtrl>);
+    const { rerender } = render(<HoldCtrl onHold={first} hint="Hold to finish" color="bg-danger">Finish</HoldCtrl>);
     fireEvent.pointerDown(screen.getByRole("button"));
     wait(HOLD_MS - 500);
-    rerender(<HoldCtrl onHold={second} hint="Hold to finish" color="bg-red-500">Finish</HoldCtrl>);
+    rerender(<HoldCtrl onHold={second} hint="Hold to finish" color="bg-danger">Finish</HoldCtrl>);
     wait(500);
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);

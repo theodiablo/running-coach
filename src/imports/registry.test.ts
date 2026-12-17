@@ -21,9 +21,9 @@ vi.mock("./providers/healthConnect", () => ({
     isAvailable: () => hcAvailable(), scan: (...a: unknown[]) => hcScan(...(a as [])),
   },
 }));
-vi.mock("./providers/cloud", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./providers/cloud")>()),
-  garminCloudProvider: {
+vi.mock("./providers/garmin", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./providers/garmin")>()),
+  garminProvider: {
     id: "garmin", label: "Garmin", kind: "cloud", platform: "both",
     isAvailable: () => cloudAvailable(), scan: (...a: unknown[]) => cloudScan(...(a as [])),
   },

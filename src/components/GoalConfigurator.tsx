@@ -45,8 +45,8 @@ export function GoalConfigurator({distanceKm, goalSec, onChange}: GoalConfigurat
   if (!band) {
     return (
       <div>
-        <label className="text-xs text-slate-400 block mb-1.5">{t("onboarding.goal.label")}</label>
-        <div className="bg-slate-800/60 border border-dashed border-slate-700 rounded-xl p-3 text-xs text-slate-400">
+        <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.goal.label")}</label>
+        <div className="bg-surface/60 border border-dashed border-line rounded-xl p-3 text-xs text-fg-muted">
           {t("onboarding.goal.needDistance")}
         </div>
       </div>
@@ -73,25 +73,25 @@ export function GoalConfigurator({distanceKm, goalSec, onChange}: GoalConfigurat
     setPaceDigits(null);
   };
 
-  const fieldCls = "w-full bg-slate-700 border border-slate-600 rounded-lg px-2 py-1.5 text-white text-sm text-center tabular-nums focus:outline-none focus:border-orange-400";
+  const fieldCls = "w-full bg-raised border border-line-strong rounded-lg px-2 py-1.5 text-fg text-sm text-center tabular-nums focus:outline-none focus:border-accent-fg";
 
   return (
     <div>
-      <label className="text-xs text-slate-400 block mb-1.5">{t("onboarding.goal.label")}</label>
+      <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.goal.label")}</label>
       <input type="range" min={tMin} max={tMax} step={10} value={eff}
         onChange={e => onChange(parseInt(e.target.value, 10))}
         className="w-full accent-orange-500"/>
-      <div className="flex justify-between text-xs text-slate-400 mt-1">
+      <div className="flex justify-between text-xs text-fg-muted mt-1">
         <span>{fmt.dur(tMin)}</span><span>{fmt.dur(tMax)}</span>
       </div>
       <div className="flex gap-2 mt-3">
         <label className="flex-1 min-w-0">
-          <span className="text-2xs text-slate-400 block mb-1">{t("onboarding.goal.time")}</span>
+          <span className="text-2xs text-fg-muted block mb-1">{t("onboarding.goal.time")}</span>
           <DurationInput className={fieldCls} value={timeDigits ?? secToDur(eff)}
             onChange={setTimeDigits} onCommit={commitTime} selectOnFocus/>
         </label>
         <label className="flex-1 min-w-0">
-          <span className="text-2xs text-slate-400 block mb-1">{t("onboarding.goal.pace")}</span>
+          <span className="text-2xs text-fg-muted block mb-1">{t("onboarding.goal.pace")}</span>
           <DurationInput className={fieldCls} value={paceDigits ?? secToDur(pace)}
             onChange={setPaceDigits} onCommit={commitPace} selectOnFocus/>
         </label>

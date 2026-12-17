@@ -10,24 +10,24 @@ export function StretchInfoBody() {
   const { t } = useTranslation();
   return (
     <>
-      <p className="text-slate-300 text-sm">{t("stretch.info.intro")}</p>
-      <InfoSection title={t("stretch.info.researchTitle")} accent="text-teal-300">
+      <p className="text-fg-subtle text-sm">{t("stretch.info.intro")}</p>
+      <InfoSection title={t("stretch.info.researchTitle")} accent="text-stretch-fg">
         {RESEARCH.map(n => (
           <div key={n} className="space-y-0.5">
-            <p className="text-slate-200 font-medium">{t(`stretch.info.q${n}`)}</p>
+            <p className="text-fg-soft font-medium">{t(`stretch.info.q${n}`)}</p>
             <p>{t(`stretch.info.a${n}`)}</p>
           </div>
         ))}
       </InfoSection>
-      <InfoSection title={t("stretch.info.methodTitle")} accent="text-teal-300">
+      <InfoSection title={t("stretch.info.methodTitle")} accent="text-stretch-fg">
         {METHOD.map(n => (
           <div key={n} className="space-y-0.5">
-            <p className="text-slate-200 font-medium">{t(`stretch.info.m${n}`)}</p>
+            <p className="text-fg-soft font-medium">{t(`stretch.info.m${n}`)}</p>
             <p>{t(`stretch.info.n${n}`)}</p>
           </div>
         ))}
       </InfoSection>
-      <p className="text-slate-500 text-xs">{t("stretch.info.sources")}</p>
+      <p className="text-fg-faint text-xs">{t("stretch.info.sources")}</p>
     </>
   );
 }

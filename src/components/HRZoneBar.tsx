@@ -13,13 +13,13 @@ export function HRZoneBar({effMax, restHR}: HRZoneBarProps) {
           const r = hrZoneBpm(z.lo, z.hi, effMax, restHR);
           return (
             <div key={z.n} className="flex-1 flex flex-col items-center justify-center" style={{background:z.clr}}>
-              <span className="text-xs font-black text-slate-900">{z.n}</span>
+              <span className="text-xs font-black text-on-accent">{z.n}</span>
               {r && <span className="font-semibold text-slate-800 leading-none" style={{fontSize:9}}>{r.lo}</span>}
             </div>
           );
         })}
       </div>
-      <div className="flex justify-between text-xs text-slate-400 px-1">
+      <div className="flex justify-between text-xs text-fg-muted px-1">
         <span>{restHR + " bpm (rest)"}</span>
         <span>{effMax + " bpm (max)"}</span>
       </div>

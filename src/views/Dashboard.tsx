@@ -276,7 +276,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       <div className="pt-4">
         {settings.name ? (
           <>
-            <p className="text-slate-400 text-sm">{t("dashboard.greeting")}</p>
+            <p className="text-fg-muted text-sm">{t("dashboard.greeting")}</p>
             <h1 className="text-2xl font-bold">{t("dashboard.greetingName", {name: settings.name})}</h1>
           </>
         ) : (
@@ -286,31 +286,31 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
 
       {recovery && openTracker && (
         <button onClick={() => openTracker()}
-          className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-orange-500/40 bg-orange-500/10 hover:bg-orange-500/15 transition-colors">
-          <Play size={18} className="text-orange-400 flex-shrink-0"/>
+          className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-accent/40 bg-accent/10 hover:bg-accent/15 transition-colors">
+          <Play size={18} className="text-accent-fg flex-shrink-0"/>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-orange-100">{t("dashboard.recovery.title")}</p>
-            <p className="text-xs text-orange-300/80">
+            <p className="text-xs text-accent-fg-soft/80">
               {t("dashboard.recovery.subtitle", {
                 km: recovery.km.toFixed(1),
                 date: recovery.startedAt ? fmt.sht(ymd(new Date(recovery.startedAt))) : "",
               })}
             </p>
           </div>
-          <span className="text-xs font-semibold text-orange-200 flex-shrink-0">{t("dashboard.recovery.action")}</span>
+          <span className="text-xs font-semibold text-accent-fg-pale flex-shrink-0">{t("dashboard.recovery.action")}</span>
         </button>
       )}
 
       {liveRun && openLiveWatch && (
         <button onClick={openLiveWatch}
-          className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/15 transition-colors">
+          className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-ok/40 bg-ok/10 hover:bg-ok/15 transition-colors">
           <span className="relative flex h-2.5 w-2.5 flex-shrink-0" aria-hidden>
-            <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping"/>
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400"/>
+            <span className="absolute inline-flex h-full w-full rounded-full bg-ok-bright opacity-75 animate-ping"/>
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-ok-bright"/>
           </span>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-emerald-100">{t("liveShare.banner.title")}</p>
-            <p className="text-xs text-emerald-300/80">{t("liveShare.banner.subtitle", {km: (liveRun.stats?.km ?? 0).toFixed(1)})}</p>
+            <p className="text-xs text-ok-fg/80">{t("liveShare.banner.subtitle", {km: (liveRun.stats?.km ?? 0).toFixed(1)})}</p>
           </div>
           <span className="flex items-center gap-1 text-xs font-semibold text-emerald-200 flex-shrink-0">
             <Radio size={14}/>{t("liveShare.banner.action")}
@@ -346,41 +346,41 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           {doneBlock && doneRecap && <BlockDoneCard block={doneBlock.block} recap={doneRecap}/>}
         </>
       ) : (
-      <div className="rounded-2xl p-5 border border-orange-500/30"
+      <div className="rounded-2xl p-5 border border-accent/30"
         style={{background:"linear-gradient(135deg,rgba(249,115,22,.13),rgba(220,38,38,.13))"}}>
         {settings.raceDate && settings.distanceKm ? (
         <>
         <div className="flex justify-between items-center">
           <div>
-            <p className="text-orange-300 text-xs font-semibold uppercase tracking-widest mb-1">{t("dashboard.race.title")}</p>
+            <p className="text-accent-fg-soft text-xs font-semibold uppercase tracking-widest mb-1">{t("dashboard.race.title")}</p>
             <p className="font-semibold">{fmt.date(settings.raceDate)}</p>
-            <p className="text-slate-400 text-sm mt-1">
+            <p className="text-fg-muted text-sm mt-1">
               {Number(settings.goalSec)
                 ? t("dashboard.race.summary", {distance: settings.distanceKm, goal: fmt.dur(Number(settings.goalSec)), pace: fmt.pace(Math.round(Number(settings.goalSec)/Number(settings.distanceKm)))})
                 : t("dashboard.race.summaryNoGoal", {distance: settings.distanceKm})}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-5xl font-black text-orange-400 leading-none">{daysLeft}</p>
-            <p className="text-slate-400 text-xs mt-1">{t("dashboard.race.daysToGo")}</p>
+            <p className="text-5xl font-black text-accent-fg leading-none">{daysLeft}</p>
+            <p className="text-fg-muted text-xs mt-1">{t("dashboard.race.daysToGo")}</p>
           </div>
         </div>
         {nextRace && (
           <button onClick={() => goTab("races")}
-            className="w-full text-left mt-3 pt-3 border-t border-orange-500/20 flex justify-between items-center gap-2">
-            <span className="text-xs text-slate-300 truncate">
-              <span className="text-orange-300/80 font-semibold">{t("dashboard.race.nextUp")}</span>
+            className="w-full text-left mt-3 pt-3 border-t border-accent/20 flex justify-between items-center gap-2">
+            <span className="text-xs text-fg-subtle truncate">
+              <span className="text-accent-fg-soft/80 font-semibold">{t("dashboard.race.nextUp")}</span>
               {nextRace.label + " · " + nextRace.distanceKm + "km"}
             </span>
-            <span className="text-xs text-slate-400 flex-shrink-0">{t("dashboard.race.daysShort", {days: Math.max(0, Math.ceil((new Date(nextRace.raceDate + "T00:00:00").getTime() - today.getTime()) / 86400000))})}</span>
+            <span className="text-xs text-fg-muted flex-shrink-0">{t("dashboard.race.daysShort", {days: Math.max(0, Math.ceil((new Date(nextRace.raceDate + "T00:00:00").getTime() - today.getTime()) / 86400000))})}</span>
           </button>
         )}
         </>
         ) : (
           <button onClick={() => goTab("plan")} className="w-full text-left">
-            <p className="text-orange-300 text-xs font-semibold uppercase tracking-widest mb-1">{t("dashboard.race.title")}</p>
+            <p className="text-accent-fg-soft text-xs font-semibold uppercase tracking-widest mb-1">{t("dashboard.race.title")}</p>
             <p className="font-semibold">{t("dashboard.race.setupTitle")}</p>
-            <p className="text-slate-400 text-sm mt-1">{t("dashboard.race.setupHint")}</p>
+            <p className="text-fg-muted text-sm mt-1">{t("dashboard.race.setupHint")}</p>
           </button>
         )}
       </div>
@@ -390,24 +390,24 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
 
       {confirmed ? (
         <div>
-          <p className="text-emerald-300 text-xs font-bold uppercase tracking-widest mb-2">
+          <p className="text-ok-fg text-xs font-bold uppercase tracking-widest mb-2">
             {t("dashboard.session.confirm.kicker")}
           </p>
-          <div className="border-2 border-emerald-500/40 bg-emerald-500/10 rounded-2xl p-4 animate-slide-up">
+          <div className="border-2 border-ok/40 bg-ok/10 rounded-2xl p-4 animate-slide-up">
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-emerald-500 text-slate-900 flex items-center justify-center flex-shrink-0 animate-pop" aria-hidden>
+              <span className="w-8 h-8 rounded-full bg-ok text-on-accent flex items-center justify-center flex-shrink-0 animate-pop" aria-hidden>
                 <Check size={17} strokeWidth={3}/>
               </span>
               <div className="min-w-0" role="status">
-                <p className="text-sm text-white leading-snug">
+                <p className="text-sm text-fg leading-snug">
                   {t(confirmed.skipped ? "dashboard.session.confirm.skipped" : "dashboard.session.confirm.done", {title: confirmed.title})}
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">{confirmed.meta}</p>
+                <p className="text-xs text-fg-muted mt-0.5">{confirmed.meta}</p>
               </div>
             </div>
             <div className="flex justify-center mt-3">
               <button onClick={undoConfirmed}
-                className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300 hover:text-emerald-200 transition-colors">
+                className="flex items-center gap-1.5 text-xs font-semibold text-ok-fg hover:text-emerald-200 transition-colors">
                 <RotateCcw size={13}/>{t("common.undo")}
               </button>
             </div>
@@ -415,7 +415,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
         </div>
       ) : nextSess ? (
         <div>
-          <p className="text-orange-300 text-xs font-bold uppercase tracking-widest mb-2">
+          <p className="text-accent-fg-soft text-xs font-bold uppercase tracking-widest mb-2">
             {nextIsToday ? t("dashboard.session.today") : t("dashboard.session.upNext")}
           </p>
           <div key={"sess-" + advanced}
@@ -425,25 +425,25 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
                 <span className={"text-xs font-bold " + sessionTypeClass(nextSess.type, TCLR)}>
                   {t("common.types." + nextSess.type, {defaultValue: nextSess.type})}
                 </span>
-                <ChevronRight size={16} className="text-slate-500 group-hover:text-slate-300 transition-colors flex-shrink-0 mt-0.5"/>
+                <ChevronRight size={16} className="text-fg-faint group-hover:text-fg-subtle transition-colors flex-shrink-0 mt-0.5"/>
               </div>
-              <p className="text-white text-base font-medium mt-1 leading-snug">{describeSession(nextSess)}</p>
-              <p className="text-slate-400 text-xs mt-2">
+              <p className="text-fg text-base font-medium mt-1 leading-snug">{describeSession(nextSess)}</p>
+              <p className="text-fg-muted text-xs mt-2">
                 {fmt.sht(nextSess.date) + " · " + sessionMeta(nextSess)}
               </p>
             </button>
             <HRTarget type={nextSess.type} settings={settings} openSettings={openSettings}/>
             <button onClick={() => setShowSteps(v => !v)}
-              className="mt-2 flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors">
+              className="mt-2 flex items-center gap-1 text-xs font-semibold text-fg-muted hover:text-fg-soft transition-colors">
               <ChevronRight size={12} className={"transition-transform " + (showSteps ? "rotate-90" : "")}/>
               {t("dashboard.session.howItUnfolds")}
             </button>
             {showSteps && (
-              <div className="mt-2 space-y-1.5 border-l-2 border-slate-700 pl-3">
-                <p className="text-xs text-slate-300 leading-snug">{t("common.typeHints." + nextSess.type, {defaultValue: ""})}</p>
+              <div className="mt-2 space-y-1.5 border-l-2 border-line pl-3">
+                <p className="text-xs text-fg-subtle leading-snug">{t("common.typeHints." + nextSess.type, {defaultValue: ""})}</p>
                 {sessionSteps(nextSess).map(st => (
-                  <p key={st.label} className="text-xs text-slate-400 leading-snug">
-                    <span className="text-slate-300 font-semibold">{st.label}: </span>{st.detail}
+                  <p key={st.label} className="text-xs text-fg-muted leading-snug">
+                    <span className="text-fg-subtle font-semibold">{st.label}: </span>{st.detail}
                   </p>
                 ))}
               </div>
@@ -455,18 +455,18 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
                 onClick={() => nextSess.type === "OTHER"
                   ? openIndoor?.({ wNum: nextSess.wNum, sId: nextSess.id, activity: sessionRecorderActivity(nextSess) })
                   : openTracker?.({ wNum: nextSess.wNum, sId: nextSess.id })}
-                className="flex-1 flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                className="flex-1 flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 <Play size={15}/>{t("dashboard.session.startRun")}
               </button>}
               <button onClick={() => setDidIt(nextSess)}
-                className="flex-1 flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                className="flex-1 flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-fg-soft py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 <Check size={15}/>{t("log.didIt.button")}
               </button>
             </div>
-            <p className="mt-2.5 text-center text-xs text-slate-500">
+            <p className="mt-2.5 text-center text-xs text-fg-faint">
               {t("dashboard.session.notToday")}{" "}
               <button onClick={() => settleSess(nextSess, true)} title={t("dashboard.session.skipTitle")}
-                className="font-semibold text-slate-400 hover:text-slate-200 transition-colors">
+                className="font-semibold text-fg-muted hover:text-fg-soft transition-colors">
                 {t("common.skip")}
               </button>
             </p>
@@ -475,16 +475,16 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       ) : raceDay ? (
         <RaceDayPlanRow upcoming={!!raceDayRace} onClick={planRaceDay}/>
       ) : !plan ? (
-        <div className="bg-slate-800 rounded-xl p-5 text-center space-y-3">
-          <p className="text-slate-400 text-sm">{t("dashboard.noPlan")}</p>
+        <div className="bg-surface rounded-xl p-5 text-center space-y-3">
+          <p className="text-fg-muted text-sm">{t("dashboard.noPlan")}</p>
           <button
             onClick={() => goTab("plan")}
-            className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors">
+            className="bg-accent hover:bg-accent-strong text-fg px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors">
             {t("dashboard.setUpPlan")}
           </button>
         </div>
       ) : afterRace ? null : (
-        <div className="bg-slate-800 rounded-xl p-4 text-center text-slate-400 text-sm">{t("dashboard.allSessionsDone")}</div>
+        <div className="bg-surface rounded-xl p-4 text-center text-fg-muted text-sm">{t("dashboard.allSessionsDone")}</div>
       )}
 
       {/* One slot for whatever needs attention most (`slot`); the rest waits its turn. */}
@@ -510,35 +510,35 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       )}
 
       {slot === "overdue" && (
-        <div className="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-4">
+        <div className="rounded-2xl border border-warn-bright/30 bg-warn-bright/5 p-4">
           <div className="flex items-start gap-2.5">
-            <CalendarClock size={18} className="text-amber-300 flex-shrink-0 mt-0.5"/>
+            <CalendarClock size={18} className="text-warn-fg flex-shrink-0 mt-0.5"/>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-amber-100">{t("dashboard.overdue.title", {count: overdue.length})}</p>
-              <p className="text-xs text-slate-400 mt-0.5 leading-snug">{t("dashboard.overdue.subtitle")}</p>
+              <p className="text-xs text-fg-muted mt-0.5 leading-snug">{t("dashboard.overdue.subtitle")}</p>
             </div>
           </div>
           {showOverdueCoachIntro && (
-            <div ref={overdueCoachIntroRef} className="mt-3 flex items-start gap-2.5 rounded-xl bg-slate-900/60 p-3">
+            <div ref={overdueCoachIntroRef} className="mt-3 flex items-start gap-2.5 rounded-xl bg-page/60 p-3">
               <CoachAvatar chip size={13} className="w-6 h-6 mt-0.5"/>
-              <p className="text-xs text-slate-400 leading-snug">{t("dashboard.overdue.coachIntro")}</p>
+              <p className="text-xs text-fg-muted leading-snug">{t("dashboard.overdue.coachIntro")}</p>
             </div>
           )}
           <div className="mt-3 space-y-2">
             {overdueShown.map(s => (
-              <div key={s.id} className="flex items-center gap-2 rounded-xl bg-slate-800/70 px-3 py-2">
+              <div key={s.id} className="flex items-center gap-2 rounded-xl bg-surface/70 px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className={"text-2xs font-bold " + sessionTypeClass(s.type, TCLR)}>
                     {t("common.types." + s.type, {defaultValue: s.type})}
                   </p>
-                  <p className="text-xs text-slate-300 truncate">{describeSession(s)}</p>
-                  <p className="text-2xs text-slate-500">{fmt.sht(s.date) + " · " + s.km + " km"}</p>
+                  <p className="text-xs text-fg-subtle truncate">{describeSession(s)}</p>
+                  <p className="text-2xs text-fg-faint">{fmt.sht(s.date) + " · " + s.km + " km"}</p>
                 </div>
                 {overdueLinkable.has(s.id) && (
                   <button
                     onClick={() => setReconciling(s)}
                     aria-label={t("dashboard.session.alreadyRan")} title={t("dashboard.session.alreadyRan")}
-                    className="flex-shrink-0 p-2 rounded-lg border border-orange-500/40 bg-orange-500/10 hover:bg-orange-500/20 text-orange-200 transition-colors">
+                    className="flex-shrink-0 p-2 rounded-lg border border-accent/40 bg-accent/10 hover:bg-accent/20 text-accent-fg-pale transition-colors">
                     <Link2 size={15}/>
                   </button>
                 )}
@@ -549,7 +549,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
                     showToast(t("dashboard.overdue.markedDone"), "ok", {label: t("common.undo"), onClick: () => toggleSess(s.wNum, s.id)});
                   }}
                   aria-label={t("common.done")} title={t("common.done")}
-                  className="flex-shrink-0 p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors">
+                  className="flex-shrink-0 p-2 rounded-lg bg-raised hover:bg-raised-hover text-fg-soft transition-colors">
                   <Check size={15}/>
                 </button>
                 <button
@@ -559,7 +559,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
                     showToast(t("dashboard.overdue.markedSkipped"), "ok", {label: t("common.undo"), onClick: () => skipSess(s.wNum, s.id)});
                   }}
                   aria-label={t("common.skip")} title={t("dashboard.session.skipTitle")}
-                  className="flex-shrink-0 p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-slate-200 transition-colors">
+                  className="flex-shrink-0 p-2 rounded-lg bg-raised hover:bg-raised-hover text-fg-muted hover:text-fg-soft transition-colors">
                   <X size={15}/>
                 </button>
               </div>
@@ -567,7 +567,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           </div>
           {overdue.length > overdueShown.length && (
             <button onClick={() => goTab("plan")}
-              className="mt-2 flex items-center gap-0.5 text-xs text-slate-400 hover:text-slate-200 transition-colors">
+              className="mt-2 flex items-center gap-0.5 text-xs text-fg-muted hover:text-fg-soft transition-colors">
               {t("dashboard.overdue.more", {count: overdue.length - overdueShown.length})}<ChevronRight size={13}/>
             </button>
           )}
@@ -576,7 +576,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
               track("overdue_resolved", {action: "change"});
               if (openChangePlan) openChangePlan("overdue"); else openCoach(null, "dashboard");
             }}
-            className="w-full mt-3 flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-100 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+            className="w-full mt-3 flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-fg-strong py-2.5 rounded-xl text-sm font-semibold transition-colors">
             <CoachAvatar chip size={15}/>{t("dashboard.overdue.adjust")}
           </button>
         </div>
@@ -585,30 +585,30 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       <WeekStripCard plan={plan} runs={runs} today={today}>
         {nb && (
           <button onClick={() => goProgress("badges")}
-            className="w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-slate-700/60 hover:bg-slate-700/40 transition-colors">
-            <Award size={18} className="text-orange-400 flex-shrink-0"/>
+            className="w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-line/60 hover:bg-raised/40 transition-colors">
+            <Award size={18} className="text-accent-fg flex-shrink-0"/>
             <div className="flex-1 min-w-0">
               <p className="text-sm truncate">
-                <span className="text-slate-400">{t("dashboard.nextBadge")} · </span>
+                <span className="text-fg-muted">{t("dashboard.nextBadge")} · </span>
                 <span className="font-semibold">{nb.label}</span>
-                {nb.hint && <span className="text-slate-400">{" · " + nb.hint}</span>}
+                {nb.hint && <span className="text-fg-muted">{" · " + nb.hint}</span>}
               </p>
-              <div className="h-1 bg-slate-700 rounded-full overflow-hidden mt-1.5">
-                <div className="h-full bg-gradient-to-r from-orange-500 to-amber-400 rounded-full" style={{width: Math.round(nb.progress * 100) + "%"}}/>
+              <div className="h-1 bg-raised rounded-full overflow-hidden mt-1.5">
+                <div className="h-full bg-gradient-to-r from-accent to-warn-bright rounded-full" style={{width: Math.round(nb.progress * 100) + "%"}}/>
               </div>
             </div>
-            <ChevronRight size={16} className="text-slate-600 flex-shrink-0"/>
+            <ChevronRight size={16} className="text-fg-dim flex-shrink-0"/>
           </button>
         )}
         {slot !== "stretch" && openStretch && !recorderOpen && (
           <button onClick={() => openStretch()}
-            className="w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-slate-700/60 hover:bg-slate-700/40 transition-colors">
-            <PersonStanding size={20} className="text-teal-400 flex-shrink-0"/>
+            className="w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-line/60 hover:bg-raised/40 transition-colors">
+            <PersonStanding size={20} className="text-stretch-bright flex-shrink-0"/>
             <div className="flex-1 min-w-0">
               <p className="flex items-center gap-2 text-sm font-semibold">{t("stretch.home.title")}</p>
-              <p className="text-xs text-slate-400 truncate">{(n => n > 0 ? t("stretch.sheet.week", { count: n }) : t("stretch.home.sub"))(stretchesThisWeek(stretchLog, today))}</p>
+              <p className="text-xs text-fg-muted truncate">{(n => n > 0 ? t("stretch.sheet.week", { count: n }) : t("stretch.home.sub"))(stretchesThisWeek(stretchLog, today))}</p>
             </div>
-            <ChevronRight size={16} className="text-slate-500 flex-shrink-0"/>
+            <ChevronRight size={16} className="text-fg-faint flex-shrink-0"/>
           </button>
         )}
       </WeekStripCard>
@@ -616,10 +616,10 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       {runs.length > 0 && (
         <div>
           <div className="flex items-center justify-between mb-2">
-            <p className="text-slate-500 text-xs uppercase tracking-widest">{t("dashboard.recentRuns")}</p>
+            <p className="text-fg-faint text-xs uppercase tracking-widest">{t("dashboard.recentRuns")}</p>
             {runs.length > 3 && (
               <button onClick={() => goProgress("log")}
-                className="text-xs text-orange-400 hover:text-orange-300 flex items-center gap-0.5 transition-colors">
+                className="text-xs text-accent-fg hover:text-accent-fg-soft flex items-center gap-0.5 transition-colors">
                 {t("dashboard.viewAll")}<ChevronRight size={13}/>
               </button>
             )}
@@ -631,12 +631,12 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       )}
 
       {!runs.length && (
-        <div className="bg-slate-800 rounded-xl p-6 text-center space-y-2">
+        <div className="bg-surface rounded-xl p-6 text-center space-y-2">
           <Activity size={32} className="mx-auto text-slate-700"/>
-          <p className="text-sm text-slate-400">{t("dashboard.empty.noRuns")}</p>
-          <p className="text-xs text-slate-400">{t("dashboard.empty.hint")}</p>
+          <p className="text-sm text-fg-muted">{t("dashboard.empty.noRuns")}</p>
+          <p className="text-xs text-fg-muted">{t("dashboard.empty.hint")}</p>
           {!plan && (
-            <p className="text-xs text-slate-400 pt-2 border-t border-slate-700/50">
+            <p className="text-xs text-fg-muted pt-2 border-t border-line/50">
               {t("dashboard.empty.restore")}
             </p>
           )}

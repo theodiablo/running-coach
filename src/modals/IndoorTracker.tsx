@@ -186,8 +186,8 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         title={t(state === "stopped" ? "tracker.indoor.complete" : state === "paused" ? "tracker.minimize.paused" : "tracker.indoor.title")}
         detail={clock + (liveHr && stats.hr != null && !hrStale ? ` · ${stats.hr} ${t("tracker.hr.bpm")}` : "")} />
     )}
-    <div className={"fixed inset-0 bg-slate-900 z-50 flex-col animate-slide-up " + (minimized ? "hidden" : "flex")}>
-      <header className="flex items-center justify-between px-4 border-b border-slate-800"
+    <div className={"fixed inset-0 bg-page z-50 flex-col animate-slide-up " + (minimized ? "hidden" : "flex")}>
+      <header className="flex items-center justify-between px-4 border-b border-line-subtle"
         style={{ height: "calc(44px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         {/* Discarding a started run goes through Finish, whose stopped screen offers it. */}
         <RecorderExitBtn onClick={() => (canMinimize ? onMinimize?.() : handleClose())}
@@ -195,13 +195,13 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         <div className="flex items-center gap-1.5">
           {state === "tracking" ? (
             <span className="relative flex h-2.5 w-2.5" aria-hidden>
-              <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+              <span className="absolute inline-flex h-full w-full rounded-full bg-danger-fg opacity-75 animate-ping" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
             </span>
           ) : state === "paused" ? (
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" aria-hidden />
+            <span className="h-2.5 w-2.5 rounded-full bg-warn-bright" aria-hidden />
           ) : (
-            <Bike size={15} className="text-violet-400" />
+            <Bike size={15} className="text-type-other" />
           )}
           <span className="text-sm font-semibold">
             {state === "stopped" ? t("tracker.indoor.complete") : t("tracker.indoor.title")}
@@ -214,14 +214,14 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         {/* The whole point of the screen: heart rate, big enough to read from
             the handlebars, with the zone it lands in. */}
         <div className="text-center">
-          <p className="flex items-center justify-center gap-2 text-slate-400 text-xs uppercase tracking-wide">
-            <HeartPulse size={14} className={stats.hr != null && !hrStale ? "text-red-400" : "text-slate-600"} />
+          <p className="flex items-center justify-center gap-2 text-fg-muted text-xs uppercase tracking-wide">
+            <HeartPulse size={14} className={stats.hr != null && !hrStale ? "text-danger-fg" : "text-fg-dim"} />
             {t("tracker.hr.bpm")}
             <BetaBadge />
           </p>
           <p className={"text-7xl font-extrabold tabular-nums leading-none mt-1 "
-            + (hrStale ? "text-slate-600" : "text-white")}>{stats.hr ?? "--"}</p>
-          <p className="text-xs text-slate-500 mt-2">
+            + (hrStale ? "text-fg-dim" : "text-fg")}>{stats.hr ?? "--"}</p>
+          <p className="text-xs text-fg-faint mt-2">
             {!liveHr ? (hrSrc
               ? t("tracker.hr.postRun", { store: hrSrc.id === "healthkit" ? "Apple Health" : "Health Connect" })
               : t("tracker.indoor.noSensor"))
@@ -232,9 +232,9 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
               Same affordance as the run recorder's. */}
           {isNative && !hrSrc && state === "idle" && (
             <button onClick={() => onConfigureHr?.()}
-              className="mt-2 mx-auto bg-slate-800 hover:bg-slate-700 rounded-xl px-3 py-2 flex items-center justify-center gap-2 transition-colors">
-              <HeartPulse size={16} className="text-slate-500 shrink-0" />
-              <span className="text-xs font-semibold text-orange-300">{t("tracker.hr.offChipCta")}</span>
+              className="mt-2 mx-auto bg-surface hover:bg-raised rounded-xl px-3 py-2 flex items-center justify-center gap-2 transition-colors">
+              <HeartPulse size={16} className="text-fg-faint shrink-0" />
+              <span className="text-xs font-semibold text-accent-fg-soft">{t("tracker.hr.offChipCta")}</span>
             </button>
           )}
         </div>
@@ -243,21 +243,21 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         <LiveHrZone bpm={hrStale ? null : stats.hr} effMax={effMax} restHR={restHR} />
 
         <div className="text-center">
-          <p className="text-5xl font-bold text-white tabular-nums leading-none">{clock}</p>
-          <p className="text-2xs text-slate-400 uppercase tracking-wide mt-1.5">{t("tracker.stats.time")}</p>
+          <p className="text-5xl font-bold text-fg tabular-nums leading-none">{clock}</p>
+          <p className="text-2xs text-fg-muted uppercase tracking-wide mt-1.5">{t("tracker.stats.time")}</p>
         </div>
 
         {state === "idle" && (
           <div className="space-y-3">
             <div>
-              <p className="text-xs text-slate-400 mb-1.5">{t("tracker.indoor.machine")}</p>
+              <p className="text-xs text-fg-muted mb-1.5">{t("tracker.indoor.machine")}</p>
               <div className="grid grid-cols-4 gap-2">
                 {RUN_ACTIVITIES.map(a => (
                   <button key={a} onClick={() => pickActivity(a)} aria-pressed={activity === a}
                     className={"py-2 rounded-xl text-xs font-semibold border transition-colors "
                       + (activity === a
-                        ? "bg-violet-500/20 border-violet-500/50 text-violet-200"
-                        : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700")}>
+                        ? "bg-type-other-tint/20 border-type-other-tint/50 text-violet-200"
+                        : "bg-surface border-line text-fg-subtle hover:bg-raised")}>
                     {t("common.activities." + a)}
                   </button>
                 ))}
@@ -272,47 +272,47 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         )}
       </div>
 
-      <div className="p-4 space-y-3 border-t border-slate-800" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
+      <div className="p-4 space-y-3 border-t border-line-subtle" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
         {state === "idle" && pending && (
-          <div className="bg-slate-800 rounded-xl p-3 space-y-2 border border-slate-700">
-            <p className="text-sm text-slate-200">{t("tracker.indoor.resumeTitle")}
-              <span className="text-slate-400"> {t("tracker.indoor.resumeElapsed", { time: fmt.dur(Math.round(pending.accSec)) })}</span></p>
+          <div className="bg-surface rounded-xl p-3 space-y-2 border border-line">
+            <p className="text-sm text-fg-soft">{t("tracker.indoor.resumeTitle")}
+              <span className="text-fg-muted"> {t("tracker.indoor.resumeElapsed", { time: fmt.dur(Math.round(pending.accSec)) })}</span></p>
             <div className="flex gap-2">
               <button onClick={rt.resumePrevious}
-                className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.resume")}</button>
+                className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.resume")}</button>
               <button onClick={rt.discardPrevious}
-                className="px-4 bg-slate-700 hover:bg-slate-600 text-slate-200 py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.discard")}</button>
+                className="px-4 bg-raised hover:bg-raised-hover text-fg-soft py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.discard")}</button>
             </div>
           </div>
         )}
 
         {state === "idle" && (
           <div className="flex">
-            <Ctrl onClick={handleStart} color="bg-orange-500 hover:bg-orange-600 text-white">
+            <Ctrl onClick={handleStart} color="bg-accent hover:bg-accent-strong text-fg">
               <Play size={20} />{t("tracker.indoor.start")}
             </Ctrl>
           </div>
         )}
         {state === "tracking" && (
           <div className="flex gap-2">
-            <Ctrl onClick={rt.pause} color="bg-slate-700 hover:bg-slate-600 text-slate-100"><Pause size={20} />{t("tracker.controls.pause")}</Ctrl>
-            <HoldCtrl onHold={finishSession} hint={t("tracker.controls.holdToFinish")} color="bg-red-500 hover:bg-red-600 text-white"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
+            <Ctrl onClick={rt.pause} color="bg-raised hover:bg-raised-hover text-fg-strong"><Pause size={20} />{t("tracker.controls.pause")}</Ctrl>
+            <HoldCtrl onHold={finishSession} hint={t("tracker.controls.holdToFinish")} color="bg-danger hover:bg-danger-strong text-fg"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
           </div>
         )}
         {state === "paused" && (
           <div className="flex gap-2">
-            <Ctrl onClick={rt.resume} color="bg-orange-500 hover:bg-orange-600 text-white"><Play size={20} />{t("tracker.controls.resume")}</Ctrl>
-            <HoldCtrl onHold={finishSession} hint={t("tracker.controls.holdToFinish")} color="bg-red-500 hover:bg-red-600 text-white"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
+            <Ctrl onClick={rt.resume} color="bg-accent hover:bg-accent-strong text-fg"><Play size={20} />{t("tracker.controls.resume")}</Ctrl>
+            <HoldCtrl onHold={finishSession} hint={t("tracker.controls.holdToFinish")} color="bg-danger hover:bg-danger-strong text-fg"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
           </div>
         )}
         {state === "stopped" && (
           <div className="flex flex-col gap-2">
-            <Ctrl onClick={handleSave} color="bg-orange-500 hover:bg-orange-600 text-white" disabled={busy}>
+            <Ctrl onClick={handleSave} color="bg-accent hover:bg-accent-strong text-fg" disabled={busy}>
               {busy ? <Loader size={18} className="animate-spin" /> : null}{t("tracker.indoor.save")}
             </Ctrl>
             <button onClick={handleClose} disabled={busy}
               style={{ marginBottom: "var(--safe-bottom)" }}
-              className="self-center px-4 py-2 text-sm font-semibold text-slate-400 hover:text-slate-200 disabled:opacity-50">
+              className="self-center px-4 py-2 text-sm font-semibold text-fg-muted hover:text-fg-soft disabled:opacity-50">
               {t("tracker.controls.discard")}
             </button>
           </div>
@@ -322,7 +322,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
             foreground service and no iOS background execution, so the session
             only survives while this screen is up. */}
         {live && (
-          <p className="text-2xs text-slate-500 text-center leading-snug">
+          <p className="text-2xs text-fg-faint text-center leading-snug">
             {/* A strapped session gets the foreground service and really does
                 survive backgrounding; a strapless one has nothing holding it, so
                 it keeps the original promise. Never claim the stronger one. */}

@@ -16,19 +16,28 @@ class for its token is pixel-neutral. Tints and borders use opacity modifiers
 |---|---|
 | Surfaces | `page` slate-900, `surface` slate-800 (cards, sheets), `raised` slate-700 (secondary buttons, wells), `raised-hover` slate-600 |
 | Lines | `line-subtle` slate-800, `line` slate-700, `line-strong` slate-600, `line-hover` slate-500 |
-| Text | `fg` white, `fg-soft` slate-200, `fg-subtle` slate-300, `fg-muted` slate-400, `fg-faint` slate-500 |
-| Accent | `accent` orange-500 (fills), `accent-strong` orange-600 (hover), `accent-fg` orange-400 (text), `accent-fg-soft` orange-300 |
-| Status | `ok`/`ok-fg` emerald 500/300, `warn`/`warn-fg` amber 500/300, `danger`/`danger-fg` red 500/400, `danger-strong`/`danger-stronger` red 600/700, `info`/`info-fg` sky 500/300 |
+| Text | `fg` white, `fg-strong` slate-100, `fg-soft` slate-200, `fg-subtle` slate-300, `fg-muted` slate-400, `fg-faint` slate-500, `fg-dim` slate-600 (placeholders, chevrons, the past); `on-accent` slate-900 (dark text on a bright fill); `scrim` black (overlays, with an opacity) |
+| Accent | `accent` orange-500 (fills), `accent-strong` orange-600 (hover), `accent-fg` orange-400 (text), `accent-fg-soft` orange-300, `accent-fg-pale` orange-200 |
+| Status | `ok`/`ok-bright`/`ok-fg` emerald 500/400/300, `warn`/`warn-bright`/`warn-fg`/`warn-fg-pale` amber 500/400/300/200, `danger`/`danger-fg`/`danger-fg-soft` red 500/400/300, `danger-strong`/`danger-stronger` red 600/700, `info`/`info-bright`/`info-fg` sky 500/400/300 |
+| Stretching | `stretch`/`stretch-bright`/`stretch-fg`/`stretch-fg-pale` teal 500/400/300/200 |
+| Session types | `type-<easy\|tempo\|intervals\|long\|race\|walk\|other>` the 400 (text, dots, bars); `-tint` the 500 under a tinted card. Emerald, yellow, orange, sky, red, cyan, violet. Categorical, never status: a race is not `danger` |
 | Brand | `ink` #0b1220, `navy` #111c33, `navy-raised` #152238 (public watch pages, coach history) |
 
 The base status token (500) is for fills, tints and borders; the `-fg` token is
-for text on the dark background. Missed-session copy is `warn`, never `danger`
+for text on the dark background; `-bright` (400) is for icons, dots and
+emphasised words; `-pale` is text inside a tinted notice. Missed-session copy is `warn`, never `danger`
 (the anti-streak stance in CLAUDE.md).
 
-New code uses tokens. The raw palette in older files is legacy, migrated as files
-are touched: swap only to an exact alias. Merging two shades (e.g. slate-300 text
-into `fg-soft`) is a visible design change, so it gets its own PR and a
-screenshot review.
+New code uses tokens. Outside `src/marketing/`, the raw palette left in the app
+is a few dozen one-off shades with no token yet (`amber-100`, `sky-200`,
+`slate-950`, ...) and the developer diagnostics logs. Each one-off waits on its
+own design call: a new token, or a merge into an existing one. Merging two shades
+(e.g. amber-100 text into `warn-fg-pale`) is a visible design change, so it gets
+its own PR and a screenshot review.
+
+Tailwind orders utilities of the same property by name, so a rename can change
+which of two conflicting classes on one element wins. A swap PR checks that no
+conflicting pair is reordered on a shared element, not just the screenshots.
 
 ## Type scale
 

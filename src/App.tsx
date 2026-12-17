@@ -107,8 +107,8 @@ async function settleEmailChange(pendingBefore: string | null, opts: { user?: Us
 
 function Splash() {
   return (
-    <div className="h-screen bg-slate-900 flex items-center justify-center">
-      <Loader className="text-orange-400 animate-spin" size={32} />
+    <div className="h-screen bg-page flex items-center justify-center">
+      <Loader className="text-accent-fg animate-spin" size={32} />
     </div>
   );
 }

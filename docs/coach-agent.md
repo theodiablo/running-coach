@@ -358,10 +358,17 @@ the same engine, tools, validator, proposal card, Confirm and history.
   only when it is a real Monday near the server's UTC day (`reviewWeek`,
   `_shared/coach/weeks.mjs`). Without that, a Monday-morning review east of UTC
   would be filed under the week before and replay last week's.
-- **A review that produced nothing does not hold the slot**: a round that throws
-  deletes its trajectory, and a row with no stored answer after
-  `REVIEW_PENDING_MS` is a dead round and is replaced. Inside that window a
-  concurrent call gets `REVIEW_PENDING`.
+- **A review that produced nothing does not hold the slot**: a round the model
+  never answered deletes its trajectory, and a row with no stored answer after
+  `REVIEW_PENDING_MS` (longer than any round can run) is a dead round and is
+  replaced. Inside that window a concurrent call gets `REVIEW_PENDING`.
+  Replacing a dead round is charged to the daily budget, so a review that keeps
+  failing after a paid answer cannot be retried without limit.
+- **A replay offers its proposal only while nothing has moved**: the trajectory
+  is still open with no later round, and the plan matches the one the review
+  was written against. Otherwise it returns the text alone
+  (`trajectoryClosed`), because Confirm applies the newest round, and an old
+  proposal applied over a plan edited since would revert those edits.
 - **The report** is `WEEKLY_REVIEW_REPORT` (`engine.mjs`), stored like any
   round-0 report and introduced to the model as `APP REQUEST (the runner typed
   nothing)` through `context.reportLabel` instead of `RUNNER SAYS`.

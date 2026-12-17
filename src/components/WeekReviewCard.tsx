@@ -6,11 +6,11 @@ import { Button } from "./ui/Button";
 export function WeekReviewCard({ onOpen, onDismiss }: { onOpen: () => void; onDismiss: () => void }) {
   const { t } = useTranslation();
   return (
-    <div role="status" className="rounded-xl p-3.5 bg-slate-800/70 border border-slate-700/60 space-y-3">
+    <div role="status" className="rounded-xl p-3.5 bg-surface/70 border border-line/60 space-y-3">
       <div className="flex items-start gap-3">
         <CoachAvatar chip className="w-8 h-8" size={16}/>
         <div className="flex-1 min-w-0 space-y-1">
-          <p className="text-sm font-medium text-slate-100">{t("coach.review.title")}</p>
+          <p className="text-sm font-medium text-fg-strong">{t("coach.review.title")}</p>
           <p className="text-xs text-fg-subtle leading-relaxed">{t("coach.review.card.body")}</p>
         </div>
       </div>
