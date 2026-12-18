@@ -395,6 +395,7 @@ so the log alone says that a user opened the share builder and roughly when.
 | `qr_scans` | the public `get` edge function (`docs/store-redirect.md`) | flyer and share-link visits by platform and `src` tag |
 | `share_card_counts` | the share builder, through `share_card_count()` as `authenticated` (`docs/share-card.md`, "Analytics") | daily totals of builder opens, hand-offs and closes, by entry point, platform and style |
 | `signup_source_counts` | onboarding, through `signup_source_count()` as `authenticated`, once when it completes (`src/utils/signupSource.ts`) | **monthly** totals of the answer to "How did you find Running Coach?" (or `unanswered`) |
+| `signup_link_counts` | onboarding, through `signup_link_count()` as `authenticated`, once when it completes (`src/utils/linkSource.ts`, `docs/link-source.md`) | **monthly** totals of the kind of link that brought the runner: `invite`, `live`, `share_card`, `flyer`, `other`, `none`. Android and web only: iPhone and shells without the plugin write nothing |
 | `race_group_opens` | the public `group-invite` function, through the service-role-only `race_group_preview()` (`docs/race-group.md`) | **weekly** totals (the ISO week's Monday, UTC) of invite-page opens by outcome: `ok`, `full`, `gone`; well-formed tokens only |
 
 **A counter raised at a moment the account's own data also dates needs a
@@ -408,6 +409,18 @@ table taken on different days (the daily backup), whose difference dates an
 increment; and a month in which every runner asked gave the same answer, one
 runner included, which tells that answer for each of them. The in-app copy
 promises only that the answer is not saved with the account.
+
+`signup_link_counts` is a separate table from the question's, on the same
+reasoning: a joint `(month, source, link)` key would split a month into cells
+small enough to read both answers of one runner, where two tables give only
+marginals. The value says a little about the platform (`share_card` and `flyer`
+arrive almost only through Play, `invite` only through the web), which is
+inherent to it, and a month's row still covers everyone with that value. On
+Android the Play install referrer is read once, in memory, when onboarding
+completes, mapped to the enum and dropped: no storage, no log, and only for an
+install within 30 days. On the web the type is derived from the landing stash
+the visitor created by tapping a button, never stored in it. The same
+remainders apply as above.
 
 A quiet day's single open could be lined up with the `joined_at` or
 `auth.users.created_at` that follows it, so `race_group_opens` totals per ISO

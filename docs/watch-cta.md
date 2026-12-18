@@ -195,10 +195,11 @@ by test):
   desktop still opens Play. The `platform` column stays the *visitor's* device,
   so that case is visible in the counts.
 - **A campaign profile by `src` prefix.** For `watch-*`, the Play target is
-  **exactly the URL `playStoreLink(placement)` builds today** (the watch tags
-  appended straight to the listing URL, not wrapped in `referrer=` as the flyers
-  are), so the existing Play Console series keep both their names and the way
-  Play attributes them; a test in `storeRedirect.test.ts` pins the two equal. With no `to`, a `watch-*` src routes by device like any flyer; the slug's own target is only a label.
+  **the URL `playStoreLink(placement)` builds today** (the watch tags appended
+  straight to the listing URL, so the existing Play Console series keep their
+  names) **plus** `&referrer=utm_source=<src>&utm_medium=watch_page`, which the
+  app reads back to count the link type (`docs/link-source.md`); a test in
+  `storeRedirect.test.ts` pins that. With no `to`, a `watch-*` src routes by device like any flyer; the slug's own target is only a label.
   The web target gets the same tags. Every other `src` keeps the flyers'
   `utm_medium=qr` in `referrer=`. No new param a caller could abuse.
 - **Parsing rules**: `to` is the source of truth when it disagrees with the

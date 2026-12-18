@@ -98,13 +98,12 @@ Decided by the maintainer, in this order:
      month (`signup_source_counts`, `docs/product-metrics.md`), and is never
      saved with the account. It works the same on every platform and is the only thing
      that sees word of mouth.
-   - **Carried** (next, not built): the `src` word of the link that brought the
-     visitor, passed through sign-up. Shared links mostly open on phones, where
-     `/get` sends Android to Play (the install referrer carries it: needs a
-     native plugin and a store release) and iPhone to TestFlight (which drops
-     it), so until the App Store listing exists this measures desktop web and
-     Android only. On the web it must survive the OAuth round trip without
-     storage kept for measurement, which would need consent.
+   - **Carried** (built, `docs/link-source.md`): which kind of link brought
+     the runner (invite, live, share card, flyer, other, none), counted once
+     when onboarding completes as a monthly total (`signup_link_counts`). Android
+     reads Google Play's install referrer once, in memory; the web derives it
+     from the stash a button tap created; iPhone is unmeasured (TestFlight drops
+     the parameters, and App Store Connect's campaign view is the read there).
 3. **Cheers, delivered at the finish** (built, `docs/cheers.md`).
    Watchers tap Cheer on the watch page; the runner sees the total on the
    finish screen, then on the run and, if they choose, on its share card, never

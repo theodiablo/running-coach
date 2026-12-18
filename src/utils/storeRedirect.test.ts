@@ -8,6 +8,7 @@ import {
   isBot,
   normalizeSrc,
   routeScan,
+  linkTypeForSrc,
   // @ts-expect-error — plain ESM module shared with the get edge function.
 } from "../../supabase/functions/_shared/storeRedirect.mjs";
 
@@ -124,9 +125,10 @@ describe("routeScan: explicit targets", () => {
 describe("routeScan: the watch page profile", () => {
   const go = (src: string, to: string, ua = ANDROID, extra: object = {}) => routeScan({ method: "GET", userAgent: ua, src, to, ...extra });
 
-  it("builds the Play target exactly as the page's own direct link, for every placement", () => {
+  it("builds the Play target as the page's own direct link plus the referrer the app reads back", () => {
     for (const p of ["idle", "live", "ended", "sheet", "footer"] as const) {
-      expect(go(`watch-${p}-play`, "play").location).toBe(playStoreLink(p));
+      expect(go(`watch-${p}-play`, "play").location).toBe(
+        `${playStoreLink(p)}&referrer=utm_source%3Dwatch-${p}-play%26utm_medium%3Dwatch_page`);
     }
   });
 
@@ -167,5 +169,32 @@ describe("routeScan: web pass-through is whitelisted", () => {
     }
     expect(web({ start: "plan", redirect: "https://evil.example", race: "x" })).not.toMatch(/evil|[?&]race=/);
     expect(new URL(web({ start: "plan" })).host).toBe("run.camboulive.solutions");
+  });
+});
+
+describe("linkTypeForSrc", () => {
+  it.each([
+    ["share-route", "share_card"],
+    ["share-number", "share_card"],
+    ["watch-ended-play", "live"],
+    ["watch-idle-web", "live"],
+    ["invite-group", "invite"],
+    ["none", "other"],
+    [null, "other"],
+    ["", "other"],
+    ["!!!", "other"],
+    ["gym", "flyer"],
+    ["Gym-Oct_26", "flyer"],
+    ["sharecard", "flyer"],
+    ["<script>", "flyer"],
+  ])("%s -> %s", (src, link) => {
+    expect(linkTypeForSrc(src)).toBe(link);
+  });
+
+  it("agrees with what /get puts in the Play referrer for every src family", () => {
+    for (const src of ["share-route", "watch-live-play", "gym", "none"]) {
+      const loc = routeScan({ method: "GET", userAgent: ANDROID, src, to: "play" }).location;
+      expect(new URL(loc).searchParams.get("referrer")).toContain(`utm_source=${src}`);
+    }
   });
 });

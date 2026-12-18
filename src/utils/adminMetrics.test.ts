@@ -191,6 +191,17 @@ describe("formatDigest", () => {
     expect(formatDigest(METRICS).text).not.toContain("found the app");
   });
 
+  it("reports which link brought new runners, and omits it when the function predates the migration", () => {
+    const signup_link = { since: "2026-12", month: { share_card: 3, live: 1, invite: 2, none: 11 }, prev_month: {},
+      total: { share_card: 3, flyer: 1, none: 11 } };
+    const { text } = formatDigest({ ...METRICS, signup_link });
+    expect(text).toContain("Which link brought new runners (Android and web, calendar months, approximate)");
+    expect(text).toContain("This month        share card 3 \u00b7 live 1 \u00b7 invite 2 \u00b7 flyer 0 \u00b7 other 0 \u00b7 none 11");
+    expect(text).toContain("Last month        none measured yet");
+    expect(text).toContain("Since 2026-12     share card 3 \u00b7 live 0 \u00b7 invite 0 \u00b7 flyer 1 \u00b7 other 0 \u00b7 none 11");
+    expect(formatDigest(METRICS).text).not.toContain("Which link");
+  });
+
   it("reports running it together, and omits it when the function predates the migration", () => {
     const race_groups = { created_7d: 3, joins_7d: 5, new_runner_joins_7d: 2, active: 4, opens_last_week: { ok: 6, full: 1, gone: 2 } };
     const { text } = formatDigest({ ...METRICS, race_groups });

@@ -19,6 +19,7 @@ authenticated_security_definer_function_executable:public.race_group(p_edition_i
 authenticated_security_definer_function_executable:public.race_group_join(p_token text, p_goal_sec integer, p_switch boolean)
 authenticated_security_definer_function_executable:public.race_group_link(p_edition_id text, p_goal_sec integer, p_reset boolean)
 authenticated_security_definer_function_executable:public.share_card_count(p_event text, p_entry text, p_preselected text, p_chosen text, p_platform text, p_first_share boolean)
+authenticated_security_definer_function_executable:public.signup_link_count(p_link text)
 authenticated_security_definer_function_executable:public.signup_source_count(p_source text)
 auth_leaked_password_protection:Auth'
 

@@ -126,6 +126,22 @@ function signupSourceSection(s) {
   ];
 }
 
+// Which kind of link brought each new runner, Android and web only (iPhone is unmeasured), so it is not
+// comparable row by row with the question above: different denominators. Fixed order, zeros kept.
+const LINK_ORDER = [["share_card", "share card"], ["live", "live"], ["invite", "invite"], ["flyer", "flyer"], ["other", "other"], ["none", "none"]];
+const linkLine = (w) =>
+  LINK_ORDER.some(([k]) => w[k]) ? LINK_ORDER.map(([k, label]) => `${label} ${w[k] ?? 0}`).join(" \u00b7 ") : "none measured yet";
+
+function signupLinkSection(s) {
+  return [
+    "",
+    "Which link brought new runners (Android and web, calendar months, approximate)",
+    row("This month", linkLine(s.month ?? {})),
+    row("Last month", linkLine(s.prev_month ?? {})),
+    row(`Since ${s.since ?? "the start"}`, linkLine(s.total ?? {})),
+  ];
+}
+
 // Counted from member rows; opens are last full week's invite-page totals (an anonymous weekly counter).
 function raceGroupsSection(g) {
   const o = g.opens_last_week ?? {};
@@ -180,6 +196,7 @@ export function formatDigest(m, { crashes = null } = {}) {
     row("Beta feedback", m.feedback.beta_7d),
     row("Coach flags", m.feedback.coach_flags_7d),
     ...(m.signup_source ? signupSourceSection(m.signup_source) : []),
+    ...(m.signup_link ? signupLinkSection(m.signup_link) : []),
     ...(m.race_groups ? raceGroupsSection(m.race_groups) : []),
     ...(m.qr ? storeLinkSection(m.qr) : []),
     ...(m.share_card ? shareCardSection(m.share_card) : []),

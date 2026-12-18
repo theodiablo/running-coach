@@ -30,7 +30,8 @@ The public watch page's store and plan buttons go through the same function
 (`docs/watch-cta.md`) with `src=watch-<placement>-<play|ios|web>` and an explicit
 `to=play|ios|web` (unknown or absent = `auto`: route by device, so the flyers are
 unchanged). For `watch-*` sources Play gets the page's own UTM tags on the listing URL
-(not wrapped in `referrer=`) and the web target gets the same tags; `start=plan` is the
+plus `referrer=utm_source=<src>&utm_medium=watch_page`, the one thing the app can read back
+(`docs/link-source.md`), and the web target gets the same tags; `start=plan` is the
 only param passed on, to the web target only. `platform` stays the visitor's device.
 
 ## Counting

@@ -177,7 +177,7 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   user's row) — then revoke `EXECUTE` from `public, anon, authenticated` and
   grant it to `service_role` alone, unless the client is the intended caller
   (`delete_my_account`, `race_field`, `race_group`, `race_group_link`,
-  `race_group_join`, `share_card_count`, `signup_source_count`: the accepted lint-0029 findings, listed in
+  `race_group_join`, `share_card_count`, `signup_source_count`, `signup_link_count`: the accepted lint-0029 findings, listed in
   `src/migrationConventions.test.ts`). Service-role-only
   tables pair `enable row level security` (no policies = deny all) with an
   explicit `revoke all ... from anon, authenticated`; the linter's INFO
@@ -709,7 +709,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
   date, 4-week blocks, no recovery tail) and asks no horizon. The screening
   answer is GDPR health data — never persisted. Nor is the optional "How did you
   find us?" answer: it is counted once at completion as an anonymous monthly total
-  (`countSignupSource`), never in progress saves or the blob. Progress persists
+  (`countSignupSource`), never in progress saves or the blob. The kind of link that brought them is counted beside it (`countSignupLink`, `docs/link-source.md`) under the same rule. Progress persists
   per-step via `onSaveProgress`, capped at the health step; clear
   `onboardStep`/`intent` on complete/skip, and set `onboarded: true` on any
   first-run completion/dismissal.
@@ -831,6 +831,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 - `docs/guided-workouts.md` — the recorder's "Today's run" + audio guidance (free): workout spec, compiler+engine, status callouts, cue seams, native step engines.
 - `docs/reminders.md` — retention loop: overdue sessions, scheduled session reminders.
 - `docs/social.md` — social features: what is decided (share card, watch-page CTA, race field), what is rejected and why (rankings, leaderboards).
+- `docs/link-source.md` — which link brought a new runner: the anonymous monthly count, Play install referrer plugin, web stash, what iPhone can't measure.
 - `docs/share-card.md` — post-run share card: Canvas 2D rendering, pre-selection, route masking, web/native sharing, analytics.
 - `docs/races.md` — race catalogue (server-side search, filters, race page and goals), contributions, badges.
 - `docs/race-group.md` — running a race together: private groups by invite link, the invite page, Home's return card, the security model.
