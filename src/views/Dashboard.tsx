@@ -31,6 +31,9 @@ import { blockRecap, finishedBlock } from "../utils/blockRecap";
 import { StretchBanner } from "../components/StretchBanner";
 import { stretchSuggestion, stretchesThisWeek } from "../utils/stretchSuggest";
 import { fieldIntroCandidates } from "../raceField";
+import { GarminIntroCard } from "../components/GarminIntroCard";
+import { garminProvider } from "../imports/providers/garmin";
+import { cachedCloudStatus, refreshCloudStatus } from "../imports/cloudStatus";
 import { FieldIntroCard } from "../components/races/FieldIntroCard";
 import { GroupNewsCard } from "../components/races/GroupNewsCard";
 import type { GroupHomeNews } from "../raceGroup";
@@ -77,6 +80,8 @@ type DashboardProps = {
   openSettings: (page?: SettingsPage) => void;
   openCoach: (session?: null, source?: CoachSource) => void;
   isPremium?: boolean;
+  // The `garmin_intro` flag (profiles.features): may this account be shown the Garmin announcement?
+  garminIntroOpen?: boolean;
   openWeekReview?: (week: string) => void;
   // Opens a fresh coach chat with the message waiting in the input; marks the signal answered in the same write.
   openCoachWith?: (draft: string, seen: {kind: string; week: string}) => void;
@@ -135,7 +140,7 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openCoachWith, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, openYearStory, saveSettings, patchSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openCoachWith, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, openYearStory, saveSettings, patchSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, garminIntroOpen = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
@@ -306,6 +311,18 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   // Group news is held from the first render it arrives in, so spending it (the hub drops it) can't pull the card from under the reader.
   const [heldGroupNews, setHeldGroupNews] = useState(groupNews ?? null);
   if (groupNews && groupNews.key !== heldGroupNews?.key) setHeldGroupNews(groupNews);
+  // The Garmin announcement: its flag lands after the first render, so eligibility is held once met and spending
+  // it can't pull the card from under the reader. Skipped while Garmin is dormant or already connected here.
+  const [garminIntro, setGarminIntro] = useState<"held" | "gone" | null>(null);
+  if (!garminIntro && garminIntroOpen && settings.garminIntroSeen !== true
+    && garminProvider.isAvailable() && cachedCloudStatus("garmin") !== true) setGarminIntro("held");
+  // This device may never have asked (a new install): ask once, and drop the card for an account already connected.
+  const garminUnknown = garminIntro === "held" && cachedCloudStatus("garmin") === null;
+  useEffect(() => {
+    if (!garminUnknown) return;
+    // No unmount guard: the request writes the cache, which re-renders this away before the answer lands.
+    refreshCloudStatus(garminProvider).then(on => { if (on) setGarminIntro("gone"); }).catch(() => {});
+  }, [garminUnknown]);
   // Premium only, with no locked twin for free accounts (docs/monetization.md, "The no-nag contract").
   const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;
   // Premium only, no locked twin. Held back while the weekly review owns the week (one coach card at a time).
@@ -334,7 +351,8 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     : updateCardShows(update, recorderOpen, readUpdateDismissed()) ? "update"
     : reviewCard && !recorderOpen ? "review"
     : yearCard != null && openYearStory && saveSettings && !recorderOpen ? "year"
-    : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro" : null;
+    : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro"
+    : garminIntro === "held" && saveSettings && !recorderOpen ? "garminIntro" : null;
 
   const overdueCoachIntroRef = useSeenOnScreen<HTMLDivElement>(
     showOverdueCoachIntro && overdueCount > 0 && slot === "overdue",
@@ -600,6 +618,12 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           goals={Object.fromEntries((races?.participations || []).filter(p => p.editionId).map(p => [String(p.editionId), p.goalSec ?? null]))}
           onSeen={() => { if (settings.raceFieldIntroSeen !== true) saveSettings({ ...settings, raceFieldIntroSeen: true }); }}
           onNameSaved={name => onPublicNameSaved?.(name)} showToast={showToast}/>
+      )}
+      {slot === "garminIntro" && saveSettings && (
+        <GarminIntroCard
+          onSeen={() => { if (settings.garminIntroSeen !== true) saveSettings({ ...settings, garminIntroSeen: true }); }}
+          onConnect={() => { setGarminIntro("gone"); openSettings("integrations"); }}
+          onDismiss={() => setGarminIntro("gone")}/>
       )}
       {slot === "stretch" && stretch && openStretch && saveSettings && (
         <StretchBanner suggestion={stretch} onStart={() => openStretch(stretch)}

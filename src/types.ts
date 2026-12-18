@@ -52,6 +52,8 @@ export type SettingsState = Record<string, unknown> & {
   raceFieldIntroSeen?: boolean;
   // The year whose in-review card on Home was opened, seen or dismissed; absent = never shown (reaches existing runners).
   yearStorySeen?: string;
+  // The Garmin Connect announcement card: absent = not shown yet (only flagged accounts ever see it).
+  garminIntroSeen?: boolean;
   feedbackIntroSeen?: boolean;
   // The Monday of the last week whose coach review was opened or declined.
   weeklyReviewSeen?: string;

@@ -432,7 +432,7 @@ few accounts first and then to everyone without a release.
   `profiles.features` is owner-readable and service-role-writable only, protected
   the same way as `premium_until` (no client column grant), so a runner cannot
   grant it to themselves and cannot read another's. Known names are `FEATURES`
-  in `src/features.ts` (`"premium"`); unknown names are ignored.
+  in `src/features.ts` (`"premium"`, `"share_links"`, `"garmin_intro"`); unknown names are ignored.
 - **Client-side hiding only, not a security boundary.** The flag decides what the
   app shows. No edge function reads it. A runner who forces it on sees the
   paywall and premium entry points, and the server still refuses anything
