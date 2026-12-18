@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { LANDING_INTENT_KEY, LANDING_INTENT_TTL_MS, captureJoinIntent, clearLandingIntent, consumeJoinIntent, peekJoinIntent } from "./landingIntent";
+import {
+  LANDING_INTENT_KEY, LANDING_INTENT_TTL_MS, adoptLandingFromUrl, captureJoinIntent, capturePlanIntent, clearLandingIntent,
+  consumeJoinIntent, consumePlanIntent, peekJoinIntent, peekLandingAuth, peekPlanIntent,
+} from "./landingIntent";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const intent = { token: TOKEN, editionId: "bilbao-half-2027-04-11", auth: "signup" as const };
@@ -56,5 +59,72 @@ describe("landingIntent", () => {
     expect(peekJoinIntent(T0)).toBeNull();
     expect(consumeJoinIntent(T0)).toBeNull();
     expect(() => clearLandingIntent()).not.toThrow();
+  });
+});
+
+describe("landingIntent: the plan intent", () => {
+  it("round-trips, is consumed once and expires like a join", () => {
+    expect(peekPlanIntent(T0)).toBeNull();
+    expect(capturePlanIntent(T0)).toBe(true);
+    expect(peekPlanIntent(T0 + 1)).toEqual({ auth: "signup" });
+    expect(peekLandingAuth(T0 + 1)).toBe("signup");
+    expect(consumePlanIntent(T0 + 2)).toEqual({ auth: "signup" });
+    expect(consumePlanIntent(T0 + 3)).toBeNull();
+    capturePlanIntent(T0);
+    expect(peekPlanIntent(T0 + LANDING_INTENT_TTL_MS)).toBeNull();
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
+  });
+
+  it("shares one stash with a join: the latest tap wins and each reader sees only its own", () => {
+    captureJoinIntent(intent, T0);
+    capturePlanIntent(T0 + 1);
+    expect(peekJoinIntent(T0 + 2)).toBeNull();
+    expect(peekPlanIntent(T0 + 2)).not.toBeNull();
+    captureJoinIntent({ ...intent, auth: "signin" }, T0 + 3);
+    expect(peekPlanIntent(T0 + 4)).toBeNull();
+    expect(peekJoinIntent(T0 + 4)).toEqual({ ...intent, auth: "signin" });
+    expect(peekLandingAuth(T0 + 4)).toBe("signin");
+  });
+
+  it("consuming one kind leaves the other's stash alone", () => {
+    capturePlanIntent(T0);
+    expect(consumeJoinIntent(T0 + 1)).toBeNull();
+    expect(peekPlanIntent(T0 + 1)).not.toBeNull();
+  });
+
+  it("is cleared with the rest on sign-out, and a plan stash with a bad auth is junk", () => {
+    capturePlanIntent(T0);
+    clearLandingIntent();
+    expect(peekPlanIntent(T0 + 1)).toBeNull();
+    localStorage.setItem(LANDING_INTENT_KEY, JSON.stringify({ v: 1, start: "plan", auth: "signin", at: T0 }));
+    expect(peekPlanIntent(T0 + 1)).toBeNull();
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
+  });
+});
+
+describe("landingIntent: adoptLandingFromUrl", () => {
+  it("stashes start=plan and strips only that param, keeping the UTMs", () => {
+    const r = adoptLandingFromUrl("?utm_source=live_share&utm_content=ended&start=plan", T0);
+    expect(r).toEqual({ adopted: true, search: "?utm_source=live_share&utm_content=ended" });
+    expect(peekPlanIntent(T0 + 1)).not.toBeNull();
+  });
+
+  it("leaves a URL without it untouched and stores nothing", () => {
+    expect(adoptLandingFromUrl("?utm_source=x", T0)).toEqual({ adopted: false, search: "?utm_source=x" });
+    expect(adoptLandingFromUrl("", T0)).toEqual({ adopted: false, search: "" });
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
+  });
+
+  it("rejects any other value but still removes the param", () => {
+    for (const v of ["", "PLAN", "plan2", "race"]) {
+      expect(adoptLandingFromUrl(`?start=${v}&a=1`, T0)).toEqual({ adopted: false, search: "?a=1" });
+    }
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
+    expect(adoptLandingFromUrl("?start=plan", T0).search).toBe("");
+  });
+
+  it("does not throw when storage is blocked, and reports it was not adopted", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    expect(adoptLandingFromUrl("?start=plan", T0)).toEqual({ adopted: false, search: "" });
   });
 });

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CalendarDays, ExternalLink, MapPin, MessageCircle, X } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
 import { useDismissable } from "../hooks/useDismissable";
-import { iosBetaLink, playStoreLink, siteLink, type PromoPlacement, type VisitorPlatform } from "./storeLinks";
+import { getLink, siteLink, type PromoPlacement, type VisitorPlatform } from "./storeLinks";
 
 const NAVY = "text-ink";
 const APPLE_PATH = "M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701";
@@ -22,7 +22,7 @@ function StoreButton({ store, placement, primary, compact }: {
   const size = compact ? 22 : 26;
   return (
     <div className="relative flex flex-col">
-      <a href={ios ? iosBetaLink() : playStoreLink(placement)} {...external}
+      <a href={getLink(placement, ios ? "ios" : "play")} {...external}
         aria-label={t(ios ? "liveShare.public.store.iosAria" : "liveShare.public.store.playAria")}
         className={`flex items-center justify-center gap-2.5 rounded-2xl ${NAVY} transition-colors
           ${compact ? "min-h-[50px] px-3 py-1.5" : "min-h-14 px-4 py-2"}
@@ -40,7 +40,7 @@ function StoreButton({ store, placement, primary, compact }: {
         </span>
       </a>
       {ios && (
-        <span aria-hidden className={`pointer-events-none absolute top-[5px] right-2 rotate-[4deg] rounded-full bg-yellow-300 ${NAVY}
+        <span aria-hidden className={`pointer-events-none absolute ${compact ? "-top-3.5" : "top-[5px]"} right-2 rotate-[4deg] rounded-full bg-yellow-300 ${NAVY}
           px-1.5 py-[3px] text-2xs font-extrabold uppercase tracking-wide whitespace-nowrap shadow-[0_2px_0_rgba(2,6,23,0.45)]`}>
           {t("liveShare.public.store.betaSticker")}
         </span>
@@ -128,14 +128,14 @@ export function LivePromo({ platform }: { platform: VisitorPlatform }) {
 
 // Phones: pinned under the map and stats rather than at the foot of their
 // scrolling panel, so it stays on screen for the whole run.
-export function PinnedPromo({ ended, onAbout }: { ended: boolean; onAbout: () => void }) {
+export function PinnedPromo({ onAbout }: { onAbout: () => void }) {
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-3 px-4 pt-2.5 border-t border-line-subtle bg-navy"
       style={{ paddingBottom: "calc(0.625rem + var(--safe-bottom))" }}>
       <AppMark size={36} />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold leading-tight">{ended ? t("liveShare.public.endedTitle") : <span translate="no">Running Coach</span>}</p>
+        <p translate="no" className="text-sm font-bold leading-tight">Running Coach</p>
         <p className="text-xs text-fg-muted leading-snug truncate">{t("liveShare.public.rowBody")}</p>
       </div>
       <button onClick={onAbout}
@@ -146,19 +146,39 @@ export function PinnedPromo({ ended, onAbout }: { ended: boolean; onAbout: () =>
   );
 }
 
-// Once the run is over the viewer is free to look elsewhere, so the pitch grows.
-export function EndedPromo({ platform }: { platform: VisitorPlatform }) {
+// Once the run is over the viewer is free to look elsewhere, so the pitch grows into a card with
+// one primary button chosen by platform (docs/watch-cta.md): Android goes app-first, everyone
+// else starts a plan on the web, and the other way in sits underneath.
+export function EndedCard({ platform }: { platform: VisitorPlatform }) {
   const { t } = useTranslation();
+  const android = platform === "android";
+  const primary = "flex items-center justify-center rounded-2xl bg-accent hover:bg-accent-fg text-ink min-h-14 px-4 py-2 text-lg font-extrabold tracking-tight text-center";
   return (
     <section className="rounded-[20px] bg-navy border border-accent/35 p-4 space-y-3.5">
       <div className="flex items-center gap-3">
         <AppMark size={44} />
         <div>
-          <h2 className="text-lg font-extrabold leading-tight">{t("liveShare.public.endedTitle")}</h2>
-          <p className="mt-0.5 text-sm text-fg-muted leading-snug">{t("liveShare.public.endedBody")}</p>
+          <h2 className="text-lg font-extrabold leading-tight">{t("liveShare.public.cta.title")}</h2>
+          <p className="mt-0.5 text-sm text-fg-muted leading-snug">{t("liveShare.public.cta.body")}</p>
         </div>
       </div>
-      <StoreButtons platform={platform} placement="ended" compact />
+      <a href={getLink("ended", android ? "play" : "web")} {...external} className={primary}>
+        {t(android ? "liveShare.public.cta.appButton" : "liveShare.public.cta.button")}
+      </a>
+      <p className="text-center text-xs text-fg-muted">{t(android ? "liveShare.public.cta.appNote" : "liveShare.public.cta.note")}</p>
+      {android ? (
+        <a href={getLink("ended", "web")} {...external}
+          className="flex items-center justify-center min-h-10 text-sm text-fg-subtle hover:text-fg-soft underline underline-offset-2">
+          {t("liveShare.public.cta.webLink")}
+        </a>
+      ) : platform === "ios" ? (
+        <StoreButton store="ios" placement="ended" primary={false} compact />
+      ) : (
+        <div className="flex flex-col gap-2.5">
+          <StoreButton store="play" placement="ended" primary={false} compact />
+          <StoreButton store="ios" placement="ended" primary={false} compact />
+        </div>
+      )}
     </section>
   );
 }

@@ -2,12 +2,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { OnboardingWizard } from "./OnboardingWizard";
 import { LIVE_SHARE_KEY } from "../constants";
+import { captureJoinIntent, capturePlanIntent } from "../utils/landingIntent";
 import type { SettingsState } from "../types";
 
 const TOKEN = "A".repeat(22);
 const ensureShareLink = vi.fn(() => Promise.resolve<string | null>(TOKEN));
 const countSignupSource = vi.hoisted(() => vi.fn());
 vi.mock("../utils/signupSource", async (orig) => ({ ...(await orig<typeof import("../utils/signupSource")>()), countSignupSource }));
+const countSignupLink = vi.hoisted(() => vi.fn());
+vi.mock("../utils/linkSource", async (orig) => ({ ...(await orig<typeof import("../utils/linkSource")>()), countSignupLink }));
 vi.mock("../live/shareLinkStore", () => ({
   readCachedShareLink: () => null,
   fetchShareLink: () => Promise.resolve(null),
@@ -19,6 +22,7 @@ afterEach(cleanup);
 beforeEach(() => {
   ensureShareLink.mockClear();
   countSignupSource.mockClear();
+  countSignupLink.mockClear();
   localStorage.clear();
 });
 
@@ -259,5 +263,47 @@ describe("OnboardingWizard: how did you find us", () => {
     fireEvent.click(screen.getByText("Skip this question"));
     finishFitness();
     expect(countSignupSource.mock.calls).toEqual([[null]]);
+  });
+
+  describe("which link brought the runner", () => {
+    it("counts once on completion, from the web stash read at mount, never before", () => {
+      capturePlanIntent();
+      const { onSaveProgress } = setup({ onboardStep: 1 });
+      fireEvent.click(screen.getByText("Skip this question"));
+      expect(onSaveProgress).toHaveBeenCalled();
+      expect(countSignupLink).not.toHaveBeenCalled();
+      localStorage.clear(); // the plan intent is spent at onboarding start (consumePlanIntent)
+      finishFitness();
+      expect(countSignupLink.mock.calls).toEqual([["live"]]);
+    });
+
+    it("counts a join stash as an invite; the app does not spend it at onboarding start", () => {
+      captureJoinIntent({ token: "0123456789abcdef0123456789abcdef", editionId: "bilbao-half-2027-04-11", auth: "signup" });
+      setup({ onboardStep: 1 });
+      fireEvent.click(screen.getByText("Skip this question"));
+      expect(countSignupLink).not.toHaveBeenCalled();
+      finishFitness();
+      expect(countSignupLink.mock.calls).toEqual([["invite"]]);
+    });
+
+    it("counts a runner who resumed past the question, and a visitor with no stash as none", () => {
+      setup({ onboardStep: 2 });
+      finishFitness();
+      expect(countSignupLink.mock.calls).toEqual([["none"]]);
+      expect(countSignupSource).not.toHaveBeenCalled();
+    });
+
+    it("counts once even on a double tap, and not at all when completion is never reached", () => {
+      capturePlanIntent();
+      setup({ onboardStep: 1 });
+      fireEvent.click(screen.getByText("Skip"));
+      expect(countSignupLink).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText("No, none apply"));
+      fireEvent.click(screen.getByRole("checkbox"));
+      const done = screen.getByText("Continue");
+      fireEvent.click(done);
+      fireEvent.click(done);
+      expect(countSignupLink.mock.calls).toEqual([["live"]]);
+    });
   });
 });

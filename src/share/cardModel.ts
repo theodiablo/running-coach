@@ -5,6 +5,7 @@ import type { EffortRank } from "../utils/bestEfforts";
 import { planPhase, mainRace } from "../utils/planPhase";
 import { fmt, addDays } from "../utils/format";
 import { isCrossTraining } from "../types";
+import { CHEERS_MAX, shownCheers } from "../live/cheerCount";
 import type { Participation, Plan, PlanSession, PlanWeek, Run, SettingsState } from "../types";
 
 export type CardStyle = "route" | "number" | "week";
@@ -33,6 +34,13 @@ function pick(seed: string, n: number) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
   return (h % n) + 1;
+}
+
+// "12 cheers", or "500+ cheers" at the cap; nothing without any (a count of cheers is not health data).
+export function cheersLine(run: Run): Line | null {
+  const n = shownCheers(run.cheers);
+  if (n <= 0) return null;
+  return n >= CHEERS_MAX ? { key: "shareCard.cheersMax" } : { key: "shareCard.cheers", vars: { count: n } };
 }
 
 const isIndoor = (run: Run) => isCrossTraining(run) || !(Number(run.km) > 0);

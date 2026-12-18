@@ -88,7 +88,7 @@ export function FollowSheet(
 
 // The single-runner page's way into the list. `large` in the idle card, where a
 // link shared ahead of a race is most likely being opened.
-export function FollowControl({ token, large = false }: { token: string; large?: boolean }) {
+export function FollowControl({ token, large = false, label }: { token: string; large?: boolean; label?: string }) {
   const { t } = useTranslation();
   const [list, setList] = useFollows();
   const [open, setOpen] = useState(false);
@@ -110,7 +110,7 @@ export function FollowControl({ token, large = false }: { token: string; large?:
       <span className={large ? "flex flex-col items-center gap-2" : "contents"}>
         <button type="button" onClick={() => setOpen(true)}
           className={(large ? big : pill) + " text-fg-soft border border-line-strong hover:border-slate-400"}>
-          <UserPlus size={large ? 16 : 14} aria-hidden />{t("liveShare.public.follow.cta")}
+          <UserPlus size={large ? 16 : 14} aria-hidden />{label ?? t("liveShare.public.follow.cta")}
         </button>
         {large && list.length > 0 && (
           <a href={WATCH_LIST_PATH} className="inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-fg-soft">

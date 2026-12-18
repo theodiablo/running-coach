@@ -6,11 +6,12 @@ import fr from "../i18n/locales/fr";
 import es from "../i18n/locales/es";
 import { drawCard, CARD_W, ROUTE_BOX, ROUTE_STROKE } from "./drawCard";
 import type { CardView, TFn } from "./drawCard";
-import { numberModel, routeModel, weekModel } from "./cardModel";
+import { cheersLine, numberModel, routeModel, weekModel } from "./cardModel";
 import type { CardInput } from "./cardModel";
 import { routeShape } from "./routeShape";
 import { addDays } from "../utils/format";
 import type { Plan, Run, SettingsState } from "../types";
+import { SHARE_ADDRESS, WEB_APP_ORIGIN } from "../constants";
 
 const FONT_FILES: [string, string][] = [
   ["Archivo", "@fontsource/archivo/files/archivo-latin-800-normal.woff2"],
@@ -81,12 +82,14 @@ function views(t: TFn): CardView[] {
     raceLabel: "Behobia-San Sebastián Half Marathon and Fun Run 2026" };
   const shape = routeShape(loop, { box: ROUTE_BOX, mask: true, strokePx: ROUTE_STROKE });
   const week = weekModel(input)!;
-  return [
+  // The widest line: the capped count, longest in French.
+  const cheers = cheersLine({ ...run, cheers: 500 });
+  return ([
     { style: "route", t, date: "29 Nov", showRoute: true, shape, model: routeModel(input, true), footer: { key: "shareCard.footerStores" } },
     { style: "route", t, date: "29 Nov", showRoute: false, shape, model: routeModel(input, true), footer: { key: "shareCard.footer" } },
     { style: "number", t, date: "29 Nov", model: numberModel(input, true) },
     { style: "week", t, model: week, dayLabels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], runFigure: "21.1 km", runLine: "1:48:32 · 5:08 /km · +1240 m" },
-  ];
+  ] as CardView[]).map(v => ({ ...v, cheers }));
 }
 
 describe.each(["en", "fr", "es"])("drawCard in %s", (lng) => {
@@ -115,10 +118,10 @@ describe.each(["en", "fr", "es"])("drawCard in %s", (lng) => {
 describe("render for eyes", () => {
   it.skipIf(!process.env.SHARE_RENDER)("writes pngs", async () => {
     const { writeFileSync } = await import("node:fs");
-    for (const lng of ["en", "fr"]) views(tFor(lng)).forEach((v, i) => {
+    for (const lng of ["en", "fr"]) for (const cheers of [true, false]) views(tFor(lng)).forEach((v, i) => {
       const c = createCanvas(1080, 1920);
-      drawCard(c.getContext("2d") as unknown as CanvasRenderingContext2D, v, 3);
-      writeFileSync(`${process.env.SHARE_RENDER}/${lng}-${i}-${v.style}.png`, c.toBuffer("image/png"));
+      drawCard(c.getContext("2d") as unknown as CanvasRenderingContext2D, cheers ? v : { ...v, cheers: null }, 3);
+      writeFileSync(`${process.env.SHARE_RENDER}/${lng}-${cheers ? "cheers" : "plain"}-${i}-${v.style}.png`, c.toBuffer("image/png"));
     });
   });
 });
@@ -176,5 +179,71 @@ describe("drawCard switches", () => {
     const { ctx, texts } = instrumented();
     drawCard(ctx, noPace);
     expect(texts.some(d => d.s.includes("/km"))).toBe(false);
+  });
+});
+
+describe("drawCard cheers", () => {
+  const t = tFor("en");
+  const line = { key: "shareCard.cheers", vars: { count: 12 } };
+
+  it("draws the count on every style, and nothing without it", () => {
+    for (const view of views(t)) {
+      const on = instrumented(); drawCard(on.ctx, { ...view, cheers: line });
+      expect(on.texts.some(d => d.s === "12 cheers"), view.style).toBe(true);
+      const off = instrumented(); drawCard(off.ctx, { ...view, cheers: null });
+      expect(off.texts.some(d => /cheer/.test(d.s)), view.style).toBe(false);
+    }
+  });
+
+  it("reads 500+ at the cap", () => {
+    const { ctx, texts } = instrumented();
+    drawCard(ctx, { ...views(t)[2], cheers: cheersLine({ date: "2026-11-20", km: 5, durationSec: 1500, cheers: 500 }) });
+    expect(texts.some(d => d.s === "500+ cheers")).toBe(true);
+  });
+
+  it("sits below the route card's best-effort pill, not on it", () => {
+    const view = views(t)[0] as Extract<CardView, { style: "route" }>;
+    const { ctx, texts } = instrumented();
+    drawCard(ctx, { ...view, cheers: line });
+    const pill = texts.find(d => /5K|10K|Half|Fastest/i.test(d.s) && d.y > 500 && d.y < 560);
+    const cheer = texts.find(d => d.s === "12 cheers")!;
+    if (pill) expect(cheer.y).toBeGreaterThan(pill.y);
+  });
+});
+
+describe.each(["en", "fr", "es"])("drawCard address in %s", (lng) => {
+  const t = tFor(lng);
+  const WORST = "Garmin Forerunner 965 Solar Edition";
+
+  it("draws the address whole on every style, below everything else, clear of the cheers pill and the footer", () => {
+    for (const view of views(t)) for (const cheers of [view.cheers, null]) for (const source of [null, WORST]) {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, { ...view, cheers, source });
+      const addr = texts.filter(d => d.s === SHARE_ADDRESS);
+      const label = `${view.style} cheers=${!!cheers} source=${!!source}`;
+      expect(addr, label).toHaveLength(1);
+      const a = addr[0];
+      expect(a.x + a.w, label).toBeLessThanOrEqual(CARD_W - 26 + 0.5);
+      expect(a.y, label).toBeLessThanOrEqual(640 - 12);
+      for (const d of texts.filter(o => o !== a)) {
+        // Cap top of the address (about 8 px above its baseline) clears every other baseline plus its descender.
+        expect(d.y + 3, `${label}: ${d.s}`).toBeLessThan(a.y - 8);
+      }
+    }
+  });
+
+  it("never adds anything per run to the address", () => {
+    expect(SHARE_ADDRESS).not.toMatch(/[?=#]/);
+    for (const view of views(t)) {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, view);
+      expect(texts.filter(d => /run\.camboulive|\/get/.test(d.s)).map(d => d.s)).toEqual([SHARE_ADDRESS]);
+    }
+  });
+});
+
+describe("share address constant", () => {
+  it("is the web app's host plus /get", () => {
+    expect(SHARE_ADDRESS).toBe(new URL(WEB_APP_ORIGIN).host + "/get");
   });
 });

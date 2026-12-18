@@ -97,6 +97,9 @@ dependencies {
 
     // StoreBridgePlugin: Play's in-app update flow.
     implementation "com.google.android.play:app-update:2.1.0"
+
+    // InstallReferrerPlugin: Google's install referrer client (docs/link-source.md).
+    implementation "com.android.installreferrer:installreferrer:2.2"
 }
 
 apply from: 'capacitor.build.gradle'

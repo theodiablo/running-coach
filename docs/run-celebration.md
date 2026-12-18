@@ -73,6 +73,17 @@ be a secondary button on a screen that closed itself after 4 s: in the first 18
 days of counting, the builder was never opened from here. The screen scrolls
 when a small phone can't fit the card under effort rows and a badge.
 
+## Cheers
+
+When the broadcast the run published collected cheers, one line sits under the
+summary: "7 cheers along the way" (`celebration.cheers`, "500+" at the cap,
+nothing for 0 or when no read answered). It is a **prop** (`cheers`) the
+recorder fills from its reads while stopped, because the screen unmounts long
+before a watcher's finish cheers land; a count that arrives while it is up makes
+it wait for Continue like an effort row. It carries no confetti and never
+outranks a best effort or a badge. "Cheers", never "people": taps cannot be told
+apart. `docs/cheers.md`.
+
 ## One reward per run
 
 A recorded run whose celebration was shown saves with `celebrated: true` on the

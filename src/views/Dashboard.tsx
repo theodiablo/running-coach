@@ -39,9 +39,11 @@ import { DidItSheet } from "../modals/DidItSheet";
 import { WeekStripCard } from "../components/WeekStripCard";
 import { RecoverySoreSheet } from "../modals/RecoverySoreSheet";
 import { RaceDayCard, RaceDayPlanRow } from "../components/RaceDayCard";
-import { hasTestRun, inRaceDayMode, upcomingRace } from "../utils/raceDay";
-import { catalogueRaceLabel, findEdition } from "../utils/races";
+import { hasTestRun, inRaceDayMode, openRaceDayPlan, upcomingRace } from "../utils/raceDay";
+import { catalogueRaceLabel } from "../utils/races";
 import { useSeenOnScreen } from "../hooks/useSeenOnScreen";
+import { RaceWeekLinkCard } from "../components/RaceWeekLinkCard";
+import { raceWeekLinkSpent, raceWeekTarget } from "../utils/raceWeekLink";
 import { PacingPlanLink } from "../components/PacingPlanLink";
 import { isCrossTraining } from "../types";
 import type { CoachSource, JoinedEdition, Plan, PlanSession, RacesState, Run, RunActivity, RunPatch, RunType, SettingsPage, SettingsState } from "../types";
@@ -97,6 +99,7 @@ type DashboardProps = {
   stretchLog?: StretchLogEntry[];
   openStretch?: (target?: StretchSuggestion) => void;
   saveSettings?: (s: SettingsState) => void;
+  patchSettings?: (patch: Partial<SettingsState>) => void;
   recorderOpen?: boolean;
   promoteEdition?: (joined: JoinedEdition) => void;
   // The post-race debrief's actions (the hub owns the plan and the races).
@@ -124,7 +127,7 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, patchSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
@@ -151,11 +154,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   // instead of asking for a plan.
   const raceDay = inRaceDayMode(settings, plan);
   const raceDayRace = raceDay ? upcomingRace(races?.participations, todayStr) : null;
-  const planRaceDay = () => {
-    const joined = raceDayRace?.editionId ? findEdition(raceDayRace.editionId) : null;
-    if (joined && promoteEdition) promoteEdition(joined);
-    else goTab(raceDayRace ? "plan" : "races");
-  };
+  const planRaceDay = () => openRaceDayPlan(raceDayRace, { promote: promoteEdition, goTab });
   // Where the runner stands relative to the race (src/utils/planPhase.ts). A
   // catalogue date change on the target keeps today's card in place of the
   // question: the new date is what needs answering first.
@@ -264,6 +263,20 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const [autoNotice] = useState(!!plan?.goal?.autoFor && settings.autoStartNoticeFor !== plan.goal.autoFor);
   // The race field's intro reaches existing runners too: absent = not yet shown (docs/race-field.md).
   const [showFieldIntro] = useState(settings.raceFieldIntroSeen !== true);
+  // Race week's link ask, like the field intro, reaches existing runners (absent = not asked for this race). Captured at
+  // mount so spending it (seen, sent, declined) can't pull the card from under the reader.
+  const [linkAsk, setLinkAsk] = useState(() => {
+    if (raceDay) return null;
+    const target = raceWeekTarget({ plan, settings, participations: races?.participations || [], runs }, todayStr);
+    return target && !raceWeekLinkSpent(settings, target.key) ? target : null;
+  });
+  const spendLinkAsk = (outcome: "seen" | "sent" | "declined") => {
+    if (!linkAsk || !saveSettings) return;
+    if (outcome === "seen" && raceWeekLinkSpent(settings, linkAsk.key)) return;
+    const raceLinkAsk = { key: linkAsk.key, outcome };
+    if (patchSettings) patchSettings({ raceLinkAsk });
+    else saveSettings({ ...settings, raceLinkAsk });
+  };
   const fieldIntro = showFieldIntro ? fieldIntroCandidates(races?.participations || [], todayStr) : [];
   // Group news is held from the first render it arrives in, so spending it (the hub drops it) can't pull the card from under the reader.
   const [heldGroupNews, setHeldGroupNews] = useState(groupNews ?? null);
@@ -272,6 +285,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;
   // Home shows one thing that needs attention, the most pressing first.
   const slot = dateChanges?.length && applyRaceDateChange && keepRaceDate ? "dates"
+    : linkAsk && saveSettings && !recorderOpen ? "raceLink"
     : stretch && openStretch && saveSettings ? "stretch"
     : reviewWeek && openWeekReview && saveSettings && !recorderOpen ? "weekReview"
     : heldGroupNews && spendGroupNews && openRaceGroup && !recorderOpen ? "groupNews"
@@ -512,6 +526,11 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
 
       {/* One slot for whatever needs attention most (`slot`); the rest waits its turn. */}
       {slot === "dates" && <RaceDateChanges changes={dateChanges} onApply={applyRaceDateChange} onKeep={keepRaceDate}/>}
+      {slot === "raceLink" && linkAsk && (
+        <RaceWeekLinkCard key={linkAsk.key} date={linkAsk.date} days={linkAsk.days} showToast={showToast}
+          onSeen={() => spendLinkAsk("seen")} onSent={() => spendLinkAsk("sent")}
+          onDismiss={() => { spendLinkAsk("declined"); setLinkAsk(null); }}/>
+      )}
       {slot === "update" && availableUpdate && <UpdateCard update={availableUpdate} recorderOpen={recorderOpen}/>}
       {slot === "review" && reviewCard && <ReviewCard {...reviewCard}/>}
       {slot === "weekReview" && reviewWeek && openWeekReview && saveSettings && (

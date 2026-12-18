@@ -15,6 +15,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { ChunkLoadBoundary } from './components/ChunkLoadBoundary'
 import { isWatchListPath, parseWatchToken } from './live/shareLink'
 import { parseJoinToken } from './raceGroupInvite'
+import { adoptLandingFromUrl } from './utils/landingIntent'
 import App from './App'
 
 // The app's one route. `/watch/:token` is public (maybe no account), so the branch happens
@@ -38,6 +39,14 @@ const Gallery = (import.meta.env.DEV || import.meta.env.VITE_APP_ENV === 'previe
   ? lazy(() => import('./ds/Gallery'))
   : null
 const galleryPage = !!Gallery && new URLSearchParams(window.location.search).has('ds')
+
+// The watch page's "Start my plan" lands on `/?start=plan`: stash it before anything can
+// navigate away (OAuth), and drop the param. Web only, on the app's own route.
+if (!import.meta.env.VITE_NATIVE_BUILD && !watchPage && !joinPage && !galleryPage) {
+  const { search } = adoptLandingFromUrl(window.location.search)
+  if (search !== window.location.search)
+    window.history.replaceState(null, '', window.location.pathname + search + window.location.hash)
+}
 
 // Start telemetry (no-op until a provider is wired in and the user consents)
 // and catch foreground errors that escape React. Both honour the consent flag.

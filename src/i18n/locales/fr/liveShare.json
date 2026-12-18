@@ -10,6 +10,7 @@
     "copied": "Copié",
     "copy": "Copier le lien",
     "hint": "Toute personne disposant de ce lien peut suivre les sorties que tu partages, sans compte. C'est le même lien à chaque fois, et il n'affiche rien entre deux sorties. Tu peux le remplacer à tout moment pour couper l'accès à tout le monde.",
+    "cheersNote": "Les personnes qui te suivent peuvent t'envoyer des encouragements. Tu verras combien à l'arrivée.",
     "working": "Un instant...",
     "replace": "Remplacer le lien",
     "createTitle": "Créer ton lien de partage ?",
@@ -25,6 +26,21 @@
     "replaced": "Nouveau lien prêt à partager",
     "settingsTitle": "Lien de partage en direct",
     "settingsDesc": "Le lien que tes proches utilisent pour suivre tes sorties pendant que tu enregistres. Le remplacer désactive le lien actuel pour toutes les personnes à qui tu l'as envoyé."
+  },
+  "raceWeek": {
+    "titleToday": "Qui te suit aujourd'hui ?",
+    "titleTomorrow": "Qui te suit demain ?",
+    "titleDay": "Qui te suit {{day}} ?",
+    "titleNext": "Qui te suit {{day}} prochain ?",
+    "body": "Ton lien montre où tu es pendant la course. Pas besoin de l'appli.",
+    "bodyOff": "Active « {{toggle}} » pour la course et ton lien montre où tu es. Pas besoin de l'appli. Ce n'est pas un dispositif de sécurité : ne compte jamais sur lui en cas de besoin.",
+    "send": "Envoyer mon lien",
+    "sendOn": "Activer et envoyer mon lien",
+    "notNow": "Pas maintenant",
+    "sent": "Lien envoyé. Il montre ta course dès que tu pars.",
+    "copied": "Lien copié. Colle-le dans un message.",
+    "ready": "Ton lien est prêt. Touche encore le bouton vert pour l'envoyer.",
+    "message": "Suis-moi en direct pendant ma course, sans appli : {{url}}"
   },
   "banner": {
     "title": "Sortie en cours",
@@ -70,11 +86,33 @@
     "getApp": "Obtenir l'app",
     "rowBody": "Plans, suivi GPS et partage en direct, gratuitement.",
     "rowCta": "L'obtenir",
+    "recap": {
+      "headline": "{{distance}} en {{time}}",
+      "pace": "{{pace}} de moyenne"
+    },
+    "cheer": {
+      "button": "Encourager",
+      "finish": "Encourager l'arrivée",
+      "sent_one": "Encouragement envoyé. Il s'affichera à son arrivée.",
+      "sent_other": "Tu as envoyé {{count}} encouragements. Ils s'afficheront à son arrivée.",
+      "limit": "{{count}} encouragements de ta part. Tout s'affichera à son arrivée.",
+      "error": "Ton encouragement n'est pas parti. Réessaie dans un instant.",
+      "sentEnded_one": "Encouragement envoyé. Il s'affichera dans l'appli.",
+      "sentEnded_other": "Tu as envoyé {{count}} encouragements. Ils s'afficheront dans l'appli.",
+      "limitEnded": "{{count}} encouragements de ta part. Tout s'affichera dans l'appli."
+    },
+    "cta": {
+      "title": "Et si c'était toi la prochaine fois ?",
+      "body": "Choisis une course : un plan gratuit te mène jusqu'à la ligne d'arrivée.",
+      "button": "Créer mon plan, gratuit",
+      "note": "Directement dans le navigateur, avec un compte gratuit. L'appli viendra ensuite pour enregistrer tes sorties.",
+      "appButton": "Obtenir l'appli gratuite",
+      "appNote": "Ton plan, le suivi GPS et le partage en direct, dans une appli gratuite.",
+      "webLink": "Ou commence ton plan dans le navigateur"
+    },
     "aboutTitle": "À propos de Running Coach",
     "sheetSubtitle": "L'app qui suit cette sortie",
     "sheetBody": "Tu prépares ta propre course ? Running Coach construit ton plan, enregistre tes sorties et permet à tes proches de te suivre en direct, comme ici. Tout ce qu'il faut pour s'entraîner est gratuit.",
-    "endedTitle": "Une course en vue ?",
-    "endedBody": "Obtiens un plan pour la préparer, enregistre tes sorties et partage-les en direct, gratuitement.",
     "close": "Fermer",
     "store": {
       "getItOn": "Disponible sur",
@@ -98,7 +136,8 @@
       "replaceNo": "Non, c'est quelqu'un d'autre",
       "full": "Tu suis déjà {{max}} coureurs. Retires-en un pour en ajouter un autre.",
       "savedHere": "Enregistré dans ce navigateur uniquement, et les prénoms saisis ne quittent jamais cet appareil. Tu peux retirer quelqu'un à tout moment.",
-      "unnamed": "Coureur {{n}}"
+      "unnamed": "Coureur {{n}}",
+      "endedCta": "Suivre, pour voir sa prochaine sortie ici"
     },
     "multi": {
       "docTitle": "Tes coureurs · Running Coach",

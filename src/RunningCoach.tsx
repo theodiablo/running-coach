@@ -11,7 +11,7 @@ import { BrandLogo } from "./components/BrandLogo";
 import { db, currentUserId, isCached, isStoreLoaded, isStoreReconciled, subscribeStoreReconciled } from "./db";
 import { isPremiumActive } from "./premium";
 import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from "./constants";
-import { clearLandingIntent, peekJoinIntent } from "./utils/landingIntent";
+import { clearLandingIntent, consumePlanIntent, peekJoinIntent, peekPlanIntent } from "./utils/landingIntent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
 import { buildPlan, carryProgress, type PlanSessionInput } from "./utils/plan";
@@ -78,7 +78,7 @@ import { ranRecently } from "./utils/storePrompts";
 import { useReviewPrompt } from "./hooks/useReviewPrompt";
 import type { AppUpdate } from "./utils/version";
 import { WhatsNextSheet, type Promotable, type WhatsNextAnswer } from "./modals/WhatsNextSheet";
-import { RACE_DAY_SOURCE } from "./utils/raceDay";
+import { RACE_DAY_SOURCE, inRaceDayMode, openRaceDayPlan, upcomingRace } from "./utils/raceDay";
 import { Dashboard } from "./views/Dashboard";
 import { PlanView } from "./views/PlanView";
 import { LogView } from "./views/LogView";
@@ -713,14 +713,23 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // A slow or offline boot reconciles after loading; the automation's once-per-boot turn is then.
   useEffect(() => subscribeStoreReconciled(() => planAutomationRef.current()), []);
 
-  // The one reader of the stashed invite: only a loaded, reconciled, onboarded app reads it, and
-  // it only opens the race page, where the join sheet waits for the runner's tap. The stash is
-  // spent once the race resolved (or is positively gone), never by a failed read.
+  // The one reader of the stashed landing intent: only a loaded, reconciled, onboarded app reads it.
+  // An invite opens the race page and is spent once the race resolved, never by a failed read.
+  // The watch page's plan intent (docs/watch-cta.md) is spent on the spot, or by onboarding beginning.
   const claimGroupJoinRef = useRef<() => void>(() => {});
   // Once per app session: a later claim could pull the runner off a screen holding unsaved work.
   const groupJoinClaimed = useRef(false);
   const claimGroupJoin = () => {
+    if (!loading && onboarding) consumePlanIntent();
     if (groupJoinClaimed.current || loading || onboarding || recorderOpen || pendingGroupJoin || !isStoreLoaded() || !isStoreReconciled()) return;
+    if (peekPlanIntent()) {
+      groupJoinClaimed.current = true;
+      consumePlanIntent();
+      if (plan || logPrefill) return;
+      if (inRaceDayMode(settings, plan)) openRaceDayPlan(upcomingRace(races.participations, ymd(new Date())), { promote: promoteEdition, goTab: setTab });
+      else setTab("plan");
+      return;
+    }
     const j = peekJoinIntent();
     if (!j) return;
     groupJoinClaimed.current = true;
@@ -1355,6 +1364,16 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     showToast(t("app.toasts.runUpdated"));
   };
 
+  // A fresher cheer count for a published run (RunDetailModal's gated re-read); silent, and only a change is written.
+  const onCheers = (id: string, cheers: number) => {
+    setRuns(prev => {
+      if (!prev.some(r => r.id === id && r.cheers !== cheers)) return prev;
+      const next = prev.map(r => r.id === id ? { ...r, cheers } : r);
+      db.set(STORAGE_KEYS.RUNS, next);
+      return next;
+    });
+  };
+
   const exportData    = async () => {
     // GPS traces live in their own table, so pull them in to make the backup
     // self-contained (and portable for data-export requests).
@@ -1614,7 +1633,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const nextSheet = whatsNext ?? (calm && whatsNextDue(phaseInfo, plan, settings.whatsNextFor, todayStr)
     && !autoStartDue({ plan, settings, participations: races.participations || [], runs }, todayStr) ? { variant: "afterRace" as const } : null);
   const nextSheetKm = (nextSheet && "km" in nextSheet ? nextSheet.km : 0) || phaseInfo?.race?.km || Number(settings.distanceKm) || Number(plan?.goal?.distanceKm) || 0;
-  const shared = {groupNews, spendGroupNews, clearGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
+  const shared = {groupNews, spendGroupNews, clearGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, patchSettings, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
     // A {wNum, sId} link opens the tracker from that plan session so the saved
     // run auto-ticks it; a bare call (or an event from onClick={openTracker})
     // opens it unlinked. Guard on shape so a click event never counts as a link.
@@ -1769,7 +1788,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         addRace={addRace} addEdition={addEdition}
         onContributed={refreshCatalogue} showToast={showToast} onCreated={undefined}
         onUseExisting={raceForm?.onPicked} onClose={() => setRaceForm(null)}/>}
-      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onClose={() => setDetailRun(null)}
+      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onCheers={onCheers} onClose={() => setDetailRun(null)}
         {...(detailRun.id ? { onEdit: () => setEditingDetail(true) } : {})}/>}
       {detailRun?.id && editingDetail && <EditRunModal run={detailRun}
         onSave={(patch: RunPatch) => { updateRun(detailRun.id!, patch); setDetailRun(d => (d ? { ...d, ...patch } : d)); }}

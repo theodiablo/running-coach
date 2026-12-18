@@ -78,6 +78,18 @@ describe("ShareCardSheet", () => {
     expect(label()).toContain("132");
   });
 
+  it("offers Show cheers only for a run with cheers, on by default, and drops the line when switched off", () => {
+    setup({ id: "r", date: ymd, type: "EASY", km: 5, durationSec: 1800 });
+    expect(screen.queryByRole("button", { name: "Show cheers" })).toBeNull();
+    cleanup();
+    setup({ id: "r", date: ymd, type: "EASY", km: 5, durationSec: 1800, cheers: 12 });
+    const label = () => screen.getByRole("img").getAttribute("aria-label");
+    expect(screen.getByRole("button", { name: "Show cheers" })).toHaveAttribute("aria-pressed", "true");
+    expect(label()).toContain("12 cheers");
+    fireEvent.click(screen.getByRole("button", { name: "Show cheers" }));
+    expect(label()).not.toContain("cheers");
+  });
+
   it("drops pace from the preview when switched off", () => {
     setup({ id: "r", date: ymd, type: "EASY", km: 5, durationSec: 1800 });
     expect(screen.getByRole("img").getAttribute("aria-label")).toContain("Pace");
@@ -118,6 +130,25 @@ describe("ShareCardSheet", () => {
       fireEvent.click(screen.getByRole("button", { name: "Close" }));
       dismissTop();
       expect(shareClosed).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers Copy link only after a successful share, and copies the style's link", async () => {
+      canExport();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      vi.mocked(shareImage).mockResolvedValueOnce("dismissed").mockResolvedValueOnce("shared");
+      const showToast = vi.fn();
+      render(<ShareCardSheet entry="detail" run={run} runs={[]} plan={null} settings={settings} participations={[]} points={null} showToast={showToast} onClose={vi.fn()} />);
+      const button = await screen.findByRole("button", { name: /^(Share image|Download image)$/ });
+      expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+      fireEvent.click(button);
+      await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+      await act(async () => {});
+      expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+      fireEvent.click(button);
+      fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://run.camboulive.solutions/get?src=share-number"));
+      expect(showToast).toHaveBeenCalledWith("Link copied");
     });
 
     it("starts one share for a double tap", async () => {

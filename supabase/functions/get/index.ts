@@ -20,10 +20,13 @@ async function count(platform: string, src: string) {
 }
 
 Deno.serve((req) => {
+  const params = new URL(req.url).searchParams;
   const scan = routeScan({
     method: req.method,
     userAgent: req.headers.get("user-agent"),
-    src: new URL(req.url).searchParams.get("src"),
+    src: params.get("src"),
+    to: params.get("to"),
+    start: params.get("start"),
   });
 
   // The redirect never waits on the count; waitUntil keeps the insert alive after it.

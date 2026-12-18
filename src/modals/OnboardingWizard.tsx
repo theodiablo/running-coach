@@ -36,6 +36,7 @@ import { BleScanList } from "../components/BleScanList";
 import { editionLabel, findEdition } from "../utils/races";
 import { listKnownRaces } from "../races";
 import { peekJoinIntent } from "../utils/landingIntent";
+import { countSignupLink, landingLinkType } from "../utils/linkSource";
 import { useRaceSearch } from "../hooks/useRaceSearch";
 import { ANY_DISTANCE, DEFAULT_FILTERS, RADII, matchingEditions, searchParams } from "../utils/raceFilters";
 import type { DistanceRange, RaceFilters } from "../utils/raceFilters";
@@ -120,6 +121,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   // False for a runner who resumed past the question: they were never asked, so they aren't counted.
   const [sourceAsked, setSourceAsked] = useState(cur === "source");
   const counted = useRef(false);
+  // Web only, read at mount: the stash is spent as onboarding begins. Android reads Play's referrer at completion.
+  const [webLink] = useState(() => (isNative ? null : landingLinkType()));
+  const linkCounted = useRef(false);
   const [raceDate,      setRaceDate] = useState(settings.raceDate || "");
   const [distanceKm,    setDist] = useState<string | number>(settings.distanceKm || "");
   const [raceElevation, setElev] = useState<string | number>(settings.raceElevation || 0);
@@ -332,6 +336,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const complete = () => {
     const healthAck = {v: DISCLAIMER_VERSION, at: new Date().toISOString()};
     if (sourceAsked && !counted.current) { counted.current = true; countSignupSource(source); }
+    if (!linkCounted.current) { linkCounted.current = true; countSignupLink(webLink); }
     if (live) {
       try { localStorage.setItem(LIVE_SHARE_KEY, shareOn ? "1" : "0"); } catch { /* quota — non-fatal */ }
       onComplete({name: trimmedName, plan: null, hr: null, hrMethod: null, healthAck,
