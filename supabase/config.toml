@@ -464,6 +464,11 @@ verify_jwt = false
 [functions.c]
 verify_jwt = false
 
+# The news email unsubscribe link (/unsubscribe/<token>) and mail clients' RFC 8058 one-click POST, which carry no
+# JWT; the per-account token is the capability. See supabase/functions/email-unsubscribe/index.ts and docs/email.md.
+[functions.email-unsubscribe]
+verify_jwt = false
+
 # The native screen-off uploader authenticates with the per-run publish token,
 # not a JWT (a foreground service can't refresh one mid-run). Same capability
 # model as live-watch, write side — see supabase/functions/live-publish/index.ts.

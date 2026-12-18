@@ -137,5 +137,11 @@
     "autoStarted": "On a lancé un plan tranquille pour te garder en mouvement, à peu près au volume que tu courais. Tu peux le changer quand tu veux.",
     "change": "Changer d'objectif",
     "changeAuto": "Changer ce plan"
+  },
+  "garminIntro": {
+    "title": "Tes sorties Garmin, directement ici",
+    "body": "Connecte Garmin Connect et chaque sortie enregistrée sur ta montre arrive ici dès sa synchronisation, avec le parcours, l'allure et la fréquence cardiaque. Tu peux laisser ton téléphone à la maison. Les sorties d'avant la connexion restent sur Garmin ; importe-les en fichiers .fit.",
+    "connect": "Connecter Garmin",
+    "notNow": "Plus tard"
   }
 }

@@ -1,0 +1,92 @@
+import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import type { Run, SettingsState } from "../types";
+
+afterEach(cleanup);
+vi.mock("../telemetry", () => ({ track: vi.fn() }));
+const garmin = vi.hoisted(() => ({ available: true, connected: null as boolean | null }));
+vi.mock("../imports/providers/garmin", () => ({ garminProvider: { isAvailable: () => garmin.available } }));
+vi.mock("../imports/cloudStatus", () => ({ cachedCloudStatus: () => garmin.connected }));
+vi.mock("../components/GarminIntroCard", () => ({
+  GarminIntroCard: ({ onSeen, onConnect, onDismiss }: { onSeen: () => void; onConnect: () => void; onDismiss: () => void }) => (
+    <div>
+      <button type="button" onClick={onSeen}>garmin seen</button>
+      <button type="button" onClick={onConnect}>garmin connect</button>
+      <button type="button" onClick={onDismiss}>garmin dismiss</button>
+    </div>
+  ),
+}));
+const { Dashboard } = await import("./Dashboard");
+
+vi.useFakeTimers({ shouldAdvanceTime: true });
+vi.setSystemTime(new Date("2026-03-10T18:00:00"));
+
+const settings = { raceDate: "", distanceKm: "", goalSec: "" } as unknown as SettingsState;
+
+const renderDash = (over: Record<string, unknown> = {}) => {
+  const props = {
+    runs: [] as Run[], plan: null, settings, races: { participations: [], seenBadges: null },
+    goTab: vi.fn(), goProgress: vi.fn(), goLog: vi.fn(), toggleSess: vi.fn(), skipSess: vi.fn(),
+    openSettings: vi.fn(), openCoach: vi.fn(), showToast: vi.fn(),
+    stretchLog: [], openStretch: vi.fn(), saveSettings: vi.fn(), garminIntroOpen: true,
+    ...over,
+  };
+  const view = render(<Dashboard {...(props as unknown as React.ComponentProps<typeof Dashboard>)} />);
+  return { props, view };
+};
+const card = () => screen.queryByRole("button", { name: "garmin connect" });
+
+beforeEach(() => { garmin.available = true; garmin.connected = null; });
+
+describe("Dashboard Garmin announcement", () => {
+  it("shows to a flagged account and is spent once seen", () => {
+    const { props } = renderDash();
+    fireEvent.click(screen.getByRole("button", { name: "garmin seen" }));
+    expect(props.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ garminIntroSeen: true }));
+  });
+
+  it("needs the flag", () => {
+    renderDash({ garminIntroOpen: false });
+    expect(card()).toBeNull();
+  });
+
+  it("appears when the flag lands after the first render", () => {
+    const { props, view } = renderDash({ garminIntroOpen: false });
+    view.rerender(<Dashboard {...({ ...props, garminIntroOpen: true } as unknown as React.ComponentProps<typeof Dashboard>)} />);
+    expect(card()).not.toBeNull();
+  });
+
+  it("never comes back once seen", () => {
+    renderDash({ settings: { ...settings, garminIntroSeen: true } });
+    expect(card()).toBeNull();
+  });
+
+  it("stays away while Garmin is dormant or already connected", () => {
+    garmin.available = false;
+    renderDash();
+    expect(card()).toBeNull();
+    cleanup();
+    garmin.available = true;
+    garmin.connected = true;
+    renderDash();
+    expect(card()).toBeNull();
+  });
+
+  it("Connect opens Integrations and the card goes", () => {
+    const { props } = renderDash();
+    fireEvent.click(screen.getByRole("button", { name: "garmin connect" }));
+    expect(props.openSettings).toHaveBeenCalledWith("integrations");
+    expect(card()).toBeNull();
+  });
+
+  it("Not now hides it", () => {
+    renderDash();
+    fireEvent.click(screen.getByRole("button", { name: "garmin dismiss" }));
+    expect(card()).toBeNull();
+  });
+
+  it("waits while a recorder is open", () => {
+    renderDash({ recorderOpen: true });
+    expect(card()).toBeNull();
+  });
+});

@@ -1,0 +1,26 @@
+{
+  "docTitle": "Email preferences · Running Coach",
+  "loading": "Loading your email preferences",
+  "subscribed": {
+    "title": "You get Running Coach news",
+    "body": "An occasional email when something new arrives in the app. Emails about your account, like sign-in links and password resets, are separate and always reach you.",
+    "action": "Unsubscribe"
+  },
+  "resubscribed": {
+    "title": "You're back on the list"
+  },
+  "unsubscribed": {
+    "title": "You're unsubscribed",
+    "body": "We won't send you news emails any more. Emails about your account, like sign-in links and password resets, still reach you.",
+    "action": "Subscribe again"
+  },
+  "gone": {
+    "title": "This link doesn't work any more",
+    "body": "It may belong to an account that was deleted. If you still get news emails, use the link in the latest one."
+  },
+  "error": {
+    "title": "We couldn't reach the server",
+    "body": "Nothing has changed. Check your connection and try again.",
+    "retry": "Try again"
+  }
+}

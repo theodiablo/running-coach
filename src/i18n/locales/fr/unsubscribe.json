@@ -1,0 +1,26 @@
+{
+  "docTitle": "Préférences e-mail · Running Coach",
+  "loading": "Chargement de tes préférences e-mail",
+  "subscribed": {
+    "title": "Tu reçois les nouvelles de Running Coach",
+    "body": "Un e-mail de temps en temps quand l'appli propose quelque chose de nouveau. Les e-mails liés à ton compte, comme les liens de connexion et la réinitialisation du mot de passe, sont à part et t'arrivent toujours.",
+    "action": "Me désabonner"
+  },
+  "resubscribed": {
+    "title": "Ton abonnement est réactivé"
+  },
+  "unsubscribed": {
+    "title": "Désabonnement confirmé",
+    "body": "On ne t'enverra plus d'e-mails de nouvelles. Les e-mails liés à ton compte, comme les liens de connexion et la réinitialisation du mot de passe, t'arrivent toujours.",
+    "action": "Me réabonner"
+  },
+  "gone": {
+    "title": "Ce lien ne fonctionne plus",
+    "body": "Il appartient peut-être à un compte supprimé. Si tu reçois encore des e-mails de nouvelles, utilise le lien du plus récent."
+  },
+  "error": {
+    "title": "Impossible de joindre le serveur",
+    "body": "Rien n'a changé. Vérifie ta connexion et réessaie.",
+    "retry": "Réessayer"
+  }
+}

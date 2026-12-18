@@ -862,6 +862,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 - `docs/race-predictions.md` — the two race projections, the HR model's prior, gating.
 - `docs/coach-agent.md` — coach architecture, validator, evals, resiliency.
 - `docs/telemetry.md` — analytics/crash-reporting seam and consent.
+- `docs/email.md` — news email vs account mail, consent, the per-account unsubscribe link and one-click headers.
 - `docs/feedback.md` — the beta feedback button (and why voice input was removed).
 - `docs/design-system.md` — colour/type/radius tokens, the `ui/` primitives, the snapshot harness.
 - `docs/stretching.md` — stretching (free): the research and what copy may claim, routines, poses-as-data figures, Home suggestion rules, the player.
