@@ -1,8 +1,8 @@
-# Share card: a card that leads somewhere (Level A built, Level B designed, not built)
+# Share card: a card that leads somewhere (Level A built, Level B approved, not built)
 
 Status: **Level A is built** (2026-12-18: the address on every card, the caption
 link on its own line, Copy link after a share; see `docs/share-card.md`). Level B
-is written down so it can be picked up or rejected later deliberately. Related: `docs/share-card.md` (the card), `docs/store-redirect.md`
+is designed and approved as a hybrid (2026-12), not built. Related: `docs/share-card.md` (the card), `docs/store-redirect.md`
 (`/get`), `docs/link-source.md` (counting what a link brought), `docs/social.md`
 ("Growth review").
 
@@ -48,144 +48,471 @@ A QR code was considered and rejected: it cannot be scanned where the card is
 seen and costs the card's design. If ever added it must encode the per-style
 constant only, and the encoder must pass `scripts/check-bundle-regex.mjs`.
 
-## Level B: a public page per shared run (not now)
+## Level B: a public page per shared card (hybrid)
 
-A link such as `https://run.camboulive.solutions/c/<token>` that previews as
-the card in a chat app and opens a page showing the card and the store
-buttons. Written down in full so its price is visible.
+Status: **design, approved 2026-12; not built** (security review applied).
+A link such as `https://run.camboulive.solutions/c/<token>` that previews as the
+card in a chat app and opens a page drawing the card, with the store buttons.
 
-### What it would and would not fix
+It fixes the **link-only** share (a link sent alone previews as the card, not
+the homepage). It does not fix the problem above: image + link together show
+the image, and stories drop the caption. A second way to share; Level A stays.
 
-It fixes the **link-only** share: a runner who sends the URL alone gets a rich
-preview (the card) instead of the homepage preview. It does **not** fix the
-problem above: when the image and the link go together, chat apps show the
-image and rarely unfurl a link inside an image caption, and story apps still
-drop the caption. So Level B is a second way to share (a link), not a repair
-of the first; Level A is still needed.
+### The hybrid
 
-### What serves the preview
+The page is **drawn, not stored**: we keep the card's parameters, as
+previewed, and the visitor's browser draws them with `drawCard` (one renderer,
+nothing to drift). The **chat preview** is the PNG the runner's phone already
+rendered, uploaded once on the tap and served as `og:image` for **30 days**;
+after that the image URL answers a generic image, and the page still draws the
+card. The **page never expires**: it lives until the runner stops sharing it
+(per card or all at once), deletes the run, or deletes the account. A visitor
+writes nothing but a report.
 
-Chat unfurlers don't run JavaScript, and the SPA hands one static
-`index.html` to every path (`custom_error_response` in `infra/site.tf`), so
-per-URL Open Graph tags need something that answers per URL:
+### What is stored: `PublicCard` v1
+
+`src/share/publicCard.ts`: `toPublicCard(view, input, locale)` and
+`fromPublicCard(card, t, locale): CardView`.
+
+```ts
+type PublicCard = { v: 1; locale: "en" | "fr" | "es"; source: string | null; cheers: Line | null } & (
+  | { style: "route"; model: RouteModel; date: string /* YYYY-MM-DD */; footer: Line; showRoute: boolean;
+      shape: { paths: XY[][] } | null }
+  | { style: "number"; model: NumberModel; date: string /* YYYY-MM-DD */ }
+  | { style: "week"; model: PublicWeekModel; runFigure: string; runLine: string });
+// PublicWeekModel: WeekModel with days: {state, isRunDay}[], runDay: {weekday} only,
+// and header.title replaced by header.editionId (race) | absent.
+```
+
+- **The route is paths only.** `toPublicCard` re-clips `routeShape`'s paths
+  outside each circle at `maskRadiusPx + ROUTE_STROKE / 2`, so no stroke or
+  round cap reaches into a circle, then rounds to 0.1 card px. `start`,
+  `finish` and `maskRadiusPx` are **not stored**: they would give the offset
+  centres and, with the radius in metres known (`MASK_M` + offset), the scale.
+  The page draws with `drawRoutePaths` (a pre-clipped variant of
+  `drawRouteLine`: box clip only, no circle clip). The builder's PNG is
+  unchanged. What remains is what the PNG already shows: a line in a box, with
+  two gaps.
+- **Dropped** since nothing needs them: `keptM`, `keptPoints`, `masked`,
+  `WeekDay.date`, `dayLabels` (derived from the runner's locale on the page).
+- **Text is keys + vars, resolved in the runner's locale on the visitor's
+  device.** The model is already `Line`s, and it keeps what an account can
+  host indefinitely narrow: every key matches an allowlist, so no card holds
+  prose of the runner's choosing. Cost: a wording fix to a `shareCard.*` key
+  shows on old pages, and a removed key would draw raw, so a test fails when
+  an allowlisted key is missing from en/fr/es. The page loads the runner's
+  bundle without switching the visitor's (`loadLocaleBundle` +
+  `i18n.getFixedT(locale)`, new in `src/i18n/index.ts`), and formats `date`
+  and day names with that locale's tag (locale-taking variants of `fmt.sht`
+  and `dayName`).
+- **Normalised at publish** (functional fixes): `runDay: {today: true}` is
+  stored as its weekday (a page read next week must not say "Today"); an
+  unknown `activity` is mapped to `other` on the client before the key is
+  built; the race title is not stored, only the catalogue `editionId`.
+- **Styling is today's**: a redesign restyles old pages; a breaking
+  `CardView` change ships an upgrade in `fromPublicCard` (`v`), and committed
+  v1 fixtures must keep drawing. Fonts: `loadCardFonts()` before the first
+  draw.
+
+### Validation, server-side
+
+`supabase/functions/_shared/shareCard.mjs` (plain ESM for Deno and Vitest):
+`validatePublicCard(json)` **rebuilds** the card field by field (input is never
+passed through) or answers `invalid`. The client runs it before sending.
+
+- Body ≤ 64 KB, card JSON ≤ 48 KB (this binds before the point cap: 4000
+  points is ~56 KB). `v`, `locale`, `style`, day state, `unit` (`km`, `/km`,
+  `bpm`, `m`) are enums.
+- **Keys**: `shareCard.head.run.r[1-6]`, `shareCard.head.pb.p[1-3]`, the named
+  `shareCard.*` leaves the model emits, `shareCard.activity.<bike|elliptical|
+  swim|rower|other>`, `bestEfforts.dist.<1k|5k|10k|half|marathon>`,
+  `common.phases.<enum>`, `common.types.<enum>`. Vars: `count` only on the
+  cheers key, an integer 1 to `CHEERS_MAX`; `delta` only on
+  `shareCard.number.faster`, `^\d{1,2} s$` or a duration.
+- **Per-field figures**: duration `^\d{1,3}(:\d\d){1,2}$|^--(:--)?$`; km
+  `^\d{1,4}([.,]\d)?$`; pace `^\d{1,2}:\d\d$|^--:--$`; elevation
+  `^\+\d{1,5}$`; heart rate `^\d{2,3}$`; `runFigure` a duration or
+  `<km> km`; `runLine` figures with their units joined by ` · `, ≤ 64.
+- **Dates**: `date` `^\d{4}-\d{2}-\d{2}$`, a real date.
+- **`source`**: an allowlisted brand prefix (`Garmin`, `COROS`, `Suunto`,
+  `Polar`, `Apple Watch`, the attribution the imports write) plus an optional
+  model of ≤ 24 chars of `[A-Za-z0-9 +-]`; anything else is stored as null.
+- **Race title**: `editionId` ≤ 64 chars of `[A-Za-z0-9_-]`. `c` rebuilds the
+  label from `races`/`race_editions` rows with `verified = true` only (a port
+  of `editionLabel`, parity-tested), else the card has no title. No runner
+  text reaches the page through it.
+- **Any string** is NFC-normalised and lowercased before the URL checks
+  (`://`, `www.`, `@`, `\.\p{L}{2,}`), and rejects control and bidi
+  override/isolate characters and `<`, `>`. With the rules above, these are a
+  second wall.
+- **Numbers** finite and ranged (`weekN`, `weekM` 1-60; `done`, `planned`
+  0-21; `weekKm` 0-2000; `daysToGo` 0-1000; `block` 1-200; `weekday` 0-6).
+  **Route**: ≤ 64 paths, ≤ 4000 points, inside `ROUTE_BOX` ± the stroke.
+
+### The token: server-minted
+
+`share-card-publish` mints 128 random bits, base64url, 22 chars
+(`SHARE_CARD_TOKEN_RE = /^[A-Za-z0-9_-]{22}$/`, pinned to the SQL check;
+`parseCardToken` is case-sensitive, never lowercased). The phone no longer
+needs to mint it: the parameters land in one small request (~300 ms), and a
+phone-minted token offline would hand out a URL that never comes to exist.
+Nobody can choose a token (the race-group lesson), so tombstones aren't a
+reclaim defence; they stay so the primary key rules out reuse even through a
+bug, and removed rows count toward the daily cap.
+
+### Tables (`supabase migration new share_cards`)
+
+- `share_cards (token text pk check (token ~ '^[A-Za-z0-9_-]{22}$'), user_id
+  uuid null references auth.users on delete set null, run_id text null, style
+  text check in ('route','number','week'), card jsonb null, card_hash text
+  null, created_at, image_expires_at timestamptz null, revoked_at timestamptz
+  null)`, checks `(revoked_at is null) = (card is not null)` and `(revoked_at
+  is not null or user_id is not null)`.
+- `share_card_images (token pk references share_cards, png bytea check
+  (octet_length ≤ 512 KB), sha256 text, uploaded_at)`. **Postgres, not
+  Storage**: the project uses no Storage, Storage has no lifecycle rules, and
+  its objects can't be deleted from SQL. The export is ~175 KB.
+- **A live image** means an image row exists **and** `image_expires_at >
+  now()` and the card is not revoked; every reader (the `.png` route, the
+  publish dedupe) uses that one definition.
+- **Tombstone by update, never delete.** A `before update` trigger: when
+  `revoked_at` is set or `user_id` goes null, it nulls `card`, `card_hash`,
+  `run_id`, `image_expires_at`, sets `revoked_at`, and deletes the image row;
+  on a row already revoked it **raises** for any change except `user_id`
+  going null (the FK's `set null` when a tombstone's account is deleted). A
+  `before delete` trigger raises; no role has `delete`. So **account deletion
+  tombstones every card with no change to `delete_my_account`**, and a
+  dashboard delete too.
+- **The publish dedupe** filters `revoked_at is null`.
+- RLS everywhere. Owner `select (token, run_id, style, created_at,
+  image_expires_at, revoked_at)` on own rows; **no client write**, so
+  validation can't be bypassed. `share_card_images` and `share_card_opens` are
+  service-role-only (`revoke all ... from anon, authenticated`).
+- **Explicit `service_role` grants** (listed for `serviceRoleGrants.test.ts`):
+  `share_cards` select, insert, update; `share_card_images` select, insert,
+  delete; `share_card_opens` select, insert, update; `app_config` select;
+  `race_reports` select, insert; `races`, `race_editions` select (already
+  granted); execute on `purge_share_card_images()`.
+- `app_config.share_links boolean default false`: the client shows the button
+  only when on; when off, publish answers `off` and **`c` serves the generic
+  image for every token** (the kill switch for image abuse).
+- **30-day purge, no new secret**: `purge_share_card_images()` (invoker,
+  `search_path = ''`, service-role-only) deletes image rows past expiry. The
+  migration runs `create extension if not exists pg_cron with schema
+  pg_catalog` and `cron.schedule` by name (re-running updates). The publish
+  function also calls it opportunistically. `c` never serves an expired image
+  whatever the purge did, so 30 days is exact for visitors.
+- **Purge alarm**: `c` (on a `.png` read) and publish (on its purge) log a
+  `share_card_images_stale` line when they meet an image row more than a day
+  past expiry, and `scripts/log-scan.sql` alarms on it (`docs/monitoring.md`).
+  Log-scan reads only logs, so a day with no traffic can't alarm; nobody is
+  served on such a day.
+- `db-backup.yml` gains `--exclude-table-data=public.share_card_images`.
+- **Restore** (`docs/backups.md`, "Before a restored database serves any app
+  traffic"): add `update public.share_cards set revoked_at = now() where
+  revoked_at is null;` (a snapshot would bring back cards runners stopped
+  sharing after it; runners re-share), and re-run the `cron.schedule` call,
+  since the dumps don't carry the `cron` schema.
+
+### Writing it: `share-card-publish` (JWT)
+
+- **`publish {runId, card}`** → `{status: "ok", token}` | `limit` (`which:
+  "day" | "total" | "global"`) | `invalid` | `off`. Caps: **20 created per
+  user per rolling day, tombstones included; 1000 live per user**. An
+  identical live card (same `card_hash`, `revoked_at is null`) **with a live
+  image** answers its token, so re-taps don't sprawl pages that never expire.
+- **`image`** (raw `image/png` body, token in an `x-card-token` header, which
+  is in the CORS allow-headers): owner only, **once per token, within 10
+  minutes of publish**; a retry with the same bytes (same sha-256) answers
+  `ok`. **Global cap** of 2000 images a day across all users (`limit`
+  `global`). The 512 KB cap is enforced while streaming. Header parsing only:
+  signature; `IHDR` first, length 13, exactly 1080 x 1920, bit depth 8, colour
+  type 2 or 6, no interlace; ancillary chunks allowed only from `sRGB`,
+  `iCCP`, `gAMA`, `cHRM`, `pHYs`, `iDOT`; reject `acTL`/`fcTL`/`fdAT`
+  (animation), `tEXt`/`zTXt`/`iTXt`/`eXIf`, and any byte after `IEND`. Tested
+  against real exports from Chrome, Android WebView and WKWebView (committed
+  fixtures). Sets `image_expires_at = now() + 30 days`.
+- **`remove {token}`, `remove_run {runId}`, `remove_all`**: tombstone.
+- Any database error (incl. deploying before the migration) is a 503, never a
+  false `limit`.
+
+**On the tap, never ahead of it.** The export is prepared early
+(`docs/share-card.md`, "Speed"), but nothing leaves the phone until **Share as
+a link**: publish, then upload the prepared PNG. **Native**: the sheet opens
+when the upload lands or 1.5 s after the token, whichever is first.
+**Web**: the sheet opens as soon as the token arrives and the upload runs in
+the background, because awaiting it would outlive Safari's transient
+activation; if `navigator.share` (or the clipboard) is refused anyway,
+`shareText`'s `"blocked"` path offers the second tap. An unfurler that fetches
+before the image lands caches the generic image; the page is already whole. A
+failed upload retries once, then the page lives on with the generic preview.
+A failed **publish** shows an inline amber notice and shares nothing (sending
+`/get` instead would hand out the homepage when the runner asked for their
+card).
+
+### What serves the head and the page
+
+Unfurlers run no JavaScript; `/c/<token>` needs a per-URL `og:image`. No
+user-agent sniffing: every client gets the same bytes.
 
 | Option | Verdict |
 | --- | --- |
-| **Edge function behind a CloudFront behaviour** (the `/live-watch/*` pattern): behaviour `/c/*` → origin `supabase-functions` → function `c`, serving the HTML (`og:image`, `og:title`, `noindex`, `no-referrer`, the page) and `/c/<token>.png` | **Chosen if built.** One `ordered_cache_behavior` in `infra/site.tf` (a Terraform change applied on merge, CLAUDE.md), `CachingOptimized` keyed on the path, so no cookie or query reaches supabase.co; the function sends `s-maxage=300` on a found card and `no-store` on everything else, like `live-watch`. |
-| CloudFront Function rewriting to a static file (the `/watch/*` pattern) | Not enough: `watch.html` works because every run link shares one generic preview. A per-card image needs a per-card answer. |
-| Lambda@Edge | Rejected: a new IAM role and a regional deployment the apply role can't create, for what an edge function already does. |
-| S3 objects per card (HTML + PNG written into the site bucket) | Rejected: the client would need write access to the deploy-owned bucket, and `deploy.yml`'s sync would have to learn not to delete them. |
+| **Edge function `c` behind `/c/*`, returning the built SPA page with its head swapped** | **Chosen.** One answer for unfurlers and humans; the HTML depends on the token alone and carries no user text. |
+| Function answers a head-only page that loads the app | Rejected: it still needs the current asset hashes, and a redirect or meta refresh sends some unfurlers to the homepage. |
+| CloudFront Function → static `card.html` (`/watch/*`'s pattern) | The **fallback**: no origin, every card previews generically. |
+| Lambda@Edge; per-card files in the site bucket | Rejected: a new IAM role; client writes to a bucket `deploy.yml --delete` prunes. |
 
-### What is stored
+**Template.** `npm run build` gains `scripts/card-page.mjs` (the
+`watch-page.mjs` pattern: exactly-once swaps or the build fails) writing
+`dist/card.html`: `index.html` with a generic title, `noindex, nofollow`,
+`no-referrer`, no canonical/`og:url`/JSON-LD, and a sentinel `<meta
+name="rc-page" content="card">`. `release.yml` `rm`s it with the other
+web-only files.
 
-- **The rendered PNG, and nothing else of the run.** It is the exact export
-  the runner handed off: route already masked at start and finish
-  (`routeShape`, offset circles), heart rate off unless they turned it on.
-  Never the trace, the run, the route id or the plan. A page built from the
-  run would have to re-implement the mask server-side and could drift from
-  what the runner previewed.
-- Table `share_pages (token text primary key, user_id uuid null references
-  auth.users on delete set null, run_id text not null, style text check in
-  ('route','number','week'), created_at, revoked_at)`; the image in a private
-  Storage bucket `share-pages` at `<token>.png`, read only by the `c` function
-  (service role). `token` is 128 random bits, base64url, minted on the phone,
-  the shape pinned in one shared `.mjs` like `liveShare.mjs`.
-- **Removed is a tombstone, never freed.** A removed page keeps its row with
-  `revoked_at` (the image is deleted), because a freed token could be claimed
-  again by anyone holding the old link, who would then own the URL the runner
-  sent around (the live link's reasoning, `docs/live-sharing.md`, "One
-  standing address").
+**The function `c`** (`verify_jwt = false`, commented in `config.toml` like
+`live-watch`; pure half in the shared core; `SITE_ORIGIN` a constant pinned by
+a test, never read from the request):
 
-### Writing it: one edge function, not a direct upload
+- `GET /c/<token>`: **no database read.** Fetches `SITE_ORIGIN/card.html`
+  (CloudFront's copy of the current deploy; no in-isolate cache, which could
+  point at asset hashes a deploy just removed). For a well-formed token,
+  `cardPageHtml(template, token)` sets `og:image` and `twitter:image`
+  (exactly once each) to `SITE_ORIGIN/c/<token>.png`, 1080 x 1920; a
+  malformed token gets the template unchanged. Always 200, `Cache-Control:
+  public, max-age=0, s-maxage=60`, `X-Robots-Tag: noindex, nofollow`, and the
+  `x-rc-html: 1` marker. A template without the sentinel (deploy gap) is
+  served unchanged. **No rate limit** on this path (it is edge-cached and
+  touches nothing).
+- `GET /c/<token>.png`: the stored PNG when the switch is on and the image is
+  live (`s-maxage=60`); **otherwise the generic image's bytes** (fetched from
+  `SITE_ORIGIN/og-image.png`) with `no-store`, so dead, unknown, expired and
+  not-yet-uploaded all answer alike and nothing turns into `index.html`.
+- `POST /c {t, open?}`, called direct on `supabase.co` with the anon key like
+  `group-invite` (token in no URL log, every open reaches the counter): `200
+  {status: "ok", card}` (title rebuilt from the verified catalogue) |
+  `{status: "gone"}`, `no-store`; `503` on a database error (the race-group
+  rule: a dead link and a broken server read differently).
+- **`POST /c {t, report: true}`**: inserts `race_reports (reason =
+  'share_card', note = token)` **only when the token is live, at most once
+  per token per UTC day**, and logs a `share_card_report` line that
+  `scripts/log-scan.sql` alarms on (log-scan over email: it keeps SES
+  credentials out of a public function). Always `202`.
+- Per-IP limit (`live-watch`'s code) on the POSTs and `.png`: 60/min reads,
+  5/min reports, `429`. A malformed token skips the database.
 
-`share-page-publish` (JWT) takes the PNG and the token, and checks: PNG magic
-bytes, exactly 1080 x 1920, at most 2 MB, at most 20 pages per user per day.
-Without it, any signed-in account could host arbitrary images on our domain
-(phishing, worse), which is the largest new risk this feature brings. It writes
-the row and the object, and answers one of `ok`, `limit`, `invalid`.
+**Takedown** (maintainer, after a report): view the image at
+`/c/<token>.png` (or `select encode(png, 'base64') from
+public.share_card_images where token = '<t>'`), then `update
+public.share_cards set revoked_at = now() where token = '<t>';`. Documented in
+`docs/monitoring.md` next to the alarm.
 
-- **On the tap, never ahead of it.** The export is prepared before the tap
-  (`docs/share-card.md`, "Speed"), but uploading it then would publish a card
-  the runner never sent. So "Share link" mints the token, opens the OS sheet
-  with the URL at once, and uploads in parallel. An unfurler that fetches
-  before the upload lands caches a generic preview, so the sheet waits for the
-  upload up to ~1.5 s before opening, then opens anyway.
-- Offline or failed: the share falls back to the `/get` link and says
-  nothing; no queue.
+**Supabase serves a function's `text/html` as `text/plain` on
+`*.supabase.co`** (a platform limit). The fix rides the existing CloudFront
+Function: `watch-page.js` also handles `viewer-response` (branching on
+`event.context.eventType`) and, on `/c/*`, sets `content-type: text/html;
+charset=utf-8` when the origin sent `x-rc-html: 1`, then drops the marker.
+Reusing it matters: the Terraform role's `ManageWatchPageFunction` statement
+is pinned to that function's ARN, and widening it is a workstation apply
+(`DenySelfModification`). `src/marketing/watchPage.test.ts` gains the
+viewer-response cases (marked and unmarked).
+
+**Infra** (`infra/site.tf`, applied on merge): one `ordered_cache_behavior`
+`/c/*`, **appended after the existing ones**, → `supabase-functions`,
+`CachingOptimized` (path only: no query, cookie or header reaches
+`supabase.co`), the security headers policy, and `watch_page` on
+`viewer-response`. No new resource, no IAM change.
+
+**Deploy ordering** (all unordered on merge): behaviour before function → 404
+→ `index.html`; function before `card.html` → template served unchanged,
+header noindex; function before migration → generic image, 503 reads.
+**Nobody holds a `/c/` link until `app_config.share_links` is flipped by hand
+after merge**: first `curl -sI /c/AAAAAAAAAAAAAAAAAAAAAA` must show
+`text/html`, `X-Robots-Tag`, and a CSP of exactly `frame-ancestors 'none'`;
+then one real card unfurls in WhatsApp and iMessage. If the content type can't
+be fixed, the switch stays off and the static fallback ships instead.
 
 ### What the page shows
 
-Exactly the card, nothing more: the image with alt text from the card's own
-words (style and figures, no place), "Made with Running Coach", and the store
-and web buttons through `/get` (`src=card-page-<target>`, the watch page's
-`to=` parameter, `docs/watch-cta.md`). No name, no date beyond the card's, no
-map, no other run, no link to the live page. `noindex, nofollow`,
-`Disallow: /c/` in `robots.txt`, `scrubUrl` redacts `/c/<token>`, and the
-page is a `main.tsx` branch before `<App/>` like `/watch/` and `/join/`, folded
-out of native builds. A dead or unknown token gets one uniform "This card is
-no longer shared" page with the store buttons, whatever the reason.
+`main.tsx` branches on `parseCardToken(location.pathname)` before `<App/>`
+like `/watch/` and `/join/` (lazy `src/card/PublicCard.tsx`,
+`ChunkLoadBoundary`, folded out by `VITE_NATIVE_BUILD`, plain `fetch`, no
+`src/supabase.ts`). Exactly the card: a canvas drawn from
+`fromPublicCard(card, cardT, card.locale)` at the device pixel ratio,
+`role="img"` with the builder's aria label, "Made with Running Coach", store
+and web buttons through `/get?src=share-page&to=<target>` (`share-*` already
+files as `share_card`), and "Report this card". No name, map, other run or
+live link. Dead: one "This card is no longer shared" page with the store
+buttons. `noindex` and `no-referrer` while mounted, `Disallow: /c/` in
+`robots.txt` (`robots.test.ts`), `scrubUrl` redacts `/c/<token>`, no
+analytics (the `/join/` stance). PR previews can't serve `/c/`: test with
+`npm run dev`. Parameters reach the DOM only as React text in the aria label:
+never `dangerouslySetInnerHTML`, never an `href` or `src`.
 
-### Deletion
+### Stopping it
 
-- **Per card**: run detail shows "Shared as a link" with Remove (tombstones
-  the row, deletes the image).
-- **All at once**: Settings → Account, "Shared run cards (n)" with Remove all.
-- **With the run**: `deleteRun` removes the run's pages (by `run_id`), best
-  effort and retried on the next open, like other server-side cleanups.
-- **Expiry**: 30 days after creation (proposed; the maintainer decides), by a
-  scheduled purge that tombstones and deletes the image.
-- **Account deletion**: `delete_my_account` cannot delete Storage objects, so
-  the deletion path calls the purge for that user first; `user_id` is `set
-  null` on delete so the tombstones outlive the account.
-- **Not recallable**: a preview already rendered in a chat, and copies in
-  unfurler caches (WhatsApp, iMessage, Slack keep their own). The removal
-  sheet says "Previews already sent stay in those chats."
+- **Per card**: run detail "Shared as a link" (style, date), Copy link and
+  Remove (`ModalOverlay` + `ConfirmButtons`).
+- **All at once**: Settings → Account → "Shared run cards (n)", a sub-page
+  with each card and Remove all.
+- **With the run**: `deleteRun` calls `remove_run` best effort; a sweep after
+  `isStoreReconciled()` removes own live cards over 24 h old whose `run_id`
+  is gone from `runs` (covers a failed call and another device; the age
+  spares a run another device hasn't synced yet).
+- **With the account**: the trigger. **Never by time**: only the image ends.
+- **Not recallable**: previews already in chats and unfurler caches, and the
+  edge cache for ≤ 60 s. The confirm says "Previews already sent stay in those
+  chats."
+- **Later, not v1: refreshing the preview.** The owner could read their own
+  `card` (a column grant), redraw the PNG from it and upload again on an
+  explicit "Refresh preview" or re-share, renewing 30 days; `image` would then
+  accept an owner's upload whenever the image has expired. Never a visitor.
 
 ### Threat model
 
-- **The link is a capability**: whoever holds it sees one image the runner
-  chose to send. 128 bits defeats enumeration; nothing else is load-bearing.
-- **The image may still say a lot**: a masked route of a run from home still
-  shows the neighbourhood's shape. That is already true of the shared image;
-  the page adds persistence and a URL, which expiry and removal bound.
-- **Hosting abuse**, above: validation, size, a daily cap, and a "Report"
-  link on the page writing `race_reports` (`reason = 'share_page'`).
-- **No new cross-user read of runner data**: the function reads one object
-  by token and nothing else. Still, it is a new public door: security review
-  (opus) before merge, per CLAUDE.md's "two doors" rule, which this would
-  widen to three.
+- **The link is a capability**: one card the runner chose to send. 128 bits;
+  every dead token answers alike; a malformed one skips the lookup.
+- **Stored XSS via parameters**: the HTML carries only a regex-checked token
+  and a constant origin; parameters reach canvas `fillText` (not a markup
+  sink) and React text. Tests plant `<img onerror>`, `javascript:`, bidi
+  overrides, oversize and extra fields.
+- **Content on our domain, indefinitely**: no free text is stored. Keys are
+  allowlisted, figures and dates have per-field formats, `source` is a known
+  brand, and the race title comes from the verified catalogue. A runner can
+  still publish false figures about their own run, as with an image. Report,
+  then the takedown SQL.
+- **Hosting abuse via the PNG** (arbitrary pixels: the largest risk, and why
+  the image expires): 30 days, ≤ 512 KB, strict chunk rules, once per token
+  within 10 minutes, 20 a day and 1000 live per account, 2000 a day overall,
+  `image/png` + `nosniff`, Report, and the switch.
+- **The route**: no circle centre, radius or scale is stored, and the paths
+  stop a half-stroke outside the circles, so the stored shape is a subset of
+  the PNG's line. Its two gaps still mark roughly where start and finish
+  were, as in the PNG.
+- **A masked route from home, up indefinitely.** The image share already
+  shows it; the page adds a URL with no end. Under **Share as a link**, a
+  route card with the route on says "Anyone with the link can see this card
+  until you remove it. Start and finish are hidden, but the route can still
+  show your area." with an inline **Hide route** (`showRoute`); other cards,
+  the first sentence; and when heart rate is on, "It shows your heart rate."
+  is added. Run detail shows "Shared as a link" for as long as it is.
+- **New public door, no ids or coordinates**: security review (opus) before
+  merge. CLAUDE.md's "two doors" paragraph is replaced by:
+
+  > - **Runner data crosses users through four doors only.** Live sharing
+  >   (`live-watch` behind `/watch/<token>` and the follow list at `/watch/`:
+  >   the run in progress while it is shared; `live-cheer`: a visitor's cheer,
+  >   a count only; `docs/live-sharing.md`, `docs/cheers.md`). The race field
+  >   (`race_field()`: nothing until 3 others joined, no ids). The race group
+  >   (`race_group()` for members, `race_group_preview()` behind the
+  >   `group-invite` function for a link holder: public names and opted-in
+  >   goals of people who joined by link, no ids). A shared card (`c` behind
+  >   `/c/<token>`: one card's parameters, validated and rebuilt server-side,
+  >   no free text, and its 30-day preview image; no ids, no run, no
+  >   coordinates; `docs/share-link.md`). Memberships,
+  >   `profiles.public_name` and published cards are server-side consent,
+  >   never in the blob. Widening any is a design change with its own security
+  >   review: `docs/race-field.md`, `docs/race-group.md`.
+
+### Metrics (aggregate only)
+
+- No publish counter: `admin_metrics()` aggregates `share_cards` (created in
+  the 7 completed UTC days by style, live, removed, live images). The link
+  hand-off stays out of `share_card_counts`: a daily `n = 1` beside
+  `share_cards.created_at` would tie that visit's pre-selected/chosen values
+  to the account (`docs/telemetry.md`, "A counter raised at a moment the
+  account's own data also dates").
+- `share_card_opens (week, outcome in ('ok','gone'), n)`: **weekly** like
+  `race_group_opens` (an open is a visitor's act, not dated in the runner's
+  data), well-formed tokens, no bots. Listed in `docs/telemetry.md`.
 
 ### Privacy page text (`public/privacy.html`, new section)
 
-"**Sharing a run card as a link.** If you choose *Share link*, we store the
-card image you shared (and nothing else about the run) so the link can show
-it. Anyone with the link can see that image. You can remove it at any time
-from the run or from Settings → Account, and it is removed automatically after
-30 days or when you delete the run or your account. Previews that chat apps
-already made of it stay in those chats."
+"**Sharing a run card as a link.** If you choose *Share as a link*, we keep
+what the card says (its figures, labels, the date, and the route line as drawn
+on it, start and finish hidden), never the run itself, its location data or
+your name, so the link can draw the card. We also keep the card's image for 30
+days so chat apps can show it as the link's preview; after that the preview is
+a general one and the link still shows the card. Anyone with the link can see
+the card until you stop sharing it, from the run or from Settings → Account →
+Shared run cards; deleting the run or your account stops it too. Previews that
+chat apps already made stay in those chats. A removed card's words can remain
+in our encrypted backups for up to 30 days, and in our database provider's
+own backups for their retention period."
 
-### Level B: work packages
+### Copy (en; fr `tu`, es `tú`, no em dashes)
 
-1. Migration: `share_pages`, the bucket, RLS (owner select/insert, update of
-   `revoked_at` only), service-role grants, purge function and schedule.
-2. Edge functions `share-page-publish` and `c` (HTML + PNG, uniform answer,
-   cache headers), with `deno.json` each.
-3. Terraform: the `/c/*` behaviour; `robots.txt`.
-4. Client: mint, publish, the builder's "Share link" button, run detail and
-   Settings management, `deleteRun` and account-deletion hooks, the public
-   page branch in `main.tsx`.
-5. Copy in en/fr/es, privacy page, docs.
-6. Security review and tests (function validation, uniform answers, tombstone
-   reuse refused, purge, page shows nothing beyond the image).
+**Share as a link**; "Creating link…"; "Couldn't create the link. Check your
+connection and try again."; "You've made 20 links today. Try again tomorrow."
+/ "You have 1000 shared cards. Remove some in Settings → Account." / "Links
+are busy today. Try again tomorrow."; "It shows your heart rate."; "Shared as
+a link"; "Stop sharing this card? The link will say it's no longer shared.
+Previews already sent stay in those chats."; "Shared run cards", "Remove
+all"; "Made with Running Coach", "Report this card", "Thanks, we'll take a
+look.", "This card is no longer shared".
 
-About 5 to 8 days and a review round, against half a day for Level A.
+### Unverified from the repo
+
+- Supabase's `text/html` rewrite, and whether a `viewer-response` function may
+  set `content-type` (and its order with the headers policy): provable only in
+  production, since Terraform applies on merge. Hence the switch.
+- Whether the migration role may create `pg_cron` (no extension precedent
+  here); the PR's Supabase Preview branch runs the migration first.
+- How WhatsApp and others crop a 9:16 `og:image` (likely a square thumbnail
+  of the card's centre); a 1200 x 630 crop is a later option.
+- Supabase's own backups and PITR keep data for their own retention, on top
+  of ours (hence the privacy text and the restore step).
+
+### Work packages (one PR; each leaves lint, typecheck and tests green)
+
+1. **Core and serializer**: create `supabase/functions/_shared/shareCard.mjs`
+   (token, allowlist, per-field rules, brand list, `validatePublicCard`, PNG
+   chunk check, `cardPageHtml`, edition-label port, rate helpers),
+   `src/share/publicCard.ts` (re-clip, normalisation), `drawRoutePaths` in
+   `src/share/drawCard.ts`; tests `publicCard.test.ts` (keys in en/fr/es,
+   planted attacks rejected, `--`/`--:--`, "10.2 km", "12 s", v1 fixtures
+   draw, PNG fixtures from Chrome, Android WebView and WKWebView accepted and
+   crafted ones refused) and `publicCard.property.test.ts` (every generated
+   `cardView` validates; `drawCard` on a recording context issues the same
+   ops for a view and its round trip except the mask clip and the re-clipped
+   path ends; the page's route pixels are a subset of the builder's, the
+   `routeMask.pixel.test.ts` way); edit `src/i18n/index.ts`, `format.ts`
+   (locale-taking date and day name).
+2. **Migration**: tables, triggers, checks, RLS, grants,
+   `app_config.share_links`, purge + `pg_cron`, `admin_metrics()`
+   `share_page`; edit `db-backup.yml` and `docs/backups.md` (restore step and
+   cron re-schedule). Green: `migrations`, `migrationConventions`,
+   `serviceRoleGrants`.
+3. **Edge functions**: `supabase/functions/share-card-publish/` and
+   `supabase/functions/c/` (`index.ts`, `deno.json` each), `config.toml`,
+   pure-half tests, digest section in `formatDigest`, `scripts/log-scan.sql`
+   (report and stale lines) with `docs/monitoring.md` (alarm, takedown);
+   `typecheck:all`.
+4. **Infra**: `infra/site.tf` (`/c/*` appended, `viewer-response`
+   association, comment), `infra/functions/watch-page.js` (response branch),
+   `src/marketing/watchPage.test.ts`; `infra:validate`.
+5. **Public page**: `src/card/PublicCard.tsx`, `src/card/fetchCard.ts`,
+   `parseCardToken`, `scripts/card-page.mjs`; edit `src/main.tsx`,
+   `src/telemetry/scrub.ts`, `public/robots.txt`, `robots.test.ts`,
+   `package.json` (`build`), `release.yml`; component tests (live, dead, 503,
+   report).
+6. **In the app**: `src/share/shareLinkPublish.ts` (native wait, web
+   no-wait with the `"blocked"` second tap); edit `ShareCardSheet.tsx`
+   (button, disclosure incl. heart rate, Hide route, notices),
+   `RunDetailModal`, `RunningCoach.tsx` (`deleteRun` hook, reconciled sweep);
+   create `src/modals/settings/SharedCardsPage.tsx` from Account; tests.
+7. **Copy and docs**: en/fr/es, `public/privacy.html`, `share-link.md`
+   status, `share-card.md`, `telemetry.md`, `product-metrics.md`,
+   `capacity.md` (caps), CLAUDE.md (four doors, docs index line). Then the
+   opus security review; after merge, the manual check and the switch.
+
+About 7 to 10 days and a review round.
 
 ## Recommendation
 
-Level A is built (A1 + A2; no QR). It fixes the actual failure (the
-address is in the pixels, so it survives every app and every re-share), costs
-one small PR, needs no migration, function or Terraform, and its typed visits
-already show up in the digest. Revisit Level B only if, after Level A, runners
-are seen sharing the link alone, or if `docs/link-source.md`'s counts show
-share cards bringing people in and a richer landing would convert more of
-them.
+Level A is built (A1 + A2; no QR) and stays the main fix: the address is in
+the pixels, so it survives every app and every re-share. Level B (hybrid) is
+approved as the second way to share, for runners who send a link alone and to
+give a share-card visitor a page worth landing on. Build it as one PR in the
+order above, keep `app_config.share_links` off until the `/c/` content type and
+one real unfurl are checked in production, then judge it by
+`share_card_opens` and the `share_card` signup link count.
