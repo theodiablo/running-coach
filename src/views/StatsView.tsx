@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ChevronDown, Share2, TrendingUp } from "lucide-react";
+import { ChevronDown, Share2, Sparkles, TrendingUp } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid, ReferenceLine } from "recharts";
 import { VERT_COST } from "../constants";
 import { fmt, weekKey, weekStart, ymd } from "../utils/format";
@@ -21,6 +21,9 @@ import { canShareImage } from "../share/shareImage";
 import type { MomentEntry, ShareMoment } from "../share/moments";
 import { allTimeStats } from "../utils/yearStats";
 import { planPhase } from "../utils/planPhase";
+import { yearInReviewWindow, yearReview } from "../utils/yearReview";
+import { Card } from "../components/ui/Card";
+import { RowButton } from "../components/ui/RowButton";
 import type { Plan, RacesState, Run, SettingsState } from "../types";
 
 type StatsViewProps = {
@@ -32,6 +35,7 @@ type StatsViewProps = {
   isPremium?: boolean;
   stretchLog?: StretchLogEntry[];
   openShareMoment?: (moment: ShareMoment, entry: MomentEntry) => void;
+  openYearStory?: (year: number) => void;
 };
 type StatCard = { l: string; v: string; s: string; c: string };
 type Period = "4w" | "12w" | "all";
@@ -92,6 +96,7 @@ export function StatsView(props: StatsViewProps) {
           </div>
         )}
       </div>
+      <YearStoryRow {...props}/>
       <Overview runs={runs} settings={settings} stretchLog={props.stretchLog} plan={props.plan} races={props.races} period={period}/>
       {props.isPremium && runs.length > 0 && (
         <>
@@ -102,6 +107,25 @@ export function StatsView(props: StatsViewProps) {
       )}
       <RacePredictions {...props} period={period}/>
       {runs.length > 0 && effectiveMaxHR(settings) - (settings.restHR || 60) > 0 && <Fold title={t("progress.zones.title")}><HRZonesCard runs={runs} settings={settings}/></Fold>}
+    </div>
+  );
+}
+
+// Dec 1 to Jan 31 only: the story of the year just ended (or ending), for anyone with enough runs in it.
+function YearStoryRow({ runs, races, stretchLog, openYearStory }: StatsViewProps) {
+  const { t, i18n } = useTranslation();
+  const today = ymd(new Date());
+  const year = yearInReviewWindow(today);
+  const ready = useMemo(() => year != null && !!yearReview({ runs, participations: races?.participations || [], stretch: stretchLog ?? null, year, today }),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
+  [runs, races, stretchLog, year, today, i18n.language]);
+  if (year == null || !ready || !openYearStory) return null;
+  return (
+    <div className="px-4">
+      <Card padding="none" className="overflow-hidden">
+        <RowButton icon={<Sparkles size={16} className="text-accent-fg-soft" aria-hidden />} title={t("shareCard.year.entry.row", { year })}
+          description={t("shareCard.year.entry.rowHint")} onClick={() => openYearStory(year)}/>
+      </Card>
     </div>
   );
 }

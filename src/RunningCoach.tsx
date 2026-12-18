@@ -34,6 +34,7 @@ import { computeBadges, unlockedIds } from "./utils/badges";
 import { canShareImage } from "./share/shareImage";
 import type { MomentEntry, ShareMoment } from "./share/moments";
 import { MomentShareGate } from "./modals/MomentShareGate";
+import { YearStoryGate } from "./modals/YearStoryGate";
 import { runAchievements, isPersonalBest, type EffortRank } from "./utils/bestEfforts";
 import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
 import { syncSessionReminders, clearSessionReminders } from "./notify/sessionReminders";
@@ -452,6 +453,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Home's "someone joined your group" card, and the race page "See the group" opens (docs/race-group.md).
   const [shareMoment, setShareMoment] = useState<{ moment: ShareMoment; entry: MomentEntry } | null>(null);
   const openShareMoment = (moment: ShareMoment, entry: MomentEntry) => setShareMoment({ moment, entry });
+  const [yearStory, setYearStory] = useState<{ year: number; today: string } | null>(null);
+  const openYearStory = (year: number) => setYearStory({ year, today: ymd(new Date()) });
   const [groupNews, setGroupNews] = useState<GroupHomeNews | null>(null);
   const [openGroupEdition, setOpenGroupEdition] = useState<string | null>(null);
 
@@ -1540,7 +1543,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     resumeRecorderRef.current = null;
     dismissAll();
     setLogPrefill(null); setLogImportOpen(false); setPlanPrefill(null); setCoachResume(null);
-    setProgressSub("log"); setHighlight(null); setStretchOpen(null); setShareMoment(null);
+    setProgressSub("log"); setHighlight(null); setStretchOpen(null); setShareMoment(null); setYearStory(null);
     setPendingGroupJoin(null); setOpenGroupEdition(null); clearLandingIntent();
     setTab("dash"); setHomeNonce(n => n + 1);
   };
@@ -1706,7 +1709,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const nextSheet = whatsNext ?? (calm && whatsNextDue(phaseInfo, plan, settings.whatsNextFor, todayStr)
     && !autoStartDue({ plan, settings, participations: races.participations || [], runs }, todayStr) ? { variant: "afterRace" as const } : null);
   const nextSheetKm = (nextSheet && "km" in nextSheet ? nextSheet.km : 0) || phaseInfo?.race?.km || Number(settings.distanceKm) || Number(plan?.goal?.distanceKm) || 0;
-  const shared = {groupNews, spendGroupNews, clearGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, premiumOpen, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, patchSettings, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openShareMoment, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
+  const shared = {groupNews, spendGroupNews, clearGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, premiumOpen, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, patchSettings, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openShareMoment, openYearStory, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
     // A {wNum, sId} link opens the tracker from that plan session so the saved
     // run auto-ticks it; a bare call (or an event from onClick={openTracker})
     // opens it unlinked. Guard on shape so a click event never counts as a link.
@@ -1827,6 +1830,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         data={{runs, plan, settings, races, userContext, ...(stretchLog.length ? {stretchLog} : {}), ...(backupRoutes.length ? {routes: backupRoutes} : {})}}
         onClose={() => setShowBackup(false)}/>
       }
+      {yearStory && <YearStoryGate runs={runs} participations={races?.participations || []} stretch={stretchLog} year={yearStory.year} today={yearStory.today} showToast={showToast} onClose={() => setYearStory(null)}/>}
       {shareMoment && <MomentShareGate moment={shareMoment.moment} entry={shareMoment.entry} showToast={showToast} onClose={() => setShareMoment(null)}/>}
       {showRestore && <RestoreModal onRestore={handleRestore}     onClose={() => setShowRestore(false)}/>}
       {showSettings && <SettingsModal

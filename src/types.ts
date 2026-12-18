@@ -50,6 +50,8 @@ export type SettingsState = Record<string, unknown> & {
   coachOverdueIntroSeen?: boolean;
   // The race field's Home intro: absent = not yet shown (deliberately reaches existing runners).
   raceFieldIntroSeen?: boolean;
+  // The year whose in-review card on Home was opened, seen or dismissed; absent = never shown (reaches existing runners).
+  yearStorySeen?: string;
   feedbackIntroSeen?: boolean;
   // The Monday of the last week whose coach review was opened or declined.
   weeklyReviewSeen?: string;

@@ -7,6 +7,7 @@ import { useDismissable } from "../hooks/useDismissable";
 import { isNative } from "../native";
 import { CARD_H, CARD_W } from "../share/cardChrome";
 import type { CardDraw } from "../share/cardChrome";
+import { renderCardExport } from "../share/exportCard";
 import { loadCardFonts } from "../share/fonts";
 import { opensShareSheet, prepareImage, shareImage, shareLink } from "../share/shareImage";
 import type { PreparedImage, ShareTimings } from "../share/shareImage";
@@ -39,23 +40,10 @@ export type CardSheetProps = {
 
 const PREVIEW_W = 190;
 const PREVIEW_H = (PREVIEW_W * CARD_H) / CARD_W;
-const EXPORT_SCALE = 3;
 // The export is prepared once the preview has settled, so Share only hands it off (docs/share-card.md, "Speed").
 const PREP_DELAY_MS = 300;
 
 const now = () => performance.now();
-
-async function renderExport(draw: CardDraw): Promise<Blob> {
-  const canvas = document.createElement("canvas");
-  canvas.width = CARD_W * EXPORT_SCALE;
-  canvas.height = CARD_H * EXPORT_SCALE;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("no canvas");
-  draw(ctx, EXPORT_SCALE);
-  const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, "image/png"));
-  if (!blob) throw new Error("no image");
-  return blob;
-}
 
 export function CardToggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -142,7 +130,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
         // Replaced while it waited: drawing it would only hold up the current one.
         if (prepRef.current !== entry) throw new Error("superseded");
         const t0 = now();
-        const blob = await renderExport(snapshot);
+        const blob = await renderCardExport(snapshot);
         timings.prepMs = Math.round(now() - t0);
         return prepareImage(blob, fileName, timings);
       });
@@ -167,7 +155,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
       }
       if (!image) {
         const t0 = now();
-        const blob = await renderExport(draw);
+        const blob = await renderCardExport(draw);
         timings.prepMs = Math.round(now() - t0);
         // This write replaces the one cache file, so an earlier preparation no longer matches it.
         if (isNative) prepRef.current = null;

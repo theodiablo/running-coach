@@ -121,5 +121,62 @@
     "open": "Compartir",
     "openLabel": "Compartir tus estadísticas",
     "period": "Periodo"
+  },
+  "year": {
+    "eyebrow": "Tu {{year}} en repaso",
+    "title": "Tu {{year}} en repaso",
+    "opener": "Este es tu año de carrera a pie.",
+    "numbers": {
+      "climbed": "de desnivel"
+    },
+    "months": {
+      "biggest": "Tu mes más fuerte",
+      "unit": "km"
+    },
+    "longest": {
+      "label": "Tu entrenamiento más largo",
+      "in": "en {{time}}"
+    },
+    "bests": {
+      "title": "Mejores marcas"
+    },
+    "badges": {
+      "caption_one": "insignia ganada este año",
+      "caption_other": "insignias ganadas este año",
+      "more": "+{{count}} más"
+    },
+    "races": {
+      "count_one": "carrera terminada",
+      "count_other": "carreras terminadas",
+      "more": "+{{count}} más"
+    },
+    "summary": {
+      "opener": "Tu {{year}} en repaso. Este es tu año de carrera a pie.",
+      "numbers": "{{km}} km en {{runs}} entrenamientos, {{hours}} horas, {{weeks}} semanas activas.",
+      "months": "Tu mes más fuerte fue {{month}}, con {{km}} km.",
+      "longest": "Tu entrenamiento más largo fue de {{km}} km el {{date}}.",
+      "bests": "Mejores marcas: {{list}}.",
+      "badges": "{{count}} insignias ganadas este año: {{list}}.",
+      "races": "Carreras terminadas: {{list}}.",
+      "total": "{{year}} en total: {{km}} km."
+    },
+    "story": {
+      "share": "Compartir esta página",
+      "download": "Descargar esta página",
+      "preparing": "Preparando tu imagen",
+      "next": "Siguiente",
+      "previous": "Anterior",
+      "close": "Cerrar",
+      "page": "Página {{n}} de {{total}}",
+      "pages": "Páginas"
+    },
+    "entry": {
+      "row": "Tu {{year}} en repaso",
+      "rowHint": "Una mirada a tu año de carrera",
+      "card": "Tu {{year}} en repaso",
+      "cardBody": "Tu año de carrera, página por página.",
+      "open": "Abrir",
+      "dismiss": "Ahora no"
+    }
   }
 }

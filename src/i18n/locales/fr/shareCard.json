@@ -121,5 +121,62 @@
     "open": "Partager",
     "openLabel": "Partager tes stats",
     "period": "Période"
+  },
+  "year": {
+    "eyebrow": "Ton année {{year}}",
+    "title": "Ton année {{year}} en revue",
+    "opener": "Voici ton année de course à pied.",
+    "numbers": {
+      "climbed": "de dénivelé"
+    },
+    "months": {
+      "biggest": "Ton plus gros mois",
+      "unit": "km"
+    },
+    "longest": {
+      "label": "Ta plus longue sortie",
+      "in": "en {{time}}"
+    },
+    "bests": {
+      "title": "Records personnels"
+    },
+    "badges": {
+      "caption_one": "badge gagné cette année",
+      "caption_other": "badges gagnés cette année",
+      "more": "+{{count}} de plus"
+    },
+    "races": {
+      "count_one": "course terminée",
+      "count_other": "courses terminées",
+      "more": "+{{count}} de plus"
+    },
+    "summary": {
+      "opener": "Ton année {{year}}. Voici ton année de course à pied.",
+      "numbers": "{{km}} km en {{runs}} sorties, {{hours}} heures, {{weeks}} semaines actives.",
+      "months": "Ton plus gros mois : {{month}}, avec {{km}} km.",
+      "longest": "Ta plus longue sortie : {{km}} km le {{date}}.",
+      "bests": "Records personnels : {{list}}.",
+      "badges": "{{count}} badges gagnés cette année : {{list}}.",
+      "races": "Courses terminées : {{list}}.",
+      "total": "{{year}} au total : {{km}} km."
+    },
+    "story": {
+      "share": "Partager cette page",
+      "download": "Télécharger cette page",
+      "preparing": "Préparation de ton image",
+      "next": "Suivant",
+      "previous": "Précédent",
+      "close": "Fermer",
+      "page": "Page {{n}} sur {{total}}",
+      "pages": "Pages"
+    },
+    "entry": {
+      "row": "Ton année {{year}} en revue",
+      "rowHint": "Un regard sur ton année de course",
+      "card": "Ton année {{year}} en revue",
+      "cardBody": "Ton année de course, page par page.",
+      "open": "Ouvrir",
+      "dismiss": "Pas maintenant"
+    }
   }
 }

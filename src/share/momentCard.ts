@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { allTimeStats, yearStats } from "../utils/yearStats";
 import { badgeModel, badgesModel, drawBadgeCard, drawBadgesCard } from "./badgeCard";
+import { scaled } from "./cardChrome";
 import type { CardDraw, TFn } from "./cardChrome";
 import type { ShareMoment } from "./moments";
 import { drawStatsCard, statsModel, statsSummary } from "./statsCard";
@@ -20,13 +21,6 @@ export type MomentCard = {
 
 export type MomentOpts = { variant?: string; lang?: string };
 export type StatsVariant = "year" | "all";
-
-const scaled = (f: (ctx: Parameters<CardDraw>[0]) => void): CardDraw => (ctx, scale) => {
-  ctx.save();
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  f(ctx);
-  ctx.restore();
-};
 
 // One entry per moment kind; null = nothing to share, and the sheet closes itself.
 export function momentCard(moment: ShareMoment, t: TFn, opts: MomentOpts = {}): MomentCard | null {

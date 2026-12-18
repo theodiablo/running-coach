@@ -53,17 +53,22 @@ export function settledSession(plan: Plan | null | undefined, run: Run): PlanSes
 
 const byLongest = (a: EffortRank, b: EffortRank) => b.km - a.km;
 
-export function headlineEffort(run: Run, runs: Run[]): { effort: EffortRank; kind: "pb" | "first" } | null {
-  if (isIndoor(run)) return null;
-  // A public claim: a measured effort, ranked against measured times, and still
-  // true against the whole log (a faster hand-logged 5K still rules out "best").
+// Every effort of this run that may be claimed in public: measured, ranked against measured times, and still
+// true against the whole log (a faster hand-logged 5K still rules out "best").
+export type EffortClaim = { effort: EffortRank; kind: "pb" | "first" };
+export function claimedEfforts(run: Run, runs: Run[]): EffortClaim[] {
+  if (isIndoor(run)) return [];
   const efforts = rankRunEfforts(run, runs, { measuredOnly: true });
   const whole = new Map(rankRunEfforts(run, runs).map(e => [e.key, e]));
   const holds = (e: EffortRank, test: (x: EffortRank) => boolean) => test(e) && !!whole.get(e.key) && test(whole.get(e.key)!);
-  const pb = efforts.filter(e => holds(e, isPersonalBest)).sort(byLongest)[0];
-  if (pb) return { effort: pb, kind: "pb" };
-  const first = efforts.filter(e => holds(e, isFirstEffort)).sort(byLongest)[0];
-  return first ? { effort: first, kind: "first" } : null;
+  return efforts.flatMap((e): EffortClaim[] => holds(e, isPersonalBest) ? [{ effort: e, kind: "pb" }]
+    : holds(e, isFirstEffort) ? [{ effort: e, kind: "first" }] : []);
+}
+
+export function headlineEffort(run: Run, runs: Run[]): { effort: EffortRank; kind: "pb" | "first" } | null {
+  const all = claimedEfforts(run, runs);
+  const best = (kind: "pb" | "first") => all.filter(c => c.kind === kind).sort((a, b) => byLongest(a.effort, b.effort))[0];
+  return best("pb") ?? best("first") ?? null;
 }
 
 function currentWeek(plan: Plan, today: string): PlanWeek | null {

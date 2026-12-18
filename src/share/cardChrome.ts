@@ -22,6 +22,14 @@ export const font = (weight: number, size: number, family = BODY) => `${weight} 
 export type Ctx = CanvasRenderingContext2D;
 export type CardDraw = (ctx: Ctx, scale: number) => void;
 
+// A design-space (360x640) drawing as a CardDraw at the given pixel scale.
+export const scaled = (f: (ctx: Ctx) => void): CardDraw => (ctx, scale) => {
+  ctx.save();
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  f(ctx);
+  ctx.restore();
+};
+
 export function roundRectPath(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();

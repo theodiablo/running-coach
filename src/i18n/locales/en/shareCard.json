@@ -121,5 +121,62 @@
     "open": "Share",
     "openLabel": "Share your stats",
     "period": "Period"
+  },
+  "year": {
+    "eyebrow": "{{year}} in review",
+    "title": "Your {{year}} in review",
+    "opener": "Here is your year of running.",
+    "numbers": {
+      "climbed": "climbed"
+    },
+    "months": {
+      "biggest": "Your biggest month",
+      "unit": "km"
+    },
+    "longest": {
+      "label": "Your longest run",
+      "in": "in {{time}}"
+    },
+    "bests": {
+      "title": "Personal bests"
+    },
+    "badges": {
+      "caption_one": "badge earned this year",
+      "caption_other": "badges earned this year",
+      "more": "+{{count}} more"
+    },
+    "races": {
+      "count_one": "race finished",
+      "count_other": "races finished",
+      "more": "+{{count}} more"
+    },
+    "summary": {
+      "opener": "{{year}} in review. Here is your year of running.",
+      "numbers": "{{km}} km over {{runs}} runs, {{hours}} hours, {{weeks}} active weeks.",
+      "months": "Your biggest month was {{month}}, with {{km}} km.",
+      "longest": "Your longest run was {{km}} km on {{date}}.",
+      "bests": "Personal bests: {{list}}.",
+      "badges": "{{count}} badges earned this year: {{list}}.",
+      "races": "Races finished: {{list}}.",
+      "total": "{{year}} in total: {{km}} km."
+    },
+    "story": {
+      "share": "Share this page",
+      "download": "Download this page",
+      "preparing": "Getting your image ready",
+      "next": "Next",
+      "previous": "Previous",
+      "close": "Close",
+      "page": "Page {{n}} of {{total}}",
+      "pages": "Pages"
+    },
+    "entry": {
+      "row": "Your {{year}} in review",
+      "rowHint": "A look back at your year of running",
+      "card": "Your {{year}} in review",
+      "cardBody": "Your year of running, page by page.",
+      "open": "Open",
+      "dismiss": "Not now"
+    }
   }
 }

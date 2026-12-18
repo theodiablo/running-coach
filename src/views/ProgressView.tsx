@@ -28,6 +28,7 @@ type ProgressViewProps = {
   updateRun: (id: string, patch: RunPatch) => void;
   goTab?: (tab: string) => void;
   openShareMoment?: (moment: ShareMoment, entry: MomentEntry) => void;
+  openYearStory?: (year: number) => void;
   openRunDetail?: (run: Run) => void;
   highlight?: RunHighlight | null;
 };
