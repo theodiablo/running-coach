@@ -152,3 +152,18 @@ describe("StatsView stretching card", () => {
     expect(screen.queryByText("Stretching")).toBeNull();
   });
 });
+
+describe("StatsView premium cards", () => {
+  const cards = () => screen.queryByText("Compare periods");
+  it("shows nothing to a free runner outside the premium cohort", () => {
+    view({ isPremium: false, premiumOpen: false });
+    expect(cards()).toBeNull();
+  });
+  it("shows the cards to a free runner in the cohort, and to premium regardless of it", () => {
+    view({ isPremium: false, premiumOpen: true });
+    expect(cards()).toBeInTheDocument();
+    cleanup();
+    view({ isPremium: true, premiumOpen: false });
+    expect(cards()).toBeInTheDocument();
+  });
+});

@@ -9,7 +9,6 @@ import { IntegrationsPage } from "./settings/IntegrationsPage";
 import { TrainingProfilePage } from "./settings/TrainingProfilePage";
 import { HelpPage } from "./settings/HelpPage";
 import { PremiumPage } from "./settings/PremiumPage";
-import { canShowPremiumTeaser } from "../premium";
 import { PublicNamePage } from "./settings/PublicNamePage";
 import { prefetchCloudStatus } from "../imports/cloudStatus";
 import type { User } from "@supabase/supabase-js";
@@ -46,6 +45,8 @@ type SettingsModalProps = {
   onPublicNameSaved?: (name: string | null) => void;
   clearGroupNews?: (editionId?: string) => void;
   isPremium?: boolean;
+  // Premium affordances may show for this account (feature flag).
+  premiumOpen?: boolean;
   premiumUntil?: string | null;
   onRefreshPremium?: () => Promise<string | null>;
 };
@@ -54,7 +55,7 @@ type SettingsModalProps = {
 // mounts on top and registers its OWN dismiss handler, so back/Escape pops one level.
 // Flows that replace the whole screen (backup, restore, delete account, coach) close
 // settings first; RunningCoach wires their handlers that way.
-export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, canRate = false, onRate, publicName, onPublicNameSaved, clearGroupNews, isPremium = false, premiumUntil = null, onRefreshPremium = async () => null}: SettingsModalProps) {
+export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, canRate = false, onRate, publicName, onPublicNameSaved, clearGroupNews, isPremium = false, premiumOpen = false, premiumUntil = null, onRefreshPremium = async () => null}: SettingsModalProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
   useEffect(() => { prefetchCloudStatus(); }, []);
@@ -78,7 +79,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
       </header>
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-lg mx-auto p-4 space-y-5" style={{paddingBottom:"calc(1rem + var(--safe-bottom))"}}>
-          <SettingsHub onOpen={setPage} showPremium={isPremium || canShowPremiumTeaser}/>
+          <SettingsHub onOpen={setPage} showPremium={isPremium || premiumOpen}/>
 
           {/* An action, not a fourth destination — hence the rule above it and
               the hint below, rather than another chevron row. */}

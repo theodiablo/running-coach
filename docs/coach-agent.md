@@ -677,7 +677,7 @@ Pure rules in `_shared/coach/allowance.mjs` (tests: `src/utils/coachAllowance.te
   `allowance: { used, limit, resetsAt }` for governed accounts only (absent for premium, overrides, grace, flag
   off). Exhausted: `{ error, code: "RATE_LIMIT", reason: "weekly_allowance", allowance }`. The client
   (`CoachServerError.reason/.allowance`, `CoachChat`) swaps the daily ring for one quiet line and, when spent,
-  a calm message; the Premium link shows only when `isPremium || canShowPremiumTeaser`.
+  a calm message; the Premium link shows only when `isPremium || premiumOpen`. The allowance governs a free account only when the env flag is on AND the account has the `premium` feature (`docs/monetization.md`, "Rollout by feature flag").
 - Tolerates `review_week` missing (42703): every trajectory then counts as a conversation. No migration.
 
 Entry points: every one of them funnels through the hub's single `openCoach`

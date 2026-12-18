@@ -18,6 +18,8 @@ type ProgressViewProps = {
   settings: SettingsState;
   initialSub?: ProgressSub;
   isPremium?: boolean;
+  // Premium affordances may show for this account (feature flag).
+  premiumOpen?: boolean;
   stretchLog?: StretchLogEntry[];
   navKey?: number;
   deleteRun: (id: string) => void;

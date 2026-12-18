@@ -20,7 +20,7 @@ import { readOfflineSession } from "./utils/offlineSession";
 import { parkAuthNotice } from "./utils/authNotice";
 import { readRecoveryBuffer } from "./utils/runRecovery";
 import { INDOOR_RUN_KEY } from "./constants";
-import { fetchPremiumUntil } from "./premium";
+import { fetchGlobalFeatures, fetchPremiumState, hasFeature } from "./premium";
 import { identifyUser, resetUser } from "./telemetry";
 import { billingLogIn, billingLogOut } from "./billing";
 import { settleOAuth, trackAuthCompleted, trackAuthFailed } from "./auth/authTelemetry";
@@ -133,7 +133,9 @@ export default function App() {
   // enforced in each edge function. Free until the fetch lands and on any failure.
   // Stored WITH its user id so sign-out / user switch invalidate it during render,
   // never flashing one account's entitlement on another's session.
-  const [premium, setPremium] = useState<{ uid: string; until: string | null } | null>(null);
+  const [premium, setPremium] = useState<{ uid: string; until: string | null; features: string[] } | null>(null);
+  // Flags switched on for everyone (app_config.enabled_features); none until read and on any failure.
+  const [globalFeatures, setGlobalFeatures] = useState<string[]>([]);
   const [authError, setAuthError] = useState<string | null>(null); // native deep-link sign-in failure
   // A password-reset link is being redeemed: the new-password screen owns the app.
   // Set from our own classified callback AND supabase-js's PASSWORD_RECOVERY
@@ -540,10 +542,11 @@ export default function App() {
         setStoreReady(true);
       });
       // Entitlement is deliberately NOT awaited before storeReady: a slow or failed
-      // read must never hold the splash (fetchPremiumUntil never rejects). Runs once
+      // read must never hold the splash (fetchPremiumState never rejects). Runs once
       // per sign-in; refreshPremium covers the rest.
       const uid = session.user.id;
-      fetchPremiumUntil(uid).then(v => { if (!cancelled) setPremium({ uid, until: v }); });
+      fetchPremiumState(uid).then(v => { if (!cancelled) setPremium({ uid, ...v }); });
+      fetchGlobalFeatures().then(v => { if (!cancelled) setGlobalFeatures(v); });
     } else {
       // Signed out: drop the in-memory store and forget which user it held.
       // No need to reset storeReady here — we render <LoginScreen/> whenever
@@ -579,12 +582,16 @@ export default function App() {
   const uid = session?.user.id;
   const refreshPremium = useCallback(async (): Promise<string | null> => {
     if (!uid) return null;
-    const until = await fetchPremiumUntil(uid);
-    setPremium({ uid, until });
-    return until;
+    const state = await fetchPremiumState(uid);
+    setPremium({ uid, ...state });
+    return state.until;
   }, [uid]);
   // Derived during render: only the entitlement read for THIS user counts.
   const premiumUntil = premium && premium.uid === uid ? premium.until : null;
+  // May this account see premium affordances and paywall spots (docs/monetization.md "Rollout by feature flag")?
+  const premiumOpen = hasFeature("premium", {
+    userFeatures: premium && premium.uid === uid ? premium.features : [], globalFeatures,
+  });
 
   // Persist anything still in the debounce buffer BEFORE tearing the session
   // down. clearStore() drops the pending timer, and once signOut() lands the
@@ -651,7 +658,7 @@ export default function App() {
   return (
     <>
       <RunningCoach key={storeNonce} onSignOut={signOutFlushed} user={session.user}
-        premiumUntil={premiumUntil} onRefreshPremium={refreshPremium}
+        premiumUntil={premiumUntil} premiumOpen={premiumOpen} onRefreshPremium={refreshPremium}
         availableUpdate={appUpdate} reviewChannel={reviewChannel} />
       <ConsentBanner onConsentChange={(ok) => { if (ok) identifyUser(session.user.id); }} />
     </>

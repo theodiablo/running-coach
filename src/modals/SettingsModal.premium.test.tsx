@@ -18,6 +18,11 @@ describe("SettingsModal premium entry", () => {
     expect(screen.queryByText("Premium")).toBeNull();
   });
 
+  it("shows for a free runner in the premium cohort", () => {
+    render(<SettingsModal {...base} isPremium={false} premiumOpen/>);
+    expect(screen.getByText("Premium")).toBeInTheDocument();
+  });
+
   it("shows for a premium runner and opens the page", () => {
     render(<SettingsModal {...base} isPremium premiumUntil={new Date(Date.now() + 864e5 * 9).toISOString()}/>);
     expect(screen.getByText("Premium")).toBeInTheDocument();

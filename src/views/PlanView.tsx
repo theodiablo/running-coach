@@ -6,7 +6,6 @@ import { fmt, ymd } from "../utils/format";
 import { runnerAge } from "../utils/hr";
 import { editionLabel, findEdition, secondaryRaces } from "../utils/races";
 import { routeSuggestEnabled } from "../constants";
-import { canShowPremiumTeaser } from "../premium";
 import { GoalConfigurator } from "../components/GoalConfigurator";
 import { PlanInfo } from "../components/PlanInfo";
 import { HorizonNote } from "../components/HorizonNote";
@@ -99,6 +98,8 @@ type PlanViewProps = {
   // "Find a route" is premium-only; free users reach the teaser inside the
   // tracker, except on iOS where the entry point is hidden entirely.
   isPremium?: boolean;
+  // Premium affordances may show for this account (feature flag).
+  premiumOpen?: boolean;
   // Opens the "What's next?" sheet (manual variant) from the finished-plan button.
   openWhatsNext?: () => void;
 };
@@ -111,7 +112,7 @@ type PlanDraftValue = string | number;
 type EditSection = "goal" | "avail" | "style" | null;
 type PendingBuild = { plan: Plan; settings: SettingsState };
 
-export function PlanView({plan, settings, runs, races, savePlan, restorePlan, saveSettings, buildPlan, toggleSess, skipSess, editSession, linkSess, openSettings, openCoach, openTracker, openIndoor, goLog, showToast, planPrefill, clearPlanPrefill, openEditNonce, openChangeNonce, isPremium = false, openWhatsNext, updatePlanDays, updateTargetGoal, dismissHorizon, horizonNote}: PlanViewProps) {
+export function PlanView({plan, settings, runs, races, savePlan, restorePlan, saveSettings, buildPlan, toggleSess, skipSess, editSession, linkSess, openSettings, openCoach, openTracker, openIndoor, goLog, showToast, planPrefill, clearPlanPrefill, openEditNonce, openChangeNonce, isPremium = false, premiumOpen = false, openWhatsNext, updatePlanDays, updateTargetGoal, dismissHorizon, horizonNote}: PlanViewProps) {
   const { t } = useTranslation();
 
   // Plan-card / edit-screen summary strings. Closures so they capture `t`
@@ -573,7 +574,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
                 onSkip={() => skipSess(wk.weekNumber, s.id)}
                 onAskCoach={() => openCoach({ session: s, weekNumber: wk.weekNumber }, "plan_session")}
                 onEdit={isEditableSession(plan, s.id, todayStr) ? () => { setSessionHint(0); setEditTarget({ kind: "edit", session: s, weekNumber: wk.weekNumber }); } : undefined}
-                onFindRoute={routeSuggestEnabled && (isPremium || canShowPremiumTeaser) && Number(s.km) > 0
+                onFindRoute={routeSuggestEnabled && (isPremium || premiumOpen) && Number(s.km) > 0
                   ? () => openTracker({ wNum: wk.weekNumber, sId: s.id, findRouteKm: Number(s.km) })
                   : undefined}
                 openSettings={openSettings}/>

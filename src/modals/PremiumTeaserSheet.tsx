@@ -1,5 +1,5 @@
 // The "premium feature" sheet a free user gets instead of a premium entry point. No payment words (no purchase flow,
-// App Store 3.1.1) and never asserts the viewer's tier. Dormant while `canShowPremiumTeaser` is false. docs/monetization.md.
+// App Store 3.1.1) and never asserts the viewer's tier. Reached only where `premiumOpen`. docs/monetization.md.
 
 import { Lock } from "lucide-react";
 import { useEffect } from "react";

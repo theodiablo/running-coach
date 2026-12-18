@@ -62,12 +62,12 @@ reached.
 | # | Feature | Free | Premium | Status |
 |---|---|---|---|---|
 | 1 | **Weekly review**: the coach reads last week against the plan and proposes at most one adjustment (`docs/coach-agent.md`, "Weekly review") | absent | one per week, offered on Home Monday to Thursday | **Built**, premium accounts only |
-| 2 | **Coach conversations** | a weekly allowance (see below) | the daily safety budget (`PREMIUM_RATE_LIMIT_PER_DAY`, 40) | **Built, dormant** (`COACH_WEEKLY_ALLOWANCE`, off): free side still on the old daily cap until the flag is set at the unveil |
+| 2 | **Coach conversations** | a weekly allowance (see below) | the daily safety budget (`PREMIUM_RATE_LIMIT_PER_DAY`, 40) | **Built, dormant** (`COACH_WEEKLY_ALLOWANCE`, off): free side still on the old daily cap until the env flag is set AND the account is in the rollout cohort |
 | 3 | **Post-run debrief**: two or three sentences on the run just saved (`docs/coach-agent.md`, "Post-run debrief") | absent | every run saved through the review flow | **Built**, premium accounts only (no teaser: an app-raised surface) |
 | 4 | **Speaks up when something changes**: missed sessions, a steep load ramp or drifting heart rate raise a proposed change | absent | yes | **Built**, premium accounts only, `isPremium` only (no teaser: an app-raised surface); see "The coach speaks up" below |
-| 5 | **Race-week briefing and race-day pacing plan**: per-kilometre splits for the course's elevation, from the existing predictions | absent | yes | **Built**: the race-day pacing plan and the race-week briefing (below), both client-only; the pacing plan and the race page's briefing link behind `canShowPremiumTeaser`, the Home links `isPremium` only |
-| 6 | **Period comparisons** in Progress → Stats: this build against the last one, year over year, a year in review, PB progression | current stats and PBs | the comparisons | **Built**, hidden behind `canShowPremiumTeaser`: the Stats "Compare periods", "Personal best progress" and "Year in review" cards, premium only |
-| 7 | **Route finder** (`docs/route-finder.md`) | a small monthly taste (about two routes), once unveiled | unlimited within the quota | **Built, dormant** (`ROUTE_FREE_TASTE`, off), hidden behind `canShowPremiumTeaser`: free side stays premium-only until the flag is set at the unveil |
+| 5 | **Race-week briefing and race-day pacing plan**: per-kilometre splits for the course's elevation, from the existing predictions | absent | yes | **Built**: the race-day pacing plan and the race-week briefing (below), both client-only; the pacing plan and the race page's briefing link behind `premiumOpen`, the Home links `isPremium` only |
+| 6 | **Period comparisons** in Progress → Stats: this build against the last one, year over year, a year in review, PB progression | current stats and PBs | the comparisons | **Built**, hidden behind `premiumOpen`: the Stats "Compare periods", "Personal best progress" and "Year in review" cards, premium only |
+| 7 | **Route finder** (`docs/route-finder.md`) | a small monthly taste (about two routes), once unveiled | unlimited within the quota | **Built, dormant** (`ROUTE_FREE_TASTE`, off), hidden behind `premiumOpen`: free side stays premium-only until the env flag is set AND the account is in the rollout cohort |
 
 The list stops there on purpose: a short list where each item is clearly good
 sells better than a long one. The weekly review is first because it gives the
@@ -82,7 +82,7 @@ distance, pace and heart rate exclude cross-training (`isCrossTraining`), which
 counts toward time and its own count only. Changes are signed plain numbers in
 neutral colour, never red, and an empty earlier period says so instead of
 showing numbers. **The gate is client-only**: there is no server half to
-protect, so it is `isPremium || canShowPremiumTeaser` in `StatsView` and a free
+protect, so it is `isPremium || premiumOpen` in `StatsView` and a free
 runner sees nothing (no locked card).
 
 ### PB progression
@@ -132,8 +132,13 @@ by it and stays within `ROUTE_SUGGEST_LIMIT_PER_DAY`.
   page (an allowed paywall spot: the runner exhausted an allowance). While the
   flag is off the sheet hands a free runner's `PREMIUM_REQUIRED` to the
   teaser. Premium sees nothing new.
-- **Flipping it** changes only the server's answer to free callers; the client
-  is already shipped and still gated on `isPremium || canShowPremiumTeaser`.
+- **The taste follows the rollout cohort**: it is granted only when
+  `ROUTE_FREE_TASTE` is on AND the account has the `premium` feature (user flag or
+  global rollout, "Rollout by feature flag"); the env flag stays the master kill
+  switch. An account outside the cohort keeps today's premium-only finder even
+  with the env flag on, and a failed feature read counts as outside it.
+- **Flipping it** changes only the server's answer to free callers in the
+  cohort; the client is already shipped and gated on `isPremium || premiumOpen`.
 
 ### Race-day pacing plan
 
@@ -147,7 +152,7 @@ with neither, nothing renders. **The app knows only a total climb**
 per-km elevation adjustment: a significant climb (`HILLY_M_PER_KM`) adds one
 line saying hills will move single kilometres and to run them by effort.
 Entry points through `PacingPlanLink`: the target race's goal card on the race
-page (`isPremium || canShowPremiumTeaser`) and the Home phase card during
+page (`isPremium || premiumOpen`) and the Home phase card during
 `raceWeek` (`isPremium` only, the app raising it itself). **The gate is
 client-only**: no server half, no model call, and a free runner sees nothing.
 
@@ -168,7 +173,7 @@ week's planned km against the peak week; the longest run and total running km
 since the plan began (`isCrossTraining` out); and three generic reminders. No
 nutrition or medical advice, no number the data does not support. Entry points
 through `RaceBriefingLink`: the target race's page (`isPremium ||
-canShowPremiumTeaser`) and the Home phase card (`isPremium` only, app-raised).
+premiumOpen`) and the Home phase card (`isPremium` only, app-raised).
 Client-only gate, a free runner sees nothing.
 
 ### Post-run debrief
@@ -176,7 +181,7 @@ Client-only gate, a free runner sees nothing.
 After a run saved through the finish/review flow, premium runners get two or three plain sentences from
 the coach about that run: how it went against what was planned, one thing noticed in the data, at most one
 gentle pointer. It never proposes or changes the plan. It is an app-raised surface, so it is gated on
-`isPremium` alone (never `canShowPremiumTeaser`) and a free runner sees nothing, no locked card, and the
+`isPremium` alone (never `premiumOpen`) and a free runner sees nothing, no locked card, and the
 client makes no request for them. The gate is the edge function's.
 
 Decisions: the server is the one source of "one per run" (`run_debriefs`), so a replayed or double-fired
@@ -252,7 +257,7 @@ allowance"):
   ring, never a banner, never red, nothing for premium or while the flag is off.
   When spent, a calm message with the weekday it returns, and one link to the
   Premium page only where premium affordances may show
-  (`isPremium || canShowPremiumTeaser`). This is one of the only two places a
+  (`isPremium || premiumOpen`). This is one of the only two places a
   paywall may appear (the runner exhausted an allowance). A conversation already
   open can still be continued.
 - **The new-account grace** (`NEW_USER_DAYS`, 3) enforces and counts nothing, so
@@ -263,9 +268,13 @@ allowance"):
 ships only together with the purchase flow.** Lowering the free allowance while
 there is nothing to buy would take something away and offer no way to get it
 back. Until the unveil the flag stays unset. **Flipping it** (function secret
-`COACH_WEEKLY_ALLOWANCE=true`, with `canShowPremiumTeaser` in the same unveil)
-changes: free accounts move from 5 rounds a day to 2 conversations a week, the
-chat shows the line above, and the exhausted state offers the Premium link.
+`COACH_WEEKLY_ALLOWANCE=true`) changes, for free accounts **in the rollout
+cohort** (`premium` feature, "Rollout by feature flag"): 5 rounds a day become 2
+conversations a week, the chat shows the line above, and the exhausted state
+offers the Premium link. An account outside the cohort keeps 5 rounds a day even
+with the env flag on, since nothing is taken from a runner who cannot buy; a
+failed feature read counts as outside it. The env flag stays the master kill
+switch.
 
 ## Decided against
 
@@ -303,8 +312,9 @@ itself a marketing line.
    is granted by hand, so each feature has real users before anyone can buy it.
 2. **Unveil in one go:** purchase flow, the Premium page in Settings, pricing
    copy in `src/marketing/marketing.*.json`, the weekly coach allowance, the
-   free route taste, and `canShowPremiumTeaser`. Any one of them alone is either
-   a dead end or a take-away.
+   free route taste, all revealed by the `premium` feature flag (per account
+   first, then globally; "Rollout by feature flag"). Any one of them alone is
+   either a dead end or a take-away.
 3. **Later:** the training-pass experiment; affiliates once the catalogue has
    traffic.
 
@@ -377,34 +387,71 @@ emergencies only: once the webhook is live, the next event
 for that user overwrites it, so real comps are RevenueCat granted
 entitlements.
 
-**Free-user UX: nothing at all, on every platform.** `canShowPremiumTeaser` is
-`false`, so a free user sees no premium entry point anywhere — for the route
-finder that means both the tracker button and the plan session's "Find a route"
-menu item are simply absent. This is the "demote the teaser to hidden rather
-than let 'coming soon' rot" call, taken early and deliberately: with no purchase
-flow, a locked affordance is a dead end that advertises a feature the user can
-do nothing about. Premium users (granted by hand) see the real feature normally.
+**Free-user UX: nothing at all, until the account is in the rollout.**
+`premiumOpen` (the `premium` feature flag, resolved in `App.tsx` and threaded
+through the `shared` bag) is false for everyone by default, so a free user sees
+no premium entry point anywhere: for the route finder, both the tracker button
+and the plan session's "Find a route" menu item are simply absent. This is the
+"demote the teaser to hidden rather than let 'coming soon' rot" call: with no
+open purchase flow, a locked affordance is a dead end that advertises a feature
+the user can do nothing about. Premium users see the real feature normally.
 
 The locked-affordance + `PremiumTeaserSheet` treatment stays wired behind that
-one flag, so the tier unveils by flipping it. Two rules for whoever does:
+one per-account flag, so the tier unveils by switching it on. Two rules:
 
 - **Gate a premium affordance the runner reaches for (a button, a menu item) on
-  `isPremium || canShowPremiumTeaser`, never on `isPremium` alone** — that is
-  what makes the whole tier reveal at once. A surface the app raises by itself
-  (the weekly review's Home card) is `isPremium` only: the no-nag contract above
-  allows no locked card in a free screen.
-- **Flip it back to `!isIos`, not `true`,** unless StoreKit purchases ship at
-  the same time: a permanently locked "coming soon" affordance is placeholder UI
-  under App Store guideline 2.1, and payment-adjacent copy next to the external
-  tip jar invites a 3.1.1 steering question. Teaser copy therefore names no
-  price, no payment and no "supporters", and never asserts the viewer's own tier
-  (an offline premium user can land there).
+  `isPremium || premiumOpen`, never on `isPremium` alone**, so the tier reveals
+  for the whole cohort at once. A surface the app raises by itself (the weekly
+  review's Home card) is `isPremium` only: the no-nag contract above allows no
+  locked card in a free screen.
+- **No platform exclusion.** The unveil used to exclude iOS unless StoreKit
+  purchases shipped with it (a permanently locked "coming soon" affordance is
+  placeholder UI under App Store guideline 2.1). They now do, through RevenueCat,
+  and the Premium page already handles "billing unavailable", so the flag opens
+  on every platform. Teaser copy still names no price, no payment and no
+  "supporters", and never asserts the viewer's own tier (an offline premium user
+  can land there).
 
 Known consequence: a premium user whose entitlement read failed at sign-in (say,
 launched offline) now has no affordance to tap, and tapping was what triggered
 the re-read. They recover on the next sign-in or app restart. Acceptable while
 grants are manual and few; if the re-read ever becomes the only recovery path,
 give `App.tsx` a retry instead of bringing the locked button back.
+
+### Rollout by feature flag
+
+The unveil is a per-account feature flag, not a build constant, so it opens to a
+few accounts first and then to everyone without a release.
+
+- **Storage.** `profiles.features text[]` (one account) and
+  `app_config.enabled_features text[]` (everyone), migration `feature_flags`.
+  `profiles.features` is owner-readable and service-role-writable only, protected
+  the same way as `premium_until` (no client column grant), so a runner cannot
+  grant it to themselves and cannot read another's. Known names are `FEATURES`
+  in `supabase/functions/_shared/features.mjs` (`"premium"`); unknown names are
+  ignored.
+- **Resolution.** `hasFeature(name, {userFeatures, globalFeatures})` = global on
+  OR the account has it, one definition for the app (`src/premium.ts`) and the
+  edge functions (`accountHasFeature`, service-role reads). **Fail closed**: a
+  failed read, a missing column (42703) or a missing row all mean off. The app
+  reads `features` in the same request as `premium_until` and the global list
+  once per session; `App.tsx` threads the result as `premiumOpen`.
+- **What it opens.** Client: every `isPremium || premiumOpen` affordance (Premium
+  hub entry, teaser paths, Stats cards, pacing and briefing links, route finder
+  entry, coach "See Premium" link). Server: the free coach allowance and the free
+  route taste apply to a free account only when their env flag is on AND the
+  account has the feature. Premium accounts are unaffected either way, and the
+  env flags stay the master kill switches.
+- **Add an account** (service role / SQL editor; never from the client):
+  `update public.profiles set features = array_append(features, 'premium') where id = (select id from auth.users where email = '<address>') and not 'premium' = any(features);`
+- **Remove an account:** `update public.profiles set features = array_remove(features, 'premium') where id = (select id from auth.users where email = '<address>');`
+- **Open to everyone:** `update public.app_config set enabled_features = array_append(enabled_features, 'premium') where id = 1 and not 'premium' = any(enabled_features);`
+  (undo with `array_remove`). Clients pick it up on their next launch.
+- **Order of operations for the unveil:** (1) the activation checklist below,
+  through the sandbox purchase; (2) set `COACH_WEEKLY_ALLOWANCE=true` and
+  `ROUTE_FREE_TASTE=true` (inert for anyone outside the cohort); (3) add your own
+  account and walk the paywall, allowance and taste end to end; (4) a sandbox
+  purchase from that account; (5) add a few accounts; (6) set the global flag.
 
 ## Payments path (decided 2026-12-17)
 
@@ -531,4 +578,4 @@ data. Anything the parser does not recognise answers 500 and writes nothing.
    check the stored row and `profiles.premium_until`; then unset the flag
    immediately (sandbox entitlements may still appear in the subscriber read).
 8. Privacy policy: add the payments-processor entry (RevenueCat, Apple, Google).
-9. Only then flip `canShowPremiumTeaser`.
+9. Only then open the tier by feature flag, in the order under "Rollout by feature flag" (your own account first, never everyone first).

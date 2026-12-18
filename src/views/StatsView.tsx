@@ -13,7 +13,6 @@ import { PredictionsInfo } from "../components/PredictionsInfo";
 import { PeriodCompareCard } from "../components/PeriodCompareCard";
 import { PbProgressionCard } from "../components/PbProgressionCard";
 import { YearInReviewCard } from "../components/YearInReviewCard";
-import { canShowPremiumTeaser } from "../premium";
 import { HRZonesCard } from "../components/HRZonesCard";
 import { StretchStatsCard } from "../components/StretchStatsCard";
 import type { StretchLogEntry } from "../utils/stretchSuggest";
@@ -28,6 +27,8 @@ type StatsViewProps = {
   plan?: Plan | null;
   goTab?: (tab: string) => void;
   isPremium?: boolean;
+  // Premium affordances may show for this account (feature flag).
+  premiumOpen?: boolean;
   stretchLog?: StretchLogEntry[];
 };
 type StatCard = { l: string; v: string; s: string; c: string };
@@ -51,7 +52,7 @@ export function StatsView(props: StatsViewProps) {
         <h2 className="text-xl font-bold">{t("progress.stats.title")}</h2>
       </div>
       <Overview runs={runs} settings={settings} stretchLog={props.stretchLog} plan={props.plan} races={props.races}/>
-      {(props.isPremium || canShowPremiumTeaser) && runs.length > 0 && (
+      {(props.isPremium || props.premiumOpen) && runs.length > 0 && (
         <>
           <div className="px-4 pb-4"><PeriodCompareCard runs={runs}/></div>
           <div className="px-4 pb-4"><PbProgressionCard runs={runs}/></div>

@@ -9,16 +9,7 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-const { isPremiumActive, fetchPremiumUntil, canShowPremiumTeaser } = await import("./premium");
-
-describe("canShowPremiumTeaser", () => {
-  // The paid tier is not unveiled: with no purchase flow, a free user must see NO premium
-  // entry point rather than a locked one. Pinned so flipping it is deliberate; the flip is
-  // `!isIos`, not `true`, unless StoreKit ships too (docs/monetization.md).
-  it("hides premium entry points from free users on every platform", () => {
-    expect(canShowPremiumTeaser).toBe(false);
-  });
-});
+const { isPremiumActive, fetchPremiumUntil, fetchPremiumState, fetchGlobalFeatures, resetGlobalFeaturesCache } = await import("./premium");
 
 describe("isPremiumActive", () => {
   const now = Date.parse("2026-07-24T12:00:00Z");
@@ -89,5 +80,47 @@ describe("fetchPremiumUntil", () => {
   it("never throws when the request rejects", async () => {
     h.maybeSingle.mockRejectedValue(new Error("offline"));
     await expect(fetchPremiumUntil("u1")).resolves.toBeNull();
+  });
+});
+
+describe("fetchPremiumState", () => {
+  beforeEach(() => { h.maybeSingle.mockReset(); });
+
+  it("returns the entitlement and the account's flags from one read", async () => {
+    h.maybeSingle.mockResolvedValue({ data: { premium_until: "2026-08-24T12:00:00+00:00", features: ["premium", "zzz"] }, error: null });
+    await expect(fetchPremiumState("u1")).resolves.toEqual({ until: "2026-08-24T12:00:00+00:00", features: ["premium"] });
+    expect(h.maybeSingle).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a premium runner premium when the features column has not landed", async () => {
+    h.maybeSingle
+      .mockResolvedValueOnce({ data: null, error: { code: "42703" } })
+      .mockResolvedValueOnce({ data: { premium_until: "2099-01-01T00:00:00+00:00" }, error: null });
+    await expect(fetchPremiumState("u1")).resolves.toEqual({ until: "2099-01-01T00:00:00+00:00", features: [] });
+  });
+
+  it("fails closed: free and no flags on an error or a rejection", async () => {
+    h.maybeSingle.mockResolvedValue({ data: null, error: { message: "denied" } });
+    await expect(fetchPremiumState("u1")).resolves.toEqual({ until: null, features: [] });
+    h.maybeSingle.mockRejectedValue(new Error("offline"));
+    await expect(fetchPremiumState("u1")).resolves.toEqual({ until: null, features: [] });
+  });
+});
+
+describe("fetchGlobalFeatures", () => {
+  beforeEach(() => { h.maybeSingle.mockReset(); resetGlobalFeaturesCache(); });
+
+  it("reads the global list once per session", async () => {
+    h.maybeSingle.mockResolvedValue({ data: { enabled_features: ["premium"] }, error: null });
+    await expect(fetchGlobalFeatures()).resolves.toEqual(["premium"]);
+    await expect(fetchGlobalFeatures()).resolves.toEqual(["premium"]);
+    expect(h.maybeSingle).toHaveBeenCalledTimes(1);
+  });
+
+  it("is none on failure and tries again next time", async () => {
+    h.maybeSingle.mockResolvedValueOnce({ data: null, error: { code: "42703" } });
+    await expect(fetchGlobalFeatures()).resolves.toEqual([]);
+    h.maybeSingle.mockResolvedValueOnce({ data: { enabled_features: ["premium"] }, error: null });
+    await expect(fetchGlobalFeatures()).resolves.toEqual(["premium"]);
   });
 });

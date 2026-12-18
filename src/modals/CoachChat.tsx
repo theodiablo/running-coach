@@ -88,7 +88,7 @@ type CoachChatProps = {
   initialDraft?: string | null;
   /** The review reached the screen, so its Home card is spent. */
   onReviewShown?: (week: string) => void;
-  /** Present only when premium affordances may show (`isPremium || canShowPremiumTeaser`): the exhausted
+  /** Present only when premium affordances may show (`isPremium || premiumOpen`): the exhausted
    *  allowance message then carries one link to the Premium page. Absent = no link. */
   onOpenPremium?: () => void;
 };

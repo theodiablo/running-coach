@@ -13,6 +13,7 @@ import { goalKind } from "../_shared/coach/recovery.mjs";
 import { raceStatus } from "../_shared/coach/phase.mjs";
 import { buildRunDigest } from "../_shared/coach/runDigest.mjs";
 import { isPremiumActive } from "../_shared/premium.mjs";
+import { accountHasFeature } from "../_shared/features.mjs";
 import {
   buildDebriefContext, cleanDebrief, DEBRIEF_DAILY_CAP, DEBRIEF_MAX_TOKENS, DEBRIEF_SYSTEM_PROMPT, debriefDecision,
   debriefEligibility, mockDebrief, plannedSessionFor, unknownNumbers,
@@ -91,7 +92,7 @@ function cleanUserContext(value: unknown): { notes: string } {
 // then the env default (raised to NEW_USER_RATE_LIMIT_PER_DAY early on); both columns service-role-writable.
 // A failed read THROWS rather than falling back to the free number: a paying user sees an error, not a smaller allowance.
 // deno-lint-ignore no-explicit-any
-async function getEntitlement(admin: any, userId: string, createdAt?: string): Promise<{ dailyLimit: number; premium: boolean; override: boolean }> {
+async function getEntitlement(admin: any, userId: string, createdAt?: string): Promise<{ dailyLimit: number; premium: boolean; override: boolean; cohort: boolean }> {
   const free = isNewAccount(createdAt) ? Math.max(RATE_LIMIT_PER_DAY, NEW_USER_RATE_LIMIT_PER_DAY) : RATE_LIMIT_PER_DAY;
   let { data, error } = await admin.from("profiles")
     .select("coach_daily_limit, premium_until").eq("id", userId).maybeSingle();
@@ -105,12 +106,14 @@ async function getEntitlement(admin: any, userId: string, createdAt?: string): P
   }
   if (error) throw error;
   const premium = isPremiumActive(data?.premium_until);
+  // The allowance only reaches accounts in the premium feature cohort; unreadable = outside it.
+  const cohort = WEEKLY_ALLOWANCE && !premium ? await accountHasFeature(admin, userId, "premium") : false;
   const n = Number(data?.coach_daily_limit);
-  if (Number.isFinite(n) && n > 0) return { dailyLimit: n, premium, override: true };
+  if (Number.isFinite(n) && n > 0) return { dailyLimit: n, premium, override: true, cohort };
   // Under the allowance the daily cap is only a safety bound, so it must not cut a conversation short.
   const dailyLimit = premium ? Math.max(PREMIUM_RATE_LIMIT_PER_DAY, free)
-    : WEEKLY_ALLOWANCE ? Math.max(free, NEW_USER_RATE_LIMIT_PER_DAY) : free;
-  return { dailyLimit, premium, override: false };
+    : cohort ? Math.max(free, NEW_USER_RATE_LIMIT_PER_DAY) : free;
+  return { dailyLimit, premium, override: false, cohort };
 }
 
 // Conversations this week (or since the grace ended): the propose-opened trajectories still on record.
@@ -380,12 +383,12 @@ async function handle(req: Request): Promise<any> {
   // `used` is clamped to `limit` for display (the counter climbs past the cap on rejections). Drives the usage ring.
   if (action === "usage") {
     const day = new Date().toISOString().slice(0, 10);
-    const [usageRes, { dailyLimit: limit, premium, override }] = await Promise.all([
+    const [usageRes, { dailyLimit: limit, premium, override, cohort }] = await Promise.all([
       admin.from("agent_usage").select("count").eq("user_id", user.id).eq("day", day).maybeSingle(),
       getEntitlement(admin, user.id, user.created_at),
     ]);
     if (usageRes.error) throw usageRes.error;
-    const st = await allowanceStatus(admin, user.id, user.created_at, allowanceApplies({ enabled: true, premium, override }));
+    const st = await allowanceStatus(admin, user.id, user.created_at, allowanceApplies({ enabled: true, premium, override, cohort }));
     return {
       used: Math.min(usageRes.data?.count ?? 0, limit), limit,
       ...(st ? { allowance: allowanceView(st.used, ALLOWANCE_CONVERSATIONS, st.resetsAt) } : {}),
@@ -455,7 +458,7 @@ async function handle(req: Request): Promise<any> {
   // the caller's JWT) — the server-side source of truth, not the request body.
   // The daily budget (env default or per-user override) is fetched in parallel
   // so exposing it adds no latency to the hot path.
-  const [stateResult, { dailyLimit, premium, override }] = await Promise.all([
+  const [stateResult, { dailyLimit, premium, override, cohort }] = await Promise.all([
     userClient.from("app_state").select("data").eq("user_id", user.id).maybeSingle(),
     getEntitlement(admin, user.id, user.created_at),
   ]);
@@ -489,7 +492,7 @@ async function handle(req: Request): Promise<any> {
 
   let trajectoryId: string;
   let usage: { used: number; limit: number } | undefined;
-  const governed = allowanceApplies({ enabled: true, premium, override });
+  const governed = allowanceApplies({ enabled: true, premium, override, cohort });
   let allowanceNow: ReturnType<typeof allowanceView> | undefined;
   let history: unknown[] = [];
   let roundIndex = 0;

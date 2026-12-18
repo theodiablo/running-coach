@@ -150,10 +150,10 @@ Bias hard toward well-mapped paths at the request level (green/quiet weightings,
   The client reads its own row via `src/premium.ts` purely to pick the
   affordance; **the gate is the edge function**, which answers
   `{code:"PREMIUM_REQUIRED"}` to anyone else. **Free users currently see no
-  entry point at all, on any platform** (`canShowPremiumTeaser === false`): both
-  the tracker button and the plan session's "Find a route" menu item are hidden
-  outright while there is no way to upgrade. The locked-affordance +
-  `PremiumTeaserSheet` treatment is still wired behind that flag for the unveil.
+  entry point at all, on any platform** until their account is in the premium
+  rollout (`premiumOpen`, a per-account feature flag): both the tracker button
+  and the plan session's "Find a route" menu item are hidden outright. The
+  free taste follows the same cohort server-side.
   See `docs/monetization.md`.
 - **Server:** set the `ORS_API_KEY` function secret (optionally `ORS_BASE_URL`,
   `ROUTE_SUGGEST_LIMIT_PER_DAY`). Without it, `route-suggest` returns

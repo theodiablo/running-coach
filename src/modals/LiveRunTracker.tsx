@@ -46,7 +46,7 @@ import { RunCelebration } from "./RunCelebration";
 import { isNative } from "../native";
 import { LIVE_SHARE_KEY, routeSuggestEnabled } from "../constants";
 import { isBgLocationDisclosed, markBgLocationDisclosed } from "../geo/disclosure";
-import { canShowPremiumTeaser, isPremiumActive } from "../premium";
+import { isPremiumActive } from "../premium";
 import { previewCue, primeCues } from "../cues";
 import { compileSpec, isOpenSpec, readSpec, specFromSession, specWantsAudio, zoneBpm, type WorkoutSpec } from "../utils/workoutSpec";
 import { readAudioPrefs, type AudioPrefs } from "../utils/callout";
@@ -88,6 +88,8 @@ type LiveRunTrackerProps = {
   // function is the gate that matters. onRefreshPremium resolves with the fresh
   // entitlement so the tap can act on it immediately.
   isPremium?: boolean;
+  // Premium affordances may show for this account (feature flag).
+  premiumOpen?: boolean;
   onRefreshPremium?: () => Promise<string | null>;
   // The log before this run, for the finish celebration's comparisons.
   runs?: Run[];
@@ -108,7 +110,7 @@ function Stat({ label, value, pulseKey, sub, valueCls = "text-fg" }: { label: st
 
 type RecorderSheetId = "workout" | "audio" | "share";
 
-export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimize, onRestore, showToast, hrMethod, hrOptOut, onConfigureHr, onDeclineHr, onHrSetupAsked, initialFindKm, session, settings = {}, onSettingsPatch, isPremium = false, onRefreshPremium, runs = [], plan = null, participations = [] }: LiveRunTrackerProps) {
+export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimize, onRestore, showToast, hrMethod, hrOptOut, onConfigureHr, onDeclineHr, onHrSetupAsked, initialFindKm, session, settings = {}, onSettingsPatch, isPremium = false, premiumOpen = false, onRefreshPremium, runs = [], plan = null, participations = [] }: LiveRunTrackerProps) {
   // Same pre-start read as the indoor recorder, from the same helper
   // (src/hr/runHr.ts).
   const hr = recorderHrSetup(hrMethod, hrOptOut, settings.hrSetupAsked);
@@ -186,11 +188,9 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   const routeFinderReady = routeSuggestEnabled && isPremium;
   // A free runner reaches the finder only where the premium tier may show at all; the server alone
   // decides whether they get the monthly taste (ROUTE_FREE_TASTE) and answers PREMIUM_REQUIRED otherwise.
-  const freeFinderReachable = routeSuggestEnabled && !isPremium && canShowPremiumTeaser;
-  // While `canShowPremiumTeaser` is false a free user has no entry point to tap
-  // and can't be sent here from a plan session either, so both of these stay
-  // false for them. The teaser wiring is kept for the entitlement re-read below
-  // and for the unveil (see src/premium.ts).
+  const freeFinderReachable = routeSuggestEnabled && !isPremium && premiumOpen;
+  // Outside the premium cohort a free user has no entry point to tap and can't be sent here
+  // from a plan session either, so both of these stay false for them.
   const [showFinder, setShowFinder] = useState((routeFinderReady || freeFinderReachable) && !!initialFindKm);
   // Which premium feature slug the teaser is standing in for (null = closed);
   // more than one entry point on this screen now routes here.
@@ -669,7 +669,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
 
   const hrFresh = liveHr && stats.hr != null && !hrStale;
   const gpsAcc = location?.acc;
-  const routeRowShown = routeSuggestEnabled && (isPremium || canShowPremiumTeaser);
+  const routeRowShown = routeSuggestEnabled && (isPremium || premiumOpen);
   const freqLabel = prefs.freq === "km" ? "" : prefs.freq >= 120 ? `${prefs.freq / 60} min` : `${prefs.freq} s`;
   const perKm = prefs.freq === "km";
   const audioStatus = audioOn ? t(perKm ? "tracker.options.audioOnKm" : "tracker.options.audioOn", { every: freqLabel }) : t("tracker.options.off");

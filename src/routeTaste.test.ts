@@ -7,16 +7,20 @@ describe("freeTasteEnabled / routeAccess", () => {
     for (const v of [undefined, "", "false", "0", "yes", "tru"]) expect(freeTasteEnabled(v)).toBe(false);
     for (const v of ["true", "TRUE", " 1 "]) expect(freeTasteEnabled(v)).toBe(true);
   });
-  it("flag off: free is denied exactly as before", () => {
-    expect(routeAccess({ premium: false, flag: undefined })).toBe("denied");
-    expect(routeAccess({ premium: false, flag: "false" })).toBe("denied");
+  it("flag off: free is denied exactly as before, in the cohort or not", () => {
+    expect(routeAccess({ premium: false, flag: undefined, cohort: true })).toBe("denied");
+    expect(routeAccess({ premium: false, flag: "false", cohort: true })).toBe("denied");
   });
-  it("flag on: free gets the taste", () => {
-    expect(routeAccess({ premium: false, flag: "true" })).toBe("taste");
+  it("flag on, outside the premium cohort: still denied", () => {
+    expect(routeAccess({ premium: false, flag: "true", cohort: false })).toBe("denied");
+    expect(routeAccess({ premium: false, flag: "true" })).toBe("denied");
   });
-  it("premium is never governed by the flag", () => {
-    expect(routeAccess({ premium: true, flag: undefined })).toBe("premium");
-    expect(routeAccess({ premium: true, flag: "true" })).toBe("premium");
+  it("flag on, in the cohort: free gets the taste", () => {
+    expect(routeAccess({ premium: false, flag: "true", cohort: true })).toBe("taste");
+  });
+  it("premium is never governed by the flag or the cohort", () => {
+    for (const flag of [undefined, "true"]) for (const cohort of [false, true])
+      expect(routeAccess({ premium: true, flag, cohort })).toBe("premium");
   });
 });
 
