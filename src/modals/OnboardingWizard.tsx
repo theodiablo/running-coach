@@ -34,6 +34,7 @@ import { Button } from "../components/ui/Button";
 import { useBlePairing, type BleDevice } from "../hooks/useBlePairing";
 import { BleScanList } from "../components/BleScanList";
 import { RunsWithPicker } from "../components/RunsWithPicker";
+import { OnboardingReminderRow } from "../components/OnboardingReminderRow";
 import { isRunsWith, isWatchBrand } from "../utils/runsWith";
 import { editionLabel, findEdition } from "../utils/races";
 import { listKnownRaces } from "../races";
@@ -925,6 +926,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   </div>
                   <p className="text-xs text-info-fg">{t("onboarding.summary.coach.guarantee")}</p>
                 </div>
+                <OnboardingReminderRow settings={settings}
+                  saveSettings={next => onSaveProgress({ sessionReminders: next.sessionReminders }, Math.min(stepIdx, seq.indexOf("health")))}/>
                 <button onClick={complete}
                   className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                   {t("onboarding.getStarted")}

@@ -196,6 +196,7 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
     expect(screen.getByText("Heart rate")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();
+    expect(screen.queryByText("Remind me before each session")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Get started"));
     expect(onComplete.mock.calls[0][0].plan).toMatchObject({ raceDate: "2099-05-01", goalKind: "race" });
   });

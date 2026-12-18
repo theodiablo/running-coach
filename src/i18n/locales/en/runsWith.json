@@ -50,9 +50,5 @@
     "cta": "Set it up",
     "dismiss": "Not now"
   },
-  "remind": {
-    "title": "Remind me before each session",
-    "body": "A short nudge before each planned run, so the plan does not quietly slip. You can turn it off any time."
-  },
   "afterPlan": "Got it. After your plan is ready, we'll show you how to connect it."
 }

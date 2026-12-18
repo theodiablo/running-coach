@@ -50,9 +50,5 @@
     "cta": "Configurarlo",
     "dismiss": "Ahora no"
   },
-  "remind": {
-    "title": "Recuérdame antes de cada sesión",
-    "body": "Un aviso corto antes de cada salida prevista, para que el plan no se desvíe sin que te des cuenta. Puedes desactivarlo cuando quieras."
-  },
   "afterPlan": "Anotado. Cuando tu plan esté listo, te mostraremos cómo conectarlo."
 }

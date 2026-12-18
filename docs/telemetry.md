@@ -386,8 +386,9 @@ choice either way.
   - `live_share_link_sent` `{method:"share"|"copy", from:"recorder"|"race_week"|
     "race_day"|"onboarding"|"settings"}` when the watch link is handed to the share
     sheet or the clipboard (`useShareLink`; `settings` is Account's Copy link). **Never the token or URL.**
-  - `session_reminders_toggled` `{on}` (`SessionRemindersCard`), when the switch
-    actually takes effect (after the OS grant).
+  - `session_reminders_toggled` `{on, from:"settings"|"onboarding"}`
+    (`useSessionReminders`: Settings' card, and the onboarding summary's row), when
+    the switch actually takes effect (after the OS grant).
   - `stretch_started` `{routine, variant}` (`StretchSheet`, same enums as
     `stretch_completed`): the denominator for completion.
 - Also firing, with their real props: `guided_workout_started`
