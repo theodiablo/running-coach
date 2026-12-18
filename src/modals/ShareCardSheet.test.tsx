@@ -132,30 +132,11 @@ describe("ShareCardSheet", () => {
       expect(shareClosed).toHaveBeenCalledTimes(1);
     });
 
-    it("offers Copy link only after a successful share, and copies the style's link", async () => {
-      canExport();
-      const writeText = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-      vi.mocked(shareImage).mockResolvedValueOnce("dismissed").mockResolvedValueOnce("shared");
-      const showToast = vi.fn();
-      render(<ShareCardSheet entry="detail" run={run} runs={[]} plan={null} settings={settings} participations={[]} points={null} showToast={showToast} onClose={vi.fn()} />);
-      const button = await screen.findByRole("button", { name: /^(Share image|Download image)$/ });
-      expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
-      fireEvent.click(button);
-      await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
-      await act(async () => {});
-      expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
-      fireEvent.click(button);
-      fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
-      await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://run.camboulive.solutions/get?src=share-number"));
-      expect(showToast).toHaveBeenCalledWith("Link copied");
-    });
-
     it("starts one share for a double tap", async () => {
       canExport();
       vi.mocked(shareImage).mockResolvedValue("shared");
       setup(run);
-      const button = await screen.findByRole("button", { name: /^(Share image|Download image)$/ });
+      const button = await screen.findByRole("button", { name: /^(Share|Download image)$/ });
       // Both taps in one act: no re-render between them to disable the button.
       act(() => { button.click(); button.click(); });
       await waitFor(() => expect(shareHandedOff).toHaveBeenCalledTimes(1));
@@ -173,7 +154,7 @@ describe("ShareCardSheet", () => {
       canExport();
       vi.mocked(shareImage).mockResolvedValue("shared");
       setup(run);
-      const button = await screen.findByRole("button", { name: /^(Share image|Download image)$/ });
+      const button = await screen.findByRole("button", { name: /^(Share|Download image)$/ });
       fireEvent.click(button);
       await waitFor(() => expect(shareHandedOff).toHaveBeenCalledTimes(1));
       expect(shareHandedOff).toHaveBeenLastCalledWith("shared", "detail", "number", "number", true, expect.any(Object));
@@ -194,7 +175,7 @@ describe("ShareCardSheet", () => {
       let settle: (r: typeof result) => void = () => {};
       vi.mocked(shareImage).mockReturnValue(new Promise(r => { settle = r; }));
       const onClose = setup(run);
-      fireEvent.click(await screen.findByRole("button", { name: /^(Share image|Download image)$/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /^(Share|Download image)$/ }));
       await waitFor(() => expect(shareImage).toHaveBeenCalled());
       fireEvent.click(screen.getByRole("button", { name: "Close" }));
       expect(onClose).toHaveBeenCalledTimes(1);
@@ -211,7 +192,7 @@ describe("ShareCardSheet", () => {
       render(<ShareCardSheet entry="detail" run={{ ...run, source: "gps" }} runs={[]} plan={null} settings={settings}
         participations={[]} points={loop} onClose={vi.fn()} />);
       fireEvent.click(screen.getByRole("button", { name: "Number" }));
-      const button = await screen.findByRole("button", { name: /^(Share image|Download image)$/ });
+      const button = await screen.findByRole("button", { name: /^(Share|Download image)$/ });
       fireEvent.click(button);
       await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
       await waitFor(() => expect(button).not.toBeDisabled());
@@ -233,7 +214,7 @@ describe("ShareCardSheet", () => {
       canExport();
       vi.mocked(shareImage).mockResolvedValue("dismissed");
       setup(run);
-      fireEvent.click(await screen.findByRole("button", { name: /^(Share image|Download image)$/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /^(Share|Download image)$/ }));
       await waitFor(() => expect(shareImage).toHaveBeenCalled());
       expect(shareHandedOff).not.toHaveBeenCalled();
       expect(dismissTop()).toBe(true);
@@ -247,7 +228,7 @@ describe("ShareCardSheet", () => {
       return vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(cb => cb(new Blob(["png"])));
     };
     afterEach(() => { vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null); });
-    const shareButton = () => screen.findByRole("button", { name: /^(Share image|Download image)$/ });
+    const shareButton = () => screen.findByRole("button", { name: /^(Share|Download image)$/ });
 
     it("prepares the image once the preview settles, and Share hands it off without drawing again", async () => {
       const toBlob = canExport();

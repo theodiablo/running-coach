@@ -5,18 +5,16 @@ import type { PublicCard } from "./publicCard";
 const h = vi.hoisted(() => ({
   invoke: vi.fn(),
   from: vi.fn(),
-  shareText: vi.fn(),
   native: { value: false },
   uid: { value: null as string | null },
 }));
 vi.mock("../supabase", () => ({ supabase: { functions: { invoke: h.invoke }, from: h.from } }));
 vi.mock("../db", () => ({ currentUserId: () => h.uid.value }));
 vi.mock("../native", () => ({ get isNative() { return h.native.value; } }));
-vi.mock("./shareLinkText", () => ({ shareText: h.shareText }));
 
 import {
   NATIVE_UPLOAD_WAIT_MS, SWEEP_MIN_AGE_MS, cardUrl, listMyCards, orphanedRunIds, publishCard, removeRunCards, removeRunCardsOrQueue,
-  resetShareLinksSwitch, shareCardLink, shareLinksOn, sweepOrphanedCards, uploadCardImage,
+  resetShareLinksSwitch, publishCardLink, shareLinksOn, sweepOrphanedCards, uploadCardImage,
 } from "./shareLinkPublish";
 import { readPending, clearPendingCardRemovals } from "./pendingRemovals";
 import { resetGlobalFeaturesCache } from "../premium";
@@ -34,7 +32,6 @@ beforeEach(() => {
   localStorage.clear();
   resetGlobalFeaturesCache();
   h.invoke.mockReset();
-  h.shareText.mockReset().mockResolvedValue("shared");
   resetShareLinksSwitch();
 });
 afterEach(() => { vi.useRealTimers(); });
@@ -89,53 +86,44 @@ describe("uploadCardImage", () => {
   });
 });
 
-describe("shareCardLink", () => {
+describe("publishCardLink", () => {
   const publishThenHang = () => h.invoke.mockImplementation((_fn: string, opts: { body: unknown }) =>
     opts.body instanceof Blob ? new Promise(() => {}) : Promise.resolve(ok({ token: TOKEN })));
 
-  it("web: shares as soon as the token arrives, never awaiting the upload", async () => {
+  it("web: returns as soon as the token arrives, never awaiting the upload", async () => {
     publishThenHang();
-    const r = await shareCardLink({ runId: "r1", card, image: png });
-    expect(r).toEqual({ status: "published", token: TOKEN, url: cardUrl(TOKEN), share: "shared" });
-    expect(h.shareText).toHaveBeenCalledWith({ text: cardUrl(TOKEN), url: cardUrl(TOKEN) });
+    const r = await publishCardLink({ runId: "r1", card, image: png });
+    expect(r).toEqual({ status: "published", token: TOKEN, url: cardUrl(TOKEN) });
     expect(h.invoke).toHaveBeenCalledTimes(2);
-  });
-
-  it("web: a refused share (or copy) after the await asks for a second tap", async () => {
-    publishThenHang();
-    h.shareText.mockResolvedValueOnce("blocked");
-    expect((await shareCardLink({ runId: "r1", card, image: png }) as { share: string }).share).toBe("blocked");
-    h.shareText.mockResolvedValueOnce("failed");
-    expect((await shareCardLink({ runId: "r1", card, image: png }) as { share: string }).share).toBe("blocked");
   });
 
   it("native: waits for the upload, but at most NATIVE_UPLOAD_WAIT_MS after the token", async () => {
     vi.useFakeTimers();
     h.native.value = true;
     publishThenHang();
-    const p = shareCardLink({ runId: "r1", card, image: png });
+    let settled = false;
+    const p = publishCardLink({ runId: "r1", card, image: png }).then(r => { settled = true; return r; });
     await vi.advanceTimersByTimeAsync(NATIVE_UPLOAD_WAIT_MS - 100);
-    expect(h.shareText).not.toHaveBeenCalled();
+    expect(settled).toBe(false);
     await vi.advanceTimersByTimeAsync(200);
-    expect(h.shareText).toHaveBeenCalledTimes(1);
+    expect(settled).toBe(true);
     expect((await p).status).toBe("published");
 
-    h.shareText.mockClear();
     h.invoke.mockReset().mockImplementation((_fn: string, opts: { body: unknown }) => Promise.resolve(opts.body instanceof Blob ? ok() : ok({ token: TOKEN })));
-    const fast = shareCardLink({ runId: "r1", card, image: png });
+    settled = false;
+    const fast = publishCardLink({ runId: "r1", card, image: png }).then(r => { settled = true; return r; });
     await vi.advanceTimersByTimeAsync(10);
-    expect(h.shareText).toHaveBeenCalledTimes(1);
+    expect(settled).toBe(true);
     await fast;
   });
 
-  it("shares nothing when the publish fails", async () => {
+  it("maps the publish statuses through", async () => {
     for (const reply of [{ status: "limit", which: "day" }, { status: "invalid" }, { status: "off" }]) {
       h.invoke.mockResolvedValueOnce({ data: reply, error: null });
-      expect((await shareCardLink({ runId: "r1", card, image: png })).status).toBe(reply.status);
+      expect((await publishCardLink({ runId: "r1", card, image: png })).status).toBe(reply.status);
     }
     h.invoke.mockResolvedValueOnce(httpError(503));
-    expect((await shareCardLink({ runId: "r1", card, image: png })).status).toBe("unavailable");
-    expect(h.shareText).not.toHaveBeenCalled();
+    expect((await publishCardLink({ runId: "r1", card, image: png })).status).toBe("unavailable");
   });
 });
 

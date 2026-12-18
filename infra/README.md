@@ -217,6 +217,9 @@ maintain them now.
 | IAM user | `run-app-ses-smtp-auth` | Send-only SES credentials Supabase Auth signs in as over SMTP. Its access key is the SMTP username/password pair, made by hand (see below). |
 | IAM policy | `run-app-ses-smtp-boundary` | Permissions boundary on that user, and the condition the apply role's user-creation grant is gated on. |
 | Route 53 records | 3 DKIM CNAMEs, MAIL FROM MX + SPF, DMARC + `_report._dmarc` | Verification and alignment for the auth sending domain. The zone itself is a `data` source. |
+| SES domain identity | `news.camboulive.solutions` | Sending identity for news mail (`ses_news.tf`, `docs/email.md`), with a `bounce.news.` custom MAIL FROM. Kept apart from auth mail so a campaign can't hurt password resets. No sending credential yet. |
+| SES configuration set | `runapp-news` | Default config set for the news identity: reputation metrics on, bounce and complaint suppression. |
+| Route 53 records | 3 DKIM CNAMEs, MAIL FROM MX + SPF, DMARC + `_report._dmarc` | The same set for the news sending domain. |
 | Route 53 record | `camboulive.solutions` TXT | Apex TXT set, adopted: the SES SPF value plus the Google Search Console proof for the Domain property (`dns.tf`). |
 | S3 bucket | `run-app-previews` | PR preview builds under `pr/<n>/`. Private (OAC), 60-day expiry as a net for missed cleanups. |
 | CloudFront distribution | `previews.camboulive.solutions` | Serves PR previews on an origin of their own (`previews.tf`), so preview code never shares the live site's localStorage. Its id is the repo variable `PREVIEW_DISTRIBUTION_ID`. |

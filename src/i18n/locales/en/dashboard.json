@@ -137,5 +137,11 @@
     "autoStarted": "We started a gentle plan to keep you going, at about the volume you have been running. You can change it any time.",
     "change": "Change what I'm training for",
     "changeAuto": "Change this plan"
+  },
+  "garminIntro": {
+    "title": "Your Garmin runs, straight in",
+    "body": "Connect Garmin Connect and every run you record on your watch arrives here once it syncs, with route, pace and heart rate. You can leave your phone at home. Runs from before you connect stay on Garmin; import those as .fit files.",
+    "connect": "Connect Garmin",
+    "notNow": "Not now"
   }
 }
