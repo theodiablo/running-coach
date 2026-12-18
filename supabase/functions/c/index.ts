@@ -7,7 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import {
   CARD_API_MAX_BODY, CARD_PAGE_HEADERS, CORS_HEADERS, READ_RATE_DEFAULT, REPORT_RATE_DEFAULT, REPORT_REASON, SITE_ORIGIN,
   cardImageHeaders, cardOpenOutcome, cardPageHtml, countsCardOpen, editionLabel, embedded, fromByteaHex, hasLiveImage, isStaleImage, readCappedBytes,
-  makeRateLimiter, parseCardPost, parseCardRoute, rateMax, servedCard, utcDayStart,
+  makeRateLimiter, parseCardPost, parseCardRoute, rateMax, servedCard, shareLinksAllowed, utcDayStart,
 } from "../_shared/shareCard.mjs";
 import { isBot } from "../_shared/storeRedirect.mjs";
 
@@ -51,10 +51,15 @@ async function pngResponse(token: string | null): Promise<Response> {
     const admin = makeAdmin();
     const { data: cfg, error: cfgErr } = await admin.from("app_config").select("share_links").eq("id", 1).maybeSingle();
     if (cfgErr) throw cfgErr;
-    if (cfg?.share_links !== true) return genericImage();
     const { data: row, error } = await admin.from("share_cards")
-      .select("revoked_at, image_expires_at, share_card_images(png)").eq("token", token).maybeSingle();
+      .select("user_id, revoked_at, image_expires_at, share_card_images(png)").eq("token", token).maybeSingle();
     if (error) throw error;
+    // Switch off: only a card whose owner carries the `share_links` flag (the staged rollout) is served.
+    if (cfg?.share_links !== true) {
+      if (!row?.user_id) return genericImage();
+      const { data: owner, error: ownerErr } = await admin.from("profiles").select("features").eq("id", row.user_id).maybeSingle();
+      if (ownerErr || !shareLinksAllowed(null, owner?.features)) return genericImage();
+    }
     const now = Date.now();
     const img = embedded(row?.share_card_images);
     if (img && isStaleImage(row?.image_expires_at, now)) console.log("share_card_images_stale");
@@ -110,7 +115,7 @@ async function post(req: Request): Promise<Response> {
   if (outcome === "gone") return json({ status: "gone" });
   let card = row!.card;
   const h = card?.style === "week" ? card.model?.header : null;
-  if (h?.kind === "race" && h.editionId) card = servedCard(card, await raceTitle(admin, h.editionId));
+  if (h?.kind === "race") card = servedCard(card, h.editionId ? await raceTitle(admin, h.editionId) : null);
   return json({ status: "ok", card });
 }
 
@@ -122,7 +127,7 @@ async function report(admin: ReturnType<typeof makeAdmin>, token: string) {
     if (error) throw error;
     if (!row || row.revoked_at != null) return;
     const { data: seen, error: seenErr } = await admin.from("race_reports").select("id")
-      .eq("reason", REPORT_REASON).eq("note", token).gte("created_at", utcDayStart(Date.now())).limit(1);
+      .eq("reason", REPORT_REASON).eq("note", token).is("reporter_id", null).gte("created_at", utcDayStart(Date.now())).limit(1);
     if (seenErr) throw seenErr;
     if (seen && seen.length) return;
     const { error: insErr } = await admin.from("race_reports").insert({ reason: REPORT_REASON, note: token });

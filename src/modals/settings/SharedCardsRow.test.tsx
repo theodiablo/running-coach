@@ -41,6 +41,20 @@ describe("Settings › Account › Shared run cards", () => {
     expect(await screen.findByRole("button", { name: /Shared run cards \(0\)/ })).toBeInTheDocument();
   });
 
+  it("shows the row without a count when the list read fails but the feature is on, and hides it when it is off", async () => {
+    vi.mocked(pub.listMyCards).mockResolvedValue(null);
+    vi.mocked(pub.shareLinksOn).mockResolvedValue(true);
+    render(<SettingsModal {...props} />);
+    fireEvent.click(screen.getByText("Account"));
+    expect(await screen.findByRole("button", { name: "Shared run cards" })).toBeInTheDocument();
+    cleanup();
+    vi.mocked(pub.shareLinksOn).mockResolvedValue(false);
+    render(<SettingsModal {...props} />);
+    fireEvent.click(screen.getByText("Account"));
+    await waitFor(() => expect(pub.shareLinksOn).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("button", { name: /Shared run cards/ })).toBeNull();
+  });
+
   it("deep-links straight to the page, and back closes settings", async () => {
     vi.mocked(pub.listMyCards).mockResolvedValue([card]);
     const onClose = vi.fn();

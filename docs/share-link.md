@@ -133,8 +133,10 @@ type PublicCard = { v: 1; locale: "en" | "fr" | "es"; source: string | null; che
 `validatePublicCard(json)` **rebuilds** the card field by field (input is never
 passed through) or answers `invalid`. The client runs it before sending.
 
-- Body ≤ 64 KB, card JSON ≤ 48 KB (this binds before the point cap: 4000
-  points is ~56 KB). `v`, `locale`, `style`, day state, `unit` (`km`, `/km`,
+- Body ≤ 64 KB, card JSON ≤ 48 KB compact (this binds before the point cap:
+  4000 points is ~56 KB). The column check is **64 KB of `card::text`**, jsonb's
+  spaced form (up to ~1.25x the compact bytes), so an accepted card never
+  fails the insert (`shareCardFunctions.test.ts` pins the densest shapes). `v`, `locale`, `style`, day state, `unit` (`km`, `/km`,
   `bpm`, `m`) are enums.
 - **Keys**: `shareCard.head.run.r[1-6]`, `shareCard.head.pb.p[1-3]`, the named
   `shareCard.*` leaves the model emits, `shareCard.activity.<bike|elliptical|
@@ -150,14 +152,16 @@ passed through) or answers `invalid`. The client runs it before sending.
   format and its one unit (`time` has none). Unknown fields anywhere are
   `invalid`, not dropped.
 - **Dates**: `date` `^\d{4}-\d{2}-\d{2}$`, a real date.
-- **`source`**: an allowlisted brand prefix (`Garmin`, `COROS`, `Suunto`,
-  `Polar`, `Apple Watch`, the attribution the imports write) plus an optional
-  model of ≤ 32 chars of `[A-Za-z0-9 +-]` ("Forerunner 965 Solar Edition" is
-  28); a brand with an unusable model keeps the brand (Garmin's attribution
-  must survive), anything else is stored as null.
-- **Race title**: `editionId` ≤ 64 chars of `[A-Za-z0-9_-]`. `c` rebuilds the
-  label from `races`/`race_editions` rows with `verified = true` only (a port
-  of `editionLabel`, parity-tested), else the card has no title. No runner
+- **`source`**: **the brand only** (`Garmin`, `COROS`, `Suunto`, `Polar`,
+  `Apple Watch`), whatever follows is dropped by `normalizeSource` on both
+  ends (a model, or a sentence a device name could carry, never reaches a
+  public page); anything else is null. The builder's own PNG still names the
+  model; only the page and the stored card are brand-only.
+- **Race title**: `editionId` ≤ 64 chars of `[A-Za-z0-9_-]`. `share-card-publish`
+  keeps it only when the edition and its race are `verified` rows (else the card
+  stores `editionId: null`, `withVerifiedEdition`). `c` serves **only the
+  rebuilt `title`** (verified rows, a port of `editionLabel`, parity-tested),
+  never the raw `editionId` (the key stays, null), else no title. No runner
   text reaches the page through it.
 - **Any figure or free-form string** (never a key, whose dots are its shape)
   is NFKC-normalised (a fullwidth `．` folds to `.`) and lowercased before the URL checks
@@ -208,8 +212,22 @@ bug, and removed rows count toward the daily cap.
   tombstones every card with no change to `delete_my_account`**, and a
   dashboard delete too.
   A live row also refuses a change of `token`, `style` or owner. Built in
-  `20261218192052_share_cards.sql`; a card over 48 KB of text is refused by a check.
+  `20261218192052_share_cards.sql`; a card over 64 KB of `card::text` is refused by a check.
+- **The caps live in the database** (a count-then-insert across requests is
+  racy): a `before insert` trigger on `share_cards` takes
+  `pg_advisory_xact_lock(hashtext(user_id))`, then counts the user's cards
+  created in the last day (`RC001`, `day`) and live (`RC002`, `total`); one on
+  `share_card_images` refuses a card that is not live (`RC004`, `invalid`; a
+  `for share` lock on the card row also orders it against a revoke) and takes a
+  global lock to count the day's images (`RC003`, `global`). The functions keep
+  their count reads as a fast path and map these errcodes. Scratch-Postgres
+  check: 40 concurrent inserts end at exactly 20 rows, 40 concurrent images
+  stop at 2000.
 - **The publish dedupe** filters `revoked_at is null`.
+- **Report rows**: `c` files `race_reports (reason = 'share_page', note =
+  token)` and dedupes only against rows with `reporter_id is null`; the client
+  insert policy on `race_reports` refuses `reason = 'share_page'`, so a signed-in
+  user can't pre-file a row to silence a report.
 - RLS everywhere. Owner `select (token, run_id, style, created_at,
   image_expires_at, revoked_at)` on own rows; **no client write**, so
   validation can't be bypassed. `share_card_images` and `share_card_opens` are
@@ -225,8 +243,18 @@ bug, and removed rows count toward the daily cap.
   select grant for `anon` and `authenticated`): the client shows the button
   only when on; when off, publish answers `off` and **`c` serves the generic
   image for every token** (the kill switch for image abuse).
+- **Staged rollout through the feature flags** (`src/features.ts`):
+  `"share_links"` in `profiles.features` (one account) or
+  `app_config.enabled_features` (everyone) also turns the feature on for a
+  client; the server admits publish and image upload when `app_config.share_links`
+  **or** the caller's `profiles.features` holds it, and `c` serves a stored
+  `.png` when the switch is on **or the card owner's** `profiles.features` holds
+  it (a missing column reads as no flag). **A flagged account stays outside
+  the kill switch** (flipping `share_links` off does not stop it: remove the
+  flag). The order: flag the maintainer's account, publish, curl and unfurl,
+  then flip the global switch.
 - **30-day purge, no new secret**: `purge_share_card_images()` (invoker,
-  `search_path = ''`, service-role-only) deletes image rows past expiry, at most 1000 a call; the job runs hourly at
+  `search_path = ''`, service-role-only) deletes image rows past expiry, of a revoked card, or with no expiry an hour after upload (an upload that never completed), at most 1000 a call; the job runs hourly at
   :17. The
   migration runs `create extension if not exists pg_cron with schema
   pg_catalog` and `cron.schedule` by name (re-running updates). The publish
@@ -256,7 +284,12 @@ bug, and removed rows count toward the daily cap.
   is in the CORS allow-headers): owner only, **once per token, within 10
   minutes of publish**; a retry with the same bytes (same sha-256) answers
   `ok`. **Global cap** of 2000 images a day across all users (`limit`
-  `global`). The 512 KB cap is enforced while streaming. Header parsing only:
+  `global`). The 512 KB cap is enforced while streaming. Header parsing, then the
+  IDAT stream is concatenated and inflated with `DecompressionStream("deflate")`
+  (Deno and Node): it must be **exactly** `1920 * (1 + 1080 * bpp)` bytes (bpp 3
+  or 4 by colour type) with a valid filter byte (0 to 4) at each row start, and
+  inflation aborts once the output passes that size (a zip bomb costs one image
+  of memory). Text or HTML in an IDAT is refused. Structure:
   signature; `IHDR` first, length 13, exactly 1080 x 1920, bit depth 8, colour
   type 2 or 6, no interlace; ancillary chunks allowed only from `sRGB`,
   `iCCP`, `gAMA`, `cHRM`, `pHYs`, `iDOT`; reject `acTL`/`fcTL`/`fdAT`
@@ -368,8 +401,8 @@ be fixed, the switch stays off and the static fallback ships instead.
 
 `main.tsx` branches on `parseCardToken(location.pathname)` before `<App/>`
 like `/watch/` and `/join/` (lazy `src/card/PublicCard.tsx`,
-`ChunkLoadBoundary`, folded out by `VITE_NATIVE_BUILD`, plain `fetch`, no
-`src/supabase.ts`). Exactly the card: a canvas drawn from
+`ChunkLoadBoundary`, folded out by `VITE_NATIVE_BUILD`, plain `fetch`; the
+chunk imports no `src/supabase.ts`, though the shared entry may). Exactly the card: a canvas drawn from
 `fromPublicCard(card, cardT, card.locale)` at the device pixel ratio,
 `role="img"` with the builder's aria label, "Made with Running Coach", store
 and web buttons through `/get?src=share-page-<play|ios|web>&to=<target>` (`share-*`
@@ -387,12 +420,19 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
   Remove (`ModalOverlay` + `ConfirmButtons`).
 - **All at once**: Settings → Account → "Shared run cards (n)", a sub-page
   with each card and Remove all.
-- **With the run**: `deleteRun` calls `remove_run` best effort; a sweep after
-  `isStoreReconciled()` removes own live cards over 24 h old whose `run_id`
-  is gone from `runs` (covers a failed call and another device; the age
-  spares a run another device hasn't synced yet). The sweep waits for the hub's own load too (`loading`
-  false): `runs` is `[]` until then, and `isStoreReconciled()` alone would orphan
-  every card. It runs on reconcile, foreground and `online`, at most every 30 min once clean.
+- **With the run**: `deleteRun` calls `remove_run` best effort; a call that
+  fails is **persisted** (`rc_card_removals` in localStorage: `{userId,
+  runIds}`, cleared on sign-out like the offline mirror) and the sweep drains
+  it with **no age floor**. The sweep (`useCardSweep`) then removes own live
+  cards over 24 h old whose `run_id` is gone from the runs (covers another
+  device). Its run ids come from the **store cache** (`db.get(RUNS)`,
+  authoritative after the reconcile), never hub state, which can lag it, and an
+  absent list is unknown, never empty. The 24 h floor counts the **card's
+  age**, not how long a run stayed unsynced on another device: a run that
+  stays unsynced past a day on a second device can lose its card to this
+  sweep. It waits for the hub's own load (`loading` false) and the reconcile,
+  and runs on reconcile, foreground and `online`, at most every 30 min once
+  clean and every 5 min after a failure.
 - **With the account**: the trigger. **Never by time**: only the image ends.
 - **Not recallable**: previews already in chats and unfurler caches, and the
   edge cache for ≤ 60 s. The confirm says "Previews already sent stay in those
@@ -412,7 +452,7 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
   overrides, oversize and extra fields.
 - **Content on our domain, indefinitely**: no free text is stored. Keys are
   allowlisted, figures and dates have per-field formats, `source` is a known
-  brand, and the race title comes from the verified catalogue. A runner can
+  brand alone, and the race title comes from the verified catalogue. A runner can
   still publish false figures about their own run, as with an image. Report,
   then the takedown SQL.
 - **Hosting abuse via the PNG** (arbitrary pixels: the largest risk, and why
@@ -487,7 +527,9 @@ look.", "This card is no longer shared".
 
 ### Unverified from the repo
 
-Check in production after merge, before flipping `share_links`: `/c/<token>` and
+Check in production after merge, before flipping `share_links`: put
+`share_links` in the maintainer account's `profiles.features`, publish a card,
+curl and unfurl it, and only then flip the global switch. `/c/<token>` and
 `/c/<token>.png` answer `text/html` and `image/png` through CloudFront, the
 preview unfurls in WhatsApp, iMessage and Telegram, the cron job
 `purge-share-card-images` exists, and Remove, delete run and delete account each

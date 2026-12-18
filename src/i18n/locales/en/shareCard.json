@@ -90,7 +90,7 @@
     "title": "Share as a link",
     "button": "Share link",
     "creating": "Creating link…",
-    "again": "Tap to share the link",
+    "again": "Share the link",
     "disclosure": "Anyone with the link can see this card until you remove it.",
     "disclosureRoute": "Anyone with the link can see this card until you remove it. Start and finish are hidden, but the route can still show your area.",
     "disclosureHr": "It shows your heart rate.",
@@ -98,6 +98,7 @@
     "unavailable": "Couldn't create the link. Check your connection and try again.",
     "limitDay": "You've made {{count}} links today. Try again tomorrow.",
     "limitTotal": "You have {{count}} shared cards. Remove some in Settings → Account.",
+    "openShared": "Open shared cards",
     "limitGlobal": "Links are busy today. Try again tomorrow.",
     "invalid": "This card can't be shared as a link.",
     "off": "Sharing as a link isn't available right now."

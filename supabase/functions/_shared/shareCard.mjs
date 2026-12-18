@@ -22,6 +22,8 @@ export const MAX_CARD_BYTES = 48 * 1024;
 export const MAX_PNG_BYTES = 512 * 1024;
 export const PNG_W = 1080;
 export const PNG_H = 1920;
+// The database's card column check (`card::text` is jsonb's spaced form, up to ~1.25x the compact bytes).
+export const DB_CARD_TEXT_BYTES = 64 * 1024;
 export const CREATED_PER_DAY = 20;
 export const LIVE_PER_USER = 1000;
 export const IMAGES_PER_DAY = 2000;
@@ -102,16 +104,11 @@ export function isCleanString(s) {
 
 // ---- the source attribution ----------------------------------------------------------------------------------
 export const SOURCE_BRANDS = ["Apple Watch", "Garmin", "COROS", "Suunto", "Polar"];
-const SOURCE_MODEL = /^[A-Za-z0-9 +-]{1,32}$/;
 
-// A known brand plus an optional model, else null. A brand with an unusable model keeps the brand:
-// the attribution the imports write must not be lost to a long model name.
+// The allowlisted brand a source starts with, else null. The model is dropped: free text never reaches a public page.
 export function normalizeSource(s) {
   if (typeof s !== "string") return null;
-  const brand = SOURCE_BRANDS.find((b) => s === b || s.startsWith(b + " "));
-  if (!brand) return null;
-  const rest = s.slice(brand.length + 1);
-  return rest && SOURCE_MODEL.test(rest) && isCleanString(rest) ? `${brand} ${rest}` : brand;
+  return SOURCE_BRANDS.find((b) => s === b || s.startsWith(b + " ")) ?? null;
 }
 
 // ---- the validator: rebuilds the card field by field, never passes input through ------------------------------
@@ -286,11 +283,21 @@ export function validatePublicCard(json) {
   }
 }
 
-// The card as `c` serves it: the race title from verified catalogue rows, never from the stored card.
+// The card as `c` serves it: a race header never carries the stored edition id, only the title rebuilt from
+// verified catalogue rows (the key stays, null: the client validates the same shape).
 export function servedCard(card, title) {
   const h = card?.style === "week" ? card.model.header : null;
-  if (!h || h.kind !== "race" || !h.editionId || !title) return card;
-  return { ...card, model: { ...card.model, header: { ...h, title: String(title) } } };
+  if (!h || h.kind !== "race") return card;
+  const header = { ...h, editionId: null };
+  if (title) header.title = String(title);
+  return { ...card, model: { ...card.model, header } };
+}
+
+// A card whose race edition is not a verified catalogue row stores no edition at all.
+export function withVerifiedEdition(card, verified) {
+  const h = card?.style === "week" ? card.model.header : null;
+  if (!h || h.kind !== "race" || !h.editionId || verified) return card;
+  return { ...card, model: { ...card.model, header: { ...h, editionId: null } } };
 }
 
 // A port of src/utils/races.ts editionLabel (parity-tested): "Behobia-San Sebastián 2026".
@@ -311,8 +318,31 @@ export async function cardHash(card) {
 const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 export const PNG_ANCILLARY_OK = ["sRGB", "iCCP", "gAMA", "cHRM", "pHYs", "iDOT"];
 
-// -> { ok: true } or { ok: false, reason }. Chunk lengths are bounded by the bytes at hand; no CRC or pixel is read.
-export function checkPng(bytes) {
+// The inflated size of the IDAT stream when it is exactly `want` bytes of scanlines (each starting with a valid
+// filter byte), else null; aborts as soon as the output passes `want` (a zip bomb costs `want` bytes, never more).
+async function inflatedExactly(data, want, rowLen) {
+  const ds = new DecompressionStream("deflate");
+  const writer = ds.writable.getWriter();
+  writer.write(data).then(() => writer.close()).catch(() => {});
+  const reader = ds.readable.getReader();
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      for (let at = Math.ceil(size / rowLen) * rowLen - size; at < value.length; at += rowLen) if (value[at] > 4) return false;
+      size += value.length;
+      if (size > want) { await reader.cancel().catch(() => {}); return false; }
+    }
+  } catch {
+    return false;
+  }
+  return size === want;
+}
+
+// -> { ok: true } or { ok: false, reason }. Chunk lengths are bounded by the bytes at hand; no CRC is read, but the
+// IDAT stream must inflate to exactly one 1080 x 1920 image of filtered scanlines.
+export async function checkPng(bytes) {
   const no = (reason) => ({ ok: false, reason });
   if (!(bytes instanceof Uint8Array)) return no("type");
   if (bytes.length > MAX_PNG_BYTES) return no("size");
@@ -320,7 +350,8 @@ export function checkPng(bytes) {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const type = (at) => String.fromCharCode(bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]);
   let at = 8;
-  let first = true, idat = false, idatDone = false;
+  let first = true, idat = false, idatDone = false, bpp = 0;
+  const idats = [];
   while (at < bytes.length) {
     if (at + 12 > bytes.length) return no("truncated");
     const len = dv.getUint32(at);
@@ -333,18 +364,25 @@ export function checkPng(bytes) {
       if (dv.getUint32(d) !== PNG_W || dv.getUint32(d + 4) !== PNG_H) return no("dimensions");
       if (bytes[d + 8] !== 8) return no("bitDepth");
       if (bytes[d + 9] !== 2 && bytes[d + 9] !== 6) return no("colourType");
+      bpp = bytes[d + 9] === 2 ? 3 : 4;
       if (bytes[d + 10] !== 0 || bytes[d + 11] !== 0) return no("method");
       if (bytes[d + 12] !== 0) return no("interlace");
       first = false;
     } else if (name === "IDAT") {
       if (idatDone) return no("idatOrder");
       idat = true;
+      idats.push(bytes.subarray(at + 8, at + 8 + len));
     } else {
       if (idat) idatDone = true;
       if (name === "IEND") {
         if (len !== 0) return no("iend");
         if (end !== bytes.length) return no("trailing");
-        return idat ? { ok: true } : no("noIdat");
+        if (!idat) return no("noIdat");
+        const data = new Uint8Array(idats.reduce((n, c) => n + c.length, 0));
+        let o = 0;
+        for (const c of idats) { data.set(c, o); o += c.length; }
+        const rowLen = 1 + PNG_W * bpp;
+        return (await inflatedExactly(data, rowLen * PNG_H, rowLen)) ? { ok: true } : no("pixels");
       }
       if (!PNG_ANCILLARY_OK.includes(name)) return no(`chunk:${name}`);
     }
@@ -522,6 +560,15 @@ export function parsePublishRequest(text) {
       return null;
   }
 }
+
+// The rollout switch: the global `app_config.share_links`, or `share_links` in this account's `profiles.features`.
+export const SHARE_LINKS_FEATURE = "share_links";
+export const shareLinksAllowed = (cfgRow, features) =>
+  cfgRow?.share_links === true || (Array.isArray(features) && features.includes(SHARE_LINKS_FEATURE));
+
+// The errcodes of the database's cap triggers (migration 20261218192052), as the statuses the function answers.
+export const CAP_ERRCODES = { RC001: { status: "limit", which: "day" }, RC002: { status: "limit", which: "total" },
+  RC003: { status: "limit", which: "global" }, RC004: { status: "invalid" } };
 
 // Publish caps from the counts the function read. `created` counts tombstones; `live` does not.
 export function publishLimit({ created, live }) {

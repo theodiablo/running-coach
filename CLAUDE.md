@@ -258,8 +258,10 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   `group-invite` function for a link holder: public names and opted-in
   goals of people who joined by link, no ids). A shared card (`c` behind
   `/c/<token>`: one card's parameters, validated and rebuilt server-side,
-  no free text, and its 30-day preview image; no ids, no run, no
-  coordinates; `docs/share-link.md`). Memberships,
+  no free text (the device attribution is the brand alone), and its 30-day
+  preview image; no ids, no run, no coordinates; the caps are database
+  triggers and a flagged account (`share_links`) stays outside the kill
+  switch; `docs/share-link.md`). Memberships,
   `profiles.public_name` and published cards are server-side consent,
   never in the blob. Widening any is a design change with its own security
   review: `docs/race-field.md`, `docs/race-group.md`.

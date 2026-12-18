@@ -1,6 +1,6 @@
 // The public /c/:token page: one shared run card, drawn by the same drawCard the builder uses from the
-// parameters `c` serves, re-validated here. A standalone leaf like src/join/PublicInvite.tsx: no
-// src/supabase.ts, no auth, no store, nothing stored on the visitor's device, no analytics. The token
+// parameters `c` serves, re-validated here. A standalone leaf like src/join/PublicInvite.tsx: this chunk
+// imports no src/supabase.ts, no auth, no store, nothing stored on the visitor's device, no analytics. The token
 // IS the capability; main.tsx branches here BEFORE <App/> mounts. Detail: docs/share-link.md, "Level B".
 
 import { useEffect, useMemo, useRef, useState } from "react";

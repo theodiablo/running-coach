@@ -32,6 +32,7 @@ type Props = {
   plan?: Plan | null; participations?: Participation[]; showToast?: (msg: string, type?: string) => void;
   // A fresher count read on open; the hub writes it to the run.
   onCheers?: (runId: string, cheers: number) => void;
+  onOpenSharedCards?: () => void;
 };
 
 function Tile({ label, value }: { label: string; value: string }) {
@@ -47,7 +48,7 @@ function Tile({ label, value }: { label: string; value: string }) {
 // with toggleable series, a per-km split table, an HR time-in-zone card (BLE runs
 // only), best efforts, and summary tiles. Self-fetches the trace (kept out of
 // the synced blob).
-export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = null, participations = [], showToast, onCheers }: Props) {
+export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = null, participations = [], showToast, onCheers, onOpenSharedCards }: Props) {
   const { t } = useTranslation();
   const { route } = useRouteTrace(run, { withStats: true });
   const [show, setShow] = useState({ elev: true, pace: true, hr: true });
@@ -354,7 +355,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
       </div>
       {sharing && (
         <ShareCardGate entry="detail" run={cheers == null ? run : { ...run, cheers }} runs={runs || []} plan={plan} settings={settings} participations={participations}
-          points={hasPoints ? derived.points : null} showToast={showToast} onClose={() => { setSharing(false); setLinkVersion(v => v + 1); }} />
+          points={hasPoints ? derived.points : null} showToast={showToast} onOpenSharedCards={onOpenSharedCards} onClose={() => { setSharing(false); setLinkVersion(v => v + 1); }} />
       )}
     </div>
   );

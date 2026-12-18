@@ -6,7 +6,7 @@ create table public.share_cards (
   user_id          uuid references auth.users(id) on delete set null,
   run_id           text check (run_id is null or length(run_id) <= 200),
   style            text not null check (style in ('route', 'number', 'week')),
-  card             jsonb check (card is null or octet_length(card::text) <= 49152),
+  card             jsonb check (card is null or octet_length(card::text) <= 65536),
   card_hash        text check (card_hash is null or card_hash ~ '^[0-9a-f]{64}$'),
   created_at       timestamptz not null default now(),
   image_expires_at timestamptz,
@@ -109,6 +109,47 @@ create trigger share_cards_no_delete
   before delete on public.share_cards
   for each row execute function public.share_cards_no_delete();
 
+-- The caps, enforced where the race cannot be: one lock per user (daily created, live total), one global lock
+-- for images. The functions pre-check as a fast path and map these errcodes: RC001 day, RC002 total, RC003 global.
+create or replace function public.share_cards_caps()
+returns trigger language plpgsql volatile security invoker set search_path = '' as $$
+begin
+  if new.user_id is null then return new; end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(new.user_id::text));
+  if (select pg_catalog.count(*) from public.share_cards c
+      where c.user_id = new.user_id and c.created_at >= pg_catalog.now() - interval '1 day') >= 20 then
+    raise exception 'share_cards: daily cap' using errcode = 'RC001';
+  end if;
+  if (select pg_catalog.count(*) from public.share_cards c
+      where c.user_id = new.user_id and c.revoked_at is null) >= 1000 then
+    raise exception 'share_cards: live cap' using errcode = 'RC002';
+  end if;
+  return new;
+end; $$;
+revoke all on function public.share_cards_caps() from public, anon, authenticated;
+create trigger share_cards_caps
+  before insert on public.share_cards
+  for each row execute function public.share_cards_caps();
+
+-- An image belongs to a live card (RC004) and counts against the global daily budget (RC003).
+create or replace function public.share_card_images_caps()
+returns trigger language plpgsql volatile security invoker set search_path = '' as $$
+begin
+  if not exists (select 1 from public.share_cards c where c.token = new.token and c.revoked_at is null for share) then
+    raise exception 'share_card_images: the card is not live' using errcode = 'RC004';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('share_card_images'));
+  if (select pg_catalog.count(*) from public.share_card_images i
+      where i.uploaded_at >= pg_catalog.now() - interval '1 day') >= 2000 then
+    raise exception 'share_card_images: global daily cap' using errcode = 'RC003';
+  end if;
+  return new;
+end; $$;
+revoke all on function public.share_card_images_caps() from public, anon, authenticated;
+create trigger share_card_images_caps
+  before insert on public.share_card_images
+  for each row execute function public.share_card_images_caps();
+
 -- The client-visible flag: off until the maintainer flips it after the first real unfurl.
 alter table public.app_config add column share_links boolean not null default false;
 grant select (share_links) on public.app_config to anon, authenticated;
@@ -117,7 +158,13 @@ grant select on public.app_config to service_role;
 -- The tables the share-card functions write as service_role besides their own.
 grant select, insert on public.race_reports to service_role;
 
--- A live image is one past its expiry no longer: this ends it. Bounded per call; the cron job repeats.
+-- Staged rollout (docs/share-link.md): the functions also admit an account whose profiles.features has 'share_links'.
+-- A client may not file the server's own report reason: the dedupe trusts it.
+alter policy "race_reports insert own" on public.race_reports
+  with check ((select auth.uid()) = reporter_id and reason <> 'share_page');
+
+-- A live image is one past its expiry no longer: this ends it, as does a revoked card or an upload never
+-- completed (no expiry an hour on). Bounded per call; the cron job repeats.
 create or replace function public.purge_share_card_images()
 returns integer language plpgsql volatile security invoker set search_path = '' as $$
 declare v_n integer;
@@ -125,7 +172,9 @@ begin
   with gone as (
     select i.token from public.share_card_images i
     join public.share_cards c on c.token = i.token
-    where c.image_expires_at <= pg_catalog.now()
+    where c.revoked_at is not null
+       or c.image_expires_at <= pg_catalog.now()
+       or (c.image_expires_at is null and i.uploaded_at < pg_catalog.now() - interval '1 hour')
     limit 1000
   )
   delete from public.share_card_images i using gone where i.token = gone.token;

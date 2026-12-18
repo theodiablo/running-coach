@@ -27,7 +27,7 @@ import * as sharedCard from "../../supabase/functions/_shared/shareCard.mjs";
 const S = sharedCard as {
   CARD_KEYS: string[]; ROUTE_BOX: typeof ROUTE_BOX; ROUTE_STROKE: number; SHARE_CARD_TOKEN_RE: RegExp;
   isCleanString: (s: string) => boolean; normalizeSource: (s: unknown) => string | null;
-  checkPng: (b: Uint8Array) => { ok: boolean; reason?: string }; cardPageHtml: (t: string, token: string) => string;
+  checkPng: (b: Uint8Array) => Promise<{ ok: boolean; reason?: string }>; cardPageHtml: (t: string, token: string) => string;
   CARD_PAGE_SENTINEL: string; editionLabel: (n: string, d: string) => string; mintCardToken: (b: Uint8Array) => string;
   servedCard: (c: PublicCard, title: string | null) => PublicCard; cardHash: (c: PublicCard) => Promise<string>;
   SITE_ORIGIN: string;
@@ -184,15 +184,26 @@ describe("normalised at publish", () => {
     expect(numberModel(input, true).label).toEqual({ key: "shareCard.activity.other" });
   });
 
-  it("keeps a brand and drops the rest of an unknown source", () => {
-    expect(S.normalizeSource("Garmin Forerunner 965")).toBe("Garmin Forerunner 965");
-    expect(S.normalizeSource("Garmin Forerunner 965 Solar Edition")).toBe("Garmin Forerunner 965 Solar Edition");
+  it("keeps the brand alone: a model, a phone number or a sentence never reaches the page", () => {
+    expect(S.normalizeSource("Garmin Forerunner 965")).toBe("Garmin");
+    expect(S.normalizeSource("Apple Watch Ultra 2")).toBe("Apple Watch");
+    expect(S.normalizeSource("Garmin call me 0612345678 now")).toBe("Garmin");
     expect(S.normalizeSource("Garmin Fenix 7 <script>")).toBe("Garmin");
-    expect(S.normalizeSource("Garmin evil.com")).toBe("Garmin");
+    expect(S.normalizeSource("Garmin")).toBe("Garmin");
     expect(S.normalizeSource("GarminX")).toBeNull();
     expect(S.normalizeSource("my own device")).toBeNull();
-    expect(S.normalizeSource("Apple Watch Ultra 2")).toBe("Apple Watch Ultra 2");
     expect(card("number", { run: { device: "Wahoo Elemnt" } }).source).toBeNull();
+    expect(card("number", { run: { device: "Garmin Forerunner 965" } }).source).toBe("Garmin");
+  });
+
+  it("the validator rebuilds a stored source to its brand", () => {
+    const stored = JSON.parse(JSON.stringify(card("number")));
+    for (const source of ["Garmin call me 0612345678 now", "Garmin Forerunner 965", "Polar Vantage V3 Titan"]) {
+      const v = validatePublicCard({ ...stored, source });
+      expect(v.ok && v.card.source).toBe(source.split(" ")[0]);
+    }
+    const v = validatePublicCard({ ...stored, source: "my own device" });
+    expect(v.ok && v.card.source).toBeNull();
   });
 
   it("drops the route when the runner hides it", () => {
@@ -394,8 +405,11 @@ describe("the token, the label and the page head", () => {
   it("adds the title only from the caller, and only to a race header", () => {
     const week = card("week") as Extract<PublicCard, { style: "week" }>;
     const served = S.servedCard(week, "Behobia 2026") as typeof week;
-    expect(served.model.header).toMatchObject({ title: "Behobia 2026", editionId: "behobia-2026-12-06" });
-    expect(S.servedCard(week, null)).toBe(week);
+    expect(served.model.header).toMatchObject({ title: "Behobia 2026", editionId: null });
+    const untitled = S.servedCard(week, null) as typeof week;
+    expect(untitled.model.header).toMatchObject({ editionId: null });
+    expect("title" in untitled.model.header).toBe(false);
+    expect(JSON.stringify(served)).not.toContain("behobia-2026-12-06");
     const route = card("route");
     expect(S.servedCard(route, "x")).toBe(route);
   });
@@ -438,6 +452,7 @@ const ihdr = (o: { w?: number; h?: number; depth?: number; colour?: number; inte
   chunk("IHDR", Buffer.concat([u32(o.w ?? 1080), u32(o.h ?? 1920), Buffer.from([o.depth ?? 8, o.colour ?? 6, 0, 0, o.interlace ?? 0])]));
 // 1080 x 1920 RGBA, every scanline filter 0: ~8 MB raw, a few KB deflated.
 const IDAT = chunk("IDAT", deflateSync(Buffer.alloc(1920 * (1 + 1080 * 4))));
+const IDAT_RGB = chunk("IDAT", deflateSync(Buffer.alloc(1920 * (1 + 1080 * 3))));
 const IEND = chunk("IEND");
 const png = (...parts: Buffer[]) => new Uint8Array(Buffer.concat([SIG, ...parts]));
 const GOOD = [ihdr(), IDAT, IEND];
@@ -446,19 +461,45 @@ describe("png chunk check", () => {
   const real = new Uint8Array(readFileSync(new URL("./fixtures/chromium-route-1080x1920.png", import.meta.url)));
 
   // Chrome's encoder (Skia) is also Android System WebView's, so its export is the Android fixture too.
-  it("accepts a real Chromium export of drawCard at 1080 x 1920 (the Android WebView encoder too)", () => {
+  it("accepts a real Chromium export of drawCard at 1080 x 1920 (the Android WebView encoder too)", async () => {
     expect(real.length).toBeLessThan(512 * 1024);
-    expect(S.checkPng(real)).toEqual({ ok: true });
+    expect(await S.checkPng(real)).toEqual({ ok: true });
   });
 
   // SYNTHETIC: crafted from the chunks Apple's encoder is documented to emit. A real WKWebView export is still to be added.
-  it("accepts a synthetic WKWebView-shaped export (sRGB, iDOT, pHYs)", () => {
+  it("accepts a synthetic WKWebView-shaped export (sRGB, iDOT, pHYs)", async () => {
     const wk = png(ihdr(), chunk("sRGB", Buffer.from([0])), chunk("iDOT", Buffer.alloc(28)), chunk("pHYs", Buffer.from([0, 0, 0x0b, 0x13, 0, 0, 0x0b, 0x13, 1])), IDAT, IEND);
-    expect(S.checkPng(wk)).toEqual({ ok: true });
+    expect(await S.checkPng(wk)).toEqual({ ok: true });
   });
 
-  it("accepts the other allowed ancillary chunks and a colour type 2 image", () => {
-    expect(S.checkPng(png(ihdr({ colour: 2 }), chunk("gAMA", Buffer.alloc(4)), chunk("cHRM", Buffer.alloc(32)), chunk("iCCP", Buffer.alloc(8)), IDAT, IEND)).ok).toBe(true);
+  it("accepts the other allowed ancillary chunks and a colour type 2 image", async () => {
+    expect((await S.checkPng(png(ihdr({ colour: 2 }), chunk("gAMA", Buffer.alloc(4)), chunk("cHRM", Buffer.alloc(32)), chunk("iCCP", Buffer.alloc(8)), IDAT_RGB, IEND))).ok).toBe(true);
+  });
+
+  // The IDAT must inflate to exactly one image of filtered scanlines: text, HTML or a bomb in it is refused.
+  const rows = (n: number, filter = 0) => { const b = Buffer.alloc(n * (1 + 1080 * 4)); for (let r = 0; r < n; r++) b[r * (1 + 1080 * 4)] = filter; return b; };
+  const withPixels = (raw: Buffer) => png(ihdr(), chunk("IDAT", deflateSync(raw)), IEND);
+  it("refuses an IDAT that carries text or HTML, however it is padded", async () => {
+    const html = Buffer.from("<html><script>alert(1)</script></html>");
+    expect(await S.checkPng(withPixels(html))).toEqual({ ok: false, reason: "pixels" });
+    const padded = Buffer.alloc(1920 * (1 + 1080 * 4), " ");
+    html.copy(padded);
+    expect(await S.checkPng(withPixels(padded))).toEqual({ ok: false, reason: "pixels" });
+  });
+  it("refuses pixel data one byte short or long, a missing row, an invalid filter byte, and RGB data declared RGBA", async () => {
+    const full = Buffer.alloc(1920 * (1 + 1080 * 4));
+    for (const raw of [full.subarray(1), Buffer.concat([full, Buffer.from([0])]), rows(1919), Buffer.alloc(1920 * (1 + 1080 * 3))]) {
+      expect((await S.checkPng(withPixels(raw))).ok).toBe(false);
+    }
+    expect((await S.checkPng(withPixels(rows(1920, 9)))).ok).toBe(false);
+    expect((await S.checkPng(withPixels(rows(1920, 4)))).ok).toBe(true);
+  });
+  it("stops inflating a bomb at the declared size", async () => {
+    const bomb = withPixels(Buffer.alloc(300 * 1024 * 1024));
+    expect(bomb.length).toBeLessThan(512 * 1024);
+    const t0 = Date.now();
+    expect(await S.checkPng(bomb)).toEqual({ ok: false, reason: "pixels" });
+    expect(Date.now() - t0).toBeLessThan(5000);
   });
 
   const refused: [string, Uint8Array, string][] = [
@@ -493,16 +534,16 @@ describe("png chunk check", () => {
     ["empty", new Uint8Array(0), "signature"],
     ["over 512 KB", new Uint8Array(512 * 1024 + 1), "size"],
   ];
-  it.each(refused)("refuses %s", (_name, bytes, reason) => {
-    expect(S.checkPng(bytes)).toEqual({ ok: false, reason });
+  it.each(refused)("refuses %s", async (_name, bytes, reason) => {
+    expect(await S.checkPng(bytes)).toEqual({ ok: false, reason });
   });
 
-  it("refuses the real export once a comment or trailing byte is slipped in", () => {
+  it("refuses the real export once a comment or trailing byte is slipped in", async () => {
     const withText = new Uint8Array([...real.slice(0, 33), ...chunk("tEXt", Buffer.from("k\0v")), ...real.slice(33)]);
-    expect(S.checkPng(withText).ok).toBe(false);
-    expect(S.checkPng(new Uint8Array([...real, 0])).ok).toBe(false);
+    expect((await S.checkPng(withText)).ok).toBe(false);
+    expect((await S.checkPng(new Uint8Array([...real, 0]))).ok).toBe(false);
     const flipped = real.slice();
     flipped[19] ^= 1;
-    expect(S.checkPng(flipped).ok).toBe(false);
+    expect((await S.checkPng(flipped)).ok).toBe(false);
   });
 });

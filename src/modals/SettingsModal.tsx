@@ -64,14 +64,17 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
   const premiumVisible = isPremium || premiumOpen;
   // A deep link to Premium is honoured only where the hub would show it.
   const [page, setPage] = useState<SettingsPage | null>(initialPage === "premium" && !premiumVisible ? null : initialPage ?? null);
-  // Account's "Shared run cards (n)": shown once cards exist or the feature is on; null hides it.
+  // Account's "Shared run cards (n)": shown once cards exist or the feature is on (a failed list then has no count).
+  const [sharedRow, setSharedRow] = useState(false);
   const [sharedCount, setSharedCount] = useState<number | null>(null);
   const onAccount = page === "account";
   useEffect(() => {
     if (!onAccount) return;
     let alive = true;
     void Promise.all([listMyCards(), shareLinksOn()]).then(([cards, on]) => {
-      if (alive) setSharedCount(cards && (cards.length > 0 || on) ? cards.length : null);
+      if (!alive) return;
+      setSharedRow(on || (cards?.length ?? 0) > 0);
+      setSharedCount(cards ? cards.length : null);
     });
     return () => { alive = false; };
   }, [onAccount]);
@@ -138,7 +141,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
               onBackup={onBackup} onRestore={onRestore}
               onDeleteAccount={onDeleteAccount} showToast={showToast}
               publicName={publicName} onOpenPublicName={onPublicNameSaved ? () => setPage("publicName") : undefined}
-              onOpenSharedCards={sharedCount !== null || initialPage === "sharedCards" ? () => setPage("sharedCards") : undefined} sharedCount={sharedCount}/>
+              onOpenSharedCards={sharedRow || initialPage === "sharedCards" ? () => setPage("sharedCards") : undefined} sharedCount={sharedCount}/>
           )}
           {page === "publicName" && onPublicNameSaved && (
             <PublicNamePage publicName={publicName} onSaved={onPublicNameSaved} clearGroupNews={clearGroupNews} showToast={showToast}/>

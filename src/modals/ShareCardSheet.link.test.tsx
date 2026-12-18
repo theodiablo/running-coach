@@ -26,8 +26,8 @@ const points = Array.from({ length: 801 }, (_, i) => {
   return [48.85 + (i > 400 ? 0.004 : 0), 2.35 + x / 73300, i * 1000, null] as const;
 });
 
-const open = (run: Run, pts: typeof points | null = null) =>
-  render(<ShareCardSheet entry="detail" run={run} runs={[]} plan={null} settings={settings} participations={[]} points={pts} showToast={vi.fn()} onClose={vi.fn()} />);
+const open = (run: Run, pts: typeof points | null = null, extra: { onClose?: () => void; onOpenSharedCards?: () => void } = {}) =>
+  render(<ShareCardSheet entry="detail" run={run} runs={[]} plan={null} settings={settings} participations={[]} points={pts} showToast={vi.fn()} onClose={extra.onClose ?? vi.fn()} onOpenSharedCards={extra.onOpenSharedCards} />);
 const run: Run = { id: "r1", date: today, type: "EASY", km: 8, durationSec: 2800, source: "gps" };
 
 describe("Share link", () => {
@@ -90,8 +90,53 @@ describe("Share link", () => {
     vi.mocked(shareText).mockResolvedValue("shared");
     open(run);
     fireEvent.click(await screen.findByRole("button", { name: "Share link" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Tap to share the link" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Share the link" }));
     await waitFor(() => expect(shareText).toHaveBeenCalledWith({ text: "https://x.test/c/AAAAAAAAAAAAAAAAAAAAAA", url: "https://x.test/c/AAAAAAAAAAAAAAAAAAAAAA" }));
+    expect(shareCardLink).toHaveBeenCalledTimes(1);
+  });
+
+  const notices: [string, Awaited<ReturnType<typeof shareCardLink>>, RegExp][] = [
+    ["limit day", { status: "limit", which: "day" }, /You've made 20 links today\. Try again tomorrow\./],
+    ["limit total", { status: "limit", which: "total" }, /You have 1000 shared cards\. Remove some in Settings/],
+    ["limit global", { status: "limit", which: "global" }, /Links are busy today/],
+    ["invalid", { status: "invalid" }, /can't be shared as a link/],
+    ["off", { status: "off" }, /isn't available right now/],
+    ["unavailable", { status: "unavailable" }, /Couldn't create the link/],
+  ];
+  it.each(notices)("shows the notice for %s", async (_name, result, text) => {
+    vi.mocked(shareCardLink).mockResolvedValue(result);
+    open(run);
+    fireEvent.click(await screen.findByRole("button", { name: "Share link" }));
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Share the link" })).toBeNull();
+  });
+
+  it("offers Open shared cards only on the total limit: it closes the sheet and opens that Settings page", async () => {
+    vi.mocked(shareCardLink).mockResolvedValue({ status: "limit", which: "day" });
+    const onClose = vi.fn(), onOpenSharedCards = vi.fn();
+    open(run, null, { onClose, onOpenSharedCards });
+    fireEvent.click(await screen.findByRole("button", { name: "Share link" }));
+    await screen.findByText(/links today/);
+    expect(screen.queryByRole("button", { name: "Open shared cards" })).toBeNull();
+    cleanup();
+    vi.mocked(shareCardLink).mockResolvedValue({ status: "limit", which: "total" });
+    open(run, null, { onClose, onOpenSharedCards });
+    fireEvent.click(await screen.findByRole("button", { name: "Share link" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open shared cards" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onOpenSharedCards).toHaveBeenCalledTimes(1);
+  });
+
+  it("publishes once on a double tap", async () => {
+    let finish: (v: Awaited<ReturnType<typeof shareCardLink>>) => void = () => {};
+    vi.mocked(shareCardLink).mockImplementation(() => new Promise(r => { finish = r; }));
+    open(run);
+    const btn = await screen.findByRole("button", { name: "Share link" });
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    await waitFor(() => expect(shareCardLink).toHaveBeenCalledTimes(1));
+    finish({ status: "invalid" });
+    await screen.findByText(/can't be shared as a link/);
     expect(shareCardLink).toHaveBeenCalledTimes(1);
   });
 });

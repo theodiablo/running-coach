@@ -27,6 +27,8 @@ export type ShareCardProps = CardSource & {
   // Where the builder was opened from, for the share counter.
   entry: ShareEntry;
   showToast?: (msg: string, type?: string) => void;
+  // Opens Settings on Shared run cards (the "too many links" notice offers it); absent where the hub can't.
+  onOpenSharedCards?: () => void;
   onClose: () => void;
 };
 
@@ -78,7 +80,7 @@ function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on
 
 // The share builder: one preview, the offered styles, a few switches, one button.
 // docs/share-card.md ("The builder").
-export function ShareCardSheet({ entry, run, runs, plan, settings, participations, points, session, showToast, onClose }: ShareCardProps) {
+export function ShareCardSheet({ entry, run, runs, plan, settings, participations, points, session, showToast, onOpenSharedCards, onClose }: ShareCardProps) {
   const { t } = useTranslation();
   const tf: TFn = (key, vars) => t(key, vars ?? {});
   const { input, masked, indoor, offered, preselected } = useCardInput({ run, runs, plan, settings, participations, points, session });
@@ -94,7 +96,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   // Level B (docs/share-link.md): the button waits for app_config.share_links.
   const [linksOn, setLinksOn] = useState(false);
   const [linking, setLinking] = useState(false);
-  const [linkNotice, setLinkNotice] = useState<string | null>(null);
+  const [linkNotice, setLinkNotice] = useState<{ text: string; total?: boolean } | null>(null);
   // The page made for the card as it was drawn (`key`); `again` = the browser refused the share, so a second tap is offered.
   const [link, setLink] = useState<{ key: string; url: string; again: boolean } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -232,11 +234,13 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
     }
   };
 
-  const linkNoticeFor = (r: LinkShare): string | null => {
+  const linkNoticeFor = (r: LinkShare): { text: string; total?: boolean } | null => {
     if (r.status === "published") return null;
-    if (r.status === "limit") return r.which === "day" ? t("shareCard.link.limitDay", { count: CREATED_PER_DAY })
-      : r.which === "total" ? t("shareCard.link.limitTotal", { count: LIVE_PER_USER }) : t("shareCard.link.limitGlobal");
-    return t(`shareCard.link.${r.status}`);
+    if (r.status === "limit") {
+      if (r.which === "total") return { text: t("shareCard.link.limitTotal", { count: LIVE_PER_USER }), total: true };
+      return { text: r.which === "day" ? t("shareCard.link.limitDay", { count: CREATED_PER_DAY }) : t("shareCard.link.limitGlobal") };
+    }
+    return { text: t(`shareCard.link.${r.status}`) };
   };
 
   const shareAsLink = async () => {
@@ -252,7 +256,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       if (r.share === "copied") showToast?.(t("shareCard.linkCopied"));
       else if (r.share === "failed") showToast?.(t("shareCard.failed"), "err");
     } catch {
-      setLinkNotice(t("shareCard.link.unavailable"));
+      setLinkNotice({ text: t("shareCard.link.unavailable") });
     } finally {
       inFlight.current = false;
       setLinking(false);
@@ -344,7 +348,16 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
                 </>
               )}
             </p>
-            {linkNotice && <Notice tone="warn" live>{linkNotice}</Notice>}
+            {linkNotice && (
+              <Notice tone="warn" live>
+                {linkNotice.text}
+                {linkNotice.total && onOpenSharedCards && (
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => { close(); onOpenSharedCards(); }}>
+                    {t("shareCard.link.openShared")}
+                  </Button>
+                )}
+              </Notice>
+            )}
             {link?.again && link.key === prepKey ? (
               <Button variant="primary" fullWidth onClick={() => void shareLinkAgain()}>
                 <LinkIcon size={16} aria-hidden />

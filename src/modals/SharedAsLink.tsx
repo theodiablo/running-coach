@@ -16,7 +16,7 @@ export function SharedAsLink({ runId, version, showToast }: { runId: string; ver
 
   useEffect(() => {
     let alive = true;
-    void listMyCards().then(all => { if (alive && all) setCards(all.filter(c => c.runId === runId)); });
+    void listMyCards(runId).then(mine => { if (alive && mine) setCards(mine); });
     return () => { alive = false; };
   }, [runId, version]);
 

@@ -17,9 +17,20 @@ const cards = [
   { token: T2, runId: "r2", style: "week", createdAt: "2026-12-02T10:00:00Z" },
 ];
 
+// The read is scoped on the server: the fake honours the run id as the real query does.
+const list = async (runId?: string) => (runId ? cards.filter(c => c.runId === runId) : cards);
+
 describe("SharedAsLink (run detail)", () => {
+  it("reads only this run's cards, never the whole list", async () => {
+    vi.mocked(pub.listMyCards).mockImplementation(list);
+    render(<SharedAsLink runId="r2" version={0} />);
+    expect(await screen.findByText("Shared as a link")).toBeInTheDocument();
+    expect(pub.listMyCards).toHaveBeenCalledWith("r2");
+    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
+  });
+
   it("lists only this run's cards and removes one after a confirm that says previews stay", async () => {
-    vi.mocked(pub.listMyCards).mockResolvedValue(cards);
+    vi.mocked(pub.listMyCards).mockImplementation(list);
     vi.mocked(pub.removeCard).mockResolvedValue(true);
     const showToast = vi.fn();
     render(<SharedAsLink runId="r1" version={0} showToast={showToast} />);
@@ -41,7 +52,7 @@ describe("SharedAsLink (run detail)", () => {
     await waitFor(() => expect(pub.listMyCards).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
     cleanup();
-    vi.mocked(pub.listMyCards).mockResolvedValue(cards);
+    vi.mocked(pub.listMyCards).mockImplementation(list);
     render(<SharedAsLink runId="r2" version={0} />);
     fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
     act(() => { expect(dismissTop()).toBe(true); });

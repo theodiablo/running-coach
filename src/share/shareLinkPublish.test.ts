@@ -7,15 +7,19 @@ const h = vi.hoisted(() => ({
   from: vi.fn(),
   shareText: vi.fn(),
   native: { value: false },
+  uid: { value: null as string | null },
 }));
 vi.mock("../supabase", () => ({ supabase: { functions: { invoke: h.invoke }, from: h.from } }));
+vi.mock("../db", () => ({ currentUserId: () => h.uid.value }));
 vi.mock("../native", () => ({ get isNative() { return h.native.value; } }));
 vi.mock("./shareLinkText", () => ({ shareText: h.shareText }));
 
 import {
-  NATIVE_UPLOAD_WAIT_MS, SWEEP_MIN_AGE_MS, cardUrl, listMyCards, orphanedRunIds, publishCard, removeRunCards, resetShareLinksSwitch,
-  shareCardLink, shareLinksOn, sweepOrphanedCards, uploadCardImage,
+  NATIVE_UPLOAD_WAIT_MS, SWEEP_MIN_AGE_MS, cardUrl, listMyCards, orphanedRunIds, publishCard, removeRunCards, removeRunCardsOrQueue,
+  resetShareLinksSwitch, shareCardLink, shareLinksOn, sweepOrphanedCards, uploadCardImage,
 } from "./shareLinkPublish";
+import { readPending, clearPendingCardRemovals } from "./pendingRemovals";
+import { resetGlobalFeaturesCache } from "../premium";
 
 const TOKEN = "AAAAAAAAAAAAAAAAAAAAAA";
 const card: PublicCard = {
@@ -26,6 +30,9 @@ const png = new Blob([new Uint8Array([1])], { type: "image/png" });
 
 beforeEach(() => {
   h.native.value = false;
+  h.uid.value = null;
+  localStorage.clear();
+  resetGlobalFeaturesCache();
   h.invoke.mockReset();
   h.shareText.mockReset().mockResolvedValue("shared");
   resetShareLinksSwitch();
@@ -180,6 +187,9 @@ describe("removeRunCards", () => {
 
 describe("shareLinksOn", () => {
   const read = (result: object) => h.from.mockReturnValue({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve(result) }) }) });
+  const tables = (cfg: object, profile: object, enabled: object = { data: { enabled_features: [] }, error: null }) =>
+    h.from.mockImplementation((table: string) => ({ select: (cols: string) => ({ eq: () => ({ maybeSingle: () => Promise.resolve(
+      table === "profiles" ? profile : cols === "share_links" ? cfg : enabled) }) }) }));
   it("is on only when the row says true; a failed read (or a missing column) is off and not cached", async () => {
     read({ data: null, error: { code: "42703" } });
     expect(await shareLinksOn()).toBe(false);
@@ -187,5 +197,80 @@ describe("shareLinksOn", () => {
     expect(await shareLinksOn()).toBe(true);
     read({ data: { share_links: false }, error: null });
     expect(await shareLinksOn()).toBe(true);
+  });
+  it("is on for a flagged account while the global switch is off", async () => {
+    h.uid.value = "u1";
+    tables({ data: { share_links: false }, error: null }, { data: { premium_until: null, features: ["share_links"] }, error: null });
+    expect(await shareLinksOn()).toBe(true);
+  });
+  it("is on when the global feature list carries it, off for an unflagged or signed-out account", async () => {
+    h.uid.value = "u1";
+    tables({ data: { share_links: false }, error: null }, { data: { premium_until: null, features: ["premium"] }, error: null },
+      { data: { enabled_features: ["share_links"] }, error: null });
+    expect(await shareLinksOn()).toBe(true);
+    resetShareLinksSwitch(); resetGlobalFeaturesCache();
+    tables({ data: { share_links: false }, error: null }, { data: { premium_until: null, features: ["premium"] }, error: null });
+    expect(await shareLinksOn()).toBe(false);
+    resetShareLinksSwitch(); h.uid.value = null;
+    expect(await shareLinksOn()).toBe(false);
+  });
+});
+
+describe("a run's cards", () => {
+  it("reads only that run's cards, with the columns named", async () => {
+    const calls: [string, ...unknown[]][] = [];
+    const q: Record<string, unknown> = {};
+    q.select = (c: string) => { calls.push(["select", c]); return q; };
+    q.is = (...a: unknown[]) => { calls.push(["is", ...a]); return q; };
+    q.eq = (...a: unknown[]) => { calls.push(["eq", ...a]); return q; };
+    q.order = () => q;
+    q.limit = () => Promise.resolve({ data: [{ token: "a", run_id: "r1", style: "route", created_at: "2026-12-01T00:00:00Z" }], error: null });
+    h.from.mockReturnValue(q);
+    expect(await listMyCards("r1")).toEqual([{ token: "a", runId: "r1", style: "route", createdAt: "2026-12-01T00:00:00Z" }]);
+    expect(calls).toContainEqual(["select", "token, run_id, style, created_at"]);
+    expect(calls).toContainEqual(["eq", "run_id", "r1"]);
+    calls.length = 0;
+    await listMyCards();
+    expect(calls.some(c => c[0] === "eq")).toBe(false);
+  });
+});
+
+describe("removals that failed", () => {
+  const rowsOf = (list: { token: string; run_id: string; created_at: string }[]) =>
+    h.from.mockReturnValue({ select: () => ({ is: () => ({ order: () => ({ limit: () => Promise.resolve({ data: list, error: null }) }) }) }) });
+
+  it("a deleted run whose removal fails is remembered per user; success remembers nothing", async () => {
+    h.invoke.mockResolvedValue(ok());
+    await removeRunCardsOrQueue("u1", "r1");
+    expect(readPending("u1")).toEqual([]);
+    vi.useFakeTimers();
+    h.invoke.mockResolvedValue(httpError(503));
+    const p = removeRunCardsOrQueue("u1", "r2");
+    await vi.advanceTimersByTimeAsync(20_000);
+    await p;
+    const q = removeRunCardsOrQueue("u1", "r2");
+    await vi.advanceTimersByTimeAsync(20_000);
+    await q;
+    expect(readPending("u1")).toEqual(["r2"]);
+    expect(readPending("u2")).toEqual([]);
+    clearPendingCardRemovals();
+    expect(readPending("u1")).toEqual([]);
+  });
+
+  it("the sweep drains them with no age floor, keeps the ones that still fail, and leaves another user's alone", async () => {
+    localStorage.setItem("rc_card_removals", JSON.stringify({ userId: "u1", runIds: ["a", "b"] }));
+    h.uid.value = "u1";
+    rowsOf([{ token: "t", run_id: "a", created_at: new Date().toISOString() }]);
+    h.invoke.mockImplementation((_f: string, o: { body: { runId: string } }) => Promise.resolve(o.body.runId === "a" ? ok() : httpError(503)));
+    expect(await sweepOrphanedCards(new Set(["a"]))).toBe(false);
+    expect(h.invoke.mock.calls.map(c => c[1].body.runId)).toEqual(["a", "b"]);
+    expect(readPending("u1")).toEqual(["b"]);
+    h.invoke.mockResolvedValue(ok());
+    expect(await sweepOrphanedCards(new Set())).toBe(true);
+    expect(readPending("u1")).toEqual([]);
+    localStorage.setItem("rc_card_removals", JSON.stringify({ userId: "u2", runIds: ["z"] }));
+    h.invoke.mockClear();
+    await sweepOrphanedCards(new Set());
+    expect(h.invoke).not.toHaveBeenCalled();
   });
 });

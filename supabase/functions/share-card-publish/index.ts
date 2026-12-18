@@ -4,8 +4,9 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import {
-  CORS_HEADERS, MAX_BODY_BYTES, MAX_PNG_BYTES, cardHash, checkPng, embedded, imageDecision, imageExpiry, isCardToken, isStaleImage,
-  mintCardToken, parsePublishRequest, publishLimit, readCappedBytes, sha256Hex, toByteaHex, validatePublicCard,
+  CAP_ERRCODES, CORS_HEADERS, MAX_BODY_BYTES, MAX_PNG_BYTES, cardHash, checkPng, embedded, imageDecision, imageExpiry,
+  isCardToken, isStaleImage, mintCardToken, parsePublishRequest, publishLimit, readCappedBytes, sha256Hex, shareLinksAllowed, toByteaHex,
+  validatePublicCard, withVerifiedEdition,
 } from "../_shared/shareCard.mjs";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
@@ -23,19 +24,35 @@ const must = <T>(r: { data: T; error: { code?: string; message?: string } | null
 type Admin = ReturnType<typeof makeAdmin>;
 const makeAdmin = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-async function switchOn(admin: Admin): Promise<boolean> {
+// The global switch, or this account's own `share_links` flag (a flagged account stays outside the kill switch).
+async function switchOn(admin: Admin, userId: string): Promise<boolean> {
   const row = must(await admin.from("app_config").select("share_links").eq("id", 1).maybeSingle());
-  return row?.share_links === true;
+  if (row?.share_links === true) return true;
+  const { data, error } = await admin.from("profiles").select("features").eq("id", userId).maybeSingle();
+  // A deploy ahead of the features column (42703) is no flag, not a failure.
+  if (error && error.code !== "42703") throw new Unavailable(error.code);
+  return shareLinksAllowed(row, data?.features);
+}
+
+// The cap triggers' errcodes as the answers the client words (a race the pre-checks lost).
+const capAnswer = (code?: string) => (code && Object.hasOwn(CAP_ERRCODES, code) ? CAP_ERRCODES[code as keyof typeof CAP_ERRCODES] : null);
+
+async function editionVerified(admin: Admin, editionId: string): Promise<boolean> {
+  const { data, error } = await admin.from("race_editions").select("id, races!inner(verified)")
+    .eq("id", editionId).eq("verified", true).eq("races.verified", true).maybeSingle();
+  if (error) throw new Unavailable(error.code);
+  return !!data;
 }
 
 async function publish(admin: Admin, userId: string, runId: string, raw: unknown) {
-  if (!(await switchOn(admin))) return json({ status: "off" });
+  if (!(await switchOn(admin, userId))) return json({ status: "off" });
   const v = validatePublicCard(raw);
   if (!v.ok) {
     console.log("share-card-publish: invalid card", v.reason);
     return json({ status: "invalid" });
   }
-  const card = v.card;
+  const h = v.card.style === "week" ? v.card.model.header : null;
+  const card = withVerifiedEdition(v.card, h?.kind === "race" && h.editionId ? await editionVerified(admin, h.editionId) : false);
   const hash = await cardHash(card);
   const now = Date.now();
 
@@ -63,6 +80,8 @@ async function publish(admin: Admin, userId: string, runId: string, raw: unknown
       if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(pending);
       return json({ status: "ok", token });
     }
+    const capped = capAnswer(error.code);
+    if (capped) return json(capped);
     if (error.code !== "23505") throw new Unavailable(error.code);
   }
   throw new Unavailable("token collision");
@@ -89,8 +108,8 @@ async function image(admin: Admin, userId: string, req: Request) {
   if (declared > MAX_PNG_BYTES) return json({ status: "invalid" }, 413);
   const bytes = await readCappedBytes(req.body, MAX_PNG_BYTES);
   if (bytes === null) return json({ status: "invalid" }, 413);
-  if (!checkPng(bytes).ok) return json({ status: "invalid" });
-  if (!(await switchOn(admin))) return json({ status: "off" });
+  if (!(await checkPng(bytes)).ok) return json({ status: "invalid" });
+  if (!(await switchOn(admin, userId))) return json({ status: "off" });
 
   const sha256 = await sha256Hex(bytes);
   const found = must(await admin.from("share_cards").select("created_at, image_expires_at, share_card_images(sha256)")
@@ -110,6 +129,8 @@ async function image(admin: Admin, userId: string, req: Request) {
   const { error } = await admin.from("share_card_images").insert({ token, png: toByteaHex(bytes), sha256 });
   if (error) {
     if (error.code === "23505") return json({ status: "invalid" });
+    const capped = capAnswer(error.code);
+    if (capped) return json(capped);
     throw new Unavailable(error.code);
   }
   const { data: live, error: updErr } = await admin.from("share_cards").update({ image_expires_at: imageExpiry(now) })

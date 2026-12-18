@@ -1,5 +1,5 @@
 // The public card page's one read: POST /c with the anon key, the token in the body. A standalone leaf like
-// src/raceGroupInvite.ts (no src/supabase.ts, no session). Detail: docs/share-link.md, "Level B".
+// src/raceGroupInvite.ts (this chunk imports no src/supabase.ts, no session). Detail: docs/share-link.md, "Level B".
 
 import { PLAY_STORE_URL, TESTFLIGHT_BETA_URL, WEB_APP_ORIGIN } from "../constants";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config";

@@ -214,3 +214,76 @@ describe("constants and wiring", () => {
     expect(sc.REPORT_REASON).toBe("share_page");
   });
 });
+
+// How Postgres prints jsonb (`card::text`): a space after every `,` and `:` outside a string.
+const pgText = (v: unknown) => {
+  let out = "", inStr = false;
+  for (let i = 0, j = JSON.stringify(v); i < j.length; i++) {
+    const ch = j[i];
+    out += ch;
+    if (ch === "\\" && inStr) out += j[++i];
+    else if (ch === '"') inStr = !inStr;
+    else if (!inStr && (ch === "," || ch === ":")) out += " ";
+  }
+  return out;
+};
+
+describe("size limits agree with the database", () => {
+  const route = JSON.parse(readFileSync("src/share/fixtures/public-card-v1-route.json", "utf8"));
+  const withPoints = (n: number, pt: [number, number]) => ({ ...route, shape: { paths: [Array.from({ length: n }, () => pt)] } });
+  const migration = readFileSync("supabase/migrations/20261218192052_share_cards.sql", "utf8");
+
+  it("an accepted card, in its densest and widest shapes, always fits the column", () => {
+    for (const pt of [[12, 50], [347.5, 377.5], [100.5, 200.5]] as [number, number][]) {
+      let lo = 2, hi = 4000;
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (sc.validatePublicCard(withPoints(mid, pt)).ok) lo = mid; else hi = mid - 1; }
+      const v = sc.validatePublicCard(withPoints(lo, pt));
+      expect(v.ok).toBe(true);
+      expect(new TextEncoder().encode(pgText(v.card)).length).toBeLessThanOrEqual(sc.DB_CARD_TEXT_BYTES);
+      if (lo < 4000) expect(sc.validatePublicCard(withPoints(lo + 1, pt))).toEqual({ ok: false, reason: "size" });
+    }
+  });
+  it("pins the column check, the caps and the errcodes the function maps", () => {
+    expect(migration).toContain(`octet_length(card::text) <= ${sc.DB_CARD_TEXT_BYTES}`);
+    expect(migration).toContain(`>= ${sc.CREATED_PER_DAY} then`);
+    expect(migration).toContain(`>= ${sc.LIVE_PER_USER} then`);
+    expect(migration).toContain(`>= ${sc.IMAGES_PER_DAY} then`);
+    for (const [code, answer] of Object.entries(sc.CAP_ERRCODES as Record<string, { status: string; which?: string }>)) {
+      expect(migration).toContain(`errcode = '${code}'`);
+      expect(["limit", "invalid"]).toContain(answer.status);
+    }
+    expect(sc.CAP_ERRCODES.RC001).toEqual({ status: "limit", which: "day" });
+    expect(sc.CAP_ERRCODES.RC002).toEqual({ status: "limit", which: "total" });
+    expect(sc.CAP_ERRCODES.RC003).toEqual({ status: "limit", which: "global" });
+  });
+});
+
+describe("staged rollout and editions", () => {
+  it("the switch or the account's own flag admits; nothing else does", () => {
+    expect(sc.shareLinksAllowed({ share_links: true }, [])).toBe(true);
+    expect(sc.shareLinksAllowed({ share_links: false }, ["premium", "share_links"])).toBe(true);
+    expect(sc.shareLinksAllowed(null, ["share_links"])).toBe(true);
+    for (const [row, f] of [[{ share_links: false }, ["premium"]], [null, null], [{ share_links: "true" }, undefined], [{}, "share_links"]]) {
+      expect(sc.shareLinksAllowed(row, f)).toBe(false);
+    }
+  });
+  const week = JSON.parse(readFileSync("src/share/fixtures/public-card-v1-week.json", "utf8"));
+  const header = { kind: "race", editionId: "behobia-2026-12-06", daysToGo: 5 };
+  const raceWeek = { ...week, model: { ...week.model, header } };
+  it("an unverified edition stores no edition; a verified one stays", () => {
+    expect(sc.withVerifiedEdition(raceWeek, false).model.header).toEqual({ kind: "race", editionId: null, daysToGo: 5 });
+    expect(sc.withVerifiedEdition(raceWeek, true)).toBe(raceWeek);
+    expect(sc.withVerifiedEdition({ ...week, model: { ...week.model, header: { kind: "block", block: 2 } } }, false).model.header).toEqual({ kind: "block", block: 2 });
+  });
+  it("the functions wire the flag, the caps and the report rules", () => {
+    const pub = readFileSync("supabase/functions/share-card-publish/index.ts", "utf8");
+    expect(pub).toContain("shareLinksAllowed");
+    expect(pub).toContain('from("profiles").select("features")');
+    expect(pub).toContain("CAP_ERRCODES");
+    expect(pub).toContain("withVerifiedEdition");
+    const c = readFileSync("supabase/functions/c/index.ts", "utf8");
+    expect(c).toContain('.is("reporter_id", null)');
+    expect(c).toContain('from("profiles").select("features")');
+    expect(readFileSync("supabase/migrations/20261218192052_share_cards.sql", "utf8")).toContain("reason <> 'share_page'");
+  });
+});

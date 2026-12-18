@@ -90,7 +90,7 @@
     "title": "Partager par lien",
     "button": "Partager le lien",
     "creating": "Création du lien…",
-    "again": "Touche pour partager le lien",
+    "again": "Partage le lien",
     "disclosure": "Toute personne qui a le lien peut voir cette carte tant que tu ne la retires pas.",
     "disclosureRoute": "Toute personne qui a le lien peut voir cette carte tant que tu ne la retires pas. Le départ et l'arrivée sont masqués, mais le parcours peut quand même montrer ton quartier.",
     "disclosureHr": "Elle affiche ta fréquence cardiaque.",
@@ -98,6 +98,7 @@
     "unavailable": "Impossible de créer le lien. Vérifie ta connexion et réessaie.",
     "limitDay": "Tu as déjà créé {{count}} liens aujourd'hui. Réessaie demain.",
     "limitTotal": "Tu as {{count}} cartes partagées. Retires-en dans Paramètres → Compte.",
+    "openShared": "Voir les cartes partagées",
     "limitGlobal": "Les liens sont très demandés aujourd'hui. Réessaie demain.",
     "invalid": "Cette carte ne peut pas être partagée par lien.",
     "off": "Le partage par lien n'est pas disponible pour le moment."

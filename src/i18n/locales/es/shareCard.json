@@ -90,7 +90,7 @@
     "title": "Compartir como enlace",
     "button": "Compartir enlace",
     "creating": "Creando el enlace…",
-    "again": "Toca para compartir el enlace",
+    "again": "Comparte el enlace",
     "disclosure": "Cualquiera que tenga el enlace puede ver esta tarjeta hasta que la quites.",
     "disclosureRoute": "Cualquiera que tenga el enlace puede ver esta tarjeta hasta que la quites. El inicio y el final están ocultos, pero el recorrido aún puede mostrar tu zona.",
     "disclosureHr": "Muestra tu frecuencia cardiaca.",
@@ -98,6 +98,7 @@
     "unavailable": "No se pudo crear el enlace. Revisa tu conexión e inténtalo de nuevo.",
     "limitDay": "Ya creaste {{count}} enlaces hoy. Inténtalo mañana.",
     "limitTotal": "Tienes {{count}} tarjetas compartidas. Quita algunas en Ajustes → Cuenta.",
+    "openShared": "Ver las tarjetas compartidas",
     "limitGlobal": "Hay mucha demanda de enlaces hoy. Inténtalo mañana.",
     "invalid": "Esta tarjeta no se puede compartir como enlace.",
     "off": "Compartir como enlace no está disponible ahora."

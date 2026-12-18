@@ -1,7 +1,11 @@
 // The app's side of a card's public page (docs/share-link.md, "Level B"): publish, upload the preview,
 // hand the link to the OS, and stop sharing. Never throws: every failure is a status the sheet words.
 import { supabase } from "../supabase";
+import { currentUserId } from "../db";
+import { hasFeature } from "../features";
+import { fetchGlobalFeatures, readPremiumState } from "../premium";
 import { isNative } from "../native";
+import { readPending, writePending } from "./pendingRemovals";
 import { shareOrigin } from "../live/shareLink";
 import { shareText } from "./shareLinkText";
 import type { ShareTextResult } from "./shareLinkText";
@@ -93,11 +97,12 @@ export type StoredCard = { token: string; runId: string | null; style: string; c
 
 export const cardWhen = (c: StoredCard) => fmt.date(ymd(new Date(c.createdAt)));
 
-// null = the read failed (never "nothing shared").
-export async function listMyCards(): Promise<StoredCard[] | null> {
+// null = the read failed (never "nothing shared"). `runId` reads only that run's cards.
+export async function listMyCards(runId?: string): Promise<StoredCard[] | null> {
   try {
-    const { data, error } = await supabase.from("share_cards").select("token, run_id, style, created_at").is("revoked_at", null)
-      .order("created_at", { ascending: false }).limit(LIVE_PER_USER);
+    let q = supabase.from("share_cards").select("token, run_id, style, created_at").is("revoked_at", null);
+    if (runId) q = q.eq("run_id", runId);
+    const { data, error } = await q.order("created_at", { ascending: false }).limit(LIVE_PER_USER);
     if (error || !data) return null;
     return data.map(r => ({ token: String(r.token), runId: typeof r.run_id === "string" ? r.run_id : null, style: String(r.style), createdAt: String(r.created_at) }));
   } catch {
@@ -118,9 +123,30 @@ export async function removeRunCards(runId: string, delaysMs: number[] = [2000, 
   }
 }
 
+// ── Removals that failed, kept on the device until they land (pendingRemovals.ts) ──
+
+// A deleted run's pages: removed now, or remembered (for the sweep, which waits for no age) when that fails.
+export async function removeRunCardsOrQueue(userId: string, runId: string): Promise<void> {
+  if (await removeRunCards(runId)) return;
+  const ids = readPending(userId);
+  if (!ids.includes(runId)) writePending(userId, [...ids, runId]);
+}
+
+async function drainPending(userId: string): Promise<boolean> {
+  const ids = readPending(userId);
+  if (!ids.length) return true;
+  const left: string[] = [];
+  for (const id of ids) if (!(await removeRunCards(id, []))) left.push(id);
+  // Re-read: a deletion made while this ran must not be overwritten.
+  const added = readPending(userId).filter(id => !ids.includes(id));
+  writePending(userId, [...left, ...added]);
+  return left.length === 0;
+}
+
 export const SWEEP_MIN_AGE_MS = 24 * 3600 * 1000;
 
-// Run ids whose cards outlive the run: older than a day (another device may not have synced the run yet).
+// Run ids whose cards outlive the run. The floor is the CARD's age (a day, so another device that has not synced
+// the run yet is not mistaken for a deleted one); it does not know how long a run stayed unsynced.
 export function orphanedRunIds(cards: StoredCard[], runIds: ReadonlySet<string>, now: number): string[] {
   const out = new Set<string>();
   for (const c of cards) {
@@ -129,11 +155,13 @@ export function orphanedRunIds(cards: StoredCard[], runIds: ReadonlySet<string>,
   return [...out];
 }
 
-// Only after the store is reconciled (a half-loaded log would orphan everything). True when nothing is left to retry.
+// Only after the store is reconciled, with ids from the store cache (a half-loaded log would orphan everything).
+// Pending removals first, no floor. True when nothing is left to retry.
 export async function sweepOrphanedCards(runIds: ReadonlySet<string>, now = Date.now()): Promise<boolean> {
+  const uid = currentUserId();
+  let clean = uid ? await drainPending(uid) : true;
   const cards = await listMyCards();
   if (!cards) return false;
-  let clean = true;
   for (const id of orphanedRunIds(cards, runIds, now)) if (!(await removeRunCards(id, []))) clean = false;
   return clean;
 }
@@ -143,14 +171,20 @@ export async function sweepOrphanedCards(runIds: ReadonlySet<string>, now = Date
 let switchRead: { at: number; on: boolean } | null = null;
 const SWITCH_TTL_MS = 5 * 60 * 1000;
 
-// app_config.share_links; a failed read (or a project without the column yet) is off, so the button never shows.
+// The global switch (app_config.share_links), or this account's `share_links` flag (profiles.features, or the
+// global list) for the staged rollout. A failed read (or a project without the column yet) is off: the button never shows.
 export async function shareLinksOn(): Promise<boolean> {
   if (switchRead && Date.now() - switchRead.at < SWITCH_TTL_MS) return switchRead.on;
   try {
     const { data, error } = await supabase.from("app_config").select("share_links").eq("id", 1).maybeSingle();
-    if (error) return false;
-    switchRead = { at: Date.now(), on: data?.share_links === true };
-    return switchRead.on;
+    let on = !error && data?.share_links === true;
+    if (!on) {
+      const uid = currentUserId();
+      const [state, globalFeatures] = uid ? await Promise.all([readPremiumState(uid), fetchGlobalFeatures()]) : [null, []];
+      on = hasFeature("share_links", { userFeatures: state?.features, globalFeatures });
+    }
+    if (!error) switchRead = { at: Date.now(), on };
+    return on;
   } catch {
     return false;
   }
