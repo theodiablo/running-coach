@@ -14,15 +14,15 @@ const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 // "iPhone", not "App Store": the button leads to TestFlight, and Apple reserves
 // its store name and badge for real listings. Swap in the badge once one exists.
-function StoreButton({ store, placement, primary, compact }: {
-  store: "play" | "ios"; placement: PromoPlacement; primary: boolean; compact?: boolean;
+function StoreButton({ store, href, primary, compact }: {
+  store: "play" | "ios"; href: string; primary: boolean; compact?: boolean;
 }) {
   const { t } = useTranslation();
   const ios = store === "ios";
   const size = compact ? 22 : 26;
   return (
     <div className="relative flex flex-col">
-      <a href={getLink(placement, ios ? "ios" : "play")} {...external}
+      <a href={href} {...external}
         aria-label={t(ios ? "liveShare.public.store.iosAria" : "liveShare.public.store.playAria")}
         className={`flex items-center justify-center gap-2.5 rounded-2xl ${NAVY} transition-colors
           ${compact ? "min-h-[50px] px-3 py-1.5" : "min-h-14 px-4 py-2"}
@@ -50,23 +50,25 @@ function StoreButton({ store, placement, primary, compact }: {
 }
 
 // The visitor's own store first, in orange; the other one light underneath.
-export function StoreButtons({ platform, placement, compact }: {
-  platform: VisitorPlatform; placement: PromoPlacement; compact?: boolean;
+// `hrefFor` replaces the watch page's links (the card page has its own /get slugs).
+export function StoreButtons({ platform, placement, hrefFor, compact }: {
+  platform: VisitorPlatform; placement?: PromoPlacement; hrefFor?: (store: "play" | "ios") => string; compact?: boolean;
 }) {
   const { t } = useTranslation();
+  const href = (store: "play" | "ios") => hrefFor ? hrefFor(store) : getLink(placement ?? "footer", store);
   if (platform === "ios") {
     return (
       <div className="flex flex-col gap-2.5">
-        <StoreButton store="ios" placement={placement} primary compact={compact} />
+        <StoreButton store="ios" href={href("ios")} primary compact={compact} />
         <p className="text-center text-xs text-fg-muted">{t("liveShare.public.store.iosNote")}</p>
-        <StoreButton store="play" placement={placement} primary={false} compact={compact} />
+        <StoreButton store="play" href={href("play")} primary={false} compact={compact} />
       </div>
     );
   }
   return (
     <div className="flex flex-col gap-2.5">
-      <StoreButton store="play" placement={placement} primary compact={compact} />
-      <StoreButton store="ios" placement={placement} primary={false} compact={compact} />
+      <StoreButton store="play" href={href("play")} primary compact={compact} />
+      <StoreButton store="ios" href={href("ios")} primary={false} compact={compact} />
     </div>
   );
 }
@@ -172,11 +174,11 @@ export function EndedCard({ platform }: { platform: VisitorPlatform }) {
           {t("liveShare.public.cta.webLink")}
         </a>
       ) : platform === "ios" ? (
-        <StoreButton store="ios" placement="ended" primary={false} compact />
+        <StoreButton store="ios" href={getLink("ended", "ios")} primary={false} compact />
       ) : (
         <div className="flex flex-col gap-2.5">
-          <StoreButton store="play" placement="ended" primary={false} compact />
-          <StoreButton store="ios" placement="ended" primary={false} compact />
+          <StoreButton store="play" href={getLink("ended", "play")} primary={false} compact />
+          <StoreButton store="ios" href={getLink("ended", "ios")} primary={false} compact />
         </div>
       )}
     </section>

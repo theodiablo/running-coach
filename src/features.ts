@@ -1,8 +1,8 @@
 // Per-account feature flags: profiles.features (one account) + app_config.enabled_features (everyone).
 // Client-side hiding only, never a gate. Fail closed: anything unreadable is OFF. docs/monetization.md "Rollout by feature flag".
 
-export type FeatureName = "premium";
-export const FEATURES: readonly FeatureName[] = ["premium"];
+export type FeatureName = "premium" | "share_links";
+export const FEATURES: readonly FeatureName[] = ["premium", "share_links"];
 
 const clean = (list: unknown): string[] =>
   Array.isArray(list) ? list.filter((f): f is string => typeof f === "string" && (FEATURES as readonly string[]).includes(f)) : [];

@@ -15,6 +15,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { ChunkLoadBoundary } from './components/ChunkLoadBoundary'
 import { isWatchListPath, parseWatchToken } from './live/shareLink'
 import { parseJoinToken } from './raceGroupInvite'
+import { parseCardToken } from './card/cardToken'
 import { adoptLandingFromUrl } from './utils/landingIntent'
 import App from './App'
 
@@ -34,6 +35,12 @@ const PublicInvite = import.meta.env.VITE_NATIVE_BUILD
   : lazy(() => import('./join/PublicInvite'))
 const joinToken = PublicInvite ? parseJoinToken(window.location.pathname) : null
 const joinPage = !!PublicInvite && joinToken !== null
+// `/c/:token` is a shared run card: public too, so the same branch-before-App rule; sends no analytics.
+const PublicCard = import.meta.env.VITE_NATIVE_BUILD
+  ? null
+  : lazy(() => import('./card/PublicCard'))
+const cardToken = PublicCard ? parseCardToken(window.location.pathname) : null
+const cardPage = !!PublicCard && cardToken !== null
 // `?ds`: the design-system gallery, in dev and PR previews only (folded out of production and native).
 const Gallery = (import.meta.env.DEV || import.meta.env.VITE_APP_ENV === 'preview') && !import.meta.env.VITE_NATIVE_BUILD
   ? lazy(() => import('./ds/Gallery'))
@@ -42,7 +49,7 @@ const galleryPage = !!Gallery && new URLSearchParams(window.location.search).has
 
 // The watch page's "Start my plan" lands on `/?start=plan`: stash it before anything can
 // navigate away (OAuth), and drop the param. Web only, on the app's own route.
-if (!import.meta.env.VITE_NATIVE_BUILD && !watchPage && !joinPage && !galleryPage) {
+if (!import.meta.env.VITE_NATIVE_BUILD && !watchPage && !joinPage && !cardPage && !galleryPage) {
   const { search } = adoptLandingFromUrl(window.location.search)
   if (search !== window.location.search)
     window.history.replaceState(null, '', window.location.pathname + search + window.location.hash)
@@ -50,9 +57,9 @@ if (!import.meta.env.VITE_NATIVE_BUILD && !watchPage && !joinPage && !galleryPag
 
 // Start telemetry (no-op until a provider is wired in and the user consents)
 // and catch foreground errors that escape React. Both honour the consent flag.
-// The public watch page instead counts anonymous, storage-free pageviews; the invite page sends nothing.
+// The public watch page instead counts anonymous, storage-free pageviews; the invite and card pages send nothing.
 if (watchPage) initPublicPageTelemetry()
-else if (!galleryPage && !joinPage) initTelemetry()
+else if (!galleryPage && !joinPage && !cardPage) initTelemetry()
 installGlobalErrorHandlers()
 
 const root = document.getElementById('root')
@@ -76,6 +83,12 @@ const tree = () =>
     <ChunkLoadBoundary fallback={<App />}>
       <Suspense fallback={<div className="h-screen bg-page" />}>
         <PublicInvite token={joinToken} />
+      </Suspense>
+    </ChunkLoadBoundary>
+  ) : cardToken !== null && PublicCard ? (
+    <ChunkLoadBoundary fallback={<App />}>
+      <Suspense fallback={<div className="h-screen bg-page" />}>
+        <PublicCard token={cardToken} />
       </Suspense>
     </ChunkLoadBoundary>
   ) : (

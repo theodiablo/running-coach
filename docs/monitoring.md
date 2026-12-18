@@ -44,6 +44,8 @@ password reset, no 5xx, no 429s, no failed sign-ins).
 | Postgres `ERROR`, known SQLSTATE | 25 | `42501`, `P0001`, `23505` occur daily (below). |
 | Postgres errors from SQL run through the Supabase MCP connector | not counted | A typo in a hand-run query (the `review-race-crawl` skill, ad-hoc checks) is not an app error. Matched on `mgmt-api` plus the connector's `-- source: POST /mcp` trailer, so the dashboard's SQL editor and migrations still count. |
 | Realtime error lines | 3 | Live sharing rides on realtime. |
+| `share_card_report` log line (`c`) | 1 | A visitor reported a shared card (`/c/<token>`). Take it down or dismiss it: see **Shared cards**. |
+| `share_card_images_stale` log line (`c`, `share-card-publish`) | 1 | A preview image row is more than a day past its 30-day expiry: the `pg_cron` purge (`purge-share-card-images`, hourly) is not running. Check `select * from cron.job_run_details order by start_time desc limit 5;`. It reads logs only, so a day with no traffic can't raise it (nobody is served on such a day: `c` never serves an expired image). |
 
 **Abuse and attacks**
 
@@ -87,6 +89,24 @@ lists, which `src/logScan.test.ts` enforces. `log-scan.sh` also keeps only a saf
 charset in every cell. The query travels
 in a GET URL: the script strips comments and whitespace (about 9.6 KB encoded for
 `log-scan.sql`), so keep new branches lean.
+
+## Shared cards
+
+A report files a `race_reports` row (`reason = 'share_page'`, `note` = the card's
+token; the table has no token column) and logs `share_card_report`. One row per
+token per UTC day: the function skips a token that already has a row with that
+`note` since midnight UTC, so a report storm is one row a day. A dead or unknown
+token files nothing. To act on one:
+
+1. Read it: `select created_at, note from public.race_reports where reason = 'share_page' order by created_at desc;`
+2. See the preview: open `https://run.camboulive.solutions/c/<token>.png` (it
+   serves the stored image while the switch is on and the image is live), or
+   `select encode(png, 'base64') from public.share_card_images where token = '<token>';`
+   and decode it. The page itself is drawn from `select card from public.share_cards where token = '<token>';`.
+3. Take it down: `update public.share_cards set revoked_at = now() where token = '<token>';`.
+   The trigger erases the card and its image; the link then reads "no longer shared".
+   Edge copies last up to 60 s. To stop every preview at once, set
+   `app_config.share_links = false` (`c` then serves the generic image for every token).
 
 ## Setup
 
