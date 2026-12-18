@@ -390,5 +390,16 @@ describe("PublicWatch", () => {
       expect(await screen.findByRole("button", { name: "Cheer the finish" })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Start my plan, free" })).toBeInTheDocument();
     });
+
+    it("says they will see it in the app once the run is over, never 'when they finish'", async () => {
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({ status: "ended", accepts_cheers: true }) });
+      render(<PublicWatch token={TOKEN} />);
+      const button = await screen.findByRole("button", { name: "Cheer the finish" });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      fireEvent.click(button);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1300); });
+      expect(screen.getByText("Cheer sent. They'll see it in the app.")).toBeInTheDocument();
+      expect(screen.queryByText(/when they finish/)).toBeNull();
+    });
   });
 });

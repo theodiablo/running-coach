@@ -473,6 +473,10 @@ is one seam, and the builder never branches on the platform.
   - **Show the route** (A only): off draws the stats-only layout.
   - **Show pace**, hidden for `km: 0` runs.
   - **Show heart rate**, indoor runs with an HR only, off by default.
+  - **Show cheers**, only when the run has cheers (`run.cheers > 0`), on by
+    default: a small pill with the count ("12 cheers", "500+" at the cap) on all
+    three styles. Not health data, so unlike heart rate it starts on; it never
+    changes the pre-selected style. `docs/cheers.md`.
 
   On/off state is shown in colour (CLAUDE.md: orange on a tinted fill when on,
   grey when off) with `aria-pressed`. Switch state is per builder session, not

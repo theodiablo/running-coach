@@ -49,7 +49,8 @@ make the pitch fit the moment.
 - **Deferred: A "Send a cheer"** — anonymous one-tap cheers the runner hears.
   Kept as a follow-up once the rest ships: unlikely to move conversion much,
   and the screen-off Android path (no JS runs) makes it the heaviest piece.
-  Reopened in 2026-12 in a lighter form, see "Growth review" below.
+  Built in 2026-12 in a lighter form (cheers delivered at the finish), see
+  "Growth review" below.
 - Rejected for now: C "Do you run too?" (a question splitting runners from
   supporters).
 
@@ -104,10 +105,12 @@ Decided by the maintainer, in this order:
      it), so until the App Store listing exists this measures desktop web and
      Android only. On the web it must survive the OAuth round trip without
      storage kept for measurement, which would need consent.
-3. **Cheers, delivered at the finish** (agreed in principle, not designed).
-   Watchers tap a cheer on the watch page; the runner sees the total on the
-   finish screen, never during the run, where it would interrupt. No code
-   runs with the screen off, which is what deferred the live version.
+3. **Cheers, delivered at the finish** (built, `docs/cheers.md`).
+   Watchers tap Cheer on the watch page; the runner sees the total on the
+   finish screen, then on the run and, if they choose, on its share card, never
+   during the run, where it would interrupt. No code runs with the screen off,
+   which is what deferred the live version. Counted taps, not people, in the
+   weekly digest.
 
 4. **Running it together** (built, `docs/race-group.md`): a private group per
    race, joined by each member's own invite link. It gives the sharer something

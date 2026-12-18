@@ -150,6 +150,16 @@ describe("formatDigest", () => {
     expect(formatDigest(METRICS).text).not.toContain("Live sharing");
   });
 
+  it("adds the cheers line under live sharing, and omits it when the fields are absent", () => {
+    const live = {
+      since: "2026-11-09T20:00:00+00:00", runs_7d: 4, runs_prev7d: 1, runners_7d: 3, public_7d: 3,
+      watched_7d: 2, watched_prev7d: 0, page_loads_7d: 7, runs_total: 5, watched_total: 2, runners_with_link: 6,
+    };
+    const withCheers = { ...live, cheered_7d: 4, cheered_prev7d: 2, cheers_7d: 37, cheers_prev7d: 11, cheers_total: 90 };
+    expect(formatDigest({ ...METRICS, live: withCheers }).text).toContain("Cheered           4 runs, 37 cheers (prev 2, 11)");
+    expect(formatDigest({ ...METRICS, live }).text).not.toContain("Cheered");
+  });
+
   it("reports the share card, its kept-vs-changed share rates, and omits the section before the migration", () => {
     const week = {
       opened: { finish: 6, detail: 2 }, opened_by_platform: { android: 5, web: 3 }, shared: 5, saved: 1,

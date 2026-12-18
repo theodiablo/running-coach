@@ -417,7 +417,7 @@ a week with a single open, whose one outcome is then readable.
 **Not under it:** `live_broadcasts` keeps `user_id` (it dedupes a re-published
 run and counts runners), so it fails the first rule. It is a usage ledger read
 only through `admin_metrics()` and disclosed in `public/privacy.html` (*Sharing
-a run live*), not a non-personal counter, and nothing in this section covers it.
+a run live*), not a non-personal counter, and nothing in this section covers it. Its `accepts_cheers` and `cheers` columns (an anonymous total per broadcast, `docs/cheers.md`) sit on the same ledger and the same side of that line.
 
 Anything that fails a rule goes through a consent channel (PostHog, consent
 gated) or is a personal-data ledger disclosed in the privacy policy; it never

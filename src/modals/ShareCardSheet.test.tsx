@@ -78,6 +78,18 @@ describe("ShareCardSheet", () => {
     expect(label()).toContain("132");
   });
 
+  it("offers Show cheers only for a run with cheers, on by default, and drops the line when switched off", () => {
+    setup({ id: "r", date: ymd, type: "EASY", km: 5, durationSec: 1800 });
+    expect(screen.queryByRole("button", { name: "Show cheers" })).toBeNull();
+    cleanup();
+    setup({ id: "r", date: ymd, type: "EASY", km: 5, durationSec: 1800, cheers: 12 });
+    const label = () => screen.getByRole("img").getAttribute("aria-label");
+    expect(screen.getByRole("button", { name: "Show cheers" })).toHaveAttribute("aria-pressed", "true");
+    expect(label()).toContain("12 cheers");
+    fireEvent.click(screen.getByRole("button", { name: "Show cheers" }));
+    expect(label()).not.toContain("cheers");
+  });
+
   it("drops pace from the preview when switched off", () => {
     setup({ id: "r", date: ymd, type: "EASY", km: 5, durationSec: 1800 });
     expect(screen.getByRole("img").getAttribute("aria-label")).toContain("Pace");

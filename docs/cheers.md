@@ -1,13 +1,12 @@
 # Cheers, delivered at the finish: technical design
 
-Status: **design, approved in principle 2026-12. Built so far: the database, `live-cheer`, `live-watch`'s flag,
-the publisher and disclosures, and the watch page (work packages 1 to 4). Not built: the runner side, the share
-card, the digest and the docs pass (5 to 8).**
+Status: **implemented** (2026-12, one PR). Server, watch page and runner side are all built; this file
+records what is built and why.
 Product decision: `docs/social.md` ("Growth review", item 3). Closest
 precedents: `docs/live-sharing.md` (the pipeline this rides on, read it first)
 and `docs/race-group.md` (the last public-page edge function and its threat
-model). Built next to the watch page's finish recap (`docs/watch-cta.md`),
-which another change is building at the same time.
+model). The ended-state pill sits in the watch page's finish
+recap (`docs/watch-cta.md`).
 
 People watching a run through the runner's share link (`/watch/<token>`, or
 `/watch/` for several runners) can tap **Cheer**. The runner sees the total
@@ -80,98 +79,21 @@ rule in `docs/run-celebration.md`): the copy says "7 cheers along the way".
     requests a minute per IP (function, per request, not per tap), **500 per
     broadcast** (database, the real bound). Shown as "500+" at the cap.
 
-## Schema (one migration, `supabase migration new cheers`)
+## Schema (`supabase/migrations/20261218120351_cheers.sql`)
 
-```sql
--- Cheers: anonymous taps from the public watch page, shown to the runner after the run. docs/cheers.md.
+- `live_runs.accepts_cheers` and `live_broadcasts.accepts_cheers` (boolean,
+  default false; the ledger trigger ORs it in, "ever", like `shared_public`) and
+  `live_broadcasts.cheers` (`check (cheers between 0 and 500)`, `CHEERS_MAX` in
+  `_shared/liveCheer.mjs`, pinned by `src/cheersMigration.test.ts`).
+- `grant select (started_at, cheers)` on `live_broadcasts` to `authenticated`
+  plus the own-rows policy `"live_broadcasts read own cheers"` (`(select
+  auth.uid()) = user_id`).
+- `live_cheer(p_token, p_n)`: `security invoker`, `search_path = ''`, service
+  role only. It resolves the token's owner, takes the live row if it passes the
+  gates else the owner's latest public cheer-accepting broadcast started under
+  24 h ago, and adds with `least(cheers + p_n, 500)` in one `update`.
 
--- Publishers that can show cheers say so on insert; an older bundle's broadcast never collects any.
-alter table public.live_runs
-  add column if not exists accepts_cheers boolean not null default false;
-
--- One count per broadcast, on the ledger row that already outlives the live row. 500 = CHEERS_MAX (_shared/liveCheer.mjs).
-alter table public.live_broadcasts
-  add column if not exists accepts_cheers boolean not null default false,
-  add column if not exists cheers integer not null default 0 check (cheers between 0 and 500);
-
--- live_broadcasts_record as of 20261109194500_live_broadcasts, plus accepts_cheers ("ever", like shared_public).
-create or replace function public.live_broadcasts_record()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  insert into public.live_broadcasts (user_id, started_at, shared_public, accepts_cheers)
-  values (new.user_id, new.started_at,
-          coalesce(new.share_public, false) or new.share_token is not null,
-          coalesce(new.accepts_cheers, false))
-  on conflict (user_id, started_at) do update
-    set shared_public = public.live_broadcasts.shared_public or excluded.shared_public,
-        accepts_cheers = public.live_broadcasts.accepts_cheers or excluded.accepts_cheers;
-  return new;
-exception when others then
-  raise warning 'live_broadcasts_record: %', sqlerrm;
-  return new;
-end;
-$$;
-revoke execute on function public.live_broadcasts_record() from public, anon, authenticated;
-
--- The runner reads their own counts and nothing else on the ledger: two columns, own rows. The client never
--- names user_id (no grant on it); the policy scopes the read, and the (user_id, started_at) index serves it.
-grant select (started_at, cheers) on public.live_broadcasts to authenticated;
-drop policy if exists "live_broadcasts read own cheers" on public.live_broadcasts;
-create policy "live_broadcasts read own cheers"
-  on public.live_broadcasts for select to authenticated
-  using ((select auth.uid()) = user_id);
-
--- Called by live-cheer (service role) with a well-formed token. One statement: the token's owner (retired or
--- orphaned is terminal), then the live row if there is one, else the latest public cheer-accepting broadcast.
-create or replace function public.live_cheer(p_token text, p_n integer)
-returns void
-language sql
-security invoker
-set search_path = ''
-as $$
-  with owner as (
-    select t.user_id
-      from public.live_share_tokens t
-     where t.token = p_token and t.revoked_at is null and t.user_id is not null
-  ),
-  target as (
-    select r.user_id, r.started_at
-      from public.live_runs r
-      join owner o on o.user_id = r.user_id
-     where r.share_public and r.accepts_cheers
-       and r.updated_at > now() - interval '6 hours'
-    union all
-    select b.user_id, b.started_at
-      from owner o
-      cross join lateral (
-        select lb.user_id, lb.started_at
-          from public.live_broadcasts lb
-         where lb.user_id = o.user_id and lb.shared_public and lb.accepts_cheers
-         order by lb.started_at desc
-         limit 1
-      ) b
-     where not exists (select 1 from public.live_runs r where r.user_id = o.user_id)
-  )
-  update public.live_broadcasts lb
-     set cheers = least(lb.cheers + p_n, 500)
-    from target
-   where p_n between 1 and 5
-     and lb.user_id = target.user_id
-     and lb.started_at = target.started_at
-     and lb.started_at > now() - interval '24 hours';
-$$;
-
-revoke execute on function public.live_cheer(text, integer) from public, anon, authenticated;
-grant execute on function public.live_cheer(text, integer) to service_role;
-```
-
-Plus `admin_metrics()` re-created from its latest definition
-(`20261217153729_admin_metrics_groups.sql` today; whichever is newest when this
-lands) with five keys in `'live'` (see "Metrics").
+The same migration re-creates `admin_metrics()` with five keys in `'live'` (see "Metrics").
 
 - `target` has at most one row: a live row that exists either passes the gates
   (first branch) or blocks the fallback (`not exists`), so a hidden, stale or
@@ -258,62 +180,58 @@ already dropped. `onSharePublicUnavailable` fires only when `share_public`
 itself is dropped, so a missing cheers column can never switch public sharing
 off.
 
-## The read path for the runner
+## The read path for the runner (as built)
 
 The key is the broadcast's `started_at`, which the phone itself wrote.
 
-1. **The tracker owns the key.** `LiveRunTracker` keeps `cheerKeyRef`, set by
-   the publish effect whenever it publishes with `sharePublic` true, to
-   `new Date(rt.runWindow().startedAt).toISOString()`, the publisher's own
-   formula. It is reset only in `startTracking`. Not the publisher: `handleSave`
-   calls `endShare()` → `endLiveRun()` → `resetLivePublisher()` before
-   `onFinish` builds the prefill, and `takeOffAir` resets it too. The
-   publisher's delete-then-reinsert and a switch toggled off and on mid-run keep
-   the run's `startedAt`, so one run has one key; a recovered run publishes
-   under the same `startedAt`, so its first write after resume sets the ref
-   again. `finishRun` captures it for the screen; `handleSave` reads it before
-   `endShare()`.
-2. **The tracker reads, while `state === "stopped"`.**
-   `fetchRunCheers(key)` (`src/live/cheers.ts`) reads
-   `live_broadcasts.select("cheers").eq("started_at", key).maybeSingle()`
-   (RLS adds the account; destructures `error`, per lint) with a 3 s timeout:
-   at Stop, at +20 s, at +45 s, and once at the start of `handleSave`. Most
-   finish cheers land 30 to 55 s after Stop, so the later reads matter more
-   than the first. The `handleSave` read runs alongside `resolveRunHr` and is
-   awaited with that same 3 s cap, so it never holds a save on a dead link. The
-   timers die with the stopped state.
-3. **The finish screen gets the count as a prop.** `RunCelebration` takes
-   `cheers?: number | null` from the tracker and renders whatever the latest
-   read said. It makes no read of its own: it unmounts on Continue, long before
-   the +45 s read. Since #418 it waits for a tap when there is a card to share;
-   with nothing to share (no share data, or a shell that can't share an image)
-   it still closes itself after 4 s, and a count that arrives later is not
-   shown there, but still reaches the run through the prefill.
-4. **Offline or slow**: no answer means no line. Never "0 cheers", never a
-   spinner, never a held screen. A failed read is not a zero; the last good
-   answer stands.
-5. **Save.** The prefill carries `liveStartedAt` (the key) and `cheers` (the
-   tracker's last answer, if any). Both are ordinary run data, so
-   `carryPrefill` keeps them and `RunReview` saves them through `addRuns`.
-6. **Afterwards.** `RunDetailModal` re-reads on open only when
-   `isStoreLoaded() && isStoreReconciled()`, online, and the run has
-   `liveStartedAt` that is under ~25 h old **or** no stored count. A changed
-   count goes back through a new `onCheers(runId, n)` in `RunningCoach` (state
-   and `db` in the same handler). A failed read or a missing row leaves the
-   stored count alone. That picks up the cheers that came after the save; past
-   24 h the count no longer moves, so older runs cost no read.
+- **`src/live/runCheers.ts`** (not `cheers.ts`, which the watch page imports and
+  which must never reach `src/supabase.ts`): `fetchRunCheers(startedAtIso)` reads
+  `live_broadcasts.select("cheers").eq("started_at", key).maybeSingle()` under
+  RLS with a 3 s cap and returns `number | null`. Null is "no answer" (offline,
+  slow, error, no row), never 0, and callers keep their last answer.
+  `shouldReadCheers(run)` is the run detail's gate. `cheerCount.ts` holds
+  `CHEERS_MAX` and `shownCheers` (the one reading of a stored count: whole, above
+  0, capped) for every surface.
+- **`LiveRunTracker` owns the key** in `cheerKeyRef`, set by the publish effect
+  whenever it publishes with `sharePublic` true (the publisher's own formula,
+  `new Date(runWindow().startedAt).toISOString()`) and reset only in
+  `startTracking`. It is not the publisher's: `handleSave` calls `endShare()` ->
+  `resetLivePublisher()` before the prefill, and `takeOffAir` resets it too.
+- **Reads, while `state === "stopped"`**: at Stop, +20 s and +45 s (one effect,
+  its timers die with the stopped state), then once at the start of `handleSave`,
+  awaited alongside `resolveRunHr` (the read caps itself at 3 s, so a dead link
+  never holds a save). Most finish cheers land 30 to 55 s after Stop, so the
+  later reads matter more.
+- **The count is a prop**: the tracker passes its last answer to
+  `RunCelebration` (`cheers`), which makes no read of its own.
+- **Save**: the prefill carries `liveStartedAt` (the key) and `cheers` (the last
+  answer, 0 included), both ordinary run data that `carryPrefill` passes through.
+  A run that never published publicly carries neither.
+- **Run detail**: `RunDetailModal` re-reads once per opened run, only when
+  `shouldReadCheers`: `liveStartedAt` set, `isStoreLoaded() && isStoreReconciled()`,
+  online, and the run started under 25 h ago **or** has no stored count. A
+  changed count goes through `onCheers(runId, n)` in `RunningCoach` (state and
+  `db` in one handler, silent, written only when it differs). A failed read or a
+  missing row leaves the stored count alone.
+- **Offline or slow**: no answer means no line, never "0 cheers" or a spinner.
+  **Backgrounded at Stop**: nothing here needs a timer awake. The reads are
+  plain `setTimeout`s on a foregrounded stopped screen; if the app is
+  backgrounded the timers are throttled or frozen and the next read is the one
+  at Save (or the run detail's re-read later), so a count is delayed, never lost.
+- **Indoor**: `IndoorTracker` has no live sharing, so it never has a key and
+  its finish screen gets no `cheers` prop: it simply shows no line.
+- **Finish screen timing**: a count that arrives while the screen is up makes it
+  wait for Continue (`lingers`); with nothing to share it still auto-closes
+  after 4 s, and a later count reaches the run through Save only.
 
-**Stored on the run** (CLAUDE.md "Data shapes" gains one line):
-`liveStartedAt?: string` (ISO, set only when the recording published publicly)
-and `cheers?: number` (the last count read, for offline display and the share
-card). The blob is client-writable, so a runner can edit their own number; it
-is shown only to them and on an image they choose to post, and nothing
-server-side reads it (metrics read the ledger). The ledger stays the truth and
-is kept as it is today: deleting the run leaves the usage record, deleting the
-account unlinks it (`user_id` set null), after which nobody can read that
-count back.
-
-Not on the run: who, when, or the share token.
+**Stored on the run** (CLAUDE.md "Data shapes"): `liveStartedAt?: string` (ISO,
+only when the recording published publicly) and `cheers?: number` (the last count
+read, for offline display and the share card). The blob is client-writable, so a
+runner can edit their own number; it is shown only to them and on an image they
+choose to post, and nothing server-side reads it (metrics read the ledger). The
+ledger stays the truth: deleting the run leaves the usage record, deleting the
+account unlinks it (`user_id` set null), after which nobody can read that count
+back. Not on the run: who, when, or the share token.
 
 ## The watch page
 
@@ -348,31 +266,32 @@ follow list is not touched. That keeps the page inside the ePrivacy argument in
 per-load cap, which is why the server holds the real ones. No analytics event
 either; the cookieless page still emits only `$pageview` / `$pageleave`.
 
-## The finish screen, the run, the share card
+## The finish screen, the run, the share card (as built)
 
 - **`RunCelebration`**: one line under the run summary, a `HandHeart` icon and
-  "{{count}} cheers along the way" (`celebration.cheers`, plurals), fading in
-  when the tracker's first answer lands. Not shown for null or 0. A count that
-  arrives before the screen closes makes it wait for Continue, as an effort row
-  does (`lingers` gains `cheers > 0`; its effect already clears the
-  auto-close timer). No confetti of its own: it does not outrank a best effort
-  or a badge. Indoor runs never have a key.
-- **Run detail**: the same line under the stats tiles when `cheers > 0`.
+  "{{count}} cheers along the way" (`celebration.cheers`, plurals;
+  `celebration.cheersMax` "500+" at `CHEERS_MAX`), in the `ok` tone. Nothing for
+  null or 0. A count makes the screen wait for Continue (`lingers`). No confetti
+  of its own: it does not outrank a best effort or a badge. The same prop reaches
+  the share card (`run` with `cheers`), so the preview redraws when a read lands.
+- **Run detail**: the same line under the stats tiles when the count is above 0.
 - **Share card** (`src/share/cardModel.ts`): `cheersLine(run)` gives
-  `shareCard.cheers` ("12 cheers") when `run.cheers > 0`, drawn as a small
-  pill under the headline on all three styles. A **Show cheers** switch, on by
-  default, appears in the builder only when there are cheers (unlike heart
-  rate, a count of cheers is not health data). On the finish screen the
-  preview re-renders when the count changes. The `share_card_counts` enums do
-  not change.
+  `shareCard.cheers` ("12 cheers") or `shareCard.cheersMax`, drawn by
+  `cheersPill` in `drawCard.ts` as a small pill on all three styles (route:
+  under the stats row, below the best-effort pill when there is one; number:
+  between the figure and the stats rule; week: above the footer). A **Show
+  cheers** switch, on by default, appears in the builder only when there are
+  cheers (a count of cheers is not health data, unlike heart rate); it joins the
+  export's cache key. The pre-selected style is untouched and the
+  `share_card_counts` enums do not change.
 
 ## Metrics
 
 `admin_metrics()` `'live'` gains, windowed on `started_at` like the rest of
 the section: `cheered_7d` / `cheered_prev7d` (broadcasts with `cheers > 0`),
 `cheers_7d` / `cheers_prev7d` (sum), `cheers_total`. `_shared/adminMetrics.mjs`
-`formatDigest` adds one line under Live sharing ("Cheered: 4 runs, 37 cheers
-(prev 2, 11)"), omitted when the fields are absent. Aggregates only.
+`formatDigest` adds one line under Live sharing ("Cheered           4 runs, 37
+cheers (prev 2, 11)"), omitted when the fields are absent. Aggregates only.
 
 The weekly/monthly bucket analysis of `docs/telemetry.md` does not apply:
 this is not a non-personal counter but a column on a personal ledger already
@@ -451,52 +370,31 @@ locale files' `_one` / `_other` pattern.
 | `celebration.cheers_other` | {{count}} cheers along the way | {{count}} encouragements en chemin | {{count}} ánimos por el camino |
 | `celebration.cheersMax` | 500+ cheers along the way | Plus de 500 encouragements en chemin | Más de 500 ánimos por el camino |
 | `shareCard.cheers_one` / `_other` | 1 cheer / {{count}} cheers | 1 encouragement / {{count}} encouragements | 1 ánimo / {{count}} ánimos |
+| `shareCard.cheersMax` | 500+ cheers | Plus de 500 encouragements | Más de 500 ánimos |
 | `shareCard.showCheers` | Show cheers | Afficher les encouragements | Mostrar los ánimos |
+| `liveShare.public.cheer.sentEnded_one` / `_other`, `limitEnded` | the same lines with "They'll see it in the app." (the run is over, so "when they finish" would be wrong) | "...dans l'appli" | "...en la app" |
 
 `cheersNote` sits in the share panel's hint under the link (`ShareLinkPanel`),
 so a runner learns cheers exist before the first one arrives.
 
-## Test plan
+## Tests
 
-- `liveCheer.test.ts`: `parseCheerBody` (shapes, `n` bounds, size),
-  `rateMax`; `CHEERS_MAX` equals the migration's `check` (read from the file).
-- `cheersMigration.test.ts`: `accepts_cheers` default false on both tables;
-  the trigger ORs it; the column-level grant names exactly `started_at,
-  cheers`; the policy uses `(select auth.uid())`; `live_cheer` is invoker with
-  `search_path = ''`, revoked from `public, anon, authenticated`, granted to
-  `service_role`; `admin_metrics` keys. `migrationConventions` and
-  `serviceRoleGrants` stay green unchanged.
-- `live-watch`: the select-with-fallback helper retries without the column on
-  `42703`, latches for 60 s, re-probes; legacy selects never name it; the batch
-  answers rather than 500s. `liveWatchBatch.test.ts`: `accepts_cheers` passes
-  the whitelist, nothing else new does; `unchanged` carries no flag.
-- `publisher.test.ts`: insert carries `accepts_cheers: true`, updates don't; a
-  `PGRST204` naming it drops only that column and **never fires
-  `onSharePublicUnavailable`**; an unnamed one drops `accepts_cheers`, then
-  `share_public`, then `publish_token`, skipping dropped ones, within 3 retries.
-- `src/live/cheers.test.ts` (fake timers): batching at 1.2 s and at 5, one in flight,
-  the 10 cap, 429 and network failure return taps, no storage API touched.
-  `runCheers.test.ts` (package 5): `fetchRunCheers` timeout and error leave the last answer.
-- `LiveRunTracker` tests: `cheerKeyRef` set only by a public publish, survives
-  `endShare()` and `takeOffAir`, reset by `startTracking`; reads at Stop, +20 s,
-  +45 s and in `handleSave` (fake timers), a stuck read doesn't hold the save
-  past 3 s; the prefill carries `liveStartedAt` and the last count.
-- `PublicWatch.test.tsx` / `MultiWatch.test.tsx`: button only with
-  `accepts_cheers`; none in nothing live / error; kept by the ended latch and
-  across `unchanged`; focused runner only.
-- `RunCelebration.test.tsx`: line for 1, many, 500 from the prop; none for
-  null and 0; a count arriving before close makes it linger.
-  `RunDetailModal.test.tsx`: no read before the store is reconciled, offline,
-  or for a counted run over 25 h old; a changed count is written; a failed read
-  keeps the stored one.
-- `cardModel.test.ts` / `drawCard.test.ts`: pill, switch, four stats still fit.
-- `adminMetrics.test.ts`: digest with and without the fields.
-- i18n parity and register tests cover the copy.
-- The SQL (cap under concurrent adds, the 6 h and 24 h edges, the after-Save
-  branch, hidden, stale and non-accepting rows, retired and orphaned tokens,
-  RLS read of another account's row) checked on a scratch Postgres with stubbed
-  `auth`, as for race groups; there are no database tests in CI. An Opus
-  security review of the migration and `live-cheer` precedes merge.
+`src/liveCheer.test.ts`, `src/cheersMigration.test.ts`, `src/live/cheers.test.ts`
+(batching, caps, no storage), `liveWatchBatch.test.ts`, `publisher.test.ts`,
+`PublicWatch` / `MultiWatch` tests (button gating, ended wording) cover the
+server and watch page. Runner side: `src/live/runCheers.test.ts` (timeout, error
+keeps the last answer, the detail gate), `LiveRunTracker.cheers.test.tsx` (key
+only from a public publish, reads at Stop / +20 s / +45 s / Save with fake
+timers, key and count survive Save's `endShare`, the count on the prefill),
+`RunCelebration.test.tsx` (1, many, 500+, none for 0 and null, lingers, the card
+gets the count), `RunDetailModal.cheers.test.tsx` (gated re-read, change
+written once, failed read keeps the stored one), `cardModel` / `drawCard` /
+`ShareCardSheet` tests (line, pill on every style and locale, switch),
+`adminMetrics.test.ts` (digest with and without the fields). `takeOffAir` keeps
+the key by construction (it never touches `cheerKeyRef`) and is not exercised
+through the share sheet. The SQL (cap under concurrent adds, the 6 h and 24 h
+edges, RLS) is checked on a scratch Postgres as for race groups; there are no
+database tests in CI.
 
 ## Deploy ordering
 
@@ -521,38 +419,3 @@ phones through store releases, weeks apart.
   button and the RPC takes nothing; they never read cheers. Nothing they call
   changes.
 - **An old cached watch page** ignores the new field.
-
-## Work packages (one PR, each commit green)
-
-1. **Database and write function.** The migration (as above, with
-   `admin_metrics`), `_shared/liveCheer.mjs`,
-   `supabase/functions/live-cheer/{index.ts,deno.json}`,
-   `supabase/config.toml`, `src/cheersMigration.test.ts`,
-   `src/liveCheer.test.ts`. Inert: nothing sends `accepts_cheers`.
-2. **`live-watch` returns the flag.** `live-watch/index.ts` (ledger-path
-   select only, the `42703` fallback with its 60 s latch, single and batch),
-   `_shared/liveWatchBatch.mjs` (whitelist), `src/live/shareLink.ts`
-   (`PublicLiveRun` / summary types), tests.
-3. **Publisher and disclosures.** `src/live/publisher.ts` (`accepts_cheers`
-   on insert only, `missingColumn` / `dropColumn`, retry bound 3),
-   `ShareLinkPanel` hint + `liveShare.json` ×3, `public/privacy.html`. The
-   notices ship with the first write that lets a page offer cheers.
-4. **Watch page.** `src/live/cheers.ts` (`sendCheer` + `createCheers` / `useCheers`, a per-load batcher keyed by
-   token; **not** `fetchRunCheers`, which needs `src/supabase.ts` and the watch page never imports it: that read
-   lives in `src/live/runCheers.ts`, package 5), `src/watch/CheerButton.tsx`, `LiveWatchView.tsx`
-   (`action` slot), `PublicWatch.tsx`, `MultiWatch.tsx`, `liveShare.json` ×3,
-   tests. Rebase on `docs/watch-cta.md` PR 1 if it has landed (the ended pill
-   sits in its recap).
-5. **Runner side.** `src/types.ts` (`liveStartedAt`, `cheers`),
-   `LiveRunTracker.tsx` (`cheerKeyRef`, the stopped-state reads, the
-   `handleSave` read, prefill), `RunCelebration.tsx` (`cheers` prop),
-   `RunDetailModal.tsx` (gated re-read), `RunningCoach.tsx` (`onCheers`),
-   `celebration.json` ×3, tests.
-6. **Share card.** `src/share/cardModel.ts`, the draw code, `ShareCardSheet`
-   switch, `shareCard.json` ×3, tests.
-7. **Digest.** `_shared/adminMetrics.mjs`, `adminMetrics.test.ts`.
-8. **Docs.** `docs/live-sharing.md` (Shape table, a short "Cheers" section),
-   `docs/social.md` (status), `docs/telemetry.md` ("Not under it"),
-   `docs/product-metrics.md`, `docs/share-card.md`, `docs/run-celebration.md`,
-   CLAUDE.md ("Data shapes": the two run fields; the deep-dive index), and
-   this file reduced to what was built.

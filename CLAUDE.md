@@ -574,7 +574,9 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 
 ## Data shapes
 - **Run:** `{id, date, type, km, durationSec, hr, hrMax, elevation, effort,
-  notes}` plus, for GPS-tracked runs, `{source:"gps", routeId}`; HR-only
+  notes}` plus, for GPS-tracked runs, `{source:"gps", routeId}`; a run shared
+  publicly live adds `liveStartedAt` (the cheers ledger key) and `cheers` (the
+  last count read; the runner's own eyes only, `docs/cheers.md`); HR-only
   sidecar rides `hrRouteId`; transient post-run-HR markers are the
   per-platform fields `hrPending` / `hrPendingHk` (see
   `docs/health-integrations.md`). `id` is generated in `addRuns` if absent;
@@ -823,6 +825,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 - `docs/indoor-sessions.md` — indoor/static cardio (bike, elliptical): the
   cross-training run shape, the GPS-free recorder, live HR zones.
 - `docs/background-location.md` — Android background-location policy.
+- `docs/cheers.md` — cheers from the public watch page, delivered to the runner after the run: the ledger counter, `live-cheer`, the finish-screen line, the share card pill.
 - `docs/live-sharing.md` — live run sharing: transport, cadence, staleness, cleanup, the standing `/watch/:token` link and its ledger, following several runners at `/watch/`.
 - `docs/watch-cta.md` — design for the public watch page's finish recap, web CTA and race context (not built until approved).
 - `docs/guided-workouts.md` — the recorder's "Today's run" + audio guidance (free): workout spec, compiler+engine, status callouts, cue seams, native step engines.

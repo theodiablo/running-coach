@@ -6,7 +6,7 @@ import fr from "../i18n/locales/fr";
 import es from "../i18n/locales/es";
 import { drawCard, CARD_W, ROUTE_BOX, ROUTE_STROKE } from "./drawCard";
 import type { CardView, TFn } from "./drawCard";
-import { numberModel, routeModel, weekModel } from "./cardModel";
+import { cheersLine, numberModel, routeModel, weekModel } from "./cardModel";
 import type { CardInput } from "./cardModel";
 import { routeShape } from "./routeShape";
 import { addDays } from "../utils/format";
@@ -81,12 +81,14 @@ function views(t: TFn): CardView[] {
     raceLabel: "Behobia-San Sebastián Half Marathon and Fun Run 2026" };
   const shape = routeShape(loop, { box: ROUTE_BOX, mask: true, strokePx: ROUTE_STROKE });
   const week = weekModel(input)!;
-  return [
+  // The widest line: the capped count, longest in French.
+  const cheers = cheersLine({ ...run, cheers: 500 });
+  return ([
     { style: "route", t, date: "29 Nov", showRoute: true, shape, model: routeModel(input, true), footer: { key: "shareCard.footerStores" } },
     { style: "route", t, date: "29 Nov", showRoute: false, shape, model: routeModel(input, true), footer: { key: "shareCard.footer" } },
     { style: "number", t, date: "29 Nov", model: numberModel(input, true) },
     { style: "week", t, model: week, dayLabels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], runFigure: "21.1 km", runLine: "1:48:32 · 5:08 /km · +1240 m" },
-  ];
+  ] as CardView[]).map(v => ({ ...v, cheers }));
 }
 
 describe.each(["en", "fr", "es"])("drawCard in %s", (lng) => {
@@ -176,5 +178,34 @@ describe("drawCard switches", () => {
     const { ctx, texts } = instrumented();
     drawCard(ctx, noPace);
     expect(texts.some(d => d.s.includes("/km"))).toBe(false);
+  });
+});
+
+describe("drawCard cheers", () => {
+  const t = tFor("en");
+  const line = { key: "shareCard.cheers", vars: { count: 12 } };
+
+  it("draws the count on every style, and nothing without it", () => {
+    for (const view of views(t)) {
+      const on = instrumented(); drawCard(on.ctx, { ...view, cheers: line });
+      expect(on.texts.some(d => d.s === "12 cheers"), view.style).toBe(true);
+      const off = instrumented(); drawCard(off.ctx, { ...view, cheers: null });
+      expect(off.texts.some(d => /cheer/.test(d.s)), view.style).toBe(false);
+    }
+  });
+
+  it("reads 500+ at the cap", () => {
+    const { ctx, texts } = instrumented();
+    drawCard(ctx, { ...views(t)[2], cheers: cheersLine({ date: "2026-11-20", km: 5, durationSec: 1500, cheers: 500 }) });
+    expect(texts.some(d => d.s === "500+ cheers")).toBe(true);
+  });
+
+  it("sits below the route card's best-effort pill, not on it", () => {
+    const view = views(t)[0] as Extract<CardView, { style: "route" }>;
+    const { ctx, texts } = instrumented();
+    drawCard(ctx, { ...view, cheers: line });
+    const pill = texts.find(d => /5K|10K|Half|Fastest/i.test(d.s) && d.y > 500 && d.y < 560);
+    const cheer = texts.find(d => d.s === "12 cheers")!;
+    if (pill) expect(cheer.y).toBeGreaterThan(pill.y);
   });
 });

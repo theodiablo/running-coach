@@ -73,6 +73,9 @@ function liveSection(l) {
     row("This week", `${l.runs_7d} runs by ${l.runners_7d} runners ${prev(l.runs_prev7d)}`),
     row("Public", `${l.public_7d} shared, ${l.watched_7d} watched ${prev(l.watched_prev7d)}, ${l.page_loads_7d} page loads`),
     row("Share links", `${l.runners_with_link} runners hold one`),
+    // Absent before the cheers migration; "taps, not people" (docs/cheers.md).
+    ...(l.cheered_7d != null && l.cheers_7d != null
+      ? [row("Cheered", `${l.cheered_7d} runs, ${l.cheers_7d} cheers (prev ${l.cheered_prev7d ?? 0}, ${l.cheers_prev7d ?? 0})`)] : []),
   ];
 }
 

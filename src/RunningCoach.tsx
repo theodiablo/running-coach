@@ -1358,6 +1358,16 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     showToast(t("app.toasts.runUpdated"));
   };
 
+  // A fresher cheer count for a published run (RunDetailModal's gated re-read); silent, and only a change is written.
+  const onCheers = (id: string, cheers: number) => {
+    setRuns(prev => {
+      if (!prev.some(r => r.id === id && r.cheers !== cheers)) return prev;
+      const next = prev.map(r => r.id === id ? { ...r, cheers } : r);
+      db.set(STORAGE_KEYS.RUNS, next);
+      return next;
+    });
+  };
+
   const exportData    = async () => {
     // GPS traces live in their own table, so pull them in to make the backup
     // self-contained (and portable for data-export requests).
@@ -1755,7 +1765,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         addRace={addRace} addEdition={addEdition}
         onContributed={refreshCatalogue} showToast={showToast} onCreated={undefined}
         onUseExisting={raceForm?.onPicked} onClose={() => setRaceForm(null)}/>}
-      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onClose={() => setDetailRun(null)}/>}
+      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onCheers={onCheers} onClose={() => setDetailRun(null)}/>}
       {achievement && <RunAchievementSheet {...achievement} onClose={() => setAchievement(null)}/>}
       <StorePrompts calm={calm && !nextSheet} update={availableUpdate} runs={runs}
         reviewChannel={reviewChannel} reviewState={settings.reviewPrompt} reviewMoment={review.moment} onMomentSpent={review.spendMoment}/>

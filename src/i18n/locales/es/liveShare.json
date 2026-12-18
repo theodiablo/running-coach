@@ -94,7 +94,10 @@
       "sent_one": "Ánimo enviado. Lo verá al terminar.",
       "sent_other": "Enviaste {{count}} ánimos. Los verá al terminar.",
       "limit": "{{count}} ánimos de tu parte. Los verá todos al terminar.",
-      "error": "No se pudo enviar tu ánimo. Inténtalo de nuevo en un momento."
+      "error": "No se pudo enviar tu ánimo. Inténtalo de nuevo en un momento.",
+      "sentEnded_one": "Ánimo enviado. Lo verá en la app.",
+      "sentEnded_other": "Enviaste {{count}} ánimos. Los verá en la app.",
+      "limitEnded": "{{count}} ánimos de tu parte. Los verá todos en la app."
     },
     "cta": {
       "title": "¿Te animas con tu propia meta?",

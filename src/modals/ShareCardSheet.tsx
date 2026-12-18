@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ShieldCheck, X } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
 import { isNative } from "../native";
+import { cheersLine } from "../share/cardModel";
 import type { CardStyle, Stat } from "../share/cardModel";
 import { cardView, useCardInput } from "../share/cardView";
 import type { CardSource } from "../share/cardView";
@@ -79,6 +80,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const [showRoute, setShowRoute] = useState(true);
   const [showPace, setShowPace] = useState(true);
   const [showHr, setShowHr] = useState(false);
+  const [showCheers, setShowCheers] = useState(true);
   const [fontsReady, setFontsReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -106,7 +108,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   };
   useDismissable(true, close);
 
-  const view: CardView = cardView(input, style, masked, indoor, { showRoute, showPace, showHr }, tf);
+  const view: CardView = cardView(input, style, masked, indoor, { showRoute, showPace, showHr, showCheers }, tf);
 
   useEffect(() => {
     let alive = true;
@@ -141,13 +143,14 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       if (view.model.pill) lead.push(t("shareCard.route.pill", { dist: t(view.model.pill.dist), time: view.model.pill.time }));
     }
     const parts = [t(`shareCard.styles.${style}`), ...lead, ...view.model.stats.map(s => statText(tf, s))];
+    if (view.cheers) parts.push(t(view.cheers.key, view.cheers.vars ?? {}));
     if (view.style === "route" && view.showRoute && view.shape) parts.push(t("shareCard.toggles.route"));
     return parts.join(", ");
   })();
 
   const fileName = `run-${run.date}.png`;
   // Everything the exported pixels depend on; the trace's identity stands in for its shape.
-  const prepKey = [style, showRoute, showPace, showHr, idOf(masked), summary].join("|");
+  const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(masked), summary].join("|");
   const viewRef = useRef(view);
   useEffect(() => { viewRef.current = view; });
   const prepRef = useRef<Prep | null>(null);
@@ -261,6 +264,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
             <Toggle label={t("shareCard.toggles.route")} hint={t("shareCard.toggles.routeHint")} on={showRoute} onChange={setShowRoute} />
           )}
           {!indoor && <Toggle label={t("shareCard.toggles.pace")} hint={t("shareCard.toggles.paceHint")} on={showPace} onChange={setShowPace} />}
+          {cheersLine(run) && <Toggle label={t("shareCard.showCheers")} hint={t("shareCard.showCheersHint")} on={showCheers} onChange={setShowCheers} />}
           {indoor && !!run.hr && <Toggle label={t("shareCard.toggles.hr")} hint={t("shareCard.toggles.hrHint")} on={showHr} onChange={setShowHr} />}
         </div>
       </div>

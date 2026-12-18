@@ -94,7 +94,10 @@
       "sent_one": "Encouragement envoyé. Il s'affichera à son arrivée.",
       "sent_other": "Tu as envoyé {{count}} encouragements. Ils s'afficheront à son arrivée.",
       "limit": "{{count}} encouragements de ta part. Tout s'affichera à son arrivée.",
-      "error": "Ton encouragement n'est pas parti. Réessaie dans un instant."
+      "error": "Ton encouragement n'est pas parti. Réessaie dans un instant.",
+      "sentEnded_one": "Encouragement envoyé. Il s'affichera dans l'appli.",
+      "sentEnded_other": "Tu as envoyé {{count}} encouragements. Ils s'afficheront dans l'appli.",
+      "limitEnded": "{{count}} encouragements de ta part. Tout s'affichera dans l'appli."
     },
     "cta": {
       "title": "Et si c'était toi la prochaine fois ?",

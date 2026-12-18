@@ -216,6 +216,10 @@ export type Run = Record<string, unknown> & {
   // ISO start instant of the run, when known (GPS-tracked or watch-imported).
   // Powers time-overlap dedupe between phone-tracked and watch-imported runs.
   startedAt?: string;
+  // ISO start of the broadcast this run published publicly (the cheers ledger key), and the last cheer count read
+  // for it. Shown to the runner only; nothing server-side reads them (docs/cheers.md).
+  liveStartedAt?: string;
+  cheers?: number;
   wNum?: number;
   sId?: string;
 };

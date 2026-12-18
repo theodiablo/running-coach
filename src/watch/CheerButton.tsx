@@ -15,8 +15,8 @@ export function CheerButton({ token, cheers, compact = false, finish = false }: 
   const icon = <span key={s.taps} className="inline-flex animate-pop text-ok-fg"><HandHeart size={compact ? 15 : 18} aria-hidden /></span>;
   const line = s.failed
     ? t("liveShare.public.cheer.error")
-    : s.atLimit ? t("liveShare.public.cheer.limit", { count: s.sent })
-      : s.sent > 0 ? t("liveShare.public.cheer.sent", { count: s.sent }) : "";
+    : s.atLimit ? t(finish ? "liveShare.public.cheer.limitEnded" : "liveShare.public.cheer.limit", { count: s.sent })
+      : s.sent > 0 ? t(finish ? "liveShare.public.cheer.sentEnded" : "liveShare.public.cheer.sent", { count: s.sent }) : "";
   return (
     <div className={compact ? "flex flex-col items-center gap-1" : "space-y-1.5"}>
       {compact ? (

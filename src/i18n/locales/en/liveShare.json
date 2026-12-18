@@ -94,7 +94,10 @@
       "sent_one": "Cheer sent. They'll see it when they finish.",
       "sent_other": "You sent {{count}} cheers. They'll see them when they finish.",
       "limit": "That's {{count}} cheers from you. They'll see them all at the finish.",
-      "error": "Couldn't send your cheer. Try again in a moment."
+      "error": "Couldn't send your cheer. Try again in a moment.",
+      "sentEnded_one": "Cheer sent. They'll see it in the app.",
+      "sentEnded_other": "You sent {{count}} cheers. They'll see them in the app.",
+      "limitEnded": "That's {{count}} cheers from you. They'll see them all in the app."
     },
     "cta": {
       "title": "Ready for your own finish line?",

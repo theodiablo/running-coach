@@ -6,7 +6,7 @@ import { planPhase } from "../utils/planPhase";
 import { catalogueRaceLabel } from "../utils/races";
 import { APP_STORE_URL } from "../constants";
 import { isCrossTraining } from "../types";
-import { cardStyles, numberModel, routeModel, weekModel } from "./cardModel";
+import { cardStyles, cheersLine, numberModel, routeModel, weekModel } from "./cardModel";
 import type { CardInput, CardStyle } from "./cardModel";
 import { routeShape } from "./routeShape";
 import type { RouteShape } from "./routeShape";
@@ -27,9 +27,9 @@ export type CardSource = {
   session?: PlanSession | null;
 };
 
-export type CardToggles = { showRoute: boolean; showPace: boolean; showHr: boolean };
+export type CardToggles = { showRoute: boolean; showPace: boolean; showHr: boolean; showCheers: boolean };
 // Heart rate is health data: off until the runner turns it on.
-export const DEFAULT_TOGGLES: CardToggles = { showRoute: true, showPace: true, showHr: false };
+export const DEFAULT_TOGGLES: CardToggles = { showRoute: true, showPace: true, showHr: false, showCheers: true };
 
 export function useCardInput({ run, runs, plan, settings, participations, points, session }: CardSource) {
   const today = ymd(new Date());
@@ -48,20 +48,21 @@ export function useCardInput({ run, runs, plan, settings, participations, points
 }
 
 export function cardView(input: CardInput, style: CardStyle, masked: RouteShape | null, indoor: boolean,
-  { showRoute, showPace, showHr }: CardToggles, t: TFn): CardView {
+  { showRoute, showPace, showHr, showCheers }: CardToggles, t: TFn): CardView {
   const { run } = input;
   const date = fmt.sht(run.date);
   const source = run.device || null;
+  const cheers = showCheers ? cheersLine(run) : null;
   if (style === "route") {
-    return { style, t, source, date, showRoute, shape: masked, model: routeModel(input, showPace, showHr),
+    return { style, t, source, cheers, date, showRoute, shape: masked, model: routeModel(input, showPace, showHr),
       footer: { key: APP_STORE_URL ? "shareCard.footerStores" : "shareCard.footer" } };
   }
   const week = style === "week" ? weekModel(input, showPace, showHr) : null;
   if (week) {
     const [figure, ...rest] = week.stats;
-    return { style: "week", t, source, model: week, dayLabels: Array.from({ length: 7 }, (_, i) => dayName(i)),
+    return { style: "week", t, source, cheers, model: week, dayLabels: Array.from({ length: 7 }, (_, i) => dayName(i)),
       runFigure: indoor ? fmt.dur(run.durationSec) : figure.value + (figure.unit ? " " + figure.unit : ""),
       runLine: (indoor ? week.stats.slice(1) : rest).map(s => s.value + (s.unit ? " " + s.unit : "")).join(" · ") };
   }
-  return { style: "number", t, source, date, model: numberModel(input, showPace, showHr) };
+  return { style: "number", t, source, cheers, date, model: numberModel(input, showPace, showHr) };
 }

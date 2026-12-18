@@ -25,7 +25,7 @@ const BODY = "Inter, Archivo, sans-serif";
 const font = (weight: number, size: number, family = BODY) => `${weight} ${size}px ${family}`;
 
 // `source`: a vendor attribution the image must carry ("Garmin Forerunner 965"); docs/integrations-garmin.md.
-export type CardView = { source?: string | null } & (
+export type CardView = { source?: string | null; cheers?: Line | null } & (
   | { style: "route"; model: RouteModel; shape: RouteShape | null; showRoute: boolean; date: string; footer: Line; t: TFn }
   | { style: "number"; model: NumberModel; date: string; t: TFn }
   | { style: "week"; model: WeekModel; dayLabels: string[]; runFigure: string; runLine: string; t: TFn });
@@ -82,6 +82,19 @@ export function wrapText(ctx: Ctx, text: string, maxW: number, maxLines: number)
     used[last] = rest ? ellipsize(ctx, used[last] + "…", maxW).replace(/……$/, "…") : ellipsize(ctx, used[last], maxW);
   }
   return used;
+}
+
+// A small pill under the headline; `fill` and `ink` follow the style's own palette.
+function cheersPill(ctx: Ctx, t: TFn, line: Line | null | undefined, y: number, fill: string, ink: string) {
+  if (!line) return;
+  const label = tr(t, line);
+  const f = font(700, 13);
+  ctx.font = f;
+  const w = Math.min(ctx.measureText(label).width + 24, CARD_W - 2 * PAD);
+  roundRectPath(ctx, PAD, y, w, 28, 14);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  text(ctx, ellipsize(ctx, label, w - 24), PAD + 12, y + 19, f, ink);
 }
 
 // Right-aligned on the baseline; returns the width it took (0 without a source).
@@ -226,6 +239,7 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
     ctx.fill();
     text(ctx, ellipsize(ctx, label, w - 24), PAD + 12, 546, f, ACCENT_SOFT);
   }
+  cheersPill(ctx, t, v.cheers, model.pill ? 564 : 526, "rgba(249,115,22,0.14)", ACCENT_SOFT);
   const tag = sourceTag(ctx, v.source, 616, MUTED);
   text(ctx, fitText(ctx, tr(t, v.footer), CARD_W - 2 * PAD - tag, 400, 11, 9), PAD, 616, ctx.font, MUTED);
 }
@@ -274,6 +288,7 @@ function drawNumberCard(ctx: Ctx, v: Extract<CardView, { style: "number" }>) {
   ctx.fillStyle = INK;
   ctx.fillRect(PAD, 508, CARD_W - 2 * PAD, 2);
   statsRow(ctx, t, model.stats, 512, { size: 22, label: INK, value: INK, unit: INK, labelWeight: 700 });
+  cheersPill(ctx, t, v.cheers, 420, INK, ACCENT_SOFT);
   brandMark(ctx, PAD, 590, 33, INK);
   text(ctx, "Running Coach", PAD + 41, 604, font(700, 14), INK);
   sourceTag(ctx, v.source, 604, INK);
@@ -351,6 +366,7 @@ function drawWeekCard(ctx: Ctx, v: Extract<CardView, { style: "week" }>) {
   text(ctx, fitText(ctx, v.runFigure, maxW, 900, 52, 28, DISPLAY), PAD, y + 54, ctx.font, LIGHT);
   text(ctx, fitText(ctx, v.runLine, maxW, 600, 15, 11), PAD, y + 82, ctx.font, SOFT);
 
+  cheersPill(ctx, t, v.cheers, 548, "rgba(249,115,22,0.14)", ACCENT_SOFT);
   brandMark(ctx, PAD, 602, 29, ACCENT);
   const tag = sourceTag(ctx, v.source, 615, SOFT);
   text(ctx, fitText(ctx, t("shareCard.week.footer"), maxW - 40 - tag, 400, 12, 9), PAD + 37, 615, ctx.font, SOFT);

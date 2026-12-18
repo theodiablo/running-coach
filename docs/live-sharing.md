@@ -47,6 +47,7 @@ staleness model. Public links are **"Sharing with someone else"** below.
 | Batch read (pure half, Deno + Vitest) | `supabase/functions/_shared/liveWatchBatch.mjs` |
 | Live / paused / quiet / ended, one definition | `src/live/liveStatus.ts` |
 | App promo + store links on that page | `src/watch/AppPromo.tsx`, `src/watch/storeLinks.ts` |
+| Cheers: Cheer button, the write function, the runner's read | `src/live/cheers.ts`, `src/watch/CheerButton.tsx`, `supabase/functions/live-cheer/`, `src/live/runCheers.ts` (`docs/cheers.md`) |
 | Publish token (write capability) | `src/live/publishToken.ts`, `supabase/functions/_shared/livePublish.mjs` |
 | Native upload endpoint | `supabase/functions/live-publish/index.ts` + RPCs in migration `20260805062612` |
 | Native uploader (Android) | `android/.../LivePublishPlugin.kt`, seam `src/geo/liveUpload.ts` |
@@ -321,6 +322,17 @@ would start the poll).
 not seen a run live, learns of a broadcast on its next return to the page (or
 reload), not instantly. That covers an account's first broadcast, and every
 account that shared before the flag existed until its next broadcast syncs.
+
+## Cheers
+
+People on a public watch page can tap **Cheer** (only for a broadcast that sent
+`accepts_cheers`, so old app versions never offer what they can't show). The
+total is one integer on the `live_broadcasts` ledger row, written by the
+`live_cheer` RPC behind the `live-cheer` function, capped at 500, open until 24 h
+after the start. The runner reads it only after the run, from the recorder's
+stopped screen (Stop, +20 s, +45 s, Save), on the finish screen, the run and its
+share card. Nothing reaches the phone during a run, so no timer or JS has to run
+with the screen off. Design, threat model and copy: `docs/cheers.md`.
 
 ## Usage metrics
 

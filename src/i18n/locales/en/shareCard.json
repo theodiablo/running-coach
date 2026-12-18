@@ -77,5 +77,10 @@
   },
   "loadError": "Couldn't open the share card. Check your connection and try again.",
   "shareText": "Tracked with Running Coach. Get it at: {{url}}",
-  "privacyNote": "For your privacy, the line leaves out 300 m around where you started and finished."
+  "privacyNote": "For your privacy, the line leaves out 300 m around where you started and finished.",
+  "cheers_one": "1 cheer",
+  "cheers_other": "{{count}} cheers",
+  "cheersMax": "500+ cheers",
+  "showCheers": "Show cheers",
+  "showCheersHint": "The number of cheers your run got"
 }
