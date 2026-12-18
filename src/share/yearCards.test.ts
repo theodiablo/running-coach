@@ -68,6 +68,11 @@ const months = [20, 35, 60, 88, 120, 142, 96, 40, 150, 180, 110, 60];
 const PAGES: Record<string, YearPage> = {
   opener: { kind: "opener" },
   numbers: { kind: "numbers", km: 1234.5, runs: 142, timeSec: 118 * 3600 + 900, activeWeeks: 41, elevation: 12345 },
+  "journey-single": { kind: "journey", km: 1234.5, from: "paris", to: "berlin", routeKm: 877.7, times: 1, time: { hours: 118, days: 4 } },
+  "journey-times": { kind: "journey", km: 2640, from: "madrid", to: "salamanca", routeKm: 176, times: 15, time: null },
+  "journey-long-names": { kind: "journey", km: 1100.2, from: "mexicocity", to: "compostela", routeKm: 1072, times: 1, time: { hours: 1234, days: 51 } },
+  "journey-long-times": { kind: "journey", km: 11800, from: "capetown", to: "cairo", routeKm: 7239, times: 2, time: null },
+  "journey-ar": { kind: "journey", km: 700, from: "buenosaires", to: "cordoba", routeKm: 647, times: 1, time: { hours: 24, days: 1 } },
   "numbers-bare": { kind: "numbers", km: 3.2, runs: 5, timeSec: 1800, activeWeeks: 3, elevation: null },
   "numbers-huge": { kind: "numbers", km: 12345.4, runs: 12345, timeSec: 1234 * 3600, activeWeeks: 52, elevation: 123456 },
   months: { kind: "months", kmByMonth: months, biggest: 9 },
@@ -131,6 +136,24 @@ describe.each(["en", "fr", "es"])("year pages in %s", (lng) => {
   });
 });
 
+describe("journey page", () => {
+  it("names both places and the straight-line caption, and the time line only when there is one", () => {
+    for (const lng of ["en", "fr", "es"]) {
+      const { ctx, texts } = instrumented();
+      drawFor("journey-single", lng)(ctx);
+      const all = texts.map(d => d.s).join("|");
+      expect(all).toMatch(/878 km/);
+      expect(all).toContain(tFor(lng)("shareCard.year.places.berlin"));
+      expect(all).toMatch(/1[ \u202f\u00a0,.]?235/);
+      expect(all).toMatch(/118/);
+      const bare = instrumented();
+      drawFor("journey-times", lng)(bare.ctx);
+      expect(bare.texts.some(d => /\b15\b/.test(d.s))).toBe(true);
+      expect(bare.texts.some(d => /118|hours|heures|horas/.test(d.s))).toBe(false);
+    }
+  });
+});
+
 describe("render for eyes", () => {
   it.skipIf(!process.env.SHARE_RENDER)("writes pngs", { timeout: 120_000 }, async () => {
     const { writeFileSync } = await import("node:fs");
@@ -149,6 +172,10 @@ describe("yearPageSummary", () => {
     const page: YearPage = { kind: "numbers", km: 1234.5, runs: 1420, timeSec: 5400, activeWeeks: 41, elevation: null };
     expect(yearPageSummary(page, ctxFor("en"))).toContain("1,235 km over 1,420 runs, 1.5 hours, 41 active weeks.");
     expect(yearPageSummary(page, ctxFor("fr"))).toMatch(/1,5 heures/);
+    const trip: YearPage = { kind: "journey", km: 1234.5, from: "paris", to: "berlin", routeKm: 877.7, times: 1, time: { hours: 1234, days: 51 } };
+    expect(yearPageSummary(trip, ctxFor("en"))).toBe("1,235 km in total. That's like running Paris to Berlin, as the crow flies. 1,234 hours on the move: 51 full days.");
+    expect(yearPageSummary(trip, ctxFor("fr"))).toContain("C'est comme courir Paris–Berlin");
+    expect(yearPageSummary({ ...trip, from: "madrid", to: "salamanca", times: 5 }, ctxFor("es"))).toContain("5 veces de Madrid a Salamanca");
     expect(yearPageSummary({ kind: "badges", badges: [], count: 1200 }, ctxFor("en"))).toContain("1,200 badges");
   });
 });

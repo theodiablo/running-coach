@@ -8,6 +8,7 @@ import type { BestEffortKey } from "./bestEfforts";
 import { computeBadges } from "./badges";
 import type { Badge } from "./badges";
 import { fmt } from "./format";
+import { journeyFor, timeOnTheMove } from "./journeys";
 import { catalogueRaceLabel } from "./races";
 import type { StretchLogEntry } from "./stretchSuggest";
 import { yearStats } from "./yearStats";
@@ -23,6 +24,7 @@ export type RaceRow = { name: string; timeSec: number | null };
 export type YearPage =
   | { kind: "opener" }
   | { kind: "numbers"; km: number; runs: number; timeSec: number; activeWeeks: number; elevation: number | null }
+  | { kind: "journey"; km: number; from: string; to: string; routeKm: number; times: number; time: { hours: number; days: number } | null }
   | { kind: "months"; kmByMonth: number[]; biggest: number }
   | { kind: "longest"; km: number; date: string; durationSec: number | null }
   | { kind: "bests"; rows: BestRow[] }
@@ -91,8 +93,10 @@ export function yearReview(input: {
   stretch: StretchLogEntry[] | null;
   year: number;
   today: string;
+  // BCP-47 tag picking the journey ladder (`regionTag`); absent = the neutral default.
+  tag?: string;
 }): YearReview | null {
-  const { runs, participations, stretch, year, today } = input;
+  const { runs, participations, stretch, year, today, tag = "" } = input;
   const from = `${year}-01-01`;
   const to = today < `${year}-12-31` ? today : `${year}-12-31`;
   const inYear = runs.filter(r => r.date >= from && r.date <= to && running(r));
@@ -104,6 +108,9 @@ export function yearReview(input: {
   if (totals.km > 0) {
     pages.push({ kind: "numbers", km: totals.km, runs: totals.runs, timeSec: totals.timeSec, activeWeeks: totals.activeWeeks, elevation: totals.elevation });
   }
+
+  const journey = totals.km > 0 ? journeyFor(totals.km, tag) : null;
+  if (journey) pages.push({ kind: "journey", km: totals.km, ...journey, time: timeOnTheMove(totals.timeSec) });
 
   const kmByMonth = Array.from({ length: 12 }, () => 0);
   for (const r of inYear) kmByMonth[Number(r.date.slice(5, 7)) - 1] += Number(r.km) || 0;

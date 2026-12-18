@@ -83,8 +83,23 @@ offered at all without running distance.
 - **Floor**: fewer than 5 runs in the year (`MIN_YEAR_RUNS`, cross-training
   excluded) returns null and nothing is offered.
 - **Pages**, in order, each dropped when it has nothing to say: opener, the
-  numbers, biggest month, longest run, bests, badges earned, races finished,
+  numbers, the journey, biggest month, longest run, bests, badges earned, races finished,
   summary (the stats card for the year).
+- **Journey** (`src/utils/journeys.ts`): the year's km against a route the
+  runner knows ("That's like running Paris to Berlin", "15 times Madrid to
+  Salamanca"), plus, from 24 h on the move, "118 hours on the move: 4 full
+  days". Rules: a route's km is the great-circle distance between two city
+  centres, computed by `haversineM`, never typed in; the claim is never rounded
+  up (the longest route that fits, `times` floored, and `routeKm * times <= km`
+  is tested over every ladder); the caption says "as the crow flies". The
+  ladder is per region (`LADDERS`, 12-16 routes from ~20 km to 3,000+ km),
+  chosen from the device language tag only, and only when it speaks the app's
+  language (`regionTag`: app `fr` on an `en-GB` phone gets the `fr` ladder);
+  tag, then language, then the neutral `en` list (`ladderKey`). No location is
+  read and nothing leaves the device. French and Spanish phrase the claim
+  without a preposition before the city (`Paris–Berlin`, `de Madrid a Toledo`),
+  so no name needs an elision or article: keep new places article-free. The
+  page is dropped below the shortest route.
 - **Bests** make the same public claim the run card does (`claimedEfforts` in
   `src/share/cardModel.ts`): measured efforts only, and only a best that still
   stands on the whole log at year end. A March best beaten in October shows

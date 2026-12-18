@@ -68,10 +68,10 @@ describe("yearReview: pages", () => {
     expect(k).not.toContain("races");
     expect(k).not.toContain("bests");
   });
-  it("keeps the order: opener, numbers, months, longest, bests, badges, races, summary", () => {
+  it("keeps the order: opener, numbers, journey, months, longest, bests, badges, races, summary", () => {
     const runs = [...base(), run(d(Y, "06-01"), 21.5, { bestEfforts: { hm: 6000 } })];
     const races = [{ status: "done", raceDate: d(Y, "06-01"), label: "Semi" }] as Participation[];
-    expect(kinds(runs, { participations: races })).toEqual(["opener", "numbers", "months", "longest", "bests", "badges", "races", "summary"]);
+    expect(kinds(runs, { participations: races })).toEqual(["opener", "numbers", "journey", "months", "longest", "bests", "badges", "races", "summary"]);
   });
 
   it("numbers: the year's totals, climb only when known", () => {
@@ -229,5 +229,31 @@ describe("yearReview: races", () => {
   });
   it("is dropped without a finished race in the year", () => {
     expect(page(base(), "races")).toBeUndefined();
+  });
+});
+
+describe("journey page", () => {
+  const long = () => [...base(), run(d(Y, "06-01"), 880)];
+
+  it("sits right after the numbers and carries the computed route", () => {
+    const k = kinds(long(), { tag: "fr" });
+    expect(k.indexOf("journey")).toBe(k.indexOf("numbers") + 1);
+    const j = page(long(), "journey", { tag: "fr" })!;
+    expect(j).toMatchObject({ from: "paris", to: "berlin", times: 1, km: 905 });
+    expect(j.routeKm).toBeLessThanOrEqual(j.km);
+  });
+
+  it("follows the tag, and defaults to the neutral ladder without one", () => {
+    expect(page(long(), "journey", { tag: "es" })).toMatchObject({ from: "madrid" });
+    expect(page(long(), "journey")).toMatchObject({ from: "paris", to: "berlin" });
+  });
+
+  it("is dropped when the year is shorter than the shortest route", () => {
+    expect(kinds(base().map(r => ({ ...r, km: 2 })))).not.toContain("journey");
+  });
+
+  it("adds the time line only from a full day on the move", () => {
+    expect(page(long(), "journey")!.time).toEqual({ hours: 90, days: 3 });
+    expect(page([...base(), run(d(Y, "06-01"), 40, { durationSec: 3600 })], "journey")!.time).toBeNull();
   });
 });

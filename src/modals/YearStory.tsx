@@ -10,6 +10,7 @@ import { canShareImage, opensShareSheet, shareLink } from "../share/shareImage";
 import { yearPageDraw, yearPageSummary } from "../share/yearCards";
 import type { Participation, Run } from "../types";
 import type { StretchLogEntry } from "../utils/stretchSuggest";
+import { regionTag } from "../utils/journeys";
 import { yearReview } from "../utils/yearReview";
 
 export type YearStoryProps = {
@@ -31,8 +32,7 @@ export function YearStory({ runs, participations, stretch, year, today, showToas
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const review = useMemo(
-    () => yearReview({ runs, participations, stretch, year, today }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
+    () => yearReview({ runs, participations, stretch, year, today, tag: regionTag(lang, typeof navigator === "undefined" ? "" : navigator.language) }),
     [runs, participations, stretch, year, today, lang],
   );
   const [index, setIndex] = useState(0);

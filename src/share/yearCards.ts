@@ -100,6 +100,114 @@ function drawNumbers(ctx: Ctx, c: YearCtx, p: Extract<YearPage, { kind: "numbers
   drawFooter(ctx);
 }
 
+// The largest size (down to `min`) at which `s` wraps to at most `maxLines` whole lines, none ellipsed.
+function fitLines(ctx: Ctx, s: string, maxW: number, maxLines: number, weight: number, size: number, min: number) {
+  let lines: string[] = [];
+  let sz = size;
+  for (; sz >= min; sz--) {
+    ctx.font = font(weight, sz, DISPLAY);
+    lines = wrapText(ctx, s, maxW, maxLines);
+    if (lines.join(" ") === s) break;
+  }
+  return { lines, size: Math.max(sz, min) };
+}
+
+const journeyName = (c: YearCtx, id: string) => c.t(`shareCard.year.places.${id}`);
+const journeyClaim = (c: YearCtx, p: Extract<YearPage, { kind: "journey" }>) => {
+  const vars = { from: journeyName(c, p.from), to: journeyName(c, p.to) };
+  return p.times > 1 ? c.t("shareCard.year.journey.times", { ...vars, count: p.times }) : c.t("shareCard.year.journey.single", vars);
+};
+const journeyTime = (c: YearCtx, p: Extract<YearPage, { kind: "journey" }>) =>
+  p.time ? c.t("shareCard.year.journey.time", { hours: whole(c.lang, p.time.hours), count: p.time.days }) : "";
+
+function drawJourney(ctx: Ctx, c: YearCtx, p: Extract<YearPage, { kind: "journey" }>) {
+  frame(ctx, c, true);
+  const { t, lang } = c;
+  text(ctx, fitText(ctx, t("shareCard.year.journey.lead"), MAX_W, 600, 17, 12), PAD, 104, ctx.font, MUTED);
+  const figure = km(lang, p.km);
+  const unit = t("shareCard.stats.unit");
+  ctx.font = font(800, 28, DISPLAY);
+  const uw = ctx.measureText(unit).width;
+  const size = fitSize(ctx, [figure], MAX_W - uw - 12, 900, 80, 40);
+  ctx.font = font(900, size, DISPLAY);
+  const fw = ctx.measureText(figure).width;
+  const base = 112 + size * 0.8;
+  text(ctx, figure, PAD, base, ctx.font, ACCENT);
+  text(ctx, unit, PAD + fw + 12, base, font(800, 28, DISPLAY), SOFT);
+
+  // Two places joined by a dashed arc, a runner riding its crest.
+  const x1 = PAD + 8, x2 = CARD_W - PAD - 8, y = 300, rise = 62;
+  ctx.save();
+  ctx.setLineDash([2, 8]);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = ACCENT_SOFT;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x1, y);
+  ctx.quadraticCurveTo(CX, y - 2 * rise, x2, y);
+  ctx.stroke();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(x1, y, 7, 0, Math.PI * 2);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  ctx.strokeStyle = ACCENT_SOFT;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x2, y, 15, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(249,115,22,0.18)";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x2, y, 8, 0, Math.PI * 2);
+  ctx.fillStyle = ACCENT;
+  ctx.fill();
+  const gy = y - rise;
+  ctx.beginPath();
+  ctx.arc(CX, gy, 25, 0, Math.PI * 2);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(CX, gy, 22, 0, Math.PI * 2);
+  ctx.fillStyle = TILE_LIT;
+  ctx.fill();
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  drawLucide(ctx, "Footprints", CX - 12, gy - 12, 24, ACCENT_SOFT, 1.9);
+
+  // Both names share one size, each under its own end.
+  const half = MAX_W / 2 - 10;
+  const names = [journeyName(c, p.from), journeyName(c, p.to)];
+  let ns = 18;
+  for (; ns > 11; ns--) {
+    ctx.font = font(800, ns, DISPLAY);
+    if (names.every(n => wrapText(ctx, n, half, 2).join(" ") === n)) break;
+  }
+  ctx.font = font(800, ns, DISPLAY);
+  names.forEach((n, i) => {
+    const lines = wrapText(ctx, n, half, 2);
+    lines.forEach((l, j) => text(ctx, l, i ? CARD_W - PAD : PAD, y + 34 + j * (ns + 3), ctx.font, i ? LIGHT : SOFT, i ? "right" : "left"));
+  });
+
+  text(ctx, fitText(ctx, t("shareCard.year.journey.like"), MAX_W, 600, 17, 12), PAD, 412, ctx.font, MUTED);
+  const claim = journeyClaim(c, p);
+  const time = journeyTime(c, p);
+  let head = fitLines(ctx, claim, MAX_W, 2, 900, 40, 28);
+  if (head.lines.join(" ") !== claim) head = fitLines(ctx, claim, MAX_W, 3, 900, time ? 24 : 30, 22);
+  const lh = Math.round(head.size * 1.12);
+  head.lines.forEach((l, i) => text(ctx, l, PAD, 412 + 8 + head.size * 0.9 + i * lh, font(900, head.size, DISPLAY), LIGHT));
+  const after = 412 + 8 + head.size * 0.9 + (head.lines.length - 1) * lh;
+  text(ctx, fitText(ctx, t("shareCard.year.journey.caption", { km: whole(lang, p.routeKm) }), MAX_W, 600, 13, 10), PAD, after + 26, ctx.font, MUTED);
+
+  if (time) {
+    ctx.fillStyle = LINE;
+    ctx.fillRect(PAD, 540, MAX_W, 1);
+    text(ctx, fitText(ctx, time, MAX_W, 700, 15, 11), PAD, 566, ctx.font, ACCENT_SOFT);
+  }
+  drawFooter(ctx);
+}
+
 function drawMonths(ctx: Ctx, c: YearCtx, p: Extract<YearPage, { kind: "months" }>) {
   frame(ctx, c);
   const { t, lang } = c;
@@ -258,6 +366,7 @@ export function drawYearPage(ctx: Ctx, page: YearPage, c: YearCtx) {
   switch (page.kind) {
     case "opener": return drawOpener(ctx, c);
     case "numbers": return drawNumbers(ctx, c, page);
+    case "journey": return drawJourney(ctx, c, page);
     case "months": return drawMonths(ctx, c, page);
     case "longest": return drawLongest(ctx, c, page);
     case "bests": return drawBests(ctx, c, page);
@@ -284,6 +393,10 @@ export function yearPageSummary(page: YearPage, c: YearCtx): string {
   switch (page.kind) {
     case "opener": return s("opener");
     case "numbers": return s("numbers", { km: km(lang, page.km), runs: whole(lang, page.runs), hours: count(lang, hoursOf(page.timeSec)), weeks: whole(lang, page.activeWeeks) });
+    case "journey": return [
+      s("journey", { km: km(lang, page.km), journey: journeyClaim(c, page) }),
+      journeyTime(c, page) && `${journeyTime(c, page)}.`,
+    ].filter(Boolean).join(" ");
     case "months": return s("months", { month: monthName(lang, page.biggest), km: km(lang, page.kmByMonth[page.biggest]) });
     case "longest": return s("longest", { km: km(lang, page.km), date: dayLong(lang, page.date) });
     case "bests": return s("bests", { list: page.rows.map(r => `${t(`bestEfforts.dist.${r.key}`)} ${fmt.dur(r.sec)}`).join(", ") });
