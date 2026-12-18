@@ -35,7 +35,7 @@ const race = (date: string): CatalogueRace => ({
 
 const sheet = (isPremium: boolean | undefined, date = RACE_DATE, premiumOpen = false) => render(
   <RaceSheet race={race(date)} editionId="ed-1" byId={{}} settings={settingsOf({ raceDate: date })} plan={planOf(date)} runs={[] as Run[]}
-    isPremium={isPremium} premiumOpen={premiumOpen} addWishlist={vi.fn()} setGoal={vi.fn()} removePart={vi.fn()} promote={vi.fn()}
+    isPremium={isPremium} {...{ premiumOpen }} addWishlist={vi.fn()} setGoal={vi.fn()} removePart={vi.fn()} promote={vi.fn()}
     saveResult={vi.fn()} report={vi.fn()} onPublicNameSaved={vi.fn()} onClose={vi.fn()}/>);
 
 const dash = (raceDate: string, isPremium: boolean) => render(
@@ -51,9 +51,9 @@ describe("Race-week briefing on the race page", () => {
     sheet(false);
     expect(screen.queryByRole("button", ACTION)).toBeNull();
   });
-  it("is offered to a free runner in the premium cohort", () => {
+  it("shows a free runner in the premium cohort nothing: it has no inner gate", () => {
     sheet(false, RACE_DATE, true);
-    expect(screen.getByRole("button", ACTION)).toBeInTheDocument();
+    expect(screen.queryByRole("button", ACTION)).toBeNull();
   });
   it("opens for a premium runner in race week", () => {
     sheet(true);

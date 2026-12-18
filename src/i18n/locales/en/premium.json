@@ -45,7 +45,7 @@
     "introPrice": "Introductory price: {{price}} for the first period.",
     "subscribe": "Subscribe",
     "waitingStore": "Waiting for the store…",
-    "autoRenew": "{{plan}}. Your subscription renews automatically until you cancel it, and you are charged through your {{store}} account. You can cancel any time in your {{store}} settings, at least 24 hours before the renewal date.",
+    "autoRenew": "{{plan}}. Your subscription renews automatically until you cancel it, and you are charged through your {{store}} account. You can cancel any time in your {{store}} settings.",
     "storeApple": "Apple",
     "storeGoogle": "Google Play",
     "restore": "Restore purchases",
@@ -63,17 +63,20 @@
       "not_allowed": "Purchases are turned off on this device.",
       "unavailable": "Premium is not available right now. Try again later.",
       "store": "The store could not complete this. Try again in a moment.",
-      "unknown": "Something went wrong, and you were not charged. Try again.",
-      "manage": "We could not open your subscription settings. Open your store's subscriptions page instead."
+      "unknown": "Something went wrong. Check your store account before trying again, or use Restore purchases.",
+      "manage": "We could not open your subscription settings. Open your store's subscriptions page instead.",
+      "notYet": "Premium is not available in this version of the app yet."
     },
     "youArePremium": "You are Premium",
     "until": "Active until {{date}}.",
-    "renewsUnlessCancelled": "It renews automatically unless you cancel it in your store.",
+    "renewsUnlessCancelled": "If you subscribed in {{store}}, it renews automatically unless you cancel there.",
     "manageInApp": "Manage your subscription in the Android or iPhone app where you subscribed.",
     "manage": "Manage subscription",
     "appOnly": "Premium is a subscription you start in the Android or iPhone app. Once you have it, it unlocks here too.",
     "terms": "Terms of use (Apple standard)",
     "disclaimer": "Health and safety disclaimer",
-    "privacy": "Privacy policy"
+    "privacy": "Privacy policy",
+    "autoRenewApple": "Payment is charged to your Apple ID at confirmation of purchase. The subscription renews automatically unless you cancel it at least 24 hours before the end of the current period.",
+    "activeNoDate": "Active."
   }
 }

@@ -104,4 +104,18 @@ describe.each(ANCHORS)("raceBriefing (%s)", (_label, anchor) => {
   it("guards empty race fields", () => {
     expect(raceBriefing({ plan: plan(), settings: settings({ raceDate: "", distanceKm: "" }), runs: [], today: inWeek })).not.toBeUndefined();
   });
+
+  it("has no taper line when the race week plans nothing but the race", () => {
+    const dow = (d: string) => new Date(d + "T00:00:00").getDay();
+    let thu = addDays(anchor, 70);
+    while (dow(thu) !== 4) thu = addDays(thu, 1);
+    const p = buildPlan(thu, 6300, [{ dayOffset: 4, minutes: 45 }, { dayOffset: 6, minutes: 90 }], 21.0975, 0) as unknown as Plan;
+    const raceWeek = p.weeks.find(w => w.sessions.some(s => s.type === "RACE"))!;
+    const nonRaceKm = raceWeek.sessions.filter(s => s.type !== "RACE").reduce((a, s) => a + (Number(s.km) || 0), 0);
+    expect(nonRaceKm).toBe(0);
+    const tapers = [3, 2, 1, 0].map(n => raceBriefing({ plan: p, settings: settings({ raceDate: thu }), participations: parts, runs: [], today: addDays(thu, -n) }))
+      .filter((b): b is NonNullable<typeof b> => b !== null).map(b => b.taper);
+    expect(tapers.length).toBeGreaterThan(0);
+    for (const t of tapers) expect(t).toBeNull();
+  });
 });

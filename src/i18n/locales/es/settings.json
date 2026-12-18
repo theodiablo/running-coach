@@ -104,7 +104,7 @@
   },
   "deleteAccount": {
     "title": "Eliminar cuenta",
-    "body": "Esta acción eliminará permanentemente tu cuenta y todos los datos asociados: entrenamientos, rutas GPS, plan de entrenamiento y ajustes. <bold>No se puede deshacer.</bold>",
+    "body": "Esta acción eliminará permanentemente tu cuenta y todos los datos asociados: entrenamientos, rutas GPS, plan de entrenamiento y ajustes. <bold>No se puede deshacer.</bold> Una suscripción Premium se sigue cobrando hasta que la canceles en tu cuenta de App Store o Google Play.",
     "error": "Algo salió mal. Inténtalo de nuevo.",
     "errorWithEmail": "Algo salió mal. Inténtalo de nuevo o escribe a {{email}}."
   },

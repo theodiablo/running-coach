@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // @ts-expect-error -- plain ESM module shared with the revenuecat-webhook edge function.
-import { parseEvent, entitlementFromSubscriber, premiumWrite, FAR_FUTURE_MS } from "../../supabase/functions/_shared/revenuecat.mjs";
+import { parseEvent, entitlementFromSubscriber, premiumWrite, FAR_FUTURE_MS, isLiveEvent, syncEventId, SYNC_WINDOW_MS } from "../../supabase/functions/_shared/revenuecat.mjs";
 
 const U1 = "11111111-1111-4111-8111-111111111111";
 const U2 = "22222222-2222-4222-8222-222222222222";
@@ -125,5 +125,45 @@ describe("parseEvent affectedIds", () => {
   it("unions every UUID from user, alias and transfer fields", () => {
     const e = ev({ type: "TRANSFER", app_user_id: "$RCAnonymousID:a", aliases: [U2], transferred_from: [U1], transferred_to: [U2] });
     expect(e.affectedIds).toEqual([U2, U1]);
+  });
+});
+
+describe("hardening after the docs check", () => {
+  const base = { id: "e1", type: "RENEWAL", event_timestamp_ms: 1_700_000_000_000, environment: "PRODUCTION" };
+
+  it("rejects a timestamp no Date can hold", () => {
+    expect(parseEvent({ event: { ...base, event_timestamp_ms: 1e20 } })).toBeNull();
+    expect(parseEvent({ event: { ...base, expiration_at_ms: 1e20 } })?.expirationAtMs).toBeNull();
+  });
+
+  it("acts on production, on sandbox only when allowed, never on TEST", () => {
+    expect(isLiveEvent(parseEvent({ event: base }))).toBe(true);
+    expect(isLiveEvent(parseEvent({ event: { ...base, environment: "SANDBOX" } }))).toBe(false);
+    expect(isLiveEvent(parseEvent({ event: { ...base, environment: "SANDBOX" } }), true)).toBe(true);
+    expect(isLiveEvent(parseEvent({ event: { ...base, type: "TEST" } }))).toBe(false);
+    expect(isLiveEvent(parseEvent({ event: { ...base, environment: undefined } }))).toBe(false);
+  });
+
+  it("acts on a TRANSFER that omits its environment", () => {
+    const noEnv = { id: base.id, type: base.type, event_timestamp_ms: base.event_timestamp_ms };
+    expect(isLiveEvent(parseEvent({ event: { ...noEnv, type: "TRANSFER" } }))).toBe(true);
+    expect(isLiveEvent(parseEvent({ event: { ...noEnv, type: "TRANSFER", environment: "STAGING" } }))).toBe(false);
+  });
+
+  it("reads a sandbox-backed entitlement as absent unless sandbox is allowed", () => {
+    const now = Date.UTC(2026, 11, 18);
+    const sub = (isSandbox: boolean) => ({ subscriber: {
+      entitlements: { premium: { expires_date: "2027-01-18T00:00:00Z", grace_period_expires_date: null, product_identifier: "premium_monthly" } },
+      subscriptions: { premium_monthly: { is_sandbox: isSandbox } },
+    } });
+    expect(entitlementFromSubscriber(sub(true), "premium", now)).toEqual({ status: "absent" });
+    expect(entitlementFromSubscriber(sub(true), "premium", now, true).status).toBe("present");
+    expect(entitlementFromSubscriber(sub(false), "premium", now).status).toBe("present");
+  });
+
+  it("gives one sync id per user per window", () => {
+    const u = "11111111-1111-4111-8111-111111111111";
+    expect(syncEventId(u, 0)).toBe(syncEventId(u, SYNC_WINDOW_MS - 1));
+    expect(syncEventId(u, 0)).not.toBe(syncEventId(u, SYNC_WINDOW_MS));
   });
 });

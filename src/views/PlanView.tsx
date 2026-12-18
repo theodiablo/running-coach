@@ -95,8 +95,7 @@ type PlanViewProps = {
   openEditNonce?: number;
   // Bumped by a "Change my plan" door elsewhere (Home): the view opens on its sheet.
   openChangeNonce?: number;
-  // "Find a route" is premium-only; free users reach the teaser inside the
-  // tracker, except on iOS where the entry point is hidden entirely.
+  // "Find a route" is premium; a free runner in the cohort reaches the tracker's taste or teaser, never the working finder.
   isPremium?: boolean;
   // Premium affordances may show for this account (feature flag).
   premiumOpen?: boolean;

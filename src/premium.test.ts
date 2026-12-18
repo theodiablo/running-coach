@@ -9,7 +9,7 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-const { isPremiumActive, fetchPremiumUntil, fetchPremiumState, fetchGlobalFeatures, resetGlobalFeaturesCache } = await import("./premium");
+const { isPremiumActive, readPremiumState, fetchPremiumUntil, fetchPremiumState, fetchGlobalFeatures, resetGlobalFeaturesCache } = await import("./premium");
 
 describe("isPremiumActive", () => {
   const now = Date.parse("2026-07-24T12:00:00Z");
@@ -68,6 +68,11 @@ describe("fetchPremiumUntil", () => {
   it("returns null (free) when there is no profile row", async () => {
     h.maybeSingle.mockResolvedValue({ data: null, error: null });
     await expect(fetchPremiumUntil("u1")).resolves.toBeNull();
+  });
+
+  it("treats a no-row answer as a failed read, so a re-read keeps the last known state", async () => {
+    h.maybeSingle.mockResolvedValue({ data: null, error: null });
+    await expect(readPremiumState("u1")).resolves.toBeNull();
   });
 
   // The app must render offline / on RLS or transport failure, so every failure

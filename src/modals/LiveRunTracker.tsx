@@ -47,6 +47,7 @@ import { isNative } from "../native";
 import { LIVE_SHARE_KEY, routeSuggestEnabled } from "../constants";
 import { isBgLocationDisclosed, markBgLocationDisclosed } from "../geo/disclosure";
 import { isPremiumActive } from "../premium";
+import { premiumLink } from "../utils/premiumLink";
 import { previewCue, primeCues } from "../cues";
 import { compileSpec, isOpenSpec, readSpec, specFromSession, specWantsAudio, zoneBpm, type WorkoutSpec } from "../utils/workoutSpec";
 import { readAudioPrefs, type AudioPrefs } from "../utils/callout";
@@ -994,14 +995,14 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
           initialKm={initialFindKm}
           isPremium={isPremium}
           onPremiumRequired={() => { setShowFinder(false); setPremiumTeaser("routeFinder"); }}
-          onOpenPremium={onConfigureHr ? () => { setShowFinder(false); onConfigureHr("premium"); } : undefined}
+          onOpenPremium={premiumLink(isPremium || premiumOpen, onConfigureHr, () => setShowFinder(false))}
           onSelect={setPlannedRoute}
           onClose={() => setShowFinder(false)} />
       )}
 
       {premiumTeaser && (
         <PremiumTeaserSheet feature={premiumTeaser} onClose={() => setPremiumTeaser(null)}
-          onOpenPremium={onConfigureHr ? () => { setPremiumTeaser(null); onConfigureHr("premium"); } : undefined} />
+          onOpenPremium={premiumLink(isPremium || premiumOpen, onConfigureHr, () => setPremiumTeaser(null))} />
       )}
 
       {celebration && (

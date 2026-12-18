@@ -155,15 +155,15 @@ describe("StatsView stretching card", () => {
 
 describe("StatsView premium cards", () => {
   const cards = () => screen.queryByText("Compare periods");
-  it("shows nothing to a free runner outside the premium cohort", () => {
-    view({ isPremium: false, premiumOpen: false });
+  it("shows nothing to a free runner, flag or not: no locked card in a free screen", () => {
+    view({ isPremium: false });
+    expect(cards()).toBeNull();
+    cleanup();
+    view({ isPremium: false, premiumOpen: true } as never);
     expect(cards()).toBeNull();
   });
-  it("shows the cards to a free runner in the cohort, and to premium regardless of it", () => {
-    view({ isPremium: false, premiumOpen: true });
-    expect(cards()).toBeInTheDocument();
-    cleanup();
-    view({ isPremium: true, premiumOpen: false });
+  it("shows the cards to a premium runner", () => {
+    view({ isPremium: true });
     expect(cards()).toBeInTheDocument();
   });
 });

@@ -24,6 +24,7 @@ import { hasFeature } from "./features";
 import { usePremiumState } from "./hooks/usePremiumState";
 import { identifyUser, resetUser } from "./telemetry";
 import { billingLogIn, billingLogOut } from "./billing";
+import { isPremiumActive } from "./premium";
 import { settleOAuth, trackAuthCompleted, trackAuthFailed } from "./auth/authTelemetry";
 import i18n from "./i18n";
 import { ConsentBanner } from "./components/ConsentBanner";
@@ -517,7 +518,6 @@ export default function App() {
       if (loadedUidRef.current === session.user.id) return; // already loaded
       // Tie telemetry to the Supabase user id (no-op without consent/provider).
       identifyUser(session.user.id);
-      void billingLogIn(session.user.id);
       setStoreReady(false);
       initStore(session.user.id).then((result) => {
         if (cancelled) return;
@@ -568,6 +568,11 @@ export default function App() {
   const { premiumUntil, userFeatures, globalFeatures, refresh: refreshPremium } = usePremiumState(uid);
   // May this account see premium affordances and paywall spots?
   const premiumOpen = hasFeature("premium", { userFeatures, globalFeatures });
+  // The store SDK is configured only for accounts that can see premium; the Premium page re-ensures it on use.
+  const billingWanted = !!uid && (isPremiumActive(premiumUntil) || premiumOpen);
+  useEffect(() => {
+    if (uid && billingWanted) void billingLogIn(uid);
+  }, [uid, billingWanted]);
 
   // Persist anything still in the debounce buffer BEFORE tearing the session
   // down. clearStore() drops the pending timer, and once signOut() lands the

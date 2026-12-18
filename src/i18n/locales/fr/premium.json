@@ -45,7 +45,7 @@
     "introPrice": "Prix de lancement : {{price}} pour la première période.",
     "subscribe": "S'abonner",
     "waitingStore": "En attente du store…",
-    "autoRenew": "{{plan}}. Ton abonnement se renouvelle automatiquement jusqu'à ce que tu l'annules, et le paiement passe par ton compte {{store}}. Tu peux l'annuler à tout moment dans les réglages {{store}}, au moins 24 heures avant la date de renouvellement.",
+    "autoRenew": "{{plan}}. Ton abonnement se renouvelle automatiquement jusqu'à ce que tu l'annules, et le paiement passe par ton compte {{store}}. Tu peux l'annuler à tout moment dans les réglages {{store}}.",
     "storeApple": "Apple",
     "storeGoogle": "Google Play",
     "restore": "Restaurer les achats",
@@ -63,17 +63,20 @@
       "not_allowed": "Les achats sont désactivés sur cet appareil.",
       "unavailable": "Premium n'est pas disponible pour le moment. Réessaie plus tard.",
       "store": "Le store n'a pas pu terminer l'opération. Réessaie dans un instant.",
-      "unknown": "Un problème est survenu et tu n'as pas été débité. Réessaie.",
-      "manage": "Nous n'avons pas pu ouvrir les réglages de ton abonnement. Ouvre plutôt la page des abonnements de ton store."
+      "unknown": "Un problème est survenu. Vérifie ton compte du store avant de réessayer, ou utilise Restaurer les achats.",
+      "manage": "Nous n'avons pas pu ouvrir les réglages de ton abonnement. Ouvre plutôt la page des abonnements de ton store.",
+      "notYet": "Premium n'est pas encore disponible dans cette version de l'appli."
     },
     "youArePremium": "Tu es Premium",
     "until": "Actif jusqu'au {{date}}.",
-    "renewsUnlessCancelled": "Il se renouvelle automatiquement, sauf si tu l'annules dans ton store.",
+    "renewsUnlessCancelled": "Si tu t'es abonné via {{store}}, il se renouvelle automatiquement, sauf si tu l'annules là-bas.",
     "manageInApp": "Gère ton abonnement dans l'appli Android ou iPhone où tu l'as souscrit.",
     "manage": "Gérer l'abonnement",
     "appOnly": "Premium est un abonnement que tu démarres dans l'appli Android ou iPhone. Une fois activé, il se débloque ici aussi.",
     "terms": "Conditions d'utilisation (standard Apple)",
     "disclaimer": "Avertissement santé et sécurité",
-    "privacy": "Politique de confidentialité"
+    "privacy": "Politique de confidentialité",
+    "autoRenewApple": "Le paiement est débité sur ton identifiant Apple à la confirmation de l'achat. L'abonnement se renouvelle automatiquement, sauf si tu l'annules au moins 24 heures avant la fin de la période en cours.",
+    "activeNoDate": "Actif."
   }
 }

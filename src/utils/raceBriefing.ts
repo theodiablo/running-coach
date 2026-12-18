@@ -106,7 +106,7 @@ export function raceBriefing(input: BriefingInput): RaceBriefing | null {
   const weekKms = live.filter(w => !w.sessions.some(s => s.type === "RACE")).map(w => plannedKm(w.sessions));
   const peakKm = Math.max(0, ...weekKms);
   const weekKm = thisWeek ? plannedKm(thisWeek.sessions) : 0;
-  const taper = thisWeek && peakKm > 0 ? { weekKm, peakKm, pctOfPeak: Math.round(weekKm / peakKm * 100) } : null;
+  const taper = thisWeek && peakKm > 0 && weekKm > 0 ? { weekKm, peakKm, pctOfPeak: Math.round(weekKm / peakKm * 100) } : null;
 
   const starts = plan.weeks.map(w => w.startDate).filter((d): d is string => !!d).sort();
   const since = starts[0];

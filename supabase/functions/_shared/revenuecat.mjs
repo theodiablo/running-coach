@@ -1,5 +1,5 @@
 // RevenueCat webhook logic, pure. Imported by the revenuecat-webhook function (Deno) and Vitest.
-// UNVERIFIED against live payloads or the REST API: field and event names are from memory of RevenueCat's formats (docs/monetization.md, activation).
+// Field names and the REST shape were checked against RevenueCat's docs (2026-12), not yet against live traffic.
 // The webhook event is only a trigger: the subscriber read (entitlementFromSubscriber) is what gets written.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -7,7 +7,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const FAR_FUTURE_MS = Date.UTC(2100, 0, 1);
 
 const str = (v) => (typeof v === "string" && v ? v : null);
-const ms = (v) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && /^\d+$/.test(v) ? Number(v) : null);
+// Beyond what a Date can hold is not a timestamp (toISOString would throw).
+const MAX_DATE_MS = 8.64e15;
+const ms = (v) => {
+  const n = typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && /^\d+$/.test(v) ? Number(v) : null;
+  return n !== null && Math.abs(n) <= MAX_DATE_MS ? n : null;
+};
 const uuids = (v) => (Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && UUID.test(x)).map((x) => x.toLowerCase());
 const upper = (v) => (str(v) ? str(v).toUpperCase() : null);
 
@@ -50,9 +55,10 @@ const dateMs = (v) => {
 };
 
 // RevenueCat REST `GET /v1/subscribers/{id}` body -> the user's whole current state for one entitlement.
-// UNVERIFIED shape (from memory): {subscriber:{entitlements:{<id>:{expires_date, grace_period_expires_date}}}}, null expiry = lifetime.
+// Shape: {subscriber:{entitlements:{<id>:{expires_date, grace_period_expires_date, product_identifier}}, subscriptions:{<product>:{is_sandbox}}}}.
+// Expired entitlements are listed too; null expiry = lifetime. A sandbox-backed entitlement reads "absent" unless allowSandbox.
 // -> {status:"present", untilMs, lifetime, active} | {status:"absent"} | {status:"malformed"}; callers never write on "malformed".
-export function entitlementFromSubscriber(json, entitlementId = "premium", nowMs = Date.now()) {
+export function entitlementFromSubscriber(json, entitlementId = "premium", nowMs = Date.now(), allowSandbox = false) {
   const sub = json && typeof json === "object" ? json.subscriber : null;
   if (!sub || typeof sub !== "object" || Array.isArray(sub)) return { status: "malformed" };
   const ents = sub.entitlements;
@@ -60,6 +66,12 @@ export function entitlementFromSubscriber(json, entitlementId = "premium", nowMs
   if (!Object.prototype.hasOwnProperty.call(ents, entitlementId)) return { status: "absent" };
   const ent = ents[entitlementId];
   if (!ent || typeof ent !== "object" || Array.isArray(ent)) return { status: "malformed" };
+  if (!allowSandbox) {
+    const subs = sub.subscriptions;
+    const pid = typeof ent.product_identifier === "string" ? ent.product_identifier : null;
+    const backing = pid && subs && typeof subs === "object" && Object.prototype.hasOwnProperty.call(subs, pid) ? subs[pid] : null;
+    if (backing && typeof backing === "object" && backing.is_sandbox === true) return { status: "absent" };
+  }
   const exp = ent.expires_date;
   const grace = ent.grace_period_expires_date;
   if (exp === null) {
@@ -91,3 +103,15 @@ export function premiumWrite(profile, state, nowMs = Date.now()) {
   if (until === cur && !setSince) return null;
   return { premiumUntilMs: until, setSince };
 }
+
+// A webhook event acts on live data: PRODUCTION, SANDBOX when allowed, and a TRANSFER that omits its environment.
+export function isLiveEvent(ev, applySandbox = false) {
+  if (!ev || ev.type === "TEST") return false;
+  if (ev.environment === "PRODUCTION") return true;
+  if (ev.environment === "SANDBOX") return !!applySandbox;
+  return ev.type === "TRANSFER" && ev.environment === null;
+}
+
+// One client-requested sync per user per window: the ledger's unique event_id is the rate limit.
+export const SYNC_WINDOW_MS = 15_000;
+export const syncEventId = (userId, nowMs = Date.now()) => `sync:${userId}:${Math.floor(nowMs / SYNC_WINDOW_MS)}`;

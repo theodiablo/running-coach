@@ -641,7 +641,7 @@ built around, not because Mistral was shown to coach badly.
 | — | — | A round whose model call throws (outage, exhausted credits) is refunded (`refundUsage`, compare-and-set on `agent_usage`): the runner got no answer, so it costs no round. A validator-failed round still counts — it was a real answer |
 | `COACH_WEEKLY_ALLOWANCE` | unset (off) | **Dormant flag** (`true`/`1`/`on`). Off: everything above applies unchanged and no response carries an allowance. On: free accounts (not premium, no `coach_daily_limit` override) get a weekly allowance of conversations instead of the daily round cap; see "Weekly allowance" below |
 | `COACH_ALLOWANCE_CONVERSATIONS` | `2` | new conversations per free account per week, when the flag is on |
-| `DEBRIEF_DAILY_CAP` | `10` | post-run debriefs per premium runner per UTC day (own ceiling, not the coach budget); `DEBRIEF_MODEL` (default `COACH_MODEL`) picks its model |
+| `DEBRIEF_DAILY_CAP` | `10` | post-run debriefs per premium runner per UTC day (own ceiling, not the coach budget; `0` switches the debrief off); `DEBRIEF_MODEL` (default `COACH_MODEL`) picks its model |
 | `MOCK_LLM` | unset | `1` → canned responses from `_shared/coach/mock.mjs`, zero model calls (CI, local dev) |
 
 The **`usage`** action (authed, no model call, no charge) returns

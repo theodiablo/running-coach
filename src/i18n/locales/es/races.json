@@ -474,6 +474,6 @@
     },
     "footnote": "Creado a partir de tu plan y de tus entrenamientos registrados.",
     "built_one": "1 entrenamiento desde que empezó tu plan: {{total}} km.",
-    "built_other": "{{count}} entrenamientos desde que empezó tu plan: {{total}} km en total, la más larga de {{longest}} km."
+    "built_other": "{{count}} entrenamientos desde que empezó tu plan: {{total}} km en total, el más largo de {{longest}} km."
   }
 }

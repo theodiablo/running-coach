@@ -448,9 +448,9 @@
     "goalTitle": "Your goal",
     "goal": "Goal time {{time}}, about {{pace}} {{unit}}.",
     "relation": {
-      "ahead": "Your goal is ahead of the {{time}} predicted from your recent runs.",
+      "ahead": "Your goal is more ambitious than the {{time}} your recent runs predict.",
       "inLine": "Your goal is in line with the {{time}} predicted from your recent runs.",
-      "behind": "Your goal is behind the {{time}} predicted from your recent runs."
+      "behind": "Your goal is more cautious than the {{time}} your recent runs predict."
     },
     "predictionTitle": "Prediction",
     "prediction": "Predicted from your recent runs: {{time}}. You haven't set a goal time.",

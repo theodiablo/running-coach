@@ -3,12 +3,14 @@ import { render, screen, cleanup, fireEvent, act, waitFor } from "@testing-libra
 import { useState } from "react";
 
 const h = vi.hoisted(() => ({
-  available: true, getPlans: vi.fn(), purchase: vi.fn(), restore: vi.fn(), openManage: vi.fn(), track: vi.fn(),
+  available: true, getPlans: vi.fn(), purchase: vi.fn(), restore: vi.fn(), openManage: vi.fn(), track: vi.fn(), sync: vi.fn(async () => {}), native: { isNative: false, isIos: false },
 }));
+vi.mock("../../native", () => ({ get isNative() { return h.native.isNative; }, get isIos() { return h.native.isIos; } }));
 vi.mock("../../billing", () => ({
   billingAvailable: () => h.available, getPlans: h.getPlans, purchase: h.purchase, restore: h.restore, openManage: h.openManage,
 }));
 vi.mock("../../telemetry", () => ({ track: h.track }));
+vi.mock("../../premium", async (orig) => ({ ...(await orig<typeof import("../../premium")>()), requestPremiumSync: h.sync }));
 
 const { PremiumPage } = await import("./PremiumPage");
 
@@ -25,7 +27,7 @@ function Harness({ initial = null, refresh }: { initial?: string | null; refresh
 }
 
 beforeEach(() => {
-  h.available = true;
+  h.available = true; h.native.isNative = false; h.native.isIos = false;
   h.getPlans.mockReset().mockResolvedValue(PLANS);
   h.purchase.mockReset(); h.restore.mockReset(); h.openManage.mockReset().mockResolvedValue(true); h.track.mockReset();
 });
@@ -55,6 +57,48 @@ describe("PremiumPage", () => {
     expect(h.getPlans).not.toHaveBeenCalled();
   });
 
+  it("re-reads the entitlement once on mount, so a runner who backed out of activating sees Premium", async () => {
+    render(<Harness refresh={async () => FUTURE}/>);
+    expect(await screen.findByText("You are Premium")).toBeInTheDocument();
+    expect(screen.getByText(/Active until/)).toBeInTheDocument();
+  });
+
+  it("never claims a store renewal for a lifetime comp and shows no date", () => {
+    render(<Harness initial="2100-01-01T00:00:00+00:00" refresh={async () => "2100-01-01T00:00:00+00:00"}/>);
+    expect(screen.getByText("Active.")).toBeInTheDocument();
+    expect(screen.queryByText(/Active until/)).toBeNull();
+    expect(screen.queryByText(/renews automatically/)).toBeNull();
+  });
+
+  it("names the store in the renewal line for a subscriber", () => {
+    render(<Harness initial={FUTURE} refresh={async () => FUTURE}/>);
+    expect(screen.getByText(/If you subscribed in Google Play, it renews automatically/)).toBeInTheDocument();
+  });
+
+  it("shows Apple's 24-hour renewal rule only on iOS", async () => {
+    const { unmount } = render(<Harness refresh={async () => null}/>);
+    await screen.findByText("€29.99 per year");
+    expect(screen.queryByText(/at least 24 hours/)).toBeNull();
+    unmount();
+    h.native.isNative = true; h.native.isIos = true;
+    render(<Harness refresh={async () => null}/>);
+    await screen.findByText("€29.99 per year");
+    expect(screen.getByText(/charged to your Apple ID at confirmation of purchase/)).toBeInTheDocument();
+    expect(screen.getByText(/at least 24 hours before the end of the current period/)).toBeInTheDocument();
+  });
+
+  it("on a native build without a usable offering says it is not available yet, not 'check your connection'", async () => {
+    h.native.isNative = true;
+    h.getPlans.mockResolvedValue({ error: "unavailable" });
+    render(<Harness refresh={async () => null}/>);
+    expect(await screen.findByText("Premium is not available in this version of the app yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/Check your connection/)).toBeNull();
+    cleanup();
+    h.available = false;
+    render(<Harness refresh={async () => null}/>);
+    expect(screen.getByText("Premium is not available in this version of the app yet.")).toBeInTheDocument();
+  });
+
   it("on the web (billing unavailable) is a calm note with no Subscribe button", () => {
     h.available = false;
     render(<Harness refresh={async () => null}/>);
@@ -65,7 +109,7 @@ describe("PremiumPage", () => {
 
   it("purchase, then activating, then premium once the re-read returns a date", async () => {
     h.purchase.mockResolvedValue("purchased");
-    const refresh = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue(FUTURE);
+    const refresh = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue(FUTURE);
     render(<Harness refresh={refresh}/>);
     await screen.findByText("€29.99 per year");
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -74,9 +118,10 @@ describe("PremiumPage", () => {
     expect(h.purchase).toHaveBeenCalledWith("annual");
     await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
     await waitFor(() => expect(screen.getByText("You are Premium")).toBeInTheDocument());
-    expect(refresh).toHaveBeenCalledTimes(3);
+    expect(refresh).toHaveBeenCalledTimes(4); // mount + three polls
     expect(h.track).toHaveBeenCalledWith("purchase_started", { plan: "annual" });
     expect(h.track).toHaveBeenCalledWith("purchase_completed", { plan: "annual" });
+    expect(h.sync).toHaveBeenCalled();
   });
 
   it("buys the plan that was picked", async () => {
@@ -98,7 +143,7 @@ describe("PremiumPage", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("button", { name: "Subscribe" })).toBeEnabled();
-    expect(refresh).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledTimes(1); // the mount re-read only
   });
 
   it("a pending purchase says it unlocks once approved", async () => {

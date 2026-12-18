@@ -300,7 +300,9 @@ async function handleDebrief(body: any, user: any, userClient: any, admin: any) 
   // A comment that quotes a number the facts never held is dropped, not shown: stored as settled-empty so
   // the run is not asked again.
   const cleaned = cleanDebrief(raw);
-  const text = cleaned && unknownNumbers(cleaned, facts).length === 0 ? cleaned : "";
+  const unknown = cleaned ? unknownNumbers(cleaned, facts) : [];
+  const text = cleaned && unknown.length === 0 ? cleaned : "";
+  if (!text) console.warn("debrief_guard_drop", JSON.stringify({ reason: cleaned ? "numbers" : "clean", unknown: unknown.length }));
   const { error: saveErr } = await admin.from("run_debriefs").update({
     text, model, input_tokens: usage.input_tokens, output_tokens: usage.output_tokens,
   }).eq("user_id", user.id).eq("run_id", runId);

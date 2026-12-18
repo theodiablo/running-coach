@@ -280,7 +280,7 @@ choice either way.
   sell — but it is **dormant today**: premium entry points are hidden from free
   users (`premiumOpen` is false for everyone outside the rollout cohort), so this fires
   ~never until the tier is unveiled. Don't read the silence as no demand. See `docs/monetization.md`.
-- Purchases (`src/modals/settings/PremiumPage.tsx`, native apps only): `premium_page_opened`
+- Purchases (`src/modals/settings/PremiumPage.tsx`; the purchase events are native only, the page also opens on web): `premium_page_opened`
   `{source:"hub"|"teaser"}`; `purchase_started` / `purchase_completed` / `purchase_cancelled`
   `{plan:"annual"|"monthly"}`; `purchase_failed` `{plan:"annual"|"monthly"|"none", stage:"purchase"|
   "activation"|"restore"}` (`activation` = paid but `premium_until` had not changed after ~60 s;

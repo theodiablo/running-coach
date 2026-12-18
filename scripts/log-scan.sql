@@ -30,7 +30,7 @@ select src, code, what, n from (
                 'profiles', 'qr_scans', 'race_crawl_items', 'race_editions', 'race_field_members', 'race_group_members', 'race_group_opens', 'race_groups', 'race_reports', 'races', 'route_suggest_usage',
                 'run_debriefs', 'run_routes', 'saved_routes', 'share_card_counts', 'shell_diagnostics', 'signup_source_counts', 'websocket', 'object', 'bucket',
                 'admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-publish',
-                'live-watch', 'notify-contribution', 'polar-import', 'revenuecat-webhook', 'route-suggest', 'suunto-import',
+                'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'suunto-import',
                 'suunto-webhook'], s[4]),
                 s[4], 'other')), 'other') as what
     from logs
@@ -51,7 +51,7 @@ select src, code, what, n from (
   -- Any 5xx from an edge function.
   select 'function' as src, log_attributes['response.status_code'] as code,
          if(has(['admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-publish',
-                 'live-watch', 'notify-contribution', 'polar-import', 'revenuecat-webhook', 'route-suggest', 'suunto-import',
+                 'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'suunto-import',
                  'suunto-webhook'], splitByChar('/', log_attributes['request.pathname'])[4]),
             splitByChar('/', log_attributes['request.pathname'])[4], 'other') as what, count() as n
   from logs
@@ -77,7 +77,7 @@ select src, code, what, n from (
   -- Calls of 30 s or more: a function drifting toward its wall-clock limit.
   select 'function-slow' as src, '>=30s' as code,
          if(has(['admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-publish',
-                 'live-watch', 'notify-contribution', 'polar-import', 'revenuecat-webhook', 'route-suggest', 'suunto-import',
+                 'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'suunto-import',
                  'suunto-webhook'], splitByChar('/', log_attributes['request.pathname'])[4]),
             splitByChar('/', log_attributes['request.pathname'])[4], 'other') as what, count() as n
   from logs

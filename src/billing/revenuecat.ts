@@ -57,7 +57,10 @@ export function introOf(product: Pick<PurchasesStoreProduct, "introPrice">): Int
 }
 
 // Pure: SDK packages in, our plans out. Unknown package types (weekly, lifetime) are ignored.
-export function plansFrom(pkgs: { annual: PurchasesPackage | null; monthly: PurchasesPackage | null }): BillingPlan[] {
+export function plansFrom(
+  pkgs: { annual: PurchasesPackage | null; monthly: PurchasesPackage | null },
+  introAllowed: (productId: string) => boolean = () => true,
+): BillingPlan[] {
   const out: BillingPlan[] = [];
   const add = (id: PlanId, pkg: PurchasesPackage | null) => {
     if (!pkg?.product?.priceString) return;
@@ -65,7 +68,7 @@ export function plansFrom(pkgs: { annual: PurchasesPackage | null; monthly: Purc
     out.push({
       id, priceText: p.priceString, period: id === "annual" ? "year" : "month",
       pricePerMonthText: id === "annual" ? p.pricePerMonthString ?? null : null,
-      intro: introOf(p),
+      intro: introAllowed(p.identifier) ? introOf(p) : null,
     });
   };
   add("annual", pkgs.annual);
@@ -73,8 +76,23 @@ export function plansFrom(pkgs: { annual: PurchasesPackage | null; monthly: Purc
   return out;
 }
 
+const INTRO_ELIGIBLE = 2; // INTRO_ELIGIBILITY_STATUS_ELIGIBLE
+
+// StoreKit does not filter intro offers by eligibility; Play does. Unknown or failed = no intro.
+async function eligibleIntros(plugin: Plugin, pkgs: PurchasesPackage[]): Promise<Set<string>> {
+  const ids = pkgs.filter(p => p.product?.introPrice).map(p => p.product.identifier);
+  if (!ids.length) return new Set();
+  try {
+    const res = await plugin.checkTrialOrIntroductoryPriceEligibility({ productIdentifiers: ids });
+    return new Set(ids.filter(id => Number(res?.[id]?.status) === INTRO_ELIGIBLE));
+  } catch { return new Set(); }
+}
+
 let packages: Partial<Record<PlanId, PurchasesPackage>> = {};
-let loggedIn: string | null | undefined; // undefined = SDK not configured yet
+let packagesFor: string | null = null;
+let wanted: string | null | undefined; // the account the app wants billing bound to; undefined = never asked
+let confirmed: string | null | undefined; // who the SDK is verifiably bound to; undefined = unknown
+let configured = false;
 let queue: Promise<unknown> = Promise.resolve();
 // Account switches run strictly in order so a sign-out can't overtake a sign-in.
 const serial = <T,>(job: () => Promise<T>): Promise<T> => {
@@ -83,34 +101,51 @@ const serial = <T,>(job: () => Promise<T>): Promise<T> => {
   return next;
 };
 
+// Bind the SDK to the wanted account, retrying a configure/logIn that failed earlier. Run inside `serial`.
+async function sync(): Promise<boolean> {
+  if (!available() || typeof wanted !== "string") return false;
+  if (configured && confirmed === wanted) return true;
+  const target = wanted;
+  try {
+    const boxed = await loadPlugin();
+    if (!boxed) return false;
+    const { plugin } = boxed;
+    confirmed = undefined;
+    if (!configured) { await plugin.configure({ apiKey: sdkKey(), appUserID: target }); configured = true; }
+    else await plugin.logIn({ appUserID: target });
+    confirmed = target;
+    packages = {}; packagesFor = null;
+    return true;
+  } catch { confirmed = undefined; return false; }
+}
+
+const ensure = () => serial(sync);
+
 export const revenueCatProvider: BillingProvider = {
   isAvailable: available,
 
-  logIn: userId => serial(async () => {
-    if (!available() || loggedIn === userId) return;
-    try {
-      const boxed = await loadPlugin();
-      if (!boxed) return;
-      const { plugin } = boxed;
-      if (loggedIn === undefined) await plugin.configure({ apiKey: sdkKey(), appUserID: userId });
-      else await plugin.logIn({ appUserID: userId });
-      loggedIn = userId;
-      packages = {};
-    } catch { /* billing stays off for this session; nothing else depends on it */ }
-  }),
+  logIn: userId => {
+    wanted = userId;
+    return ensure().then(() => {});
+  },
 
-  logOut: () => serial(async () => {
-    if (!available() || !loggedIn) return;
-    try {
-      const boxed = await loadPlugin();
-      if (boxed) await boxed.plugin.logOut();
-    } catch { /* already anonymous */ }
-    loggedIn = null;
-    packages = {};
-  }),
+  logOut: () => {
+    wanted = null;
+    return serial(async () => {
+      if (!available() || !configured || wanted !== null || confirmed === null) return;
+      try {
+        const boxed = await loadPlugin();
+        if (boxed) await boxed.plugin.logOut();
+      } catch { /* already anonymous */ }
+      confirmed = null;
+      packages = {}; packagesFor = null;
+    });
+  },
 
   async getPlans() {
-    if (!available() || !loggedIn) return { error: "unavailable" };
+    if (!available() || typeof wanted !== "string") return { error: "unavailable" };
+    if (!(await ensure())) return { error: "network" };
+    const user = wanted;
     try {
       const boxed = await loadPlugin();
       if (!boxed) return { error: "unavailable" };
@@ -120,14 +155,18 @@ export const revenueCatProvider: BillingProvider = {
       packages = {};
       if (current.annual) packages.annual = current.annual;
       if (current.monthly) packages.monthly = current.monthly;
-      const plans = plansFrom({ annual: current.annual, monthly: current.monthly });
+      packagesFor = user;
+      const eligible = isIos ? await eligibleIntros(boxed.plugin, Object.values(packages)) : null;
+      const plans = plansFrom({ annual: current.annual, monthly: current.monthly }, id => !eligible || eligible.has(id));
       return plans.length ? plans : { error: "unavailable" };
     } catch (e) { return { error: errorKind(e) }; }
   },
 
   async purchase(plan): Promise<PurchaseResult> {
-    const aPackage = packages[plan];
-    if (!available() || !aPackage) return { error: "unavailable" };
+    if (!available()) return { error: "unavailable" };
+    if (!(await ensure())) return { error: "network" };
+    const aPackage = packagesFor === wanted ? packages[plan] : undefined;
+    if (!aPackage) return { error: "unavailable" };
     try {
       const boxed = await loadPlugin();
       if (!boxed) return { error: "unavailable" };
@@ -137,13 +176,18 @@ export const revenueCatProvider: BillingProvider = {
       const code = errorCode(e);
       if (code === CANCELLED || (e as { userCancelled?: unknown } | null)?.userCancelled === true) return "cancelled";
       if (code === PENDING) return "pending";
-      if (code === ALREADY_PURCHASED) return "purchased";
+      if (code === ALREADY_PURCHASED) {
+        // The store account owns it, maybe under another app user: a restore moves it to this one.
+        try { await (await loadPlugin())?.plugin.restorePurchases(); } catch { /* activation polling decides */ }
+        return "purchased";
+      }
       return { error: errorKind(e) };
     }
   },
 
   async restore(): Promise<RestoreResult> {
     if (!available()) return { error: "unavailable" };
+    if (!(await ensure())) return { error: "network" };
     try {
       const boxed = await loadPlugin();
       if (!boxed) return { error: "unavailable" };
@@ -155,10 +199,12 @@ export const revenueCatProvider: BillingProvider = {
   async manageUrl() {
     if (!available()) return null;
     try {
-      const boxed = await loadPlugin();
-      const info = boxed ? await boxed.plugin.getCustomerInfo() : null;
-      const url = info?.customerInfo?.managementURL;
-      if (url) return url;
+      if (await ensure()) {
+        const boxed = await loadPlugin();
+        const info = boxed ? await boxed.plugin.getCustomerInfo() : null;
+        const url = info?.customerInfo?.managementURL;
+        if (url) return url;
+      }
     } catch { /* fall through to the store's own page */ }
     return isIos ? STORE_MANAGE_URL.ios : isAndroid ? STORE_MANAGE_URL.android : null;
   },
@@ -166,5 +212,5 @@ export const revenueCatProvider: BillingProvider = {
 
 /** Test hook: forget module state. */
 export function resetRevenueCatForTests() {
-  loading = null; packages = {}; loggedIn = undefined; queue = Promise.resolve();
+  loading = null; packages = {}; packagesFor = null; wanted = undefined; confirmed = undefined; configured = false; queue = Promise.resolve();
 }

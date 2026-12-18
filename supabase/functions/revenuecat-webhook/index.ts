@@ -4,14 +4,11 @@
 // Docs: docs/monetization.md ("The purchase flow").
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
-import { entitlementFromSubscriber, parseEvent, premiumWrite } from "../_shared/revenuecat.mjs";
+import { isLiveEvent, parseEvent } from "../_shared/revenuecat.mjs";
+import { applySandbox, rcConfigured, syncUser } from "../_shared/revenuecatSync.ts";
 
 const WEBHOOK_AUTH = Deno.env.get("REVENUECAT_WEBHOOK_AUTH");
-const ENTITLEMENT_ID = Deno.env.get("REVENUECAT_ENTITLEMENT_ID") || "premium";
-const API_KEY = Deno.env.get("REVENUECAT_API_KEY");
-const APPLY_SANDBOX = Deno.env.get("REVENUECAT_APPLY_SANDBOX") === "true";
 const MAX_BODY_BYTES = 256 * 1024;
-const RC_TIMEOUT_MS = 8000;
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -42,67 +39,11 @@ async function existingProfiles(admin: SupabaseClient, ids: string[]): Promise<s
   return ids.filter((id) => have.has(id));
 }
 
-class RcError extends Error {
-  constructor(public code: string) { super(code); }
-}
-
-// 404 = unknown subscriber; anything else off-nominal throws so RevenueCat retries.
-async function fetchSubscriber(id: string): Promise<{ json: unknown } | { notFound: true }> {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), RC_TIMEOUT_MS);
-  try {
-    const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(id)}`, {
-      headers: { Authorization: `Bearer ${API_KEY}`, Accept: "application/json" },
-      signal: ctl.signal,
-    });
-    if (res.status === 404) { await res.body?.cancel(); return { notFound: true }; }
-    if (!res.ok) { await res.body?.cancel(); throw new RcError(`rc_http_${res.status}`); }
-    try { return { json: await res.json() }; } catch { throw new RcError("rc_bad_json"); }
-  } catch (err) {
-    if (err instanceof RcError) throw err;
-    throw new RcError((err as Error)?.name === "AbortError" ? "rc_timeout" : "rc_network");
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function hadAppliedEvent(admin: SupabaseClient, userId: string): Promise<boolean> {
-  const { data, error } = await admin.from("entitlement_events").select("id")
-    .eq("user_id", userId).eq("applied", true).limit(1);
-  if (error) throw error;
-  return !!data && data.length > 0;
-}
-
-// Re-reads one user's subscriber state and writes it whole. Returns true when a profile row was written.
-async function syncUser(admin: SupabaseClient, userId: string): Promise<boolean> {
-  const got = await fetchSubscriber(userId);
-  const state = "notFound" in got
-    ? ((await hadAppliedEvent(admin, userId)) ? { status: "absent" } : null)
-    : entitlementFromSubscriber(got.json, ENTITLEMENT_ID, Date.now());
-  if (!state || state.status === "malformed") {
-    if (state) throw new RcError("rc_malformed");
-    return false;
-  }
-  const { data: prof, error: profErr } = await admin.from("profiles")
-    .select("premium_until, premium_since").eq("id", userId).maybeSingle();
-  if (profErr) throw profErr;
-  if (!prof) return false;
-  const curMs = prof.premium_until ? Date.parse(prof.premium_until) : NaN;
-  const now = Date.now();
-  const w = premiumWrite({ premiumUntilMs: Number.isFinite(curMs) ? curMs : null, premiumSince: prof.premium_since }, state, now);
-  if (!w) return false;
-  const patch: Record<string, string> = { premium_until: new Date(w.premiumUntilMs).toISOString() };
-  if (w.setSince) patch.premium_since = new Date(now).toISOString();
-  const { error: updErr } = await admin.from("profiles").update(patch).eq("id", userId);
-  if (updErr) throw updErr;
-  return true;
-}
-
 Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   try {
     // Dormant until configured: with verify_jwt off, anything else would be an unauthenticated write path.
-    if (!WEBHOOK_AUTH || !API_KEY) return json(503, { error: "not configured" });
+    if (!WEBHOOK_AUTH || !rcConfigured()) return json(503, { error: "not configured" });
     if (req.method !== "POST") return json(405, { error: "method" });
     if (!(await sameSecret(req.headers.get("authorization") || ""))) return json(401, { error: "unauthorized" });
 
@@ -138,8 +79,8 @@ Deno.serve(async (req) => {
       if (prior?.processed_at) return ok({ duplicate: true });
     }
 
-    // Only PRODUCTION triggers a sync; TEST and unknown environments are recorded, never acted on.
-    const live = ev.type !== "TEST" && (ev.environment === "PRODUCTION" || (ev.environment === "SANDBOX" && APPLY_SANDBOX));
+    // TEST and unknown environments are recorded, never acted on.
+    const live = isLiveEvent(ev, applySandbox());
     let applied = false;
     if (live) {
       for (const id of users) if (await syncUser(admin, id)) applied = true;

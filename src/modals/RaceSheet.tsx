@@ -43,8 +43,6 @@ type Props = {
   onGroupJoinClosed?: () => void;
   clearGroupNews?: (editionId?: string) => void;
   isPremium?: boolean;
-  // Premium affordances may show for this account (feature flag).
-  premiumOpen?: boolean;
   showToast?: (msg: string, type?: string) => void;
   onClose: () => void;
 };
@@ -63,7 +61,7 @@ function editionsOf(race: CatalogueRace | JoinedRace): CatalogueEdition[] {
 }
 
 // The race page: one edition's details, the runner's goal for it, and what they can do with it.
-export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWishlist, setGoal, removePart, promote, saveResult, report, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, groupJoin, onGroupJoinClosed, clearGroupNews, isPremium, premiumOpen, showToast, onClose }: Props) {
+export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWishlist, setGoal, removePart, promote, saveResult, report, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, groupJoin, onGroupJoinClosed, clearGroupNews, isPremium, showToast, onClose }: Props) {
   const { t, i18n } = useTranslation();
   useDismissable(true, onClose);
   const today = ymd(new Date());
@@ -237,11 +235,11 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
                   <Target size={15}/>{preview ? t("races.goal.updatePlan", { time: fmt.dur(goalSec) }) : t("races.goal.saveGoal")}
                 </button>
               )}
-              {isTarget && (isPremium || premiumOpen) && (
+              {isTarget && isPremium && (
                 <RaceBriefingLink plan={plan} settings={settings} participations={Object.values(byId)} runs={runs} today={today}
                   raceName={String(race.name)} elevationOf={() => ed.elevation ?? null}/>
               )}
-              {isTarget && (isPremium || premiumOpen) && (
+              {isTarget && isPremium && (
                 <PacingPlanLink distanceKm={ed.distanceKm} goalSec={savedGoal} runs={runs}
                   elevation={Number(settings.raceElevation) || ed.elevation || 0} raceName={String(race.name)}/>
               )}

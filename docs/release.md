@@ -388,9 +388,9 @@ as `coach-agent` above): `liveShare.mjs` for `live-watch`, `livePublish.mjs`
 migration applied (it is) or it answers 500 by design. See
 `docs/live-sharing.md` for the capability model.
 
-**`revenuecat-webhook` is a third `verify_jwt: false` function** (RevenueCat calls
+**`revenuecat-webhook` is another `verify_jwt: false` function** (RevenueCat calls
 with no Supabase JWT; the `Authorization` header is checked inside). It needs
-`_shared/revenuecat.mjs` beside `source/index.ts`, and its secrets
+`_shared/revenuecat.mjs` and `_shared/revenuecatSync.ts` beside its entrypoint (`premium-sync`, JWT-verified, needs the same two), and its secrets
 (`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_API_KEY`, optional `REVENUECAT_ENTITLEMENT_ID`,
 `REVENUECAT_APPLY_SANDBOX`) are set with `supabase secrets set`; unset, it
 answers 503. Merge order with its migration is safe (42P01/PGRST205 answers

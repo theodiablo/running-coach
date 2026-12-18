@@ -27,7 +27,7 @@ export async function readPremiumState(uid: string): Promise<PremiumState | null
       ({ data, error } = await supabase
         .from("profiles").select("premium_until").eq("id", uid).maybeSingle());
     }
-    if (error) return null;
+    if (error || data == null) return null; // every account has a row; none means an anonymous read (RLS)
     const value = data?.premium_until;
     return { until: typeof value === "string" ? value : null, features: featuresFrom({ data, error: null }, "features") };
   } catch {
@@ -66,3 +66,9 @@ export function fetchGlobalFeatures(opts?: { fresh?: boolean }): Promise<string[
 
 // Test seam: forget the session cache.
 export const resetGlobalFeaturesCache = () => { globalFeaturesRead = null; lastGlobalFeatures = []; };
+
+// Asks the server to re-read this account's entitlement from the store ledger now (premium-sync), so activation
+// does not wait on a late or lost webhook. States nothing: the server decides. Never throws.
+export async function requestPremiumSync(): Promise<void> {
+  try { await supabase.functions.invoke("premium-sync", { method: "POST" }); } catch { /* the poll carries on */ }
+}

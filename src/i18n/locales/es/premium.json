@@ -45,7 +45,7 @@
     "introPrice": "Precio de introducción: {{price}} el primer periodo.",
     "subscribe": "Suscribirme",
     "waitingStore": "Esperando a la tienda…",
-    "autoRenew": "{{plan}}. Tu suscripción se renueva automáticamente hasta que la canceles, y el cobro se hace a través de tu cuenta de {{store}}. Puedes cancelarla en cualquier momento en los ajustes de {{store}}, al menos 24 horas antes de la fecha de renovación.",
+    "autoRenew": "{{plan}}. Tu suscripción se renueva automáticamente hasta que la canceles, y el cobro se hace a través de tu cuenta de {{store}}. Puedes cancelarla en cualquier momento en los ajustes de {{store}}.",
     "storeApple": "Apple",
     "storeGoogle": "Google Play",
     "restore": "Restaurar compras",
@@ -63,17 +63,20 @@
       "not_allowed": "Las compras están desactivadas en este dispositivo.",
       "unavailable": "Premium no está disponible ahora mismo. Inténtalo más tarde.",
       "store": "La tienda no pudo completar la operación. Inténtalo de nuevo en un momento.",
-      "unknown": "Algo salió mal y no se te ha cobrado. Inténtalo de nuevo.",
-      "manage": "No hemos podido abrir los ajustes de tu suscripción. Abre en su lugar la página de suscripciones de tu tienda."
+      "unknown": "Algo salió mal. Revisa tu cuenta de la tienda antes de volver a intentarlo, o usa Restaurar compras.",
+      "manage": "No hemos podido abrir los ajustes de tu suscripción. Abre en su lugar la página de suscripciones de tu tienda.",
+      "notYet": "Premium todavía no está disponible en esta versión de la app."
     },
     "youArePremium": "Eres Premium",
     "until": "Activo hasta el {{date}}.",
-    "renewsUnlessCancelled": "Se renueva automáticamente salvo que lo canceles en tu tienda.",
+    "renewsUnlessCancelled": "Si te suscribiste en {{store}}, se renueva automáticamente salvo que lo canceles allí.",
     "manageInApp": "Gestiona tu suscripción en la app de Android o iPhone donde te suscribiste.",
     "manage": "Gestionar suscripción",
     "appOnly": "Premium es una suscripción que empiezas en la app de Android o iPhone. Cuando la tengas, también se desbloquea aquí.",
     "terms": "Términos de uso (estándar de Apple)",
     "disclaimer": "Aviso de salud y seguridad",
-    "privacy": "Política de privacidad"
+    "privacy": "Política de privacidad",
+    "autoRenewApple": "El pago se carga a tu ID de Apple al confirmar la compra. La suscripción se renueva automáticamente salvo que la canceles al menos 24 horas antes del final del periodo en curso.",
+    "activeNoDate": "Activo."
   }
 }

@@ -7,13 +7,13 @@ import { Notice } from "../../components/ui/Notice";
 import { Segmented } from "../../components/ui/Segmented";
 import { APPLE_EULA_URL, DISCLAIMER_URL, PRIVACY_URL } from "../../constants";
 import { billingAvailable, getPlans, openManage, purchase, restore, type BillingErrorKind, type BillingPlan, type PlanId } from "../../billing";
-import { isIos } from "../../native";
-import { isPremiumActive } from "../../premium";
+import { isIos, isNative } from "../../native";
+import { isPremiumActive, requestPremiumSync } from "../../premium";
 import { track } from "../../telemetry";
 import { fmt, ymd } from "../../utils/format";
 
 // Settings › Premium: the one door of the no-nag contract (docs/monetization.md). The page never
-// grants premium: after a purchase it re-reads profiles.premium_until until the webhook lands.
+// grants premium: after a purchase it asks the server to re-read the store (premium-sync) and polls profiles.premium_until.
 export const ACTIVATE_POLL_MS = 3000;
 export const ACTIVATE_TRIES = 20;
 
@@ -38,7 +38,7 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
   const until = isPremiumActive(freshUntil) ? freshUntil : premiumUntil;
 
   const [plans, setPlans] = useState<BillingPlan[] | null>(null);
-  const [plansFailed, setPlansFailed] = useState(false);
+  const [plansFailed, setPlansFailed] = useState<BillingErrorKind | null>(null);
   const [loadNonce, setLoadNonce] = useState(0);
   const [plan, setPlan] = useState<PlanId>("annual");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -51,14 +51,16 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
   useEffect(() => { refresh.current = onRefreshPremium; });
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { track("premium_page_opened", { source }); }, [source]);
+  // A runner who bought and backed out mid-activation reopens to the fresh entitlement.
+  useEffect(() => { void refresh.current(); }, []);
 
   useEffect(() => {
     if (!available || premium) return;
     let live = true;
     void getPlans().then(res => {
       if (!live) return;
-      if (Array.isArray(res)) { setPlans(res); setPlansFailed(false); if (!res.some(p => p.id === "annual")) setPlan("monthly"); }
-      else setPlansFailed(true);
+      if (Array.isArray(res)) { setPlans(res); setPlansFailed(null); if (!res.some(p => p.id === "annual")) setPlan("monthly"); }
+      else setPlansFailed(res.error);
     });
     return () => { live = false; };
   }, [available, premium, loadNonce]);
@@ -67,6 +69,9 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
   const waitForActivation = async (planId: PlanId | "none") => {
     setPhase("activating");
     for (let i = 0; i < ACTIVATE_TRIES; i++) {
+      // Ask for a server re-read at the start and halfway: the webhook may be late or lost.
+      if (i === 0 || i === ACTIVATE_TRIES / 2) await requestPremiumSync();
+      if (!alive.current) return;
       const v = await refresh.current();
       if (!alive.current) return;
       if (isPremiumActive(v)) {
@@ -126,12 +131,13 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
   );
 
   if (premium) {
+    const lifetime = !!until && new Date(until).getUTCFullYear() >= 2099; // comps carry no store subscription
     return (
       <div className="space-y-5">
         <Card className="space-y-1.5">
           <p className="text-base font-bold text-fg">{t("premium.page.youArePremium")}</p>
-          {until && <p className="text-sm text-fg-subtle">{t("premium.page.until", { date: fmt.date(ymd(new Date(until))) })}</p>}
-          <p className="text-xs text-fg-muted">{t(available ? "premium.page.renewsUnlessCancelled" : "premium.page.manageInApp")}</p>
+          {until && <p className="text-sm text-fg-subtle">{lifetime ? t("premium.page.activeNoDate") : t("premium.page.until", { date: fmt.date(ymd(new Date(until))) })}</p>}
+          {!lifetime && <p className="text-xs text-fg-muted">{available ? t("premium.page.renewsUnlessCancelled", { store }) : t("premium.page.manageInApp")}</p>}
         </Card>
         {error && <Notice tone="error" live>{t("premium.page.errors.manage")}</Notice>}
         {available && <Button variant="secondary" fullWidth onClick={manage}>{t("premium.page.manage")}</Button>}
@@ -142,7 +148,7 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
   if (!available) {
     return (
       <div className="space-y-5">
-        <Notice tone="info">{t("premium.page.appOnly")}</Notice>
+        <Notice tone="info">{t(isNative ? "premium.page.errors.notYet" : "premium.page.appOnly")}</Notice>
         {features}
       </div>
     );
@@ -173,10 +179,12 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
       {error && <Notice tone="error" live>{t(`premium.page.errors.${error}`)}</Notice>}
       {restoreMsg === "none" && <Notice tone="info" live>{t("premium.page.restoreNone")}</Notice>}
 
-      {plansFailed ? (
+      {plansFailed === "unavailable" ? (
+        <Notice tone="info" live>{t("premium.page.errors.notYet")}</Notice>
+      ) : plansFailed ? (
         <Notice tone="warn" live>
           <p>{t("premium.page.errors.plans")}</p>
-          <button type="button" onClick={() => { setPlansFailed(false); setLoadNonce(n => n + 1); }} className={`mt-1.5 font-semibold ${LINK}`}>
+          <button type="button" onClick={() => { setPlansFailed(null); setLoadNonce(n => n + 1); }} className={`mt-1.5 font-semibold ${LINK}`}>
             {t("premium.page.retry")}
           </button>
         </Notice>
@@ -209,6 +217,7 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
           </Button>
           <p className="text-2xs text-fg-faint leading-relaxed">
             {chosen ? t("premium.page.autoRenew", { plan: priceLine(chosen), store }) : ""}
+            {chosen && isIos ? ` ${t("premium.page.autoRenewApple")}` : ""}
           </p>
         </div>
       )}

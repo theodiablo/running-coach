@@ -26,7 +26,7 @@ const settingsOf = (over: Record<string, unknown> = {}) =>
 
 const sheet = (over: { isPremium?: boolean; premiumOpen?: boolean; settings?: SettingsState; runs?: Run[] } = {}) => render(
   <RaceSheet race={race(RACE_DATE)} editionId="ed-1" byId={{}} settings={over.settings ?? settingsOf()} runs={over.runs ?? []}
-    isPremium={over.isPremium} premiumOpen={over.premiumOpen} addWishlist={vi.fn()} setGoal={vi.fn()} removePart={vi.fn()} promote={vi.fn()}
+    isPremium={over.isPremium} {...{ premiumOpen: over.premiumOpen }} addWishlist={vi.fn()} setGoal={vi.fn()} removePart={vi.fn()} promote={vi.fn()}
     saveResult={vi.fn()} report={vi.fn()} onPublicNameSaved={vi.fn()} onClose={vi.fn()}/>);
 
 describe("Pacing plan on the race page", () => {
@@ -35,9 +35,9 @@ describe("Pacing plan on the race page", () => {
     expect(screen.queryByRole("button", ACTION)).toBeNull();
   });
 
-  it("offers it to a free runner in the premium cohort, never to one outside it", () => {
+  it("shows a free runner in the premium cohort nothing: it has no inner gate", () => {
     sheet({ isPremium: false, premiumOpen: true });
-    expect(screen.getByRole("button", ACTION)).toBeInTheDocument();
+    expect(screen.queryByRole("button", ACTION)).toBeNull();
   });
   it("offers it to a premium runner on the target race, and the finish equals the goal", () => {
     sheet({ isPremium: true });

@@ -153,6 +153,47 @@ describe("the model's text", () => {
   });
 });
 
+describe("whole-second rounding", () => {
+  it("never writes 5:60: average, split and target pace round to a whole second first", () => {
+    const c = buildDebriefContext({
+      today: TODAY, runs: [], run: { ...run, km: 5, durationSec: 1798 },
+      planned: { date: TODAY, type: "EASY", km: 5, pace: 329.7 },
+      digest: { splits: [299.6, 330, 331, 332].map((p, i) => ({ k: i + 1, p })) },
+    });
+    expect(c).toContain("average pace: 6:00/km");
+    expect(c).toContain("km 1 at 5:00/km");
+    expect(c).toContain("target pace 5:30/km");
+    expect(c).not.toMatch(/:60/);
+  });
+});
+
+describe("unknownNumbers: a realistic December facts block", () => {
+  const prev = [
+    { id: "a", date: "2026-12-14", type: "EASY", km: 5, durationSec: 1650, hr: 150 },
+    { id: "b", date: "2026-12-12", type: "EASY", km: 6, durationSec: 2100 },
+    { id: "c", date: "2026-12-10", type: "LONG", km: 10, durationSec: 3300 },
+  ];
+  const facts = buildDebriefContext({
+    today: "2026-12-18", runs: prev,
+    run: { id: "r", date: "2026-12-17", type: "EASY", km: 8, durationSec: 2712, hr: 146, hrMax: 171, effort: 4 },
+    planned: { date: "2026-12-17", type: "EASY", km: 8, pace: 330, desc: "Easy 8 km" },
+  }) as string;
+  const passes = [
+    "You ran about 45 minutes today.", "An 8.0 km run, well done.", "Your pace of 05:39 was steady.",
+    "Rest for the next 1 or 2 days.", "That is your last 3 runs, all steady.", "Mostly in zone 2.", "You rated it 4 out of 10.",
+    "Effort 4 felt right.", "You ran 8 km in 45:12 at 5:39/km with 146 bpm.", "Just over 45 minutes of running.",
+    "Right on the 5:30/km target.", "On 2026-12-17 you did well.", "A 5 km run before, then 6 km.",
+  ];
+  it.each(passes)("accepts %s", (t) => expect(unknownNumbers(t, facts)).toEqual([]));
+  const flagged: [string, string[]][] = [
+    ["A 12 km run, nice.", ["12"]], ["Only 17 minutes of it was hard.", ["17"]], ["Your 4th run this week.", ["4"]],
+    ["It was about 3 km further than usual.", ["3"]], ["Your effort was 4 km.", ["4"]], ["Heart rate hit 155 bpm.", ["155"]],
+    ["You held 5:20/km.", ["5:20"]], ["On 2026-12-11 you ran.", ["2026-12-11"]], ["Back in 2026 you started.", ["2026"]],
+    ["That is 7 out of 10 effort.", ["7"]], ["Your best of the 18 days.", ["18"]],
+  ];
+  it.each(flagged)("flags %s", (t, bad) => expect(unknownNumbers(t, facts)).toEqual(bad));
+});
+
 describe("the prompt", () => {
   it("states the safety rules the debrief lives by", () => {
     for (const rule of ["2 or 3 short sentences", "ONLY the numbers", "No medical claims", "never guilt", "You change nothing"]) {
@@ -189,8 +230,11 @@ describe("buildDebriefContext bounds (the blob is user-writable)", () => {
     expect((c.match(/^- 2026-12-16/gm) ?? []).length).toBe(6);
   });
   it("refuses a context over the byte ceiling", () => {
-    const c = buildDebriefContext({ ...base, run, digest: { hrZones: Array.from({ length: 2000 }, (_, i) => ({ zone: i, label: "L".repeat(50), pctTime: 1 })) } });
-    expect(c === null || c.length <= DEBRIEF_CONTEXT_MAX_CHARS).toBe(true);
+    const zones = (label: string) => ({ hrZones: [1, 2, 3].map((i) => ({ zone: `Z${i}`, label, pctTime: 10 * i })) });
+    const ok = buildDebriefContext({ ...base, run, digest: zones("Easy") });
+    expect(ok).not.toBeNull();
+    expect(ok.length).toBeLessThanOrEqual(DEBRIEF_CONTEXT_MAX_CHARS);
+    expect(buildDebriefContext({ ...base, run, digest: zones("L".repeat(DEBRIEF_CONTEXT_MAX_CHARS)) })).toBeNull();
   });
   it("the pending window outlives a worst-case model call", () => expect(DEBRIEF_PENDING_MS).toBe(600_000));
 });

@@ -104,7 +104,7 @@
   },
   "deleteAccount": {
     "title": "Delete account",
-    "body": "This permanently deletes your account and all associated data — runs, GPS routes, training plan, and settings. <bold>This cannot be undone.</bold>",
+    "body": "This permanently deletes your account and all associated data — runs, GPS routes, training plan, and settings. <bold>This cannot be undone.</bold> A Premium subscription keeps billing until you cancel it in your App Store or Google Play account.",
     "error": "Something went wrong. Please try again.",
     "errorWithEmail": "Something went wrong. Please try again or email {{email}}."
   },

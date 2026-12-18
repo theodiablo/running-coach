@@ -27,4 +27,15 @@ describe("SettingsModal premium entry", () => {
     render(<SettingsModal {...base} isPremium premiumUntil={new Date(Date.now() + 864e5 * 9).toISOString()}/>);
     expect(screen.getByText("Premium")).toBeInTheDocument();
   });
+
+  it("a deep link to Premium falls back to the hub for a runner who cannot see it", () => {
+    render(<SettingsModal {...base} initialPage="premium" isPremium={false}/>);
+    expect(screen.getByText("Account")).toBeInTheDocument();
+    expect(screen.queryByText("What Premium adds")).toBeNull();
+  });
+
+  it("a deep link to Premium opens the page for the cohort", () => {
+    render(<SettingsModal {...base} initialPage="premium" premiumOpen/>);
+    expect(screen.getByText("What Premium adds")).toBeInTheDocument();
+  });
 });

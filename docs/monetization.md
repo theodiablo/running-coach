@@ -65,8 +65,8 @@ reached.
 | 2 | **Coach conversations** | a weekly allowance (see below) | the daily safety budget (`PREMIUM_RATE_LIMIT_PER_DAY`, 40) | **Built, dormant** (`COACH_WEEKLY_ALLOWANCE`, off, global): free side stays on the old daily cap until the env switch is set, together with the global flag |
 | 3 | **Post-run debrief**: two or three sentences on the run just saved (`docs/coach-agent.md`, "Post-run debrief") | absent | every run saved through the review flow | **Built**, premium accounts only (no teaser: an app-raised surface) |
 | 4 | **Speaks up when something changes**: missed sessions, a steep load ramp or drifting heart rate raise a proposed change | absent | yes | **Built**, premium accounts only, `isPremium` only (no teaser: an app-raised surface); see "The coach speaks up" below |
-| 5 | **Race-week briefing and race-day pacing plan**: per-kilometre splits for the course's elevation, from the existing predictions | absent | yes | **Built**: the race-day pacing plan and the race-week briefing (below), both client-only; the pacing plan and the race page's briefing link behind `premiumOpen`, the Home links `isPremium` only |
-| 6 | **Period comparisons** in Progress → Stats: this build against the last one, year over year, a year in review, PB progression | current stats and PBs | the comparisons | **Built**, hidden behind `premiumOpen`: the Stats "Compare periods", "Personal best progress" and "Year in review" cards, premium only |
+| 5 | **Race-week briefing and race-day pacing plan**: per-kilometre splits for the course's elevation, from the existing predictions | absent | yes | **Built**: the race-day pacing plan and the race-week briefing (below), both client-only and `isPremium` only (a free runner sees nothing) |
+| 6 | **Period comparisons** in Progress → Stats: this build against the last one, year over year, a year in review, PB progression | current stats and PBs | the comparisons | **Built**, `isPremium` only: the Stats "Compare periods", "Personal best progress" and "Year in review" cards; a free runner sees nothing, flag or not |
 | 7 | **Route finder** (`docs/route-finder.md`) | a small monthly taste (about two routes), once unveiled | unlimited within the quota | **Built, dormant** (`ROUTE_FREE_TASTE`, off), hidden behind `premiumOpen`: free side stays premium-only until the env switch is set, together with the global flag |
 
 The list stops there on purpose: a short list where each item is clearly good
@@ -343,8 +343,9 @@ RLS still let a user read their own state):
 The history lives in `public.entitlement_events` (`20261217230503_revenuecat_entitlements.sql`,
 append-only, service-role only, no raw payload), written by the RevenueCat webhook,
 which is the single automated writer of these columns. Manual comps therefore go
-through RevenueCat's *granted entitlements* (see "The purchase flow"): a hand
-edit here is overwritten by the next event for that user.
+through RevenueCat's *granted entitlements* (see "The purchase flow"). A hand
+edit is left alone only while RevenueCat has never granted that account
+anything; after its first applied event the next one overwrites it.
 
 **Enforcement** is always server-side, per feature:
 
@@ -437,9 +438,12 @@ few accounts first and then to everyone without a release.
   OR the account has it (`src/features.ts`, read in `src/premium.ts`). **Fail closed**: a
   failed read, a missing column (42703) or a missing row all mean off. The app
   reads `features` in the same request as `premium_until`, with the global list; `App.tsx` threads the result as `premiumOpen`.
-- **What it opens.** Client: every `isPremium || premiumOpen` affordance (Premium
-  hub entry, teaser paths, Stats cards, pacing and briefing links, route finder
-  entry, coach "See Premium" link). Nothing server-side: the free coach allowance
+- **What it opens.** Client: every `isPremium || premiumOpen` affordance, which
+  is only ever a door to the Premium page (the hub entry, the teaser paths, the
+  route finder entry, the coach "See Premium" link). A feature with no server
+  half (Stats cards, pacing plan, race briefing) stays `isPremium` only, or the
+  flag would hand it out free. The RevenueCat SDK is configured only for an
+  account that is premium or has the flag, so no other runner's id reaches it. Nothing server-side: the free coach allowance
   (`COACH_WEEKLY_ALLOWANCE`) and the free route taste (`ROUTE_FREE_TASTE`) are
   global env switches that never look at the flag. They stay OFF during the
   cohort phase and are turned on together with the global flag; turned on
@@ -548,10 +552,28 @@ subscriber demoted by an expiring monthly on the other store, a comp overwritten
 by a renewal). Re-reading the subscriber makes the write the user's whole
 current state, so the worst a forged event can do is cause a re-read.
 
-**Manual comps** go through RevenueCat granted entitlements (Customer page, user
-id = auth user id, grant `premium` for a duration). The grant arrives as an
-event, the read sees it, and the webhook writes it; a hand SQL edit would be
-reverted by the next event for that user.
+**Manual comps** go through RevenueCat granted entitlements (Customer profile,
+user id = auth user id, Entitlements, Grant `premium` for a duration). The grant
+arrives as a production `NON_RENEWING_PURCHASE` with store `PROMOTIONAL`
+(removal as `CANCELLATION`), the read sees it, and the webhook writes it. A
+`premium_until` set by SQL survives only until RevenueCat first grants that
+account something: "absent" in RevenueCat revokes only what RevenueCat granted
+(an earlier applied event exists). **Move every existing SQL comp, your own
+included, to a granted entitlement before the first sandbox purchase**, or that
+account's comp is replaced by whatever the purchase leaves behind.
+
+**A late or lost webhook.** RevenueCat retries a failed delivery 5 times over
+about 80 minutes and then stops. `premium-sync` (JWT-authenticated, the caller's
+own id only, one call per 15 s through the ledger's unique `event_id`, recorded
+as `CLIENT_SYNC`) runs the same re-read and write on request; the Premium page
+calls it right after a purchase and after Restore, so activation does not wait
+on the webhook. The client still never states an entitlement: it only chooses
+when the server reads RevenueCat.
+
+**Sandbox.** The subscriber read lists sandbox purchases beside real ones. An
+entitlement whose backing subscription is `is_sandbox` reads as absent unless
+`REVENUECAT_APPLY_SANDBOX=true`, so a TestFlight or licence-tester purchase
+never becomes premium in production.
 
 **TRANSFER.** Restoring on a new account moves the entitlement in RevenueCat
 (requires restore behaviour "transfer to the new app user id"). The event lists
@@ -559,18 +581,23 @@ reverted by the next event for that user.
 re-read, so the `from` user loses premium and the `to` user gains it from the
 same event, with no waiting for a later one.
 
-**Unverified payload and REST response.** The event and field names, and the
-REST subscriber shape (`subscriber.entitlements.<id>.expires_date`,
-`grace_period_expires_date`, null expiry = lifetime), were written from memory of
-RevenueCat's formats; the build sandbox cannot reach revenuecat.com. Before
-unveiling, send RevenueCat's test event and one sandbox purchase and compare the
-stored `entitlement_events` row and the fields against `parseEvent`, and a real
-subscriber read against `entitlementFromSubscriber`; fix the parsers, not the
-data. Anything the parser does not recognise answers 500 and writes nothing.
+**Checked against RevenueCat's docs (2026-12), not yet against live traffic.**
+The event fields and types, the retry schedule, the header auth (the value is
+sent verbatim, so the secret is the whole dashboard value) and the v1 subscriber
+shape all match. Three things the docs changed: `GET /v1/subscribers/{id}`
+*creates* an unknown customer and answers 201 with no entitlements (there is no
+404), a TRANSFER carries no `app_user_id` and may omit `environment` (treated as
+live), and RevenueCat itself recommends this re-read over per-event logic.
+Still unproven: the TEST event's JSON, the v1 rate limit, and whether a V2
+secret key is accepted by the v1 endpoint, so create the key as **V1**. Before
+unveiling, send the test event and one sandbox purchase and compare the stored
+row and `profiles.premium_until`; fix the parsers, not the data.
 
 ### Activation checklist (maintainer)
 
-1. RevenueCat project with the iOS and Android apps added.
+1. RevenueCat project with the iOS and Android apps added. Webhooks are a Pro
+   plan feature (free under $2,500 of monthly tracked revenue, then 1% of
+   revenue before store fees): check the plan shows them enabled.
 2. App Store Connect: enrol in the Small Business Program; create a
    subscription group with monthly and annual products. Play Console: the same
    two products. Connect both stores to RevenueCat (shared secret / service
@@ -578,7 +605,9 @@ data. Anything the parser does not recognise answers 500 and writes nothing.
 3. RevenueCat entitlement `premium` attached to both products; an offering with
    `monthly` and `annual` packages, annual the default.
 4. Webhook in RevenueCat: URL `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`,
-   Authorization header value = `REVENUECAT_WEBHOOK_AUTH`.
+   Authorization header value = `REVENUECAT_WEBHOOK_AUTH`. Limit it to the
+   recommended event types (experiment and virtual-currency events would each
+   cost a subscriber read).
 5. Function secrets above set (including `REVENUECAT_API_KEY`); RevenueCat
    restore behaviour set to transfer to the new app user id (not legacy
    aliasing); the migration has landed (merge first, verify with
@@ -590,4 +619,15 @@ data. Anything the parser does not recognise answers 500 and writes nothing.
    check the stored row and `profiles.premium_until`; then unset the flag
    immediately (sandbox entitlements may still appear in the subscriber read).
 8. Privacy policy: add the payments-processor entry (RevenueCat, Apple, Google).
-9. Only then open the tier by feature flag, in the order under "Rollout by feature flag" (your own account first, never everyone first). The two free-tier env switches stay off until the global flag.
+   App Store privacy details and Play Data safety: declare Purchases and User ID.
+9. Native setup the sandbox cannot do or prove (all before the first sandbox
+   purchase): enable the **In-App Purchase capability** on the iOS target in
+   Xcode and let it resolve the SPM package; run one **release** Android build
+   (R8 has only ever seen the debug APK with this plugin); and decide
+   `MainActivity`'s `launchMode`. RevenueCat warns that anything but `standard`
+   or `singleTop` can cancel a purchase when the app is backgrounded (a bank
+   app's 3-D Secure check); ours is `singleTask`, Capacitor's default, which the
+   auth deep links were tested on. Changing it needs the sign-in and deep-link
+   paths re-tested on a device.
+10. Move existing SQL comps to granted entitlements (above).
+11. Only then open the tier by feature flag, in the order under "Rollout by feature flag" (your own account first, never everyone first). The two free-tier env switches stay off until the global flag.
