@@ -9,12 +9,13 @@ import type { CardStyle } from "./cardModel";
 // Where the time went between Share and the sheet, in ms (docs/share-card.md, "Speed").
 export type HandoffTimings = { prepMs?: number; writeMs?: number; waitMs?: number; sheetMs?: number };
 
-export type ShareEntry = "finish" | "detail";
+export type ShareEntry = "finish" | "detail" | "progress" | "toast" | "stats" | "story";
+export type ShareStyle = CardStyle | "badge" | "badges" | "stats" | "year";
 type Handoff = "shared" | "saved";
 
 type Row =
-  | { event: "opened"; entry: ShareEntry; preselected: CardStyle }
-  | { event: Handoff | "closed"; entry: ShareEntry; preselected: CardStyle; chosen: CardStyle; first_share: boolean };
+  | { event: "opened"; entry: ShareEntry; preselected: ShareStyle }
+  | { event: Handoff | "closed"; entry: ShareEntry; preselected: ShareStyle; chosen: ShareStyle; first_share: boolean };
 
 const sharePlatform = (): "web" | "ios" | "android" => (platform === "ios" || platform === "android" ? platform : "web");
 
@@ -32,12 +33,12 @@ function bump(row: Row) {
   }
 }
 
-export function shareOpened(entry: ShareEntry, preselected: CardStyle) {
+export function shareOpened(entry: ShareEntry, preselected: ShareStyle) {
   bump({ event: "opened", entry, preselected });
   track("share_card_opened", { entry, preselected });
 }
 
-export function shareHandedOff(event: Handoff, entry: ShareEntry, preselected: CardStyle, chosen: CardStyle, firstShare: boolean,
+export function shareHandedOff(event: Handoff, entry: ShareEntry, preselected: ShareStyle, chosen: ShareStyle, firstShare: boolean,
   timings: HandoffTimings = {}) {
   bump({ event, entry, preselected, chosen, first_share: firstShare });
   // The counter never gets the timings: they go only to consent-gated analytics.
@@ -46,6 +47,6 @@ export function shareHandedOff(event: Handoff, entry: ShareEntry, preselected: C
 }
 
 // Only for a visit that handed nothing off: `chosen` is the style on screen when it closed.
-export function shareClosed(entry: ShareEntry, preselected: CardStyle, chosen: CardStyle) {
+export function shareClosed(entry: ShareEntry, preselected: ShareStyle, chosen: ShareStyle) {
   bump({ event: "closed", entry, preselected, chosen, first_share: false });
 }

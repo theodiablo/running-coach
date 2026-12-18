@@ -51,6 +51,8 @@ import { hasTestRun, inRaceDayMode, openRaceDayPlan, upcomingRace } from "../uti
 import { catalogueRaceLabel } from "../utils/races";
 import { useSeenOnScreen } from "../hooks/useSeenOnScreen";
 import { RaceWeekLinkCard } from "../components/RaceWeekLinkCard";
+import { YearStoryCard } from "../components/YearStoryCard";
+import { yearInReviewWindow, yearReview } from "../utils/yearReview";
 import { raceWeekLinkSpent, raceWeekTarget } from "../utils/raceWeekLink";
 import { PacingPlanLink } from "../components/PacingPlanLink";
 import { RaceBriefingLink } from "../components/RaceBriefingLink";
@@ -111,6 +113,7 @@ type DashboardProps = {
   keepRaceDate?: (c: RaceDateChange) => void;
   stretchLog?: StretchLogEntry[];
   openStretch?: (target?: StretchSuggestion) => void;
+  openYearStory?: (year: number) => void;
   saveSettings?: (s: SettingsState) => void;
   patchSettings?: (patch: Partial<SettingsState>) => void;
   recorderOpen?: boolean;
@@ -140,7 +143,7 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openCoachWith, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, patchSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, garminIntroOpen = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openCoachWith, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, openYearStory, saveSettings, patchSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, garminIntroOpen = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
@@ -299,6 +302,23 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     if (patchSettings) patchSettings({ raceLinkAsk });
     else saveSettings({ ...settings, raceLinkAsk });
   };
+  // The year in review reaches existing runners (absent = not yet shown), in Dec and Jan only. Captured at mount so
+  // spending it (seen, opened, dismissed) can't pull the card from under the reader.
+  const [yearAsk] = useState(() => {
+    const year = yearInReviewWindow(todayStr);
+    return year != null && settings.yearStorySeen !== String(year) ? year : null;
+  });
+  const [yearGone, setYearGone] = useState(false);
+  const yearReady = useMemo(() => yearAsk != null
+    && !!yearReview({ runs, participations: races?.participations || [], stretch: stretchLog, year: yearAsk, today: todayStr }),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
+  [yearAsk, runs, races, stretchLog, todayStr, i18n.language]);
+  const yearCard = yearReady && !yearGone ? yearAsk : null;
+  const spendYear = () => {
+    if (yearAsk == null || settings.yearStorySeen === String(yearAsk)) return;
+    if (patchSettings) patchSettings({ yearStorySeen: String(yearAsk) });
+    else saveSettings?.({ ...settings, yearStorySeen: String(yearAsk) });
+  };
   const fieldIntro = showFieldIntro ? fieldIntroCandidates(races?.participations || [], todayStr) : [];
   // Group news is held from the first render it arrives in, so spending it (the hub drops it) can't pull the card from under the reader.
   const [heldGroupNews, setHeldGroupNews] = useState(groupNews ?? null);
@@ -343,6 +363,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     : watchNudge && saveSettings && !recorderOpen ? "watchConnect"
     : updateCardShows(update, recorderOpen, readUpdateDismissed()) ? "update"
     : reviewCard && !recorderOpen ? "review"
+    : yearCard != null && openYearStory && saveSettings && !recorderOpen ? "year"
     : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro"
     : garminIntro === "held" && saveSettings && !recorderOpen ? "garminIntro" : null;
 
@@ -605,6 +626,11 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           goalSec={(races?.participations || []).find(p => p.editionId === heldGroupNews.editionId)?.goalSec ?? null}
           onSeen={() => spendGroupNews(heldGroupNews.editionId)} onOpenRace={openRaceGroup}
           onNameSaved={onPublicNameSaved ?? (() => {})} showToast={showToast}/>
+      )}
+      {slot === "year" && yearCard != null && openYearStory && (
+        <YearStoryCard year={yearCard} onSeen={spendYear}
+          onOpen={() => { spendYear(); setYearGone(true); openYearStory(yearCard); }}
+          onDismiss={() => { spendYear(); setYearGone(true); }}/>
       )}
       {slot === "fieldIntro" && saveSettings && (
         <FieldIntroCard candidates={fieldIntro} publicName={publicName}

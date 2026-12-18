@@ -52,6 +52,8 @@ export type SettingsState = Record<string, unknown> & {
   coachOverdueIntroSeen?: boolean;
   // The race field's Home intro: absent = not yet shown (deliberately reaches existing runners).
   raceFieldIntroSeen?: boolean;
+  // The year whose in-review card on Home was opened, seen or dismissed; absent = never shown (reaches existing runners).
+  yearStorySeen?: string;
   // The Garmin Connect announcement card: absent = not shown yet (only flagged accounts ever see it).
   garminIntroSeen?: boolean;
   feedbackIntroSeen?: boolean;

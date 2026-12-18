@@ -109,6 +109,19 @@ function shareCardSection(s) {
   ];
 }
 
+// The cards that are not a run's, one line per style with any activity; absent before the migration.
+const MOMENT_STYLES = [["badge", "badge"], ["badges", "badges progress"], ["stats", "stats"], ["year", "year in review"]];
+
+function shareMomentsSection(s) {
+  const week = s["7d"] ?? {};
+  const lines = MOMENT_STYLES.flatMap(([key, label]) => {
+    const m = week[key];
+    if (!m || !(m.opened || m.shared || m.saved)) return [];
+    return [row(label, `${m.opened} opened, ${m.shared} shared, ${m.saved} downloaded`)];
+  });
+  return lines.length ? ["", "Share moments (7 full days, approximate)", ...lines] : [];
+}
+
 // The onboarding question, counted per calendar month for runners who were shown it and
 // finished onboarding. A skipped question is `unanswered`.
 const sourceLine = ({ unanswered = 0, ...answers }) => {
@@ -215,6 +228,7 @@ export function formatDigest(m, { crashes = null } = {}) {
     ...(m.share_page ? sharePageSection(m.share_page) : []),
     ...(m.qr ? storeLinkSection(m.qr) : []),
     ...(m.share_card ? shareCardSection(m.share_card) : []),
+    ...(m.share_moments ? shareMomentsSection(m.share_moments) : []),
     ...(m.live ? liveSection(m.live) : []),
     ...formatCrashSection(crashes),
     "",

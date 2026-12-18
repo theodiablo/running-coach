@@ -106,6 +106,9 @@ week** is a Mon-Sun week with any logged activity. PBs set are the progression
 steps dated in the year that beat an earlier time (first efforts excluded).
 No streaks, no verdicts: a quiet year is just smaller numbers. Client-only gate.
 
+The free, shareable year-end story is a separate feature (`docs/share-moments.md`,
+"Next to the premium Year in review card").
+
 ### The route finder taste
 
 **Built and dormant**: `route-suggest` grants a free runner 2 suggestions per

@@ -137,8 +137,15 @@ Decided by the maintainer, in this order:
    account; the chat preview image goes after 30 days. No name, map or run on
    it, and no analytics; opens are a weekly total.
 
-Proposed on the canvas and not decided: a public page per race, an invite from
-a race field that is waiting for its third runner, and sharing moments beyond a single run (a finished week).
+8. **Sharing moments beyond a single run** (built, `docs/share-moments.md`):
+   a badge when it unlocks and the badges earned so far, the year's or
+   all-time stats, and in December and January a year in review as a tappable
+   story whose pages export as images. Free, same card pipeline and counter
+   as the run card. No video file, nothing that ranks runners, and no share
+   link: the public page is for run cards only.
+
+Proposed on the canvas and not decided: a public page per race, and an invite
+from a race field that is waiting for its third runner.
 
 ## Leaderboards: still premature, and against the grain
 

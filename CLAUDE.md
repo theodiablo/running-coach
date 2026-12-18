@@ -853,6 +853,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 - `docs/social.md` — social features: what is decided (share card, watch-page CTA, race field), what is rejected and why (rankings, leaderboards).
 - `docs/link-source.md` — which link brought a new runner: the anonymous monthly count, Play install referrer plugin, web stash, what iPhone can't measure.
 - `docs/share-card.md` — post-run share card: Canvas 2D rendering, pre-selection, route masking, web/native sharing, analytics.
+- `docs/share-moments.md` — sharing beyond one run: badge and stats cards, the year-in-review story, the builder shell they share.
 - `docs/share-link.md` — the address on every card (built) and the public `/c/<token>` card page: hybrid storage, `c` and `share-card-publish`, stopping it, threat model, the production check.
 - `docs/races.md` — race catalogue (server-side search, filters, race page and goals), contributions, badges.
 - `docs/race-group.md` — running a race together: private groups by invite link, the invite page, Home's return card, the security model.

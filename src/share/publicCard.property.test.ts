@@ -267,7 +267,8 @@ describe("a card and its stored round trip", () => {
         }
       }
     }), { numRuns: 80 });
-  });
+    // 80 rendered canvases: about 2 s alone, past the default 5 s on a loaded CI runner.
+  }, 20_000);
 
   it("a stored card is the same bytes whatever the key order it arrives in", () => {
     fc.assert(fc.property(caseArb, (c) => {

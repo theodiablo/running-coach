@@ -9,9 +9,16 @@ import { fmt } from "../utils/format";
 import { isPersonalBest } from "../utils/bestEfforts";
 import type { Celebration } from "../utils/runCelebration";
 import type { Run } from "../types";
+import type { Badge } from "../utils/badges";
 import { ShareCardGate, ShareCardPreviewGate } from "./ShareCardGate";
 import type { ShareCardProps } from "./ShareCardSheet";
 import { canShareImage } from "../share/shareImage";
+import type { ShareMoment } from "../share/moments";
+import { MomentShareGate } from "./MomentShareGate";
+import { db } from "../db";
+import { STORAGE_KEYS } from "../constants";
+import { computeBadges } from "../utils/badges";
+import { readStretchLog } from "../utils/stretchSuggest";
 import { track } from "../telemetry";
 import { CHEERS_MAX, shownCheers } from "../live/cheerCount";
 
@@ -41,6 +48,13 @@ export function RunCelebration({ celebration, run, onClose, cheers, share }: Pro
   const { headline, fact, efforts, confetti, rare, badge } = celebration;
   const [sharing, setSharing] = useState(false);
   const canShare = !!share && canShareImage();
+  // The unlocked badge's own card; counts include this run and the stretch log, as Progress reads them.
+  const [badgeMoment, setBadgeMoment] = useState<ShareMoment | null>(null);
+  const shareBadge = async (b: Badge) => {
+    const log = readStretchLog(await db.get(STORAGE_KEYS.STRETCH_LOG));
+    const all = computeBadges([run, ...(share?.runs ?? [])], share?.participations ?? [], log);
+    setBadgeMoment({ kind: "badge", badge: b, unlocked: all.filter(x => x.unlocked).length, total: all.length });
+  };
   // A best effort, an unlocked badge or a card to share waits for a tap; anything else closes itself.
   const cheerCount = shownCheers(cheers);
   // The card carries the count only when there is one, so its preview redraws when a read lands.
@@ -66,7 +80,7 @@ export function RunCelebration({ celebration, run, onClose, cheers, share }: Pro
     <>
       {confetti && <Confetti />}
       <div role="dialog" aria-modal="true" aria-labelledby="run-celebration-title"
-        onClick={() => { if (armed && !sharing) onClose(); }}
+        onClick={() => { if (armed && !sharing && !badgeMoment) onClose(); }}
         className="fixed inset-0 z-[2000] bg-slate-950/95 overflow-y-auto animate-overlay-fade">
         <div className="min-h-full flex items-center justify-center px-6"
           style={{ paddingTop: "calc(1.5rem + var(--safe-top))", paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}>
@@ -98,6 +112,13 @@ export function RunCelebration({ celebration, run, onClose, cheers, share }: Pro
                 <p className="text-sm font-semibold text-fg">{badge.badge.label}</p>
                 {badge.more > 0 && <p className="text-xs text-fg-muted">{t("celebration.badge.more", { count: badge.more })}</p>}
               </div>
+              {canShare && (
+                <button type="button" aria-label={t("shareCard.badge.open")}
+                  onClick={e => { e.stopPropagation(); if (armed) void shareBadge(badge.badge); }}
+                  className="ml-auto shrink-0 p-2 rounded-lg text-accent-fg-soft hover:bg-accent/15 transition-colors">
+                  <Share2 size={18} aria-hidden />
+                </button>
+              )}
             </div>
           ) : (
             <p className="flex items-center justify-center gap-1.5 text-sm text-fg-subtle">
@@ -130,6 +151,7 @@ export function RunCelebration({ celebration, run, onClose, cheers, share }: Pro
         </div>
         </div>
       </div>
+      {badgeMoment && <MomentShareGate moment={badgeMoment} entry="finish" showToast={share?.showToast} onClose={() => setBadgeMoment(null)} />}
       {sharing && share && <ShareCardGate {...share} entry="finish" run={shareRun} onClose={() => setSharing(false)} />}
     </>
   );

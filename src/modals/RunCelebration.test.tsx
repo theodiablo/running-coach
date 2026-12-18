@@ -24,6 +24,26 @@ const show = (c: Partial<Celebration> = {}, onClose = vi.fn(), r: Run = run) => 
 
 const badge = { id: "vol-100", Icon: "Gauge" as const, unlocked: true, label: "Century", desc: "", progress: 1, hint: null };
 
+describe("RunCelebration · sharing the badge", () => {
+  const share = { runs: [run], plan: null, settings: {} as never, participations: [], points: null, session: null };
+  const unlocked = { kind: "unlocked" as const, badge, more: 0 };
+
+  it("opens the badge builder from the Share action once the screen is armed", async () => {
+    render(<RunCelebration celebration={{ ...base, badge: unlocked }} run={run} onClose={vi.fn()} share={share} />);
+    const btn = screen.getByRole("button", { name: "Share badge" });
+    fireEvent.click(btn);
+    expect(document.querySelector("[class*='z-[2050]']")).toBeNull();
+    act(() => { vi.advanceTimersByTime(500); });
+    await act(async () => { fireEvent.click(btn); });
+    expect(document.querySelector("[class*='z-[2050]']")).not.toBeNull();
+  });
+
+  it("has no badge action without a share bag", () => {
+    show({ badge: unlocked });
+    expect(screen.queryByRole("button", { name: "Share badge" })).toBeNull();
+  });
+});
+
 describe("RunCelebration · badges", () => {
   it("celebrates a badge the run unlocked and waits for a tap", () => {
     const onClose = show({ badge: { kind: "unlocked", badge, more: 1 } });

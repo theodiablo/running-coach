@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { StatsView } from "./StatsView";
 import { hydrateCatalogue } from "../utils/races";
+import * as shareImage from "../share/shareImage";
 import type { RacesState, Run, SettingsState } from "../types";
 
 afterEach(cleanup);
@@ -45,7 +46,7 @@ beforeEach(() => {
   ] as never);
 });
 
-afterEach(() => { vi.useRealTimers(); hydrateCatalogue([]); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); hydrateCatalogue([]); });
 
 describe("StatsView race predictions", () => {
   it("gives each upcoming race its own card, soonest first", () => {
@@ -165,5 +166,31 @@ describe("StatsView premium cards", () => {
   it("shows the cards to a premium runner", () => {
     view({ isPremium: true });
     expect(cards()).toBeInTheDocument();
+  });
+});
+
+describe("StatsView share button", () => {
+  const open = () => screen.queryByRole("button", { name: "Share your stats" });
+
+  it("opens the stats card with today's date", () => {
+    vi.spyOn(shareImage, "canShareImage").mockReturnValue(true);
+    const openShareMoment = vi.fn();
+    view({ openShareMoment });
+    fireEvent.click(open()!);
+    expect(openShareMoment).toHaveBeenCalledWith({ kind: "stats", runs: RUNS, today: "2026-09-21" }, "stats");
+  });
+
+  it("is absent without an opener, without image sharing, or without any running km", () => {
+    vi.spyOn(shareImage, "canShareImage").mockReturnValue(true);
+    view();
+    expect(open()).toBeNull();
+    cleanup();
+    vi.spyOn(shareImage, "canShareImage").mockReturnValue(false);
+    view({ openShareMoment: vi.fn() });
+    expect(open()).toBeNull();
+    cleanup();
+    vi.spyOn(shareImage, "canShareImage").mockReturnValue(true);
+    view({ openShareMoment: vi.fn(), runs: [{ ...RUNS[0], type: "OTHER", km: 0 } as Run] });
+    expect(open()).toBeNull();
   });
 });
