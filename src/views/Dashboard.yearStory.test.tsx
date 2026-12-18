@@ -53,6 +53,13 @@ describe("Dashboard year in review card", () => {
     expect(screen.queryByText(title(2026))).toBeNull();
   });
 
+  it("spends through patchSettings when there is one, so a concurrent write isn't clobbered", () => {
+    const patchSettings = vi.fn();
+    const p = renderDash({ patchSettings });
+    expect(patchSettings).toHaveBeenCalledWith({ yearStorySeen: "2026" });
+    expect(p.saveSettings).not.toHaveBeenCalled();
+  });
+
   it("is spent by being on screen, without a tap", () => {
     const p = renderDash();
     expect(p.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ yearStorySeen: "2026" }));

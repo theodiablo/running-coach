@@ -25,6 +25,7 @@ const monthName = (lang: string, i: number) => new Intl.DateTimeFormat(lang, { m
 const capital = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 const monthInitial = (lang: string, i: number) => new Intl.DateTimeFormat(lang, { month: "narrow" }).format(new Date(2000, i, 15));
 const dayLong = (lang: string, date: string) => new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" }).format(new Date(date + "T00:00:00"));
+const count = (lang: string, v: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(v);
 const hoursOf = (sec: number) => { const h = sec / 3600; return h >= 10 ? Math.round(h) : Math.round(h * 10) / 10; };
 
 function frame(ctx: Ctx, c: YearCtx, glow = false) {
@@ -282,11 +283,11 @@ export function yearPageSummary(page: YearPage, c: YearCtx): string {
   const s = (key: string, vars: Record<string, string | number> = {}) => t(`shareCard.year.summary.${key}`, { year, ...vars });
   switch (page.kind) {
     case "opener": return s("opener");
-    case "numbers": return s("numbers", { km: km(lang, page.km), runs: page.runs, hours: hoursOf(page.timeSec), weeks: page.activeWeeks });
+    case "numbers": return s("numbers", { km: km(lang, page.km), runs: whole(lang, page.runs), hours: count(lang, hoursOf(page.timeSec)), weeks: whole(lang, page.activeWeeks) });
     case "months": return s("months", { month: monthName(lang, page.biggest), km: km(lang, page.kmByMonth[page.biggest]) });
     case "longest": return s("longest", { km: km(lang, page.km), date: dayLong(lang, page.date) });
     case "bests": return s("bests", { list: page.rows.map(r => `${t(`bestEfforts.dist.${r.key}`)} ${fmt.dur(r.sec)}`).join(", ") });
-    case "badges": return s("badges", { count: page.count, list: page.badges.map(b => b.label).join(", ") });
+    case "badges": return s("badges", { count: whole(lang, page.count), list: page.badges.map(b => b.label).join(", ") });
     case "races": return s("races", { list: page.races.map(r => r.name).join(", ") });
     case "summary": return s("total", { km: km(lang, page.totals.km) });
   }

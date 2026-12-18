@@ -56,6 +56,19 @@ describe("YearStory", () => {
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("1");
   });
 
+  it("never reads past the last page when the page set shrinks", async () => {
+    const { rerender } = render(<YearStoryGate runs={RUNS} participations={PARTS} stretch={null} year={Y} today={`${Y}-12-18`} showToast={vi.fn()} onClose={vi.fn()} />);
+    await screen.findByRole("dialog");
+    goLast();
+    const before = pageCount();
+    rerender(<YearStoryGate runs={RUNS} participations={[]} stretch={null} year={Y} today={`${Y}-12-18`} showToast={vi.fn()} onClose={vi.fn()} />);
+    const after = pageCount();
+    expect(after).toBeLessThan(before);
+    const now = Number(screen.getByRole("progressbar").getAttribute("aria-valuenow"));
+    expect(now).toBeLessThanOrEqual(after);
+    expect(live()).toContain(`Page ${after} of ${after}`);
+  });
+
   it("moves with the arrow keys", async () => {
     setup();
     await screen.findByRole("dialog");

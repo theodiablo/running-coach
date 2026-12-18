@@ -297,7 +297,11 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   // eslint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
   [yearAsk, runs, races, stretchLog, todayStr, i18n.language]);
   const yearCard = yearReady && !yearGone ? yearAsk : null;
-  const spendYear = () => { if (yearAsk != null && settings.yearStorySeen !== String(yearAsk)) saveSettings?.({ ...settings, yearStorySeen: String(yearAsk) }); };
+  const spendYear = () => {
+    if (yearAsk == null || settings.yearStorySeen === String(yearAsk)) return;
+    if (patchSettings) patchSettings({ yearStorySeen: String(yearAsk) });
+    else saveSettings?.({ ...settings, yearStorySeen: String(yearAsk) });
+  };
   const fieldIntro = showFieldIntro ? fieldIntroCandidates(races?.participations || [], todayStr) : [];
   // Group news is held from the first render it arrives in, so spending it (the hub drops it) can't pull the card from under the reader.
   const [heldGroupNews, setHeldGroupNews] = useState(groupNews ?? null);

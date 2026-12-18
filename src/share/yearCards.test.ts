@@ -6,7 +6,7 @@ import fr from "../i18n/locales/fr";
 import es from "../i18n/locales/es";
 import { CARD_W } from "./cardChrome";
 import type { TFn } from "./cardChrome";
-import { drawYearPage } from "./yearCards";
+import { drawYearPage, yearPageSummary } from "./yearCards";
 import type { YearCtx } from "./yearCards";
 import type { PeriodTotals } from "../utils/yearStats";
 import type { Badge } from "../utils/badges";
@@ -141,5 +141,14 @@ describe("render for eyes", () => {
       drawFor(name, lng)(ctx as unknown as CanvasRenderingContext2D);
       writeFileSync(`${process.env.SHARE_RENDER}/year-${lng}-${name}.png`, canvas.toBuffer("image/png"));
     }
+  });
+});
+
+describe("yearPageSummary", () => {
+  it("formats every figure the way the visible page does", () => {
+    const page: YearPage = { kind: "numbers", km: 1234.5, runs: 1420, timeSec: 5400, activeWeeks: 41, elevation: null };
+    expect(yearPageSummary(page, ctxFor("en"))).toContain("1,235 km over 1,420 runs, 1.5 hours, 41 active weeks.");
+    expect(yearPageSummary(page, ctxFor("fr"))).toMatch(/1,5 heures/);
+    expect(yearPageSummary({ kind: "badges", badges: [], count: 1200 }, ctxFor("en"))).toContain("1,200 badges");
   });
 });

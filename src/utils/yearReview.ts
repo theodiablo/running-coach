@@ -70,7 +70,8 @@ function badgesEarned(runs: Run[], participations: Participation[], stretch: Str
   const after = upTo(end);
   const before = upTo(`${year - 1}-12-31`);
   const had = new Set(computeBadges(before.runs, before.parts, before.stretch).filter(b => b.unlocked).map(b => b.id));
-  return computeBadges(after.runs, after.parts, after.stretch).filter(b => b.unlocked && !had.has(b.id));
+  // A wishlist entry has no date it was added: one finished this year would read as earned now.
+  return computeBadges(after.runs, after.parts, after.stretch).filter(b => b.unlocked && !had.has(b.id) && b.id !== "race-wishlist");
 }
 
 function racesDone(participations: Participation[], year: number): { rows: RaceRow[]; count: number } {

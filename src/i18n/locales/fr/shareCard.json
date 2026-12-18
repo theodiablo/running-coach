@@ -172,9 +172,9 @@
     },
     "entry": {
       "row": "Ton année {{year}} en revue",
-      "rowHint": "Un regard sur ton année de course",
+      "rowHint": "Un regard sur ton année à courir",
       "card": "Ton année {{year}} en revue",
-      "cardBody": "Ton année de course, page par page.",
+      "cardBody": "Ton année à courir, page par page.",
       "open": "Ouvrir",
       "dismiss": "Pas maintenant"
     }

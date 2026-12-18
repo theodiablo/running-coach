@@ -11,3 +11,10 @@ export type ShareMoment =
   | { kind: "badges"; badges: Badge[] }
   // `today` is YYYY-MM-DD: the card reads no clock.
   | { kind: "stats"; runs: Run[]; today: string };
+
+// What a "badge unlocked" toast shares: the one badge, or all of them when several landed at once.
+export function unlockMoment(badges: Badge[], fresh: string[], unlocked: number): ShareMoment | null {
+  if (fresh.length > 1) return { kind: "badges", badges };
+  const badge = badges.find(b => b.id === fresh[0]);
+  return badge ? { kind: "badge", badge, unlocked, total: badges.length } : null;
+}

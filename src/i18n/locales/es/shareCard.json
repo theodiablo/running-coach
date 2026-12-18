@@ -172,9 +172,9 @@
     },
     "entry": {
       "row": "Tu {{year}} en repaso",
-      "rowHint": "Una mirada a tu año de carrera",
+      "rowHint": "Una mirada a tu año corriendo",
       "card": "Tu {{year}} en repaso",
-      "cardBody": "Tu año de carrera, página por página.",
+      "cardBody": "Tu año corriendo, página por página.",
       "open": "Abrir",
       "dismiss": "Ahora no"
     }

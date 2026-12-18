@@ -32,6 +32,7 @@ import { distanceKm } from "./utils/geo";
 import { ymd, fmt } from "./utils/format";
 import { computeBadges, unlockedIds } from "./utils/badges";
 import { canShareImage } from "./share/shareImage";
+import { unlockMoment } from "./share/moments";
 import type { MomentEntry, ShareMoment } from "./share/moments";
 import { MomentShareGate } from "./modals/MomentShareGate";
 import { YearStoryGate } from "./modals/YearStoryGate";
@@ -936,8 +937,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     const fresh = unlocked.filter(id => !seenBadges.includes(id));
     if (!fresh.length) return nextRaces;
     const first = badges.find(b => b.id === fresh[0]);
-    const share = first && canShareImage()
-      ? { label: t("shareCard.badges.open"), onClick: () => setShareMoment({ moment: { kind: "badge", badge: first, unlocked: unlocked.length, total: badges.length }, entry: "toast" }) }
+    const moment = unlockMoment(badges, fresh, unlocked.length);
+    const share = moment && canShareImage()
+      ? { label: t("shareCard.badges.open"), onClick: () => setShareMoment({ moment, entry: "toast" }) }
       : undefined;
     showToast(fresh.length === 1 ? t("app.toasts.badgeUnlocked", { count: 1, label: first?.label || t("app.toasts.newBadge") }) : t("app.toasts.badgeUnlocked", { count: fresh.length }), "badge", share);
     return { ...nextRaces, seenBadges: unlocked };

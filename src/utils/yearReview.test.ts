@@ -187,6 +187,11 @@ describe("yearReview: badges", () => {
     const wish = [{ status: "wishlist", raceDate: d(Y + 1, "04-01") }] as Participation[];
     expect(ids(base(), { participations: wish })).not.toContain("race-wishlist");
   });
+  it("does not credit the wishlist badge for a wishlisted race finished this year", () => {
+    const done = [{ status: "done", raceDate: d(Y, "06-01"), label: "R" }] as Participation[];
+    expect(ids(base(), { participations: done })).toContain("race-done-1");
+    expect(ids(base(), { participations: done })).not.toContain("race-wishlist");
+  });
   it("counts stretch badges by the entry's own date", () => {
     const log = (date: string): StretchLogEntry => ({ date, at: 0, routine: "cooldown", sec: 300 });
     expect(ids(base(), { stretch: [log(d(Y, "06-01"))] })).toContain("stretch-first");
