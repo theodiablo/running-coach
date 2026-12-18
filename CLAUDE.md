@@ -746,7 +746,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
   word for either, nor put those choices back on the card.
 - **Home shows one thing that needs attention at a time.** The page is the
   phase card, today's session, ONE attention `slot` (in `Dashboard.tsx`, most
-  pressing first: race date change, stretch suggestion, open sessions, update,
+  pressing first: race date change, race-week link ask, stretch suggestion, open sessions, update,
   review ask), the week card (`WeekStripCard`, with the next badge and the
   stretching row as its footer) and recent runs. A new Home card joins the
   slot's order; it never stacks as another always-on card. Badges also show on

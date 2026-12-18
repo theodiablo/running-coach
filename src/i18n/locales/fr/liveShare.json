@@ -26,6 +26,19 @@
     "settingsTitle": "Lien de partage en direct",
     "settingsDesc": "Le lien que tes proches utilisent pour suivre tes sorties pendant que tu enregistres. Le remplacer désactive le lien actuel pour toutes les personnes à qui tu l'as envoyé."
   },
+  "raceWeek": {
+    "titleToday": "Qui te suit aujourd'hui ?",
+    "titleTomorrow": "Qui te suit demain ?",
+    "titleDay": "Qui te suit {{day}} ?",
+    "titleNext": "Qui te suit {{day}} prochain ?",
+    "body": "Ton lien montre où tu es pendant la course. Pas besoin de l'appli.",
+    "send": "Envoyer mon lien",
+    "notNow": "Pas maintenant",
+    "sent": "Lien envoyé. Il montre ta course dès que tu pars.",
+    "copied": "Lien copié. Colle-le dans un message.",
+    "ready": "Ton lien est prêt. Touche Envoyer mon lien pour l'envoyer.",
+    "message": "Suis-moi en direct pendant ma course, sans appli : {{url}}"
+  },
   "banner": {
     "title": "Sortie en cours",
     "subtitle": "{{km}} km parcourus",

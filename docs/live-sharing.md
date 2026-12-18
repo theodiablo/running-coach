@@ -696,6 +696,32 @@ gate, and it builds no plan.
   shared by the recorder, onboarding and Home; its confirm dialogs are
   portalled, since the panel sits inside animated sheets.
 
+## Race-week prompt
+
+Live sharing is on for most runners and the link is almost never sent (19 runs
+shared, 2 watched). In the 7 days before a race, Home's attention slot asks once:
+"Who's following you on Sunday?" (`RaceWeekLinkCard`), **Send my link** or **Not now**.
+
+- **When** (`raceWeekTarget`, `src/utils/raceWeekLink.ts`): the plan's race in
+  `planPhase`'s `raceWeek` (unsettled, race day included), or the soonest wishlisted
+  participation, 0 to 7 days away by local date; never in race-day mode (its card
+  already holds the link) and only while this device's share switch is on
+  (`liveShareArmed`), since a link with the switch off shows nothing.
+- **Slot order:** right after a race date change, ahead of the stretch suggestion,
+  open sessions, update and review: it is time-boxed to the week and spends itself,
+  while those recur. A date change goes first because it can move the race out of the week.
+- **Sending** reuses the standing link (`useShareLink`) and `shareText`
+  (native sheet in the shells, which have no `navigator.share`; the web shares or
+  copies). Copied and "tap again" (a browser that wants a live tap) say so on the
+  card; a refused clipboard toasts the URL. With no link yet the same tap opens the
+  recorder's create-confirm first, then creates and sends.
+- **Spent** once per race, keyed by edition id (else the date): `settings.raceLinkAsk
+  = { key, outcome: "seen" | "sent" | "declined" }`, written when the card has been on
+  screen (`useSeenOnScreen`), sent, or declined; "sent" never downgrades to "seen".
+  Absent means never asked, so it reaches existing runners (like `raceFieldIntroSeen`).
+  Only the latest race is stored. Whether it was sent from the prompt is the
+  outcome; nothing about viewers is stored.
+
 ## The public page promotes the app
 
 The watch page is the first thing a stranger ever sees of the app, so every

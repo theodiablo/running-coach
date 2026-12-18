@@ -26,6 +26,19 @@
     "settingsTitle": "Live-run share link",
     "settingsDesc": "The link people use to follow your runs while you record. Replacing it stops the current one working for everyone you have sent it to."
   },
+  "raceWeek": {
+    "titleToday": "Who's following you today?",
+    "titleTomorrow": "Who's following you tomorrow?",
+    "titleDay": "Who's following you on {{day}}?",
+    "titleNext": "Who's following you next {{day}}?",
+    "body": "Your link shows where you are during the race. No app needed.",
+    "send": "Send my link",
+    "notNow": "Not now",
+    "sent": "Link sent. It shows your race as soon as you set off.",
+    "copied": "Link copied. Paste it in a message.",
+    "ready": "Your link is ready. Tap Send my link to send it.",
+    "message": "Follow me live during my race, no app needed: {{url}}"
+  },
   "banner": {
     "title": "Run in progress",
     "subtitle": "{{km}} km so far",

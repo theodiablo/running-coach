@@ -117,10 +117,15 @@ Decided by the maintainer, in this order:
    weekly digest (`docs/product-metrics.md`). No rankings, results or
    positions, as everywhere here.
 
+5. **Race-week prompt to send the live link** (built, `docs/live-sharing.md`,
+   "Race-week prompt"): in the 7 days before a race the runner is running,
+   Home asks once "Who's following you on Sunday?" with a Send my link button.
+   Production showed 19 runs shared live and 2 watched by anyone: the link
+   existed, nobody was given it.
+
 Proposed on the canvas and not decided: a public page per race, an invite from
-a race field that is waiting for its third runner, a race-week prompt to send
-the live link, a public page behind a shared run, and sharing moments beyond a
-single run (a finished week).
+a race field that is waiting for its third runner, a public page behind a
+shared run, and sharing moments beyond a single run (a finished week).
 
 ## Leaderboards: still premature, and against the grain
 

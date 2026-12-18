@@ -26,6 +26,19 @@
     "settingsTitle": "Enlace para compartir en directo",
     "settingsDesc": "El enlace que usan para seguir tus entrenamientos mientras grabas. Al reemplazarlo, el actual deja de funcionar para todas las personas a las que se lo hayas enviado."
   },
+  "raceWeek": {
+    "titleToday": "¿Quién te sigue hoy?",
+    "titleTomorrow": "¿Quién te sigue mañana?",
+    "titleDay": "¿Quién te sigue el {{day}}?",
+    "titleNext": "¿Quién te sigue el {{day}} que viene?",
+    "body": "Tu enlace muestra dónde estás durante la carrera. No hace falta la app.",
+    "send": "Enviar mi enlace",
+    "notNow": "Ahora no",
+    "sent": "Enlace enviado. Muestra tu carrera en cuanto salgas.",
+    "copied": "Enlace copiado. Pégalo en un mensaje.",
+    "ready": "Tu enlace está listo. Toca Enviar mi enlace para enviarlo.",
+    "message": "Sígueme en directo durante mi carrera, sin app: {{url}}"
+  },
   "banner": {
     "title": "Entrenamiento en curso",
     "subtitle": "{{km}} km hasta ahora",
