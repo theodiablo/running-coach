@@ -333,8 +333,9 @@ choice either way.
     module scope for the same reason as `overdue_shown`: views remount on tab
     switches and `homeNonce`, and consecutive duplicates are skipped. Nothing is
     reported behind onboarding, an event dropped for want of consent is not
-    remembered as sent, and the value resets when the hub unmounts (sign-out). Fires once
-    for the initial screen.
+    remembered as sent (a consent granted mid-session reports from the next screen
+    change), and the value resets when the hub unmounts (sign-out). The initial
+    screen fires once.
   - `explainer_opened` `{topic:"plan"|"predictions"|"hrZones"|"stretching",
     from:"inline"|"help"}` on open only: the in-context `InfoButton`
     (`src/components/InfoButton.tsx`) or Settings → Help & FAQ
@@ -349,11 +350,17 @@ choice either way.
     `acted`/`left` from the hub's `openCoach`/`openFeedback`/`setTab`),
     `overdue_coach_intro` (`Dashboard`, shown only), `race_field_intro`
     (`FieldIntroCard`; `acted` = "Choose", `dismissed` = "Not now") and
-    `guidance_tour` (`LiveRunTracker`; `acted` = finished the steps or opened the
-    audio row, `dismissed` = Skip). `hint_shown` fires when the hint is actually
+    `audio_hint` (`LiveRunTracker`; `acted` = opened the workout or audio sheet
+    while it showed; shown only otherwise) and `watch_connect` (`WatchConnectCard`,
+    Home; `acted` = "Set it up", `dismissed` = "Not now"). `hint_shown` fires when the hint is actually
     on screen (for `useSeenOnScreen` hints, when it is spent). `how` is `acted`
     (used the thing it points at), `dismissed` (its own control) or `left`
     (spent by navigating away).
+  - `runs_with_answered` `{answer:"phone"|"watch"|"strap"|"none", brand?:"garmin"|
+    "polar"|"suunto"|"coros"|"apple"|"other", from:"onboarding"|"integrations"}`
+    (`RunsWithPicker`) when an answer is complete (a watch only once its brand is
+    picked). Enums only; it says what runners run with, and whether the
+    Integrations picker gets used.
   - `hr_nudge_shown` `{variant, recorder}` and `hr_nudge_answered`
     `{variant, recorder, answer}` (`src/components/HrNudgeSheet.tsx`): `variant` is
     `auth` | `hkAuth` | `pair` | `setup`, `recorder` is `gps` | `indoor`, `answer` is
@@ -363,8 +370,8 @@ choice either way.
     `suunto` | `coros` | `garmin`; `outcome` is `connected` | `failed` |
     `cancelled` (a refused grant or a dismissed disclosure). BLE fires from
     `useBlePairing` (so onboarding counts too), the health stores and cloud rows from
-    `ConnectionsCard`; a cloud flow that leaves for the browser reports `connected`
-    when the return lands, and a web redirect is not counted. A health store counts
+    `useConnections` (the Connections card and the picker); a cloud flow that leaves for the
+    browser reports `connected` once, from `finishCloudReturn` where the return lands (a web reload included). A health store counts
     its first connection only (a reconnect or a re-grant from a toggle would count
     one store twice) and has no disconnect in-app. `watch_import_toggled` `{on}` is the health-store "import
     runs" switch. Never a device name or id.
@@ -378,10 +385,11 @@ choice either way.
   - `share_card_offered` `{entry:"finish"}` when `RunCelebration` renders its Share
     button, once per mount: the denominator for `share_card_opened`.
   - `live_share_link_sent` `{method:"share"|"copy", from:"recorder"|"race_week"|
-    "race_day"|"onboarding"}` when the watch link is handed to the share sheet or
-    the clipboard (`useShareLink`). **Never the token or URL.**
-  - `session_reminders_toggled` `{on}` (`SessionRemindersCard`), when the switch
-    actually takes effect (after the OS grant).
+    "race_day"|"onboarding"|"settings"}` when the watch link is handed to the share
+    sheet or the clipboard (`useShareLink`; `settings` is Account's Copy link). **Never the token or URL.**
+  - `session_reminders_toggled` `{on, from:"settings"|"onboarding"}`
+    (`useSessionReminders`: Settings' card, and the onboarding summary's row), when
+    the switch actually takes effect (after the OS grant).
   - `stretch_started` `{routine, variant}` (`StretchSheet`, same enums as
     `stretch_completed`): the denominator for completion.
 - Also firing, with their real props: `guided_workout_started`

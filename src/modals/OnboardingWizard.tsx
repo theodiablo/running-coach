@@ -33,6 +33,9 @@ import { RadioRow } from "../components/ui/RowButton";
 import { Button } from "../components/ui/Button";
 import { useBlePairing, type BleDevice } from "../hooks/useBlePairing";
 import { BleScanList } from "../components/BleScanList";
+import { RunsWithPicker } from "../components/RunsWithPicker";
+import { OnboardingReminderRow } from "../components/OnboardingReminderRow";
+import { isRunsWith, isWatchBrand } from "../utils/runsWith";
 import { editionLabel, findEdition } from "../utils/races";
 import { listKnownRaces } from "../races";
 import { peekJoinIntent } from "../utils/landingIntent";
@@ -46,7 +49,7 @@ import { buildPlan } from "../utils/plan";
 import type { PlanSessionInput } from "../utils/plan";
 import { ymd, fmt } from "../utils/format";
 import { OPEN_BLOCK_WEEKS } from "../utils/openBlocks";
-import type { CatalogueEdition, CatalogueRace, GoalKind, HealthAck, HrMethod, Intent, JoinedEdition, OpenTarget, SettingsState } from "../types";
+import type { CatalogueEdition, CatalogueRace, GoalKind, HealthAck, HrMethod, Intent, JoinedEdition, OpenTarget, RunsWith, SettingsState, WatchBrand } from "../types";
 
 type OnboardingProgress = Partial<SettingsState>;
 type OnboardingCompletePayload = {
@@ -74,6 +77,9 @@ type OnboardingCompletePayload = {
   // Set only when a strap was paired here — pairing IS choosing it as the HR
   // source, the same rule the Connections card follows.
   hrMethod: HrMethod | null;
+  // "What do you run with?", recorded only: nothing is connected from onboarding.
+  runsWith: RunsWith | null;
+  watchBrand: WatchBrand | null;
   healthAck: NonNullable<HealthAck>;
   // The live branch's race (a catalogue edition, saved as a participation, never
   // a plan target) and whether the share link already went out.
@@ -181,10 +187,14 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const [maxHR,  setMaxHR]  = useState(String(settings.maxHR || ""));
   const [restHR, setRestHR] = useState(String(settings.restHR || 60));
   const [maxHRHint, setMaxHRHint] = useState("");
-  // A runner who already owns a strap should never have to discover pairing on
-  // their own later: the heart-rate step is the one moment we have their
-  // attention on the subject, so it offers the same disclosure-gated pairing
-  // the Connections card does. Native only — a browser can't reach a sensor.
+  // The heart-rate step asks what they run with; a strap on a shell also pairs right here
+  // (disclosure-gated, as in Settings). Every other answer is only recorded.
+  const [runsWith, setRunsWith] = useState<RunsWith | null>(isRunsWith(settings.runsWith) ? settings.runsWith : null);
+  const [watchBrand, setWatchBrand] = useState<WatchBrand | null>(isWatchBrand(settings.watchBrand) ? settings.watchBrand : null);
+  const answerRunsWith = (a: RunsWith, b?: WatchBrand) => {
+    setRunsWith(a); setWatchBrand(b ?? null);
+    onSaveProgress({ runsWith: a, watchBrand: b }, Math.min(stepIdx, seq.indexOf("health")));
+  };
   const [sensor, setSensor] = useState<BleDevice | null>(null);
   const [sensorOpen, setSensorOpen] = useState(false);
   const sensorPairing = useBlePairing({
@@ -339,7 +349,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     if (!linkCounted.current) { linkCounted.current = true; countSignupLink(webLink); }
     if (live) {
       try { localStorage.setItem(LIVE_SHARE_KEY, shareOn ? "1" : "0"); } catch { /* quota — non-fatal */ }
-      onComplete({name: trimmedName, plan: null, hr: null, hrMethod: null, healthAck,
+      onComplete({name: trimmedName, plan: null, hr: null, hrMethod: null, runsWith: null, watchBrand: null, healthAck,
         live: {editionId: targetEditionId || null, linkSent}});
       return;
     }
@@ -349,7 +359,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     const block = intent === "fitness";
     const plan = {raceDate, goalSec, distanceKm, raceElevation: Number(raceElevation) || 0, planSessions, targetEditionId: targetEditionId || null, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta,
       goalKind: block ? "block" as const : "race" as const, ...(block ? {openTarget: fitTarget} : {})};
-    onComplete({name: trimmedName, plan, hr, hrMethod: sensor ? "bluetooth" : null, healthAck, live: null});
+    onComplete({name: trimmedName, plan, hr, hrMethod: sensor ? "bluetooth" : null, runsWith, watchBrand: runsWith === "watch" ? watchBrand : null, healthAck, live: null});
   };
 
   // One row per edition that answers the filters (soonest first), as the Races tab's Find does.
@@ -743,11 +753,11 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   <input type="number" min="30" max="120" placeholder="60" value={restHR} onChange={e => setRestHR(e.target.value)} className={INPUT_CLS}/></div>
               </div>
 
-              {isNative && (
-                <div className="bg-surface rounded-2xl p-3 space-y-2">
-                  <p className="text-sm font-semibold text-fg-soft">{t("onboarding.hr.sensorTitle")}</p>
-                  <p className="text-xs text-fg-muted">{t("onboarding.hr.sensorBody")}</p>
-                  {sensor ? (
+              <div className="bg-surface rounded-2xl p-3 space-y-3">
+                <p className="text-sm font-semibold text-fg-soft">{t("runsWith.title")}</p>
+                <RunsWithPicker answer={runsWith ?? undefined} brand={watchBrand ?? undefined} from="onboarding" onAnswer={answerRunsWith}/>
+                {runsWith === "strap" && isNative && (
+                  sensor ? (
                     <p className="text-xs text-ok-fg flex items-center gap-1.5">
                       <Check size={13} className="shrink-0"/>{t("onboarding.hr.sensorPaired", { name: sensor.name })}
                     </p>
@@ -758,9 +768,12 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                       className="w-full py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 transition-colors">
                       <Bluetooth size={15}/>{t("onboarding.hr.sensorCta")}
                     </button>
-                  )}
-                </div>
-              )}
+                  )
+                )}
+                {runsWith === "strap" && !isNative && <p className="text-xs text-fg-muted">{t("runsWith.paths.appBle")}</p>}
+                {(runsWith === "phone" || runsWith === "none") && <p className="text-xs text-fg-muted">{t("runsWith.paths.nothing")}</p>}
+                {runsWith === "watch" && watchBrand && <p className="text-xs text-fg-muted">{t("runsWith.afterPlan")}</p>}
+              </div>
 
               <div>
                 {!(parseInt(maxHR) || 0) && (
@@ -913,6 +926,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   </div>
                   <p className="text-xs text-info-fg">{t("onboarding.summary.coach.guarantee")}</p>
                 </div>
+                <OnboardingReminderRow settings={settings}
+                  saveSettings={next => onSaveProgress({ sessionReminders: next.sessionReminders }, Math.min(stepIdx, seq.indexOf("health")))}/>
                 <button onClick={complete}
                   className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                   {t("onboarding.getStarted")}

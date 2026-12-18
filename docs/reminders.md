@@ -209,6 +209,14 @@ UI lives on the **Training Profile** settings sub-page
 (`src/components/SessionRemindersCard.tsx`), next to HR zones and coach memory,
 because it is training behaviour rather than an account setting.
 
+It is also offered **once, where the plan has just been built**: a row on the
+onboarding summary of the plan branches (`OnboardingReminderRow`), shells only,
+off until the runner turns it on. It runs the same path as the card
+(`useSessionReminders`: the disclosure primer, then the OS permission, then
+`settings.sessionReminders`), and declining leaves it off with no further ask.
+The live branch builds no plan and never shows it. `session_reminders_toggled`
+carries `from` to tell the two doors apart.
+
 ## Measuring whether any of this worked
 
 The feature exists to move two numbers, both already in PostHog:

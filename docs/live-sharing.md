@@ -560,6 +560,22 @@ Accepted costs, so they are not rediscovered as bugs:
   leaving the neighbouring oracle bullet to imply the retired case is
   indistinguishable by every measure: through the *response* it is.
 
+### The switch and the link know about each other
+
+Measured before this rule: 20 shared runs, 2 ever watched, because the switch
+could be on with no link made and nobody told. Turning sharing on therefore
+opens the link block in `LiveShareSheet` and leads into create (the permanence
+confirm stays) then send, but only when the link is not handed off yet: none
+exists, or `settings.liveLinkSent === false`. The flag is the synced
+"handed off?" memory: `false` when the link is created or replaced, `true` on
+any successful send or copy (recorder, race week, race day, onboarding,
+Settings → Account), written by `RunningCoach` from `LINK_SENT_EVENT`
+(`src/live/linkSent.ts`). **Absent means unknown**: it never opens the flow and
+never shows the amber "Not sent yet" tag, so a runner who made a link before
+this shipped is not told it is unsent. Cancelling leaves the switch on, with
+the tag showing. Switch and link stay two controls; privacy and publisher
+gating are untouched.
+
 ### The flag rides the normal writes
 
 `share_public` is on every insert and every update, and **a change to it

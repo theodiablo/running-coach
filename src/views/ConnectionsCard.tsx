@@ -1,15 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Bluetooth, Loader, RefreshCw, Trash2, ChevronDown, Smartphone } from "lucide-react";
 import { isNative, isAndroid } from "../native";
-import { healthConnectSource } from "../hr/healthconnect";
-import { healthKitSource } from "../hr/healthkit";
-import { connectHealthConnect } from "../health/connect";
-import { getPairedDevice, forgetPairedDevice } from "../hr/device";
-import { useBlePairing } from "../hooks/useBlePairing";
+import { useBleSensor, useHealthStore, useCloudConnection, useCloudProviders } from "../hooks/useConnections";
+import type { ConnectionHostProps } from "../hooks/useConnections";
 import { BleScanList } from "../components/BleScanList";
-import { importProviders, healthStoreProviderIds, providerEnabledInSettings } from "../imports/registry";
-import { cachedCloudStatus, refreshCloudStatus, setCloudStatus } from "../imports/cloudStatus";
 import { ProviderLogo } from "../components/ProviderLogo";
 import { isWatchDebugEnabled, setWatchDebug } from "../watch/scanLog";
 import { fileShellReport } from "../diag/shellLog";
@@ -20,30 +15,14 @@ import { BetaBadge } from "../components/BetaBadge";
 import { ToggleSwitch } from "../components/ToggleSwitch";
 import { PLAY_STORE_URL, APP_STORE_URL, TESTFLIGHT_BETA_URL } from "../constants";
 import type { ImportProvider } from "../imports/types";
-import type { HrMethod, SettingsState } from "../types";
 import { track } from "../telemetry";
 
 // ── Connections & sync ──────────────────────────────────────────────────────
 // The ONE settings card for every external source of runs or HR: BLE sensor row, one health-store row
 // (current platform only) with sub-toggles, cloud provider rows. Web collapses native-only rows into an
-// "in the mobile app" pointer. Presentation merge only; settings keys unchanged.
+// "in the mobile app" pointer. Connect logic: hooks/useConnections.ts, shared with the picker.
 
-type ConnectionsProps = {
-  settings: SettingsState;
-  saveSettings: (settings: SettingsState) => void;
-  showToast?: (msg: string, type?: string) => void;
-  // Manual wider-window scan across all providers — returns how many runs it found.
-  scanImportsNow?: () => Promise<number>;
-};
-
-// Where is a provider's synced enable-flag? Health-store providers share settings.watchImport (one
-// platform-neutral preference); newer ones use the settings.imports map. Reads go through
-// providerEnabledInSettings (registry.ts), shared with the scan gate in RunningCoach so they can't drift.
-type ImportsFlags = Record<string, boolean>;
-function withProviderEnabled(settings: SettingsState, id: string, on: boolean): SettingsState {
-  if (healthStoreProviderIds.has(id)) return { ...settings, watchImport: on };
-  return { ...settings, imports: { ...(settings.imports as ImportsFlags | undefined), [id]: on } };
-}
+type ConnectionsProps = ConnectionHostProps;
 
 // Collapsible help (settings configure, they don't lecture). Exported for the vendor guides.
 // `label` is REQUIRED and must name what it explains ("How Polar works", not "How it works"): several
@@ -82,50 +61,10 @@ function CheckingSpinner() {
   return <Loader size={15} className="animate-spin text-fg-faint shrink-0" aria-hidden="true" />;
 }
 
-// A heart-rate source is also an answer to the tracker's "track your heart
-// rate?" prompt, so choosing one clears the opt-out that prompt can set —
-// otherwise a runner who once tapped "don't record" is never asked again even
-// after pairing a strap. Off never sets it: only the prompt itself opts out.
-function withHrMethod(settings: SettingsState, m: HrMethod): SettingsState {
-  return { ...settings, hrMethod: m, ...(m === "off" ? {} : { hrOptOut: false }) };
-}
-
 // ── Bluetooth heart-rate sensor (live HR during runs) ───────────────────────
-function BleRow({ settings, saveSettings, showToast }: ConnectionsProps) {
+function BleRow(props: ConnectionsProps) {
   const { t } = useTranslation();
-  const [paired, setPaired] = useState(() => getPairedDevice());
-  const [setupOpen, setSetupOpen] = useState(false);
-  const on = settings.hrMethod === "bluetooth" && !!paired;
-
-  const setMethod = (m: HrMethod) => saveSettings(withHrMethod(settings, m));
-
-  const pairing = useBlePairing({
-    showToast,
-    onPaired: d => {
-      setPaired(d);
-      setSetupOpen(false);
-      // Pairing IS choosing this as the HR source (it replaces a health-store
-      // method — hrMethod is single-select by design: one HR source per run).
-      setMethod("bluetooth");
-      showToast?.(t("settings.hrSensor.paired", { name: d.name }));
-    },
-  });
-  const { startScan } = pairing;
-
-  const toggle = () => {
-    if (on) { setMethod("off"); setSetupOpen(false); return; }
-    if (paired) { setMethod("bluetooth"); return; }
-    setSetupOpen(true);
-    startScan();
-  };
-
-  const forget = () => {
-    forgetPairedDevice();
-    track("integration_disconnected", { provider: "ble" });
-    setPaired(null);
-    if (settings.hrMethod === "bluetooth") setMethod("off");
-  };
-
+  const { paired, on, setupOpen, pairing, toggle, pairAnother, forget } = useBleSensor(props);
   return (
     <div className="space-y-2">
       <RowShell
@@ -141,7 +80,7 @@ function BleRow({ settings, saveSettings, showToast }: ConnectionsProps) {
             <span className="truncate">{paired.name}</span>
           </span>
           <span className="flex items-center gap-3 shrink-0">
-            <button type="button" onClick={() => { setSetupOpen(true); startScan(); }}
+            <button type="button" onClick={pairAnother}
               className="text-xs text-fg-muted hover:text-fg-soft">{t("settings.hrSensor.pairAnother")}</button>
             <button type="button" onClick={forget} aria-label={t("settings.hrSensor.forgetAria")}
               className="text-fg-muted hover:text-danger-fg"><Trash2 size={15} /></button>
@@ -169,145 +108,11 @@ function HrOptOutRow({ settings, saveSettings }: ConnectionsProps) {
   );
 }
 
-// ── Phone health store (Health Connect / Apple Health) ──────────────────────
 // One row, one OS grant, two per-feature toggles. The platform decides which store renders; a synced
 // hrMethod naming the other platform's store degrades to "off" here.
-function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: ConnectionsProps) {
+function HealthStoreRow(props: ConnectionsProps) {
   const { t } = useTranslation();
-  const storeMethod: HrMethod = isAndroid ? "healthconnect" : "healthkit";
-  const storeLabel = t(isAndroid ? "settings.connections.store.labelHc" : "settings.connections.store.labelHk");
-  const [busy, setBusy] = useState(false);
-  const [scanning, setScanning] = useState(false);
-  // Per-feature grant state (null = still checking). Health Connect can grant
-  // partially; HealthKit's single sheet covers both (and never reveals reads —
-  // the markers are the completed-flow signal, see src/hr/healthkit.ts).
-  const [hrGranted, setHrGranted] = useState<boolean | null>(null);
-  const [watchGranted, setWatchGranted] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const src = isAndroid ? healthConnectSource : healthKitSource;
-    src.checkPermissions().then(ok => { if (!cancelled) setHrGranted(ok); }).catch(() => { if (!cancelled) setHrGranted(false); });
-    const provider = importProviders.find(p => healthStoreProviderIds.has(p.id) && p.id === (isAndroid ? "healthconnect" : "healthkit"));
-    Promise.resolve(provider?.isConnected ? provider.isConnected() : false)
-      .then(ok => { if (!cancelled) setWatchGranted(!!ok); })
-      .catch(() => { if (!cancelled) setWatchGranted(false); });
-    return () => { cancelled = true; };
-  }, []);
-
-  const connected = !!hrGranted || !!watchGranted;
-  const checking = !connected && (hrGranted === null || watchGranted === null);
-  const hrOn = settings.hrMethod === storeMethod;
-  const watchOn = !!settings.watchImport;
-
-  // One consent screen for everything read from the store. On a fresh grant, switch the features on
-  // (that is what "connect my watch" means) EXCEPT the HR method when another source is already configured
-  // (BLE strap or synced method): replacing an explicit choice needs an explicit tap.
-  const doConnect = async (first = false): Promise<{ hr: boolean; watch: boolean }> => {
-    setBusy(true);
-    try {
-      if (isAndroid) {
-        const grant = await connectHealthConnect();
-        if (grant.availability === "NotSupported") {
-          showToast?.(t("settings.hrSensor.hcNotSupported"), "err");
-          if (first) track("integration_connect", { provider: storeMethod, outcome: "failed" });
-          return { hr: false, watch: false };
-        }
-        setHrGranted(grant.heartRate);
-        setWatchGranted(grant.activity);
-        if (first) track("integration_connect", { provider: storeMethod, outcome: grant.heartRate || grant.activity ? "connected" : grant.availability === "NotInstalled" ? "failed" : "cancelled" });
-        if (!grant.heartRate && !grant.activity) {
-          showToast?.(
-            grant.availability === "NotInstalled" ? t("settings.hrSensor.hcInstall") : t("settings.integrations.accessDenied"),
-            "err");
-        }
-        return { hr: grant.heartRate, watch: grant.activity };
-      }
-      if (!(await healthKitSource.isAvailable())) {
-        showToast?.(t("settings.hrSensor.hkNotSupported"), "err");
-        if (first) track("integration_connect", { provider: storeMethod, outcome: "failed" });
-        return { hr: false, watch: false };
-      }
-      const ok = await healthKitSource.requestPermissions();
-      if (first) track("integration_connect", { provider: storeMethod, outcome: ok ? "connected" : "cancelled" });
-      setHrGranted(ok);
-      setWatchGranted(ok);
-      if (!ok) showToast?.(t("settings.hrSensor.hkDenied"), "err");
-      return { hr: ok, watch: ok };
-    } catch {
-      showToast?.(t(isAndroid ? "settings.hrSensor.hcOpenFailed" : "settings.hrSensor.hkOpenFailed"), "err");
-      if (first) track("integration_connect", { provider: storeMethod, outcome: "failed" });
-      return { hr: false, watch: false };
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const scanNow = () => {
-    scanImportsNow?.().then(n => { if (!n) showToast?.(t("settings.integrations.noNewRuns")); }).catch(() => {});
-  };
-
-  // Enable a feature only when THIS grant newly authorized it (`prev` is the state before the grant), so
-  // re-authorizing never flips a toggle the user switched off. HR also needs no configured HR source
-  // (never silently replaces a BLE strap or a synced method).
-  const applyGrant = (prev: { hr: boolean; watch: boolean }, grant: { hr: boolean; watch: boolean }): boolean => {
-    let next = settings;
-    if (grant.watch && !prev.watch) next = withProviderEnabled(next, isAndroid ? "healthconnect" : "healthkit", true);
-    if (grant.hr && !prev.hr && (settings.hrMethod || "off") === "off") next = withHrMethod(next, storeMethod);
-    if (next !== settings) { saveSettings(next); return true; }
-    return false;
-  };
-
-  const connectFirstTime = async () => {
-    const grant = await doConnect(true);
-    if (!grant.hr && !grant.watch) return;
-    applyGrant({ hr: false, watch: false }, grant);
-    showToast?.(t("settings.integrations.connectSuccess"));
-    if (grant.watch) scanNow();
-  };
-
-  // Reconnect an already-connected store: re-run the grant and auto-enable any
-  // feature it newly authorizes (the fix for a broader grant silently leaving
-  // watch-import off), then scan if watch import just came on.
-  const reconnect = async () => {
-    const prev = { hr: !!hrGranted, watch: !!watchGranted };
-    const grant = await doConnect();
-    if (applyGrant(prev, grant) && grant.watch && !prev.watch) scanNow();
-  };
-
-  const toggleHr = async () => {
-    if (hrOn) { saveSettings({ ...settings, hrMethod: "off" }); return; }
-    if (!hrGranted) {
-      const grant = await doConnect();
-      if (!grant.hr) return;
-    }
-    saveSettings(withHrMethod(settings, storeMethod));
-  };
-
-  const toggleWatch = async () => {
-    if (watchOn) { saveSettings({ ...settings, watchImport: false }); track("watch_import_toggled", { on: false }); return; }
-    if (!watchGranted) {
-      const grant = await doConnect();
-      if (!grant.watch) return;
-    }
-    saveSettings({ ...settings, watchImport: true });
-    track("watch_import_toggled", { on: true });
-    scanNow();
-  };
-
-  const scanOlder = async () => {
-    if (!scanImportsNow) return;
-    setScanning(true);
-    try {
-      const n = await scanImportsNow();
-      if (!n) showToast?.(t("settings.integrations.noRuns30"));
-    } catch {
-      showToast?.(t("settings.integrations.scanFailed"), "err");
-    } finally {
-      setScanning(false);
-    }
-  };
-
+  const { storeMethod, storeLabel, busy, scanning, connected, checking, hrOn, watchOn, connectFirstTime, reconnect, toggleHr, toggleWatch, scanOlder } = useHealthStore(props);
   return (
     <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
@@ -365,100 +170,10 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
   );
 }
 
-// ── Cloud providers (Polar and Suunto today; COROS on the same seam) ─────────
-function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow }: ConnectionsProps & { provider: ImportProvider }) {
+// ── Cloud providers (Polar, Suunto, Garmin; COROS on the same seam) ──────────
+function CloudRow({ provider, ...props }: ConnectionsProps & { provider: ImportProvider }) {
   const { t } = useTranslation();
-  // Seeded from the last answer so the row paints settled; the server check below still wins.
-  const [connected, setConnected] = useState<boolean | null>(() => cachedCloudStatus(provider.id));
-  const [busy, setBusy] = useState(false);
-  const [scanning, setScanning] = useState(false);
-  // Live progress of this provider's sync (the first-connect backfill can run
-  // for a while) — null when idle. Fed by the id-scoped rc-cloud-sync-progress
-  // events the provider's scan dispatches.
-  const [syncCount, setSyncCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    const onProgress = (e: Event) => {
-      const d = (e as CustomEvent<{ id?: string; fetched?: number; done?: boolean }>).detail;
-      if (d?.id !== provider.id) return;
-      setSyncCount(d.done ? null : (d.fetched ?? 0));
-    };
-    window.addEventListener("rc-cloud-sync-progress", onProgress);
-    return () => window.removeEventListener("rc-cloud-sync-progress", onProgress);
-  }, [provider]);
-
-  useEffect(() => {
-    let cancelled = false;
-    refreshCloudStatus(provider)
-      .then(ok => { if (!cancelled) setConnected(ok); })
-      .catch(() => { if (!cancelled) setConnected(c => c ?? false); });
-    // A native OAuth return completes out-of-band (deep link, RunningCoach exchange): refresh this row when
-    // it lands. The event detail carries the provider id so only the matching row reacts (Polar, Suunto and
-    // COROS share this seam).
-    const onDone = (e: Event) => {
-      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
-      if (!cancelled && id === provider.id) { setCloudStatus(provider.id, true); setConnected(true); track("integration_connect", { provider: provider.id, outcome: "connected" }); }
-    };
-    window.addEventListener("rc-cloud-connected", onDone);
-    return () => { cancelled = true; window.removeEventListener("rc-cloud-connected", onDone); };
-  }, [provider]);
-
-  const on = providerEnabledInSettings(settings, provider.id) && !!connected;
-  const label = t(`settings.integrations.providers.${provider.id}.label`, { defaultValue: provider.label });
-  const help = t(`settings.integrations.providers.${provider.id}.help`, { defaultValue: provider.help || "" });
-
-  const connect = async () => {
-    setBusy(true);
-    try {
-      // connect() resolving false means authorization was refused in place. "pending" means the flow left for
-      // the system browser; the outcome arrives via rc-cloud-connected (no toast now). A WEB redirect provider
-      // returns a never-settling promise, so the spinner rides into the redirect.
-      const res = provider.connect ? await provider.connect() : false;
-      if (res === "pending") return;
-      setConnected(res);
-      setCloudStatus(provider.id, res);
-      track("integration_connect", { provider: provider.id, outcome: res ? "connected" : "cancelled" });
-      if (res) {
-        saveSettings(withProviderEnabled(settings, provider.id, true));
-        showToast?.(t("settings.integrations.connectSuccess"));
-        // Instant payoff: scan straight away for anything already waiting.
-        scanImportsNow?.().then(n => { if (!n) showToast?.(t("settings.integrations.noNewRuns")); }).catch(() => {});
-      } else {
-        showToast?.(t("settings.integrations.accessDenied"), "err");
-      }
-    } catch {
-      showToast?.(t("settings.integrations.connectFailed"), "err");
-      track("integration_connect", { provider: provider.id, outcome: "failed" });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const turnOff = () => {
-    saveSettings(withProviderEnabled(settings, provider.id, false));
-    setConnected(false);
-    setCloudStatus(provider.id, false);
-    provider.disconnect?.();
-    track("integration_disconnected", { provider: provider.id });
-  };
-
-  // A cloud provider is cursor-based, not windowed: the server decides what's
-  // new from its own watermark and the `days` option is ignored entirely. So
-  // this row must not promise "last 30 days" — during a first-connect backfill
-  // it's reaching years back, and a workout older than the window imports fine.
-  const syncNow = async () => {
-    if (!scanImportsNow) return;
-    setScanning(true);
-    try {
-      const n = await scanImportsNow();
-      if (!n) showToast?.(t("settings.integrations.noNewRuns"));
-    } catch {
-      showToast?.(t("settings.integrations.scanFailed"), "err");
-    } finally {
-      setScanning(false);
-    }
-  };
-
+  const { connected, busy, scanning, syncCount, on, label, help, connect, turnOff, syncNow } = useCloudConnection(provider, props);
   return (
     <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
@@ -530,10 +245,7 @@ function MobileAppPointer() {
 export function ConnectionsCard(props: ConnectionsProps) {
   const { t } = useTranslation();
   const { settings, showToast } = props;
-  // isAvailable is a config check, synchronous for every cloud provider today: render the rows on
-  // the first paint, and only fall back to awaiting a provider that answers with a promise.
-  const [cloudProviders, setCloudProviders] = useState<ImportProvider[]>(() =>
-    importProviders.filter(p => p.kind === "cloud" && p.connect && p.isAvailable() === true));
+  const cloudProviders = useCloudProviders();
   // Hidden developer sync-log: tap the section title 5× to toggle it (moved
   // here from the old Integrations section — same key, same behaviour).
   const [debug, setDebug] = useState(isWatchDebugEnabled());
@@ -558,16 +270,6 @@ export function ConnectionsCard(props: ConnectionsProps) {
     if (next) void fileShellReport("manual: developer logs enabled").catch(() => {});
     showToast?.(next ? "Developer logs enabled" : "Developer logs hidden");
   };
-
-  useEffect(() => {
-    let cancelled = false;
-    const cloud = importProviders.filter(p => p.kind === "cloud" && p.connect);
-    if (cloud.every(p => typeof p.isAvailable() === "boolean")) return;
-    Promise.all(cloud.map(p => Promise.resolve(p.isAvailable()).catch(() => false)))
-      .then(ok => { if (!cancelled) setCloudProviders(cloud.filter((_, i) => ok[i])); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
 
   return (
     <div className="bg-surface rounded-2xl p-4 space-y-3">

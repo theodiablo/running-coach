@@ -6,6 +6,8 @@ export type Intent = "race" | "fitness" | "live" | null;
 // across devices, so readers must degrade an off-platform value to "off"
 // (getHrSource returns null for it) rather than assume it's usable locally.
 export type HrMethod = "off" | "bluetooth" | "healthconnect" | "healthkit";
+export type RunsWith = "phone" | "watch" | "strap" | "none";
+export type WatchBrand = "garmin" | "polar" | "suunto" | "coros" | "apple" | "other";
 export type RunType = "EASY" | "TEMPO" | "INTERVALS" | "LONG" | "RACE" | "WALK" | "OTHER";
 // Which machine a cross-training session was done on (docs/indoor-sessions.md).
 // Only ever set on type "OTHER"; old clients ignore the unknown field.
@@ -116,6 +118,11 @@ export type SettingsState = Record<string, unknown> & {
   // marker must also be set before the notification bridge is touched. Absent
   // or false = off, which is what every web session sees.
   sessionReminders?: boolean;
+  // "What do you run with?" (Settings → Integrations, onboarding): a preference only, it connects nothing.
+  runsWith?: RunsWith;
+  watchBrand?: WatchBrand;
+  // One-time Home nudge to connect the watch they named: seeded false at onboarding only when they said "watch".
+  watchConnectSeen?: boolean;
   // "HH:MM" local time the reminder fires at. Absent = 18:00.
   reminderTime?: string;
   // 0 = the morning of the session, 1 = the evening before. Absent = 1.
