@@ -21,6 +21,7 @@ import { ToggleSwitch } from "../components/ToggleSwitch";
 import { PLAY_STORE_URL, APP_STORE_URL, TESTFLIGHT_BETA_URL } from "../constants";
 import type { ImportProvider } from "../imports/types";
 import type { HrMethod, SettingsState } from "../types";
+import { track } from "../telemetry";
 
 // ── Connections & sync ──────────────────────────────────────────────────────
 // The ONE settings card for every external source of runs or HR: BLE sensor row, one health-store row
@@ -47,11 +48,11 @@ function withProviderEnabled(settings: SettingsState, id: string, on: boolean): 
 // Collapsible help (settings configure, they don't lecture). Exported for the vendor guides.
 // `label` is REQUIRED and must name what it explains ("How Polar works", not "How it works"): several
 // of these stack a few pixels apart and identical labels can't be told apart.
-export function HowItWorks({ label, icon, children }: { label: string; icon?: React.ReactNode; children: React.ReactNode }) {
+export function HowItWorks({ label, icon, onOpen, children }: { label: string; icon?: React.ReactNode; onOpen?: () => void; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+      <button type="button" onClick={() => { if (!open) onOpen?.(); setOpen(o => !o); }} aria-expanded={open}
         className={icon ? "w-full flex items-center gap-2.5 text-sm text-fg-soft hover:text-fg text-left" : "flex items-center gap-1 text-xs text-fg-muted hover:text-fg-subtle"}>
         {icon}
         {icon ? <span className="flex-1">{label}</span> : <ChevronDown size={13} className={"transition-transform " + (open ? "rotate-180" : "")} />}
@@ -120,6 +121,7 @@ function BleRow({ settings, saveSettings, showToast }: ConnectionsProps) {
 
   const forget = () => {
     forgetPairedDevice();
+    track("integration_disconnected", { provider: "ble" });
     setPaired(null);
     if (settings.hrMethod === "bluetooth") setMethod("off");
   };
@@ -208,10 +210,12 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
         const grant = await connectHealthConnect();
         if (grant.availability === "NotSupported") {
           showToast?.(t("settings.hrSensor.hcNotSupported"), "err");
+          track("integration_connect", { provider: storeMethod, outcome: "failed" });
           return { hr: false, watch: false };
         }
         setHrGranted(grant.heartRate);
         setWatchGranted(grant.activity);
+        track("integration_connect", { provider: storeMethod, outcome: grant.heartRate || grant.activity ? "connected" : grant.availability === "NotInstalled" ? "failed" : "cancelled" });
         if (!grant.heartRate && !grant.activity) {
           showToast?.(
             grant.availability === "NotInstalled" ? t("settings.hrSensor.hcInstall") : t("settings.integrations.accessDenied"),
@@ -221,15 +225,18 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
       }
       if (!(await healthKitSource.isAvailable())) {
         showToast?.(t("settings.hrSensor.hkNotSupported"), "err");
+        track("integration_connect", { provider: storeMethod, outcome: "failed" });
         return { hr: false, watch: false };
       }
       const ok = await healthKitSource.requestPermissions();
+      track("integration_connect", { provider: storeMethod, outcome: ok ? "connected" : "cancelled" });
       setHrGranted(ok);
       setWatchGranted(ok);
       if (!ok) showToast?.(t("settings.hrSensor.hkDenied"), "err");
       return { hr: ok, watch: ok };
     } catch {
       showToast?.(t(isAndroid ? "settings.hrSensor.hcOpenFailed" : "settings.hrSensor.hkOpenFailed"), "err");
+      track("integration_connect", { provider: storeMethod, outcome: "failed" });
       return { hr: false, watch: false };
     } finally {
       setBusy(false);
@@ -278,12 +285,13 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
   };
 
   const toggleWatch = async () => {
-    if (watchOn) { saveSettings({ ...settings, watchImport: false }); return; }
+    if (watchOn) { saveSettings({ ...settings, watchImport: false }); track("watch_import_toggled", { on: false }); return; }
     if (!watchGranted) {
       const grant = await doConnect();
       if (!grant.watch) return;
     }
     saveSettings({ ...settings, watchImport: true });
+    track("watch_import_toggled", { on: true });
     scanNow();
   };
 
@@ -349,7 +357,7 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
           cloud rows below. It used to live in the card-level footnote, where it
           read as an answer to whatever row happened to sit above it. */}
       <div className="pl-[42px]">
-        <HowItWorks label={t("settings.connections.howItWorksNamed", { name: storeLabel })}>
+        <HowItWorks label={t("settings.connections.howItWorksNamed", { name: storeLabel })} onOpen={() => track("integration_help_opened", { provider: storeMethod })}>
           <p>{t(isAndroid ? "settings.integrations.providers.healthconnect.help" : "settings.integrations.providers.healthkit.help")}</p>
         </HowItWorks>
       </div>
@@ -389,7 +397,7 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
     // COROS share this seam).
     const onDone = (e: Event) => {
       const id = (e as CustomEvent<{ id?: string }>).detail?.id;
-      if (!cancelled && id === provider.id) { setCloudStatus(provider.id, true); setConnected(true); }
+      if (!cancelled && id === provider.id) { setCloudStatus(provider.id, true); setConnected(true); track("integration_connect", { provider: provider.id, outcome: "connected" }); }
     };
     window.addEventListener("rc-cloud-connected", onDone);
     return () => { cancelled = true; window.removeEventListener("rc-cloud-connected", onDone); };
@@ -409,6 +417,7 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
       if (res === "pending") return;
       setConnected(res);
       setCloudStatus(provider.id, res);
+      track("integration_connect", { provider: provider.id, outcome: res ? "connected" : "cancelled" });
       if (res) {
         saveSettings(withProviderEnabled(settings, provider.id, true));
         showToast?.(t("settings.integrations.connectSuccess"));
@@ -419,6 +428,7 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
       }
     } catch {
       showToast?.(t("settings.integrations.connectFailed"), "err");
+      track("integration_connect", { provider: provider.id, outcome: "failed" });
     } finally {
       setBusy(false);
     }
@@ -429,6 +439,7 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
     setConnected(false);
     setCloudStatus(provider.id, false);
     provider.disconnect?.();
+    track("integration_disconnected", { provider: provider.id });
   };
 
   // A cloud provider is cursor-based, not windowed: the server decides what's
@@ -478,7 +489,7 @@ function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow 
           mistaken for the card's own "How it works" disclosure just below. */}
       {help && !on && connected !== null && (
         <div className="pl-[42px]">
-          <HowItWorks label={t("settings.connections.howItWorksNamed", { name: label })}><p>{help}</p></HowItWorks>
+          <HowItWorks label={t("settings.connections.howItWorksNamed", { name: label })} onOpen={() => track("integration_help_opened", { provider: provider.id })}><p>{help}</p></HowItWorks>
         </div>
       )}
     </div>

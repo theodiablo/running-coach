@@ -11,6 +11,7 @@ import { HelpPage } from "./settings/HelpPage";
 import { PremiumPage } from "./settings/PremiumPage";
 import { PublicNamePage } from "./settings/PublicNamePage";
 import { prefetchCloudStatus } from "../imports/cloudStatus";
+import { track } from "../telemetry";
 import type { User } from "@supabase/supabase-js";
 import type { Plan, SettingsPage, SettingsState, UserContextState } from "../types";
 
@@ -51,6 +52,9 @@ type SettingsModalProps = {
   onRefreshPremium?: () => Promise<string | null>;
 };
 
+const TRACKED_PAGES = new Set(["account", "integrations", "training", "help"]);
+const trackSettingsPage = (page: string, direct: boolean) => { if (TRACKED_PAGES.has(page)) track("settings_page_opened", { page, direct }); };
+
 // Settings is a hub: the root is a menu and every control lives on a sub-page. A sub-page
 // mounts on top and registers its OWN dismiss handler, so back/Escape pops one level.
 // Flows that replace the whole screen (backup, restore, delete account, coach) close
@@ -59,6 +63,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
   const { t } = useTranslation();
   useDismissable(true, onClose);
   useEffect(() => { prefetchCloudStatus(); }, []);
+  useEffect(() => { if (initialPage) trackSettingsPage(initialPage, true); }, [initialPage]);
   const premiumVisible = isPremium || premiumOpen;
   // A deep link to Premium is honoured only where the hub would show it.
   const [page, setPage] = useState<SettingsPage | null>(initialPage === "premium" && !premiumVisible ? null : initialPage ?? null);
@@ -81,7 +86,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
       </header>
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-lg mx-auto p-4 space-y-5" style={{paddingBottom:"calc(1rem + var(--safe-bottom))"}}>
-          <SettingsHub onOpen={setPage} showPremium={premiumVisible}/>
+          <SettingsHub onOpen={p => { setPage(p); trackSettingsPage(p, false); }} showPremium={premiumVisible}/>
 
           {/* An action, not a fourth destination — hence the rule above it and
               the hint below, rather than another chevron row. */}

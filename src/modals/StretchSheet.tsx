@@ -11,6 +11,7 @@ import { routineMinutes } from "../utils/stretchEngine";
 import { StretchPlayer } from "./StretchPlayer";
 import { StretchMovePreview } from "./StretchMovePreview";
 import { StretchHistory } from "./StretchHistory";
+import { track } from "../telemetry";
 
 /** What opened the sheet: a Home suggestion goes straight to its routine. */
 export type StretchTarget = StretchSuggestion;
@@ -201,7 +202,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
 
       {selected && (
         <div className="shrink-0 px-4 pt-2 border-t border-line-subtle" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
-          <button onClick={() => setPlaying(true)}
+          <button onClick={() => { track("stretch_started", { routine: selected.id, variant: selected.variant }); setPlaying(true); }}
             className="w-full max-w-lg mx-auto block bg-accent hover:bg-accent-strong text-fg font-semibold rounded-xl py-3">
             {t("stretch.sheet.start")}
           </button>

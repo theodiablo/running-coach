@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { reportScreen } from "../telemetry/screens";
 import { useTranslation } from "react-i18next";
 import { HistoryView } from "./HistoryView";
 import { StatsView } from "./StatsView";
@@ -35,6 +36,7 @@ export function ProgressView(props: ProgressViewProps) {
   // even if it's the same target as last time. Render-time sync, not an effect.
   const [prevKey, setPrevKey] = useState(navKey);
   if (navKey !== prevKey) { setPrevKey(navKey); setSub(initialSub || "log"); }
+  useEffect(() => { reportScreen(`progress_${sub}`); }, [sub]);
   const stretch = props.stretchLog ?? null;
   // Language is a dependency: computeBadges resolves its labels through t().
   // eslint-disable-next-line react-hooks/exhaustive-deps -- computeBadges resolves labels via t()

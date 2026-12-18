@@ -322,6 +322,79 @@ choice either way.
   can be read in the context of the account that eventually got in. Like every
   event they need analytics consent; on native the consent screen comes before
   the login screen, so the choice has been made by the time any of these fire.
+- Feature discovery (what runners find, open and answer; enums, booleans and
+  small integers only, never a name, date, token or run figure). Together they
+  say which features are used unprompted, which explainers and one-time hints
+  earn their place, and where integration setup stalls:
+  - `screen_viewed` `{screen}` — `dash` | `plan` | `races` | `progress_log` |
+    `progress_stats` | `progress_badges` | `log_run`. One effect on the hub's `tab`
+    (`src/RunningCoach.tsx`) plus Progress's sub-view (`src/views/ProgressView.tsx`),
+    through `reportScreen` (`src/telemetry/screens.ts`). The last-reported value is
+    module scope for the same reason as `overdue_shown`: views remount on tab
+    switches and `homeNonce`, and consecutive duplicates are skipped. Fires once
+    for the initial screen.
+  - `explainer_opened` `{topic:"plan"|"predictions"|"hrZones"|"stretching",
+    from:"inline"|"help"}` on open only: the in-context `InfoButton`
+    (`src/components/InfoButton.tsx`) or Settings → Help & FAQ
+    (`src/modals/settings/HelpPage.tsx`). It says whether the info links get tapped
+    and whether Help is a destination.
+  - `vendor_guide_opened` `{vendor:"strava"|"zepp"|"garmin"}`
+    (`src/modals/settings/VendorGuides.tsx`) and `integration_help_opened`
+    `{provider}` (the per-row "How X works", `src/views/ConnectionsCard.tsx`),
+    both on expand.
+  - `hint_shown` `{hint}` and `hint_resolved` `{hint, how}` for the one-time
+    signposts: `hint` is `coach_intro` | `feedback_intro` (`Coachmark`, with
+    `acted`/`left` from the hub's `openCoach`/`openFeedback`/`setTab`),
+    `overdue_coach_intro` (`Dashboard`, shown only), `race_field_intro`
+    (`FieldIntroCard`; `acted` = "Choose", `dismissed` = "Not now") and
+    `guidance_tour` (`LiveRunTracker`; `acted` = finished the steps or opened the
+    audio row, `dismissed` = Skip). `hint_shown` fires when the hint is actually
+    on screen (for `useSeenOnScreen` hints, when it is spent). `how` is `acted`
+    (used the thing it points at), `dismissed` (its own control) or `left`
+    (spent by navigating away).
+  - `hr_nudge_shown` `{variant, recorder}` and `hr_nudge_answered`
+    `{variant, recorder, answer}` (`src/components/HrNudgeSheet.tsx`): `variant` is
+    `auth` | `hkAuth` | `pair` | `setup`, `recorder` is `gps` | `indoor`, `answer` is
+    `accept` | `skip` | `optOut` | `cancel` (Back/Escape).
+  - `integration_connect` `{provider, outcome}` and `integration_disconnected`
+    `{provider}`: `provider` is `ble` | `healthconnect` | `healthkit` | `polar` |
+    `suunto` | `coros` | `garmin`; `outcome` is `connected` | `failed` |
+    `cancelled` (a refused grant or a dismissed disclosure). BLE fires from
+    `useBlePairing` (so onboarding counts too), the health stores and cloud rows from
+    `ConnectionsCard`; a cloud flow that leaves for the browser reports `connected`
+    when the return lands, and a web redirect is not counted. A health store has no
+    disconnect in-app. `watch_import_toggled` `{on}` is the health-store "import
+    runs" switch. Never a device name or id.
+  - `settings_page_opened` `{page:"account"|"integrations"|"training"|"help",
+    direct}` (`src/modals/SettingsModal.tsx`): `direct` is a deep link via
+    `openSettings("...")` rather than a tap from the hub.
+  - `record_sheet_picked` `{choice:"track"|"indoor"|"manual"|"stretch"}`
+    (`src/modals/RecordSheet.tsx`): how runners say a run happened.
+  - `audio_guide_toggled` `{on, from:"sheet"|"run"}` (`LiveRunTracker`): the
+    guidance sheet's switch versus the in-run quick button.
+  - `share_card_offered` `{entry:"finish"}` when `RunCelebration` renders its Share
+    button, once per mount: the denominator for `share_card_opened`.
+  - `live_share_link_sent` `{method:"share"|"copy", from:"recorder"|"race_week"|
+    "race_day"|"onboarding"}` when the watch link is handed to the share sheet or
+    the clipboard (`useShareLink`). **Never the token or URL.**
+  - `session_reminders_toggled` `{on}` (`SessionRemindersCard`), when the switch
+    actually takes effect (after the OS grant).
+  - `stretch_started` `{routine, variant}` (`StretchSheet`, same enums as
+    `stretch_completed`): the denominator for completion.
+- Also firing, with their real props: `guided_workout_started`
+  `{type:"regular"|"tempo"|"intervals"|"runwalk", audio}` and
+  `guided_workout_finished` `{}` (`useGuidedWorkout`, the engine's own start and
+  the run reaching its end); `indoor_session_started` `{activity}` and
+  `indoor_session_stopped` `{activity, durationSec}` (`IndoorTracker`);
+  `coach_history_opened` `{}` (`CoachHistorySheet`), `coach_history_resumed` `{}`
+  and `coach_feedback_submitted` `{roundIndex}` (`CoachChat`),
+  `coach_round_recovered` `{attempts}` (`src/coach.ts`, a proposal round that
+  needed retries); `feedback_opened` `{source}` (`openFeedback`) and
+  `feedback_sent` `{source}` (`FeedbackSheet`), `source` being the screen
+  (`dash` | `plan` | `races` | `progress` | `log` | `coach` | `settings` |
+  `stretch`); `onboarding_find_near_me` and `whatsnext_near_me` `{}`, the same
+  one-time "Near me" enable as `find_near_me` in the onboarding wizard and
+  "What's next?" (`useNearMeFilter`).
 - Settings → Privacy toggles, one per channel (read/write consent directly) —
   `src/modals/settings/AccountPage.tsx`.
 

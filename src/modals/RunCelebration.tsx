@@ -12,6 +12,7 @@ import type { Run } from "../types";
 import { ShareCardGate, ShareCardPreviewGate } from "./ShareCardGate";
 import type { ShareCardProps } from "./ShareCardSheet";
 import { canShareImage } from "../share/shareImage";
+import { track } from "../telemetry";
 import { CHEERS_MAX, shownCheers } from "../live/cheerCount";
 
 // Long enough to read a headline and one line; best-effort rows wait for a tap.
@@ -51,6 +52,8 @@ export function RunCelebration({ celebration, run, onClose, cheers, share }: Pro
     const auto = lingers ? null : setTimeout(() => closeRef.current(), AUTO_CLOSE_MS);
     return () => { clearTimeout(arm); if (auto) clearTimeout(auto); };
   }, [lingers]);
+
+  useEffect(() => { if (canShare) track("share_card_offered", { entry: "finish" }); }, [canShare]);
 
   const indoor = !run.km;
   const pace = run.km && run.durationSec ? run.durationSec / run.km : 0;

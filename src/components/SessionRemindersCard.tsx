@@ -7,6 +7,7 @@ import { fmt, ymd } from "../utils/format";
 import { DEFAULT_REMINDER_PREFS, nextReminderPreview, prefsFrom } from "../utils/sessionReminders";
 import { hasReminderGrant, refreshReminderGrant, requestReminderPermission } from "../notify/sessionReminders";
 import { SessionReminderDisclosure } from "../modals/SessionReminderDisclosure";
+import { track } from "../telemetry";
 import type { Plan, SettingsState } from "../types";
 
 type SessionRemindersCardProps = {
@@ -48,11 +49,11 @@ export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRe
     const ok = granted || await requestReminderPermission();
     setGranted(ok);
     if (!ok) { setDenied(true); return; }
-    if (!prefs.enabled) saveSettings({ ...settings, sessionReminders: true });
+    if (!prefs.enabled) { saveSettings({ ...settings, sessionReminders: true }); track("session_reminders_toggled", { on: true }); }
   };
 
   const onToggle = () => {
-    if (on) { saveSettings({ ...settings, sessionReminders: false }); return; }
+    if (on) { saveSettings({ ...settings, sessionReminders: false }); track("session_reminders_toggled", { on: false }); return; }
     if (!marker(SESSION_NOTIF_DISCLOSED_KEY)) { setShowDisclosure(true); return; }
     void enable();
   };

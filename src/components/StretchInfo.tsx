@@ -35,7 +35,7 @@ export function StretchInfoBody() {
 export function StretchInfo() {
   const { t } = useTranslation();
   return (
-    <InfoButton title={t("stretch.info.title")} label={t("stretch.info.label")}>
+    <InfoButton topic="stretching" title={t("stretch.info.title")} label={t("stretch.info.label")}>
       <StretchInfoBody/>
     </InfoButton>
   );

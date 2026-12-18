@@ -3,21 +3,22 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Info } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
+import { track } from "../telemetry";
 
-type InfoButtonProps = { title: string; label?: string; children: ReactNode };
+type InfoButtonProps = { title: string; label?: string; topic?: string; children: ReactNode };
 type InfoSectionProps = { title: string; accent?: string; children: ReactNode };
 
 // A small "ⓘ info" label that opens an explanatory modal. Chrome (overlay, header, scroll,
 // close) lives here; callers pass a title and children. One centred card scrolls internally,
 // no full-screen takeover.
-export function InfoButton({title, label = "info", children}: InfoButtonProps) {
+export function InfoButton({title, label = "info", topic, children}: InfoButtonProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   useDismissable(open, () => setOpen(false));
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)}
+      <button type="button" onClick={() => { setOpen(true); if (topic) track("explainer_opened", { topic, from: "inline" }); }}
         className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-accent-fg transition-colors">
         <Info size={13}/>{label}
       </button>

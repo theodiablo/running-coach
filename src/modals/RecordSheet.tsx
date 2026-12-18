@@ -5,6 +5,7 @@
 import { useTranslation } from "react-i18next";
 import { Bike, MapPin, PenLine, PersonStanding } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
+import { track } from "../telemetry";
 
 type RecordSheetProps = {
   onTrack: () => void;
@@ -21,7 +22,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
   // close it via the LIFO dismiss registry.
   useDismissable(true, onClose);
 
-  const pick = (run: () => void) => () => { onClose(); run(); };
+  const pick = (choice: string, run: () => void) => () => { track("record_sheet_picked", { choice }); onClose(); run(); };
 
   return (
     <div className="fixed inset-0 bg-scrim/70 z-[2000] flex items-end animate-overlay-fade" onClick={onClose}>
@@ -33,7 +34,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
         <div className="w-9 h-1 rounded-full bg-raised-hover mx-auto mb-1"/>
         <h3 className="text-base font-bold text-fg">{t("log.sheet.title")}</h3>
 
-        <button onClick={pick(onTrack)}
+        <button onClick={pick("track", onTrack)}
           className="w-full flex items-center gap-3 bg-accent hover:bg-accent-strong text-fg px-4 py-3 rounded-xl text-left transition-colors">
           <MapPin size={18} className="flex-shrink-0"/>
           <span>
@@ -42,7 +43,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
           </span>
         </button>
 
-        <button onClick={pick(onIndoor)}
+        <button onClick={pick("indoor", onIndoor)}
           className="w-full flex items-center gap-3 bg-raised/60 hover:bg-raised border border-line-strong text-fg-strong px-4 py-3 rounded-xl text-left transition-colors">
           <Bike size={18} className="text-type-other flex-shrink-0"/>
           <span>
@@ -51,7 +52,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
           </span>
         </button>
 
-        <button onClick={pick(onManual)}
+        <button onClick={pick("manual", onManual)}
           className="w-full flex items-center gap-3 bg-raised/60 hover:bg-raised border border-line-strong text-fg-strong px-4 py-3 rounded-xl text-left transition-colors">
           <PenLine size={18} className="text-fg-subtle flex-shrink-0"/>
           <span>
@@ -65,7 +66,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
             <div className="flex items-center gap-3 text-2xs uppercase tracking-widest text-fg-faint pt-1" aria-hidden>
               <span className="flex-1 h-px bg-raised"/>{t("stretch.record.or")}<span className="flex-1 h-px bg-raised"/>
             </div>
-            <button onClick={pick(onStretch)}
+            <button onClick={pick("stretch", onStretch)}
               className="w-full flex items-center gap-3 bg-raised/60 hover:bg-raised border border-stretch/40 text-fg-strong px-4 py-3 rounded-xl text-left transition-colors">
               <PersonStanding size={18} className="text-stretch-bright flex-shrink-0"/>
               <span>
