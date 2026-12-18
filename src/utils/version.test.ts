@@ -129,8 +129,8 @@ describe("withInstallState", () => {
 describe("updateInFlight / updateCardShows", () => {
   const play = (status: string) => ({ via: "play" as const, versionCode: 42, status, progress: null });
   it("is in flight only once the runner accepted Play's download", () => {
-    expect(["pending", "downloading", "downloaded"].map(s => updateInFlight(play(s)))).toEqual([true, true, true]);
-    expect(["unknown", "failed", "canceled", "installing"].map(s => updateInFlight(play(s)))).toEqual([false, false, false, false]);
+    expect(["pending", "downloading", "downloaded", "failed"].map(s => updateInFlight(play(s)))).toEqual([true, true, true, true]);
+    expect(["unknown", "canceled", "installing"].map(s => updateInFlight(play(s)))).toEqual([false, false, false]);
     expect(updateInFlight({ via: "store", version: "9.9.9" })).toBe(false);
   });
   it("holds the restart back while a recorder is open, never the progress", () => {
@@ -142,5 +142,7 @@ describe("updateInFlight / updateCardShows", () => {
     expect(updateCardShows(play("downloading"))).toBe(true);
     expect(updateCardShows(play("unknown"))).toBe(false);
     expect(updateCardShows(null)).toBe(false);
+    expect(updateCardShows({ via: "store", version: "9.9.9" }, false, "9.9.9")).toBe(false);
+    expect(updateCardShows({ via: "store", version: "9.9.10" }, false, "9.9.9")).toBe(true);
   });
 });

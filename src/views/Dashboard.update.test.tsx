@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
-import { LIVE_SHARE_KEY } from "../constants";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { LIVE_SHARE_KEY, UPDATE_DISMISSED_KEY } from "../constants";
 import { ymd } from "../utils/format";
 import type { AppUpdate } from "../utils/version";
 import type { Run, SettingsState } from "../types";
@@ -13,6 +13,8 @@ vi.mock("../live/shareLinkStore", () => ({
   rotateShareLink: () => Promise.resolve({ token: null }),
 }));
 vi.mock("../components/races/FieldIntroCard", () => ({ FieldIntroCard: () => <p>field intro</p> }));
+const startPlayUpdate = vi.fn();
+vi.mock("../storeBridge", async (orig) => ({ ...(await orig<typeof import("../storeBridge")>()), startPlayUpdate: (i: boolean) => startPlayUpdate(i) }));
 const { Dashboard } = await import("./Dashboard");
 
 const NOW = new Date("2026-10-14T18:00:00");
@@ -61,6 +63,34 @@ describe("Dashboard · a Play update the runner started", () => {
     expect(screen.queryByText(/session still open/)).toBeNull();
   });
 
+  it("offers a retry ahead of every other card when the download failed", () => {
+    renderDash(play("failed"));
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByText(/session still open/)).toBeNull();
+  });
+
+  it("hands the slot back when the runner declines the retry or sets it aside", async () => {
+    startPlayUpdate.mockResolvedValue("declined");
+    renderDash(play("failed"), { dateChanges: [], races: { participations: [], seenBadges: null } });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(startPlayUpdate).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Try again" })).toBeNull());
+    expect(screen.getByText(/session still open/)).toBeInTheDocument();
+    cleanup();
+    renderDash(play("failed"), { dateChanges: [], races: { participations: [], seenBadges: null } });
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.getByText(/session still open/)).toBeInTheDocument();
+  });
+
+  it("opens Google Play when its flow can't start the retry", async () => {
+    startPlayUpdate.mockResolvedValue(null);
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderDash(play("failed"));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(open).toHaveBeenCalled());
+    vi.restoreAllMocks();
+  });
+
   it("holds the restart back while a run records, and gives the slot back", () => {
     renderDash(play("downloaded"), { recorderOpen: true, dateChanges: [] });
     expect(screen.queryByRole("button", { name: "Restart" })).toBeNull();
@@ -71,6 +101,22 @@ describe("Dashboard · a Play update the runner started", () => {
     renderDash(play("unknown"), { dateChanges: [], races: { participations: [], seenBadges: null }, plan: null,
       reviewCard: { ask: 1, onSeen: vi.fn(), onAnswer: vi.fn() } });
     expect(screen.queryByText("Downloading the update")).toBeNull();
+    expect(screen.getByRole("button", { name: "Not now" })).toBeInTheDocument();
+  });
+
+  it("keeps a store update below the other cards, and gives up the slot once dismissed", () => {
+    const quiet = { dateChanges: [], races: { participations: [], seenBadges: null }, plan: null,
+      reviewCard: { ask: 1, onSeen: vi.fn(), onAnswer: vi.fn() } };
+    renderDash({ via: "store", version: "9.9.9" }, { dateChanges: [], races: { participations: [], seenBadges: null } });
+    expect(screen.getByText(/session still open/)).toBeInTheDocument();
+    expect(screen.queryByText("Update available")).toBeNull();
+    cleanup();
+    renderDash({ via: "store", version: "9.9.9" }, quiet);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.getByRole("button", { name: "Not now" })).toBeInTheDocument();
+    cleanup();
+    localStorage.setItem(UPDATE_DISMISSED_KEY, "9.9.9");
+    renderDash({ via: "store", version: "9.9.9" }, quiet);
     expect(screen.getByRole("button", { name: "Not now" })).toBeInTheDocument();
   });
 });
