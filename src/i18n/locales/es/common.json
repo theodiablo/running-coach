@@ -57,5 +57,6 @@
     "RACE": "Día de carrera: todo el plan lleva a este momento.",
     "WALK": "Caminar u otra actividad suave te mantiene en movimiento mientras tus piernas se recuperan.",
     "OTHER": "El entrenamiento cruzado (bici, natación, elíptica) mejora tu forma sin el impacto de correr."
-  }
+  },
+  "runWalkType": "Correr/caminar"
 }

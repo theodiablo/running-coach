@@ -9,12 +9,13 @@ import { useRouteTrace } from "../hooks/useRouteTrace";
 import { EditRunModal } from "../modals/EditRunModal";
 import type { ReactNode } from "react";
 import { isCrossTraining } from "../types";
-import type { Run, RunPatch, RunHighlight } from "../types";
+import type { Run, RunPatch, RunHighlight, SettingsPage } from "../types";
 
 type RouteMapLoaderProps = { run: Run };
 type HistoryViewProps = {
   runs: Run[];
   deleteRun: (id: string) => void;
+  openSettings?: (page?: SettingsPage) => void;
   updateRun: (id: string, patch: RunPatch) => void;
   goTab?: (tab: string) => void;
   // Open the full-screen per-run analytics view (map + charts + splits).
@@ -48,7 +49,7 @@ function RouteMapLoader({run}: RouteMapLoaderProps) {
 }
 
 // The full run log, newest first, grouped by Mon-Sun week.
-export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, highlight, navKey}: HistoryViewProps) {
+export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, highlight, navKey, openSettings}: HistoryViewProps) {
   const { t } = useTranslation();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [editRun,   setEditRun]   = useState<Run | null>(null);
@@ -71,6 +72,12 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
         className="bg-accent hover:bg-accent-strong text-fg px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
         {t("progress.history.recordFirst")}
       </button>
+      {openSettings && (
+        <button onClick={() => openSettings("integrations")}
+          className="text-sm text-fg-muted hover:text-fg-soft underline underline-offset-2">
+          {t("progress.history.bringRuns")}
+        </button>
+      )}
     </div>
   );
 

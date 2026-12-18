@@ -34,6 +34,18 @@ describe("LogView", () => {
     expect(screen.getByRole("button", { name: /Save and tick off/ })).toBeInTheDocument();
   });
 
+  // km x planned pace would be a time nobody measured: one tap on Save could mint a personal best.
+  it("carries the planned distance but leaves the time for the runner to type", () => {
+    const addRuns = vi.fn(() => []);
+    setup({ addRuns, prefill: { date: "2026-08-18", type: "TEMPO", km: 8, pace: 310,
+      session: { id: "w3-tue", wNum: 3, date: "2026-08-18", type: "TEMPO", desc: "Tempo 8km", km: 8, pace: 310 } } });
+    expect(screen.getByLabelText("Distance (km)")).toHaveValue(8);
+    expect(screen.getByLabelText("Duration")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: /Save and tick off/ }));
+    expect(addRuns).not.toHaveBeenCalled();
+    expect(screen.getByText("How long did it take?")).toBeInTheDocument();
+  });
+
   // A cross-training session's km is synthetic (see planSessionPrefill), so the
   // prefill carries a duration instead — the banner must not claim a distance.
   it("states a cross-training session's duration rather than a distance", () => {

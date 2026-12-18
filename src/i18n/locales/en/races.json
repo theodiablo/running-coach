@@ -14,7 +14,8 @@
   },
   "empty": {
     "none": "No races yet — pick a goal to chase.",
-    "addFirst": "Add your first goal race"
+    "addFirst": "Add your first goal race",
+    "planRace": "Your plan is building to a {{dist}} km race on {{date}}. Find it below to see its details and who else is running it."
   },
   "sections": {
     "upcoming": "Upcoming",

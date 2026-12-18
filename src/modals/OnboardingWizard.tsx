@@ -231,6 +231,10 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     age: deriveAge(parseInt(birthYear) || 0) ?? runnerAge(settings),
   });
   const effectiveStyle = planStyle ?? recommendedStyle;
+  // The style arrives pre-picked, shown as its own card; the other four open on request.
+  const [styleOpen, setStyleOpen] = useState(false);
+  const [levelMissingAsked, setLevelMissing] = useState(false);
+  const levelMissing = levelMissingAsked && !level;
   const ratioMeta = { runWalkRunSec: ratio.runSec, runWalkWalkSec: ratio.walkSec };
 
   const trimmedName = name.trim();
@@ -324,7 +328,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const fitTarget = selKey === "more" ? "healthy" as const : "further" as const;
   const finishTraining = () => {
     setRaceDate(""); setDist(fitDist); setGoal(""); setElev(0); setTargetEditionId(undefined); setPickedLabel("");
-    go("hr", {raceDate: "", distanceKm: fitDist, goalSec: "", raceElevation: 0, targetEditionId: null, goalKind: "block", openTarget: fitTarget, planSessions, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta});
+    go("week", {raceDate: "", distanceKm: fitDist, goalSec: "", raceElevation: 0, targetEditionId: null, goalKind: "block", openTarget: fitTarget, trainingLevel: level});
   };
 
   // Complete from the summary. HR is included only if the user entered any.
@@ -656,17 +660,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 <p className="font-bold text-lg">{t("onboarding.raceGoal.title")}</p>
                 <p className="text-sm text-fg-muted mt-1">{t("onboarding.raceGoal.subtitle")}</p>
               </div>
-              <LevelTiles value={level} onChange={setLevel}/>
+              <LevelTiles value={level} onChange={setLevel} missing={levelMissing}/>
               <GoalConfigurator distanceKm={distanceKm} goalSec={goalSec} onChange={setGoal}/>
-              <AvailabilityStep mode={availMode} setMode={setAvailMode} days={availDays} band={availBand}
-                sessions={customSessions} distanceKm={distanceKm} trainingLevel={level}
-                onDaysChange={n => setAvailDays(clampDays(n))} onBandChange={setAvailBand} onSessionsChange={setSess}/>
-              <div>
-                <label className="text-xs text-fg-muted block mb-2">{t("onboarding.styleLabel")}</label>
-                <StylePicker value={effectiveStyle} onChange={setPlanStyle} recommended={recommendedStyle}
-                  runWalk={ratio} onRunWalkChange={setRatio}/>
-              </div>
-              <button onClick={() => go("hr", {goalSec, planSessions, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta})}
+              <button onClick={() => (level ? go("week", {goalSec, trainingLevel: level}) : setLevelMissing(true))}
                 className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>
@@ -679,7 +675,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 <p className="font-bold text-lg">{t("onboarding.training.title")}</p>
                 <p className="text-sm text-fg-muted mt-1">{t("onboarding.training.subtitle")}</p>
               </div>
-              <LevelTiles value={level} onChange={setLevel}/>
+              <LevelTiles value={level} onChange={setLevel} missing={levelMissing}/>
               <div>
                 <label className="text-xs text-fg-muted block mb-2">{t("onboarding.training.buildLabel")}</label>
                 <div className="grid grid-cols-2 gap-2">
@@ -698,15 +694,34 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   })}
                 </div>
               </div>
+              <button onClick={() => (level ? finishTraining() : setLevelMissing(true))}
+                className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                {t("onboarding.continue")}
+              </button>
+            </div>
+          )}
+
+          {cur === "week" && (
+            <div className="space-y-5">
+              <div>
+                <p className="font-bold text-lg">{t("onboarding.week.title")}</p>
+                <p className="text-sm text-fg-muted mt-1">{t("onboarding.week.subtitle")}</p>
+              </div>
               <AvailabilityStep mode={availMode} setMode={setAvailMode} days={availDays} band={availBand}
-                sessions={customSessions} distanceKm={fitDist} trainingLevel={level}
+                sessions={customSessions} distanceKm={effectiveDist} trainingLevel={level}
                 onDaysChange={n => setAvailDays(clampDays(n))} onBandChange={setAvailBand} onSessionsChange={setSess}/>
               <div>
                 <label className="text-xs text-fg-muted block mb-2">{t("onboarding.styleLabel")}</label>
                 <StylePicker value={effectiveStyle} onChange={setPlanStyle} recommended={recommendedStyle}
-                  runWalk={ratio} onRunWalkChange={setRatio}/>
+                  runWalk={ratio} onRunWalkChange={setRatio} onlyPicked={!styleOpen}/>
+                {!styleOpen && (
+                  <button type="button" onClick={() => setStyleOpen(true)}
+                    className="mt-2 text-sm font-semibold text-accent-fg-soft hover:text-accent-fg underline underline-offset-2">
+                    {t("onboarding.week.changeStyle")}
+                  </button>
+                )}
               </div>
-              <button onClick={finishTraining}
+              <button onClick={() => go("hr", {planSessions, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta})}
                 className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>
@@ -842,9 +857,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
           {cur === "summary" && (() => {
             // A fitness runner's plan is blocks of a set length, not a count of weeks to a race.
             const block = intent === "fitness";
-            const preview = block ? null : buildPlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, {style: effectiveStyle, level, runWalk: ratioMeta, recovery: true});
+            const preview = block ? null : buildPlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, {style: effectiveStyle, level, runWalk: ratioMeta, recovery: true, startNow: true});
             // Through the race week: the recovery after it isn't training to count.
-            const weeks = block ? OPEN_BLOCK_WEEKS : preview?.weeks?.filter(w => w.phase !== "RECOVERY").length || 0;
+            const weeks = block ? OPEN_BLOCK_WEEKS : preview?.weeks?.filter(w => w.phase !== "RECOVERY" && !w.leadIn).length || 0;
             const label = pickedLabel || (intent === "fitness" ? t("onboarding.summary.fallbackFitness") : t("onboarding.summary.fallbackRace"));
             return (
               <div className="space-y-5 text-center">
@@ -958,11 +973,12 @@ function LiveLinkStep({ shareOn, onShareOn, onSent, showToast, onContinue }: {
 // The one-question fitness signal ("How much do you run right now?"), shared
 // by both intent branches. Optional — the flow never blocks on it; unanswered
 // just means the style recommendation stays history-free conservative.
-function LevelTiles({ value, onChange }: { value: TrainingLevel | null; onChange: (l: TrainingLevel) => void }) {
+function LevelTiles({ value, onChange, missing = false }: { value: TrainingLevel | null; onChange: (l: TrainingLevel) => void; missing?: boolean }) {
   const { t } = useTranslation();
   return (
     <div>
       <label className="text-xs text-fg-muted block mb-2">{t("onboarding.level.label")}</label>
+      {missing && <p role="alert" className="text-xs text-danger-fg-soft mb-2">{t("onboarding.level.missing")}</p>}
       <div className="grid grid-cols-2 gap-2">
         {trainingLevels().map(l => (
           <button key={l.id} onClick={() => onChange(l.id)}

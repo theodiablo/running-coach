@@ -12,6 +12,7 @@ import { resolveOpenPace } from "./openPace";
 import { assessHorizon, type HorizonCheck } from "./horizon";
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
 import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.mjs";
+import { steepStart } from "./coachValidation";
 import { isCrossTraining } from "../types";
 import type { OpenTarget, PaceSource, Plan, PlanGoal, PlanProgress, RecoveryWindow, RunActivity, SessionSd } from "../types";
 
@@ -30,7 +31,7 @@ type PlanSession = {
   runId: string | null;
   editionId?: string | null;
 };
-type PlanWeek = { weekNumber: number; startDate: string; phase: string; sessions: PlanSession[] };
+type PlanWeek = { weekNumber: number; startDate: string; phase: string; sessions: PlanSession[]; leadIn?: boolean };
 // Open plans also read durations and measured efforts off the same runs (openPace.ts).
 type RecentRun = { date?: string; km?: number; type?: string; durationSec?: number; bestEfforts?: Record<string, number> };
 export type OpenGoalOpts = { kind: "block" | "open"; target?: OpenTarget; light?: boolean };
@@ -56,6 +57,8 @@ export type BuildPlanOptions = {
   goal?: OpenGoalOpts | { kind: "race" } | null;
   // Weeks since block 1 began, so an extension's blocks line up with the plan's.
   blockOffset?: number;
+  // A plan replacing nothing opens with a part-week before week 1 (docs/training-plan.md, "Starting this week").
+  startNow?: boolean;
 };
 type BuiltPlan = {
   raceDate: unknown;
@@ -149,10 +152,29 @@ export function buildPlan(
   planOpts: BuildPlanOptions = {}
 ): BuiltPlan {
   const built = composePlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, planOpts);
-  if (built.goal) return built;
+  const lead = (p: BuiltPlan) => planOpts.startNow ? withLeadIn(p, planOpts.recentRuns || [], planOpts.races || []) : p;
+  if (built.goal) return lead(built);
   const horizon = assessHorizon(built, { goalSec, planSessions: built.planSessions, distanceKm: Number(built.distanceKm) },
     (g, ps) => composePlan(raceDate, g, ps, distanceKm, raceElevation, planOpts));
-  return horizon ? { ...built, horizon } : built;
+  return lead(horizon ? { ...built, horizon } : built);
+}
+
+// Week 1's sessions, a week early, on the days still ahead this week: a rest day is left after a run logged today or yesterday.
+function withLeadIn(built: BuiltPlan, recentRuns: RecentRun[], races: OverlayRace[]): BuiltPlan {
+  const w1 = built.weeks[0];
+  const today = ymd(startOfToday());
+  if (built.openedAfter || !w1?.startDate || w1.phase !== "BASE" || w1.startDate !== nextMondayYmd() || w1.startDate === today) return built;
+  // Never bring a steep first long run forward, nor train through a race already entered this week.
+  if (steepStart(built, today) || races.some(r => r?.date >= today && r.date < w1.startDate!)) return built;
+  const lastRun = recentRuns.reduce((m, r) => r?.date && r.date <= today && r.date > m && !isCrossTraining(r) ? r.date : m, "");
+  const from = lastRun && plusDays(lastRun, 2) > today ? plusDays(lastRun, 2) : today;
+  const slotId = (n: number, date: string) => "w" + n + "d" + (new Date(date + "T00:00:00").getDay() + 6) % 7;
+  const sessions = w1.sessions.filter(s => s.type !== "RACE" && isSlotId(s.id)).map(s => ({ ...s, date: plusDays(s.date, -7) }))
+    .filter(s => s.date >= from).map(s => ({ ...s, id: slotId(1, s.date) }));
+  if (!sessions.length) return built;
+  const rest = built.weeks.map(w => ({ ...w, weekNumber: w.weekNumber + 1,
+    sessions: w.sessions.map(s => isSlotId(s.id) ? { ...s, id: slotId(w.weekNumber + 1, s.date) } : s) }));
+  return { ...built, weeks: [{ weekNumber: 1, startDate: plusDays(w1.startDate, -7), phase: w1.phase, leadIn: true, sessions }, ...rest] };
 }
 
 // The longest a long run may last (docs/training-plan.md, "Long-run peak").

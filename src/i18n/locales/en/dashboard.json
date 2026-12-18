@@ -106,8 +106,7 @@
   "viewAll": "View all",
   "empty": {
     "noRuns": "No runs yet.",
-    "hint": "Tap + below to add your first run.",
-    "restore": "Had data from a previous version? Open Settings (gear, top right) → Restore."
+    "hint": "Tap + below to add your first run."
   },
   "recovery": {
     "title": "Interrupted run found",
@@ -131,7 +130,7 @@
       "healthy": "Staying healthy and consistent"
     },
     "light": "{{target}} · lighter plan",
-    "blockCheckpoint": "Block {{block}} · checkpoint run {{date}}",
+    "blockCheckpoint": "Block {{block}} · checkpoint run on {{date}}, an easy test of how far you have come",
     "block": "Block {{block}}",
     "blockDone": "Block {{block}} done",
     "blockDoneSub": "Your checkpoint run is in. Here is the block.",

@@ -31,9 +31,10 @@
     "targetOther": "Cross-training · {{mins}}",
     "ticksOff": "Saving this marks the session done.",
     "offerHeading": "Counts toward your session on {{date}}",
-    "decline": "Not this one",
+    "decline": "Don't tick this session",
     "declineUndo": "Actually, count it toward the session on {{date}}",
-    "noLongerFits": "Your edits no longer match the session on {{date}}, so saving won't tick it off."
+    "noLongerFits": "Your edits no longer match the session on {{date}}, so saving won't tick it off.",
+    "ticked": "Session on {{date}} ticked off"
   },
   "import": {
     "gpx": "<0>FIT / GPX / TCX:</0> one activity with its route map, elevation and heart rate",
@@ -130,6 +131,8 @@
     "qNotes": "Anything to remember?",
     "notesPh": "Legs felt heavy, new shoes, windy…",
     "saveSession": "Save session",
-    "hrPendingNote": "Heart rate will be added automatically from {{store}} once your watch syncs (usually a few minutes)."
+    "hrPendingNote": "Heart rate will be added automatically from {{store}} once your watch syncs (usually a few minutes).",
+    "discard": "Discard this run",
+    "discardSession": "Discard this session"
   }
 }
