@@ -1,5 +1,5 @@
 // The app's side of a card's public page (docs/share-link.md, "Level B"): publish, upload the preview,
-// hand the link to the OS, and stop sharing. Never throws: every failure is a status the sheet words.
+// and stop sharing. Never throws: every failure is a status the sheet words.
 import { supabase } from "../supabase";
 import { currentUserId } from "../db";
 import { hasFeature } from "../features";
@@ -7,8 +7,6 @@ import { readPremiumState } from "../premium";
 import { isNative } from "../native";
 import { readPending, writePending } from "./pendingRemovals";
 import { shareOrigin } from "../live/shareLink";
-import { shareText } from "./shareLinkText";
-import type { ShareTextResult } from "./shareLinkText";
 import { fmt, ymd } from "../utils/format";
 import { validatePublicCard } from "./publicCard";
 import type { PublicCard } from "./publicCard";
@@ -71,24 +69,19 @@ export async function uploadCardImage(token: string, png: Blob): Promise<boolean
   return false;
 }
 
-export type LinkShare =
-  | { status: "published"; token: string; url: string; share: ShareTextResult }
+export type LinkPublish =
+  | { status: "published"; token: string; url: string }
   | { status: "limit"; which: LimitWhich }
   | { status: "invalid" | "off" | "unavailable" };
 
-// Publish, then the OS sheet with the URL. Native opens it when the upload lands or NATIVE_UPLOAD_WAIT_MS after
-// the token. The web never awaits the upload (Safari's tap activation would expire): a refused share is
-// "blocked" and the sheet offers the second tap, `shareText` again on a live tap.
-export async function shareCardLink({ runId, card, image }: { runId: string; card: PublicCard; image: Blob }): Promise<LinkShare> {
+// Publish and start the preview upload. Native waits for it, at most NATIVE_UPLOAD_WAIT_MS after the token;
+// the web never awaits it (the tap's activation would expire before the share sheet opens).
+export async function publishCardLink({ runId, card, image }: { runId: string; card: PublicCard; image: Blob }): Promise<LinkPublish> {
   const published = await publishCard(runId, card);
   if (published.status !== "ok") return published;
-  const url = cardUrl(published.token);
   const upload = uploadCardImage(published.token, image);
   if (isNative) await Promise.race([upload, sleep(NATIVE_UPLOAD_WAIT_MS)]);
-  const shared = await shareText({ text: url, url });
-  // On the web a failed copy after an await is the lost activation too.
-  const share = !isNative && shared === "failed" ? "blocked" : shared;
-  return { status: "published", token: published.token, url, share };
+  return { status: "published", token: published.token, url: cardUrl(published.token) };
 }
 
 // ── What the runner has shared ──
