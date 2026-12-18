@@ -2,7 +2,7 @@
 // exchange, sync (one page of webhook-staged workouts), ack (drop saved ones), disconnect. Data arrives by PUSH into
 // garmin-webhook, so nothing here lists activities. Dormant until GARMIN_CLIENT_ID/SECRET are set. docs/integrations-garmin.md.
 
-import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const GARMIN_CLIENT_ID = Deno.env.get("GARMIN_CLIENT_ID");
 const GARMIN_CLIENT_SECRET = Deno.env.get("GARMIN_CLIENT_SECRET");
