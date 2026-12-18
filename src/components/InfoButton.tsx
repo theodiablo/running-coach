@@ -5,7 +5,8 @@ import { Info } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
 import { track } from "../telemetry";
 
-type InfoButtonProps = { title: string; label?: string; topic?: string; children: ReactNode };
+export type ExplainerTopic = "plan" | "predictions" | "hrZones" | "stretching";
+type InfoButtonProps = { title: string; label?: string; topic?: ExplainerTopic; children: ReactNode };
 type InfoSectionProps = { title: string; accent?: string; children: ReactNode };
 
 // A small "ⓘ info" label that opens an explanatory modal. Chrome (overlay, header, scroll,

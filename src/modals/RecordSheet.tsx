@@ -22,7 +22,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
   // close it via the LIFO dismiss registry.
   useDismissable(true, onClose);
 
-  const pick = (choice: string, run: () => void) => () => { track("record_sheet_picked", { choice }); onClose(); run(); };
+  const pick = (choice: "track" | "indoor" | "manual" | "stretch", run: () => void) => () => { track("record_sheet_picked", { choice }); onClose(); run(); };
 
   return (
     <div className="fixed inset-0 bg-scrim/70 z-[2000] flex items-end animate-overlay-fade" onClick={onClose}>

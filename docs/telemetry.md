@@ -331,7 +331,9 @@ choice either way.
     (`src/RunningCoach.tsx`) plus Progress's sub-view (`src/views/ProgressView.tsx`),
     through `reportScreen` (`src/telemetry/screens.ts`). The last-reported value is
     module scope for the same reason as `overdue_shown`: views remount on tab
-    switches and `homeNonce`, and consecutive duplicates are skipped. Fires once
+    switches and `homeNonce`, and consecutive duplicates are skipped. Nothing is
+    reported behind onboarding, an event dropped for want of consent is not
+    remembered as sent, and the value resets when the hub unmounts (sign-out). Fires once
     for the initial screen.
   - `explainer_opened` `{topic:"plan"|"predictions"|"hrZones"|"stretching",
     from:"inline"|"help"}` on open only: the in-context `InfoButton`
@@ -362,8 +364,9 @@ choice either way.
     `cancelled` (a refused grant or a dismissed disclosure). BLE fires from
     `useBlePairing` (so onboarding counts too), the health stores and cloud rows from
     `ConnectionsCard`; a cloud flow that leaves for the browser reports `connected`
-    when the return lands, and a web redirect is not counted. A health store has no
-    disconnect in-app. `watch_import_toggled` `{on}` is the health-store "import
+    when the return lands, and a web redirect is not counted. A health store counts
+    its first connection only (a reconnect or a re-grant from a toggle would count
+    one store twice) and has no disconnect in-app. `watch_import_toggled` `{on}` is the health-store "import
     runs" switch. Never a device name or id.
   - `settings_page_opened` `{page:"account"|"integrations"|"training"|"help",
     direct}` (`src/modals/SettingsModal.tsx`): `direct` is a deep link via

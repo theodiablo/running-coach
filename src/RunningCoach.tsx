@@ -14,7 +14,7 @@ import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from 
 import { clearLandingIntent, consumePlanIntent, peekJoinIntent, peekPlanIntent } from "./utils/landingIntent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
-import { reportScreen, screenForTab } from "./telemetry/screens";
+import { reportScreen, resetScreenReport, screenForTab } from "./telemetry/screens";
 import { buildPlan, carryProgress, type PlanSessionInput } from "./utils/plan";
 import { hasGarminData } from "./utils/attribution";
 import { liveHorizon, seenHorizon } from "./utils/horizon";
@@ -668,7 +668,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // stays an unskippable gate.
   const tabRef = useRef(tab);
   useEffect(() => { tabRef.current = tab; }, [tab]);
-  useEffect(() => { if (tab !== "progress") reportScreen(screenForTab(tab)); }, [tab]);
+  useEffect(() => { if (!onboarding && tab !== "progress") reportScreen(screenForTab(tab)); }, [tab, onboarding]);
+  useEffect(() => resetScreenReport, []);
   const recorderMinimizedRef = useRef(recorderMinimized);
   useEffect(() => { recorderMinimizedRef.current = recorderMinimized; }, [recorderMinimized]);
   useEffect(() => {

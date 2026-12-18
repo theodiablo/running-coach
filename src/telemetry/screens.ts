@@ -10,8 +10,7 @@ export function nextScreenReport(last: string | null, screen: string): string | 
 export function reportScreen(screen: string) {
   const next = nextScreenReport(lastScreen, screen);
   if (!next) return;
-  lastScreen = next;
-  track("screen_viewed", { screen: next });
+  if (track("screen_viewed", { screen: next })) lastScreen = next;
 }
 
 export function screenForTab(tab: string): string {

@@ -6,7 +6,7 @@ vi.mock("./index", () => ({ track: (...a: unknown[]) => track(...a) }));
 import { nextScreenReport, reportScreen, resetScreenReport, screenForTab } from "./screens";
 
 describe("screen reporting", () => {
-  beforeEach(() => { track.mockClear(); resetScreenReport(); });
+  beforeEach(() => { track.mockReset(); track.mockReturnValue(true); resetScreenReport(); });
 
   it("skips a consecutive duplicate", () => {
     expect(nextScreenReport("dash", "dash")).toBeNull();
@@ -21,6 +21,21 @@ describe("screen reporting", () => {
       ["screen_viewed", { screen: "plan" }],
       ["screen_viewed", { screen: "dash" }],
     ]);
+  });
+
+  it("reports a screen again once a dropped event can be sent", () => {
+    track.mockReturnValue(false);
+    reportScreen("dash");
+    track.mockReturnValue(true);
+    reportScreen("dash");
+    expect(track).toHaveBeenLastCalledWith("screen_viewed", { screen: "dash" });
+    reportScreen("dash");
+    expect(track).toHaveBeenCalledTimes(2);
+  });
+
+  it("starts over after a reset", () => {
+    reportScreen("dash"); resetScreenReport(); reportScreen("dash");
+    expect(track).toHaveBeenCalledTimes(2);
   });
 
   it("names the log form apart from Progress's log", () => {

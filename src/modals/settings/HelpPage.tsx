@@ -7,9 +7,10 @@ import { PredictionsInfoBody } from "../../components/PredictionsInfo";
 import { HrZonesInfoBody } from "../../components/HrZonesInfo";
 import { StretchInfoBody } from "../../components/StretchInfo";
 import { track } from "../../telemetry";
+import type { ExplainerTopic } from "../../components/InfoButton";
 import type { SettingsState } from "../../types";
 
-type Topic = { id: string; Icon: typeof Calendar; title: string; body: ReactNode };
+type Topic = { id: ExplainerTopic; Icon: typeof Calendar; title: string; body: ReactNode };
 
 // Help & FAQ: the app's explainers gathered in one place. Each topic is the
 // same body its in-context "info" link opens, so the two never drift.

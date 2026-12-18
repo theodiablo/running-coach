@@ -203,19 +203,19 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
   // One consent screen for everything read from the store. On a fresh grant, switch the features on
   // (that is what "connect my watch" means) EXCEPT the HR method when another source is already configured
   // (BLE strap or synced method): replacing an explicit choice needs an explicit tap.
-  const doConnect = async (): Promise<{ hr: boolean; watch: boolean }> => {
+  const doConnect = async (first = false): Promise<{ hr: boolean; watch: boolean }> => {
     setBusy(true);
     try {
       if (isAndroid) {
         const grant = await connectHealthConnect();
         if (grant.availability === "NotSupported") {
           showToast?.(t("settings.hrSensor.hcNotSupported"), "err");
-          track("integration_connect", { provider: storeMethod, outcome: "failed" });
+          if (first) track("integration_connect", { provider: storeMethod, outcome: "failed" });
           return { hr: false, watch: false };
         }
         setHrGranted(grant.heartRate);
         setWatchGranted(grant.activity);
-        track("integration_connect", { provider: storeMethod, outcome: grant.heartRate || grant.activity ? "connected" : grant.availability === "NotInstalled" ? "failed" : "cancelled" });
+        if (first) track("integration_connect", { provider: storeMethod, outcome: grant.heartRate || grant.activity ? "connected" : grant.availability === "NotInstalled" ? "failed" : "cancelled" });
         if (!grant.heartRate && !grant.activity) {
           showToast?.(
             grant.availability === "NotInstalled" ? t("settings.hrSensor.hcInstall") : t("settings.integrations.accessDenied"),
@@ -225,18 +225,18 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
       }
       if (!(await healthKitSource.isAvailable())) {
         showToast?.(t("settings.hrSensor.hkNotSupported"), "err");
-        track("integration_connect", { provider: storeMethod, outcome: "failed" });
+        if (first) track("integration_connect", { provider: storeMethod, outcome: "failed" });
         return { hr: false, watch: false };
       }
       const ok = await healthKitSource.requestPermissions();
-      track("integration_connect", { provider: storeMethod, outcome: ok ? "connected" : "cancelled" });
+      if (first) track("integration_connect", { provider: storeMethod, outcome: ok ? "connected" : "cancelled" });
       setHrGranted(ok);
       setWatchGranted(ok);
       if (!ok) showToast?.(t("settings.hrSensor.hkDenied"), "err");
       return { hr: ok, watch: ok };
     } catch {
       showToast?.(t(isAndroid ? "settings.hrSensor.hcOpenFailed" : "settings.hrSensor.hkOpenFailed"), "err");
-      track("integration_connect", { provider: storeMethod, outcome: "failed" });
+      if (first) track("integration_connect", { provider: storeMethod, outcome: "failed" });
       return { hr: false, watch: false };
     } finally {
       setBusy(false);
@@ -259,7 +259,7 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
   };
 
   const connectFirstTime = async () => {
-    const grant = await doConnect();
+    const grant = await doConnect(true);
     if (!grant.hr && !grant.watch) return;
     applyGrant({ hr: false, watch: false }, grant);
     showToast?.(t("settings.integrations.connectSuccess"));
