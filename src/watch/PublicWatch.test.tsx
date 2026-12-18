@@ -22,7 +22,7 @@ vi.mock("../components/RouteMap", () => ({
 }));
 
 const TOKEN = "a".repeat(22);
-const run = (over: Partial<{ status: string; updated_at: string; points: unknown; stats: unknown }> = {}) => ({
+const run = (over: Partial<{ status: string; updated_at: string; points: unknown; stats: unknown; accepts_cheers: boolean }> = {}) => ({
   status: "live", started_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   points: [[1, 2, Date.now(), null]], stats: { km: 3.2, durationSec: 900, avgPace: 280 },
   ...over,
@@ -333,5 +333,62 @@ describe("PublicWatch", () => {
     render(<PublicWatch token={TOKEN} />);
     fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  // Cheers (docs/cheers.md): a button only for a broadcast that says it shows them afterwards.
+  describe("cheers", () => {
+    const posted = () => (fetchMock.mock.calls as unknown as [string, RequestInit][]).filter(([u]) => u.endsWith("/live-cheer"))
+      .map(([, init]) => JSON.parse(String(init.body)));
+    let fetchMock: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      fetchMock = vi.fn(async () => ({ status: 202 }));
+      vi.stubGlobal("fetch", fetchMock);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("shows no button for a broadcast that doesn't accept cheers, or when nothing is live", async () => {
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run() });
+      const { unmount } = render(<PublicWatch token={TOKEN} />);
+      await screen.findByTestId("route-map");
+      expect(screen.queryByRole("button", { name: /Cheer/ })).toBeNull();
+      unmount();
+      fetchLiveWatch.mockResolvedValue({ kind: "none" });
+      render(<PublicWatch token={TOKEN} />);
+      await screen.findByText(/Nothing live right now/i);
+      expect(screen.queryByRole("button", { name: /Cheer/ })).toBeNull();
+    });
+
+    it("sends the taps as one anonymous POST and only then says a cheer went out", async () => {
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({ accepts_cheers: true }) });
+      render(<PublicWatch token={TOKEN} />);
+      const button = await screen.findByRole("button", { name: "Cheer" });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      fireEvent.click(button); fireEvent.click(button); fireEvent.click(button);
+      expect(screen.queryByText(/cheers?\. They'll see/)).toBeNull();
+      expect(posted()).toEqual([]);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1300); });
+      expect(posted()).toEqual([{ t: TOKEN, n: 3 }]);
+      expect(screen.getByText("You sent 3 cheers. They'll see them when they finish.")).toBeInTheDocument();
+      expect(localStorage.length).toBe(0);
+    });
+
+    it("never claims a cheer went out when the send fails", async () => {
+      fetchMock.mockResolvedValue({ status: 429 });
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({ accepts_cheers: true }) });
+      render(<PublicWatch token={TOKEN} />);
+      const button = await screen.findByRole("button", { name: "Cheer" });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      fireEvent.click(button);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1300); });
+      expect(screen.getByText("Couldn't send your cheer. Try again in a moment.")).toBeInTheDocument();
+      expect(screen.queryByText(/Cheer sent/)).toBeNull();
+    });
+
+    it("keeps a pill on the finished recap, and holds it once the row is swept", async () => {
+      fetchLiveWatch.mockResolvedValueOnce({ kind: "live", run: run({ status: "ended", accepts_cheers: true }) });
+      render(<PublicWatch token={TOKEN} />);
+      expect(await screen.findByRole("button", { name: "Cheer the finish" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Start my plan, free" })).toBeInTheDocument();
+    });
   });
 });

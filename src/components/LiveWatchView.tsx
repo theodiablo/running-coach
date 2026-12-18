@@ -95,12 +95,12 @@ export function LiveRunStatus({ state }: { state: LiveRowState }) {
 // it (the modal's close button, the public page's masthead), because that is
 // the only part the two surfaces legitimately disagree about.
 export function LiveWatchView(
-  { run, onStatus, bottomInset = true, panelFooter, cacheTiles = true, recap }:
+  { run, onStatus, bottomInset = true, panelFooter, cacheTiles = true, recap, action }:
   // `bottomInset` false when the caller renders its own chrome below this (the
   // public page's footer), so the iOS home-indicator gap is padded once.
   // `panelFooter` closes the stats panel (the public page's app promo); with `recap` (null
-  // included, replacing the stats grid) it leads the chart. `cacheTiles` false on the public page.
-  { run: PublicLiveRun | null; onStatus?: (s: LiveWatchStatus) => void; bottomInset?: boolean; panelFooter?: ReactNode; cacheTiles?: boolean; recap?: ReactNode },
+  // included, replacing the stats grid) it leads the chart. `cacheTiles` false on the public page. `action` sits under the stats.
+  { run: PublicLiveRun | null; onStatus?: (s: LiveWatchStatus) => void; bottomInset?: boolean; panelFooter?: ReactNode; cacheTiles?: boolean; recap?: ReactNode; action?: ReactNode },
 ) {
   const { t } = useTranslation();
   const now = useNow();
@@ -164,7 +164,7 @@ export function LiveWatchView(
         style={bottomInset ? { paddingBottom: "var(--safe-bottom)" } : undefined}>
         <div className="p-4 space-y-3">
           {recap === undefined
-            ? <LiveRunStats stats={stats} state={state} elevGain={elevGain} hasElev={hasElev} />
+            ? <><LiveRunStats stats={stats} state={state} elevGain={elevGain} hasElev={hasElev} />{action}</>
             : <>{recap}{panelFooter}{hasElev && <Stat label={t("liveShare.watch.stats.elevGain")} value={elevGain + " m"} />}</>}
 
           {hasChart && (

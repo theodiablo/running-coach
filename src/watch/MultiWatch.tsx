@@ -9,6 +9,8 @@ import { Flag, Loader, Pause, Users } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
 import { LiveRunStats, LiveRunStatus } from "../components/LiveWatchView";
 import { useNow } from "../hooks/useNow";
+import { useCheers } from "../live/cheers";
+import { CheerButton } from "./CheerButton";
 import { RunChart } from "../components/RunChart";
 import { buildRunSeries } from "../utils/runSeries";
 import { elevGainM } from "../utils/geo";
@@ -209,6 +211,7 @@ export default function MultiWatch() {
   const [about, setAbout] = useState(false);
   const platform = useMemo(() => visitorPlatform(navigator.userAgent, navigator.maxTouchPoints), []);
   const now = useNow();
+  const cheers = useCheers();
   // A runner removed in another tab can't stay focused here.
   const focused = focus && list.some(r => r.token === focus) ? focus : null;
   const { get, settled, unreachable, refresh } = useFollowedRuns(list, focused);
@@ -360,6 +363,7 @@ export default function MultiWatch() {
                       <LiveRunStats stats={sel.data.run.stats} state={sel.state}
                         elevGain={Math.round(sel.data.run.stats.elevation ?? (selTrack ? elevGainM(selTrack) : 0))}
                         hasElev={selTrack ? hasSeriesElev : sel.data.run.stats.elevation != null} />
+                      {sel.data.run.accepts_cheers === true && <CheerButton token={sel.r.token} cheers={cheers} compact finish={sel.state.ended} />}
                       {series.length >= 2 && (
                         <div className="bg-surface rounded-2xl p-3">
                           <RunChart series={series} show={{ elev: true, pace: true, hr: false }} hasElev={hasSeriesElev} hasHr={false} />

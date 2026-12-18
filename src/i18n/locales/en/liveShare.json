@@ -10,6 +10,7 @@
     "copied": "Copied",
     "copy": "Copy link",
     "hint": "Anyone with this link can follow the runs you share, no account needed. It is the same link every time, and shows nothing in between. Replace it any time to cut off everyone who has it.",
+    "cheersNote": "People watching can send cheers. You'll see how many when you finish.",
     "working": "Working...",
     "replace": "Replace link",
     "createTitle": "Create your sharing link?",
@@ -86,6 +87,14 @@
     "recap": {
       "headline": "{{distance}} in {{time}}",
       "pace": "{{pace}} average"
+    },
+    "cheer": {
+      "button": "Cheer",
+      "finish": "Cheer the finish",
+      "sent_one": "Cheer sent. They'll see it when they finish.",
+      "sent_other": "You sent {{count}} cheers. They'll see them when they finish.",
+      "limit": "That's {{count}} cheers from you. They'll see them all at the finish.",
+      "error": "Couldn't send your cheer. Try again in a moment."
     },
     "cta": {
       "title": "Ready for your own finish line?",

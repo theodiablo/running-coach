@@ -3,7 +3,7 @@
 // store; the share token IS the authorization (src/live/shareLink.ts). main.tsx branches
 // here BEFORE <App/> mounts. Reveals nothing about the runner (no name, avatar, user id).
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Flag, Loader, Radio } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
@@ -12,6 +12,8 @@ import { fetchLiveWatch, type PublicLiveRun } from "../live/shareLink";
 import { AboutSheet, AppFeatures, EndedCard, LivePromo, PinnedPromo, SiteLink, StoreButtons } from "./AppPromo";
 import { siteLink, visitorPlatform } from "./storeLinks";
 import { fmt } from "../utils/format";
+import { useCheers } from "../live/cheers";
+import { CheerButton } from "./CheerButton";
 import { FollowControl } from "./Follow";
 import MultiWatch from "./MultiWatch";
 import { useEscapeDismiss, useUnlistedPage } from "./unlisted";
@@ -120,10 +122,10 @@ export default function PublicWatch({ token }: { token: string | null }) {
 }
 
 // The finished run in one line: what was covered and how fast. Nothing else is known about it.
-function EndedRecap({ stats }: { stats: PublicLiveRun["stats"] }) {
+function EndedRecap({ stats, cheer }: { stats: PublicLiveRun["stats"]; cheer?: ReactNode }) {
   const { t } = useTranslation();
   const km = stats.km ?? 0;
-  if (km <= 0) return null;
+  if (km <= 0) return cheer ? <div className="pt-0.5">{cheer}</div> : null;
   const sec = stats.durationSec ?? 0;
   return (
     <div className="px-1 pt-0.5 text-center">
@@ -135,6 +137,7 @@ function EndedRecap({ stats }: { stats: PublicLiveRun["stats"] }) {
           {t("liveShare.public.recap.pace", { pace: `${fmt.pace(Math.round(stats.avgPace))} /km` })}
         </p>
       )}
+      {cheer && <div className="mt-2">{cheer}</div>}
     </div>
   );
 }
@@ -150,6 +153,9 @@ function OneRunnerWatch({ token }: { token: string }) {
   useEscapeDismiss();
 
   const ended = run?.status === "ended";
+  const cheers = useCheers();
+  // Only a broadcast that says it shows cheers afterwards (an older app never does) gets the button.
+  const cheerButton = run?.accepts_cheers === true ? <CheerButton token={token} cheers={cheers} compact={ended} finish={ended} /> : undefined;
   const getApp = (
     <button onClick={() => setAbout(true)}
       className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-accent/50 text-accent-fg hover:text-accent-fg-soft text-sm font-bold">
@@ -188,7 +194,7 @@ function OneRunnerWatch({ token }: { token: string }) {
         <>
           {ended ? (
             <LiveWatchView run={run} onStatus={onStatus} bottomInset={false} cacheTiles={false}
-              recap={<EndedRecap stats={run.stats} />}
+              recap={<EndedRecap stats={run.stats} cheer={cheerButton} />}
               panelFooter={<>
                 <EndedCard platform={platform} />
                 <div className="flex justify-center">
@@ -197,7 +203,7 @@ function OneRunnerWatch({ token }: { token: string }) {
               </>} />
           ) : (
             <>
-              <LiveWatchView run={run} onStatus={onStatus} bottomInset={false} cacheTiles={false}
+              <LiveWatchView run={run} onStatus={onStatus} bottomInset={false} cacheTiles={false} action={cheerButton}
                 panelFooter={<div className="hidden @3xl:block"><LivePromo platform={platform} /></div>} />
               <div className="md:hidden">
                 <PinnedPromo onAbout={() => setAbout(true)} />

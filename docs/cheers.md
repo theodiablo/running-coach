@@ -1,6 +1,8 @@
 # Cheers, delivered at the finish: technical design
 
-Status: **design, approved in principle 2026-12; not built.**
+Status: **design, approved in principle 2026-12. Built so far: the database, `live-cheer`, `live-watch`'s flag,
+the publisher and disclosures, and the watch page (work packages 1 to 4). Not built: the runner side, the share
+card, the digest and the docs pass (5 to 8).**
 Product decision: `docs/social.md` ("Growth review", item 3). Closest
 precedents: `docs/live-sharing.md` (the pipeline this rides on, read it first)
 and `docs/race-group.md` (the last public-page edge function and its threat
@@ -237,7 +239,9 @@ lands) with five keys in `'live'` (see "Metrics").
   same select without it and answer with no flag, never `notLive()` and, on the
   batch path, never a 500. Remember it per isolate with a 60 s re-probe, like
   `viewsUnavailable`, so the gap costs one failed statement a minute, not one
-  per poll. The select-with-fallback is a pure helper, tested.
+  per poll. The select-with-fallback is a pure helper (`optionalColumn`, in
+  `_shared/liveWatchBatch.mjs`), tested, and the retry runs only when the plain select then works, so a missing
+  `share_public` still answers `notLive()` as before.
 - `answerEntry` (`_shared/liveWatchBatch.mjs`) whitelists `accepts_cheers`
   for summaries and full entries. `{ live: true, unchanged: true }` carries no
   flag, so the page keeps the last one it saw; absent means no button.
@@ -470,9 +474,9 @@ so a runner learns cheers exist before the first one arrives.
   `PGRST204` naming it drops only that column and **never fires
   `onSharePublicUnavailable`**; an unnamed one drops `accepts_cheers`, then
   `share_public`, then `publish_token`, skipping dropped ones, within 3 retries.
-- `cheers.test.ts` (fake timers): batching at 1.2 s and at 5, one in flight,
-  the 10 cap, 429 and network failure return taps, no storage API touched;
-  `fetchRunCheers` timeout and error leave the last answer.
+- `src/live/cheers.test.ts` (fake timers): batching at 1.2 s and at 5, one in flight,
+  the 10 cap, 429 and network failure return taps, no storage API touched.
+  `runCheers.test.ts` (package 5): `fetchRunCheers` timeout and error leave the last answer.
 - `LiveRunTracker` tests: `cheerKeyRef` set only by a public publish, survives
   `endShare()` and `takeOffAir`, reset by `startTracking`; reads at Stop, +20 s,
   +45 s and in `handleSave` (fake timers), a stuck read doesn't hold the save
@@ -533,8 +537,9 @@ phones through store releases, weeks apart.
    on insert only, `missingColumn` / `dropColumn`, retry bound 3),
    `ShareLinkPanel` hint + `liveShare.json` ×3, `public/privacy.html`. The
    notices ship with the first write that lets a page offer cheers.
-4. **Watch page.** `src/live/cheers.ts` (send + `useCheerButton` +
-   `fetchRunCheers`), `src/watch/CheerButton.tsx`, `LiveWatchView.tsx`
+4. **Watch page.** `src/live/cheers.ts` (`sendCheer` + `createCheers` / `useCheers`, a per-load batcher keyed by
+   token; **not** `fetchRunCheers`, which needs `src/supabase.ts` and the watch page never imports it: that read
+   lives in `src/live/runCheers.ts`, package 5), `src/watch/CheerButton.tsx`, `LiveWatchView.tsx`
    (`action` slot), `PublicWatch.tsx`, `MultiWatch.tsx`, `liveShare.json` ×3,
    tests. Rebase on `docs/watch-cta.md` PR 1 if it has landed (the ended pill
    sits in its recap).

@@ -397,6 +397,57 @@ describe("public visibility (share_public)", () => {
     expect(h.del).not.toHaveBeenCalled();
   });
 
+  describe("accepts_cheers", () => {
+    const named = { code: "PGRST204", message: "Could not find the 'accepts_cheers' column of 'live_runs' in the schema cache" };
+    const unnamed = { code: "PGRST204", message: "Could not find a column of 'live_runs' in the schema cache" };
+
+    it("rides the opening insert only, never a continuing update", async () => {
+      await publishLiveRun(pubArgs(true));
+      expect(h.insert.mock.calls[0][0]).toMatchObject({ accepts_cheers: true });
+      vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
+      await publishLiveRun(pubArgs(true));
+      expect(h.update.mock.calls[0][0]).not.toHaveProperty("accepts_cheers");
+    });
+
+    it("drops only that column when it is named, and never fires onSharePublicUnavailable", async () => {
+      const onSharePublicUnavailable = vi.fn();
+      h.insert.mockResolvedValueOnce({ error: named });
+      await publishLiveRun(pubArgs(true, onSharePublicUnavailable));
+      expect(h.insert).toHaveBeenCalledTimes(2);
+      expect(h.insert.mock.calls[1][0]).not.toHaveProperty("accepts_cheers");
+      expect(h.insert.mock.calls[1][0]).toMatchObject({ share_public: true });
+      expect(onSharePublicUnavailable).not.toHaveBeenCalled();
+    });
+
+    it("drops the newest column first when the error names none, within three retries", async () => {
+      const onSharePublicUnavailable = vi.fn();
+      h.insert.mockResolvedValueOnce({ error: unnamed }).mockResolvedValueOnce({ error: unnamed })
+        .mockResolvedValueOnce({ error: unnamed });
+      await publishLiveRun({ ...pubArgs(true, onSharePublicUnavailable), publishToken: "T".repeat(22) });
+      const rows = h.insert.mock.calls.map(c => c[0]);
+      expect(rows).toHaveLength(4);
+      expect(rows[1]).not.toHaveProperty("accepts_cheers");
+      expect(rows[1]).toHaveProperty("share_public");
+      expect(rows[2]).not.toHaveProperty("share_public");
+      expect(rows[2]).toHaveProperty("publish_token");
+      expect(rows[3]).not.toHaveProperty("publish_token");
+      expect(onSharePublicUnavailable).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the latch for the run's re-inserts", async () => {
+      h.insert.mockResolvedValueOnce({ error: named });
+      await publishLiveRun(pubArgs(true));
+      h.insert.mockClear();
+      h.insert.mockResolvedValueOnce({ error: { code: "23505", message: "live_runs_pkey" } });
+      vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
+      h.updateSelect.mockResolvedValueOnce({ data: [], error: null });
+      await publishLiveRun(pubArgs(true)); // update matches nothing: row re-opens on the next fix
+      vi.setSystemTime(START + 2 * LIVE_PUBLISH_INTERVAL_MS);
+      await publishLiveRun(pubArgs(true));
+      expect(h.insert.mock.calls[0][0]).not.toHaveProperty("accepts_cheers");
+    });
+  });
+
   it("still replaces a leftover row of its own on a plain key conflict", async () => {
     h.insert.mockResolvedValueOnce({ error: { code: "23505", message: "live_runs_pkey" } });
     await publishLiveRun(pubArgs(true));

@@ -62,7 +62,7 @@ export function ShareLinkPanel({ link, active, publicUnavailable = false, confir
       ) : state.kind === "link" && !state.sendable && link.checked ? (
         <p className="text-2xs text-warn-fg/90 leading-snug px-1">{t("liveShare.link.unconfirmed")}</p>
       ) : (
-        <p className="text-2xs text-fg-faint leading-snug px-1">{t("liveShare.link.hint")}</p>
+        <p className="text-2xs text-fg-faint leading-snug px-1">{t("liveShare.link.hint")} {t("liveShare.link.cheersNote")}</p>
       )}
 
       {/* Portalled: the panel sits inside animated sheets, whose transform would

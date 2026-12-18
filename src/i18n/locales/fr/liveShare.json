@@ -10,6 +10,7 @@
     "copied": "Copié",
     "copy": "Copier le lien",
     "hint": "Toute personne disposant de ce lien peut suivre les sorties que tu partages, sans compte. C'est le même lien à chaque fois, et il n'affiche rien entre deux sorties. Tu peux le remplacer à tout moment pour couper l'accès à tout le monde.",
+    "cheersNote": "Les personnes qui te suivent peuvent t'envoyer des encouragements. Tu verras combien à l'arrivée.",
     "working": "Un instant...",
     "replace": "Remplacer le lien",
     "createTitle": "Créer ton lien de partage ?",
@@ -86,6 +87,14 @@
     "recap": {
       "headline": "{{distance}} en {{time}}",
       "pace": "{{pace}} de moyenne"
+    },
+    "cheer": {
+      "button": "Encourager",
+      "finish": "Encourager l'arrivée",
+      "sent_one": "Encouragement envoyé. Il s'affichera à son arrivée.",
+      "sent_other": "Tu as envoyé {{count}} encouragements. Ils s'afficheront à son arrivée.",
+      "limit": "{{count}} encouragements de ta part. Tout s'affichera à son arrivée.",
+      "error": "Ton encouragement n'est pas parti. Réessaie dans un instant."
     },
     "cta": {
       "title": "Et si c'était toi la prochaine fois ?",

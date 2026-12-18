@@ -10,6 +10,7 @@
     "copied": "Copiado",
     "copy": "Copiar enlace",
     "hint": "Cualquiera con este enlace puede seguir los entrenamientos que compartas, sin necesidad de cuenta. Es el mismo enlace siempre y no muestra nada entre uno y otro. Puedes reemplazarlo cuando quieras para cortar el acceso a todo el mundo.",
+    "cheersNote": "Quien te siga puede enviarte ánimos. Verás cuántos al terminar.",
     "working": "Un momento...",
     "replace": "Reemplazar el enlace",
     "createTitle": "¿Crear tu enlace para compartir?",
@@ -86,6 +87,14 @@
     "recap": {
       "headline": "{{distance}} en {{time}}",
       "pace": "{{pace}} de media"
+    },
+    "cheer": {
+      "button": "Animar",
+      "finish": "Animar la llegada",
+      "sent_one": "Ánimo enviado. Lo verá al terminar.",
+      "sent_other": "Enviaste {{count}} ánimos. Los verá al terminar.",
+      "limit": "{{count}} ánimos de tu parte. Los verá todos al terminar.",
+      "error": "No se pudo enviar tu ánimo. Inténtalo de nuevo en un momento."
     },
     "cta": {
       "title": "¿Te animas con tu propia meta?",
