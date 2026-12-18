@@ -69,6 +69,11 @@ describe("parseRunsCsv — Zepp app SPORT export", () => {
     });
   });
 
+  it("reads a file that starts with a UTF-8 BOM (Zepp writes one)", () => {
+    const csv = "\uFEFF" + [HDR, "1,2026-11-08 10:03:20+0000,6807,1.55,0.21,20453.0,0.332,1596.0"].join("\r\n");
+    expect(parseRunsCsv(csv).runs).toHaveLength(1);
+  });
+
   it("dates a run on the runner's local day, not the UTC one", () => {
     const csv = [HDR, "1,2026-06-11 23:30:00+0000,2869,4.3,0.2,7012.0,0.40,527.0"].join("\n");
     const [run] = parseRunsCsv(csv).runs;
@@ -80,6 +85,11 @@ describe("parseRunsCsv — Zepp app SPORT export", () => {
 });
 
 describe("parseRunsCsv — Strava", () => {
+  it("keeps startedAt for a numeric date that ends in four digits", () => {
+    const csv = ["Activity Date,Activity Type,Distance,Elapsed Time", "12-31-2026,Run,10,3600"].join("\n");
+    expect(parseRunsCsv(csv).runs[0].startedAt).toBe(new Date("12-31-2026").toISOString());
+  });
+
   it("imports a Strava row (correctly routed despite the Activity Type column)", () => {
     const csv = [
       "Activity Date,Activity Type,Distance,Elapsed Time,Average Heart Rate,Max Heart Rate,Elevation Gain",

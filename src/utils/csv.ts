@@ -35,7 +35,7 @@ function num(v: string | null | undefined) {
 function isoStart(v: string | null | undefined) {
   if (!v) return null;
   let s = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(v) ? v.replace(" ", "T") : v;
-  s = s.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"); // "+0000" → "+00:00": Safari rejects the colonless offset
+  s = s.replace(/(\d{2}:\d{2}(?::\d{2})?[+-]\d{2})(\d{2})$/, "$1:$2"); // "+0000" → "+00:00": Safari rejects the colonless offset
   const t = new Date(s);
   return Number.isNaN(+t) ? null : t.toISOString();
 }
