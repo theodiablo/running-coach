@@ -90,6 +90,7 @@
     "creating": "Creating link…",
     "toggle": "Add a link",
     "ready": "Your link is ready. Tap Share to send it.",
+    "readyImage": "Tap Share to send the image without the link.",
     "disclosure": "Anyone with the link can see this card until you remove it.",
     "disclosureRoute": "Anyone with the link can see this card until you remove it. Start and finish are hidden, but the route can still show your area.",
     "disclosureHr": "It shows your heart rate.",

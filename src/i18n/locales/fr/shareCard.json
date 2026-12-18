@@ -90,6 +90,7 @@
     "creating": "Création du lien…",
     "toggle": "Ajouter un lien",
     "ready": "Ton lien est prêt. Appuie sur Partager pour l'envoyer.",
+    "readyImage": "Appuie sur Partager pour envoyer l'image sans le lien.",
     "disclosure": "Toute personne qui a le lien peut voir cette carte tant que tu ne la retires pas.",
     "disclosureRoute": "Toute personne qui a le lien peut voir cette carte tant que tu ne la retires pas. Le départ et l'arrivée sont masqués, mais le parcours peut quand même montrer ton quartier.",
     "disclosureHr": "Elle affiche ta fréquence cardiaque.",

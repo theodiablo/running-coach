@@ -95,12 +95,15 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const [linksOn, setLinksOn] = useState(false);
   const [addLink, setAddLink] = useState(true);
   const [linking, setLinking] = useState(false);
-  const [linkNotice, setLinkNotice] = useState<{ text: string; total?: boolean } | null>(null);
+  // Keyed by the card it was raised for: a notice about one card never sits under another.
+  const [linkNotice, setLinkNotice] = useState<{ key: string; text: string; total?: boolean } | null>(null);
   // Set when a web tap's activation expired after publishing: the next tap shares the cached URL at once.
-  const [readyKey, setReadyKey] = useState<string | null>(null);
+  const [ready, setReady] = useState<{ key: string; linked: boolean } | null>(null);
   // One page per card as drawn (`prepKey`); a refused publish is remembered when retrying can't change it.
   const urls = useRef(new Map<string, string>());
   const refused = useRef(new Map<string, LinkPublish>());
+  // A failed publish that also cost the tap its activation: the next tap sends the image without trying again.
+  const imageOnly = useRef(new Set<string>());
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Counted against the style offered at open, even if a late trace changes the pre-selection.
@@ -152,7 +155,8 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
 
   const summary = cardSummary(view, tf);
   const routeOn = view.style === "route" && view.showRoute && !!view.shape;
-  const linkAvailable = linksOn && !!run.id;
+  // Only where Share opens a sheet: a download drops the text, so a page made there would reach no one.
+  const linkAvailable = linksOn && !!run.id && opensShareSheet();
   const hrShown = view.model.stats.some(st => st.label.key === "shareCard.stat.hr");
 
   const fileName = `run-${run.date}.png`;
@@ -209,19 +213,21 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
     return { image, timings };
   };
 
-  const linkNoticeFor = (r: LinkPublish): { text: string; total?: boolean } | null => {
+  const linkNoticeFor = (r: LinkPublish): { key: string; text: string; total?: boolean } | null => {
     if (r.status === "published") return null;
+    const key = prepKey;
     if (r.status === "limit") {
-      if (r.which === "total") return { text: t("shareCard.link.limitTotal", { count: LIVE_PER_USER }), total: true };
-      return { text: r.which === "day" ? t("shareCard.link.limitDay", { count: CREATED_PER_DAY }) : t("shareCard.link.limitGlobal") };
+      if (r.which === "total") return { key, text: t("shareCard.link.limitTotal", { count: LIVE_PER_USER }), total: true };
+      return { key, text: r.which === "day" ? t("shareCard.link.limitDay", { count: CREATED_PER_DAY }) : t("shareCard.link.limitGlobal") };
     }
-    return { text: t(`shareCard.link.${r.status}`) };
+    return { key, text: t(`shareCard.link.${r.status}`) };
   };
 
   // The card's URL: cached, else published. Null = the image goes out with the store link and a notice says why.
   const cardLinkFor = async (image: PreparedImage): Promise<string | null> => {
     const cached = urls.current.get(prepKey);
     if (cached) return cached;
+    if (imageOnly.current.delete(prepKey)) return null;
     const failed = refused.current.get(prepKey);
     if (failed) { setLinkNotice(linkNoticeFor(failed)); return null; }
     setLinking(true);
@@ -247,18 +253,19 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
     if (inFlight.current) return;
     setBusy(true);
     setLinkNotice(null);
-    setReadyKey(null);
+    setReady(null);
     inFlight.current = true;
     const tap = now();
     try {
       const { image, timings } = await obtainImage();
       let url: string | null = null;
       if (linkAvailable && addLink) {
-        const fresh = !urls.current.has(prepKey);
+        const publishes = !urls.current.has(prepKey) && !refused.current.has(prepKey) && !imageOnly.current.has(prepKey);
         url = await cardLinkFor(image);
-        // A browser refuses navigator.share once the tap's activation lapsed over the publish.
-        if (url && fresh && !isNative && typeof navigator !== "undefined" && navigator.userActivation && !navigator.userActivation.isActive) {
-          setReadyKey(prepKey);
+        // A browser refuses navigator.share once the tap's activation lapsed over the publish (unknown = lapsed).
+        if (publishes && !isNative && !(typeof navigator !== "undefined" && navigator.userActivation?.isActive)) {
+          if (!url) imageOnly.current.add(prepKey);
+          setReady({ key: prepKey, linked: !!url });
           return;
         }
       }
@@ -331,7 +338,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
         </div>
       </div>
       <div className="px-4 pt-3 max-w-md w-full mx-auto">
-        {linkNotice && (
+        {linkNotice?.key === prepKey && (
           <Notice tone="warn" live className="mb-2">
             {linkNotice.text}
             {linkNotice.total && onOpenSharedCards && (
@@ -341,7 +348,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
             )}
           </Notice>
         )}
-        {readyKey === prepKey && <Notice tone="info" live className="mb-2">{t("shareCard.link.ready")}</Notice>}
+        {ready?.key === prepKey && <Notice tone="info" live className="mb-2">{t(ready.linked ? "shareCard.link.ready" : "shareCard.link.readyImage")}</Notice>}
         <button type="button" onClick={() => void share()} disabled={busy || !fontsReady}
           className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-slate-950 font-extrabold">
           {linking ? t("shareCard.link.creating") : busy || !fontsReady ? t("shareCard.preparing") : t(opensShareSheet() ? "shareCard.share" : "shareCard.download")}

@@ -3,12 +3,12 @@ import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/re
 import { ShareCardSheet } from "./ShareCardSheet";
 import type { Run, SettingsState } from "../types";
 import { publishCardLink, shareLinksOn } from "../share/shareLinkPublish";
-import { shareImage } from "../share/shareImage";
+import { opensShareSheet, shareImage } from "../share/shareImage";
 
 vi.mock("../share/fonts", () => ({ loadCardFonts: () => Promise.resolve() }));
 vi.mock("../share/shareEvents", () => ({ shareOpened: vi.fn(), shareHandedOff: vi.fn(), shareClosed: vi.fn() }));
 vi.mock("../share/drawCard", async (orig) => ({ ...(await orig<typeof import("../share/drawCard")>()), drawCard: vi.fn() }));
-vi.mock("../share/shareImage", async (orig) => ({ ...(await orig<typeof import("../share/shareImage")>()), shareImage: vi.fn() }));
+vi.mock("../share/shareImage", async (orig) => ({ ...(await orig<typeof import("../share/shareImage")>()), shareImage: vi.fn(), opensShareSheet: vi.fn() }));
 vi.mock("../share/shareLinkPublish", async (orig) => ({ ...(await orig<typeof import("../share/shareLinkPublish")>()), shareLinksOn: vi.fn(), publishCardLink: vi.fn() }));
 
 const URL1 = "https://x.test/c/AAAAAAAAAAAAAAAAAAAAAA";
@@ -21,6 +21,8 @@ beforeAll(() => {
 beforeEach(() => {
   vi.mocked(shareLinksOn).mockResolvedValue(true);
   vi.mocked(shareImage).mockResolvedValue("shared");
+  vi.mocked(opensShareSheet).mockReturnValue(true);
+  Object.defineProperty(navigator, "userActivation", { value: { isActive: true }, configurable: true });
 });
 afterEach(() => {
   cleanup();
@@ -184,6 +186,52 @@ describe("Share with a link", () => {
     expect(textOf(0)).toContain(URL1);
     expect(publishCardLink).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/Your link is ready/)).toBeNull();
+  });
+
+  it("hides the switch where Share downloads: a download drops the text, so the link would reach no one", async () => {
+    vi.mocked(opensShareSheet).mockReturnValue(false);
+    open(run);
+    fireEvent.click(await screen.findByRole("button", { name: "Download image" }));
+    await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("button", { name: "Add a link" })).toBeNull();
+    expect(publishCardLink).not.toHaveBeenCalled();
+  });
+
+  it("web, no activation API: treats a fresh publish as lapsed and waits for a second tap", async () => {
+    Object.defineProperty(navigator, "userActivation", { value: undefined, configurable: true });
+    vi.mocked(publishCardLink).mockResolvedValue(published);
+    open(run);
+    await linkSwitch();
+    fireEvent.click(await shareBtn());
+    expect(await screen.findByText("Your link is ready. Tap Share to send it.")).toBeInTheDocument();
+    expect(shareImage).not.toHaveBeenCalled();
+    fireEvent.click(await shareBtn());
+    await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+    expect(textOf(0)).toContain(URL1);
+  });
+
+  it("web, a failed publish that lapsed the activation: the next tap sends the image with the store link, publishing nothing", async () => {
+    Object.defineProperty(navigator, "userActivation", { value: { isActive: false }, configurable: true });
+    vi.mocked(publishCardLink).mockResolvedValue({ status: "unavailable" });
+    open(run);
+    await linkSwitch();
+    fireEvent.click(await shareBtn());
+    expect(await screen.findByText("Tap Share to send the image without the link.")).toBeInTheDocument();
+    expect(shareImage).not.toHaveBeenCalled();
+    fireEvent.click(await shareBtn());
+    await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+    expect(publishCardLink).toHaveBeenCalledTimes(1);
+    expect(textOf(0)).toContain("/get?src=share-");
+  });
+
+  it("a notice about one card goes once the card changes", async () => {
+    vi.mocked(publishCardLink).mockResolvedValue({ status: "limit", which: "day" });
+    open(run);
+    await linkSwitch();
+    fireEvent.click(await shareBtn());
+    expect(await screen.findByText(/links today/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show pace" }));
+    await waitFor(() => expect(screen.queryByText(/links today/)).toBeNull());
   });
 
   it("publishes once on a double tap", async () => {
