@@ -4,7 +4,7 @@ import { Download, RotateCw, X } from "lucide-react";
 import { PLAY_STORE_URL, APP_STORE_URL, UPDATE_DISMISSED_KEY } from "../constants";
 import { isIos, isAndroid } from "../native";
 import { completePlayUpdate, openAppStorePage, playUpdateInfo, startPlayUpdate } from "../storeBridge";
-import type { AppUpdate } from "../utils/version";
+import { readUpdateDismissed, updateCardShows, type AppUpdate } from "../utils/version";
 
 // The store page, for when the store's own flow can't run. Android must NOT use
 // @capacitor/browser: its Custom Tabs path only catches ActivityNotFoundException
@@ -75,52 +75,69 @@ export function UpdateRequired({ pending = false, onRecheck }: { pending?: boole
 }
 
 // Soft update on Home. Play's own dialog is the prompt on Android, so this only
-// follows the download it started and asks for the restart (never while a run
-// records: the restart would end it). The store card is for iOS and for installs
-// Play can't answer for, dismissible per version.
-export function UpdateCard({ update, recorderOpen = false }: { update: AppUpdate; recorderOpen?: boolean }) {
+// follows the download it started, asks for the restart (never while a run
+// records: the restart would end it) and offers a retry when it failed. The store
+// card is for iOS and for installs Play can't answer for, dismissible per version.
+export function UpdateCard({ update, recorderOpen = false, onDismiss }: { update: AppUpdate; recorderOpen?: boolean; onDismiss?: () => void }) {
   const { t } = useTranslation();
-  const storeVersion = update.via === "store" ? update.version : null;
-  const [dismissed, setDismissed] = useState(() => !!storeVersion && readDismissed() === storeVersion);
-  const [restarting, setRestarting] = useState(false);
-  const restart = () => { setRestarting(true); void completePlayUpdate().finally(() => setRestarting(false)); };
+  const [busy, setBusy] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const setAside = () => { setDismissed(true); onDismiss?.(); };
+  const restart = () => { setBusy(true); void completePlayUpdate().finally(() => setBusy(false)); };
+  const retry = () => {
+    setBusy(true);
+    void startPlayUpdate(false).then((outcome) => {
+      if (outcome === "declined") setAside();
+      else if (!outcome) return openStore();
+    }).finally(() => setBusy(false));
+  };
+
+  if (dismissed || !updateCardShows(update, recorderOpen, readUpdateDismissed())) return null;
+  const dismissButton = (onClick: () => void) => (
+    <button onClick={onClick} aria-label={t("app.update.dismiss")}
+      className="p-2 -mr-1 text-fg-faint hover:text-fg-subtle flex-shrink-0">
+      <X size={15}/>
+    </button>
+  );
 
   if (update.via === "play") {
     if (update.status === "downloaded") {
-      if (recorderOpen) return null;
       return (
         <Row icon={<RotateCw size={16} className="text-accent-fg"/>}
           title={t("app.update.readyTitle")} sub={t("app.update.readyBody")}>
-          <Action onClick={restart} disabled={restarting}>{t("app.update.restart")}</Action>
+          <Action onClick={restart} disabled={busy}>{t("app.update.restart")}</Action>
         </Row>
       );
     }
-    if (update.status === "pending" || update.status === "downloading") {
-      const pct = update.progress != null ? Math.round(update.progress * 100) : null;
+    if (update.status === "failed") {
       return (
         <Row icon={<Download size={16} className="text-accent-fg"/>}
-          title={t("app.update.downloading")} sub={pct != null ? `${pct}%` : t("app.update.downloadingBody")}>
-          {pct != null && (
-            <span className="w-14 h-1.5 rounded-full bg-raised overflow-hidden flex-shrink-0 mr-2" aria-hidden>
-              <span className="block h-full bg-accent transition-[width]" style={{ width: `${pct}%` }}/>
-            </span>
-          )}
+          title={t("app.update.failedTitle")} sub={t("app.update.failedBody")}>
+          <Action onClick={retry} disabled={busy}>{t("app.update.retry")}</Action>
+          {dismissButton(setAside)}
         </Row>
       );
     }
-    return null;
+    const pct = update.progress != null ? Math.round(update.progress * 100) : null;
+    return (
+      <Row icon={<Download size={16} className="text-accent-fg"/>}
+        title={t("app.update.downloading")} sub={pct != null ? `${pct}%` : t("app.update.downloadingBody")}>
+        {pct != null && (
+          <span className="w-14 h-1.5 rounded-full bg-raised overflow-hidden flex-shrink-0 mr-2" aria-hidden>
+            <span className="block h-full bg-accent transition-[width]" style={{ width: `${pct}%` }}/>
+          </span>
+        )}
+      </Row>
+    );
   }
 
-  if (dismissed || !storeVersion) return null;
-  const dismiss = () => { writeDismissed(storeVersion); setDismissed(true); };
+  const storeVersion = update.version;
+  const dismiss = () => { writeDismissed(storeVersion); setAside(); };
   return (
     <Row icon={<Download size={16} className="text-accent-fg"/>}
       title={t("app.update.title")} sub={t("app.update.version", { version: storeVersion })}>
       <Action onClick={openStore}>{t("app.update.update")}</Action>
-      <button onClick={dismiss} aria-label={t("app.update.dismiss")}
-        className="p-2 -mr-1 text-fg-faint hover:text-fg-subtle flex-shrink-0">
-        <X size={15}/>
-      </button>
+      {dismissButton(dismiss)}
     </Row>
   );
 }
@@ -145,10 +162,6 @@ function Action({ onClick, disabled, children }: { onClick: () => void; disabled
       {children}
     </button>
   );
-}
-
-function readDismissed() {
-  try { return localStorage.getItem(UPDATE_DISMISSED_KEY); } catch { return null; }
 }
 
 function writeDismissed(version: string) {

@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
+import { useEffect } from "react";
 import { useDismissable } from "../hooks/useDismissable";
+import { track } from "../telemetry";
 
 // One-time pointer at a fixed control (position prop: header Coach pill or feedback pill).
 // The dimmer is BELOW the header's z-20 so the pointed-at control stays lit and tappable.
@@ -13,12 +15,15 @@ type CoachmarkProps = {
   body: string;
   cta: string;
   onDismiss: () => void;
+  hint: "coach_intro" | "feedback_intro";
   /** Which fixed control this points at. Defaults to the header Coach pill. */
   anchor?: CoachmarkAnchor;
 };
 
-export function Coachmark({ title, body, cta, onDismiss, anchor = "header" }: CoachmarkProps) {
+export function Coachmark({ title, body, cta, onDismiss: spend, hint, anchor = "header" }: CoachmarkProps) {
   const { t } = useTranslation();
+  const onDismiss = () => { track("hint_resolved", { hint, how: "dismissed" }); spend(); };
+  useEffect(() => { track("hint_shown", { hint }); }, [hint]);
   useDismissable(true, onDismiss);
   return (
     <>

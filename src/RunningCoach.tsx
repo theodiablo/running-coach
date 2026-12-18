@@ -14,6 +14,7 @@ import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from 
 import { clearLandingIntent, consumePlanIntent, peekJoinIntent, peekPlanIntent } from "./utils/landingIntent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
+import { reportScreen, resetScreenReport, screenForTab } from "./telemetry/screens";
 import { buildPlan, carryProgress, type PlanSessionInput } from "./utils/plan";
 import { hasGarminData } from "./utils/attribution";
 import { liveHorizon, seenHorizon } from "./utils/horizon";
@@ -356,6 +357,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // (they ride the synced settings blob). The overdue explainer waits for `useSeenOnScreen`;
   // the coachmark overlay only needs Home.
   const markCoachIntroSeen = () => saveSettings({...settings, coachIntroSeen: true});
+  const coachIntroActed = () => {
+    if (settings.coachIntroSeen === false && tab === "dash" && plan && !onboarding) track("hint_resolved", { hint: "coach_intro", how: "acted" });
+  };
   const markFeedbackIntroSeen = () => saveSettings({...settings, feedbackIntroSeen: true});
   // Every tab change spends the coachmarks: the bottom nav (z-20) sits above the pointer's
   // z-10 dimmer, so a tab tap unmounts it without `onDismiss`. Write ONE patch of only the
@@ -367,11 +371,15 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (next !== "dash") {
       const spend: Partial<SettingsState> = {};
       let spent = false;
-      if (settings.coachIntroSeen === false) { spend.coachIntroSeen = true; spent = true; }
+      if (settings.coachIntroSeen === false) {
+        if (tab === "dash" && plan && !onboarding) track("hint_resolved", { hint: "coach_intro", how: "left" });
+        spend.coachIntroSeen = true; spent = true;
+      }
       // Only if it could actually have been on screen: the feedback pointer
       // waits for the coach one, so spending it on the same tap that spends the
       // coach pointer would burn it unread ("seen" must mean seen).
       if (settings.feedbackIntroSeen === false && settings.coachIntroSeen !== false) {
+        if (tab === "dash" && !onboarding) track("hint_resolved", { hint: "feedback_intro", how: "left" });
         spend.feedbackIntroSeen = true; spent = true;
       }
       if (spent) patchSettings(spend);
@@ -669,6 +677,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // stays an unskippable gate.
   const tabRef = useRef(tab);
   useEffect(() => { tabRef.current = tab; }, [tab]);
+  useEffect(() => { if (!onboarding && tab !== "progress") reportScreen(screenForTab(tab)); }, [tab, onboarding]);
+  useEffect(() => resetScreenReport, []);
   const recorderMinimizedRef = useRef(recorderMinimized);
   useEffect(() => { recorderMinimizedRef.current = recorderMinimized; }, [recorderMinimized]);
   useEffect(() => {
@@ -1588,7 +1598,10 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const openFeedback = (source: FeedbackSource) => {
     setFeedbackSource(source);
     // Opening it answers the pointer, whatever led here.
-    if (settings.feedbackIntroSeen === false) markFeedbackIntroSeen();
+    if (settings.feedbackIntroSeen === false) {
+      if (tab === "dash" && settings.coachIntroSeen !== false && !onboarding) track("hint_resolved", { hint: "feedback_intro", how: "acted" });
+      markFeedbackIntroSeen();
+    }
     track("feedback_opened", { source });
   };
   // A session-context object opens the coach about that session; a bare call
@@ -1602,17 +1615,20 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (ctx) setCoachResume(r => (r && r.sessionKey === coachSessionKey(ctx) ? r : null));
     setCoachSession(ctx); setCoachReviewWeek(null); setCoachDraft(null); setShowCoach(true);
     // Opening the coach answers the pointer, whatever led here.
+    coachIntroActed();
     if (settings.coachIntroSeen === false) markCoachIntroSeen();
     track("coach_opened", { source: source || (ctx ? "plan_session" : "other") });
   };
   const openWeekReview = (week: string) => {
     setCoachResume(null); setCoachSession(null); setCoachReviewWeek(week); setCoachDraft(null); setShowCoach(true);
+    coachIntroActed();
     if (settings.coachIntroSeen === false) markCoachIntroSeen();
     track("coach_opened", { source: "weekly_review" });
   };
   // Home's coach signal: a fresh chat with the message waiting in the input, for the runner to send.
   const openCoachWith = (draft: string, seen: { kind: string; week: string }) => {
     setCoachResume(null); setCoachSession(null); setCoachReviewWeek(null); setCoachDraft(draft); setShowCoach(true);
+    coachIntroActed();
     patchSettings({ coachSignalSeen: seen, ...(settings.coachIntroSeen === false ? { coachIntroSeen: true } : {}) });
     track("coach_opened", { source: "signal" });
   };
@@ -1898,7 +1914,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
           completion). Home only, and gated on `plan` exactly like the pill it
           points at — with no plan there is no pill to point to. */}
       {plan && !onboarding && tab === "dash" && settings.coachIntroSeen === false && (
-        <Coachmark title={t("app.coachmark.title")} body={t("app.coachmark.body")}
+        <Coachmark hint="coach_intro" title={t("app.coachmark.title")} body={t("app.coachmark.body")}
           cta={t("app.coachmark.cta")} onDismiss={markCoachIntroSeen}/>
       )}
 
@@ -1917,7 +1933,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
           stack on a fresh account's first Home. */}
       {!onboarding && tab === "dash" && settings.feedbackIntroSeen === false
         && settings.coachIntroSeen !== false && (
-        <Coachmark anchor="feedback" title={t("feedback.coachmark.title")}
+        <Coachmark hint="feedback_intro" anchor="feedback" title={t("feedback.coachmark.title")}
           body={t("feedback.coachmark.body")} cta={t("app.coachmark.cta")}
           onDismiss={markFeedbackIntroSeen}/>
       )}

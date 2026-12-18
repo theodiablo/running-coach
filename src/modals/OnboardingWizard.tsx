@@ -941,7 +941,7 @@ function LiveLinkStep({ shareOn, onShareOn, onSent, showToast, onContinue }: {
   showToast: (msg: string, type?: string) => void; onContinue: () => void;
 }) {
   const { t } = useTranslation();
-  const link = useShareLink(showToast);
+  const link = useShareLink(showToast, "onboarding");
   return (
     <div className="space-y-5">
       <div>

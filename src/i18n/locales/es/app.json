@@ -96,7 +96,10 @@
     "downloadingBody": "En segundo plano, puedes seguir.",
     "readyTitle": "Actualización descargada",
     "readyBody": "Reinicia la app para instalarla.",
-    "restart": "Reiniciar"
+    "restart": "Reiniciar",
+    "failedTitle": "La actualización no se completó",
+    "failedBody": "Revisa tu conexión y vuelve a intentarlo.",
+    "retry": "Reintentar"
   },
   "review": {
     "title": "Un pequeño favor",

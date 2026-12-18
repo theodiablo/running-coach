@@ -7,6 +7,7 @@ import { fetchMyMembership, fetchRaceField, fieldIntroNothing, setFieldChoice } 
 import type { FieldChoice } from "../../raceField";
 import { FieldJoinSheet } from "../../modals/FieldJoinSheet";
 import { useSeenOnScreen } from "../../hooks/useSeenOnScreen";
+import { track } from "../../telemetry";
 
 // The race field's one-time Home intro (docs/race-field.md, Decisions 5): the first verified,
 // upcoming race on the list whose field the runner hasn't joined. Renders nothing until that
@@ -59,7 +60,7 @@ export function FieldIntroCard({ candidates, goals, publicName, onSeen, onNameSa
   // Only an offer for the current list, and only once it can render: the seen check
   // needs the card on screen when it turns active.
   const shown = offer?.key === key && !gone && publicName !== undefined ? offer : null;
-  const seenRef = useSeenOnScreen<HTMLDivElement>(!!shown, onSeen);
+  const seenRef = useSeenOnScreen<HTMLDivElement>(!!shown, () => { track("hint_shown", { hint: "race_field_intro" }); onSeen(); });
 
   if (!shown) return null;
   const goalSec = goals[shown.editionId] ?? null;
@@ -84,11 +85,11 @@ export function FieldIntroCard({ candidates, goals, publicName, onSeen, onNameSa
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setSheet(true)}
+        <button type="button" onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "acted" }); setSheet(true); }}
           className="min-h-[40px] px-3.5 rounded-xl bg-info/15 text-sky-200 hover:bg-info/25 text-xs font-bold transition-colors">
           {t("races.field.intro.choose")}
         </button>
-        <button type="button" onClick={() => { setGone(true); onSeen(); }}
+        <button type="button" onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "dismissed" }); setGone(true); onSeen(); }}
           className="min-h-[40px] px-3.5 rounded-xl text-fg-muted hover:text-fg-soft text-xs font-semibold">
           {t("races.field.intro.notNow")}
         </button>

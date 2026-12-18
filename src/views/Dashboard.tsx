@@ -17,7 +17,7 @@ import { CoachAvatar } from "../components/CoachAvatar";
 import { HRTarget } from "../components/HRTarget";
 import { RunRow } from "../components/RunRow";
 import { UpdateCard } from "../components/UpdatePrompt";
-import type { AppUpdate } from "../utils/version";
+import { readUpdateDismissed, updateCardShows, updateInFlight, type AppUpdate } from "../utils/version";
 import { ReviewCard, type ReviewAnswer } from "../components/ReviewCard";
 import { WeekReviewCard } from "../components/WeekReviewCard";
 import { CoachSignalCard } from "../components/CoachSignalCard";
@@ -319,21 +319,26 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     openCoachWith(signalPrompt, signalSeen);
   };
   // Home shows one thing that needs attention, the most pressing first.
-  const slot = dateChanges?.length && applyRaceDateChange && keepRaceDate ? "dates"
+  // An update set aside this visit (a dismissed card, a declined retry); a new install event is a new object and returns.
+  const [setAsideUpdate, setSetAsideUpdate] = useState<AppUpdate | null>(null);
+  const update = availableUpdate && availableUpdate !== setAsideUpdate ? availableUpdate : null;
+  // A Play download the runner started outranks everything: hidden, it reads as "Update did nothing".
+  const slot = updateInFlight(update, recorderOpen) ? "update"
+    : dateChanges?.length && applyRaceDateChange && keepRaceDate ? "dates"
     : linkAsk && saveSettings && !recorderOpen ? "raceLink"
     : stretch && openStretch && saveSettings ? "stretch"
     : reviewWeek && openWeekReview && saveSettings && !recorderOpen ? "weekReview"
     : heldGroupNews && spendGroupNews && openRaceGroup && !recorderOpen ? "groupNews"
     : overdueShown.length ? "overdue"
     : signal && signal.kind !== "overdue" ? "coachSignal"
-    : availableUpdate ? "update"
+    : updateCardShows(update, recorderOpen, readUpdateDismissed()) ? "update"
     : reviewCard && !recorderOpen ? "review"
     : yearCard != null && openYearStory && saveSettings && !recorderOpen ? "year"
     : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro" : null;
 
   const overdueCoachIntroRef = useSeenOnScreen<HTMLDivElement>(
     showOverdueCoachIntro && overdueCount > 0 && slot === "overdue",
-    () => markCoachOverdueIntroSeen?.(),
+    () => { track("hint_shown", { hint: "overdue_coach_intro" }); markCoachOverdueIntroSeen?.(); },
   );
   return (
     <div className="p-4 space-y-5 max-w-lg mx-auto">
@@ -569,7 +574,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           onSeen={() => spendLinkAsk("seen")} onSent={() => spendLinkAsk("sent")}
           onDismiss={() => { spendLinkAsk("declined"); setLinkAsk(null); }}/>
       )}
-      {slot === "update" && availableUpdate && <UpdateCard update={availableUpdate} recorderOpen={recorderOpen}/>}
+      {slot === "update" && update && <UpdateCard update={update} recorderOpen={recorderOpen} onDismiss={() => setSetAsideUpdate(update)}/>}
       {slot === "review" && reviewCard && <ReviewCard {...reviewCard}/>}
       {slot === "weekReview" && reviewWeek && openWeekReview && saveSettings && (
         <WeekReviewCard onOpen={() => openWeekReview(reviewWeek)}

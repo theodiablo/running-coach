@@ -21,7 +21,7 @@ type RaceDayCardProps = {
 // the race countdown, the link, a test run, and one button to start.
 export function RaceDayCard({ race, today, linkSent, testDone, onLinkSent, onStart, showToast }: RaceDayCardProps) {
   const { t } = useTranslation();
-  const link = useShareLink(showToast);
+  const link = useShareLink(showToast, "race_day");
   const shareOn = liveShareArmed();
   const days = race?.raceDate ? daysUntil(race.raceDate, today) : null;
   const raceToday = days === 0;

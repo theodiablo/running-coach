@@ -3,6 +3,8 @@
 // compared against a remote config row (public.app_config) to decide whether to
 // nudge or force an update.
 
+import { UPDATE_DISMISSED_KEY } from "../constants";
+
 // Compare dotted numeric versions ("1.2.0"). Returns -1 / 0 / 1. Any pre-release
 // suffix ("-beta") is ignored, and missing segments count as 0 (so "1.2" === "1.2.0").
 export function compareVersions(a: string | number, b: string | number) {
@@ -48,6 +50,25 @@ export function withInstallState(update: AppUpdate | null, s: InstallEvent | nul
   if (s.status === "installed" || s.status === "canceled") return null;
   const progress = s.totalBytes > 0 ? Math.min(1, s.bytesDownloaded / s.totalBytes) : null;
   return { ...update, status: s.status, progress };
+}
+
+// A Play download the runner accepted (or that failed): its progress, restart or
+// retry is the end of their own tap, so Home shows it ahead of every other card.
+export function updateInFlight(update: AppUpdate | null | undefined, recorderOpen = false) {
+  if (update?.via !== "play") return false;
+  if (update.status === "downloaded") return !recorderOpen;
+  return update.status === "pending" || update.status === "downloading" || update.status === "failed";
+}
+
+/** Whether `UpdateCard` renders anything: an unstarted Play offer is Play's own dialog, a dismissed store version is gone. */
+export function updateCardShows(update: AppUpdate | null | undefined, recorderOpen = false, dismissedVersion: string | null = null) {
+  if (!update) return false;
+  if (update.via === "store") return update.version !== dismissedVersion;
+  return updateInFlight(update, recorderOpen);
+}
+
+export function readUpdateDismissed() {
+  try { return localStorage.getItem(UPDATE_DISMISSED_KEY); } catch { return null; }
 }
 
 // The hard gate can only be passed once the store has a version that clears it:

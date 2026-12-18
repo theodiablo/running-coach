@@ -26,7 +26,7 @@ type RaceWeekLinkCardProps = {
 // Race week's one ask: send the standing live link to the people who'd follow (docs/live-sharing.md).
 export function RaceWeekLinkCard({ date, days, onSeen, onSent, onDismiss, showToast }: RaceWeekLinkCardProps) {
   const { t } = useTranslation();
-  const link = useShareLink(showToast);
+  const link = useShareLink(showToast, "race_week");
   const [askCreate, setAskCreate] = useState(false);
   const [armed, setArmed] = useState(liveShareArmed);
   const [note, setNote] = useState<"sent" | "copied" | "ready" | null>(null);
