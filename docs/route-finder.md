@@ -153,7 +153,7 @@ Bias hard toward well-mapped paths at the request level (green/quiet weightings,
   entry point at all, on any platform** until their account is in the premium
   rollout (`premiumOpen`, a per-account feature flag): both the tracker button
   and the plan session's "Find a route" menu item are hidden outright. The
-  free taste follows the same cohort server-side.
+  free taste is a global server switch (`ROUTE_FREE_TASTE`), off during the cohort phase.
   See `docs/monetization.md`.
 - **Server:** set the `ORS_API_KEY` function secret (optionally `ORS_BASE_URL`,
   `ROUTE_SUGGEST_LIMIT_PER_DAY`). Without it, `route-suggest` returns

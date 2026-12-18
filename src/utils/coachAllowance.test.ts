@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   ALLOWANCE_MAX_ROUNDS, allowanceApplies, allowanceEnabled, allowanceExhausted, allowanceExhaustedBody,
-  allowanceView, allowanceWindow, conversationFull, dailyCapReason,
+  allowanceView, allowanceWindow, conversationFull,
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
 } from "../../supabase/functions/_shared/coach/allowance.mjs";
 import { allowanceLeft, coerceAllowance } from "./coachUsage";
@@ -15,23 +15,15 @@ describe("allowanceEnabled (the dormant flag)", () => {
     for (const v of ["true", "TRUE", "1", "on"]) expect(allowanceEnabled(v)).toBe(true);
   });
   it("governs nobody when off: old behaviour", () => {
-    expect(allowanceApplies({ enabled: false, premium: false, override: false, cohort: true })).toBe(false);
+    expect(allowanceApplies({ enabled: false, premium: false, override: false })).toBe(false);
   });
 });
 
 describe("allowanceApplies", () => {
-  it("governs free accounts in the premium cohort only", () => {
-    expect(allowanceApplies({ enabled: true, premium: false, override: false, cohort: true })).toBe(true);
-    expect(allowanceApplies({ enabled: true, premium: true, override: false, cohort: true })).toBe(false);
-    expect(allowanceApplies({ enabled: true, premium: false, override: true, cohort: true })).toBe(false);
-  });
-  it("leaves an account outside the cohort exactly as today, even with the env flag on", () => {
-    expect(allowanceApplies({ enabled: true, premium: false, override: false, cohort: false })).toBe(false);
-    expect(allowanceApplies({ enabled: true, premium: false, override: false })).toBe(false);
-  });
-  it("never touches premium, in or out of the cohort", () => {
-    for (const enabled of [false, true]) for (const cohort of [false, true])
-      expect(allowanceApplies({ enabled, premium: true, override: false, cohort })).toBe(false);
+  it("governs free accounts only", () => {
+    expect(allowanceApplies({ enabled: true, premium: false, override: false })).toBe(true);
+    expect(allowanceApplies({ enabled: true, premium: true, override: false })).toBe(false);
+    expect(allowanceApplies({ enabled: true, premium: false, override: true })).toBe(false);
   });
 });
 
@@ -57,13 +49,6 @@ describe("allowanceWindow", () => {
   });
   it("treats an unreadable creation date as past the grace", () => {
     expect(allowanceWindow(at("2026-12-17T10:00:00Z"), undefined)).not.toBeNull();
-  });
-});
-
-describe("dailyCapReason", () => {
-  it("labels the daily cap only for a governed account", () => {
-    expect(dailyCapReason(true)).toEqual({ reason: "daily" });
-    expect(dailyCapReason(false)).toEqual({});
   });
 });
 

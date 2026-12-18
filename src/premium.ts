@@ -4,15 +4,8 @@
 
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
 import * as sharedPremium from "../supabase/functions/_shared/premium.mjs";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedFeatures from "../supabase/functions/_shared/features.mjs";
+import { featuresFrom } from "./features";
 import { supabase } from "./supabase";
-
-export type FeatureName = "premium";
-export const hasFeature: (name: FeatureName, ctx?: { userFeatures?: readonly string[] | null; globalFeatures?: readonly string[] | null }) => boolean =
-  (sharedFeatures as { hasFeature: never }).hasFeature;
-const featuresFrom: (res: { data?: unknown; error?: unknown } | null, column: string) => string[] =
-  (sharedFeatures as { featuresFrom: never }).featuresFrom;
 
 // The entitlement predicate itself lives with the edge functions so client and
 // server can't drift on what counts as premium — see that file for why anything

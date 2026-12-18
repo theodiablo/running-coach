@@ -1,5 +1,5 @@
 // The free coach allowance: pure rules, shared by coach-agent (Deno) and Vitest. Definition and
-// rationale: docs/monetization.md "The coach allowance". Dormant unless COACH_WEEKLY_ALLOWANCE is on and the account has the premium feature.
+// rationale: docs/monetization.md "The coach allowance". Dormant unless COACH_WEEKLY_ALLOWANCE is on.
 
 import { addDays, mondayOf } from "./weeks.mjs";
 
@@ -16,10 +16,8 @@ const dayMs = 86400000;
 
 export const allowanceEnabled = (raw) => /^(1|true|on|yes)$/i.test(String(raw ?? "").trim());
 
-// Free accounts the allowance governs: env flag on, in the premium feature cohort (nothing is taken from a
-// runner who cannot buy), not premium, no per-user coach_daily_limit override.
-export const allowanceApplies = ({ enabled, premium, override, cohort }) =>
-  Boolean(enabled) && Boolean(cohort) && !premium && !override;
+// Free accounts the allowance governs: not premium, no per-user coach_daily_limit override.
+export const allowanceApplies = ({ enabled, premium, override }) => Boolean(enabled) && !premium && !override;
 
 // The week is Monday 00:00 UTC to the next. `since` is where counting starts: the week start, or
 // the end of the new-account grace if that is later. null = still inside the grace (nothing enforced).
@@ -48,8 +46,5 @@ export const allowanceExhaustedBody = (view, usage) => ({
   allowance: view,
   ...(usage ? { usage } : {}),
 });
-
-// Only a governed account is told its daily cap is a safety bound; everyone else keeps today's response bytes.
-export const dailyCapReason = (governed) => (governed ? { reason: "daily" } : {});
 
 export const conversationFull = (roundIndex, max = ALLOWANCE_MAX_ROUNDS) => roundIndex >= max;

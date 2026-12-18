@@ -20,7 +20,7 @@ import { readOfflineSession } from "./utils/offlineSession";
 import { parkAuthNotice } from "./utils/authNotice";
 import { readRecoveryBuffer } from "./utils/runRecovery";
 import { INDOOR_RUN_KEY } from "./constants";
-import { hasFeature } from "./premium";
+import { hasFeature } from "./features";
 import { usePremiumState } from "./hooks/usePremiumState";
 import { identifyUser, resetUser } from "./telemetry";
 import { billingLogIn, billingLogOut } from "./billing";

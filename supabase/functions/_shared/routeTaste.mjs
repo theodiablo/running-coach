@@ -9,11 +9,10 @@ export function freeTasteEnabled(flag) {
   return v === "true" || v === "1";
 }
 
-// "premium" is never governed by the taste; "taste" only with the env flag on AND the account in the premium
-// feature cohort; otherwise "denied" (today's behaviour).
-export function routeAccess({ premium, flag, cohort }) {
+// "premium" is never governed by the taste; "taste" only with the flag on; otherwise "denied".
+export function routeAccess({ premium, flag }) {
   if (premium) return "premium";
-  return freeTasteEnabled(flag) && cohort ? "taste" : "denied";
+  return freeTasteEnabled(flag) ? "taste" : "denied";
 }
 
 // Calendar month in UTC, as YYYY-MM-DD strings that compare against the usage table's `day`.

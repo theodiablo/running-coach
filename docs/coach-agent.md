@@ -639,7 +639,7 @@ built around, not because Mistral was shown to coach badly.
 | `RATE_LIMIT_PER_DAY` | `5` | model-calling rounds per user per day (confirm/result/usage are free); enforced via the atomic `increment_agent_usage` SQL function. A per-user override lives in `profiles.coach_daily_limit` (nullable; NULL → this default) — the premium seam, service-role-writable only |
 | `NEW_USER_RATE_LIMIT_PER_DAY` | `15` | the free daily budget for an account's first 3 days (from `auth.users.created_at`): a new runner's first conversations shape their plan, and a cap of 5 ended one mid-conversation on day one. Only ever raises the budget |
 | — | — | A round whose model call throws (outage, exhausted credits) is refunded (`refundUsage`, compare-and-set on `agent_usage`): the runner got no answer, so it costs no round. A validator-failed round still counts — it was a real answer |
-| `COACH_WEEKLY_ALLOWANCE` | unset (off) | **Dormant flag** (`true`/`1`/`on`). Off: everything above applies unchanged and no response carries an allowance. On: free accounts in the `premium` feature cohort (not premium, no `coach_daily_limit` override) get a weekly allowance of conversations instead of the daily round cap; see "Weekly allowance" below |
+| `COACH_WEEKLY_ALLOWANCE` | unset (off) | **Dormant flag** (`true`/`1`/`on`). Off: everything above applies unchanged and no response carries an allowance. On: free accounts (not premium, no `coach_daily_limit` override) get a weekly allowance of conversations instead of the daily round cap; see "Weekly allowance" below |
 | `COACH_ALLOWANCE_CONVERSATIONS` | `2` | new conversations per free account per week, when the flag is on |
 | `DEBRIEF_DAILY_CAP` | `10` | post-run debriefs per premium runner per UTC day (own ceiling, not the coach budget); `DEBRIEF_MODEL` (default `COACH_MODEL`) picks its model |
 | `MOCK_LLM` | unset | `1` → canned responses from `_shared/coach/mock.mjs`, zero model calls (CI, local dev) |
@@ -677,7 +677,7 @@ Pure rules in `_shared/coach/allowance.mjs` (tests: `src/utils/coachAllowance.te
   `allowance: { used, limit, resetsAt }` for governed accounts only (absent for premium, overrides, grace, flag
   off). Exhausted: `{ error, code: "RATE_LIMIT", reason: "weekly_allowance", allowance }`. The client
   (`CoachServerError.reason/.allowance`, `CoachChat`) swaps the daily ring for one quiet line and, when spent,
-  a calm message; the Premium link shows only when `isPremium || premiumOpen`. The allowance governs a free account only when the env flag is on AND the account has the `premium` feature (`docs/monetization.md`, "Rollout by feature flag").
+  a calm message; the Premium link shows only when `isPremium || premiumOpen`. The allowance is a global env switch (never per cohort): off during the cohort phase, on with the global flag (`docs/monetization.md`, "Rollout by feature flag").
 - Tolerates `review_week` missing (42703): every trajectory then counts as a conversation. No migration.
 
 Entry points: every one of them funnels through the hub's single `openCoach`

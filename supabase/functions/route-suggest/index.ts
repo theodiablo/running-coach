@@ -5,8 +5,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { isPremiumActive } from "../_shared/premium.mjs";
-import { accountHasFeature } from "../_shared/features.mjs";
-import { freeTasteEnabled, monthBounds, monthUsed, refundEmpty, routeAccess, tasteState } from "../_shared/routeTaste.mjs";
+import { monthBounds, monthUsed, refundEmpty, routeAccess, tasteState } from "../_shared/routeTaste.mjs";
 import { envInt } from "../_shared/envInt.mjs";
 
 const ORS_API_KEY = Deno.env.get("ORS_API_KEY");
@@ -153,10 +152,7 @@ Deno.serve(async (req) => {
     // never increment (or even create) a daily-quota row for a feature they
     // can't use. With ROUTE_FREE_TASTE on, a free caller proceeds as "taste" and is
     // counted against the month below; otherwise they are refused exactly as before.
-    const premiumUser = await isPremiumUser(admin, user.id);
-    // The taste reaches only the premium feature cohort; a read that fails leaves the account outside it.
-    const cohort = !premiumUser && freeTasteEnabled(FREE_TASTE_FLAG) && await accountHasFeature(admin, user.id, "premium");
-    const access = routeAccess({ premium: premiumUser, flag: FREE_TASTE_FLAG, cohort });
+    const access = routeAccess({ premium: await isPremiumUser(admin, user.id), flag: FREE_TASTE_FLAG });
     if (access === "denied") {
       return json({ error: "premium feature", code: "PREMIUM_REQUIRED" });
     }

@@ -16,7 +16,7 @@ comment on column public.profiles.features is
   'Feature flags enabled for this account (e.g. premium). Unknown names are ignored. Service-role-writable only.';
 
 -- app_config is world-readable through a column-level grant (20260718182947): a new client-visible column
--- must join that list. The edge functions read it as service_role.
+-- must join that list. Only the app reads it (client-side hiding, never a gate).
 alter table public.app_config
   add column if not exists enabled_features text[] not null default '{}';
 
@@ -26,5 +26,3 @@ comment on column public.app_config.enabled_features is
 grant select (id, min_supported_version, latest_version,
               min_supported_version_ios, latest_version_ios, enabled_features, updated_at)
   on public.app_config to anon, authenticated;
-
-grant select on public.app_config to service_role;

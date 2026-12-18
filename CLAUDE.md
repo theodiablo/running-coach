@@ -402,10 +402,12 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   the feature's edge function. `App.tsx` owns the fetch and threads `isPremium`
   through the `shared` bag. A failed read means free, so premium checks must
   degrade safely. **The tier unveils per account, by feature flag** (`profiles.features` /
-  `app_config.enabled_features`, fail closed, `hasFeature` in `_shared/features.mjs`):
-  gate every premium affordance the runner reaches for on `isPremium || premiumOpen`
-  (threaded from `App.tsx`), never on `isPremium` alone; server-side free-tier
-  changes (allowance, route taste) also require the account to have the feature. **Selling follows the no-nag
+  `app_config.enabled_features`, fail closed, `hasFeature` in `src/features.ts`)
+  **only decides what the app shows**, never a security boundary, and no edge
+  function reads it: gate every premium affordance the runner reaches for on
+  `isPremium || premiumOpen` (threaded from `App.tsx`), never on `isPremium` alone.
+  The free-tier switches (`COACH_WEEKLY_ALLOWANCE`, `ROUTE_FREE_TASTE`) are global:
+  off during the cohort phase, on with the global flag. **Selling follows the no-nag
   contract**: no unprompted paywall, and no locked card in a free screen, so a
   surface the app raises itself (the weekly review's Home card) is `isPremium`
   only. New premium features land premium-first — never claw back something

@@ -62,12 +62,12 @@ reached.
 | # | Feature | Free | Premium | Status |
 |---|---|---|---|---|
 | 1 | **Weekly review**: the coach reads last week against the plan and proposes at most one adjustment (`docs/coach-agent.md`, "Weekly review") | absent | one per week, offered on Home Monday to Thursday | **Built**, premium accounts only |
-| 2 | **Coach conversations** | a weekly allowance (see below) | the daily safety budget (`PREMIUM_RATE_LIMIT_PER_DAY`, 40) | **Built, dormant** (`COACH_WEEKLY_ALLOWANCE`, off): free side still on the old daily cap until the env flag is set AND the account is in the rollout cohort |
+| 2 | **Coach conversations** | a weekly allowance (see below) | the daily safety budget (`PREMIUM_RATE_LIMIT_PER_DAY`, 40) | **Built, dormant** (`COACH_WEEKLY_ALLOWANCE`, off, global): free side stays on the old daily cap until the env switch is set, together with the global flag |
 | 3 | **Post-run debrief**: two or three sentences on the run just saved (`docs/coach-agent.md`, "Post-run debrief") | absent | every run saved through the review flow | **Built**, premium accounts only (no teaser: an app-raised surface) |
 | 4 | **Speaks up when something changes**: missed sessions, a steep load ramp or drifting heart rate raise a proposed change | absent | yes | **Built**, premium accounts only, `isPremium` only (no teaser: an app-raised surface); see "The coach speaks up" below |
 | 5 | **Race-week briefing and race-day pacing plan**: per-kilometre splits for the course's elevation, from the existing predictions | absent | yes | **Built**: the race-day pacing plan and the race-week briefing (below), both client-only; the pacing plan and the race page's briefing link behind `premiumOpen`, the Home links `isPremium` only |
 | 6 | **Period comparisons** in Progress → Stats: this build against the last one, year over year, a year in review, PB progression | current stats and PBs | the comparisons | **Built**, hidden behind `premiumOpen`: the Stats "Compare periods", "Personal best progress" and "Year in review" cards, premium only |
-| 7 | **Route finder** (`docs/route-finder.md`) | a small monthly taste (about two routes), once unveiled | unlimited within the quota | **Built, dormant** (`ROUTE_FREE_TASTE`, off), hidden behind `premiumOpen`: free side stays premium-only until the env flag is set AND the account is in the rollout cohort |
+| 7 | **Route finder** (`docs/route-finder.md`) | a small monthly taste (about two routes), once unveiled | unlimited within the quota | **Built, dormant** (`ROUTE_FREE_TASTE`, off), hidden behind `premiumOpen`: free side stays premium-only until the env switch is set, together with the global flag |
 
 The list stops there on purpose: a short list where each item is clearly good
 sells better than a long one. The weekly review is first because it gives the
@@ -132,13 +132,14 @@ by it and stays within `ROUTE_SUGGEST_LIMIT_PER_DAY`.
   page (an allowed paywall spot: the runner exhausted an allowance). While the
   flag is off the sheet hands a free runner's `PREMIUM_REQUIRED` to the
   teaser. Premium sees nothing new.
-- **The taste follows the rollout cohort**: it is granted only when
-  `ROUTE_FREE_TASTE` is on AND the account has the `premium` feature (user flag or
-  global rollout, "Rollout by feature flag"); the env flag stays the master kill
-  switch. An account outside the cohort keeps today's premium-only finder even
-  with the env flag on, and a failed feature read counts as outside it.
-- **Flipping it** changes only the server's answer to free callers in the
-  cohort; the client is already shipped and gated on `isPremium || premiumOpen`.
+- **The taste is global, not per cohort**: `ROUTE_FREE_TASTE` alone decides it;
+  no edge function reads the feature flag. So during the cohort phase it stays
+  OFF: a free cohort member who taps the finder gets `PREMIUM_REQUIRED`, and the
+  sheet hands it to the teaser and the Premium page. It is turned on together
+  with the global flag.
+- **Flipping it** changes only the server's answer to free callers; the client
+  is already shipped and gated on `isPremium || premiumOpen`, and shows the
+  taste only when the server reports one.
 
 ### Race-day pacing plan
 
@@ -268,13 +269,11 @@ allowance"):
 ships only together with the purchase flow.** Lowering the free allowance while
 there is nothing to buy would take something away and offer no way to get it
 back. Until the unveil the flag stays unset. **Flipping it** (function secret
-`COACH_WEEKLY_ALLOWANCE=true`) changes, for free accounts **in the rollout
-cohort** (`premium` feature, "Rollout by feature flag"): 5 rounds a day become 2
-conversations a week, the chat shows the line above, and the exhausted state
-offers the Premium link. An account outside the cohort keeps 5 rounds a day even
-with the env flag on, since nothing is taken from a runner who cannot buy; a
-failed feature read counts as outside it. The env flag stays the master kill
-switch.
+`COACH_WEEKLY_ALLOWANCE=true`) changes, for free accounts: 5 rounds a day become 2 conversations a week, the chat shows
+the line above, and the exhausted state offers the Premium link. The switch is
+global, not per cohort (no edge function reads the feature flag), so it stays
+OFF during the cohort phase, or free runners outside the cohort would lose the
+daily rounds with no way to buy; it is set together with the global flag.
 
 ## Decided against
 
@@ -312,9 +311,10 @@ itself a marketing line.
    is granted by hand, so each feature has real users before anyone can buy it.
 2. **Unveil in one go:** purchase flow, the Premium page in Settings, pricing
    copy in `src/marketing/marketing.*.json`, the weekly coach allowance, the
-   free route taste, all revealed by the `premium` feature flag (per account
-   first, then globally; "Rollout by feature flag"). Any one of them alone is
-   either a dead end or a take-away.
+   free route taste. The `premium` feature flag reveals the app side per account
+   first, then globally; the two free-tier server switches turn on with the
+   global flag ("Rollout by feature flag"). Any one of them alone is either a
+   dead end or a take-away.
 3. **Later:** the training-pass experiment; affiliates once the catalogue has
    traffic.
 
@@ -428,19 +428,25 @@ few accounts first and then to everyone without a release.
   `profiles.features` is owner-readable and service-role-writable only, protected
   the same way as `premium_until` (no client column grant), so a runner cannot
   grant it to themselves and cannot read another's. Known names are `FEATURES`
-  in `supabase/functions/_shared/features.mjs` (`"premium"`); unknown names are
-  ignored.
+  in `src/features.ts` (`"premium"`); unknown names are ignored.
+- **Client-side hiding only, not a security boundary.** The flag decides what the
+  app shows. No edge function reads it. A runner who forces it on sees the
+  paywall and premium entry points, and the server still refuses anything
+  premium without `premium_until`.
 - **Resolution.** `hasFeature(name, {userFeatures, globalFeatures})` = global on
-  OR the account has it, one definition for the app (`src/premium.ts`) and the
-  edge functions (`accountHasFeature`, service-role reads). **Fail closed**: a
+  OR the account has it (`src/features.ts`, read in `src/premium.ts`). **Fail closed**: a
   failed read, a missing column (42703) or a missing row all mean off. The app
   reads `features` in the same request as `premium_until`, with the global list; `App.tsx` threads the result as `premiumOpen`.
 - **What it opens.** Client: every `isPremium || premiumOpen` affordance (Premium
   hub entry, teaser paths, Stats cards, pacing and briefing links, route finder
-  entry, coach "See Premium" link). Server: the free coach allowance and the free
-  route taste apply to a free account only when their env flag is on AND the
-  account has the feature. Premium accounts are unaffected either way, and the
-  env flags stay the master kill switches.
+  entry, coach "See Premium" link). Nothing server-side: the free coach allowance
+  (`COACH_WEEKLY_ALLOWANCE`) and the free route taste (`ROUTE_FREE_TASTE`) are
+  global env switches that never look at the flag. They stay OFF during the
+  cohort phase and are turned on together with the global flag; turned on
+  earlier, free runners outside the cohort would lose the daily coach rounds
+  with no way to buy. Until then a cohort member who is free and taps the route
+  finder gets `PREMIUM_REQUIRED`, which the sheet hands to the teaser and the
+  Premium page.
 - **Add an account** (service role / SQL editor; never from the client):
   `update public.profiles set features = array_append(features, 'premium') where id = (select id from auth.users where email = '<address>') and not 'premium' = any(features);`
 - **Remove an account:** `update public.profiles set features = array_remove(features, 'premium') where id = (select id from auth.users where email = '<address>');`
@@ -451,14 +457,13 @@ few accounts first and then to everyone without a release.
   once every 3 minutes), and when a premium teaser opens; a failed re-read keeps
   the last value rather than closing the paywall mid-session. So an add or
   removal shows on a long-lived native process at its next foreground, not
-  instantly. The server reads the flags on every request, so removal takes
-  effect there immediately (a client still showing the paywall just meets the
-  free answer).
+  instantly. A client still showing the paywall after a removal
+  just meets the server's free answer.
 - **Order of operations for the unveil:** (1) the activation checklist below,
-  through the sandbox purchase; (2) set `COACH_WEEKLY_ALLOWANCE=true` and
-  `ROUTE_FREE_TASTE=true` (inert for anyone outside the cohort); (3) add your own
-  account and walk the paywall, allowance and taste end to end; (4) a sandbox
-  purchase from that account; (5) add a few accounts; (6) set the global flag.
+  through the sandbox purchase setup; (2) add your own account to the cohort and
+  walk the paywall; (3) a sandbox purchase from that account; (4) add a few
+  accounts; (5) set the global flag and, in the same step, `COACH_WEEKLY_ALLOWANCE=true`
+  and `ROUTE_FREE_TASTE=true`.
 
 ## Payments path (decided 2026-12-17)
 
@@ -585,4 +590,4 @@ data. Anything the parser does not recognise answers 500 and writes nothing.
    check the stored row and `profiles.premium_until`; then unset the flag
    immediately (sandbox entitlements may still appear in the subscriber read).
 8. Privacy policy: add the payments-processor entry (RevenueCat, Apple, Google).
-9. Only then open the tier by feature flag, in the order under "Rollout by feature flag" (your own account first, never everyone first).
+9. Only then open the tier by feature flag, in the order under "Rollout by feature flag" (your own account first, never everyone first). The two free-tier env switches stay off until the global flag.
