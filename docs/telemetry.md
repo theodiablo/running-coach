@@ -414,6 +414,7 @@ so the log alone says that a user opened the share builder and roughly when.
 | `signup_source_counts` | onboarding, through `signup_source_count()` as `authenticated`, once when it completes (`src/utils/signupSource.ts`) | **monthly** totals of the answer to "How did you find Running Coach?" (or `unanswered`) |
 | `signup_link_counts` | onboarding, through `signup_link_count()` as `authenticated`, once when it completes (`src/utils/linkSource.ts`, `docs/link-source.md`) | **monthly** totals of the kind of link that brought the runner: `invite`, `live`, `share_card`, `flyer`, `other`, `none`. Android and web only: iPhone and shells without the plugin write nothing |
 | `race_group_opens` | the public `group-invite` function, through the service-role-only `race_group_preview()` (`docs/race-group.md`) | **weekly** totals (the ISO week's Monday, UTC) of invite-page opens by outcome: `ok`, `full`, `gone`; well-formed tokens only |
+| `share_card_opens` | the public `c` function, through the service-role-only `share_card_open_count()` (`docs/share-link.md`) | **weekly** totals (the ISO week's Monday, UTC) of card-page opens by outcome: `ok`, `gone`; well-formed tokens only, no bots |
 
 **A counter raised at a moment the account's own data also dates needs a
 wider bucket than a day.** Finishing onboarding writes `healthAck.at` into the
@@ -446,6 +447,13 @@ A quiet day's single open could be lined up with the `joined_at` or
 `auth.users.created_at` that follows it, so `race_group_opens` totals per ISO
 week and keeps no platform. What remains: two backups dating an increment, and
 a week with a single open, whose one outcome is then readable.
+
+`share_card_opens` is bucketed the same way, for the same reason: a card's
+`created_at` sits in `share_cards`, so a daily open count would line one visitor's
+open up with a runner's publish. A visitor's open is not dated in the runner's
+data, so the week is wide enough; no platform, no token, no referrer is kept.
+The link hand-off stays out of `share_card_counts` for the mirror reason:
+`share_cards.created_at` would date a daily `n = 1`.
 
 **Not under it:** `live_broadcasts` keeps `user_id` (it dedupes a re-published
 run and counts runners), so it fails the first rule. It is a usage ledger read
@@ -482,6 +490,10 @@ the adapter inits PostHog with `cookieless_mode: "always"` + `persistence:
   analytics for it, cookieless or not: the design promises no analytics event in
   v1 and no disclosure covers a pageview there. Its only counter is the
   non-personal `race_group_opens` total above.
+- **Nor is the shared card page (`/c/:token`).** Same stance: `main.tsx` starts no
+  analytics, `scrubUrl` redacts the token, the page stores nothing on the device,
+  and its only counter is the weekly `share_card_opens` total above. Its store
+  buttons count taps through `/get?src=share-page-*` (`qr_scans`).
 - **An explicit "Decline" in that browser is honoured** — the page sends nothing.
 - **Never use it inside the app.** It is not a way around the opt-in: the app's
   own surfaces stay consent-gated, and PostHog's `on_reject` mode (cookieless

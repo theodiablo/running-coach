@@ -225,6 +225,17 @@ describe("formatDigest", () => {
     expect(formatDigest(METRICS).text).not.toContain("Running it together");
   });
 
+  it("reports shared card pages, and omits them when the function predates the migration", () => {
+    const share_page = { created_7d: { route: 2, number: 1, week: 0 }, live: 9, removed: 4, live_images: 3, opens_last_week: { ok: 7, gone: 2 } };
+    const { text } = formatDigest({ ...METRICS, share_page });
+    expect(text).toContain("Shared card pages");
+    expect(text).toContain("Created           3 this week (route 2, number 1, week 0)");
+    expect(text).toContain("Now               9 live, 4 removed, 3 with a preview image");
+    expect(text).toContain("Page opens        last full week: 9 opened (2 dead links)");
+    expect(formatDigest({ ...METRICS, share_page: { ...share_page, created_7d: {}, opens_last_week: {} } }).text).toContain("Created           0 this week (none)");
+    expect(formatDigest(METRICS).text).not.toContain("Shared card pages");
+  });
+
   it("says none rather than leaving a tally blank", () => {
     expect(formatDigest({ ...METRICS, integrations: {} }).text).toContain("Integrations      none");
   });

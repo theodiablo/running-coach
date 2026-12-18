@@ -1,0 +1,65 @@
+{
+ "v": 1,
+ "locale": "en",
+ "source": "Garmin Forerunner 965",
+ "cheers": {
+  "key": "shareCard.cheers",
+  "vars": {
+   "count": 12
+  }
+ },
+ "style": "week",
+ "model": {
+  "weekN": 2,
+  "weekM": 4,
+  "done": 0,
+  "planned": 2,
+  "weekKm": 10.2,
+  "header": {
+   "kind": "race",
+   "editionId": "behobia-2026-12-06",
+   "daysToGo": 19
+  },
+  "phase": {
+   "key": "common.phases.BUILD"
+  },
+  "days": [
+   {
+    "state": "rest",
+    "isRunDay": false
+   },
+   {
+    "state": "open",
+    "isRunDay": true
+   },
+   {
+    "state": "rest",
+    "isRunDay": false
+   },
+   {
+    "state": "rest",
+    "isRunDay": false
+   },
+   {
+    "state": "rest",
+    "isRunDay": false
+   },
+   {
+    "state": "open",
+    "isRunDay": false
+   },
+   {
+    "state": "rest",
+    "isRunDay": false
+   }
+  ],
+  "runDay": {
+   "weekday": 1
+  },
+  "runType": {
+   "key": "common.types.EASY"
+  }
+ },
+ "runFigure": "10.2 km",
+ "runLine": "52:10 · 5:07 /km · +120 m"
+}

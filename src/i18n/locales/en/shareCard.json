@@ -178,5 +178,32 @@
       "open": "Open",
       "dismiss": "Not now"
     }
+  },
+  "link": {
+    "title": "Share as a link",
+    "button": "Share link",
+    "creating": "Creating link…",
+    "again": "Share the link",
+    "disclosure": "Anyone with the link can see this card until you remove it.",
+    "disclosureRoute": "Anyone with the link can see this card until you remove it. Start and finish are hidden, but the route can still show your area.",
+    "disclosureHr": "It shows your heart rate.",
+    "hideRoute": "Hide route",
+    "unavailable": "Couldn't create the link. Check your connection and try again.",
+    "limitDay": "You've made {{count}} links today. Try again tomorrow.",
+    "limitTotal": "You have {{count}} shared cards. Remove some in Settings → Account.",
+    "openShared": "Open shared cards",
+    "limitGlobal": "Links are busy today. Try again tomorrow.",
+    "invalid": "This card can't be shared as a link.",
+    "off": "Sharing as a link isn't available right now."
+  },
+  "linked": {
+    "title": "Shared as a link",
+    "meta": "{{style}} · {{date}}",
+    "remove": "Remove",
+    "keep": "Keep sharing",
+    "stop": "Stop sharing",
+    "confirm": "Stop sharing this card? The link will say it's no longer shared. Previews already sent stay in those chats.",
+    "removed": "Card removed",
+    "removeFailed": "Couldn't remove the card. Try again."
   }
 }

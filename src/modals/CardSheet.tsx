@@ -21,6 +21,16 @@ export type CardSheetEvents = {
   closed: () => void;
 };
 
+// What a caller's own action under the Share button may use: the prepared export, one job at a time.
+export type CardSheetHandle = {
+  ready: boolean;
+  // A hand-off or a caller's job is running.
+  working: boolean;
+  // Runs `job` with the export for the card as drawn now, refusing a second job while one is in flight.
+  withImage: <T>(job: (image: PreparedImage) => Promise<T>) => Promise<T | undefined>;
+  close: () => void;
+};
+
 export type CardSheetProps = {
   draw: CardDraw;
   // Everything the exported pixels depend on: the preview and export re-render when it changes.
@@ -33,6 +43,10 @@ export type CardSheetProps = {
   chips?: ReactNode;
   note?: ReactNode;
   toggles?: ReactNode;
+  // Extra actions under the Share button.
+  footer?: (h: CardSheetHandle) => ReactNode;
+  // A link the caller made for this card: offers Copy link before any share, and copies it instead of the app address.
+  copyUrl?: string | null;
   events: CardSheetEvents;
   showToast?: (msg: string, type?: string) => void;
   onClose: () => void;
@@ -62,11 +76,12 @@ export function CardToggle({ label, hint, on, onChange }: { label: string; hint:
 
 // The share builder's shell: sheet, preview, prepared export, hand-off. What a card draws is the caller's.
 // docs/share-card.md ("The builder").
-export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, chips, note, toggles, events, showToast, onClose }: CardSheetProps) {
+export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, chips, note, toggles, footer, copyUrl, events, showToast, onClose }: CardSheetProps) {
   const { t } = useTranslation();
   const [fontsReady, setFontsReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sharedOnce, setSharedOnce] = useState(false);
+  const [jobs, setJobs] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const handedOff = useRef(false);
@@ -139,6 +154,40 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
     return () => clearTimeout(id);
   }, [prepKey, fontsReady, fileName]);
 
+  // The export for this tap: the prepared one when it is for this card, else drawn now.
+  const obtainImage = async (): Promise<{ image: PreparedImage; timings: Timings }> => {
+    let image: PreparedImage | null = null;
+    let timings: Timings = {};
+    const prep = prepRef.current;
+    if (prep && prep.key === prepKey) {
+      image = await prep.image.catch(() => null);
+      if (image) timings = { ...prep.timings };
+    }
+    if (!image) {
+      const t0 = now();
+      const blob = await renderCardExport(draw);
+      timings.prepMs = Math.round(now() - t0);
+      // This write replaces the one cache file, so an earlier preparation no longer matches it.
+      if (isNative) prepRef.current = null;
+      // Queued in a shell only: there it writes the one cache file; the web writes nothing and must stay quick.
+      image = isNative ? await enqueue(() => prepareImage(blob, fileName, timings)) : { blob, fileName };
+    }
+    return { image, timings };
+  };
+
+  const withImage = async <T,>(job: (image: PreparedImage) => Promise<T>): Promise<T | undefined> => {
+    if (inFlight.current) return undefined;
+    setJobs(n => n + 1);
+    inFlight.current = true;
+    try {
+      const { image } = await obtainImage();
+      return await job(image);
+    } finally {
+      inFlight.current = false;
+      setJobs(n => n - 1);
+    }
+  };
+
   const share = async () => {
     // The ref, not `busy`: a double tap lands before the re-render that disables the button.
     if (inFlight.current) return;
@@ -146,22 +195,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
     inFlight.current = true;
     const tap = now();
     try {
-      let image: PreparedImage | null = null;
-      let timings: Timings = {};
-      const prep = prepRef.current;
-      if (prep && prep.key === prepKey) {
-        image = await prep.image.catch(() => null);
-        if (image) timings = { ...prep.timings };
-      }
-      if (!image) {
-        const t0 = now();
-        const blob = await renderCardExport(draw);
-        timings.prepMs = Math.round(now() - t0);
-        // This write replaces the one cache file, so an earlier preparation no longer matches it.
-        if (isNative) prepRef.current = null;
-        // Queued in a shell only: there it writes the one cache file; the web writes nothing and must stay quick.
-        image = isNative ? await enqueue(() => prepareImage(blob, fileName, timings)) : { blob, fileName };
-      }
+      const { image, timings } = await obtainImage();
       timings.waitMs = Math.round(now() - tap);
       const result = await shareImage(image, t("shareCard.shareText", { url: shareLink(linkTag) }), timings);
       if (result === "shared" || result === "saved") {
@@ -184,7 +218,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(shareLink(linkTag));
+      await navigator.clipboard.writeText(copyUrl ?? shareLink(linkTag));
       showToast?.(t("shareCard.linkCopied"));
     } catch {
       showToast?.(t("shareCard.linkCopyFailed"), "err");
@@ -213,11 +247,12 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
         {toggles}
       </div>
       <div className="px-4 pt-3 max-w-md w-full mx-auto">
-        <button type="button" onClick={() => void share()} disabled={busy || !fontsReady}
+        <button type="button" onClick={() => void share()} disabled={busy || jobs > 0 || !fontsReady}
           className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-slate-950 font-extrabold">
           {busy || !fontsReady ? t("shareCard.preparing") : t(opensShareSheet() ? "shareCard.share" : "shareCard.download")}
         </button>
-        {sharedOnce && (
+        {footer?.({ ready: fontsReady, working: busy || jobs > 0, withImage, close })}
+        {(sharedOnce || !!copyUrl) && (
           <Button variant="secondary" size="lg" fullWidth className="mt-2" onClick={() => void copyLink()}>
             <LinkIcon size={16} aria-hidden />
             {t("shareCard.copyLink")}

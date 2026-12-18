@@ -104,6 +104,12 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   page opens are the weekly `race_group_opens` counter, read for the last full
   ISO week and split ok / full / dead link. Aggregates only; the digest omits
   the section when the field is absent.
+- **Shared card pages** (`share_cards`, `docs/share-link.md`): cards created in
+  the last 7 completed UTC days by style, how many are live, removed, and still
+  carry a preview image, plus page opens for the last full ISO week from the
+  weekly `share_card_opens` counter, split ok / dead link. Aggregates only; the
+  digest omits the section when the field is absent. Reports of a card are
+  counted in the log scan (`docs/monitoring.md`), not here.
 - **Crashes** come from PostHog, not the database: this week's crash types from
   opt-in reports, `NEW` when first seen this week, with the builds that sent
   them. The digest omits the section unless the function has

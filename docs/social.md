@@ -130,15 +130,22 @@ Decided by the maintainer, in this order:
    `run.camboulive.solutions/get`, the caption carries the link on its own
    line, and the builder offers Copy link after a share. No per-run id.
 
-7. **Sharing moments beyond a single run** (built, `docs/share-moments.md`):
+7. **A public page behind a shared card** (built, dark until the switch,
+   `docs/share-link.md` Level B): "Share as a link" sends `/c/<token>`, which
+   previews as the card in a chat and opens a page drawing it with the store
+   buttons. The page stays until the runner removes it or deletes the run or
+   account; the chat preview image goes after 30 days. No name, map or run on
+   it, and no analytics; opens are a weekly total.
+
+8. **Sharing moments beyond a single run** (built, `docs/share-moments.md`):
    a badge when it unlocks and the badges earned so far, the year's or
    all-time stats, and in December and January a year in review as a tappable
    story whose pages export as images. Free, same card pipeline and counter
-   as the run card. No video file, and nothing that ranks runners.
+   as the run card. No video file, nothing that ranks runners, and no share
+   link: the public page is for run cards only.
 
-Proposed on the canvas and not decided: a public page per race, an invite from
-a race field that is waiting for its third runner, and a public page behind a
-shared run.
+Proposed on the canvas and not decided: a public page per race, and an invite
+from a race field that is waiting for its third runner.
 
 ## Leaderboards: still premature, and against the grain
 

@@ -55,6 +55,10 @@ export const UNSYNCED_STATE_KEY = "rc_unsynced_state";
 // fails at cold start; reconciled against the live row on reconnect (db.ts).
 export const OFFLINE_STATE_KEY = "rc_offline_state";
 
+// localStorage: run ids whose public card pages could not be removed when the run was deleted ({userId, runIds}).
+// Drained by the card sweep with no age floor; cleared on sign-out (docs/share-link.md, "Stopping it").
+export const PENDING_CARD_REMOVALS_KEY = "rc_card_removals";
+
 // localStorage flag: the one-time Android battery-optimization nudge was shown
 // (the OS killing the app mid-run is the #1 cause of lost recordings). Once per
 // install, mirrors the other one-shot recording prompts above.

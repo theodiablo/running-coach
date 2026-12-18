@@ -307,5 +307,17 @@
     "removeGroups_other": "Retirer ton nom te fait aussi quitter tes groupes ({{count}}).",
     "removeGroupsMaybe": "Retirer ton nom te fait aussi quitter les groupes dans lesquels tu es.",
     "removeConfirm": "Retirer"
+  },
+  "sharedCards": {
+    "title": "Cartes de sortie partagées",
+    "row": "Cartes de sortie partagées ({{count}})",
+    "intro": "Chaque carte ici a une page que toute personne ayant son lien peut ouvrir, tant que tu ne la retires pas. Supprimer une sortie ou ton compte retire aussi ses pages.",
+    "empty": "Tu n'as partagé aucune carte par lien.",
+    "loading": "Chargement de tes cartes…",
+    "loadError": "Impossible de charger tes cartes partagées.",
+    "removeAll": "Tout retirer",
+    "confirmAll_one": "Arrêter de partager cette carte ? Son lien indiquera qu'elle n'est plus partagée. Les aperçus déjà envoyés restent dans ces conversations.",
+    "confirmAll_other": "Arrêter de partager les {{count}} cartes ? Leurs liens indiqueront qu'elles ne sont plus partagées. Les aperçus déjà envoyés restent dans ces conversations.",
+    "removedAll": "Toutes les cartes sont retirées"
   }
 }

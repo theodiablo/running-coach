@@ -1,7 +1,7 @@
 -- Share counter for the cards that are not a run's: badge, badges progress, stats, year in review.
 -- Same counter, wider enums (docs/telemetry.md, "Non-personal server counters"); the RPC validates
--- nothing itself, so only the CHECKs widen. admin_metrics() as of 20261218123147_signup_link_counts:
--- 'share_card' keeps counting the three run styles, the new 'share_moments' counts the rest.
+-- nothing itself, so only the CHECKs widen. admin_metrics() as of 20261218192052_share_cards (which
+-- added 'share_page'): 'share_card' keeps counting the three run styles, the new 'share_moments' counts the rest.
 
 alter table public.share_card_counts drop constraint if exists share_card_counts_entry_check;
 alter table public.share_card_counts drop constraint if exists share_card_counts_preselected_check;
@@ -351,6 +351,29 @@ as $$
       -- The last completed ISO week, never the week in progress.
       'opens_last_week', coalesce((
         select jsonb_object_agg(o.state, o.n) from public.race_group_opens o
+        where o.week = date_trunc('week', current_date)::date - 7
+      ), '{}'::jsonb)
+    ),
+    'share_page', jsonb_build_object(
+      -- The 7 completed UTC days, by style; removed rows (tombstones keep created_at) count.
+      'created_7d', (
+        select jsonb_build_object(
+          'route', count(*) filter (where c.style = 'route'),
+          'number', count(*) filter (where c.style = 'number'),
+          'week', count(*) filter (where c.style = 'week'))
+        from public.share_cards c
+        where c.created_at >= date_trunc('day', b.t_now at time zone 'UTC') at time zone 'UTC' - interval '7 days'
+          and c.created_at < date_trunc('day', b.t_now at time zone 'UTC') at time zone 'UTC'
+      ),
+      'live', (select count(*) from public.share_cards c where c.revoked_at is null),
+      'removed', (select count(*) from public.share_cards c where c.revoked_at is not null),
+      'live_images', (
+        select count(*) from public.share_card_images i
+        join public.share_cards c on c.token = i.token
+        where c.revoked_at is null and c.image_expires_at > b.t_now
+      ),
+      'opens_last_week', coalesce((
+        select jsonb_object_agg(o.outcome, o.n) from public.share_card_opens o
         where o.week = date_trunc('week', current_date)::date - 7
       ), '{}'::jsonb)
     )

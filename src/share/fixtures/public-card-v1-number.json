@@ -1,0 +1,57 @@
+{
+ "v": 1,
+ "locale": "en",
+ "source": "Garmin Forerunner 965",
+ "cheers": {
+  "key": "shareCard.cheers",
+  "vars": {
+   "count": 12
+  }
+ },
+ "style": "number",
+ "model": {
+  "tag": {
+   "key": "shareCard.number.tagPb"
+  },
+  "label": {
+   "key": "bestEfforts.dist.10k"
+  },
+  "figure": "52:10",
+  "context": {
+   "key": "shareCard.number.faster",
+   "vars": {
+    "delta": "2:50"
+   }
+  },
+  "stats": [
+   {
+    "label": {
+     "key": "shareCard.stat.distance"
+    },
+    "value": "10.2",
+    "unit": "km"
+   },
+   {
+    "label": {
+     "key": "shareCard.stat.time"
+    },
+    "value": "52:10"
+   },
+   {
+    "label": {
+     "key": "shareCard.stat.pace"
+    },
+    "value": "5:07",
+    "unit": "/km"
+   },
+   {
+    "label": {
+     "key": "shareCard.stat.elevation"
+    },
+    "value": "+120",
+    "unit": "m"
+   }
+  ]
+ },
+ "date": "2026-11-17"
+}

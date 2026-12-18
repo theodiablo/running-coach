@@ -38,6 +38,12 @@ describe("robots.txt", () => {
     expect(allowed("Googlebot", "/")).toBe(true);
   });
 
+  it("keeps shared run cards away from crawlers that would go looking", () => {
+    const card = "/c/44_Z5NRGwhyAYvIcqwXFRQ";
+    for (const bot of ["Googlebot", "Bingbot"]) expect(allowed(bot, card)).toBe(false);
+    expect(allowed("Googlebot", "/c")).toBe(true);
+  });
+
   it("lets the link-preview fetchers that honour it read a shared run link", () => {
     for (const bot of ["LinkedInBot", "Twitterbot"]) {
       expect(allowed(bot, run)).toBe(true);

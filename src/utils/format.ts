@@ -2,7 +2,8 @@
 // Dates follow the active UI locale; the "min"/"h" tokens in mins/estMin stay
 // as-is — they're the standard abbreviations in English, Spanish and French.
 
-import { currentLocaleTag } from "../i18n";
+import { currentLocaleTag, localeTagOf } from "../i18n";
+import type { LangId } from "../i18n";
 
 export const p2 = (n: string | number) => String(n).padStart(2, "0");
 
@@ -30,6 +31,8 @@ export const fmt = {
   },
   date: (s: string) => s ? new Date(s+"T12:00:00").toLocaleDateString(currentLocaleTag(),{day:"numeric",month:"short",year:"numeric"}) : "",
   sht:  (s: string) => s ? new Date(s+"T12:00:00").toLocaleDateString(currentLocaleTag(),{day:"numeric",month:"short"}) : "",
+  // sht in a given language, not the active one (a public card reads in its runner's).
+  shtIn: (s: string, lang: LangId) => s ? new Date(s+"T12:00:00").toLocaleDateString(localeTagOf(lang),{day:"numeric",month:"short"}) : "",
   // A distance for display: 21.0975 -> "21.1", 10 -> "10".
   km: (k: number | string | null | undefined) => Number.isFinite(Number(k)) && k !== null && k !== "" ? String(Math.round(Number(k) * 10) / 10) : "",
   // A whole-minute duration as a compact label: 30min, 1h, 1h15, 1h50. Avoids

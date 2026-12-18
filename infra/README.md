@@ -207,7 +207,7 @@ maintain them now.
 | IAM role | `GitHub-Actions-RunApp-tf-apply` | Scoped read/write role for `terraform apply` on `main`. |
 | S3 bucket | `run.camboulive.solutions` | CloudFront origin for the built SPA. Private (OAC), world-readable only through CloudFront. Adopted. |
 | CloudFront distribution | `E42OGU5IVYJ14` | Serves `run.camboulive.solutions`. Adopted. |
-| CloudFront Function | `run-app-watch-page` | Viewer request on the `/watch/*` behavior only: serves every run link the static `watch.html`, so chat apps preview it as a live run (`docs/marketing.md`). Runs on run-link page loads, never on assets; the page itself is cached. |
+| CloudFront Function | `run-app-watch-page` | Viewer request on `/watch/*` and `/get`, viewer response on `/c/*` (restores `text/html` on card pages, `docs/share-link.md`). On `/watch/*` it serves every run link the static `watch.html`, so chat apps preview it as a live run (`docs/marketing.md`). Runs on run-link page loads, never on assets; the page itself is cached. |
 | IAM role | `GitHub-Actions-RunApp-deploy` | Assumed by the deploy workflow to push the build and invalidate CloudFront. Adopted. |
 | SES domain identity | `camboulive.solutions` | Verified sending/receiving identity, DKIM enabled. Adopted. |
 | SES receipt rule set | `camboulive-solutions-inbound` | Active; the one rule (`forward-all`) writes inbound mail to S3 and invokes the forwarder Lambda. Adopted. |

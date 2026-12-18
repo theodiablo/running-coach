@@ -16,7 +16,7 @@ locals {
 resource "aws_cloudfront_function" "watch_page" {
   name    = local.watch_function_name
   runtime = "cloudfront-js-2.0"
-  comment = "Rewrite /watch/* to /watch.html; strip cookies on /get"
+  comment = "Rewrite /watch/* to /watch.html; strip cookies on /get; fix /c/ content type"
   publish = true
   # LF-normalized so a Windows checkout (core.autocrlf) doesn't plan a rewrite.
   code = replace(file("${path.module}/functions/watch-page.js"), "\r\n", "\n")
@@ -218,6 +218,24 @@ resource "aws_cloudfront_distribution" "site" {
     compress                   = true
     cache_policy_id            = "658327ea-f89d-4fab-a63d-7e88639e58f6" # CachingOptimized
     response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+  }
+
+  # A shared card's page and image (docs/share-link.md): function `c`, path-keyed like /live-watch/*.
+  # Supabase serves its text/html as text/plain, so the viewer-response function restores the type.
+  ordered_cache_behavior {
+    path_pattern               = "/c/*"
+    target_origin_id           = "supabase-functions"
+    viewer_protocol_policy     = "redirect-to-https"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    compress                   = true
+    cache_policy_id            = "658327ea-f89d-4fab-a63d-7e88639e58f6" # CachingOptimized
+    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+
+    function_association {
+      event_type   = "viewer-response"
+      function_arn = aws_cloudfront_function.watch_page.arn
+    }
   }
 
   # A single-page app: any path not found in the bucket is the router's job,

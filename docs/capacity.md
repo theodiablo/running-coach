@@ -45,6 +45,9 @@ shared between all of them.
 | `live-watch` | 60 runs read / min (a batch spends one per token) | `LIVE_WATCH_RATE_MAX` | per IP, **per isolate** (in memory) |
 | `live-publish` | 20 / min | `LIVE_PUBLISH_RATE_MAX` | per IP, **per isolate** |
 
+| `share-card-publish` | 20 created / user / rolling day (tombstones count), 1000 live / user, 2000 preview images / day overall, 1 image / token / 10 min | fixed in `_shared/shareCard.mjs` | per user and global, in the database |
+| `c` | 60 reads / min, 5 reports / min | `SHARE_CARD_READ_RATE_MAX`, `SHARE_CARD_REPORT_RATE_MAX` | per IP, **per isolate** (in memory); a report is also once per token per UTC day |
+
 None of these is a global cap: total coach spend grows linearly with active
 users, and total ORS usage with active premium users. The live-sharing limiters are best-effort; they
 reset when an isolate recycles and don't add up across concurrent isolates.
