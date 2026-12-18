@@ -39,7 +39,7 @@
     "notNow": "Ahora no",
     "sent": "Enlace enviado. Muestra tu carrera en cuanto salgas.",
     "copied": "Enlace copiado. Pégalo en un mensaje.",
-    "ready": "Tu enlace está listo. Toca Enviar mi enlace para enviarlo.",
+    "ready": "Tu enlace está listo. Toca otra vez el botón verde para enviarlo.",
     "message": "Sígueme en directo durante mi carrera, sin app: {{url}}"
   },
   "banner": {

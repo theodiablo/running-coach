@@ -39,7 +39,7 @@
     "notNow": "Pas maintenant",
     "sent": "Lien envoyé. Il montre ta course dès que tu pars.",
     "copied": "Lien copié. Colle-le dans un message.",
-    "ready": "Ton lien est prêt. Touche Envoyer mon lien pour l'envoyer.",
+    "ready": "Ton lien est prêt. Touche encore le bouton vert pour l'envoyer.",
     "message": "Suis-moi en direct pendant ma course, sans appli : {{url}}"
   },
   "banner": {

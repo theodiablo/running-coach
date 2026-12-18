@@ -184,7 +184,7 @@ describe("Dashboard race-week link prompt", () => {
     const p = renderDash({ settings: { ...settings } });
     await settle();
     fireEvent.click(await screen.findByRole("button", { name: "Send my link" }));
-    expect(await screen.findByText(/Tap Send my link/)).toBeInTheDocument();
+    expect(await screen.findByText(/Tap the green button again/)).toBeInTheDocument();
     expect(p.saveSettings).not.toHaveBeenCalledWith(expect.objectContaining({ raceLinkAsk: expect.objectContaining({ outcome: "sent" }) }));
   });
 

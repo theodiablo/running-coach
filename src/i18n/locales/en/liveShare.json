@@ -39,7 +39,7 @@
     "notNow": "Not now",
     "sent": "Link sent. It shows your race as soon as you set off.",
     "copied": "Link copied. Paste it in a message.",
-    "ready": "Your link is ready. Tap Send my link to send it.",
+    "ready": "Your link is ready. Tap the green button again to send it.",
     "message": "Follow me live during my race, no app needed: {{url}}"
   },
   "banner": {
