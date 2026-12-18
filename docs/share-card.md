@@ -218,7 +218,9 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
   `src`, nothing per run, drawn whole (it shrinks, never ellipses). Route: footer
   at y 600, pills moved up to 522/558; number: under "Running Coach"; week:
   footer at 604, mark at 591. Sits in the bottom ~8% a story's reply bar may
-  cover (unverified on a real story, `docs/share-link.md`). Footer: "Tracked with Running Coach". The canvas's "free on iPhone and
+  cover (unverified on a real story, `docs/share-link.md`). A footer beside a device
+  name that does not fit at its smallest size becomes "Running Coach" alone
+  (`fitFooter`), never a cut word. Footer: "Tracked with Running Coach". The canvas's "free on iPhone and
   Android" is a claim that's only true once `APP_STORE_URL` is set (iOS is still
   TestFlight, `docs/marketing.md`). So the platforms line is derived from that
   constant, not written into the copy.

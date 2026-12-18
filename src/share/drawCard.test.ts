@@ -232,6 +232,21 @@ describe.each(["en", "fr", "es"])("drawCard address in %s", (lng) => {
     }
   });
 
+  it("never cuts a footer mid-word: the full line, or the brand alone", () => {
+    const footers = [t("shareCard.footer"), t("shareCard.footerStores"), t("shareCard.week.footer"), "Running Coach"];
+    let brandOnly = 0;
+    for (const view of views(t)) if (view.style !== "number") for (const source of [null, "Garmin Forerunner 965", WORST]) {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, { ...view, source });
+      const row = texts.filter(d => d.y >= 595 && d.y <= 606 && d.align !== "right" && d.s !== SHARE_ADDRESS);
+      const foot = row.find(d => footers.includes(d.s));
+      expect(foot, `${view.style} ${source}: ${row.map(d => d.s)}`).toBeDefined();
+      expect(row.some(d => d.s.endsWith("…")), `${view.style} ${source}`).toBe(false);
+      if (source && foot!.s === "Running Coach" && view.style === "week") brandOnly++;
+    }
+    if (lng === "fr") expect(brandOnly).toBeGreaterThan(0);
+  });
+
   it("never adds anything per run to the address", () => {
     expect(SHARE_ADDRESS).not.toMatch(/[?=#]/);
     for (const view of views(t)) {

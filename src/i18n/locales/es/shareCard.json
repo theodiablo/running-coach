@@ -85,5 +85,31 @@
   "cheers_other": "{{count}} ánimos",
   "cheersMax": "Más de 500 ánimos",
   "showCheers": "Mostrar los ánimos",
-  "showCheersHint": "El número de ánimos que recibió tu salida"
+  "showCheersHint": "El número de ánimos que recibió tu salida",
+  "link": {
+    "title": "Compartir como enlace",
+    "button": "Compartir enlace",
+    "creating": "Creando el enlace…",
+    "again": "Toca para compartir el enlace",
+    "disclosure": "Cualquiera que tenga el enlace puede ver esta tarjeta hasta que la quites.",
+    "disclosureRoute": "Cualquiera que tenga el enlace puede ver esta tarjeta hasta que la quites. El inicio y el final están ocultos, pero el recorrido aún puede mostrar tu zona.",
+    "disclosureHr": "Muestra tu frecuencia cardiaca.",
+    "hideRoute": "Ocultar recorrido",
+    "unavailable": "No se pudo crear el enlace. Revisa tu conexión e inténtalo de nuevo.",
+    "limitDay": "Ya creaste {{count}} enlaces hoy. Inténtalo mañana.",
+    "limitTotal": "Tienes {{count}} tarjetas compartidas. Quita algunas en Ajustes → Cuenta.",
+    "limitGlobal": "Hay mucha demanda de enlaces hoy. Inténtalo mañana.",
+    "invalid": "Esta tarjeta no se puede compartir como enlace.",
+    "off": "Compartir como enlace no está disponible ahora."
+  },
+  "linked": {
+    "title": "Compartida como enlace",
+    "meta": "{{style}} · {{date}}",
+    "remove": "Quitar",
+    "keep": "Seguir compartiendo",
+    "stop": "Dejar de compartir",
+    "confirm": "¿Dejar de compartir esta tarjeta? El enlace dirá que ya no está compartida. Las vistas previas ya enviadas se quedan en esos chats.",
+    "removed": "Tarjeta quitada",
+    "removeFailed": "No se pudo quitar la tarjeta. Inténtalo de nuevo."
+  }
 }

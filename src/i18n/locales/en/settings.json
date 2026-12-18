@@ -302,6 +302,18 @@
     "removeGroups_one": "Removing your name also takes you out of your group.",
     "removeGroups_other": "Removing your name also takes you out of your groups ({{count}}).",
     "removeGroupsMaybe": "Removing your name also takes you out of any group you are in.",
-  "removeConfirm": "Remove"
+    "removeConfirm": "Remove"
+  },
+  "sharedCards": {
+    "title": "Shared run cards",
+    "row": "Shared run cards ({{count}})",
+    "intro": "Each card here has a page anyone with its link can open, until you remove it. Deleting a run or your account removes its pages too.",
+    "empty": "You haven't shared any cards as a link.",
+    "loading": "Loading your cards…",
+    "loadError": "Couldn't load your shared cards.",
+    "removeAll": "Remove all",
+    "confirmAll_one": "Stop sharing this card? Its link will say it's no longer shared. Previews already sent stay in those chats.",
+    "confirmAll_other": "Stop sharing all {{count}} cards? Their links will say they're no longer shared. Previews already sent stay in those chats.",
+    "removedAll": "All cards removed"
   }
 }

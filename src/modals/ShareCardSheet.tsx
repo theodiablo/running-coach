@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link as LinkIcon, ShieldCheck, X } from "lucide-react";
 import { Button } from "../components/ui/Button";
+import { Notice } from "../components/ui/Notice";
+import { currentLang } from "../i18n";
 import { useDismissable } from "../hooks/useDismissable";
 import { isNative } from "../native";
 import { cheersLine } from "../share/cardModel";
@@ -12,7 +14,11 @@ import type { CardSource } from "../share/cardView";
 import { CARD_H, CARD_W, drawCard } from "../share/drawCard";
 import type { CardView, TFn } from "../share/drawCard";
 import { loadCardFonts } from "../share/fonts";
+import { toPublicCard } from "../share/publicCard";
 import { opensShareSheet, prepareImage, shareImage, shareLink } from "../share/shareImage";
+import { CREATED_PER_DAY, LIVE_PER_USER, shareCardLink, shareLinksOn } from "../share/shareLinkPublish";
+import type { LinkShare } from "../share/shareLinkPublish";
+import { shareText } from "../share/shareLinkText";
 import type { PreparedImage, ShareTimings } from "../share/shareImage";
 import { shareClosed, shareHandedOff, shareOpened } from "../share/shareEvents";
 import type { ShareEntry } from "../share/shareEvents";
@@ -85,6 +91,12 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const [fontsReady, setFontsReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sharedOnce, setSharedOnce] = useState(false);
+  // Level B (docs/share-link.md): the button waits for app_config.share_links.
+  const [linksOn, setLinksOn] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const [linkNotice, setLinkNotice] = useState<string | null>(null);
+  // The page made for the card as it was drawn (`key`); `again` = the browser refused the share, so a second tap is offered.
+  const [link, setLink] = useState<{ key: string; url: string; again: boolean } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Counted against the style offered at open, even if a late trace changes the pre-selection.
@@ -114,6 +126,12 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
 
   useEffect(() => {
     let alive = true;
+    void shareLinksOn().then(on => { if (alive) setLinksOn(on); });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
     void loadCardFonts().then(() => { if (alive) setFontsReady(true); });
     return () => { alive = false; };
   }, []);
@@ -129,6 +147,8 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   });
 
   const summary = cardSummary(view, tf);
+  const routeOn = view.style === "route" && view.showRoute && !!view.shape;
+  const hrShown = view.model.stats.some(st => st.label.key === "shareCard.stat.hr");
 
   const fileName = `run-${run.date}.png`;
   // Everything the exported pixels depend on; the trace's identity stands in for its shape.
@@ -163,6 +183,27 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
     return () => clearTimeout(id);
   }, [prepKey, fontsReady, fileName]);
 
+  // The export for this tap: the prepared one when it is for this card, else drawn now.
+  const obtainImage = async (): Promise<{ image: PreparedImage; timings: Timings }> => {
+    let image: PreparedImage | null = null;
+    let timings: Timings = {};
+    const prep = prepRef.current;
+    if (prep && prep.key === prepKey) {
+      image = await prep.image.catch(() => null);
+      if (image) timings = { ...prep.timings };
+    }
+    if (!image) {
+      const t0 = now();
+      const blob = await renderExport(view);
+      timings.prepMs = Math.round(now() - t0);
+      // This write replaces the one cache file, so an earlier preparation no longer matches it.
+      if (isNative) prepRef.current = null;
+      // Queued in a shell only: there it writes the one cache file; the web writes nothing and must stay quick.
+      image = isNative ? await enqueue(() => prepareImage(blob, fileName, timings)) : { blob, fileName };
+    }
+    return { image, timings };
+  };
+
   const share = async () => {
     // The ref, not `busy`: a double tap lands before the re-render that disables the button.
     if (inFlight.current) return;
@@ -170,22 +211,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
     inFlight.current = true;
     const tap = now();
     try {
-      let image: PreparedImage | null = null;
-      let timings: Timings = {};
-      const prep = prepRef.current;
-      if (prep && prep.key === prepKey) {
-        image = await prep.image.catch(() => null);
-        if (image) timings = { ...prep.timings };
-      }
-      if (!image) {
-        const t0 = now();
-        const blob = await renderExport(view);
-        timings.prepMs = Math.round(now() - t0);
-        // This write replaces the one cache file, so an earlier preparation no longer matches it.
-        if (isNative) prepRef.current = null;
-        // Queued in a shell only: there it writes the one cache file; the web writes nothing and must stay quick.
-        image = isNative ? await enqueue(() => prepareImage(blob, fileName, timings)) : { blob, fileName };
-      }
+      const { image, timings } = await obtainImage();
       timings.waitMs = Math.round(now() - tap);
       const result = await shareImage(image, t("shareCard.shareText", { url: shareLink(style) }), timings);
       if (result === "shared" || result === "saved") {
@@ -206,9 +232,47 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
     }
   };
 
+  const linkNoticeFor = (r: LinkShare): string | null => {
+    if (r.status === "published") return null;
+    if (r.status === "limit") return r.which === "day" ? t("shareCard.link.limitDay", { count: CREATED_PER_DAY })
+      : r.which === "total" ? t("shareCard.link.limitTotal", { count: LIVE_PER_USER }) : t("shareCard.link.limitGlobal");
+    return t(`shareCard.link.${r.status}`);
+  };
+
+  const shareAsLink = async () => {
+    if (inFlight.current || !run.id) return;
+    setLinking(true);
+    setLinkNotice(null);
+    inFlight.current = true;
+    try {
+      const { image } = await obtainImage();
+      const r = await shareCardLink({ runId: run.id, card: toPublicCard(view, input, currentLang()), image: image.blob });
+      if (r.status !== "published") { setLinkNotice(linkNoticeFor(r)); return; }
+      setLink({ key: prepKey, url: r.url, again: r.share === "blocked" });
+      if (r.share === "copied") showToast?.(t("shareCard.linkCopied"));
+      else if (r.share === "failed") showToast?.(t("shareCard.failed"), "err");
+    } catch {
+      setLinkNotice(t("shareCard.link.unavailable"));
+    } finally {
+      inFlight.current = false;
+      setLinking(false);
+    }
+  };
+
+  // The second tap: nothing awaited before the share, so the browser sees a live tap.
+  const shareLinkAgain = async () => {
+    if (!link) return;
+    const r = await shareText({ text: link.url, url: link.url });
+    if (r === "failed" || r === "blocked") showToast?.(t("shareCard.failed"), "err");
+    else {
+      if (r === "copied") showToast?.(t("shareCard.linkCopied"));
+      setLink({ ...link, again: false });
+    }
+  };
+
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(shareLink(style));
+      await navigator.clipboard.writeText(link && link.key === prepKey ? link.url : shareLink(style));
       showToast?.(t("shareCard.linkCopied"));
     } catch {
       showToast?.(t("shareCard.linkCopyFailed"), "err");
@@ -261,11 +325,40 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
         </div>
       </div>
       <div className="px-4 pt-3 max-w-md w-full mx-auto">
-        <button type="button" onClick={() => void share()} disabled={busy || !fontsReady}
+        <button type="button" onClick={() => void share()} disabled={busy || linking || !fontsReady}
           className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-slate-950 font-extrabold">
           {busy || !fontsReady ? t("shareCard.preparing") : t(opensShareSheet() ? "shareCard.share" : "shareCard.download")}
         </button>
-        {sharedOnce && (
+        {linksOn && !!run.id && (
+          <section aria-label={t("shareCard.link.title")} className="mt-2 rounded-2xl bg-surface p-3 space-y-2">
+            <p className="text-xs text-fg-muted">
+              {t(routeOn ? "shareCard.link.disclosureRoute" : "shareCard.link.disclosure")}
+              {hrShown && " " + t("shareCard.link.disclosureHr")}
+              {routeOn && (
+                <>
+                  {" "}
+                  <button type="button" onClick={() => setShowRoute(false)}
+                    className="font-semibold text-accent-fg underline underline-offset-2">
+                    {t("shareCard.link.hideRoute")}
+                  </button>
+                </>
+              )}
+            </p>
+            {linkNotice && <Notice tone="warn" live>{linkNotice}</Notice>}
+            {link?.again && link.key === prepKey ? (
+              <Button variant="primary" fullWidth onClick={() => void shareLinkAgain()}>
+                <LinkIcon size={16} aria-hidden />
+                {t("shareCard.link.again")}
+              </Button>
+            ) : (
+              <Button variant="secondary" fullWidth disabled={busy || linking || !fontsReady} onClick={() => void shareAsLink()}>
+                <LinkIcon size={16} aria-hidden />
+                {linking ? t("shareCard.link.creating") : t("shareCard.link.button")}
+              </Button>
+            )}
+          </section>
+        )}
+        {(sharedOnce || (link && link.key === prepKey)) && (
           <Button variant="secondary" size="lg" fullWidth className="mt-2" onClick={() => void copyLink()}>
             <LinkIcon size={16} aria-hidden />
             {t("shareCard.copyLink")}

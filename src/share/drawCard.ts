@@ -58,6 +58,17 @@ export function fitText(ctx: Ctx, text: string, maxW: number, weight: number, si
   return ellipsize(ctx, text, maxW);
 }
 
+const BRAND = "Running Coach";
+
+// A footer is never cut mid-word: when the attribution doesn't fit beside the device name it becomes the brand alone.
+export function fitFooter(ctx: Ctx, full: string, maxW: number, weight: number, size: number, min: number): string {
+  for (let s = size; s >= min; s--) {
+    ctx.font = font(weight, s);
+    if (ctx.measureText(full).width <= maxW) return full;
+  }
+  return fitText(ctx, BRAND, maxW, weight, size, min);
+}
+
 function ellipsize(ctx: Ctx, text: string, maxW: number): string {
   if (ctx.measureText(text).width <= maxW) return text;
   let s = text;
@@ -273,7 +284,7 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   }
   cheersPill(ctx, t, v.cheers, model.pill ? 558 : 522, "rgba(249,115,22,0.14)", ACCENT_SOFT);
   const tag = sourceTag(ctx, v.source, 600, MUTED);
-  text(ctx, fitText(ctx, tr(t, v.footer), CARD_W - 2 * PAD - tag, 400, 11, 9), PAD, 600, ctx.font, MUTED);
+  text(ctx, fitFooter(ctx, tr(t, v.footer), CARD_W - 2 * PAD - tag, 400, 11, 9), PAD, 600, ctx.font, MUTED);
   addressLine(ctx, PAD, MUTED);
 }
 
@@ -403,7 +414,7 @@ function drawWeekCard(ctx: Ctx, v: Extract<CardView, { style: "week" }>) {
   cheersPill(ctx, t, v.cheers, 548, "rgba(249,115,22,0.14)", ACCENT_SOFT);
   brandMark(ctx, PAD, 591, 29, ACCENT);
   const tag = sourceTag(ctx, v.source, 604, SOFT);
-  text(ctx, fitText(ctx, t("shareCard.week.footer"), maxW - 40 - tag, 400, 12, 9), PAD + 37, 604, ctx.font, SOFT);
+  text(ctx, fitFooter(ctx, t("shareCard.week.footer"), maxW - 40 - tag, 400, 12, 9), PAD + 37, 604, ctx.font, SOFT);
   addressLine(ctx, PAD + 37, MUTED);
 }
 

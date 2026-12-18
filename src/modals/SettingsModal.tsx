@@ -9,7 +9,9 @@ import { IntegrationsPage } from "./settings/IntegrationsPage";
 import { TrainingProfilePage } from "./settings/TrainingProfilePage";
 import { HelpPage } from "./settings/HelpPage";
 import { PublicNamePage } from "./settings/PublicNamePage";
+import { SharedCardsPage } from "./settings/SharedCardsPage";
 import { prefetchCloudStatus } from "../imports/cloudStatus";
+import { listMyCards, shareLinksOn } from "../share/shareLinkPublish";
 import type { User } from "@supabase/supabase-js";
 import type { Plan, SettingsPage, SettingsState, UserContextState } from "../types";
 
@@ -54,12 +56,23 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
   useDismissable(true, onClose);
   useEffect(() => { prefetchCloudStatus(); }, []);
   const [page, setPage] = useState<SettingsPage | null>(initialPage ?? null);
+  // Account's "Shared run cards (n)": shown once cards exist or the feature is on; null hides it.
+  const [sharedCount, setSharedCount] = useState<number | null>(null);
+  const onAccount = page === "account";
+  useEffect(() => {
+    if (!onAccount) return;
+    let alive = true;
+    void Promise.all([listMyCards(), shareLinksOn()]).then(([cards, on]) => {
+      if (alive) setSharedCount(cards && (cards.length > 0 || on) ? cards.length : null);
+    });
+    return () => { alive = false; };
+  }, [onAccount]);
   // Back out of a deep-linked page and settings closes: the page was reached
   // from somewhere else (a recorder's "connect a sensor"), so back belongs to
   // that caller, not to a hub menu the user never passed through.
-  // Public name sits under Account, so its back returns there unless it was the deep link.
+  // Public name and Shared run cards sit under Account, so its back returns there unless it was the deep link.
   const leavePage = () => {
-    if (page === "publicName" && initialPage !== "publicName") setPage("account");
+    if ((page === "publicName" || page === "sharedCards") && initialPage !== page) setPage("account");
     else if (initialPage) onClose();
     else setPage(null);
   };
@@ -111,16 +124,18 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
 
       {/* key: a fresh mount per page so the slide-up enter animation re-fires. */}
       {page && (
-        <SubPage key={page} title={t(page === "publicName" ? "settings.publicName.title" : `settings.hub.${page}.title`)} onBack={leavePage}>
+        <SubPage key={page} title={t(page === "publicName" ? "settings.publicName.title" : page === "sharedCards" ? "settings.sharedCards.title" : `settings.hub.${page}.title`)} onBack={leavePage}>
           {page === "account" && (
             <AccountPage settings={settings} saveSettings={saveSettings} user={user}
               onBackup={onBackup} onRestore={onRestore}
               onDeleteAccount={onDeleteAccount} showToast={showToast}
-              publicName={publicName} onOpenPublicName={onPublicNameSaved ? () => setPage("publicName") : undefined}/>
+              publicName={publicName} onOpenPublicName={onPublicNameSaved ? () => setPage("publicName") : undefined}
+              onOpenSharedCards={sharedCount !== null || initialPage === "sharedCards" ? () => setPage("sharedCards") : undefined} sharedCount={sharedCount}/>
           )}
           {page === "publicName" && onPublicNameSaved && (
             <PublicNamePage publicName={publicName} onSaved={onPublicNameSaved} clearGroupNews={clearGroupNews} showToast={showToast}/>
           )}
+          {page === "sharedCards" && <SharedCardsPage showToast={showToast} onCount={setSharedCount}/>}
           {page === "integrations" && (
             <IntegrationsPage settings={settings} saveSettings={saveSettings}
               showToast={showToast} scanImportsNow={scanImportsNow} onImportFile={onImportFile}/>

@@ -18,6 +18,7 @@ import type { HrSample } from "../utils/runSeries";
 import type { TrackPointOrGap } from "../utils/geo";
 import type { Participation, Plan, Run, SettingsState } from "../types";
 import { ShareCardGate } from "./ShareCardGate";
+import { SharedAsLink } from "./SharedAsLink";
 import { canShareImage } from "../share/shareImage";
 import { CHEERS_MAX, shownCheers } from "../live/cheerCount";
 import { fetchRunCheers, shouldReadCheers } from "../live/runCheers";
@@ -51,6 +52,8 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
   const { route } = useRouteTrace(run, { withStats: true });
   const [show, setShow] = useState({ elev: true, pace: true, hr: true });
   const [sharing, setSharing] = useState(false);
+  // Bumped when the share sheet closes: a page it just made is listed under "Shared as a link".
+  const [linkVersion, setLinkVersion] = useState(0);
   useDismissable(true, onClose);
 
   const [cheers, setCheers] = useState<number | undefined>(run.cheers);
@@ -312,6 +315,7 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
 
         {tiles}
         {cheersRow}
+        {run.id && <SharedAsLink runId={run.id} version={linkVersion} showToast={showToast} />}
 
         {/* A dropped sensor leaves a stream that measured part of the run. Say so
             here, so a short HR line reads as a dropout rather than as the run. */}
@@ -335,7 +339,7 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
       </div>
       {sharing && (
         <ShareCardGate entry="detail" run={cheers == null ? run : { ...run, cheers }} runs={runs || []} plan={plan} settings={settings} participations={participations}
-          points={hasPoints ? derived.points : null} showToast={showToast} onClose={() => setSharing(false)} />
+          points={hasPoints ? derived.points : null} showToast={showToast} onClose={() => { setSharing(false); setLinkVersion(v => v + 1); }} />
       )}
     </div>
   );

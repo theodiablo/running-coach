@@ -50,7 +50,7 @@ constant only, and the encoder must pass `scripts/check-bundle-regex.mjs`.
 
 ## Level B: a public page per shared card (hybrid)
 
-Status: **design, approved 2026-12; packages 1 (core and serializer), 2 (migration), 3 (edge functions) and 5 (public page) built**
+Status: **design, approved 2026-12; packages 1 (core and serializer), 2 (migration), 3 (edge functions), 5 (public page) and 6 (in the app) built**
 (security review applied).
 A link such as `https://run.camboulive.solutions/c/<token>` that previews as the
 card in a chat app and opens a page drawing the card, with the store buttons.
@@ -268,7 +268,8 @@ bug, and removed rows count toward the daily cap.
 **On the tap, never ahead of it.** The export is prepared early
 (`docs/share-card.md`, "Speed"), but nothing leaves the phone until **Share as
 a link**: publish, then upload the prepared PNG. **Native**: the sheet opens
-when the upload lands or 1.5 s after the token, whichever is first.
+when the upload lands or 1.5 s after the token, whichever is first
+(`shareCardLink`, `src/share/shareLinkPublish.ts`).
 **Web**: the sheet opens as soon as the token arrives and the upload runs in
 the background, because awaiting it would outlive Safari's transient
 activation; if `navigator.share` (or the clipboard) is refused anyway,
@@ -387,7 +388,9 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
 - **With the run**: `deleteRun` calls `remove_run` best effort; a sweep after
   `isStoreReconciled()` removes own live cards over 24 h old whose `run_id`
   is gone from `runs` (covers a failed call and another device; the age
-  spares a run another device hasn't synced yet).
+  spares a run another device hasn't synced yet). The sweep waits for the hub's own load too (`loading`
+  false): `runs` is `[]` until then, and `isStoreReconciled()` alone would orphan
+  every card. It runs on reconcile, foreground and `online`, at most every 30 min once clean.
 - **With the account**: the trigger. **Never by time**: only the image ends.
 - **Not recallable**: previews already in chats and unfurler caches, and the
   edge cache for ≤ 60 s. The confirm says "Previews already sent stay in those

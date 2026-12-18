@@ -40,6 +40,7 @@ import type { RaceDateChange } from "./utils/races";
 import { addRace, addEdition } from "./races";
 import { deleteRoute, removePendingRoute, getAllRoutes, restoreRoutes, flushPendingRoutes } from "./routes";
 import { clearStaleLiveRun } from "./live/publisher";
+import { removeRunCards, sweepOrphanedCards } from "./share/shareLinkPublish";
 import { useLiveRun } from "./hooks/useLiveRun";
 import { flushPendingHr, hasHealthConnectAuthorization } from "./hr/healthconnect";
 import { flushPendingHkHr } from "./hr/healthkit";
@@ -762,6 +763,25 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       fieldReconciler.current = null;
     };
   }, [uid]);
+  // Card pages whose run is gone (a failed removal, another device) are removed once the log is trustworthy; a failure waits for the next turn.
+  useEffect(() => {
+    // `runs` is empty until the hub's own load finishes: sweeping before would orphan every card.
+    if (!uid || loading) return;
+    let running = false;
+    let cleanAt = 0;
+    const sweep = () => {
+      if (running || Date.now() - cleanAt < 30 * 60_000 || !isStoreLoaded() || !isStoreReconciled()) return;
+      running = true;
+      const ids = new Set(runsRef.current.map(r => r.id).filter((id): id is string => !!id));
+      void sweepOrphanedCards(ids).then(clean => { if (clean) cleanAt = Date.now(); }).finally(() => { running = false; });
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") sweep(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", sweep);
+    const unsub = subscribeStoreReconciled(sweep);
+    sweep();
+    return () => { unsub(); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("online", sweep); };
+  }, [uid, loading]);
   // Read once the store is reconciled and on each foreground, never polled; a failed read is null and spends nothing.
   const loadGroupNewsRef = useRef<() => void>(() => {});
   const newsGen = useRef(0);
@@ -1323,6 +1343,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   };
 
   const deleteRun = (id: string) => {
+    // The run's public card pages go with it (best effort; the sweep below is the net).
+    if (uid) void removeRunCards(id);
     setRuns(prev => {
       const r = prev.find(x => x.id === id);
       // Drop the trace too (privacy) — whether already synced (routeId, or an
@@ -1519,7 +1541,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // never counts as a page, the same shape openTracker/openCoach use.
   const openSettings = (page?: unknown) => {
     saveUserContext(userContextRef.current);
-    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" ? page : null);
+    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" || page === "sharedCards" ? page : null);
     setShowSettings(true);
   };
   // Leaving settings FOR another full-screen flow (backup, restore, coach,
