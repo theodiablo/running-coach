@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { PLAY_STORE_URL, TESTFLIGHT_BETA_URL, APP_STORE_URL } from "../constants";
+import { playStoreLink, planLink, iosBetaLink } from "../watch/storeLinks";
 import {
   PLAY_STORE_URL as SHARED_PLAY,
   IOS_URL,
@@ -84,5 +85,87 @@ describe("routeScan", () => {
     const bot = routeScan({ method: "GET", userAgent: "Slackbot-LinkExpanding 1.0", src: "" });
     expect(bot.count).toBe(false);
     expect(bot.location).toContain("run.camboulive.solutions");
+  });
+});
+
+describe("routeScan: the printed flyers are unchanged", () => {
+  it.each([
+    [ANDROID, "gym", `${PLAY_STORE_URL}&referrer=utm_source%3Dgym%26utm_medium%3Dqr`],
+    [IPHONE, "gym", TESTFLIGHT_BETA_URL],
+    [WINDOWS, "gym", "https://run.camboulive.solutions/?utm_source=gym&utm_medium=qr"],
+    [WINDOWS, null, "https://run.camboulive.solutions/?utm_source=none&utm_medium=qr"],
+  ])("%s %s with no new param", (ua, src, location) => {
+    expect(routeScan({ method: "GET", userAgent: ua, src }).location).toBe(location);
+  });
+
+  it("ignores to and start on a flyer unless they are explicit and valid", () => {
+    const r = (extra: object) => routeScan({ method: "GET", userAgent: ANDROID, src: "gym", ...extra }).location;
+    expect(r({ to: "bogus", start: "plan" })).toBe(r({}));
+    expect(r({ to: "" })).toBe(r({}));
+    expect(r({ start: "plan" })).toBe(r({}));
+  });
+});
+
+describe("routeScan: explicit targets", () => {
+  it("sends each to= where it says, whatever the device, and keeps the device in the count", () => {
+    const r = (ua: string, to: string) => routeScan({ method: "GET", userAgent: ua, src: "gym", to });
+    expect(r(WINDOWS, "play")).toMatchObject({ platform: "other", location: `${PLAY_STORE_URL}&referrer=utm_source%3Dgym%26utm_medium%3Dqr` });
+    expect(r(WINDOWS, "ios").location).toBe(TESTFLIGHT_BETA_URL);
+    expect(r(ANDROID, "web").location).toBe("https://run.camboulive.solutions/?utm_source=gym&utm_medium=qr");
+    expect(r(ANDROID, "web").platform).toBe("android");
+  });
+
+  it("lets to outrank the target named in a watch slug", () => {
+    const r = routeScan({ method: "GET", userAgent: WINDOWS, src: "watch-ended-play", to: "web" });
+    expect(r.location.startsWith("https://run.camboulive.solutions/?")).toBe(true);
+  });
+});
+
+describe("routeScan: the watch page profile", () => {
+  const go = (src: string, to: string, ua = ANDROID, extra: object = {}) => routeScan({ method: "GET", userAgent: ua, src, to, ...extra });
+
+  it("builds the Play target exactly as the page's own direct link, for every placement", () => {
+    for (const p of ["idle", "live", "ended", "sheet", "footer"] as const) {
+      expect(go(`watch-${p}-play`, "play").location).toBe(playStoreLink(p));
+    }
+  });
+
+  it("builds the web target as the page's own direct plan link", () => {
+    for (const p of ["idle", "live", "ended", "sheet", "footer"] as const) {
+      expect(go(`watch-${p}-web`, "web", WINDOWS, { start: "plan" }).location).toBe(`https://run.camboulive.solutions${planLink(p)}`);
+    }
+  });
+
+  it("sends iPhone to TestFlight, which takes no tags", () => {
+    expect(go("watch-ended-ios", "ios", IPHONE).location).toBe(iosBetaLink());
+  });
+
+  it("counts the tap under the slug and the visitor's own device", () => {
+    expect(go("watch-ended-web", "web", IPHONE, { start: "plan" })).toMatchObject({ platform: "ios", src: "watch-ended-web", count: true });
+  });
+
+  it("omits utm_content for a placement it does not know", () => {
+    const u = new URL(go("watch-bogus-web", "web").location);
+    expect(u.searchParams.get("utm_content")).toBeNull();
+    expect(u.searchParams.get("utm_source")).toBe("live_share");
+  });
+});
+
+describe("routeScan: web pass-through is whitelisted", () => {
+  const web = (extra: object) => routeScan({ method: "GET", userAgent: WINDOWS, src: "watch-ended-web", to: "web", ...extra }).location;
+
+  it("appends start=plan to the web target only", () => {
+    expect(web({ start: "plan" })).toMatch(/&start=plan$/);
+    const r = (to: string) => routeScan({ method: "GET", userAgent: ANDROID, src: "watch-ended-play", to, start: "plan" }).location;
+    expect(r("play")).not.toContain("start=");
+    expect(r("ios")).not.toContain("start=");
+  });
+
+  it("drops any other value, extra param and host-looking input", () => {
+    for (const start of ["PLAN", "plan&x=1", "//evil.example", "1", "", null]) {
+      expect(web({ start })).not.toContain("start=");
+    }
+    expect(web({ start: "plan", redirect: "https://evil.example", race: "x" })).not.toMatch(/evil|[?&]race=/);
+    expect(new URL(web({ start: "plan" })).host).toBe("run.camboulive.solutions");
   });
 });

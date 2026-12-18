@@ -83,11 +83,22 @@
     "getApp": "Consigue la app",
     "rowBody": "Planes, seguimiento GPS y directo, gratis.",
     "rowCta": "Conseguir",
+    "recap": {
+      "headline": "{{distance}} en {{time}}",
+      "pace": "{{pace}} de media"
+    },
+    "cta": {
+      "title": "¿Te animas con tu propia meta?",
+      "body": "Elige una carrera y un plan gratis te lleva hasta la meta.",
+      "button": "Empezar mi plan, gratis",
+      "note": "Aquí mismo en el navegador, con una cuenta gratis. La app llega después para grabar tus salidas.",
+      "appButton": "Descargar la app gratis",
+      "appNote": "Tu plan, el GPS y compartir en directo, en una app gratis.",
+      "webLink": "O empieza tu plan en el navegador"
+    },
     "aboutTitle": "Sobre Running Coach",
     "sheetSubtitle": "La app que registra este entrenamiento",
     "sheetBody": "¿Preparas tu propia carrera? Running Coach crea tu plan, registra tus entrenamientos y deja que tus amigos te sigan en directo, como aquí. Todo lo que necesitas para entrenar es gratis.",
-    "endedTitle": "¿Tienes una carrera a la vista?",
-    "endedBody": "Consigue un plan para prepararla, registra tus entrenamientos y compártelos en directo, gratis.",
     "close": "Cerrar",
     "store": {
       "getItOn": "Disponible en",
@@ -111,7 +122,8 @@
       "replaceNo": "No, es otra persona",
       "full": "Ya sigues a {{max}} corredores. Quita a alguien para añadir a otra persona.",
       "savedHere": "Guardado solo en este navegador, y los nombres que escribes nunca salen de este dispositivo. Puedes quitar a cualquiera en cualquier momento.",
-      "unnamed": "Corredor {{n}}"
+      "unnamed": "Corredor {{n}}",
+      "endedCta": "Seguir, para ver aquí su próxima salida"
     },
     "multi": {
       "docTitle": "Corredores que sigues · Running Coach",

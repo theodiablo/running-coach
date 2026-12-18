@@ -413,7 +413,7 @@ export default function MultiWatch() {
           </div>
         </div>
       </div>
-      <div className="md:hidden"><PinnedPromo ended={false} onAbout={() => setAbout(true)} /></div>
+      <div className="md:hidden"><PinnedPromo onAbout={() => setAbout(true)} /></div>
       <footer className="hidden md:block px-4 py-3 border-t border-line-subtle text-center"
         style={{ paddingBottom: "calc(0.75rem + var(--safe-bottom))" }}>
         <a href={siteLink("footer")} target="_blank" rel="noopener noreferrer"

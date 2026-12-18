@@ -11,7 +11,7 @@ import { BrandLogo } from "./components/BrandLogo";
 import { db, currentUserId, isCached, isStoreLoaded, isStoreReconciled, subscribeStoreReconciled } from "./db";
 import { isPremiumActive } from "./premium";
 import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from "./constants";
-import { clearLandingIntent, peekJoinIntent } from "./utils/landingIntent";
+import { clearLandingIntent, consumePlanIntent, peekJoinIntent, peekPlanIntent } from "./utils/landingIntent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
 import { buildPlan, carryProgress, type PlanSessionInput } from "./utils/plan";
@@ -77,7 +77,7 @@ import { ranRecently } from "./utils/storePrompts";
 import { useReviewPrompt } from "./hooks/useReviewPrompt";
 import type { AppUpdate } from "./utils/version";
 import { WhatsNextSheet, type Promotable, type WhatsNextAnswer } from "./modals/WhatsNextSheet";
-import { RACE_DAY_SOURCE } from "./utils/raceDay";
+import { RACE_DAY_SOURCE, inRaceDayMode, openRaceDayPlan, upcomingRace } from "./utils/raceDay";
 import { Dashboard } from "./views/Dashboard";
 import { PlanView } from "./views/PlanView";
 import { LogView } from "./views/LogView";
@@ -707,14 +707,23 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // A slow or offline boot reconciles after loading; the automation's once-per-boot turn is then.
   useEffect(() => subscribeStoreReconciled(() => planAutomationRef.current()), []);
 
-  // The one reader of the stashed invite: only a loaded, reconciled, onboarded app reads it, and
-  // it only opens the race page, where the join sheet waits for the runner's tap. The stash is
-  // spent once the race resolved (or is positively gone), never by a failed read.
+  // The one reader of the stashed landing intent: only a loaded, reconciled, onboarded app reads it.
+  // An invite opens the race page and is spent once the race resolved, never by a failed read.
+  // The watch page's plan intent (docs/watch-cta.md) is spent on the spot, or by onboarding beginning.
   const claimGroupJoinRef = useRef<() => void>(() => {});
   // Once per app session: a later claim could pull the runner off a screen holding unsaved work.
   const groupJoinClaimed = useRef(false);
   const claimGroupJoin = () => {
+    if (!loading && onboarding) consumePlanIntent();
     if (groupJoinClaimed.current || loading || onboarding || recorderOpen || pendingGroupJoin || !isStoreLoaded() || !isStoreReconciled()) return;
+    if (peekPlanIntent()) {
+      groupJoinClaimed.current = true;
+      consumePlanIntent();
+      if (plan || logPrefill) return;
+      if (inRaceDayMode(settings, plan)) openRaceDayPlan(upcomingRace(races.participations, ymd(new Date())), { promote: promoteEdition, goTab: setTab });
+      else setTab("plan");
+      return;
+    }
     const j = peekJoinIntent();
     if (!j) return;
     groupJoinClaimed.current = true;

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
 import RunningCoach from "./RunningCoach";
 import { STORAGE_KEYS } from "./constants";
-import { LANDING_INTENT_KEY, captureJoinIntent } from "./utils/landingIntent";
+import { LANDING_INTENT_KEY, captureJoinIntent, capturePlanIntent } from "./utils/landingIntent";
 
 // The invite stashed on /join/<token> reaches the Races tab once, and only when the app is ready.
 let store: Record<string, unknown> = {};
@@ -27,6 +27,8 @@ vi.mock("./views/RacesView", () => ({
       <button onClick={onGroupJoinClosed}>close join</button></div>
   ),
 }));
+
+vi.mock("./views/PlanView", () => ({ PlanView: () => <div>plan tab</div> }));
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const EDITION = "bilbao-half-2027-04-11";
@@ -122,5 +124,68 @@ describe("RunningCoach: invite carried through sign-up", () => {
     expect(screen.queryByText(/races tab/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Races" }));
     expect(screen.getByText("races tab no join")).toBeInTheDocument();
+  });
+});
+
+// The watch page's "Start my plan" intent shares the stash and the one claim (docs/watch-cta.md).
+describe("RunningCoach: plan intent from the watch page", () => {
+  const PLAN = { weeks: [{ weekNumber: 1, startDate: "2099-01-05", phase: "base", sessions: [] }] };
+  const seedPlan = (settings: Record<string, unknown> | null, plan: unknown = null) => {
+    seed(settings);
+    if (plan) store[STORAGE_KEYS.PLAN] = plan;
+  };
+
+  it("opens the plan setup for a runner without a plan, and spends the intent", async () => {
+    seedPlan(ONBOARDED); capturePlanIntent();
+    await boot();
+    expect(screen.getByText("plan tab")).toBeInTheDocument();
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
+  });
+
+  it("opens the same prompt as Home's race-day row: Races when no race is listed", async () => {
+    seedPlan({ ...ONBOARDED, liveFirst: true }); capturePlanIntent();
+    await boot();
+    expect(screen.getByText("races tab no join")).toBeInTheDocument();
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
+  });
+
+  it("drops it for a runner who already has a plan: nothing navigates", async () => {
+    seedPlan(ONBOARDED, PLAN); capturePlanIntent();
+    await boot();
+    expect(screen.queryByText("plan tab")).toBeNull();
+    expect(screen.queryByText(/races tab/)).toBeNull();
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
+  });
+
+  it("is spent when onboarding begins, so the leftover cannot reopen the prompt afterwards", async () => {
+    seedPlan(null); capturePlanIntent();
+    await boot();
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).toBeNull();
+    expect(screen.queryByText("plan tab")).toBeNull();
+  });
+
+  it("waits for the store to reconcile", async () => {
+    reconciled = false; seedPlan(ONBOARDED); capturePlanIntent();
+    await boot();
+    expect(screen.queryByText("plan tab")).toBeNull();
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).not.toBeNull();
+    reconciled = true;
+    await act(async () => { reconciledListeners.forEach(cb => cb()); });
+    expect(screen.getByText("plan tab")).toBeInTheDocument();
+  });
+
+  it("claims once per session: a second stash after the claim opens nothing", async () => {
+    seedPlan(ONBOARDED, PLAN); capturePlanIntent();
+    await boot();
+    capturePlanIntent();
+    act(() => { reconciledListeners.forEach(cb => cb()); });
+    expect(screen.queryByText("plan tab")).toBeNull();
+  });
+
+  it("the latest tap wins: an invite stashed after the plan intent is the one opened", async () => {
+    seedPlan(ONBOARDED); capturePlanIntent(); stash();
+    await boot();
+    expect(screen.getByText(`races tab join ${EDITION}`)).toBeInTheDocument();
+    expect(screen.queryByText("plan tab")).toBeNull();
   });
 });

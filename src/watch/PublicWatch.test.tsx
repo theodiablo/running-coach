@@ -146,7 +146,7 @@ describe("PublicWatch", () => {
     fetchLiveWatch.mockResolvedValue({ kind: "none" });
     await act(async () => { await vi.advanceTimersByTimeAsync(31000); });
     expect(screen.getByTestId("route-map")).toBeInTheDocument();
-    expect(screen.getByText("3.20")).toBeInTheDocument();
+    expect(screen.getByText("3.20 km in 15:00")).toBeInTheDocument();
     expect(screen.getByText(/This run has ended/i)).toBeInTheDocument();
     expect(screen.queryByText(/Nothing live right now/i)).toBeNull();
 
@@ -227,12 +227,87 @@ describe("PublicWatch", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("gives the pitch a full card once the run has ended", async () => {
-    fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({ status: "ended" }) });
-    render(<PublicWatch token={TOKEN} />);
-    expect((await screen.findAllByText(/Got a race of your own coming up/)).length).toBeGreaterThan(0);
-    expect(screen.getByText("Run finished")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Get it on Google Play" }).getAttribute("href")).toContain("utm_content=ended");
+  describe("once the run has ended", () => {
+    const UA = {
+      android: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/128.0 Mobile Safari/537.36",
+      iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1",
+      windows: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128.0 Safari/537.36",
+    };
+    const as = (ua: string) => vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ua);
+    const ended = (over: Parameters<typeof run>[0] = {}) =>
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({ status: "ended", ...over }) });
+    const WEB = (p = "ended") => `/?utm_source=live_share&utm_medium=watch_page&utm_campaign=race_link&utm_content=${p}&start=plan`;
+    afterEach(() => vi.restoreAllMocks());
+
+    it("recaps the run, then pitches the web sign-up first on desktop, with no pinned row or header pills", async () => {
+      as(UA.windows);
+      const t0 = Date.now();
+      ended({ points: [[1, 2, t0, 100], [1.01, 2, t0 + 60000, 140]], stats: { km: 21.1, durationSec: 6727, elevation: 120, avgPace: 319 } });
+      render(<PublicWatch token={TOKEN} />);
+      expect(await screen.findByText("21.1 km in 1:52:07")).toBeInTheDocument();
+      expect(screen.getByText("5:19 /km average")).toBeInTheDocument();
+      expect(screen.getByText("Run finished")).toBeInTheDocument();
+      expect(screen.getByText("120 m")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Start my plan, free" })).toHaveAttribute("href", WEB());
+      expect(screen.getByRole("link", { name: "Get it on Google Play" }).getAttribute("href")).toContain("utm_content=ended");
+      expect(screen.getByRole("link", { name: /Get it on iPhone/ })).toHaveAttribute("href", TESTFLIGHT_BETA_URL);
+      // The card replaces the pinned row and both header pills; Follow moves under the card.
+      expect(screen.queryByRole("button", { name: /Get the app/ })).toBeNull();
+      expect(screen.queryByText("Get it")).toBeNull();
+      expect(screen.getAllByRole("button", { name: "Follow, to see their next run here" })).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: "Follow" })).toBeNull();
+    });
+
+    it("sends an iPhone to the web plan first, with the beta underneath", async () => {
+      as(UA.iphone);
+      ended();
+      render(<PublicWatch token={TOKEN} />);
+      expect(await screen.findByRole("link", { name: "Start my plan, free" })).toHaveAttribute("href", WEB());
+      expect(screen.getByRole("link", { name: /Get it on iPhone/ })).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Get it on Google Play" })).toBeNull();
+    });
+
+    it("sends an Android visitor to the app first, with the browser as a text link", async () => {
+      as(UA.android);
+      ended();
+      render(<PublicWatch token={TOKEN} />);
+      const app = await screen.findByRole("link", { name: "Get the app, free" });
+      expect(app.getAttribute("href")).toBe(`${PLAY_STORE_URL}&utm_source=live_share&utm_medium=watch_page&utm_campaign=race_link&utm_content=ended`);
+      expect(screen.getByRole("link", { name: "Or start your plan in the browser" })).toHaveAttribute("href", WEB());
+      expect(screen.queryByRole("link", { name: "Start my plan, free" })).toBeNull();
+      expect(screen.getByText(/Your plan, GPS tracking and live sharing/)).toBeInTheDocument();
+    });
+
+    it("keeps the pitch and Follow for a run with no trace, and skips the recap for 0 km", async () => {
+      as(UA.windows);
+      ended({ points: [], stats: { km: 0, durationSec: 0 } });
+      render(<PublicWatch token={TOKEN} />);
+      expect(await screen.findByRole("link", { name: "Start my plan, free" })).toBeInTheDocument();
+      expect(screen.getByText(/This run has ended/i)).toBeInTheDocument();
+      expect(screen.queryByText(/ km in /)).toBeNull();
+      expect(screen.getByRole("button", { name: "Follow, to see their next run here" })).toBeInTheDocument();
+    });
+
+    it("leaves the live state as it was: pinned row and header pills, no recap", async () => {
+      as(UA.windows);
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run() });
+      render(<PublicWatch token={TOKEN} />);
+      expect(await screen.findByRole("button", { name: /Get the app/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Follow" })).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Start my plan, free" })).toBeNull();
+      expect(screen.getByText("3.20")).toBeInTheDocument();
+    });
+
+    it("never carries the token in any link", async () => {
+      for (const ua of Object.values(UA)) {
+        as(ua);
+        ended();
+        const { unmount } = render(<PublicWatch token={TOKEN} />);
+        await screen.findByRole("link", { name: /Start my plan|Get the app/ });
+        for (const a of screen.getAllByRole("link")) expect(a.getAttribute("href")).not.toContain(TOKEN);
+        unmount();
+      }
+    });
   });
 
   // ePrivacy art. 5(3): the page may store only what the visitor asked it to.

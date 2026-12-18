@@ -38,8 +38,8 @@ import { DidItSheet } from "../modals/DidItSheet";
 import { WeekStripCard } from "../components/WeekStripCard";
 import { RecoverySoreSheet } from "../modals/RecoverySoreSheet";
 import { RaceDayCard, RaceDayPlanRow } from "../components/RaceDayCard";
-import { hasTestRun, inRaceDayMode, upcomingRace } from "../utils/raceDay";
-import { catalogueRaceLabel, findEdition } from "../utils/races";
+import { hasTestRun, inRaceDayMode, openRaceDayPlan, upcomingRace } from "../utils/raceDay";
+import { catalogueRaceLabel } from "../utils/races";
 import { useSeenOnScreen } from "../hooks/useSeenOnScreen";
 import { RaceWeekLinkCard } from "../components/RaceWeekLinkCard";
 import { raceWeekLinkSpent, raceWeekTarget } from "../utils/raceWeekLink";
@@ -153,11 +153,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   // instead of asking for a plan.
   const raceDay = inRaceDayMode(settings, plan);
   const raceDayRace = raceDay ? upcomingRace(races?.participations, todayStr) : null;
-  const planRaceDay = () => {
-    const joined = raceDayRace?.editionId ? findEdition(raceDayRace.editionId) : null;
-    if (joined && promoteEdition) promoteEdition(joined);
-    else goTab(raceDayRace ? "plan" : "races");
-  };
+  const planRaceDay = () => openRaceDayPlan(raceDayRace, { promote: promoteEdition, goTab });
   // Where the runner stands relative to the race (src/utils/planPhase.ts). A
   // catalogue date change on the target keeps today's card in place of the
   // question: the new date is what needs answering first.

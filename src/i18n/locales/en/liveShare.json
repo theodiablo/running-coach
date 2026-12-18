@@ -83,11 +83,22 @@
     "getApp": "Get the app",
     "rowBody": "Plans, GPS tracking and live sharing, free.",
     "rowCta": "Get it",
+    "recap": {
+      "headline": "{{distance}} in {{time}}",
+      "pace": "{{pace}} average"
+    },
+    "cta": {
+      "title": "Ready for your own finish line?",
+      "body": "Pick a race and a free plan takes you all the way there.",
+      "button": "Start my plan, free",
+      "note": "Right here in the browser with a free account. Get the app later to record runs.",
+      "appButton": "Get the app, free",
+      "appNote": "Your plan, GPS tracking and live sharing, in one free app.",
+      "webLink": "Or start your plan in the browser"
+    },
     "aboutTitle": "About Running Coach",
     "sheetSubtitle": "The app tracking this run",
     "sheetBody": "Training for your own race? Running Coach builds your plan, records your runs and lets friends follow along live, just like this. Everything you need to train is free.",
-    "endedTitle": "Got a race of your own coming up?",
-    "endedBody": "Get a plan for it, track your runs and share them live, for free.",
     "close": "Close",
     "store": {
       "getItOn": "Get it on",
@@ -111,7 +122,8 @@
       "replaceNo": "No, it's someone else",
       "full": "You already follow {{max}} runners. Remove one to add another.",
       "savedHere": "Saved in this browser only, and the names you type never leave this device. You can remove anyone at any time.",
-      "unnamed": "Runner {{n}}"
+      "unnamed": "Runner {{n}}",
+      "endedCta": "Follow, to see their next run here"
     },
     "multi": {
       "docTitle": "Runners you follow · Running Coach",
