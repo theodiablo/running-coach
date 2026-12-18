@@ -1,0 +1,60 @@
+{
+  "title": "Avec quoi tu cours ?",
+  "subtitle": "Une seule question, pour t'indiquer la bonne installation. Tu pourras la changer à tout moment.",
+  "answers": {
+    "phone": {
+      "title": "Juste mon téléphone",
+      "hint": "L'app enregistre ta sortie."
+    },
+    "watch": {
+      "title": "Une montre",
+      "hint": "Garmin, Apple Watch, Polar et d'autres."
+    },
+    "strap": {
+      "title": "Une ceinture cardio",
+      "hint": "Une ceinture thoracique ou un brassard qui envoie ta fréquence cardiaque en Bluetooth."
+    },
+    "none": {
+      "title": "Rien pour l'instant, ou je ne sais pas",
+      "hint": "Pas de souci. Tu pourras y revenir."
+    }
+  },
+  "brandTitle": "Quelle montre ?",
+  "brands": {
+    "garmin": "Garmin",
+    "polar": "Polar",
+    "suunto": "Suunto",
+    "coros": "COROS",
+    "apple": "Apple Watch",
+    "other": "Une autre marque"
+  },
+  "otherHint": "Une autre marque, c'est Amazfit ou Zepp, Samsung, Fitbit et la plupart des autres.",
+  "watchOf": "Montre {{brand}}",
+  "change": "Modifier",
+  "connect": "Connecter {{name}}",
+  "pairStrap": "Associer une ceinture",
+  "paths": {
+    "nothing": "Rien à connecter. L'app enregistre ta sortie avec ton téléphone.",
+    "cloud": "Connecte ton compte {{name}} et tes sorties arrivent toutes seules.",
+    "storeAndroid": "L'app de ta montre enregistre les sorties dans Health Connect. Connecte-le ici et elles arrivent toutes seules.",
+    "storeIos": "L'app de ta montre enregistre les sorties dans Santé. Connecte-la ici et elles arrivent toutes seules.",
+    "ble": "Associe ta ceinture et l'app affiche ta fréquence cardiaque pendant tes sorties.",
+    "file": "Exporte une sortie depuis l'app {{name}} et importe le fichier ici.",
+    "fileOther": "Exporte une sortie depuis l'app de ta montre et importe le fichier ici.",
+    "guideBelow": "Un petit guide se trouve plus bas.",
+    "appBle": "Associer une ceinture demande l'app mobile. Installe-la sur ton téléphone.",
+    "appIphone": "Une Apple Watch demande l'app iPhone, car ses sorties arrivent par Santé d'Apple."
+  },
+  "watchConnect": {
+    "title": "Connecte ta montre",
+    "body": "Tu nous as dit que tu cours avec une montre. Connecte-la et tes sorties apparaissent ici toutes seules.",
+    "bodyBrand": "Tu nous as dit que tu cours avec une montre {{brand}}. Connecte-la et tes sorties apparaissent ici toutes seules.",
+    "cta": "La configurer",
+    "dismiss": "Pas maintenant"
+  },
+  "remind": {
+    "title": "Me rappeler avant chaque séance",
+    "body": "Un petit rappel avant chaque sortie prévue, pour que le plan ne glisse pas sans que tu t'en rendes compte. Tu peux le couper à tout moment."
+  },
+  "afterPlan": "C'est noté. Une fois ton plan prêt, on te montrera comment la connecter."
+}

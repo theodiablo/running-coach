@@ -201,6 +201,40 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
   });
 });
 
+describe("OnboardingWizard: what do you run with", () => {
+  const raceSetup = (extra: Partial<SettingsState> = {}) =>
+    setup({ onboardStep: 6, intent: "race", raceDate: "2099-05-01", distanceKm: 10, ...extra });
+  const finish = () => { fireEvent.click(screen.getByText("Continue")); passHealthGate(); fireEvent.click(screen.getByText("Get started")); };
+
+  it("asks on the heart-rate step on the web too, and stays optional", () => {
+    const { onComplete } = raceSetup();
+    expect(screen.getByText("What do you run with?")).toBeInTheDocument();
+    expect(screen.queryByText("Which watch?")).not.toBeInTheDocument();
+    finish();
+    expect(onComplete.mock.calls[0][0]).toMatchObject({ runsWith: null, watchBrand: null });
+  });
+
+  it("records a watch and its brand, saves it per step, and connects nothing", () => {
+    const { onComplete, onSaveProgress } = raceSetup();
+    fireEvent.click(screen.getByRole("radio", { name: /A watch/ }));
+    expect(onSaveProgress).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Garmin" }));
+    expect(onSaveProgress).toHaveBeenLastCalledWith({ runsWith: "watch", watchBrand: "garmin" }, 6);
+    expect(screen.getByText(/we'll show you how to connect it/)).toBeInTheDocument();
+    finish();
+    expect(onComplete.mock.calls[0][0]).toMatchObject({ runsWith: "watch", watchBrand: "garmin" });
+  });
+
+  it("drops a brand the runner no longer needs", () => {
+    const { onComplete } = raceSetup();
+    fireEvent.click(screen.getByRole("radio", { name: /A watch/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Polar" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Just my phone/ }));
+    finish();
+    expect(onComplete.mock.calls[0][0]).toMatchObject({ runsWith: "phone", watchBrand: null });
+  });
+});
+
 describe("OnboardingWizard: how did you find us", () => {
   const finishFitness = () => {
     fireEvent.click(screen.getByText("I'm just getting started"));

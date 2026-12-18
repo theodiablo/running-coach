@@ -53,6 +53,19 @@ describe("onboardedSettings", () => {
     expect(onboardingBuildsPlan({ ...next, raceDate: "" }, false, "2026-12-01")).toBe(false);
   });
 
+  it("carries what they run with, and seeds the watch nudge only for a watch", () => {
+    const base = { name: "", plan: null, hr: null, hrMethod: null, healthAck: ack, live: null };
+    const watch = onboardedSettings({} as SettingsState, { ...base, runsWith: "watch", watchBrand: "garmin" });
+    expect(watch).toMatchObject({ runsWith: "watch", watchBrand: "garmin", watchConnectSeen: false });
+    const strap = onboardedSettings({} as SettingsState, { ...base, runsWith: "strap", watchBrand: "garmin" });
+    expect(strap).toMatchObject({ runsWith: "strap" });
+    expect(strap.watchBrand).toBeUndefined();
+    expect(strap.watchConnectSeen).toBeUndefined();
+    const none = onboardedSettings({} as SettingsState, { ...base, runsWith: null, watchBrand: null });
+    expect(none.runsWith).toBeUndefined();
+    expect(none.watchConnectSeen).toBeUndefined();
+  });
+
   it("builds no plan for a race that is today or already past", () => {
     const next = { raceDate: "2027-04-12", distanceKm: 42.195, goalKind: "race" } as unknown as SettingsState;
     expect(onboardingBuildsPlan(next, false, "2027-04-11")).toBe(true);

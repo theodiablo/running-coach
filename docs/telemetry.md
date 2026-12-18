@@ -354,6 +354,11 @@ choice either way.
     on screen (for `useSeenOnScreen` hints, when it is spent). `how` is `acted`
     (used the thing it points at), `dismissed` (its own control) or `left`
     (spent by navigating away).
+  - `runs_with_answered` `{answer:"phone"|"watch"|"strap"|"none", brand?:"garmin"|
+    "polar"|"suunto"|"coros"|"apple"|"other", from:"onboarding"|"integrations"}`
+    (`RunsWithPicker`) when an answer is complete (a watch only once its brand is
+    picked). Enums only; it says what runners run with, and whether the
+    Integrations picker gets used.
   - `hr_nudge_shown` `{variant, recorder}` and `hr_nudge_answered`
     `{variant, recorder, answer}` (`src/components/HrNudgeSheet.tsx`): `variant` is
     `auth` | `hkAuth` | `pair` | `setup`, `recorder` is `gps` | `indoor`, `answer` is
