@@ -434,8 +434,7 @@ few accounts first and then to everyone without a release.
   OR the account has it, one definition for the app (`src/premium.ts`) and the
   edge functions (`accountHasFeature`, service-role reads). **Fail closed**: a
   failed read, a missing column (42703) or a missing row all mean off. The app
-  reads `features` in the same request as `premium_until` and the global list
-  once per session; `App.tsx` threads the result as `premiumOpen`.
+  reads `features` in the same request as `premium_until`, with the global list; `App.tsx` threads the result as `premiumOpen`.
 - **What it opens.** Client: every `isPremium || premiumOpen` affordance (Premium
   hub entry, teaser paths, Stats cards, pacing and briefing links, route finder
   entry, coach "See Premium" link). Server: the free coach allowance and the free
@@ -446,7 +445,15 @@ few accounts first and then to everyone without a release.
   `update public.profiles set features = array_append(features, 'premium') where id = (select id from auth.users where email = '<address>') and not 'premium' = any(features);`
 - **Remove an account:** `update public.profiles set features = array_remove(features, 'premium') where id = (select id from auth.users where email = '<address>');`
 - **Open to everyone:** `update public.app_config set enabled_features = array_append(enabled_features, 'premium') where id = 1 and not 'premium' = any(enabled_features);`
-  (undo with `array_remove`). Clients pick it up on their next launch.
+  (undo with `array_remove`).
+- **When a change reaches a client.** The app re-reads the account's `features`
+  and the global list on launch, whenever it returns to the foreground (at most
+  once every 3 minutes), and when a premium teaser opens; a failed re-read keeps
+  the last value rather than closing the paywall mid-session. So an add or
+  removal shows on a long-lived native process at its next foreground, not
+  instantly. The server reads the flags on every request, so removal takes
+  effect there immediately (a client still showing the paywall just meets the
+  free answer).
 - **Order of operations for the unveil:** (1) the activation checklist below,
   through the sandbox purchase; (2) set `COACH_WEEKLY_ALLOWANCE=true` and
   `ROUTE_FREE_TASTE=true` (inert for anyone outside the cohort); (3) add your own

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   ALLOWANCE_MAX_ROUNDS, allowanceApplies, allowanceEnabled, allowanceExhausted, allowanceExhaustedBody,
-  allowanceView, allowanceWindow, conversationFull,
+  allowanceView, allowanceWindow, conversationFull, dailyCapReason,
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
 } from "../../supabase/functions/_shared/coach/allowance.mjs";
 import { allowanceLeft, coerceAllowance } from "./coachUsage";
@@ -57,6 +57,13 @@ describe("allowanceWindow", () => {
   });
   it("treats an unreadable creation date as past the grace", () => {
     expect(allowanceWindow(at("2026-12-17T10:00:00Z"), undefined)).not.toBeNull();
+  });
+});
+
+describe("dailyCapReason", () => {
+  it("labels the daily cap only for a governed account", () => {
+    expect(dailyCapReason(true)).toEqual({ reason: "daily" });
+    expect(dailyCapReason(false)).toEqual({});
   });
 });
 

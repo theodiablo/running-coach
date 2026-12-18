@@ -49,4 +49,7 @@ export const allowanceExhaustedBody = (view, usage) => ({
   ...(usage ? { usage } : {}),
 });
 
+// Only a governed account is told its daily cap is a safety bound; everyone else keeps today's response bytes.
+export const dailyCapReason = (governed) => (governed ? { reason: "daily" } : {});
+
 export const conversationFull = (roundIndex, max = ALLOWANCE_MAX_ROUNDS) => roundIndex >= max;

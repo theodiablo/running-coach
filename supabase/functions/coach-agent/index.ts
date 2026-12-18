@@ -20,7 +20,7 @@ import {
 } from "../_shared/coach/debrief.mjs";
 import {
   ALLOWANCE_CONVERSATIONS_PER_WEEK, allowanceApplies, allowanceEnabled, allowanceExhausted, allowanceExhaustedBody,
-  allowanceView, allowanceWindow, conversationFull,
+  allowanceView, allowanceWindow, conversationFull, dailyCapReason,
 } from "../_shared/coach/allowance.mjs";
 import { envInt } from "../_shared/envInt.mjs";
 
@@ -537,7 +537,7 @@ async function handle(req: Request): Promise<any> {
     }
     if (!isReview) {
       const rl = await checkRateLimit();
-      if (rl.error) return { error: rl.error, code: "RATE_LIMIT", ...(WEEKLY_ALLOWANCE ? { reason: "daily" } : {}), usage: rl.usage };
+      if (rl.error) return { error: rl.error, code: "RATE_LIMIT", ...(WEEKLY_ALLOWANCE ? dailyCapReason(governed) : {}), usage: rl.usage };
       usage = rl.usage;
     }
     const { data: traj, error } = await admin.from("agent_trajectories")
@@ -593,7 +593,7 @@ async function handle(req: Request): Promise<any> {
     if (latestErr) throw latestErr;
     workingPlan = latestProposal?.proposed_plan ?? baselinePlan;
     const rl = await checkRateLimit();
-    if (rl.error) return { error: rl.error, code: "RATE_LIMIT", ...(WEEKLY_ALLOWANCE ? { reason: "daily" } : {}), usage: rl.usage };
+    if (rl.error) return { error: rl.error, code: "RATE_LIMIT", ...(WEEKLY_ALLOWANCE ? dailyCapReason(governed) : {}), usage: rl.usage };
     usage = rl.usage;
     const st = await allowanceStatus(admin, user.id, user.created_at, governed);
     if (st) allowanceNow = allowanceView(st.used, ALLOWANCE_CONVERSATIONS, st.resetsAt);

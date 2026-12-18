@@ -20,7 +20,8 @@ import { readOfflineSession } from "./utils/offlineSession";
 import { parkAuthNotice } from "./utils/authNotice";
 import { readRecoveryBuffer } from "./utils/runRecovery";
 import { INDOOR_RUN_KEY } from "./constants";
-import { fetchGlobalFeatures, fetchPremiumState, hasFeature } from "./premium";
+import { hasFeature } from "./premium";
+import { usePremiumState } from "./hooks/usePremiumState";
 import { identifyUser, resetUser } from "./telemetry";
 import { billingLogIn, billingLogOut } from "./billing";
 import { settleOAuth, trackAuthCompleted, trackAuthFailed } from "./auth/authTelemetry";
@@ -129,13 +130,6 @@ export default function App() {
   // the UI's copies are stale, so RunningCoach is remounted (keyed below) to
   // re-read the store.
   const [storeNonce, setStoreNonce] = useState(0);
-  // Premium entitlement (profiles.premium_until): server truth, read for UI only;
-  // enforced in each edge function. Free until the fetch lands and on any failure.
-  // Stored WITH its user id so sign-out / user switch invalidate it during render,
-  // never flashing one account's entitlement on another's session.
-  const [premium, setPremium] = useState<{ uid: string; until: string | null; features: string[] } | null>(null);
-  // Flags switched on for everyone (app_config.enabled_features); none until read and on any failure.
-  const [globalFeatures, setGlobalFeatures] = useState<string[]>([]);
   const [authError, setAuthError] = useState<string | null>(null); // native deep-link sign-in failure
   // A password-reset link is being redeemed: the new-password screen owns the app.
   // Set from our own classified callback AND supabase-js's PASSWORD_RECOVERY
@@ -541,12 +535,6 @@ export default function App() {
         setStoreFailedUid(null);
         setStoreReady(true);
       });
-      // Entitlement is deliberately NOT awaited before storeReady: a slow or failed
-      // read must never hold the splash (fetchPremiumState never rejects). Runs once
-      // per sign-in; refreshPremium covers the rest.
-      const uid = session.user.id;
-      fetchPremiumState(uid).then(v => { if (!cancelled) setPremium({ uid, ...v }); });
-      fetchGlobalFeatures().then(v => { if (!cancelled) setGlobalFeatures(v); });
     } else {
       // Signed out: drop the in-memory store and forget which user it held.
       // No need to reset storeReady here — we render <LoginScreen/> whenever
@@ -555,8 +543,6 @@ export default function App() {
       resetUser();
       void billingLogOut();
       clearStore();
-      // The entitlement needs no reset here: it carries the uid it was read
-      // for, so it stops matching the moment the session goes.
     }
     return () => {
       cancelled = true;
@@ -575,23 +561,13 @@ export default function App() {
     setStoreNonce(n => n + 1);
   }), []);
 
-  // Re-read the entitlement on demand (the load runs once per sign-in, so a stale
-  // "locked" state would persist); called when a premium teaser opens.
-  // Returns the FRESH value as well as storing it, since React hasn't re-rendered
-  // yet. Never rejects; null means free.
+  // Entitlement (profiles.premium_until) and feature flags: server truth, read for UI only and never awaited before
+  // storeReady, so a slow or failed read can't hold the splash. Free until read and on failure; `refreshPremium`
+  // re-reads on demand and the hook again on foreground (docs/monetization.md "Rollout by feature flag").
   const uid = session?.user.id;
-  const refreshPremium = useCallback(async (): Promise<string | null> => {
-    if (!uid) return null;
-    const state = await fetchPremiumState(uid);
-    setPremium({ uid, ...state });
-    return state.until;
-  }, [uid]);
-  // Derived during render: only the entitlement read for THIS user counts.
-  const premiumUntil = premium && premium.uid === uid ? premium.until : null;
-  // May this account see premium affordances and paywall spots (docs/monetization.md "Rollout by feature flag")?
-  const premiumOpen = hasFeature("premium", {
-    userFeatures: premium && premium.uid === uid ? premium.features : [], globalFeatures,
-  });
+  const { premiumUntil, userFeatures, globalFeatures, refresh: refreshPremium } = usePremiumState(uid);
+  // May this account see premium affordances and paywall spots?
+  const premiumOpen = hasFeature("premium", { userFeatures, globalFeatures });
 
   // Persist anything still in the debounce buffer BEFORE tearing the session
   // down. clearStore() drops the pending timer, and once signOut() lands the

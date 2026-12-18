@@ -117,6 +117,17 @@ describe("fetchGlobalFeatures", () => {
     expect(h.maybeSingle).toHaveBeenCalledTimes(1);
   });
 
+  it("re-reads when asked fresh, and keeps the last value if that read fails", async () => {
+    h.maybeSingle.mockResolvedValueOnce({ data: { enabled_features: ["premium"] }, error: null });
+    await expect(fetchGlobalFeatures()).resolves.toEqual(["premium"]);
+    h.maybeSingle.mockResolvedValueOnce({ data: { enabled_features: [] }, error: null });
+    await expect(fetchGlobalFeatures({ fresh: true })).resolves.toEqual([]);
+    h.maybeSingle.mockResolvedValueOnce({ data: { enabled_features: ["premium"] }, error: null });
+    await expect(fetchGlobalFeatures({ fresh: true })).resolves.toEqual(["premium"]);
+    h.maybeSingle.mockResolvedValueOnce({ data: null, error: { code: "x" } });
+    await expect(fetchGlobalFeatures({ fresh: true })).resolves.toEqual(["premium"]);
+  });
+
   it("is none on failure and tries again next time", async () => {
     h.maybeSingle.mockResolvedValueOnce({ data: null, error: { code: "42703" } });
     await expect(fetchGlobalFeatures()).resolves.toEqual([]);

@@ -23,11 +23,10 @@ export const isPremiumActive: (premiumUntil: string | null | undefined, now?: nu
 
 export interface PremiumState { until: string | null; features: string[] }
 
-// Read the caller's own premium_until AND per-account feature flags in ONE request. NEVER throws: any failure resolves
-// free / no flags, so a failed fetch degrades the UI instead of blocking the app; safe because the server is the real
-// gate. A missing `features` column (42703: functions/app deploy before the migration) must not demote a premium
-// runner, so that one error re-reads premium_until alone.
-export async function fetchPremiumState(uid: string): Promise<PremiumState> {
+// Read the caller's own premium_until AND per-account feature flags in ONE request. Resolves null on any failure so a
+// re-read can keep the last known value; safe because the server is the real gate. A missing `features` column (42703:
+// functions/app deploy before the migration) must not demote a premium runner, so that one error re-reads premium_until alone.
+export async function readPremiumState(uid: string): Promise<PremiumState | null> {
   try {
     let { data, error } = await supabase
       .from("profiles").select("premium_until, features").eq("id", uid).maybeSingle();
@@ -35,33 +34,42 @@ export async function fetchPremiumState(uid: string): Promise<PremiumState> {
       ({ data, error } = await supabase
         .from("profiles").select("premium_until").eq("id", uid).maybeSingle());
     }
-    if (error) return { until: null, features: [] };
+    if (error) return null;
     const value = data?.premium_until;
     return { until: typeof value === "string" ? value : null, features: featuresFrom({ data, error: null }, "features") };
   } catch {
-    return { until: null, features: [] };
+    return null;
   }
+}
+
+// NEVER throws: a failed read is free / no flags, so it degrades the UI instead of blocking the app.
+export async function fetchPremiumState(uid: string): Promise<PremiumState> {
+  return (await readPremiumState(uid)) ?? { until: null, features: [] };
 }
 
 export async function fetchPremiumUntil(uid: string): Promise<string | null> {
   return (await fetchPremiumState(uid)).until;
 }
 
-// The globally-enabled flags (app_config.enabled_features, world-readable). Cached for the session once read;
-// a failure (offline, column missing) is no flags and is retried on the next call.
+// The globally-enabled flags (app_config.enabled_features, world-readable). A success is cached for the process and
+// re-read only with `fresh`; a failed read is not cached (the next plain call retries) and resolves the last value
+// read, none if never read, so a failed re-read never flips a flag off.
 let globalFeaturesRead: Promise<string[]> | null = null;
-export function fetchGlobalFeatures(): Promise<string[]> {
-  if (!globalFeaturesRead) {
+let lastGlobalFeatures: string[] = [];
+export function fetchGlobalFeatures(opts?: { fresh?: boolean }): Promise<string[]> {
+  if (!globalFeaturesRead || opts?.fresh) {
     const read = (async () => {
       const { data, error } = await supabase.from("app_config").select("enabled_features").eq("id", 1).maybeSingle();
       if (error) throw error;
-      return featuresFrom({ data, error: null }, "enabled_features");
+      const list = featuresFrom({ data, error: null }, "enabled_features");
+      lastGlobalFeatures = list;
+      return list;
     })();
     globalFeaturesRead = read;
     read.catch(() => { if (globalFeaturesRead === read) globalFeaturesRead = null; });
   }
-  return globalFeaturesRead.catch(() => []);
+  return globalFeaturesRead.catch(() => lastGlobalFeatures);
 }
 
 // Test seam: forget the session cache.
-export const resetGlobalFeaturesCache = () => { globalFeaturesRead = null; };
+export const resetGlobalFeaturesCache = () => { globalFeaturesRead = null; lastGlobalFeatures = []; };
