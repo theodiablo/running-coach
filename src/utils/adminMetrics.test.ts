@@ -160,6 +160,18 @@ describe("formatDigest", () => {
     expect(formatDigest({ ...METRICS, live }).text).not.toContain("Cheered");
   });
 
+  it("reports share moments per active style, nothing when quiet, and tolerates the block being absent", () => {
+    const week = { badge: { opened: 4, shared: 2, saved: 1 }, year: { opened: 0, shared: 0, saved: 0 }, stats: { opened: 2, shared: 0, saved: 0 } };
+    const { text } = formatDigest({ ...METRICS, share_moments: { "7d": week, total: week } });
+    expect(text).toContain("Share moments (7 full days, approximate)");
+    expect(text).toContain("badge             4 opened, 2 shared, 1 downloaded");
+    expect(text).toContain("stats             2 opened, 0 shared, 0 downloaded");
+    expect(text).not.toContain("year in review");
+    expect(formatDigest({ ...METRICS, share_moments: { "7d": {}, total: {} } }).text).not.toContain("Share moments");
+    expect(formatDigest({ ...METRICS, share_moments: {} }).text).not.toContain("Share moments");
+    expect(formatDigest(METRICS).text).not.toContain("Share moments");
+  });
+
   it("reports the share card, its kept-vs-changed share rates, and omits the section before the migration", () => {
     const week = {
       opened: { finish: 6, detail: 2 }, opened_by_platform: { android: 5, web: 3 }, shared: 5, saved: 1,

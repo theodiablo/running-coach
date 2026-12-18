@@ -3,27 +3,16 @@
 // iOS 15.4 floor has neither. docs/share-card.md ("Rendering").
 import type { Line, NumberModel, RouteModel, Stat, WeekModel } from "./cardModel";
 import type { RouteShape } from "./routeShape";
-import { SHARE_ADDRESS } from "../constants";
+import {
+  ACCENT, ACCENT_SOFT, CARD_H, CARD_W, DISPLAY, INK, LIGHT, LINE, MUTED, PAD, SOFT,
+  addressLine, brandMark, ellipsize, fitText, font, roundRectPath, text, wrapText,
+} from "./cardChrome";
+import type { Ctx, TFn } from "./cardChrome";
+export { CARD_H, CARD_W, ADDRESS_Y, fitText, roundRectPath, wrapText } from "./cardChrome";
+export type { TFn } from "./cardChrome";
 
-export const CARD_W = 360;
-export const CARD_H = 640;
 export const ROUTE_BOX = { x: 26, y: 64, w: 308, h: 300 };
 export const ROUTE_STROKE = 14;
-
-export type TFn = (key: string, vars?: Record<string, string | number>) => string;
-
-const INK = "#0b1220";
-const LIGHT = "#f8fafc";
-const MUTED = "#94a3b8";
-const SOFT = "#cbd5e1";
-const LINE = "#1e293b";
-const ACCENT = "#f97316";
-const ACCENT_SOFT = "#fdba74";
-const PAD = 26;
-
-const DISPLAY = "Archivo, Inter, sans-serif";
-const BODY = "Inter, Archivo, sans-serif";
-const font = (weight: number, size: number, family = BODY) => `${weight} ${size}px ${family}`;
 
 // `source`: a vendor attribution the image must carry ("Garmin Forerunner 965"); docs/integrations-garmin.md.
 export type CardView = { source?: string | null; cheers?: Line | null } & (
@@ -31,59 +20,7 @@ export type CardView = { source?: string | null; cheers?: Line | null } & (
   | { style: "number"; model: NumberModel; date: string; t: TFn }
   | { style: "week"; model: WeekModel; dayLabels: string[]; runFigure: string; runLine: string; t: TFn });
 
-type Ctx = CanvasRenderingContext2D;
-
-export function roundRectPath(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
-}
-
 const tr = (t: TFn, l: Line) => t(l.key, l.vars);
-
-// Shrinks to `min` before ellipsing, so a long locale still fits its column.
-export function fitText(ctx: Ctx, text: string, maxW: number, weight: number, size: number, min: number, family = BODY): string {
-  for (let s = size; s >= min; s--) {
-    ctx.font = font(weight, s, family);
-    if (ctx.measureText(text).width <= maxW) return text;
-  }
-  return ellipsize(ctx, text, maxW);
-}
-
-function ellipsize(ctx: Ctx, text: string, maxW: number): string {
-  if (ctx.measureText(text).width <= maxW) return text;
-  let s = text;
-  while (s.length > 1 && ctx.measureText(s + "…").width > maxW) s = s.slice(0, -1);
-  return s.trimEnd() + "…";
-}
-
-// Word-wraps to at most `maxLines`; whatever doesn't fit ellipses the last line.
-export function wrapText(ctx: Ctx, text: string, maxW: number, maxLines: number): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let cur = "";
-  for (const w of words) {
-    const next = cur ? cur + " " + w : w;
-    if (ctx.measureText(next).width <= maxW) { cur = next; continue; }
-    if (cur) lines.push(cur);
-    cur = w;
-    if (lines.length === maxLines) break;
-  }
-  if (cur && lines.length < maxLines) lines.push(cur);
-  const used = lines.slice(0, maxLines);
-  const rest = words.join(" ") !== used.join(" ");
-  for (let i = 0; i < used.length - 1; i++) used[i] = ellipsize(ctx, used[i], maxW);
-  if (used.length) {
-    const last = used.length - 1;
-    used[last] = rest ? ellipsize(ctx, used[last] + "…", maxW).replace(/……$/, "…") : ellipsize(ctx, used[last], maxW);
-  }
-  return used;
-}
 
 // A small pill under the headline; `fill` and `ink` follow the style's own palette.
 function cheersPill(ctx: Ctx, t: TFn, line: Line | null | undefined, y: number, fill: string, ink: string) {
@@ -104,43 +41,6 @@ function sourceTag(ctx: Ctx, source: string | null | undefined, y: number, color
   const s = fitText(ctx, source, 150, 600, 11, 9);
   text(ctx, s, CARD_W - PAD, y, ctx.font, color, "right");
   return ctx.measureText(s).width + 12;
-}
-
-// The address is drawn whole: it shrinks to fit and is never ellipsed. docs/share-link.md.
-export const ADDRESS_Y = 622;
-function addressLine(ctx: Ctx, x: number, color: string, maxW = CARD_W - PAD - x) {
-  let size = 11;
-  for (; size > 6; size--) {
-    ctx.font = font(600, size);
-    if (ctx.measureText(SHARE_ADDRESS).width <= maxW) break;
-  }
-  text(ctx, SHARE_ADDRESS, x, ADDRESS_Y, ctx.font, color);
-}
-
-function text(ctx: Ctx, s: string, x: number, y: number, f: string, color: string, align: CanvasTextAlign = "left") {
-  ctx.font = f;
-  ctx.fillStyle = color;
-  ctx.textAlign = align;
-  ctx.textBaseline = "alphabetic";
-  ctx.fillText(s, x, y);
-}
-
-function brandMark(ctx: Ctx, x: number, y: number, w: number, color: string) {
-  const k = w / 220;
-  const pts = [[10, 80], [60, 80], [78, 44], [96, 96], [114, 60], [132, 80], [160, 80], [200, 28]];
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 16 * k;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  pts.forEach(([px, py], i) => (i ? ctx.lineTo(x + px * k, y + py * k) : ctx.moveTo(x + px * k, y + py * k)));
-  ctx.stroke();
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x + 200 * k, y + 28 * k, 12 * k, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
 }
 
 function checkMark(ctx: Ctx, cx: number, cy: number, size: number, color: string) {

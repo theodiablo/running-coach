@@ -40,16 +40,28 @@ the canvas drawing code and the fonts never weigh on app start.
 - `src/share/cardView.ts`: `useCardInput` and `cardView`, what a card draws for
   one run. Shared by the builder and the finish screen's preview, so the two
   can't show different cards.
+- `src/share/cardChrome.ts`: the drawing vocabulary every card shares: palette,
+  `PAD`, `font`/`text`, `brandMark`, `addressLine`, `fitText`/`wrapText`,
+  `roundRectPath` and `drawFooter` (mark + wordmark + link line, for cards
+  that own the whole canvas). `drawCard.ts` re-exports what others import.
 - `src/share/drawCard.ts`: draws a model onto a `CanvasRenderingContext2D`.
-  One function per style plus small helpers (`wrapText`, `fitText`,
-  `roundRectPath`).
+  One function per style, built on `cardChrome`.
   The only code that touches the canvas API.
+- `src/share/moments.ts` / `momentCard.ts`: cards not tied to one run (badge,
+  stats, year): the pure `ShareMoment` data and the registry that resolves it
+  to a `draw` + `prepKey` + file name + summary.
 - `src/share/shareImage.ts`: the share seam (web vs native, below).
 - `src/share/fonts.ts`: loads the card fonts (below).
 - `src/share/shareEvents.ts`: the share counter and its PostHog events
   ("Analytics").
-- `src/modals/ShareCardSheet.tsx`: the builder. Registers `useDismissable`.
-  `ShareCardGate.tsx` lazy-loads it behind `ChunkLoadBoundary`.
+- `src/modals/CardSheet.tsx`: the builder's shell, knowing nothing of runs:
+  sheet, preview, font wait, the debounced pre-render and `prepKey` cache,
+  `share()`, Copy link, `useDismissable`. Callers hand it `draw`, `prepKey`,
+  `chips`/`toggles` and the share-counter `events`.
+- `src/modals/ShareCardSheet.tsx`: the run adapter over `CardSheet` (card view,
+  style chips, switches). `ShareCardGate.tsx` lazy-loads it behind
+  `ChunkLoadBoundary`; `MomentShareSheet.tsx` / `MomentShareGate.tsx` are the
+  same pair for a `ShareMoment`.
 - `src/modals/ShareCardPreview.tsx`: the small card on the finish screen, one
   button that opens the builder. Same chunk, loaded when the finish screen
   mounts (`ShareCardPreviewGate`); a chunk that won't load shows no card and

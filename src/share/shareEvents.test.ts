@@ -30,6 +30,17 @@ describe("share counter", () => {
     ]);
   });
 
+  it("counts the moment cards under the widened entries and styles", async () => {
+    const ev = await load("ios");
+    ev.shareOpened("story", "year");
+    ev.shareHandedOff("saved", "toast", "badge", "badge", true);
+    expect(rpc.mock.calls.map(c => c[1])).toEqual([
+      { p_event: "opened", p_entry: "story", p_preselected: "year", p_chosen: null, p_first_share: null, p_platform: "ios" },
+      { p_event: "saved", p_entry: "toast", p_preselected: "badge", p_chosen: "badge", p_first_share: true, p_platform: "ios" },
+    ]);
+    expect(track).toHaveBeenCalledWith("share_card_opened", { entry: "story", preselected: "year" });
+  });
+
   it("files any browser under web", async () => {
     (await load("web")).shareOpened("detail", "number");
     expect(rpc.mock.calls[0][1].p_platform).toBe("web");

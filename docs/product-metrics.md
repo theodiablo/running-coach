@@ -90,6 +90,12 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   Counts are approximate (best-effort writes, any signed-in client can add to
   them, and today's counts wait for tomorrow's digest); `since` (not mailed) is
   where the history starts. The digest omits the section when the field is absent.
+  The section counts the three run styles only; the same table's other rows
+  (badge, badges progress, stats, year in review) are the next bullet.
+- **Share moments** (`share_moments`, same counter, same 7 completed UTC days):
+  opens, shares and downloads per card that is not a run's (`badge`, `badges`,
+  `stats`, `year`), keyed by the style on screen. One digest line per style with
+  any activity, nothing when all are zero, and nothing before the migration lands.
 - **Running it together** (`race_groups`, `docs/race-group.md`) is counted from
   the member rows, never the group rows (a link, leave, link loop leaves empty
   groups): groups started and joined by link in the last 7 days (a starter is

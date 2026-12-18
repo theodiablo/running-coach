@@ -208,6 +208,9 @@ choice either way.
   event, prepMs, writeMs, waitMs, sheetMs}` on each hand-off
   (`src/share/shareEvents.ts`). Enums and millisecond timings only, never run
   data. The timings say where a slow Share spends its time ("Speed").
+  `entry` is `finish`, `detail` (a run) or `progress`, `toast`, `stats`, `story`
+  (the cards that are not a run's); `preselected`/`chosen` are `route`, `number`,
+  `week`, `badge`, `badges`, `stats` or `year`.
 - `live_run_started` `{}` — fired the moment a live GPS tracking session
   actually begins (after the disclosure / permission / HR gates and the
   countdown, never on Resume) — `src/modals/LiveRunTracker.tsx`. Pairs with
@@ -407,7 +410,7 @@ so the log alone says that a user opened the share builder and roughly when.
 | Table | Written by | Counts |
 | --- | --- | --- |
 | `qr_scans` | the public `get` edge function (`docs/store-redirect.md`) | flyer and share-link visits by platform and `src` tag |
-| `share_card_counts` | the share builder, through `share_card_count()` as `authenticated` (`docs/share-card.md`, "Analytics") | daily totals of builder opens, hand-offs and closes, by entry point, platform and style |
+| `share_card_counts` | the share builder, through `share_card_count()` as `authenticated` (`docs/share-card.md`, "Analytics") | daily totals of builder opens, hand-offs and closes, by entry point (`finish`, `detail`, `progress`, `toast`, `stats`, `story`), platform and style (`route`, `number`, `week`, `badge`, `badges`, `stats`, `year`) |
 | `signup_source_counts` | onboarding, through `signup_source_count()` as `authenticated`, once when it completes (`src/utils/signupSource.ts`) | **monthly** totals of the answer to "How did you find Running Coach?" (or `unanswered`) |
 | `signup_link_counts` | onboarding, through `signup_link_count()` as `authenticated`, once when it completes (`src/utils/linkSource.ts`, `docs/link-source.md`) | **monthly** totals of the kind of link that brought the runner: `invite`, `live`, `share_card`, `flyer`, `other`, `none`. Android and web only: iPhone and shells without the plugin write nothing |
 | `race_group_opens` | the public `group-invite` function, through the service-role-only `race_group_preview()` (`docs/race-group.md`) | **weekly** totals (the ISO week's Monday, UTC) of invite-page opens by outcome: `ok`, `full`, `gone`; well-formed tokens only |
