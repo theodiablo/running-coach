@@ -32,7 +32,7 @@ import { ChunkLoadBoundary } from "./components/ChunkLoadBoundary";
 import { StoreLoadError } from "./components/StoreLoadError";
 import RunningCoach from "./RunningCoach";
 import LoginScreen from "./LoginScreen";
-import { clearLandingIntent, peekJoinIntent } from "./utils/landingIntent";
+import { clearLandingIntent, peekLandingAuth } from "./utils/landingIntent";
 import ResetPasswordScreen from "./ResetPasswordScreen";
 
 // Web-only marketing landing for signed-out visitors. VITE_NATIVE_BUILD (Android
@@ -611,7 +611,7 @@ export default function App() {
               mid-session redeploy, or a network drop) fall back to the plain,
               statically-imported LoginScreen rather than crashing the app —
               signing out must never throw into the error boundary. */}
-          <ChunkLoadBoundary fallback={<LoginScreen authError={authError} onClearAuthError={() => setAuthError(null)} intent={peekJoinIntent()?.auth} />}>
+          <ChunkLoadBoundary fallback={<LoginScreen authError={authError} onClearAuthError={() => setAuthError(null)} intent={peekLandingAuth()} />}>
             <Suspense fallback={<Splash />}>
               <MarketingGate />
             </Suspense>

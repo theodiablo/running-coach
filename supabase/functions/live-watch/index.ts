@@ -6,7 +6,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { isValidShareToken } from "../_shared/liveShare.mjs";
 import {
-  answerEntry, BATCH_MAX_BODY, HEAD_COLUMNS, parseBatchBody, parseBatchViewer, validTokens, validViewer, wantsFull,
+  answerEntry, BATCH_MAX_BODY, HEAD_COLUMNS, optionalColumn, parseBatchBody, parseBatchViewer, validTokens, validViewer, wantsFull,
 } from "../_shared/liveWatchBatch.mjs";
 
 // Mirrors RESUME_MAX_AGE_MS / useLiveRun's MAX_AGE_MS. Enforced HERE too: a row left by a phone that never reopens the app is
@@ -107,6 +107,9 @@ const noted = new Set<string>();
 const NOTED_MAX = 10000;
 let viewsUnavailable = false;
 
+// The ledger path also asks for `accepts_cheers`, which may not be migrated yet: the select retries without it (docs/cheers.md).
+const cheersColumn = optionalColumn("accepts_cheers");
+
 async function noteView(admin: Admin, userId: string, startedAt: unknown, viewer: string | null): Promise<void> {
   if (!viewer || viewsUnavailable || typeof startedAt !== "string") return;
   const key = `${userId}|${startedAt}|${viewer}`;
@@ -142,9 +145,10 @@ async function serveRun(
   // exactly the pre-v4 links this fallback exists to keep serving.
   const columns = "status, started_at, updated_at, points, stats";
   const { data, error } = await ("userId" in by
-    ? admin.from("live_runs").select(`${columns}, share_public`).eq("user_id", by.userId)
-    : admin.from("live_runs").select(columns).eq("share_token", by.legacyToken)
-  ).maybeSingle();
+    ? cheersColumn.select(`${columns}, share_public`, (cols: string) =>
+      admin.from("live_runs").select(cols).eq("user_id", by.userId).maybeSingle())
+    : admin.from("live_runs").select(columns).eq("share_token", by.legacyToken).maybeSingle()
+  );
 
   // 42703 = undefined_column: share_public (on the ledger path) or share_token
   // (on the legacy one) hasn't been migrated yet. Closed direction, as above.
@@ -225,7 +229,8 @@ async function serveBatch(admin: Admin, entries: Entry[], viewer: string | null)
   const rows = (data: unknown) => (data ?? []) as Row[];
   const byUser = new Map<string, Row>();
   if (userIds.length) {
-    const { data, error } = await admin.from("live_runs").select(`user_id, share_public, ${summary}`).in("user_id", userIds);
+    const { data, error } = await cheersColumn.select(`user_id, share_public, ${summary}`, (cols: string) =>
+      admin.from("live_runs").select(cols).in("user_id", userIds));
     if (error) throw error;
     for (const r of rows(data)) byUser.set(String(r.user_id), r);
   }
@@ -248,7 +253,8 @@ async function serveBatch(admin: Admin, entries: Entry[], viewer: string | null)
   const full = "status, started_at, updated_at, stats, points";
   const fullByUser = new Map<string, Row>(), fullByLegacy = new Map<string, Row>();
   if (fullUsers.size) {
-    const { data, error } = await admin.from("live_runs").select(`user_id, share_public, ${full}`).in("user_id", [...fullUsers]);
+    const { data, error } = await cheersColumn.select(`user_id, share_public, ${full}`, (cols: string) =>
+      admin.from("live_runs").select(cols).in("user_id", [...fullUsers]));
     if (error) throw error;
     for (const r of rows(data)) fullByUser.set(String(r.user_id), r);
   }

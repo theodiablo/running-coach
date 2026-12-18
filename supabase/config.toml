@@ -448,6 +448,11 @@ deno_version = 2
 [functions.live-watch]
 verify_jwt = false
 
+# Cheers from the same public page: POST only, the share token (in the body) is the capability and every
+# token answers the same 202. See supabase/functions/live-cheer/index.ts and docs/cheers.md.
+[functions.live-cheer]
+verify_jwt = false
+
 # The public invite page (/join/:token) is opened by people with no account; the member's invite
 # token is the capability. See supabase/functions/group-invite/index.ts.
 [functions.group-invite]

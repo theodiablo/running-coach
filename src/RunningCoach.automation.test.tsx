@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, act, cleanup, within } from "@testing-library/react";
 import RunningCoach from "./RunningCoach";
 import { STORAGE_KEYS } from "./constants";
 import { buildPlan } from "./utils/plan";
@@ -283,7 +283,8 @@ describe("RunningCoach · plan automation", () => {
       await boot();
       fireEvent.click(screen.getByRole("button", { name: "Coach" }));
       fireEvent.click(await screen.findByRole("button", { name: "Open what's next" }));
-      fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+      // The sheet's own button: Home's race-week card also says "Not now".
+      fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Not now" }));
       expect(stored().whatsNextFor).toBeUndefined();
     });
 

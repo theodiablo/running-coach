@@ -120,3 +120,69 @@ describe("viewer id", () => {
     expect(b.parseBatchViewer("{")).toBeNull();
   });
 });
+
+describe("accepts_cheers", () => {
+  const gate2 = { now: NOW, maxAgeMs: 6 * 3600 * 1000, requireShare: true };
+  type Answer = { run?: Record<string, unknown>; unchanged?: boolean };
+  it("passes the whitelist on a summary and on a full entry, and nothing else new does", () => {
+    const s = b.answerEntry(entry(), row({ accepts_cheers: true, cheers: 7, user_id: "u1" }), undefined, gate2) as Answer;
+    expect(s.run).toHaveProperty("accepts_cheers", true);
+    expect(s.run).not.toHaveProperty("cheers");
+    expect(s.run).not.toHaveProperty("user_id");
+    const f = b.answerEntry(entry({ full: true }), row({ accepts_cheers: true }), fullRow({ accepts_cheers: true, cheers: 7 }), gate2) as Answer;
+    expect(f.run).toHaveProperty("accepts_cheers", true);
+    expect(f.run).not.toHaveProperty("cheers");
+  });
+  it("is absent when the row has none (column not migrated, legacy row)", () => {
+    expect((b.answerEntry(entry(), row(), undefined, gate2) as Answer).run).not.toHaveProperty("accepts_cheers");
+  });
+  it("carries no flag on `unchanged`", () => {
+    const e = entry({ full: true, since: UPDATED });
+    expect(b.answerEntry(e, row({ accepts_cheers: true }), undefined, gate2)).toEqual({ live: true, unchanged: true });
+  });
+});
+
+describe("optionalColumn", () => {
+  type R = { data: unknown; error: { code?: string } | null };
+  const make = () => {
+    const calls: string[] = [];
+    let missing = true;
+    const run = async (cols: string): Promise<R> => {
+      calls.push(cols);
+      return cols.includes("accepts_cheers") && missing ? { data: null, error: { code: "42703" } } : { data: [{ ok: cols }], error: null };
+    };
+    return { calls, run, fix: () => { missing = false; } };
+  };
+  const probe = (b as unknown as { optionalColumn: (c: string, o?: { reprobeMs?: number }) => { select: (base: string, run: (c: string) => Promise<R>, now?: number) => Promise<R> } }).optionalColumn;
+
+  it("retries without the column on 42703 and answers instead of failing", async () => {
+    const m = make();
+    const res = await probe("accepts_cheers").select("a, b", m.run, 0);
+    expect(res.error).toBeNull();
+    expect(m.calls).toEqual(["a, b, accepts_cheers", "a, b"]);
+  });
+  it("remembers the gap for 60 s, then re-probes and picks the column up once migrated", async () => {
+    const m = make();
+    const col = probe("accepts_cheers");
+    await col.select("a", m.run, 0);
+    await col.select("a", m.run, 30_000);
+    await col.select("a", m.run, 59_999);
+    expect(m.calls).toEqual(["a, accepts_cheers", "a", "a", "a"]);
+    m.fix();
+    const res = await col.select("a", m.run, 60_000);
+    expect(m.calls.at(-1)).toBe("a, accepts_cheers");
+    expect(res.error).toBeNull();
+    await col.select("a", m.run, 61_000);
+    expect(m.calls.at(-1)).toBe("a, accepts_cheers");
+  });
+  it("passes any other error through untouched, and never latches on a failing retry", async () => {
+    const other = { data: null, error: { code: "XX000" } };
+    expect(await probe("c").select("a", async () => other, 0)).toBe(other);
+    const calls: string[] = [];
+    const bad = async (cols: string): Promise<R> => { calls.push(cols); return { data: null, error: { code: "42703" } }; };
+    const col = probe("c");
+    await col.select("a", bad, 0);
+    await col.select("a", bad, 1);
+    expect(calls).toEqual(["a, c", "a", "a, c", "a"]);
+  });
+});

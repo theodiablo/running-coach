@@ -10,6 +10,7 @@
     "copied": "Copiado",
     "copy": "Copiar enlace",
     "hint": "Cualquiera con este enlace puede seguir los entrenamientos que compartas, sin necesidad de cuenta. Es el mismo enlace siempre y no muestra nada entre uno y otro. Puedes reemplazarlo cuando quieras para cortar el acceso a todo el mundo.",
+    "cheersNote": "Quien te siga puede enviarte ánimos. Verás cuántos al terminar.",
     "working": "Un momento...",
     "replace": "Reemplazar el enlace",
     "createTitle": "¿Crear tu enlace para compartir?",
@@ -25,6 +26,21 @@
     "replaced": "Nuevo enlace listo para compartir",
     "settingsTitle": "Enlace para compartir en directo",
     "settingsDesc": "El enlace que usan para seguir tus entrenamientos mientras grabas. Al reemplazarlo, el actual deja de funcionar para todas las personas a las que se lo hayas enviado."
+  },
+  "raceWeek": {
+    "titleToday": "¿Quién te sigue hoy?",
+    "titleTomorrow": "¿Quién te sigue mañana?",
+    "titleDay": "¿Quién te sigue el {{day}}?",
+    "titleNext": "¿Quién te sigue el {{day}} que viene?",
+    "body": "Tu enlace muestra dónde estás durante la carrera. No hace falta la app.",
+    "bodyOff": "Activa «{{toggle}}» para la carrera y tu enlace mostrará dónde estás. No hace falta la app. No es un dispositivo de seguridad: nunca cuentes con él si necesitas ayuda.",
+    "send": "Enviar mi enlace",
+    "sendOn": "Activar y enviar mi enlace",
+    "notNow": "Ahora no",
+    "sent": "Enlace enviado. Muestra tu carrera en cuanto salgas.",
+    "copied": "Enlace copiado. Pégalo en un mensaje.",
+    "ready": "Tu enlace está listo. Toca otra vez el botón verde para enviarlo.",
+    "message": "Sígueme en directo durante mi carrera, sin app: {{url}}"
   },
   "banner": {
     "title": "Entrenamiento en curso",
@@ -70,11 +86,33 @@
     "getApp": "Consigue la app",
     "rowBody": "Planes, seguimiento GPS y directo, gratis.",
     "rowCta": "Conseguir",
+    "recap": {
+      "headline": "{{distance}} en {{time}}",
+      "pace": "{{pace}} de media"
+    },
+    "cheer": {
+      "button": "Animar",
+      "finish": "Animar la llegada",
+      "sent_one": "Ánimo enviado. Lo verá al terminar.",
+      "sent_other": "Enviaste {{count}} ánimos. Los verá al terminar.",
+      "limit": "{{count}} ánimos de tu parte. Los verá todos al terminar.",
+      "error": "No se pudo enviar tu ánimo. Inténtalo de nuevo en un momento.",
+      "sentEnded_one": "Ánimo enviado. Lo verá en la app.",
+      "sentEnded_other": "Enviaste {{count}} ánimos. Los verá en la app.",
+      "limitEnded": "{{count}} ánimos de tu parte. Los verá todos en la app."
+    },
+    "cta": {
+      "title": "¿Te animas con tu propia meta?",
+      "body": "Elige una carrera y un plan gratis te lleva hasta la meta.",
+      "button": "Empezar mi plan, gratis",
+      "note": "Aquí mismo en el navegador, con una cuenta gratis. La app llega después para grabar tus salidas.",
+      "appButton": "Descargar la app gratis",
+      "appNote": "Tu plan, el GPS y compartir en directo, en una app gratis.",
+      "webLink": "O empieza tu plan en el navegador"
+    },
     "aboutTitle": "Sobre Running Coach",
     "sheetSubtitle": "La app que registra este entrenamiento",
     "sheetBody": "¿Preparas tu propia carrera? Running Coach crea tu plan, registra tus entrenamientos y deja que tus amigos te sigan en directo, como aquí. Todo lo que necesitas para entrenar es gratis.",
-    "endedTitle": "¿Tienes una carrera a la vista?",
-    "endedBody": "Consigue un plan para prepararla, registra tus entrenamientos y compártelos en directo, gratis.",
     "close": "Cerrar",
     "store": {
       "getItOn": "Disponible en",
@@ -98,7 +136,8 @@
       "replaceNo": "No, es otra persona",
       "full": "Ya sigues a {{max}} corredores. Quita a alguien para añadir a otra persona.",
       "savedHere": "Guardado solo en este navegador, y los nombres que escribes nunca salen de este dispositivo. Puedes quitar a cualquiera en cualquier momento.",
-      "unnamed": "Corredor {{n}}"
+      "unnamed": "Corredor {{n}}",
+      "endedCta": "Seguir, para ver aquí su próxima salida"
     },
     "multi": {
       "docTitle": "Corredores que sigues · Running Coach",

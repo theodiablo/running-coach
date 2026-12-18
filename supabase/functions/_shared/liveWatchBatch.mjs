@@ -59,12 +59,34 @@ export function rowVisible(row, { requireShare, now, maxAgeMs }) {
 // now is gone for good.
 export const wantsFull = (entry, row) => entry.full || row.status === "ended";
 
+// A select that names `column`, which may not be migrated yet (42703): retried without it, never failed. Once the plain
+// select works the gap is remembered for `reprobeMs`, so a deploy gap costs one failed statement a minute, not one per poll.
+// `run(columns)` resolves `{ data, error }`; the result's rows simply lack the column. Detail: docs/cheers.md.
+export function optionalColumn(column, { reprobeMs = 60000 } = {}) {
+  let missingSince = null;
+  return {
+    async select(base, run, now = Date.now()) {
+      const probing = missingSince === null || now - missingSince >= reprobeMs;
+      if (probing) {
+        const first = await run(`${base}, ${column}`);
+        if (first.error?.code !== "42703") { if (!first.error) missingSince = null; return first; }
+      }
+      const plain = await run(base);
+      if (probing && !plain.error) missingSince = now;
+      return plain;
+    },
+  };
+}
+
+// The cheer flag, present only when the row carries it (a legacy or pre-migration row has none and shows no button).
+const cheerFlag = (row) => (typeof row.accepts_cheers === "boolean" ? { accepts_cheers: row.accepts_cheers } : {});
+
 // One entry's answer. `row` is the summary row (heads, no points), `fullRow`
 // the points row when one was read. Both are re-gated: the two reads are
 // separate statements, and the run may have been hidden in between.
 export function answerEntry(entry, row, fullRow, gate) {
   if (!rowVisible(row, gate)) return { live: false };
-  const base = { status: row.status, started_at: row.started_at, updated_at: row.updated_at, stats: row.stats ?? {} };
+  const base = { status: row.status, started_at: row.started_at, updated_at: row.updated_at, stats: row.stats ?? {}, ...cheerFlag(row) };
   if (!wantsFull(entry, row)) return { live: true, run: { ...base, head: pickHead(row) } };
   if (entry.since !== null && entry.since === row.updated_at) return { live: true, unchanged: true };
   if (!rowVisible(fullRow, gate)) return { live: false };
@@ -72,7 +94,7 @@ export function answerEntry(entry, row, fullRow, gate) {
     live: true,
     run: {
       status: fullRow.status, started_at: fullRow.started_at, updated_at: fullRow.updated_at,
-      stats: fullRow.stats ?? {}, points: fullRow.points ?? [],
+      stats: fullRow.stats ?? {}, points: fullRow.points ?? [], ...cheerFlag(fullRow),
     },
   };
 }

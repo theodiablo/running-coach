@@ -1,8 +1,8 @@
 # Watch page CTA: finish recap and race context
 
 Technical design for the two changes `docs/social.md` ("Live watch page CTA")
-decided for the public `/watch/:token` page (`docs/live-sharing.md`). **Design
-only: nothing here is built until the maintainer approves it.** Canvas:
+decided for the public `/watch/:token` page (`docs/live-sharing.md`). **PR 1 (D) is built; B (race
+context, PR 2) is still design only.** Canvas:
 https://claude.ai/artifact/N5kqtYR7vPTsPgDcK8oH61 (`Watch-Ended`, `Watch-Race`).
 
 | | What | Backend | Ships |
@@ -151,17 +151,25 @@ and one intent flag:
   begins.
 - **How the flag survives the sign-up round trip.** Google/Apple OAuth leaves
   the page and returns to the origin, so a query-string read at the gate would
-  be gone. A pure `src/utils/landingIntent.ts` (`parseLandingIntent`,
-  `captureLandingIntent`, `peekLandingIntent`, `consumeLandingIntent`) reads
-  `start` (and, in PR 2, `race`) once in `main.tsx` before `<App/>` (the
-  `cloudOauthPreinit` slot), validates it, writes it to **`sessionStorage`** and
-  removes **only those params** from the URL. UTMs stay, because PostHog reads
-  them at pageview time and stripping them would blind the one attribution we
-  have. `sessionStorage` is tab-scoped and gone on close; the write is a result
-  of the visitor pressing "Start my plan", i.e. storage needed to complete the
-  action they asked for (the same footing as `rc_lang`). An email-confirmation
-  link opened on another device loses it, and the visitor simply meets the
-  normal onboarding: the degrade is graceful by construction.
+  be gone. `main.tsx` calls `adoptLandingFromUrl` before `<App/>`: `start=plan`
+  is written to the **one landing stash** in `src/utils/landingIntent.ts`
+  (`capturePlanIntent`; localStorage, 24-hour expiry, shared with the group
+  invite, `docs/race-group.md`) and only that param is removed from the URL. UTMs
+  stay, because PostHog reads them at pageview time. One stash means the latest
+  tap wins (a plan tap replaces a pending invite and the reverse), and one
+  sign-out / account-deletion clear covers both. The write is a result of the
+  visitor pressing "Start my plan", i.e. storage needed to complete the action
+  they asked for. Readers: `MarketingGate`/`App` peek it (`peekLandingAuth`: open
+  sign-up), `RunningCoach`'s single claim (below) spends it. An email
+  confirmation opened on another device loses it and the visitor meets the normal
+  onboarding.
+- **The signed-in reader** is `claimGroupJoin` in `RunningCoach` (one claim per
+  session, after load and reconcile, never during onboarding or a recorder). A
+  plan intent is spent on the spot: with a plan it is dropped; with none, race-day
+  mode opens Home's "get a plan" prompt (`openRaceDayPlan`, shared with
+  `RaceDayPlanRow`) and any other plan-less runner lands on the Plan tab's setup;
+  with unsaved work on the log screen it is dropped without navigating.
+  Onboarding spends it by beginning (the reader drops it while `onboarding`).
 - Native builds never run this page (`VITE_NATIVE_BUILD`), so no native work.
 
 ### Every outbound conversion goes through `/get`
@@ -187,19 +195,19 @@ by test):
   desktop still opens Play. The `platform` column stays the *visitor's* device,
   so that case is visible in the counts.
 - **A campaign profile by `src` prefix.** For `watch-*`, the Play target is
-  **exactly the URL `playStoreLink(placement)` builds today** (the watch tags
-  appended straight to the listing URL, not wrapped in `referrer=` as the flyers
-  are), so the existing Play Console series keep both their names and the way
-  Play attributes them; a test in `storeRedirect.test.ts` pins the two equal.
+  **the URL `playStoreLink(placement)` builds today** (the watch tags appended
+  straight to the listing URL, so the existing Play Console series keep their
+  names) **plus** `&referrer=utm_source=<src>&utm_medium=watch_page`, which the
+  app reads back to count the link type (`docs/link-source.md`); a test in
+  `storeRedirect.test.ts` pins that. With no `to`, a `watch-*` src routes by device like any flyer; the slug's own target is only a label.
   The web target gets the same tags. Every other `src` keeps the flyers'
   `utm_medium=qr` in `referrer=`. No new param a caller could abuse.
 - **Parsing rules**: `to` is the source of truth when it disagrees with the
   target named in the slug; an unknown `to` means `auto`. `utm_content` is taken
   from the slug only when it is one of the known placements, else omitted.
-- **Web pass-through, whitelisted**: `start=plan` and `race=<editionId>` (same
-  validation as `landingIntent`: `^[a-z0-9][a-z0-9.-]{0,159}$`, since
-  `addEdition` falls back to `slug-date-21.1` ids on a same-day collision) are appended to the **web** target only;
-  anything else is dropped. The host is fixed, so this is not an open redirect.
+- **Web pass-through, whitelisted**: only `start=plan` is appended, to the **web**
+  target (PR 2 adds `race=<editionId>`, validated like `landingIntent`'s edition
+  ids: `^[a-z0-9][a-z0-9.-]{0,159}$`); anything else is dropped. The host is fixed, so this is not an open redirect.
 
 `src` slugs are `watch-<placement>-<target>` (`watch-ended-play`,
 `watch-ended-web`, `watch-race-ios`, …), under the 40-character cap.
@@ -239,8 +247,9 @@ What is and is not measurable after this:
 - `storeRedirect.test.ts`: today's flyer URLs unchanged with no `to`; each `to`
   override; the `watch-*` profile's tags; the web pass-through keeps only
   `start=plan` and a valid `race`, drops everything else, and never changes host.
-- `landingIntent.test.ts`: parse, junk rejected, only `start`/`race` stripped,
-  UTMs kept, stash round trip, consumed once, storage blocked.
+- `landingIntent.test.ts`: plan round trip, one stash with the join (latest tap
+  wins), only `start` stripped, UTMs kept, consumed once, storage blocked;
+  `RunningCoach.joinCarry.test.tsx` covers the reader.
 - `MarketingGate.test.tsx`: `start=plan` opens the signup modal; absent opens
   nothing.
 - `PublicWatch.test.tsx`: ended state shows recap, the primary button per
@@ -581,3 +590,13 @@ stays the default. If it is built, the web CTA remains the fallback.
    and desktop web-first, for both D and B.
 8. **Every store and plan tap goes through `/get`**, counted server-side;
    site links stay direct.
+
+## Built in PR 1: differences from the design above
+
+- The plan intent lives in the existing `landingIntent.ts` stash (localStorage,
+  24 h) instead of a `sessionStorage` variant, read by the one claim in `RunningCoach`.
+- `/get` passes only `start=plan` through; `race` waits for PR 2.
+- `EndedPromo` became `EndedCard`; `PinnedPromo` lost its `ended` prop (never
+  rendered when ended). Elevation is its own tile under Follow, not in the recap line.
+- A plan-less runner outside race-day mode lands on the Plan tab's setup.
+- A `watch-*` src with no `to` routes by device; the slug target is a label only.

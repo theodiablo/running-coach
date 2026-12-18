@@ -62,6 +62,8 @@ export type SettingsState = Record<string, unknown> & {
   liveFirst?: boolean;
   // Whether the share link went out from onboarding or Home's race-day card.
   liveLinkSent?: boolean;
+  // Race week's "who's following you?" prompt, for the latest race it was shown for: seen, sent from it, or declined.
+  raceLinkAsk?: { key: string; outcome: "seen" | "sent" | "declined" };
   // The one-time race-first "What's next?" sheet after the race. Seeded `false`
   // on the live branch only, so it never reaches a runner who already has a plan.
   raceBridgeSeen?: boolean;
@@ -219,6 +221,10 @@ export type Run = Record<string, unknown> & {
   // ISO start instant of the run, when known (GPS-tracked or watch-imported).
   // Powers time-overlap dedupe between phone-tracked and watch-imported runs.
   startedAt?: string;
+  // ISO start of the broadcast this run published publicly (the cheers ledger key), and the last cheer count read
+  // for it. Shown to the runner only; nothing server-side reads them (docs/cheers.md).
+  liveStartedAt?: string;
+  cheers?: number;
   wNum?: number;
   sId?: string;
 };

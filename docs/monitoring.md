@@ -42,6 +42,7 @@ password reset, no 5xx, no 429s, no failed sign-ins).
 | Postgres `FATAL`/`PANIC` | 1 | Always worth a look. |
 | Postgres `ERROR`, new SQLSTATE | 1 | A kind of error not seen daily: often a grant or RLS mistake after a migration. |
 | Postgres `ERROR`, known SQLSTATE | 25 | `42501`, `P0001`, `23505` occur daily (below). |
+| Postgres errors from SQL run through the Supabase MCP connector | not counted | A typo in a hand-run query (the `review-race-crawl` skill, ad-hoc checks) is not an app error. Matched on `mgmt-api` plus the connector's `-- source: POST /mcp` trailer, so the dashboard's SQL editor and migrations still count. |
 | Realtime error lines | 3 | Live sharing rides on realtime. |
 
 **Abuse and attacks**

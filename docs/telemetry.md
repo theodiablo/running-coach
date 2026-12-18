@@ -216,8 +216,9 @@ choice either way.
   (`src/modals/LiveRunTracker.tsx`). Completes the start→finish funnel with
   `live_run_started`: a start with no stop is the lost-recording signal (app
   killed mid-run). Limited: distance/duration numbers only, never coordinates.
-- Live sharing: `live_share_enabled` / `live_share_disabled` `{}` when the
-  runner turns the per-device sharing switch on or off — since the standing
+- Live sharing: `live_share_enabled` / `live_share_disabled` `{from}` when the
+  runner turns the per-device sharing switch on or off (`from`: `recorder`, or
+  `race_week` when the race-week card turned it on with a sent link) — since the standing
   link (2026-09) that switch is also what publishes a run to it, so those two
   are the per-run visibility signal. `live_share_link_created` `{}` now fires
   roughly once per account (claiming the address), and
@@ -408,6 +409,7 @@ so the log alone says that a user opened the share builder and roughly when.
 | `qr_scans` | the public `get` edge function (`docs/store-redirect.md`) | flyer and share-link visits by platform and `src` tag |
 | `share_card_counts` | the share builder, through `share_card_count()` as `authenticated` (`docs/share-card.md`, "Analytics") | daily totals of builder opens, hand-offs and closes, by entry point, platform and style |
 | `signup_source_counts` | onboarding, through `signup_source_count()` as `authenticated`, once when it completes (`src/utils/signupSource.ts`) | **monthly** totals of the answer to "How did you find Running Coach?" (or `unanswered`) |
+| `signup_link_counts` | onboarding, through `signup_link_count()` as `authenticated`, once when it completes (`src/utils/linkSource.ts`, `docs/link-source.md`) | **monthly** totals of the kind of link that brought the runner: `invite`, `live`, `share_card`, `flyer`, `other`, `none`. Android and web only: iPhone and shells without the plugin write nothing |
 | `race_group_opens` | the public `group-invite` function, through the service-role-only `race_group_preview()` (`docs/race-group.md`) | **weekly** totals (the ISO week's Monday, UTC) of invite-page opens by outcome: `ok`, `full`, `gone`; well-formed tokens only |
 
 **A counter raised at a moment the account's own data also dates needs a
@@ -422,6 +424,21 @@ increment; and a month in which every runner asked gave the same answer, one
 runner included, which tells that answer for each of them. The in-app copy
 promises only that the answer is not saved with the account.
 
+`signup_link_counts` is a separate table from the question's, on the same
+reasoning: a joint `(month, source, link)` key would split a month into cells
+small enough to read both answers of one runner, where two tables give only
+marginals. (On a day with a single onboarding, the difference between two daily
+backups gives the pair together and, through `auth.users.created_at`, the
+account: the monthly grain makes that rare, not impossible.) Web `none`
+includes share-card and flyer visitors. The value says a little about the platform (`share_card` and `flyer`
+arrive almost only through Play, `invite` only through the web), which is
+inherent to it, and a month's row still covers everyone with that value. On
+Android the Play install referrer is read once, in memory, when onboarding
+completes, mapped to the enum and dropped: no storage, no log, and only for an
+install within 30 days. On the web the type is derived from the landing stash
+the visitor created by tapping a button, never stored in it. The same
+remainders apply as above.
+
 A quiet day's single open could be lined up with the `joined_at` or
 `auth.users.created_at` that follows it, so `race_group_opens` totals per ISO
 week and keeps no platform. What remains: two backups dating an increment, and
@@ -430,7 +447,7 @@ a week with a single open, whose one outcome is then readable.
 **Not under it:** `live_broadcasts` keeps `user_id` (it dedupes a re-published
 run and counts runners), so it fails the first rule. It is a usage ledger read
 only through `admin_metrics()` and disclosed in `public/privacy.html` (*Sharing
-a run live*), not a non-personal counter, and nothing in this section covers it.
+a run live*), not a non-personal counter, and nothing in this section covers it. Its `accepts_cheers` and `cheers` columns (an anonymous total per broadcast, `docs/cheers.md`) sit on the same ledger and the same side of that line.
 
 Anything that fails a rule goes through a consent channel (PostHog, consent
 gated) or is a personal-data ledger disclosed in the privacy policy; it never

@@ -117,10 +117,11 @@
             deleted the next time you open the app on that device, and your other
             devices stop showing it after six hours. What remains afterwards is the
             ordinary saved run and route, visible only to you, plus a usage record
-            we use only to count how the feature is used: the time the run started,
-            whether it was shared through your link, and how many times the shared
-            page was opened while it was live (never who opened it). If you delete
-            your account, that record is no longer linked to you.</li>
+            we use to count how the feature is used and to show you the cheers
+            your run received: the time the run started, whether it was shared
+            through your link, how many times the shared page was opened while it
+            was live (never who opened it), and how many cheers it received. If
+            you delete your account, that record is no longer linked to you.</li>
           <li>With sharing off, your position is never sent anywhere during a run.
             The route is uploaded only when you save it.</li>
           <li>Someone watching can tap <strong>Follow</strong> to see several
@@ -133,6 +134,11 @@
             or everyone, at any time, and each runner is dropped automatically 60
             days after being added. The share page stores nothing else on the
             visitor's device.</li>
+          <li>People watching through your link can tap <strong>Cheer</strong>. A
+            cheer carries no name, message or account, and we keep only the total
+            for the run, not who sent it or when. You see it after the run, never
+            during it. Anyone holding the link can send cheers until 24 hours after
+            the run started. Cheering stores nothing on the watcher's device.</li>
           <li>We count visits to the share page, to know whether a shared link
             gets opened. The count is <strong>anonymous</strong>: it stores
             nothing on the visitor's device (no cookies, no local storage), no account or
@@ -142,6 +148,15 @@
             We record the page, where the visit came from (for example LinkedIn),
             browser, device type and approximate country. A visitor who has
             declined analytics in this browser is not counted.</li>
+          <li>When the run has finished, the page offers to get the app or to
+            start a free plan on the web. Tapping one of those buttons (or a store
+            button) goes through our server, which adds one to an anonymous
+            tally of taps: which button, and whether the device is an iPhone, an
+            Android phone or something else. <strong>No IP address, device or
+            account is stored</strong> with it, and it is counted even if analytics
+            are declined. "Start my plan" also keeps that choice in this browser for up
+            to 24 hours, only so it survives creating an account; it is erased when
+            used, on sign-out or on account deletion.</li>
           <li>This is <strong>not a safety or emergency feature</strong>. Updates
             depend on your phone having signal and can stop without warning, so
             never rely on it to get help.</li>
@@ -251,10 +266,18 @@
           answer (or "no answer", if you skip the question) adds one to that
           <strong>month's total</strong>. It is not saved with your account, and
           the total holds no account, device or day.</li>
+        <li>When you finish setting up the app, we note which kind of link brought
+          you (an invite, a live-run page, a shared run card, a flyer, or none).
+          On Android we read this from Google Play when setup finishes; on the
+          web we know it only if you came through an invite or live-run page
+          button. It adds one to that <strong>month's total</strong> for that
+          kind of link. Nothing is kept on your device or saved with your
+          account, and the total holds no account, device or day.</li>
         <li>Visits to a shared live-run page are counted anonymously, without
           cookies or anything stored on the visitor's device (see
-          <em>Sharing a run live</em>). The only thing that page ever stores on the
-          visitor's device is the list of runners they choose to follow.</li>
+          <em>Sharing a run live</em>). The only things that page ever stores on the
+          visitor's device are the list of runners they choose to follow and, if
+          they tap "Start my plan", that choice for up to 24 hours.</li>
       </ul>
 
       <h2 class="accent">How long we keep your data (data retention)</h2>

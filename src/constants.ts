@@ -157,6 +157,9 @@ export const HK_AUTH_KEY = "rc_hk_auth";
 // must match byte-for-byte even from the Capacitor shell (capacitor://localhost).
 export const WEB_APP_ORIGIN = "https://run.camboulive.solutions";
 
+// The address printed on every share card (docs/share-link.md): untranslated, no src, nothing per run.
+export const SHARE_ADDRESS = "run.camboulive.solutions/get";
+
 // Public privacy policy (static page in public/privacy.html, served at the site
 // root). Linked from the disclosure + login screen and required by the app stores
 // for background-location apps.
