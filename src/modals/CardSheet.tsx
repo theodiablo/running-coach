@@ -251,6 +251,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
           className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-slate-950 font-extrabold">
           {busy || !fontsReady ? t("shareCard.preparing") : t(opensShareSheet() ? "shareCard.share" : "shareCard.download")}
         </button>
+        {/* eslint-disable-next-line react-hooks/refs -- the handle's functions read the refs on a tap, never in render */}
         {footer?.({ ready: fontsReady, working: busy || jobs > 0, withImage, close })}
         {(sharedOnce || !!copyUrl) && (
           <Button variant="secondary" size="lg" fullWidth className="mt-2" onClick={() => void copyLink()}>
