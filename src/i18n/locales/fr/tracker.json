@@ -335,18 +335,7 @@
     "sharing": "En direct",
     "notShared": "Partager en direct"
   },
-  "tour": {
-    "next": "Suivant",
-    "skip": "Passer",
-    "workoutTitle": "La séance de ton plan est chargée",
-    "workoutBody": "L'allure, la zone cardio et la structure viennent de ton plan. Touche la carte pour les changer pour aujourd'hui.",
-    "audioTitle": "Ton coach peut te guider à la voix",
-    "audio1": "Toutes les {{every}}, tu entendras ton allure et ton cardio par rapport à la séance.",
-    "audio2Reps": "Chaque répétition et chaque récup sont annoncées.",
-    "audio2Steps": "L'échauffement, le tempo et le retour au calme sont annoncés.",
-    "audio3": "Touche ici pour régler la fréquence des annonces. Activé pour le tempo et le fractionné, désactivé pour les footings.",
-    "audio1Km": "À chaque kilomètre, tu entendras ton allure et ton cardio par rapport à la séance."
-  },
+  "audioHint": "La sortie du jour vient de ton plan, et ton coach te guide à voix haute. Touche la sortie ou le guidage audio pour changer l'une ou l'autre.",
   "gps": {
     "refused": "Le GPS risque de ne pas enregistrer écran éteint pour le moment. Garde l'appli ouverte un instant.",
     "recovered": "Le GPS s'est peut-être arrêté un moment écran éteint, il peut manquer de la distance sur cette sortie."

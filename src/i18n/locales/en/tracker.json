@@ -335,18 +335,7 @@
     "sharing": "Sharing live",
     "notShared": "Share live"
   },
-  "tour": {
-    "next": "Next",
-    "skip": "Skip",
-    "workoutTitle": "Your plan's workout is loaded",
-    "workoutBody": "Pace, heart-rate zone and structure come from your plan. Tap the card to change any of it for today.",
-    "audioTitle": "Your coach can talk you through it",
-    "audio1": "Every {{every}} you'll hear your pace and heart rate against the workout.",
-    "audio2Reps": "Each rep and recovery is announced.",
-    "audio2Steps": "Warm-up, tempo and cool-down are announced.",
-    "audio3": "Tap here to change how often it talks. It's on for tempo and intervals, off for easy runs.",
-    "audio1Km": "Each kilometre you'll hear your pace and heart rate against the workout."
-  },
+  "audioHint": "Today's run comes from your plan, and your coach talks you through it. Tap the run or Audio guidance to change either.",
   "gps": {
     "refused": "GPS may not record with the screen off right now. Keep the app open for a moment.",
     "recovered": "GPS may have stopped for a while with the screen off, so part of this run could be missing distance."

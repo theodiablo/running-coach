@@ -173,3 +173,7 @@ export function readSpec(raw: unknown): WorkoutSpec {
     ? [z[0], z[1]] : null;
   return out;
 }
+
+// The recorder's one-time audio line: a plan run whose audio starts on by default, never seen, no recovered run.
+export const audioHintDue = (planSpec: WorkoutSpec | null, seen: boolean | undefined, recovering: boolean) =>
+  !!planSpec && specWantsAudio(planSpec) && seen !== true && !recovering;
