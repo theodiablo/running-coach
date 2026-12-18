@@ -47,6 +47,38 @@ describe("parseRunsCsv — Zepp", () => {
   });
 });
 
+describe("parseRunsCsv — Zepp app SPORT export", () => {
+  const HDR = "type,startTime,sportTime(s),maxPace(/meter),minPace(/meter),distance(m),avgPace(/meter),calories(kcal)";
+
+  it("imports runs and walks, skips other sports and too-short entries", () => {
+    const csv = [
+      HDR,
+      "1,2026-11-08 10:03:20+0000,6807,1.55,0.21,20453.0,0.332,1596.0",
+      "6,2026-06-09 04:58:17+0000,2493,2.32,0.11,5030.0,0.495,442.0",
+      "9,2026-05-27 06:53:00+0000,3691,8.77,0.07,16794.0,0.219,489.0",
+      "16,2026-03-18 20:30:06+0000,541,0.0,0.61,101.0,5.326,45.0",
+      "1,2026-12-15 09:00:00+0000,5820,-1.0,-1.0,13670.0,-1.0,-1.0",
+    ].join("\n");
+    const {runs, error} = parseRunsCsv(csv);
+    expect(error).toBeNull();
+    expect(runs.map(r => [r.type, r.km, r.durationSec])).toEqual([
+      ["EASY", 20.5, 6807], ["WALK", 5, 2493], ["EASY", 13.7, 5820],
+    ]);
+    expect(runs[0]).toMatchObject({
+      startedAt: "2026-11-08T10:03:20.000Z", notes: "Zepp import", hr: null,
+    });
+  });
+
+  it("dates a run on the runner's local day, not the UTC one", () => {
+    const csv = [HDR, "1,2026-06-11 23:30:00+0000,2869,4.3,0.2,7012.0,0.40,527.0"].join("\n");
+    const [run] = parseRunsCsv(csv).runs;
+    const local = new Date("2026-06-11T23:30:00Z");
+    expect(run.date).toBe(
+      `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, "0")}-${String(local.getDate()).padStart(2, "0")}`,
+    );
+  });
+});
+
 describe("parseRunsCsv — Strava", () => {
   it("imports a Strava row (correctly routed despite the Activity Type column)", () => {
     const csv = [
