@@ -83,7 +83,7 @@ export function StatsView(props: StatsViewProps) {
         <div className="px-4"><PeriodCompareCard runs={runs}/></div>
       )}
       <RacePredictions {...props} period={period}/>
-      {runs.length > 0 && <Fold title={t("progress.zones.title")}><HRZonesCard runs={runs} settings={settings}/></Fold>}
+      {runs.length > 0 && effectiveMaxHR(settings) - (settings.restHR || 60) > 0 && <Fold title={t("progress.zones.title")}><HRZonesCard runs={runs} settings={settings}/></Fold>}
     </div>
   );
 }

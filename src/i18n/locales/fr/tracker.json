@@ -31,7 +31,9 @@
     "open": "Ouvrir",
     "tracking": "Sortie en cours",
     "paused": "En pause",
-    "stopped": "Sortie terminée, pas encore enregistrée"
+    "stopped": "Sortie terminée, pas encore enregistrée",
+    "stoppedSession": "Séance terminée, pas encore enregistrée",
+    "saveFirst": "Enregistre ou supprime d'abord celle-ci"
   },
   "countdown": {
     "go": "Pars !"

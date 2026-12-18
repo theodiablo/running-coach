@@ -60,6 +60,33 @@ describe("a first plan starts this week", () => {
     expect(dates(build({ recentRuns: [{ date: at(1), km: 5 }] }))).toEqual([at(3), at(6)]);
   });
 
+  it("does not count a cross-training entry as a run", () => {
+    pin(at(1));
+    expect(dates(build({ recentRuns: [{ date: at(0), km: 0, type: "OTHER" }] }))).toEqual([at(1), at(3), at(6)]);
+  });
+
+  it("adds nothing when a race is already entered for this week", () => {
+    pin(at(1));
+    const p = build({ races: [{ editionId: "e1", date: at(5), distanceKm: 10 }] });
+    expect(p.weeks[0].leadIn).toBeUndefined();
+  });
+
+  it("never brings a steep first long run forward", () => {
+    pin(at(1));
+    const close = (startNow: boolean) => buildPlan(at(7 * 4 + 6), 7200, [...DAYS.slice(0, 2), { dayOffset: 6, minutes: 90 }], 21.1, 0,
+      { style: "balanced", level: "none", startNow });
+    expect(close(true).weeks.map(w => w.sessions.map(s => [s.date, s.km]))).toEqual(close(false).weeks.map(w => w.sessions.map(s => [s.date, s.km])));
+  });
+
+  it("holds an edited part-week long run to the steep-start line", () => {
+    pin(at(1));
+    const p = build({ level: "none" }) as unknown as Plan;
+    expect(breaksRamp(p, at(1))).toBe(false);
+    const long = p.weeks[0].sessions.find(s => s.type === "LONG")!;
+    long.km = 30;
+    expect(breaksRamp(p, at(1))).toBe(true);
+  });
+
   it("is off unless asked for", () => {
     pin(at(1));
     expect(build({ startNow: false }).weeks[0].startDate).toBe(at(7));

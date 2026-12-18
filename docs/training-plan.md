@@ -380,12 +380,16 @@ six-day wait.
   yesterday is proof the runner is already moving, so the plan does not stack a
   session on it.
 - **Nothing is added** on a Monday, when no training day is left this week, when
-  week 1 is a recovery or race week, or when the plan opens inside a race's
-  recovery (`openedAfter`).
+  week 1 is anything but a base week (taper, race, recovery), when the plan
+  opens inside a race's recovery (`openedAfter`), when week 1's long run is
+  already a steep start (`steepStart`: it is never brought forward), or when a
+  race is already entered between today and Monday. Cross-training does not
+  count as the logged run above.
 - **The part-week is marked `leadIn: true`** and the ramp rules skip it
   (`validation.mjs`: never a reference for the next week's volume, never the
   "first week" `steepStart` reads), since one or two sessions are not a week's
-  volume. The weeks after it are the plan `composePlan` wrote, renumbered from 2.
+  volume. Its own long run is still held to the steep-start line, so an edit
+  there cannot escape every ramp rule. The weeks after it are the plan `composePlan` wrote, renumbered from 2.
 - **Rebuilds never pass it.** The current week of an existing plan is carried by
   `carryProgress`; a lead-in there would drop the sessions already done this
   week. A block plan's `goal.startDate` stays the Monday block 1 begins.

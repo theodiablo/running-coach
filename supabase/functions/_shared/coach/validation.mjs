@@ -24,7 +24,9 @@ export function steepStart(plan, today = todayYmd()) {
   const first = plan.weeks.find(w => w && w.phase !== "RECOVERY" && !w.leadIn && Array.isArray(w.sessions)
     && (w.sessions.length > 0 || String(w.startDate) > today) && !w.sessions.some(s => String(s && s.id).startsWith("past-")));
   if (!first || first.phase === "RACE" || isElapsedWeek(first, today)) return false;
-  const long = Math.max(0, ...first.sessions.filter(s => s.type === "LONG" && !s.skipped && !s.done).map(s => Number(s.km) || 0));
+  // A part-week before it (leadIn) is held to the same line, or an edit there escapes every ramp rule.
+  const opening = [...plan.weeks.filter(w => w && w.leadIn && Array.isArray(w.sessions) && !isElapsedWeek(w, today)), first];
+  const long = Math.max(0, ...opening.flatMap(w => w.sessions).filter(s => s.type === "LONG" && !s.skipped && !s.done).map(s => Number(s.km) || 0));
   return long > start * RAMP_FACTOR + RAMP_SLACK_KM;
 }
 // A single *training* session longer than this is never OK (ultra long-run

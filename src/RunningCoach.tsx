@@ -301,6 +301,24 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // with [] deps must read current runs from a ref, not a stale closure).
   const runsRef = useRef(runs);
   useEffect(() => { runsRef.current = runs; }, [runs]);
+  const runDraftRef = useRef(runDraft);
+  useEffect(() => { runDraftRef.current = runDraft; }, [runDraft]);
+  // An offline trace that uploads is relinked to its run, or to the unsaved draft still holding its tmp id.
+  const relinkRoute = (tmpId: string, routeId: string) => {
+    setRuns(prev => {
+      const next = prev.map(r => r.routeTmp === tmpId
+        ? { ...r, routeId, routePending: false, routeTmp: undefined } : r);
+      db.set(STORAGE_KEYS.RUNS, next);
+      return next;
+    });
+    const d = runDraftRef.current;
+    if (d?.routeTmp === tmpId) {
+      const linked = { ...d, routeId, routePending: false, routeTmp: undefined };
+      setRunDraft(linked); saveRunDraft(user?.id, linked);
+    }
+  };
+  const relinkRouteRef = useRef(relinkRoute);
+  useEffect(() => { relinkRouteRef.current = relinkRoute; });
   const settingsRef = useRef(settings);
   useEffect(() => { settingsRef.current = settings; }, [settings]);
   const saveSettings = (s: SettingsState) => { setSettings(s); db.set(STORAGE_KEYS.SETTINGS, s); };
@@ -523,14 +541,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       });
       // Retry any GPS traces that couldn't be uploaded on a previous (offline)
       // save, and relink each to its run once it lands.
-      flushPendingRoutes((tmpId, routeId) => {
-        setRuns(prev => {
-          const next = prev.map(r => r.routeTmp === tmpId
-            ? { ...r, routeId, routePending: false, routeTmp: undefined } : r);
-          db.set(STORAGE_KEYS.RUNS, next);
-          return next;
-        });
-      });
+      flushPendingRoutes(relinkRouteRef.current);
       // Sweep a live-sharing row left on the air by a killed app. Scoped to a broadcast THIS
       // device published and never confirmed torn down (the row is per-account; an unscoped sweep
       // would delete the run a watching session opened the app to follow). No-op while a
@@ -607,14 +618,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // for the next app load, and a killed app never reaches it. The app_state blob
   // retries itself (src/db.ts owns that seam).
   useEffect(() => {
-    const onOnline = () => flushPendingRoutes((tmpId, routeId) => {
-      setRuns(prev => {
-        const next = prev.map(r => r.routeTmp === tmpId
-          ? { ...r, routeId, routePending: false, routeTmp: undefined } : r);
-        db.set(STORAGE_KEYS.RUNS, next);
-        return next;
-      });
-    });
+    const onOnline = () => flushPendingRoutes(relinkRouteRef.current);
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
   }, []);
@@ -1438,7 +1442,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // so it can continue on later foreground scans. The cooldown still applies.
     if (!manual && ((watchAutoShownRef.current && !cloudBackfillPending()) || Date.now() - watchLastScanRef.current < WATCH_AUTO_SCAN_COOLDOWN_MS)) return 0;
     watchLastScanRef.current = Date.now();
-    const scanned = await scanAllProviders(runsRef.current, {
+    // The unsaved draft is a run too: its watch copy must not be offered beside it.
+    const scanned = await scanAllProviders(runDraftRef.current ? [runDraftRef.current as Run, ...runsRef.current] : runsRef.current, {
       ...(days ? { days } : {}),
       trigger: manual ? "manual" : "auto", // diagnostics label for the sync-log
       // The synced preference gates the health-store providers (watchImport is
@@ -1601,6 +1606,23 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const onLogDone = () => { setLogPrefill(null); setTab("dash"); };
   const reviewDraft = (draft: RunPrefill) => { setRunDraft(draft); saveRunDraft(user?.id, draft); goLog(draft); };
   const dropDraft = () => { setRunDraft(null); clearRunDraft(); };
+  // The draft's session was matched at finish time; the plan may have moved on since.
+  const openDraft = () => {
+    if (!runDraft) return;
+    const s = runDraft.session;
+    const live = s && plan?.weeks.find(w => w.weekNumber === s.wNum)?.sessions.find(x => x.id === s.id);
+    const draft = !s || (live && live.date === s.date && !live.done && !live.skipped) ? runDraft
+      : { ...runDraft, session: null, sessionOffered: false };
+    if (draft !== runDraft) { setRunDraft(draft); saveRunDraft(user?.id, draft); }
+    goLog(draft);
+  };
+  // One unsaved run at a time: a second recording would overwrite the first.
+  const draftBlocksRecording = () => {
+    if (!runDraft) return false;
+    setShowRecordSheet(false);
+    openDraft(); showToast(t("tracker.minimize.saveFirst"), "info");
+    return true;
+  };
   const reviewingDraft = tab === "log" && !!logPrefill && logPrefill.source !== "watch" && isRecordedArrival(logPrefill);
   const discardDraft = () => {
     if (runDraft?.routeId) void deleteRoute(runDraft.routeId);
@@ -1614,7 +1636,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (link) {
       linkSess(link.wNum, link.sId, saved[0]?.id || null);
       const ticked = plan?.weeks.find(w => w.weekNumber === link.wNum)?.sessions.find(s => s.id === link.sId);
-      if (ticked) showToast(t("log.session.ticked", { date: fmt.sht(ticked.date) }), "ok",
+      // A race's own toast (addRuns) carries the Undo that also reverts the result.
+      if (ticked && ticked.type !== "RACE") showToast(t("log.session.ticked", { date: fmt.sht(ticked.date) }), "ok",
         { label: t("common.undo"), onClick: () => unlinkSess(link.wNum, link.sId) });
     }
     // A saved single-run import review (prefill carries the provider extId) confirms the cloud page.
@@ -1639,6 +1662,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // opens it unlinked. Guard on shape so a click event never counts as a link.
     openTracker: (link?: unknown) => {
       if (recorderOpen) { setRecorderMinimized(false); return; }
+      if (draftBlocksRecording()) return;
       const l = link && typeof link === "object" && "sId" in link && "wNum" in link ? link as { wNum: number; sId: string; findRouteKm?: number } : null;
       setTrackerLink(l ? { wNum: l.wNum, sId: l.sId } : null);
       setTrackerFindKm(l && typeof l.findRouteKm === "number" && l.findRouteKm > 0 ? l.findRouteKm : undefined);
@@ -1648,6 +1672,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // a plan's cross-training day records here rather than through GPS.
     openIndoor: (link?: unknown) => {
       if (recorderOpen) { setRecorderMinimized(false); return; }
+      if (draftBlocksRecording()) return;
       const l = link && typeof link === "object" && "sId" in link && "wNum" in link ? link as { wNum: number; sId: string; activity?: RunActivity } : null;
       setIndoorLink(l ? { wNum: l.wNum, sId: l.sId, activity: l.activity } : null);
       setShowIndoor(true);
@@ -1880,9 +1905,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       )}
 
       {runDraft && !reviewingDraft && !recorderOpen && !onboarding && (
-        <MinimizedRecorderBar state="stopped" title={t("tracker.minimize.stopped")}
+        <MinimizedRecorderBar state="stopped" title={t(runDraft.source === "indoor" ? "tracker.minimize.stoppedSession" : "tracker.minimize.stopped")}
           detail={[runDraft.km ? `${runDraft.km} km` : "", fmt.dur(runDraft.durationSec || 0)].filter(Boolean).join(" · ")}
-          onOpen={() => goLog(runDraft)}/>
+          onOpen={openDraft}/>
       )}
 
       <BottomNav

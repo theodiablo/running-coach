@@ -31,7 +31,9 @@
     "open": "Abrir",
     "tracking": "Entrenamiento en curso",
     "paused": "En pausa",
-    "stopped": "Entrenamiento terminado, sin guardar"
+    "stopped": "Entrenamiento terminado, sin guardar",
+    "stoppedSession": "Sesión terminada, sin guardar",
+    "saveFirst": "Guarda o descarta primero este"
   },
   "countdown": {
     "go": "¡Ya!"

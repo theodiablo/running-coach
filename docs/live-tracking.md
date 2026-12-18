@@ -77,6 +77,11 @@ the recorder's bar ("Run finished, not saved yet") above the nav; a restart brin
 save, or through the review's own Discard (confirmed, and it deletes the uploaded route). The recovered-run
 card's Discard is confirmed for the same reason: it is the only copy.
 
+There is one draft slot, so the draft is treated as a run everywhere a run would be: a recorder refuses to
+open while it waits (it opens the review instead), an offline trace that uploads is relinked to it
+(`relinkRoute`), the import scan dedupes against it, and its matched session is re-checked against the
+plan when it is reopened. Sign-out clears it with the offline mirror: it is account data.
+
 ## Lock-screen live stats
 
 **Nothing the runner reads with the screen off may depend on JS.** While

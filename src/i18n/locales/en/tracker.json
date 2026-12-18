@@ -31,7 +31,9 @@
     "open": "Open",
     "tracking": "Recording run",
     "paused": "Paused",
-    "stopped": "Run finished, not saved yet"
+    "stopped": "Run finished, not saved yet",
+    "stoppedSession": "Session finished, not saved yet",
+    "saveFirst": "Save or discard this one first"
   },
   "countdown": {
     "go": "Go!"

@@ -12,6 +12,7 @@ import { resolveOpenPace } from "./openPace";
 import { assessHorizon, type HorizonCheck } from "./horizon";
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
 import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.mjs";
+import { steepStart } from "./coachValidation";
 import { isCrossTraining } from "../types";
 import type { OpenTarget, PaceSource, Plan, PlanGoal, PlanProgress, RecoveryWindow, RunActivity, SessionSd } from "../types";
 
@@ -151,7 +152,7 @@ export function buildPlan(
   planOpts: BuildPlanOptions = {}
 ): BuiltPlan {
   const built = composePlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, planOpts);
-  const lead = (p: BuiltPlan) => planOpts.startNow ? withLeadIn(p, planOpts.recentRuns || []) : p;
+  const lead = (p: BuiltPlan) => planOpts.startNow ? withLeadIn(p, planOpts.recentRuns || [], planOpts.races || []) : p;
   if (built.goal) return lead(built);
   const horizon = assessHorizon(built, { goalSec, planSessions: built.planSessions, distanceKm: Number(built.distanceKm) },
     (g, ps) => composePlan(raceDate, g, ps, distanceKm, raceElevation, planOpts));
@@ -159,11 +160,13 @@ export function buildPlan(
 }
 
 // Week 1's sessions, a week early, on the days still ahead this week: a rest day is left after a run logged today or yesterday.
-function withLeadIn(built: BuiltPlan, recentRuns: RecentRun[]): BuiltPlan {
+function withLeadIn(built: BuiltPlan, recentRuns: RecentRun[], races: OverlayRace[]): BuiltPlan {
   const w1 = built.weeks[0];
   const today = ymd(startOfToday());
-  if (built.openedAfter || !w1?.startDate || w1.phase === "RECOVERY" || w1.phase === "RACE" || w1.startDate !== nextMondayYmd() || w1.startDate === today) return built;
-  const lastRun = recentRuns.reduce((m, r) => r?.date && r.date <= today && r.date > m ? r.date : m, "");
+  if (built.openedAfter || !w1?.startDate || w1.phase !== "BASE" || w1.startDate !== nextMondayYmd() || w1.startDate === today) return built;
+  // Never bring a steep first long run forward, nor train through a race already entered this week.
+  if (steepStart(built, today) || races.some(r => r?.date >= today && r.date < w1.startDate!)) return built;
+  const lastRun = recentRuns.reduce((m, r) => r?.date && r.date <= today && r.date > m && !isCrossTraining(r) ? r.date : m, "");
   const from = lastRun && plusDays(lastRun, 2) > today ? plusDays(lastRun, 2) : today;
   const slotId = (n: number, date: string) => "w" + n + "d" + (new Date(date + "T00:00:00").getDay() + 6) % 7;
   const sessions = w1.sessions.filter(s => s.type !== "RACE" && isSlotId(s.id)).map(s => ({ ...s, date: plusDays(s.date, -7) }))

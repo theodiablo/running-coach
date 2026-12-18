@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, lazy, Suspense } from "react";
 import { Loader } from "lucide-react";
+import { clearRunDraft } from "./utils/runDraft";
 import { App as CapApp } from "@capacitor/app";
 import type { PluginListenerHandle } from "@capacitor/core";
 import type { Session, User } from "@supabase/supabase-js";
@@ -205,6 +206,7 @@ export default function App() {
         // where wiping the mirror would destroy the offline boot. The cached share link
         // goes too: the next runner on this device must never see the last one's.
         clearOfflineMirror();
+        clearRunDraft();
         clearShareLinkCache();
         clearCloudStatus();
       } else if (offlineSessionRef.current) {
