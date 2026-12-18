@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { isNative } from "./native";
 import { App as CapApp } from "@capacitor/app";
@@ -398,6 +398,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Bumped by goHome so the Home view remounts even when it's already the active
   // tab — with no router, remounting IS how a view's own screen state is dropped.
   const [homeNonce,    setHomeNonce]    = useState(0);
+  // A new view opens at its top. Layout effect: before paint, and before a view's own
+  // passive scroll-to-target (History's highlight, Plan's session hint) runs.
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [tab, progressNonce, homeNonce]);
   // A group invite carried through sign-up, spent once the app is ready (docs/race-group.md).
   const [pendingGroupJoin, setPendingGroupJoin] = useState<{ token: string; editionId: string } | null>(null);
   // Walking away from the Races tab ends an invite still being resolved or answered there.
@@ -1512,7 +1515,6 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     setProgressSub("log"); setHighlight(null); setStretchOpen(null);
     setPendingGroupJoin(null); setOpenGroupEdition(null); clearLandingIntent();
     setTab("dash"); setHomeNonce(n => n + 1);
-    window.scrollTo(0, 0);
   };
   // A page id deep-links onto that sub-page; a bare call (or an event from
   // onClick={openSettings}) opens the hub menu. Guard on value so a click event
