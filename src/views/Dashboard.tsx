@@ -300,9 +300,8 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const garminUnknown = garminIntro === "held" && cachedCloudStatus("garmin") === null;
   useEffect(() => {
     if (!garminUnknown) return;
-    let live = true;
-    refreshCloudStatus(garminProvider).then(on => { if (on && live) setGarminIntro("gone"); }).catch(() => {});
-    return () => { live = false; };
+    // No unmount guard: the request writes the cache, which re-renders this away before the answer lands.
+    refreshCloudStatus(garminProvider).then(on => { if (on) setGarminIntro("gone"); }).catch(() => {});
   }, [garminUnknown]);
   // Premium only, with no locked twin for free accounts (docs/monetization.md, "The no-nag contract").
   const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;

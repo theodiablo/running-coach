@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, act } from "@testing-library/react";
 import type { Run, SettingsState } from "../types";
 
 afterEach(cleanup);
@@ -20,6 +20,7 @@ vi.mock("../components/GarminIntroCard", () => ({
   ),
 }));
 const { Dashboard } = await import("./Dashboard");
+const { refreshCloudStatus } = await import("../imports/cloudStatus");
 
 vi.useFakeTimers({ shouldAdvanceTime: true });
 vi.setSystemTime(new Date("2026-03-10T18:00:00"));
@@ -39,7 +40,7 @@ const renderDash = (over: Record<string, unknown> = {}) => {
 };
 const card = () => screen.queryByRole("button", { name: "garmin connect" });
 
-beforeEach(() => { garmin.available = true; garmin.connected = false; garmin.server = false; });
+beforeEach(() => { garmin.available = true; garmin.connected = false; garmin.server = false; vi.mocked(refreshCloudStatus).mockClear(); });
 
 describe("Dashboard Garmin announcement", () => {
   it("shows to a flagged account and is spent once seen", () => {
@@ -48,9 +49,11 @@ describe("Dashboard Garmin announcement", () => {
     expect(props.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ garminIntroSeen: true }));
   });
 
-  it("needs the flag", () => {
+  it("needs the flag, and asks the server nothing without it", () => {
+    garmin.connected = null;
     renderDash({ garminIntroOpen: false });
     expect(card()).toBeNull();
+    expect(refreshCloudStatus).not.toHaveBeenCalled();
   });
 
   it("appears when the flag lands after the first render", () => {
@@ -60,14 +63,18 @@ describe("Dashboard Garmin announcement", () => {
   });
 
   it("never comes back once seen", () => {
+    garmin.connected = null;
     renderDash({ settings: { ...settings, garminIntroSeen: true } });
     expect(card()).toBeNull();
+    expect(refreshCloudStatus).not.toHaveBeenCalled();
   });
 
   it("stays away while Garmin is dormant or already connected", () => {
     garmin.available = false;
+    garmin.connected = null;
     renderDash();
     expect(card()).toBeNull();
+    expect(refreshCloudStatus).not.toHaveBeenCalled();
     cleanup();
     garmin.available = true;
     garmin.connected = true;
@@ -77,6 +84,7 @@ describe("Dashboard Garmin announcement", () => {
 
   it("Connect opens Integrations and the card goes", () => {
     const { props } = renderDash();
+    expect(refreshCloudStatus).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "garmin connect" }));
     expect(props.openSettings).toHaveBeenCalledWith("integrations");
     expect(card()).toBeNull();
@@ -98,8 +106,18 @@ describe("Dashboard Garmin announcement", () => {
   it("keeps the card when the server says not connected", async () => {
     garmin.connected = null;
     renderDash();
-    await Promise.resolve();
+    await act(async () => {});
+    expect(refreshCloudStatus).toHaveBeenCalledTimes(1);
     expect(card()).not.toBeNull();
+  });
+
+  it("keeps the card when the check fails, and doesn't retry", async () => {
+    garmin.connected = null;
+    vi.mocked(refreshCloudStatus).mockRejectedValueOnce(new Error("offline"));
+    renderDash();
+    await act(async () => {});
+    expect(card()).not.toBeNull();
+    expect(refreshCloudStatus).toHaveBeenCalledTimes(1);
   });
 
   it("Not now hides it", () => {
