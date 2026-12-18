@@ -50,7 +50,7 @@ constant only, and the encoder must pass `scripts/check-bundle-regex.mjs`.
 
 ## Level B: a public page per shared card (hybrid)
 
-Status: **design, approved 2026-12; package 1 (core and serializer) built**
+Status: **design, approved 2026-12; packages 1 (core and serializer) and 2 (migration) built**
 (security review applied).
 A link such as `https://run.camboulive.solutions/c/<token>` that previews as the
 card in a chat app and opens a page drawing the card, with the store buttons.
@@ -205,6 +205,8 @@ bug, and removed rows count toward the daily cap.
   `before delete` trigger raises; no role has `delete`. So **account deletion
   tombstones every card with no change to `delete_my_account`**, and a
   dashboard delete too.
+  A live row also refuses a change of `token`, `style` or owner. Built in
+  `20261218192052_share_cards.sql`; a card over 48 KB of text is refused by a check.
 - **The publish dedupe** filters `revoked_at is null`.
 - RLS everywhere. Owner `select (token, run_id, style, created_at,
   image_expires_at, revoked_at)` on own rows; **no client write**, so
@@ -214,12 +216,16 @@ bug, and removed rows count toward the daily cap.
   `share_cards` select, insert, update; `share_card_images` select, insert,
   delete; `share_card_opens` select, insert, update; `app_config` select;
   `race_reports` select, insert; `races`, `race_editions` select (already
-  granted); execute on `purge_share_card_images()`.
-- `app_config.share_links boolean default false`: the client shows the button
+  granted); execute on `purge_share_card_images()` and on
+  `share_card_open_count(outcome)`, an atomic bump of the weekly opens row that
+  `c` calls (a supabase-js upsert cannot increment).
+- `app_config.share_links boolean default false` (added to the column-level
+  select grant for `anon` and `authenticated`): the client shows the button
   only when on; when off, publish answers `off` and **`c` serves the generic
   image for every token** (the kill switch for image abuse).
 - **30-day purge, no new secret**: `purge_share_card_images()` (invoker,
-  `search_path = ''`, service-role-only) deletes image rows past expiry. The
+  `search_path = ''`, service-role-only) deletes image rows past expiry, at most 1000 a call; the job runs hourly at
+  :17. The
   migration runs `create extension if not exists pg_cron with schema
   pg_catalog` and `cron.schedule` by name (re-running updates). The publish
   function also calls it opportunistically. `c` never serves an expired image
