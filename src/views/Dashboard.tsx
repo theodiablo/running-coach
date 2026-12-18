@@ -43,7 +43,6 @@ import { catalogueRaceLabel } from "../utils/races";
 import { useSeenOnScreen } from "../hooks/useSeenOnScreen";
 import { RaceWeekLinkCard } from "../components/RaceWeekLinkCard";
 import { raceWeekLinkSpent, raceWeekTarget } from "../utils/raceWeekLink";
-import { liveShareArmed } from "../live/shareSwitch";
 import { PacingPlanLink } from "../components/PacingPlanLink";
 import { isCrossTraining } from "../types";
 import type { CoachSource, JoinedEdition, Plan, PlanSession, RacesState, Run, RunActivity, RunPatch, RunType, SettingsPage, SettingsState } from "../types";
@@ -99,6 +98,7 @@ type DashboardProps = {
   stretchLog?: StretchLogEntry[];
   openStretch?: (target?: StretchSuggestion) => void;
   saveSettings?: (s: SettingsState) => void;
+  patchSettings?: (patch: Partial<SettingsState>) => void;
   recorderOpen?: boolean;
   promoteEdition?: (joined: JoinedEdition) => void;
   // The post-race debrief's actions (the hub owns the plan and the races).
@@ -126,7 +126,7 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, patchSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
@@ -267,12 +267,14 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const [linkAsk, setLinkAsk] = useState(() => {
     if (raceDay) return null;
     const target = raceWeekTarget({ plan, settings, participations: races?.participations || [], runs }, todayStr);
-    return target && !raceWeekLinkSpent(settings, target.key) && liveShareArmed() ? target : null;
+    return target && !raceWeekLinkSpent(settings, target.key) ? target : null;
   });
   const spendLinkAsk = (outcome: "seen" | "sent" | "declined") => {
     if (!linkAsk || !saveSettings) return;
     if (outcome === "seen" && raceWeekLinkSpent(settings, linkAsk.key)) return;
-    saveSettings({ ...settings, raceLinkAsk: { key: linkAsk.key, outcome } });
+    const raceLinkAsk = { key: linkAsk.key, outcome };
+    if (patchSettings) patchSettings({ raceLinkAsk });
+    else saveSettings({ ...settings, raceLinkAsk });
   };
   const fieldIntro = showFieldIntro ? fieldIntroCandidates(races?.participations || [], todayStr) : [];
   // Group news is held from the first render it arrives in, so spending it (the hub drops it) can't pull the card from under the reader.

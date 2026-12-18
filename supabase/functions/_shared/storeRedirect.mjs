@@ -78,7 +78,7 @@ export function routeScan({ method, userAgent, src, to, start }) {
   return {
     platform: device,
     src: tag,
-    location: targetFor(target, tag, { start: target === "other" && normalizeStart(start) === "plan" }),
+    location: targetFor(target, tag, { start: target === "other" && tag.startsWith(WATCH_PREFIX) && normalizeStart(start) === "plan" }),
     count: method === "GET" && !isBot(userAgent),
   };
 }

@@ -9,6 +9,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -22,36 +23,44 @@ class InstallReferrerPlugin : Plugin() {
     // Rejects with unavailable | not_supported | timeout | failed.
     @PluginMethod
     fun read(call: PluginCall) {
+        val done = AtomicBoolean(false)
+        var main: Handler? = null
+        var worker: ExecutorService? = null
+        var client: InstallReferrerClient? = null
+
+        // The first outcome wins; a late callback finds `done` set. Every path ends here: timeout
+        // removed, connection and executor closed.
+        fun finish(code: String?, ret: JSObject?) {
+            if (!done.compareAndSet(false, true)) return
+            try { main?.removeCallbacksAndMessages(null) } catch (_: Throwable) { }
+            try { client?.endConnection() } catch (_: Throwable) { }
+            try { worker?.shutdown() } catch (_: Throwable) { }
+            try {
+                if (ret != null) call.resolve(ret) else call.reject(code ?: "failed")
+            } catch (_: Throwable) { }
+        }
+
         try {
-            val done = AtomicBoolean(false)
-            val main = Handler(Looper.getMainLooper())
-            val worker = Executors.newSingleThreadExecutor()
-            val client = InstallReferrerClient.newBuilder(context).build()
+            val handler = Handler(Looper.getMainLooper())
+            val executor = Executors.newSingleThreadExecutor()
+            val c = InstallReferrerClient.newBuilder(context).build()
+            main = handler
+            worker = executor
+            client = c
 
-            // The first outcome wins; a late callback finds `done` set. The connection always ends.
-            fun finish(code: String?, ret: JSObject?) {
-                if (!done.compareAndSet(false, true)) return
-                try { main.removeCallbacksAndMessages(null) } catch (_: Throwable) { }
-                try { client.endConnection() } catch (_: Throwable) { }
-                try { worker.shutdown() } catch (_: Throwable) { }
-                try {
-                    if (ret != null) call.resolve(ret) else call.reject(code ?: "failed")
-                } catch (_: Throwable) { }
-            }
-
-            main.postDelayed({
+            handler.postDelayed({
                 try { finish("timeout", null) } catch (_: Throwable) { }
             }, TIMEOUT_MS)
 
-            client.startConnection(object : InstallReferrerStateListener {
+            c.startConnection(object : InstallReferrerStateListener {
                 override fun onInstallReferrerSetupFinished(responseCode: Int) {
                     try {
                         when (responseCode) {
                             InstallReferrerClient.InstallReferrerResponse.OK ->
                                 // A binder call: off the main thread.
-                                worker.execute {
+                                executor.execute {
                                     try {
-                                        val d = client.installReferrer
+                                        val d = c.installReferrer
                                         finish(null, JSObject()
                                             .put("referrer", d.installReferrer ?: "")
                                             .put("installBeginSec", d.installBeginTimestampSeconds))
@@ -71,7 +80,7 @@ class InstallReferrerPlugin : Plugin() {
                 }
             })
         } catch (_: Throwable) {
-            try { call.reject("unavailable") } catch (_: Throwable) { }
+            try { finish("unavailable", null) } catch (_: Throwable) { }
         }
     }
 

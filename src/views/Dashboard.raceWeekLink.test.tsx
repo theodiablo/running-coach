@@ -76,10 +76,41 @@ describe("Dashboard race-week link prompt", () => {
     expect(title()).toBeNull();
   });
 
-  it("is not offered when live sharing is off on this device", () => {
+  it("is offered with the switch off, saying the link shows once sharing is on", () => {
     localStorage.setItem(LIVE_SHARE_KEY, "0");
     renderDash();
-    expect(title()).toBeNull();
+    expect(title()).not.toBeNull();
+    expect(screen.getByText(/once live sharing is on for the race/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn on and send my link" })).toBeInTheDocument();
+  });
+
+  it("arms the switch with one tap, then sends the link", async () => {
+    localStorage.removeItem(LIVE_SHARE_KEY);
+    shareText.mockResolvedValue("shared");
+    renderDash();
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Turn on and send my link" }));
+    expect(localStorage.getItem(LIVE_SHARE_KEY)).toBe("1");
+    await waitFor(() => expect(shareText).toHaveBeenCalled());
+  });
+
+  it("arms the switch, then asks before creating a link when there is none", async () => {
+    localStorage.setItem(LIVE_SHARE_KEY, "0");
+    store.cached = null;
+    store.ensured = TOKEN;
+    renderDash();
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Turn on and send my link" }));
+    expect(localStorage.getItem(LIVE_SHARE_KEY)).toBe("1");
+    expect(screen.getByText("Create your sharing link?")).toBeInTheDocument();
+    expect(shareText).not.toHaveBeenCalled();
+  });
+
+  it("spends through a patch when the hub offers one, never a stale whole-blob write", () => {
+    const patchSettings = vi.fn();
+    const p = renderDash({ patchSettings });
+    expect(patchSettings).toHaveBeenCalledWith({ raceLinkAsk: { key: "e1", outcome: "seen" } });
+    expect(p.saveSettings).not.toHaveBeenCalled();
   });
 
   it("is spent as soon as it has been seen, once per race", () => {

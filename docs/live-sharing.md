@@ -710,15 +710,17 @@ gate, and it builds no plan.
 
 ## Race-week prompt
 
-Live sharing is on for most runners and the link is almost never sent (19 runs
-shared, 2 watched). In the 7 days before a race, Home's attention slot asks once:
+The link is almost never sent (19 runs shared, 2 watched). In the 7 days before a race, Home's attention slot asks once:
 "Who's following you on Sunday?" (`RaceWeekLinkCard`), **Send my link** or **Not now**.
 
 - **When** (`raceWeekTarget`, `src/utils/raceWeekLink.ts`): the plan's race in
   `planPhase`'s `raceWeek` (unsettled, race day included), or the soonest wishlisted
   participation, 0 to 7 days away by local date; never in race-day mode (its card
-  already holds the link) and only while this device's share switch is on
-  (`liveShareArmed`), since a link with the switch off shows nothing.
+  already holds the link). It shows whether or not this device's share switch is on
+  (`liveShareArmed`): with it off the body says the link will show where they are
+  once live sharing is on for the race, and the button reads **Turn on and send my
+  link**; one tap arms the switch through `setLiveShareArmed` (the recorder
+  toggle's writer), then follows the send path below.
 - **Slot order:** right after a race date change, ahead of the stretch suggestion,
   open sessions, update and review: it is time-boxed to the week and spends itself,
   while those recur. A date change goes first because it can move the race out of the week.
@@ -731,7 +733,7 @@ shared, 2 watched). In the 7 days before a race, Home's attention slot asks once
   = { key, outcome: "seen" | "sent" | "declined" }`, written when the card has been on
   screen (`useSeenOnScreen`), sent, or declined; "sent" never downgrades to "seen".
   Absent means never asked, so it reaches existing runners (like `raceFieldIntroSeen`).
-  Only the latest race is stored. Whether it was sent from the prompt is the
+  Only the latest race is stored, written through the hub's `patchSettings` so an async send can't overwrite a newer settings change. Whether it was sent from the prompt is the
   outcome; nothing about viewers is stored.
 
 ## The public page promotes the app

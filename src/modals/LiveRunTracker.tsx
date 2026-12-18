@@ -45,7 +45,8 @@ import { RouteFinderSheet } from "./RouteFinderSheet";
 import { PremiumTeaserSheet } from "./PremiumTeaserSheet";
 import { RunCelebration } from "./RunCelebration";
 import { isNative } from "../native";
-import { LIVE_SHARE_KEY, routeSuggestEnabled } from "../constants";
+import { routeSuggestEnabled } from "../constants";
+import { liveShareArmed, setLiveShareArmed } from "../live/shareSwitch";
 import { isBgLocationDisclosed, markBgLocationDisclosed } from "../geo/disclosure";
 import { canShowPremiumTeaser, isPremiumActive } from "../premium";
 import { previewCue, primeCues } from "../cues";
@@ -211,9 +212,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   // ── Live sharing ──────────────────────────────────────────────────────────
   // ONE switch (docs/live-sharing.md): on means readable at the standing share link and by the runner's
   // own sessions. Free, no premium gate. Per-device (LIVE_SHARE_KEY): another device must not decide it.
-  const [shareLive, setShareLive] = useState(() => {
-    try { return localStorage.getItem(LIVE_SHARE_KEY) === "1"; } catch { return false; }
-  });
+  const [shareLive, setShareLive] = useState(liveShareArmed);
   // What actually governs publishing and the on-air indicator.
   // Set the moment the broadcast is torn down, so a re-render after the row has
   // been deleted can't resurrect it with one last "ended" write.
@@ -230,7 +229,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     const key = cheerKeyRef.current;
     if (!key) return;
     const n = await fetchRunCheers(key);
-    if (n == null) return;
+    if (n == null || cheerKeyRef.current !== key) return;
     cheersRef.current = n;
     setCheers(n);
   }, []);
@@ -268,9 +267,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   }, [markShareUsed]);
   const armShare = (on: boolean) => {
     setShareLive(on);
-    try { localStorage.setItem(LIVE_SHARE_KEY, on ? "1" : "0"); } catch { /* quota — non-fatal */ }
-    if (on) track("live_share_enabled", {});
-    else track("live_share_disabled", {});
+    setLiveShareArmed(on);
     // Idle: nothing is on the air yet, and startTracking mints the token.
     if (state === "idle") return;
     if (on) putOnAir(); else takeOffAir();

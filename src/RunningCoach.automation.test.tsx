@@ -283,7 +283,8 @@ describe("RunningCoach · plan automation", () => {
       await boot();
       fireEvent.click(screen.getByRole("button", { name: "Coach" }));
       fireEvent.click(await screen.findByRole("button", { name: "Open what's next" }));
-      fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+      // The sheet's own button; Home's race-week card also says "Not now".
+      fireEvent.click((await screen.findAllByRole("button", { name: "Not now" })).at(-1)!);
       expect(stored().whatsNextFor).toBeUndefined();
     });
 

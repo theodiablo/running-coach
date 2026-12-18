@@ -250,12 +250,21 @@ describe("OnboardingWizard: how did you find us", () => {
 
   describe("which link brought the runner", () => {
     it("counts once on completion, from the web stash read at mount, never before", () => {
-      captureJoinIntent({ token: "0123456789abcdef0123456789abcdef", editionId: "bilbao-half-2027-04-11", auth: "signup" });
+      capturePlanIntent();
       const { onSaveProgress } = setup({ onboardStep: 1 });
       fireEvent.click(screen.getByText("Skip this question"));
       expect(onSaveProgress).toHaveBeenCalled();
       expect(countSignupLink).not.toHaveBeenCalled();
-      localStorage.clear(); // the app spends the stash as onboarding begins
+      localStorage.clear(); // the plan intent is spent at onboarding start (consumePlanIntent)
+      finishFitness();
+      expect(countSignupLink.mock.calls).toEqual([["live"]]);
+    });
+
+    it("counts a join stash as an invite; the app does not spend it at onboarding start", () => {
+      captureJoinIntent({ token: "0123456789abcdef0123456789abcdef", editionId: "bilbao-half-2027-04-11", auth: "signup" });
+      setup({ onboardStep: 1 });
+      fireEvent.click(screen.getByText("Skip this question"));
+      expect(countSignupLink).not.toHaveBeenCalled();
       finishFitness();
       expect(countSignupLink.mock.calls).toEqual([["invite"]]);
     });

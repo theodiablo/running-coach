@@ -20,7 +20,7 @@ of link that brought the runner:
 | `share_card` | a shared run card (`/get?src=share-*`) |
 | `flyer` | a printed code (`/get` with any other `src`) |
 | `other` | a link we can't place: a Play campaign that isn't ours, an address typed with no `src` |
-| `none` | no link: organic Play install, an install older than 30 days, or a web visitor with no stash |
+| `none` | no link: organic Play install, an install older than 30 days, or a web visitor with no stash (on web this includes share-card and flyer visitors, whose `/get` hop leaves no stash) |
 
 Nothing else: no platform, no `src` slug, no campaign name, no install time. The
 value is computed in memory and only the enum leaves the device. Where it can't
@@ -37,7 +37,10 @@ definer `signup_link_count(p_link)` (signed-in callers only; the server's UTC
 month; an unknown value fails the check and is dropped).
 
 - **A joint key would shrink the cells.** `(month, source, link)` could reveal
-  both answers of one runner; two tables give only marginals.
+  both answers of one runner; two tables give only marginals. Limit: on a day
+  with a single onboarding, the difference between two daily backups gives the
+  (source, link type) pair together and, through `auth.users.created_at`, the
+  account. Monthly cells make that rare, not impossible.
 - **Different denominators.** The question is counted on every platform when
   shown; the link only where measured, shown or not.
 - **Old bundles keep working** and a failure in one count can't lose the other.

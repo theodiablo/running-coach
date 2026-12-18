@@ -8,6 +8,7 @@ import { watchUrl } from "../live/shareLink";
 import { readCachedShareLink } from "../live/shareLinkStore";
 import { useShareLink } from "../hooks/useShareLink";
 import { useSeenOnScreen } from "../hooks/useSeenOnScreen";
+import { liveShareArmed, setLiveShareArmed } from "../live/shareSwitch";
 import { shareText } from "../share/shareLinkText";
 import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
@@ -27,6 +28,7 @@ export function RaceWeekLinkCard({ date, days, onSeen, onSent, onDismiss, showTo
   const { t } = useTranslation();
   const link = useShareLink(showToast);
   const [askCreate, setAskCreate] = useState(false);
+  const [armed, setArmed] = useState(liveShareArmed);
   const [note, setNote] = useState<"sent" | "copied" | "ready" | null>(null);
   const ref = useSeenOnScreen<HTMLDivElement>(true, onSeen);
   const day = new Date(date + "T12:00:00").toLocaleDateString(currentLocaleTag(), { weekday: "long" });
@@ -51,6 +53,7 @@ export function RaceWeekLinkCard({ date, days, onSeen, onSent, onDismiss, showTo
 
   const send = () => {
     if (link.busy) return;
+    if (!armed) { setLiveShareArmed(true); setArmed(true); }
     if (!link.token) { setAskCreate(true); return; }
     if (!link.confirmed) { showToast(t("liveShare.link.unconfirmed"), "err"); return; }
     void share(link.token);
@@ -63,7 +66,7 @@ export function RaceWeekLinkCard({ date, days, onSeen, onSent, onDismiss, showTo
         <span className="w-9 h-9 shrink-0 rounded-full bg-ok/15 text-ok-fg grid place-items-center"><Radio size={17}/></span>
         <div className="min-w-0">
           <p className="text-sm font-bold text-fg-strong">{title}</p>
-          <p className="text-xs text-fg-muted leading-snug mt-0.5">{t("liveShare.raceWeek.body")}</p>
+          <p className="text-xs text-fg-muted leading-snug mt-0.5">{t(armed ? "liveShare.raceWeek.body" : "liveShare.raceWeek.bodyOff")}</p>
         </div>
       </div>
       {done ? (
@@ -72,7 +75,7 @@ export function RaceWeekLinkCard({ date, days, onSeen, onSent, onDismiss, showTo
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="success" size="sm" onClick={send} disabled={link.busy}>{t("liveShare.raceWeek.send")}</Button>
+          <Button variant="success" size="sm" onClick={send} disabled={link.busy}>{t(armed ? "liveShare.raceWeek.send" : "liveShare.raceWeek.sendOn")}</Button>
           <Button variant="ghost" size="sm" onClick={onDismiss}>{t("liveShare.raceWeek.notNow")}</Button>
         </div>
       )}

@@ -333,6 +333,13 @@ covers the count).
   show nothing. **Wrong-run edge**: a page latched on finished run A, tapped
   after the same runner started public run B, cheers B (the token names a
   runner, not a run). Rare and harmless: only a count moves.
+- **Public sharing turned off mid-run** (or the run taken off air) keeps
+  `shared_public` true on the ledger, so for 24 h after the start a
+  hand-crafted POST with the link can still add cheers to that run. No page
+  offers the button; only a count moves.
+- **The per-IP limit** keys on the first `x-forwarded-for` entry (as
+  `live-watch` and `group-invite` do), which a caller can vary; the 500 cap is
+  the real bound.
 - **What can attribute an increment.** The stored data holds no visitor. But
   the function's invocation log keeps the caller's IP and the time for its
   retention, and the row's `xmin` and the WAL date its latest change, so for

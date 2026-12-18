@@ -167,4 +167,24 @@ describe("LiveRunTracker · cheers", () => {
     await flush(2_000);
     expect(onFinish.mock.calls[0][0]).toMatchObject({ cheers: 9 });
   });
+
+  it("drops a read that resolves after the run was discarded and another started", async () => {
+    let late!: (n: number) => void;
+    h.reads.mockImplementationOnce(() => new Promise<number>(res => { late = res; }));
+    await run();
+    await stop();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Discard" })); });
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Discard" }).at(-1)!); });
+    await flush();
+    h.watchers.length = 0;
+    vi.setSystemTime(START + 600_000);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /start run/i })); });
+    await flush();
+    for (let i = 0; i < 4; i++) { const t = START + 600_000 + i * 20_000; vi.setSystemTime(t); feed(48.85 + i * 0.001, t); }
+    await flush();
+    await act(async () => { late(9); });
+    await flush();
+    await stop();
+    expect(screen.queryByText(/cheer/)).toBeNull();
+  });
 });

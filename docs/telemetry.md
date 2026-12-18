@@ -413,7 +413,10 @@ promises only that the answer is not saved with the account.
 `signup_link_counts` is a separate table from the question's, on the same
 reasoning: a joint `(month, source, link)` key would split a month into cells
 small enough to read both answers of one runner, where two tables give only
-marginals. The value says a little about the platform (`share_card` and `flyer`
+marginals. (On a day with a single onboarding, the difference between two daily
+backups gives the pair together and, through `auth.users.created_at`, the
+account: the monthly grain makes that rare, not impossible.) Web `none`
+includes share-card and flyer visitors. The value says a little about the platform (`share_card` and `flyer`
 arrive almost only through Play, `invite` only through the web), which is
 inherent to it, and a month's row still covers everyone with that value. On
 Android the Play install referrer is read once, in memory, when onboarding

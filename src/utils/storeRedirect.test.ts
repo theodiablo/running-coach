@@ -163,6 +163,14 @@ describe("routeScan: web pass-through is whitelisted", () => {
     expect(r("ios")).not.toContain("start=");
   });
 
+  it("passes start=plan for watch sources only, never a share card or flyer", () => {
+    for (const src of ["share-card", "share-x", "gym", "invite-abc", "none"]) {
+      const l = routeScan({ method: "GET", userAgent: WINDOWS, src, to: "web", start: "plan" }).location;
+      expect(l).not.toContain("start=");
+      expect(l).toBe(routeScan({ method: "GET", userAgent: WINDOWS, src, to: "web" }).location);
+    }
+  });
+
   it("drops any other value, extra param and host-looking input", () => {
     for (const start of ["PLAN", "plan&x=1", "//evil.example", "1", "", null]) {
       expect(web({ start })).not.toContain("start=");
