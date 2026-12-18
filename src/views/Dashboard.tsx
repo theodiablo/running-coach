@@ -38,7 +38,6 @@ import { FieldIntroCard } from "../components/races/FieldIntroCard";
 import { WatchConnectCard } from "../components/WatchConnectCard";
 import { watchConnectDue } from "../utils/watchConnectNudge";
 import { importProviders } from "../imports/registry";
-import { cachedCloudStatus } from "../imports/cloudStatus";
 import { GroupNewsCard } from "../components/races/GroupNewsCard";
 import type { GroupHomeNews } from "../raceGroup";
 import type { StretchLogEntry, StretchSuggestion } from "../utils/stretchSuggest";
