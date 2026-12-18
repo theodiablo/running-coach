@@ -106,7 +106,9 @@ export function drawBadgesCard(ctx: Ctx, m: BadgesModel, t: TFn) {
   const top = 244 + Math.max(0, (326 - (rows * tile + (rows - 1) * gap)) / 2);
   m.badges.forEach((b, i) => {
     const row = Math.floor(i / cols);
-    const x = (CARD_W - (cols * tile + (cols - 1) * gap)) / 2 + (i % cols) * (tile + gap);
+    // A short last row is centred instead of hanging off the left edge.
+    const inRow = row === rows - 1 ? m.total - row * cols : cols;
+    const x = (CARD_W - (inRow * tile + (inRow - 1) * gap)) / 2 + (i % cols) * (tile + gap);
     const yy = top + row * (tile + gap);
     roundRectPath(ctx, x, yy, tile, tile, tile * 0.28);
     ctx.fillStyle = b.unlocked ? TILE_LIT : TILE_LOCKED;

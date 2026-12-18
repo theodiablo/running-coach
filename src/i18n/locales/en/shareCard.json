@@ -101,5 +101,25 @@
     "caption": "badges earned",
     "summary": "{{unlocked}} of {{total}} badges earned.",
     "open": "Share"
+  },
+  "stats": {
+    "title": "Share your stats",
+    "eyebrowYear": "{{year}} so far",
+    "eyebrowAll": "All time",
+    "unit": "km",
+    "climb": "climbed",
+    "hours_one": "hour",
+    "hours_other": "hours",
+    "runs_one": "run",
+    "runs_other": "runs",
+    "weeks_one": "active week",
+    "weeks_other": "active weeks",
+    "longest": "longest run",
+    "summary": "{{title}}: {{km}}. {{details}}.",
+    "thisYear": "This year",
+    "allTime": "All time",
+    "open": "Share",
+    "openLabel": "Share your stats",
+    "period": "Period"
   }
 }

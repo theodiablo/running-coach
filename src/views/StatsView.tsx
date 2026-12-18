@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ChevronDown, TrendingUp } from "lucide-react";
+import { ChevronDown, Share2, TrendingUp } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid, ReferenceLine } from "recharts";
 import { VERT_COST } from "../constants";
 import { fmt, weekKey, weekStart, ymd } from "../utils/format";
@@ -17,6 +17,9 @@ import { HRZonesCard } from "../components/HRZonesCard";
 import { StretchStatsCard } from "../components/StretchStatsCard";
 import type { StretchLogEntry } from "../utils/stretchSuggest";
 import { isCrossTraining } from "../types";
+import { canShareImage } from "../share/shareImage";
+import type { MomentEntry, ShareMoment } from "../share/moments";
+import { allTimeStats } from "../utils/yearStats";
 import { planPhase } from "../utils/planPhase";
 import type { Plan, RacesState, Run, SettingsState } from "../types";
 
@@ -28,6 +31,7 @@ type StatsViewProps = {
   goTab?: (tab: string) => void;
   isPremium?: boolean;
   stretchLog?: StretchLogEntry[];
+  openShareMoment?: (moment: ShareMoment, entry: MomentEntry) => void;
 };
 type StatCard = { l: string; v: string; s: string; c: string };
 type Period = "4w" | "12w" | "all";
@@ -69,6 +73,14 @@ export function StatsView(props: StatsViewProps) {
       <div className="px-4 pt-6 pb-0 flex items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{t("progress.stats.title")}</h2>
         {runs.length > 0 && (
+          <div className="flex items-center gap-2 min-w-0">
+          {props.openShareMoment && canShareImage() && allTimeStats(runs).km > 0 && (
+            <button type="button" aria-label={t("shareCard.stats.openLabel")}
+              onClick={() => props.openShareMoment?.({ kind: "stats", runs, today: ymd(new Date()) }, "stats")}
+              className="shrink-0 w-9 h-9 rounded-xl bg-surface text-fg-muted hover:text-fg flex items-center justify-center">
+              <Share2 size={16} aria-hidden />
+            </button>
+          )}
           <div className="flex bg-surface rounded-xl p-1 gap-0.5">
             {(["4w","12w","all"] as const).map(p => (
               <button key={p} onClick={() => setPeriod(p)} aria-pressed={period === p}
@@ -76,6 +88,7 @@ export function StatsView(props: StatsViewProps) {
                 {t("progress.stats.period." + p)}
               </button>
             ))}
+          </div>
           </div>
         )}
       </div>

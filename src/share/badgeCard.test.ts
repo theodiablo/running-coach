@@ -123,7 +123,7 @@ describe("momentCard for badges", () => {
     expect(one("en", 3)).not.toBe(one("en", 4));
   });
   it("has no card for kinds that are not built yet", () => {
-    expect(momentCard({ kind: "stats" } as never, t)).toBeNull();
+    expect(momentCard({ kind: "year" } as never, t)).toBeNull();
   });
 });
 

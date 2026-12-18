@@ -101,5 +101,25 @@
     "caption": "insignias conseguidas",
     "summary": "{{unlocked}} de {{total}} insignias conseguidas.",
     "open": "Compartir"
+  },
+  "stats": {
+    "title": "Comparte tus estadísticas",
+    "eyebrowYear": "{{year}} hasta ahora",
+    "eyebrowAll": "Desde el principio",
+    "unit": "km",
+    "climb": "de desnivel",
+    "hours_one": "hora",
+    "hours_other": "horas",
+    "runs_one": "entrenamiento",
+    "runs_other": "entrenamientos",
+    "weeks_one": "semana activa",
+    "weeks_other": "semanas activas",
+    "longest": "entrenamiento más largo",
+    "summary": "{{title}}: {{km}}. {{details}}.",
+    "thisYear": "Este año",
+    "allTime": "Desde el principio",
+    "open": "Compartir",
+    "openLabel": "Compartir tus estadísticas",
+    "period": "Periodo"
   }
 }

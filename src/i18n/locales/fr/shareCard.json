@@ -101,5 +101,25 @@
     "caption": "badges obtenus",
     "summary": "{{unlocked}} badges obtenus sur {{total}}.",
     "open": "Partager"
+  },
+  "stats": {
+    "title": "Partager tes stats",
+    "eyebrowYear": "{{year}} jusqu'ici",
+    "eyebrowAll": "Depuis le début",
+    "unit": "km",
+    "climb": "de dénivelé",
+    "hours_one": "heure",
+    "hours_other": "heures",
+    "runs_one": "sortie",
+    "runs_other": "sorties",
+    "weeks_one": "semaine active",
+    "weeks_other": "semaines actives",
+    "longest": "plus longue sortie",
+    "summary": "{{title}} : {{km}}. {{details}}.",
+    "thisYear": "Cette année",
+    "allTime": "Depuis le début",
+    "open": "Partager",
+    "openLabel": "Partager tes stats",
+    "period": "Période"
   }
 }
