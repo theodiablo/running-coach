@@ -171,8 +171,8 @@ export async function sweepOrphanedCards(runIds: ReadonlySet<string>, now = Date
 let switchRead: { at: number; on: boolean } | null = null;
 const SWITCH_TTL_MS = 5 * 60 * 1000;
 
-// The global switch (app_config.share_links), or this account's `share_links` flag (profiles.features, or the
-// global list) for the staged rollout. A failed read (or a project without the column yet) is off: the button never shows.
+// The global switch (app_config.share_links), or this account's `share_links` flag (profiles.features)
+// for the staged rollout. A failed read (or a project without the column yet) is off: the button never shows.
 export async function shareLinksOn(): Promise<boolean> {
   if (switchRead && Date.now() - switchRead.at < SWITCH_TTL_MS) return switchRead.on;
   try {
