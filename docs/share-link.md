@@ -1,4 +1,4 @@
-# Share card: a card that leads somewhere (Level A built, Level B approved, not built)
+# Share card: a card that leads somewhere (Level A built, Level B approved, in progress)
 
 Status: **Level A is built** (2026-12-18: the address on every card, the caption
 link on its own line, Copy link after a share; see `docs/share-card.md`). Level B
@@ -50,7 +50,8 @@ constant only, and the encoder must pass `scripts/check-bundle-regex.mjs`.
 
 ## Level B: a public page per shared card (hybrid)
 
-Status: **design, approved 2026-12; not built** (security review applied).
+Status: **design, approved 2026-12; package 1 (core and serializer) built**
+(security review applied).
 A link such as `https://run.camboulive.solutions/c/<token>` that previews as the
 card in a chat app and opens a page drawing the card, with the store buttons.
 
@@ -90,11 +91,18 @@ type PublicCard = { v: 1; locale: "en" | "fr" | "es"; source: string | null; che
   `finish` and `maskRadiusPx` are **not stored**: they would give the offset
   centres and, with the radius in metres known (`MASK_M` + offset), the scale.
   The page draws with `drawRoutePaths` (a pre-clipped variant of
-  `drawRouteLine`: box clip only, no circle clip). The builder's PNG is
+  `drawRouteLine`: box clip only, no circle clip); `fromPublicCard` hands it
+  `{paths, preclipped: true}`, which `drawCard` dispatches on. The builder's PNG is
   unchanged. What remains is what the PNG already shows: a line in a box, with
   two gaps.
 - **Dropped** since nothing needs them: `keptM`, `keptPoints`, `masked`,
-  `WeekDay.date`, `dayLabels` (derived from the runner's locale on the page).
+  `WeekDay.date`, `dayLabels` (derived from the runner's locale on the page),
+  and the week model's `stats` (`runFigure`/`runLine` carry what is drawn).
+  `routeShape` already widens its own clip by half a stroke, so for a real
+  trace the re-clip is a no-op kept as a second wall; its test aims lines at
+  the circles. A card whose route is empty after the clip stores
+  `showRoute: false` and no shape. A pace slower than 99:59 /km is not shown on
+  any card (a typo or a stroll, and past the pace format).
 - **Text is keys + vars, resolved in the runner's locale on the visitor's
   device.** The model is already `Line`s, and it keeps what an account can
   host indefinitely narrow: every key matches an allowlist, so no card holds
@@ -107,8 +115,11 @@ type PublicCard = { v: 1; locale: "en" | "fr" | "es"; source: string | null; che
   and `dayName`).
 - **Normalised at publish** (functional fixes): `runDay: {today: true}` is
   stored as its weekday (a page read next week must not say "Today"); an
-  unknown `activity` is mapped to `other` on the client before the key is
-  built; the race title is not stored, only the catalogue `editionId`.
+  unknown `activity` or run type is mapped to `other` / `OTHER` in
+  `cardModel` before the key is built (the builder's PNG printed the raw key);
+  the race title is not stored, only the catalogue `editionId`. `c` adds
+  `header.title` to the card it serves (`servedCard`); a stored card with a
+  `title` is `invalid`.
 - **Styling is today's**: a redesign restyles old pages; a breaking
   `CardView` change ships an upgrade in `fromPublicCard` (`v`), and committed
   v1 fixtures must keep drawing. Fonts: `loadCardFonts()` before the first
@@ -125,29 +136,40 @@ passed through) or answers `invalid`. The client runs it before sending.
   `bpm`, `m`) are enums.
 - **Keys**: `shareCard.head.run.r[1-6]`, `shareCard.head.pb.p[1-3]`, the named
   `shareCard.*` leaves the model emits, `shareCard.activity.<bike|elliptical|
-  swim|rower|other>`, `bestEfforts.dist.<1k|5k|10k|half|marathon>`,
+  rower|other>` (the locales have no `swim`), `bestEfforts.dist.<1k|5k|10k|hm|fm>`,
   `common.phases.<enum>`, `common.types.<enum>`. Vars: `count` only on the
   cheers key, an integer 1 to `CHEERS_MAX`; `delta` only on
   `shareCard.number.faster`, `^\d{1,2} s$` or a duration.
 - **Per-field figures**: duration `^\d{1,3}(:\d\d){1,2}$|^--(:--)?$`; km
   `^\d{1,4}([.,]\d)?$`; pace `^\d{1,2}:\d\d$|^--:--$`; elevation
   `^\+\d{1,5}$`; heart rate `^\d{2,3}$`; `runFigure` a duration or
-  `<km> km`; `runLine` figures with their units joined by ` · `, ≤ 64.
+  `<km> km`; `runLine` figures with their units joined by ` · `, ≤ 64, empty
+  for an indoor session with nothing past its time. Each stat's label fixes its
+  format and its one unit (`time` has none). Unknown fields anywhere are
+  `invalid`, not dropped.
 - **Dates**: `date` `^\d{4}-\d{2}-\d{2}$`, a real date.
 - **`source`**: an allowlisted brand prefix (`Garmin`, `COROS`, `Suunto`,
   `Polar`, `Apple Watch`, the attribution the imports write) plus an optional
-  model of ≤ 24 chars of `[A-Za-z0-9 +-]`; anything else is stored as null.
+  model of ≤ 32 chars of `[A-Za-z0-9 +-]` ("Forerunner 965 Solar Edition" is
+  28); a brand with an unusable model keeps the brand (Garmin's attribution
+  must survive), anything else is stored as null.
 - **Race title**: `editionId` ≤ 64 chars of `[A-Za-z0-9_-]`. `c` rebuilds the
   label from `races`/`race_editions` rows with `verified = true` only (a port
   of `editionLabel`, parity-tested), else the card has no title. No runner
   text reaches the page through it.
-- **Any string** is NFC-normalised and lowercased before the URL checks
+- **Any figure or free-form string** (never a key, whose dots are its shape)
+  is NFKC-normalised (a fullwidth `．` folds to `.`) and lowercased before the URL checks
   (`://`, `www.`, `@`, `\.\p{L}{2,}`), and rejects control and bidi
   override/isolate characters and `<`, `>`. With the rules above, these are a
   second wall.
 - **Numbers** finite and ranged (`weekN`, `weekM` 1-60; `done`, `planned`
   0-21; `weekKm` 0-2000; `daysToGo` 0-1000; `block` 1-200; `weekday` 0-6).
-  **Route**: ≤ 64 paths, ≤ 4000 points, inside `ROUTE_BOX` ± the stroke.
+  **Route**: ≤ 64 paths of ≥ 2 points, ≤ 4000 points, inside `ROUTE_BOX` ± the
+  stroke. `toPublicCard` keeps the longest paths within 64 and 2800 points
+  (the 48 KB cap binds first), so a trace with many GPS gaps still publishes.
+  `validatePublicCard` answers `{ok: true, card}` | `{ok: false, reason}`
+  (the reason is for logs); the rebuilt card is in a fixed key order, which is
+  what `card_hash` hashes.
 
 ### The token: server-minted
 

@@ -4,7 +4,8 @@ import { rankRunEfforts, isPersonalBest, isFirstEffort } from "../utils/bestEffo
 import type { EffortRank } from "../utils/bestEfforts";
 import { planPhase, mainRace } from "../utils/planPhase";
 import { fmt, addDays } from "../utils/format";
-import { isCrossTraining } from "../types";
+import { isCrossTraining, RUN_ACTIVITIES } from "../types";
+import { TCLR } from "../constants";
 import { CHEERS_MAX, shownCheers } from "../live/cheerCount";
 import type { Participation, Plan, PlanSession, PlanWeek, Run, SettingsState } from "../types";
 
@@ -91,7 +92,9 @@ export function statsFor(run: Run, showPace: boolean, showHr = false): Stat[] {
     return showHr && run.hr ? [time, { label: { key: "shareCard.stat.hr" }, value: String(run.hr), unit: "bpm" }] : [time];
   }
   const out: Stat[] = [{ label: { key: "shareCard.stat.distance" }, value: fmt.km(run.km), unit: "km" }, time];
-  if (showPace && run.durationSec) out.push({ label: { key: "shareCard.stat.pace" }, value: fmt.pace(run.durationSec / Number(run.km)), unit: "/km" });
+  // A pace slower than 99:59 /km is a typo or a stroll logged as a run: no figure, so none to publish.
+  const paceSec = run.durationSec ? Math.round(run.durationSec / Number(run.km)) : 0;
+  if (showPace && paceSec && paceSec < 6000) out.push({ label: { key: "shareCard.stat.pace" }, value: fmt.pace(paceSec), unit: "/km" });
   // Only a climb the run actually recorded or was given: flat and unknown both read as nothing.
   const climb = Math.round(Number(run.elevation) || 0);
   if (climb >= 1) out.push({ label: { key: "shareCard.stat.elevation" }, value: `+${climb}`, unit: "m" });
@@ -137,7 +140,8 @@ export function numberModel(input: CardInput, showPace: boolean, showHr = false)
     };
   }
   if (isIndoor(run)) {
-    const act = typeof run.activity === "string" ? run.activity : "other";
+    // An activity the key list doesn't know reads as a workout, never as a raw key.
+    const act = RUN_ACTIVITIES.find(a => a === run.activity) ?? "other";
     return { tag: null, label: { key: `shareCard.activity.${act}` }, figure: fmt.dur(run.durationSec), context: null, stats };
   }
   return { tag: null, label: null, figure: fmt.km(run.km), unit: "km", context: null, stats };
@@ -201,7 +205,9 @@ export function weekModel(input: CardInput, showPace = true, showHr = false): We
   const weekKm = input.runs
     .filter(r => r.date >= week.startDate! && r.date <= end && !isCrossTraining(r) && r !== run && (!run.id || r.id !== run.id))
     .reduce((s, r) => s + (Number(r.km) || 0), isCrossTraining(run) ? 0 : Number(run.km) || 0);
-  const type = String(linked?.type || run.type || "").toUpperCase();
+  const raw = String(linked?.type || run.type || "").toUpperCase();
+  // A type the key list doesn't know reads as "Other", never as a raw key.
+  const type = !raw || raw in TCLR ? raw : "OTHER";
   return {
     header, weekN, weekM,
     phase: week.phase ? { key: `common.phases.${week.phase}` } : null,
