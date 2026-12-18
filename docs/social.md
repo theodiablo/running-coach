@@ -128,10 +128,10 @@ Decided by the maintainer, in this order:
 6. **A shared card that leads somewhere: the address on the card** (built,
    `docs/share-link.md` Level A): every card style prints
    `run.camboulive.solutions/get`, the caption carries the link on its own
-   line, and the builder offers Copy link after a share. No per-run id.
+   line, and the OS share sheet offers Copy. No per-run id.
 
 7. **A public page behind a shared card** (built, dark until the switch,
-   `docs/share-link.md` Level B): "Share as a link" sends `/c/<token>`, which
+   `docs/share-link.md` Level B): the builder's "Add a link" switch sends `/c/<token>` with the image, which
    previews as the card in a chat and opens a page drawing it with the store
    buttons. The page stays until the runner removes it or deletes the run or
    account; the chat preview image goes after 30 days. No name, map or run on

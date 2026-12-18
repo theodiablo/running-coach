@@ -20,14 +20,15 @@ is. No card ranks the runner against anyone, and none mentions a streak.
 ## Code layout
 
 - `src/modals/CardSheet.tsx`: the builder shell (preview, font wait, the
-  pre-rendered export, share, Copy link). It knows nothing about what it
+  pre-rendered export, share). It knows nothing about what it
   draws. `ShareCardSheet` is the run adapter over it; `MomentShareSheet` is
   the adapter for everything here.
-  Two generic slots serve the run adapter's share link and no one else:
-  `footer(handle)` (actions under Share; `handle.withImage` runs a job with the
-  prepared export, one at a time) and `copyUrl` (a link the adapter made, which
-  Copy link then copies). Moment cards and the story never use them: the
-  public card page is for run cards only (`docs/share-link.md`).
+  Four generic slots serve the run adapter's share link and no one else:
+  `shareUrl(image)` (awaited between the export and the hand-off; its URL
+  replaces the app address in the shared text, and `hold` skips this tap's
+  hand-off), `onShareTap`, `above(close)` (notices over the button) and
+  `busyLabel`. Moment cards and the story never use them: the public card
+  page is for run cards only (`docs/share-link.md`).
 - `src/share/moments.ts`: `ShareMoment`, a union on `kind` (`badge`, `badges`,
   `stats`), plus the counter's `MomentEntry` and `MomentStyle`.
 - `src/share/momentCard.ts`: the registry. `momentCard(moment, t, opts)` returns

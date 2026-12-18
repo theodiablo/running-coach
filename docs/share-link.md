@@ -1,7 +1,7 @@
 # Share card: a card that leads somewhere (Level A built, Level B approved, in progress)
 
 Status: **Level A is built** (2026-12-18: the address on every card, the caption
-link on its own line, Copy link after a share; see `docs/share-card.md`). Level B
+link on its own line; see `docs/share-card.md`). Level B
 is **implemented** as a hybrid (2026-12), dark until `app_config.share_links` is
 flipped; the production check is listed under "Unverified from the repo". Related: `docs/share-card.md` (the card), `docs/store-redirect.md`
 (`/get`), `docs/link-source.md` (counting what a link brought), `docs/social.md`
@@ -35,11 +35,10 @@ Every style prints `run.camboulive.solutions/get` (`SHARE_ADDRESS`, pinned to
 `src` (a typed visit files as `none` in "Store link scans", so `none` is now
 mostly people typing the address off a card), nothing per run, drawn whole
 (shrunk, never clipped). The caption is the text line, then the `/get?src=share-<style>`
-link alone on the next line, and a secondary **Copy link** button appears in the
-builder after a successful `"shared"` hand-off. Layout and wording:
+link alone on the next line. Layout and wording:
 `docs/share-card.md`. Tests: `drawCard.test.ts` (address on every style, below
 and clear of the cheers pill and footer, en/fr/es), `shareImage.test.ts`
-(two-line text), `ShareCardSheet.test.tsx` (Copy link). Not done from this
+(two-line text). Not done from this
 design: the digest label change (the `none` line is not relabelled) and the
 `docs/product-metrics.md` note. Unverified: the reply-bar check on a real
 Instagram or WhatsApp story; the address sits at y 600+ of 640, inside the
@@ -304,14 +303,19 @@ bug, and removed rows count toward the daily cap.
   false `limit`.
 
 **On the tap, never ahead of it.** The export is prepared early
-(`docs/share-card.md`, "Speed"), but nothing leaves the phone until **Share as
-a link**: publish, then upload the prepared PNG. **Native**: the sheet opens
-when the upload lands or 1.5 s after the token, whichever is first
-(`shareCardLink`, `src/share/shareLinkPublish.ts`).
-**Web**: the sheet opens as soon as the token arrives and the upload runs in
-the background, because awaiting it would outlive Safari's transient
-activation; if `navigator.share` (or the clipboard) is refused anyway,
-`shareText`'s `"blocked"` path offers the second tap. An unfurler that fetches
+(`docs/share-card.md`, "Speed"), but nothing leaves the phone until the one **Share**
+button is tapped with the **Add a link** switch on (the default): publish, then
+upload the prepared PNG, then the OS sheet carries the image and the card's URL.
+**Native**: the sheet opens when the upload lands or 1.5 s after the token,
+whichever is first (`publishCardLink`, `src/share/shareLinkPublish.ts`).
+**Web**: the upload runs in the background, because awaiting it would outlive
+the tap's transient activation; if the publish itself lapsed it
+(`navigator.userActivation`), the builder says "Your link is ready. Tap Share to
+send it." and the next tap shares the cached URL with nothing awaited. One URL
+per card as drawn (the builder's `prepKey`): sharing it again reuses the URL,
+changing the card publishes a new page. There is no Copy link button; the OS
+sheet offers Copy. A failed publish still shares the image, with the store link
+and an amber notice. An unfurler that fetches
 before the image lands caches the generic image; the page is already whole. A
 failed upload retries once, then the page lives on with the generic preview.
 A failed **publish** shows an inline amber notice and shares nothing (sending
@@ -467,10 +471,10 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
   the PNG's line. Its two gaps still mark roughly where start and finish
   were, as in the PNG.
 - **A masked route from home, up indefinitely.** The image share already
-  shows it; the page adds a URL with no end. Under **Share as a link**, a
+  shows it; the page adds a URL with no end. The **Add a link** switch's hint on a
   route card with the route on says "Anyone with the link can see this card
   until you remove it. Start and finish are hidden, but the route can still
-  show your area." with an inline **Hide route** (`showRoute`); other cards,
+  show your area." (the route switch sits right above); other cards,
   the first sentence; and when heart rate is on, "It shows your heart rate."
   is added. Run detail shows "Shared as a link" for as long as it is.
 - **New public door, no ids or coordinates**: security review (opus) before
@@ -519,7 +523,7 @@ own backups for their retention period."
 
 ### Copy (en; fr `tu`, es `tú`, no em dashes)
 
-**Share as a link**; "Creating link…"; "Couldn't create the link. Check your
+**Add a link**; "Creating link…"; "Your link is ready. Tap Share to send it."; "Couldn't create the link. Check your
 connection and try again."; "You've made 20 links today. Try again tomorrow."
 / "You have 1000 shared cards. Remove some in Settings → Account." / "Links
 are busy today. Try again tomorrow."; "It shows your heart rate."; "Shared as
@@ -582,8 +586,8 @@ turn the page into "no longer shared".
    `package.json` (`build`), `release.yml`; component tests (live, dead, 503,
    report).
 6. **In the app**: `src/share/shareLinkPublish.ts` (native wait, web
-   no-wait with the `"blocked"` second tap); edit `ShareCardSheet.tsx`
-   (button, disclosure incl. heart rate, Hide route, notices),
+   no-wait); edit `ShareCardSheet.tsx`
+   (Add a link switch, disclosure incl. heart rate, notices),
    `RunDetailModal`, `RunningCoach.tsx` (`deleteRun` hook, reconciled sweep);
    create `src/modals/settings/SharedCardsPage.tsx` from Account; tests.
 7. **Copy and docs**: en/fr/es, `public/privacy.html`, `share-link.md`

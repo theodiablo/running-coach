@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link as LinkIcon, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 import { currentLang } from "../i18n";
+import { isNative } from "../native";
 import { cheersLine } from "../share/cardModel";
 import type { CardStyle } from "../share/cardModel";
 import { cardSummary } from "../share/cardSummary";
@@ -12,14 +13,15 @@ import type { CardSource } from "../share/cardView";
 import { drawCard } from "../share/drawCard";
 import type { CardView, TFn } from "../share/drawCard";
 import { toPublicCard } from "../share/publicCard";
-import { CREATED_PER_DAY, LIVE_PER_USER, shareCardLink, shareLinksOn } from "../share/shareLinkPublish";
-import type { LinkShare } from "../share/shareLinkPublish";
-import { shareText } from "../share/shareLinkText";
+import { opensShareSheet } from "../share/shareImage";
+import type { PreparedImage } from "../share/shareImage";
+import { CREATED_PER_DAY, LIVE_PER_USER, publishCardLink, shareLinksOn } from "../share/shareLinkPublish";
+import type { LinkPublish } from "../share/shareLinkPublish";
 import { shareClosed, shareHandedOff, shareOpened } from "../share/shareEvents";
 import type { ShareEntry } from "../share/shareEvents";
 import { CardSheet, CardToggle } from "./CardSheet";
 import { cardChip } from "./cardChip";
-import type { CardSheetEvents, CardSheetHandle } from "./CardSheet";
+import type { CardSheetEvents, CardShareLink } from "./CardSheet";
 
 export type ShareCardProps = CardSource & {
   // Where the builder was opened from, for the share counter.
@@ -52,10 +54,17 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const [showCheers, setShowCheers] = useState(true);
   // Level B (docs/share-link.md): the button waits for app_config.share_links.
   const [linksOn, setLinksOn] = useState(false);
+  const [addLink, setAddLink] = useState(true);
   const [linking, setLinking] = useState(false);
-  const [linkNotice, setLinkNotice] = useState<{ text: string; total?: boolean } | null>(null);
-  // The page made for the card as it was drawn (`key`); `again` = the browser refused the share, so a second tap is offered.
-  const [link, setLink] = useState<{ key: string; url: string; again: boolean } | null>(null);
+  // Keyed by the card it was raised for: a notice about one card never sits under another.
+  const [linkNotice, setLinkNotice] = useState<{ key: string; text: string; total?: boolean } | null>(null);
+  // Set when a web tap's activation expired after publishing: the next tap shares the cached URL at once.
+  const [ready, setReady] = useState<{ key: string; linked: boolean } | null>(null);
+  // One page per card as drawn (`prepKey`); a refused publish is remembered when retrying can't change it.
+  const urls = useRef(new Map<string, string>());
+  const refused = useRef(new Map<string, LinkPublish>());
+  // A failed publish that also cost the tap its activation: the next tap sends the image without trying again.
+  const imageOnly = useRef(new Set<string>());
 
   useEffect(() => {
     let alive = true;
@@ -69,49 +78,60 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
 
   const summary = cardSummary(view, tf);
   const routeOn = view.style === "route" && view.showRoute && !!view.shape;
+  // Only where Share opens a sheet: a download drops the text, so a page made there would reach no one.
+  const linkAvailable = linksOn && !!run.id && opensShareSheet();
   const hrShown = view.model.stats.some(st => st.label.key === "shareCard.stat.hr");
 
   const fileName = `run-${run.date}.png`;
   // Everything the exported pixels depend on; the trace's identity stands in for its shape.
   const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(masked), summary].join("|");
 
-  const linkNoticeFor = (r: LinkShare): { text: string; total?: boolean } | null => {
+  const linkNoticeFor = (r: LinkPublish): { key: string; text: string; total?: boolean } | null => {
     if (r.status === "published") return null;
+    const key = prepKey;
     if (r.status === "limit") {
-      if (r.which === "total") return { text: t("shareCard.link.limitTotal", { count: LIVE_PER_USER }), total: true };
-      return { text: r.which === "day" ? t("shareCard.link.limitDay", { count: CREATED_PER_DAY }) : t("shareCard.link.limitGlobal") };
+      if (r.which === "total") return { key, text: t("shareCard.link.limitTotal", { count: LIVE_PER_USER }), total: true };
+      return { key, text: r.which === "day" ? t("shareCard.link.limitDay", { count: CREATED_PER_DAY }) : t("shareCard.link.limitGlobal") };
     }
-    return { text: t(`shareCard.link.${r.status}`) };
+    return { key, text: t(`shareCard.link.${r.status}`) };
   };
 
-  const shareAsLink = async (h: CardSheetHandle) => {
-    if (!run.id || h.working) return;
+  // The card's URL: cached, else published. Null = the image goes out with the store link and a notice says why.
+  const cardLinkFor = async (image: PreparedImage): Promise<string | null> => {
+    const cached = urls.current.get(prepKey);
+    if (cached) return cached;
+    if (imageOnly.current.delete(prepKey)) return null;
+    const failed = refused.current.get(prepKey);
+    if (failed) { setLinkNotice(linkNoticeFor(failed)); return null; }
     setLinking(true);
-    setLinkNotice(null);
+    let r: LinkPublish;
     try {
-      await h.withImage(async image => {
-        const r = await shareCardLink({ runId: run.id!, card: toPublicCard(view, input, currentLang()), image: image.blob });
-        if (r.status !== "published") { setLinkNotice(linkNoticeFor(r)); return; }
-        setLink({ key: prepKey, url: r.url, again: r.share === "blocked" });
-        if (r.share === "copied") showToast?.(t("shareCard.linkCopied"));
-        else if (r.share === "failed") showToast?.(t("shareCard.failed"), "err");
-      });
+      r = await publishCardLink({ runId: run.id!, card: toPublicCard(view, input, currentLang()), image: image.blob });
     } catch {
-      setLinkNotice({ text: t("shareCard.link.unavailable") });
+      r = { status: "unavailable" };
     } finally {
       setLinking(false);
     }
+    if (r.status !== "published") {
+      if (r.status === "invalid" || r.status === "off") refused.current.set(prepKey, r);
+      setLinkNotice(linkNoticeFor(r));
+      return null;
+    }
+    urls.current.set(prepKey, r.url);
+    return r.url;
   };
 
-  // The second tap: nothing awaited before the share, so the browser sees a live tap.
-  const shareLinkAgain = async () => {
-    if (!link) return;
-    const r = await shareText({ text: link.url, url: link.url });
-    if (r === "failed" || r === "blocked") showToast?.(t("shareCard.failed"), "err");
-    else {
-      if (r === "copied") showToast?.(t("shareCard.linkCopied"));
-      setLink({ ...link, again: false });
+  const shareUrl = async (image: PreparedImage): Promise<CardShareLink> => {
+    if (!linkAvailable || !addLink) return { url: null };
+    const publishes = !urls.current.has(prepKey) && !refused.current.has(prepKey) && !imageOnly.current.has(prepKey);
+    const url = await cardLinkFor(image);
+    // A browser refuses navigator.share once the tap's activation lapsed over the publish (unknown = lapsed).
+    if (publishes && !isNative && !(typeof navigator !== "undefined" && navigator.userActivation?.isActive)) {
+      if (!url) imageOnly.current.add(prepKey);
+      setReady({ key: prepKey, linked: !!url });
+      return { url, hold: true };
     }
+    return { url };
   };
 
   const events: CardSheetEvents = {
@@ -130,44 +150,23 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       events={events}
       showToast={showToast}
       onClose={onClose}
-      copyUrl={link && link.key === prepKey ? link.url : null}
-      footer={h => linksOn && !!run.id && (
-        <section aria-label={t("shareCard.link.title")} className="mt-2 rounded-2xl bg-surface p-3 space-y-2">
-          <p className="text-xs text-fg-muted">
-            {t(routeOn ? "shareCard.link.disclosureRoute" : "shareCard.link.disclosure")}
-            {hrShown && " " + t("shareCard.link.disclosureHr")}
-            {routeOn && (
-              <>
-                {" "}
-                <button type="button" onClick={() => setShowRoute(false)}
-                  className="font-semibold text-accent-fg underline underline-offset-2">
-                  {t("shareCard.link.hideRoute")}
-                </button>
-              </>
-            )}
-          </p>
-          {linkNotice && (
-            <Notice tone="warn" live>
+      onShareTap={() => { setLinkNotice(null); setReady(null); }}
+      shareUrl={shareUrl}
+      busyLabel={linking ? t("shareCard.link.creating") : null}
+      above={close => (
+        <>
+          {linkNotice?.key === prepKey && (
+            <Notice tone="warn" live className="mb-2">
               {linkNotice.text}
               {linkNotice.total && onOpenSharedCards && (
-                <Button variant="outline" size="sm" className="mt-2" onClick={() => { h.close(); onOpenSharedCards(); }}>
+                <Button variant="outline" size="sm" className="mt-2" onClick={() => { close(); onOpenSharedCards(); }}>
                   {t("shareCard.link.openShared")}
                 </Button>
               )}
             </Notice>
           )}
-          {link?.again && link.key === prepKey ? (
-            <Button variant="primary" fullWidth onClick={() => void shareLinkAgain()}>
-              <LinkIcon size={16} aria-hidden />
-              {t("shareCard.link.again")}
-            </Button>
-          ) : (
-            <Button variant="secondary" fullWidth disabled={h.working || linking || !h.ready} onClick={() => void shareAsLink(h)}>
-              <LinkIcon size={16} aria-hidden />
-              {linking ? t("shareCard.link.creating") : t("shareCard.link.button")}
-            </Button>
-          )}
-        </section>
+          {ready?.key === prepKey && <Notice tone="info" live className="mb-2">{t(ready.linked ? "shareCard.link.ready" : "shareCard.link.readyImage")}</Notice>}
+        </>
       )}
       note={view.style === "route" && view.showRoute && view.shape && (
         <p className="flex items-start justify-center gap-1.5 text-xs text-fg-muted text-center">
@@ -193,6 +192,10 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
           {!indoor && <CardToggle label={t("shareCard.toggles.pace")} hint={t("shareCard.toggles.paceHint")} on={showPace} onChange={setShowPace} />}
           {cheersLine(run) && <CardToggle label={t("shareCard.showCheers")} hint={t("shareCard.showCheersHint")} on={showCheers} onChange={setShowCheers} />}
           {indoor && !!run.hr && <CardToggle label={t("shareCard.toggles.hr")} hint={t("shareCard.toggles.hrHint")} on={showHr} onChange={setShowHr} />}
+          {linkAvailable && (
+            <CardToggle label={t("shareCard.link.toggle")} on={addLink} onChange={setAddLink}
+              hint={t(routeOn ? "shareCard.link.disclosureRoute" : "shareCard.link.disclosure") + (hrShown ? " " + t("shareCard.link.disclosureHr") : "")} />
+          )}
         </div>
       )}
     />
