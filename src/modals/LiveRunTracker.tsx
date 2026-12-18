@@ -39,6 +39,8 @@ import type { HrNudgeChoice } from "../utils/hrNudge";
 import { Ctrl, HoldCtrl, CountdownOverlay, DiscardConfirm, RecorderExitBtn, MinimizedRecorderBar } from "../components/RecorderChrome";
 import { ToggleSwitch } from "../components/ToggleSwitch";
 import { ShareLinkPanel } from "../components/ShareLinkPanel";
+import { NotSentTag } from "../components/NotSentTag";
+import { shouldOpenShareFlow, showNotSentTag } from "../live/linkSent";
 import { BetaBadge } from "../components/BetaBadge";
 import { BgLocationDisclosure } from "./BgLocationDisclosure";
 import { RouteFinderSheet } from "./RouteFinderSheet";
@@ -280,7 +282,12 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     if (state === "idle") return;
     if (on) putOnAir(); else takeOffAir();
   };
-  const toggleShareLive = () => armShare(!shareLive);
+  const [shareFlow, setShareFlow] = useState(0);
+  const toggleShareLive = () => {
+    const on = !shareLive;
+    armShare(on);
+    if (shouldOpenShareFlow(on, { hasLink: !!link.token, linkSent: settings.liveLinkSent })) { setSheet("share"); setShareFlow(n => n + 1); }
+  };
   const endShare = () => {
     if (shareEndedRef.current) return;
     shareEndedRef.current = true;
@@ -701,7 +708,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
 
   // Rendered both before and during a run: a runner who forgot to send the
   // link shouldn't have to stop to fix that.
-  const shareLinkRow = <ShareLinkPanel link={link} active={sharePublic} publicUnavailable={publicUnavailable} />;
+  const notSent = showNotSentTag(shareLive, { hasLink: !!link.token, linkSent: settings.liveLinkSent });
+  const shareLinkRow = <ShareLinkPanel link={link} active={sharePublic} publicUnavailable={publicUnavailable} showNotSent={notSent} flow={shareFlow} />;
 
   const hrFresh = liveHr && stats.hr != null && !hrStale;
   const gpsAcc = location?.acc;
@@ -710,7 +718,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   const perKm = prefs.freq === "km";
   const audioStatus = audioOn ? t(perKm ? "tracker.options.audioOnKm" : "tracker.options.audioOn", { every: freqLabel }) : t("tracker.options.off");
   const shareStatus = !shareLive ? t("tracker.options.off")
-    : link.token ? t("tracker.options.shareLive") : t("tracker.options.shareNoLink");
+    : !link.token ? t("tracker.options.shareNoLink")
+    : settings.liveLinkSent === false ? t("tracker.options.shareUnsent") : t("tracker.options.shareLive");
   const tourSteps = [
     { target: workoutCardRef, title: t("tracker.tour.workoutTitle"), body: <p>{t("tracker.tour.workoutBody")}</p> },
     { target: audioRowRef, title: t("tracker.tour.audioTitle"), body: (
@@ -870,6 +879,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
                 className={routeRowShown ? "" : "rounded-b-xl"}
                 icon={<Radio size={16} className={shareLive ? "text-ok-fg" : "text-fg-muted"} />}
                 title={t("tracker.options.share")} status={shareStatus} tone={shareLive ? "live" : "off"}
+                badge={notSent ? <NotSentTag /> : undefined}
                 trailing={<span onClick={e => e.stopPropagation()} className="flex shrink-0">
                   <ToggleSwitch on={shareLive} onToggle={toggleShareLive} label={t("liveShare.toggle.label")} />
                 </span>} />

@@ -3,6 +3,7 @@ import { watchUrl } from "../live/shareLink";
 import { ensureShareLink, fetchShareLink, readCachedShareLink, rotateShareLink } from "../live/shareLinkStore";
 import { currentUserId } from "../db";
 import { track } from "../telemetry";
+import { emitLinkSent } from "../live/linkSent";
 
 export type ShareLinkHandle = {
   token: string | null;
@@ -13,10 +14,12 @@ export type ShareLinkHandle = {
   busy: boolean;
   error: boolean | "limit";
   copied: boolean;
-  create: () => Promise<boolean>;
+  // Resolves the new token, or null when it could not be claimed.
+  create: () => Promise<string | null>;
   replace: () => Promise<void>;
   // Resolves true once the link was handed to the share sheet or copied.
-  send: () => Promise<boolean>;
+  // `fresh` is a token claimed this tick, which state has not caught up with yet.
+  send: (fresh?: string) => Promise<boolean>;
 };
 
 // Every mounted view of the link (recorder, Home) shows one address: a create or
@@ -28,7 +31,7 @@ const announce = (token: string) => listeners.forEach(l => l(token));
 // copy for offline rendering: it is confirmed against the ledger on mount and on
 // every return to the foreground, since a link replaced on another device would
 // otherwise still be offered here.
-export type ShareLinkSurface = "recorder" | "race_week" | "race_day" | "onboarding";
+export type ShareLinkSurface = "recorder" | "race_week" | "race_day" | "onboarding" | "settings";
 
 export function useShareLink(showToast?: (msg: string, type?: string) => void, from?: ShareLinkSurface): ShareLinkHandle {
   const [token, setToken] = useState<string | null>(() => readCachedShareLink(currentUserId()));
@@ -74,10 +77,11 @@ export function useShareLink(showToast?: (msg: string, type?: string) => void, f
     setError(false);
     const next = await ensureShareLink();
     setBusy(false);
-    if (!next) { setError(true); return false; }
+    if (!next) { setError(true); return null; }
     announce(next);
+    if (!token) emitLinkSent(false);
     track("live_share_link_created", {});
-    return true;
+    return next;
   };
 
   const replace = async () => {
@@ -87,16 +91,23 @@ export function useShareLink(showToast?: (msg: string, type?: string) => void, f
     setBusy(false);
     if (!next) { setError(limit ? "limit" : true); return; }
     announce(next);
+    emitLinkSent(false);
     track("live_share_link_rotated", {});
+  };
+
+  const handedOff = (method: "share" | "copy") => {
+    emitLinkSent(true);
+    track("live_share_link_sent", { method, from });
   };
 
   // The OS share sheet where the WebView offers one, the clipboard otherwise,
   // and the raw URL as a last resort so the link is never out of reach.
-  const send = async () => {
-    if (!token) return false;
-    const url = watchUrl(token);
+  const send = async (fresh?: string) => {
+    const current = fresh ?? token;
+    if (!current) return false;
+    const url = watchUrl(current);
     try {
-      if (navigator.share) { await navigator.share({ url }); track("live_share_link_sent", { method: "share", from }); return true; }
+      if (navigator.share) { await navigator.share({ url }); handedOff("share"); return true; }
     } catch (err) {
       // Dismissing the sheet is a decision: copying anyway would answer a "no" with a "done".
       if (err instanceof Error && err.name === "AbortError") return false;
@@ -104,7 +115,7 @@ export function useShareLink(showToast?: (msg: string, type?: string) => void, f
     try {
       await navigator.clipboard.writeText(url);
       flashCopied();
-      track("live_share_link_sent", { method: "copy", from });
+      handedOff("copy");
       return true;
     } catch {
       showToast?.(url);

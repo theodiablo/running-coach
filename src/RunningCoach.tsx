@@ -12,6 +12,7 @@ import { db, currentUserId, isCached, isStoreLoaded, isStoreReconciled, subscrib
 import { isPremiumActive } from "./premium";
 import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from "./constants";
 import { clearLandingIntent, consumePlanIntent, peekJoinIntent, peekPlanIntent } from "./utils/landingIntent";
+import { LINK_SENT_EVENT, linkSentPatch } from "./live/linkSent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
 import { reportScreen, resetScreenReport, screenForTab } from "./telemetry/screens";
@@ -340,6 +341,14 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     db.set(STORAGE_KEYS.SETTINGS, next);
     return next;
   }), []);
+  useEffect(() => {
+    const onSent = (e: Event) => {
+      const patch = linkSentPatch(settingsRef.current.liveLinkSent, (e as CustomEvent<boolean>).detail);
+      if (patch) patchSettings(patch);
+    };
+    window.addEventListener(LINK_SENT_EVENT, onSent);
+    return () => window.removeEventListener(LINK_SENT_EVENT, onSent);
+  }, [patchSettings]);
   const patchReviewPrompt = useCallback((f: (s: ReviewPromptState | undefined) => ReviewPromptState | undefined) => setSettings(prev => {
     const reviewPrompt = f(prev.reviewPrompt);
     if (reviewPrompt === prev.reviewPrompt) return prev;

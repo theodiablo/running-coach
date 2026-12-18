@@ -8,6 +8,7 @@ import { watchUrl } from "../live/shareLink";
 import { readCachedShareLink } from "../live/shareLinkStore";
 import { useShareLink } from "../hooks/useShareLink";
 import { useSeenOnScreen } from "../hooks/useSeenOnScreen";
+import { emitLinkSent } from "../live/linkSent";
 import { liveShareArmed, setLiveShareArmed } from "../live/shareSwitch";
 import { shareText } from "../share/shareLinkText";
 import { Button } from "./ui/Button";
@@ -42,7 +43,7 @@ export function RaceWeekLinkCard({ date, days, onSeen, onSent, onDismiss, showTo
     if (result === "shared" || result === "copied") {
       // Sharing turns on only once the link really went out: a cancelled send leaves it as it was.
       if (!armed) { setLiveShareArmed(true, "race_week"); setArmed(true); }
-      setNote(result === "shared" ? "sent" : "copied"); onSent();
+      setNote(result === "shared" ? "sent" : "copied"); emitLinkSent(true); onSent();
     }
     else if (result === "blocked") setNote("ready");
     else if (result === "failed") showToast(url);

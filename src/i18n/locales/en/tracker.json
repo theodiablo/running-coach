@@ -317,6 +317,7 @@
     "share": "Share live",
     "shareLive": "Live at your link while you record",
     "shareNoLink": "On · create a link to send",
+    "shareUnsent": "On · nobody has your link yet",
     "routeHint": "Find a loop near you",
     "clearRoute": "Remove route",
     "audioOnKm": "On · each km"

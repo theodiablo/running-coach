@@ -317,6 +317,7 @@
     "share": "Partage en direct",
     "shareLive": "En direct sur ton lien pendant l'enregistrement",
     "shareNoLink": "Activé · crée un lien à envoyer",
+    "shareUnsent": "Activé · personne n'a encore ton lien",
     "routeHint": "Trouve une boucle près de toi",
     "clearRoute": "Retirer le parcours",
     "audioOnKm": "Activé · à chaque km"

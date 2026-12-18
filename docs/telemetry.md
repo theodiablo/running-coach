@@ -378,8 +378,8 @@ choice either way.
   - `share_card_offered` `{entry:"finish"}` when `RunCelebration` renders its Share
     button, once per mount: the denominator for `share_card_opened`.
   - `live_share_link_sent` `{method:"share"|"copy", from:"recorder"|"race_week"|
-    "race_day"|"onboarding"}` when the watch link is handed to the share sheet or
-    the clipboard (`useShareLink`). **Never the token or URL.**
+    "race_day"|"onboarding"|"settings"}` when the watch link is handed to the share
+    sheet or the clipboard (`useShareLink`; `settings` is Account's Copy link). **Never the token or URL.**
   - `session_reminders_toggled` `{on}` (`SessionRemindersCard`), when the switch
     actually takes effect (after the OS grant).
   - `stretch_started` `{routine, variant}` (`StretchSheet`, same enums as
