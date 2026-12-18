@@ -7,7 +7,7 @@
   "reported": "Thanks, we'll take a look.",
   "reportFailed": "Couldn't send the report. Try again.",
   "goneTitle": "This card is no longer shared",
-  "goneBody": "The runner stopped sharing it. Running Coach is free on iPhone and Android.",
+  "goneBody": "The runner removed it. Running Coach is free on iPhone and Android.",
   "errorTitle": "Couldn't load the card",
   "errorHint": "Check your connection and try again.",
   "retry": "Try again"

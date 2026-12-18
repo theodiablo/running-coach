@@ -2,7 +2,8 @@
 
 Status: **Level A is built** (2026-12-18: the address on every card, the caption
 link on its own line, Copy link after a share; see `docs/share-card.md`). Level B
-is designed and approved as a hybrid (2026-12), not built. Related: `docs/share-card.md` (the card), `docs/store-redirect.md`
+is **implemented** as a hybrid (2026-12), dark until `app_config.share_links` is
+flipped; the production check is listed under "Unverified from the repo". Related: `docs/share-card.md` (the card), `docs/store-redirect.md`
 (`/get`), `docs/link-source.md` (counting what a link brought), `docs/social.md`
 ("Growth review").
 
@@ -50,8 +51,9 @@ constant only, and the encoder must pass `scripts/check-bundle-regex.mjs`.
 
 ## Level B: a public page per shared card (hybrid)
 
-Status: **design, approved 2026-12; packages 1 (core and serializer), 2 (migration), 3 (edge functions), 5 (public page) and 6 (in the app) built**
-(security review applied).
+Status: **implemented 2026-12** (security review applied). Still to do after
+merge: the opus security review of the built code, the manual production check
+below, then flip the switch.
 A link such as `https://run.camboulive.solutions/c/<token>` that previews as the
 card in a chat app and opens a page drawing the card, with the store buttons.
 
@@ -484,6 +486,12 @@ all"; "Made with Running Coach", "Report this card", "Thanks, we'll take a
 look.", "This card is no longer shared".
 
 ### Unverified from the repo
+
+Check in production after merge, before flipping `share_links`: `/c/<token>` and
+`/c/<token>.png` answer `text/html` and `image/png` through CloudFront, the
+preview unfurls in WhatsApp, iMessage and Telegram, the cron job
+`purge-share-card-images` exists, and Remove, delete run and delete account each
+turn the page into "no longer shared".
 
 - Supabase's `text/html` rewrite, and whether a `viewer-response` function may
   set `content-type` (and its order with the headers policy): provable only in

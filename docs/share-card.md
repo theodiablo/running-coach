@@ -558,6 +558,15 @@ sharing must survive both:
 always (share or download), and the shells once both plugins are available. Not
 premium: sharing is growth, and it is free like live sharing.
 
+## A link instead of an image (`ShareCardSheet`, "Share as a link")
+
+A second way to share, built on this card: the sheet's **Share as a link**
+publishes the card's parameters and the PNG it just rendered, and shares
+`/c/<token>`; the page redraws the card with `drawCard`. The page stays until the
+runner removes it, deletes the run or the account; the preview image goes after
+30 days. Level A (this section's address on the image) is unchanged. Design,
+caps and stopping it: `docs/share-link.md`.
+
 ## i18n (en, fr, es)
 
 - One new namespace, `shareCard.json`, in all three locales. The parity test

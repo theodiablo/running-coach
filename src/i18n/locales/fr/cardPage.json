@@ -1,13 +1,13 @@
 {
-  "docTitle": "Carte de course · Running Coach",
+  "docTitle": "Carte de sortie · Running Coach",
   "loading": "Chargement de la carte",
-  "madeWith": "Faite avec Running Coach",
+  "madeWith": "Créée avec Running Coach",
   "openWeb": "Ou utilise l'app dans ton navigateur",
   "report": "Signaler cette carte",
   "reported": "Merci, on va y jeter un œil.",
   "reportFailed": "Impossible d'envoyer le signalement. Réessaie.",
   "goneTitle": "Cette carte n'est plus partagée",
-  "goneBody": "Le partage a été arrêté. Running Coach est gratuit sur iPhone et Android.",
+  "goneBody": "La personne qui l'a créée l'a retirée. Running Coach est gratuit sur iPhone et Android.",
   "errorTitle": "Impossible de charger la carte",
   "errorHint": "Vérifie ta connexion et réessaie.",
   "retry": "Réessayer"

@@ -305,8 +305,8 @@
     "removeConfirm": "Quitar"
   },
   "sharedCards": {
-    "title": "Tarjetas de carrera compartidas",
-    "row": "Tarjetas de carrera compartidas ({{count}})",
+    "title": "Tarjetas de entrenamiento compartidas",
+    "row": "Tarjetas de entrenamiento compartidas ({{count}})",
     "intro": "Cada tarjeta de aquí tiene una página que puede abrir cualquiera que tenga su enlace, hasta que la quites. Borrar un entrenamiento o tu cuenta también quita sus páginas.",
     "empty": "No has compartido ninguna tarjeta como enlace.",
     "loading": "Cargando tus tarjetas…",

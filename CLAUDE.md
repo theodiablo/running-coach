@@ -249,13 +249,20 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   through GoTrue, whose mailer is transactional-only.
 - **Multi-user:** open public signups — no single-user assumptions; per-user
   isolation via RLS on `app_state` and `profiles`.
-- **Runner data crosses users through two doors only.** The race field
-  (`race_field()`: nothing until 3 others joined, no ids) and the race group
-  (`race_group()` for members, `race_group_preview()` behind the `group-invite`
-  function for a link holder: public names and opted-in goals of people who
-  joined by link, no ids). Memberships and `profiles.public_name` are
-  server-side consent, never in the blob. Widening either is a design change
-  with its own security review: `docs/race-field.md`, `docs/race-group.md`.
+- **Runner data crosses users through four doors only.** Live sharing
+  (`live-watch` behind `/watch/<token>` and the follow list at `/watch/`:
+  the run in progress while it is shared; `live-cheer`: a visitor's cheer,
+  a count only; `docs/live-sharing.md`, `docs/cheers.md`). The race field
+  (`race_field()`: nothing until 3 others joined, no ids). The race group
+  (`race_group()` for members, `race_group_preview()` behind the
+  `group-invite` function for a link holder: public names and opted-in
+  goals of people who joined by link, no ids). A shared card (`c` behind
+  `/c/<token>`: one card's parameters, validated and rebuilt server-side,
+  no free text, and its 30-day preview image; no ids, no run, no
+  coordinates; `docs/share-link.md`). Memberships,
+  `profiles.public_name` and published cards are server-side consent,
+  never in the blob. Widening any is a design change with its own security
+  review: `docs/race-field.md`, `docs/race-group.md`.
 - **Plan building:** `buildPlan(raceDate, goalSec, planSessions, distanceKm,
   raceElevation, opts)` (`src/utils/plan.ts`) is the one plan author. Style
   pace multipliers live in `supabase/functions/_shared/coach/styles.mjs`
@@ -833,6 +840,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 - `docs/social.md` — social features: what is decided (share card, watch-page CTA, race field), what is rejected and why (rankings, leaderboards).
 - `docs/link-source.md` — which link brought a new runner: the anonymous monthly count, Play install referrer plugin, web stash, what iPhone can't measure.
 - `docs/share-card.md` — post-run share card: Canvas 2D rendering, pre-selection, route masking, web/native sharing, analytics.
+- `docs/share-link.md` — the address on every card (built) and the public `/c/<token>` card page: hybrid storage, `c` and `share-card-publish`, stopping it, threat model, the production check.
 - `docs/races.md` — race catalogue (server-side search, filters, race page and goals), contributions, badges.
 - `docs/race-group.md` — running a race together: private groups by invite link, the invite page, Home's return card, the security model.
 - `docs/race-crawler.md` — the scheduled catalogue crawler: sources, curated policy, matching.
