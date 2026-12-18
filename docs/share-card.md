@@ -14,7 +14,7 @@ A **Share this run** action on the finish screen (`RunCelebration`, which shows
 the card itself above the button and waits for the runner,
 `docs/run-celebration.md`) and in the run detail (`RunDetailModal`). It opens a
 **share builder**: a live preview of
-the card, three style chips, a few switches, and one **Share image** button that
+the card, three style chips, a few switches, and one **Share** button that
 hands a 1080×1920 PNG to the OS share sheet (or downloads it on a desktop browser
 that can't share files).
 
@@ -427,9 +427,6 @@ is one seam, and the builder never branches on the platform.
   `"dismissed"` or `"failed"`.
 - **Share text**: a localized line, then the link alone on the next line, e.g.
   "Tracked with Running Coach.\nhttps://run.camboulive.solutions/get?src=share-route".
-  After a successful `"shared"` the builder shows a secondary **Copy link**
-  button (copies `shareLink(style)`, toasts "Link copied"), for targets that
-  dropped the caption; never after a download.
   - Messaging apps and mail keep it next to the image. Instagram stories and
     similar drop it, which is harmless: the card already names the app.
   - The link is the flyer QR's `/get` redirect (`docs/store-redirect.md`), so
@@ -477,7 +474,7 @@ is one seam, and the builder never branches on the platform.
   - preview (the canvas element, 190×338 CSS px);
   - the offered style chips (Route · Number · Week);
   - switches;
-  - the **Share image** button.
+  - the **Share** button.
 - `useDismissable` in its own component. Back/Escape closes the builder only, so
   back returns to the finish screen or the run detail.
 - Switches, per the canvas:
@@ -559,11 +556,13 @@ sharing must survive both:
 always (share or download), and the shells once both plugins are available. Not
 premium: sharing is growth, and it is free like live sharing.
 
-## A link instead of an image (`ShareCardSheet`, "Share as a link")
+## A link with the image (`ShareCardSheet`, "Add a link")
 
-A second way to share, built on this card: the sheet's **Share as a link**
-publishes the card's parameters and the PNG it just rendered, and shares
-`/c/<token>`; the page redraws the card with `drawCard`. The page stays until the
+A second way to share, built on this card: the sheet's one **Share** button,
+with its **Add a link** switch on (the default, where links are on), publishes
+the card's parameters and the PNG it just rendered, and shares the image with
+`/c/<token>` in the text; with the switch off the text carries the store link.
+The page redraws the card with `drawCard`. The page stays until the
 runner removes it, deletes the run or the account; the preview image goes after
 30 days. Level A (this section's address on the image) is unchanged. Design,
 caps and stopping it: `docs/share-link.md`.
