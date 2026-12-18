@@ -90,7 +90,10 @@ select src, code, what, n from (
   select 'postgres' as src, log_attributes['parsed.error_severity'] as code,
          log_attributes['parsed.sql_state_code'] as what, count() as n
   from logs
+  -- Typos in SQL hand-run through the Supabase MCP connector are not app errors.
   where source = 'postgres_logs' and log_attributes['parsed.error_severity'] in ('ERROR', 'FATAL', 'PANIC')
+    and not (log_attributes['parsed.application_name'] = 'mgmt-api'
+             and position(log_attributes['parsed.query'], '-- source: POST /mcp') > 0)
   group by code, what
   having n >= if(code = 'ERROR' and what in ('42501', 'P0001', '23505'), 25, 1)
 
