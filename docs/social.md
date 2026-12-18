@@ -130,9 +130,15 @@ Decided by the maintainer, in this order:
    `run.camboulive.solutions/get`, the caption carries the link on its own
    line, and the builder offers Copy link after a share. No per-run id.
 
+7. **A public page behind a shared card** (built, dark until the switch,
+   `docs/share-link.md` Level B): "Share as a link" sends `/c/<token>`, which
+   previews as the card in a chat and opens a page drawing it with the store
+   buttons. The page stays until the runner removes it or deletes the run or
+   account; the chat preview image goes after 30 days. No name, map or run on
+   it, and no analytics; opens are a weekly total.
+
 Proposed on the canvas and not decided: a public page per race, an invite from
-a race field that is waiting for its third runner, a public page behind a
-shared run, and sharing moments beyond a single run (a finished week).
+a race field that is waiting for its third runner, and sharing moments beyond a single run (a finished week).
 
 ## Leaderboards: still premature, and against the grain
 

@@ -41,6 +41,8 @@ import type { RaceDateChange } from "./utils/races";
 import { addRace, addEdition } from "./races";
 import { deleteRoute, removePendingRoute, getAllRoutes, restoreRoutes, flushPendingRoutes } from "./routes";
 import { clearStaleLiveRun } from "./live/publisher";
+import { removeRunCardsOrQueue } from "./share/shareLinkPublish";
+import { useCardSweep } from "./share/useCardSweep";
 import { useLiveRun } from "./hooks/useLiveRun";
 import { flushPendingHr, hasHealthConnectAuthorization } from "./hr/healthconnect";
 import { flushPendingHkHr } from "./hr/healthkit";
@@ -793,6 +795,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       fieldReconciler.current = null;
     };
   }, [uid]);
+  useCardSweep(uid, loading);
   // Read once the store is reconciled and on each foreground, never polled; a failed read is null and spends nothing.
   const loadGroupNewsRef = useRef<() => void>(() => {});
   const newsGen = useRef(0);
@@ -1354,6 +1357,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   };
 
   const deleteRun = (id: string) => {
+    // The run's public card pages go with it; a failure is remembered for the card sweep.
+    if (uid) void removeRunCardsOrQueue(uid, id);
     setRuns(prev => {
       const r = prev.find(x => x.id === id);
       // Drop the trace too (privacy) — whether already synced (routeId, or an
@@ -1550,7 +1555,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // never counts as a page, the same shape openTracker/openCoach use.
   const openSettings = (page?: unknown) => {
     saveUserContext(userContextRef.current);
-    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" || page === "premium" ? page : null);
+    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" || page === "sharedCards" || page === "premium" ? page : null);
     setShowSettings(true);
   };
   // Leaving settings FOR another full-screen flow (backup, restore, coach,
@@ -1873,7 +1878,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         addRace={addRace} addEdition={addEdition}
         onContributed={refreshCatalogue} showToast={showToast} onCreated={undefined}
         onUseExisting={raceForm?.onPicked} onClose={() => setRaceForm(null)}/>}
-      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onCheers={onCheers} onClose={() => setDetailRun(null)}
+      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onCheers={onCheers} onOpenSharedCards={() => { setDetailRun(null); openSettings("sharedCards"); }} onClose={() => setDetailRun(null)}
         {...(detailRun.id ? { onEdit: () => setEditingDetail(true) } : {})}/>}
       {detailRun?.id && editingDetail && <EditRunModal run={detailRun}
         onSave={(patch: RunPatch) => { updateRun(detailRun.id!, patch); setDetailRun(d => (d ? { ...d, ...patch } : d)); }}

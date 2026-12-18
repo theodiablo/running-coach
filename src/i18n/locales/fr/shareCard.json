@@ -85,5 +85,32 @@
   "cheers_other": "{{count}} encouragements",
   "cheersMax": "Plus de 500 encouragements",
   "showCheers": "Afficher les encouragements",
-  "showCheersHint": "Le nombre d'encouragements reçus pendant ta sortie"
+  "showCheersHint": "Le nombre d'encouragements reçus pendant ta sortie",
+  "link": {
+    "title": "Partager par lien",
+    "button": "Partager le lien",
+    "creating": "Création du lien…",
+    "again": "Partage le lien",
+    "disclosure": "Toute personne qui a le lien peut voir cette carte tant que tu ne la retires pas.",
+    "disclosureRoute": "Toute personne qui a le lien peut voir cette carte tant que tu ne la retires pas. Le départ et l'arrivée sont masqués, mais le parcours peut quand même montrer ton quartier.",
+    "disclosureHr": "Elle affiche ta fréquence cardiaque.",
+    "hideRoute": "Masquer le parcours",
+    "unavailable": "Impossible de créer le lien. Vérifie ta connexion et réessaie.",
+    "limitDay": "Tu as déjà créé {{count}} liens aujourd'hui. Réessaie demain.",
+    "limitTotal": "Tu as {{count}} cartes partagées. Retires-en dans Paramètres → Compte.",
+    "openShared": "Voir les cartes partagées",
+    "limitGlobal": "Les liens sont très demandés aujourd'hui. Réessaie demain.",
+    "invalid": "Cette carte ne peut pas être partagée par lien.",
+    "off": "Le partage par lien n'est pas disponible pour le moment."
+  },
+  "linked": {
+    "title": "Partagée par lien",
+    "meta": "{{style}} · {{date}}",
+    "remove": "Retirer",
+    "keep": "Continuer à partager",
+    "stop": "Arrêter le partage",
+    "confirm": "Arrêter de partager cette carte ? Le lien indiquera qu'elle n'est plus partagée. Les aperçus déjà envoyés restent dans ces conversations.",
+    "removed": "Carte retirée",
+    "removeFailed": "Impossible de retirer la carte. Réessaie."
+  }
 }

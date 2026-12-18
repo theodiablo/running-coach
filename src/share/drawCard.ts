@@ -2,13 +2,16 @@
 // caller scales (×3 for the 1080×1920 export). No roundRect/letterSpacing: the
 // iOS 15.4 floor has neither. docs/share-card.md ("Rendering").
 import type { Line, NumberModel, RouteModel, Stat, WeekModel } from "./cardModel";
-import type { RouteShape } from "./routeShape";
+import type { RouteShape, XY } from "./routeShape";
 import { SHARE_ADDRESS } from "../constants";
 
 export const CARD_W = 360;
 export const CARD_H = 640;
 export const ROUTE_BOX = { x: 26, y: 64, w: 308, h: 300 };
 export const ROUTE_STROKE = 14;
+
+// A public card's route: paths already clipped clear of the circles, which are not kept.
+export type PublicShape = { paths: XY[][]; preclipped: true };
 
 export type TFn = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -27,7 +30,7 @@ const font = (weight: number, size: number, family = BODY) => `${weight} ${size}
 
 // `source`: a vendor attribution the image must carry ("Garmin Forerunner 965"); docs/integrations-garmin.md.
 export type CardView = { source?: string | null; cheers?: Line | null } & (
-  | { style: "route"; model: RouteModel; shape: RouteShape | null; showRoute: boolean; date: string; footer: Line; t: TFn }
+  | { style: "route"; model: RouteModel; shape: RouteShape | PublicShape | null; showRoute: boolean; date: string; footer: Line; t: TFn }
   | { style: "number"; model: NumberModel; date: string; t: TFn }
   | { style: "week"; model: WeekModel; dayLabels: string[]; runFigure: string; runLine: string; t: TFn });
 
@@ -53,6 +56,17 @@ export function fitText(ctx: Ctx, text: string, maxW: number, weight: number, si
     if (ctx.measureText(text).width <= maxW) return text;
   }
   return ellipsize(ctx, text, maxW);
+}
+
+const BRAND = "Running Coach";
+
+// A footer is never cut mid-word: when the attribution doesn't fit beside the device name it becomes the brand alone.
+export function fitFooter(ctx: Ctx, full: string, maxW: number, weight: number, size: number, min: number): string {
+  for (let s = size; s >= min; s--) {
+    ctx.font = font(weight, s);
+    if (ctx.measureText(full).width <= maxW) return full;
+  }
+  return fitText(ctx, BRAND, maxW, weight, size, min);
 }
 
 function ellipsize(ctx: Ctx, text: string, maxW: number): string {
@@ -198,22 +212,36 @@ export function clipOutsideMask(ctx: Ctx, box: { x: number; y: number; w: number
   }
 }
 
-// A public card never draws an unmasked route: no mask, no line.
-export function drawRouteLine(ctx: Ctx, shape: RouteShape) {
-  if (!shape.masked || shape.maskRadiusPx == null) return;
-  ctx.save();
-  clipOutsideMask(ctx, ROUTE_BOX, [shape.start, shape.finish], shape.maskRadiusPx);
+function strokePaths(ctx: Ctx, paths: XY[][]) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (const [width, color] of [[ROUTE_STROKE, LINE], [5, ACCENT]] as const) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
-    for (const path of shape.paths) {
+    for (const path of paths) {
       ctx.beginPath();
       path.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.stroke();
     }
   }
+}
+
+// A public card never draws an unmasked route: no mask, no line.
+export function drawRouteLine(ctx: Ctx, shape: RouteShape) {
+  if (!shape.masked || shape.maskRadiusPx == null) return;
+  ctx.save();
+  clipOutsideMask(ctx, ROUTE_BOX, [shape.start, shape.finish], shape.maskRadiusPx);
+  strokePaths(ctx, shape.paths);
+  ctx.restore();
+}
+
+// The public page's twin: the paths were clipped when published, so only the box clips.
+export function drawRoutePaths(ctx: Ctx, paths: XY[][]) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ROUTE_BOX.x, ROUTE_BOX.y, ROUTE_BOX.w, ROUTE_BOX.h);
+  ctx.clip();
+  strokePaths(ctx, paths);
   ctx.restore();
 }
 
@@ -225,7 +253,10 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   text(ctx, "Running Coach", PAD + 37, 43, font(700, 13), LIGHT);
   text(ctx, v.date, CARD_W - PAD, 43, font(400, 12), MUTED, "right");
 
-  if (v.showRoute && v.shape) drawRouteLine(ctx, v.shape);
+  if (v.showRoute && v.shape) {
+    if ("preclipped" in v.shape) drawRoutePaths(ctx, v.shape.paths);
+    else drawRouteLine(ctx, v.shape);
+  }
   else {
     const big = model.stats[0];
     ctx.font = font(900, 84, DISPLAY);
@@ -253,7 +284,7 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   }
   cheersPill(ctx, t, v.cheers, model.pill ? 558 : 522, "rgba(249,115,22,0.14)", ACCENT_SOFT);
   const tag = sourceTag(ctx, v.source, 600, MUTED);
-  text(ctx, fitText(ctx, tr(t, v.footer), CARD_W - 2 * PAD - tag, 400, 11, 9), PAD, 600, ctx.font, MUTED);
+  text(ctx, fitFooter(ctx, tr(t, v.footer), CARD_W - 2 * PAD - tag, 400, 11, 9), PAD, 600, ctx.font, MUTED);
   addressLine(ctx, PAD, MUTED);
 }
 
@@ -383,7 +414,7 @@ function drawWeekCard(ctx: Ctx, v: Extract<CardView, { style: "week" }>) {
   cheersPill(ctx, t, v.cheers, 548, "rgba(249,115,22,0.14)", ACCENT_SOFT);
   brandMark(ctx, PAD, 591, 29, ACCENT);
   const tag = sourceTag(ctx, v.source, 604, SOFT);
-  text(ctx, fitText(ctx, t("shareCard.week.footer"), maxW - 40 - tag, 400, 12, 9), PAD + 37, 604, ctx.font, SOFT);
+  text(ctx, fitFooter(ctx, t("shareCard.week.footer"), maxW - 40 - tag, 400, 12, 9), PAD + 37, 604, ctx.font, SOFT);
   addressLine(ctx, PAD + 37, MUTED);
 }
 

@@ -307,5 +307,17 @@
     "removeGroups_other": "Quitar tu nombre también te saca de tus grupos ({{count}}).",
     "removeGroupsMaybe": "Quitar tu nombre también te saca de los grupos en los que estés.",
     "removeConfirm": "Quitar"
+  },
+  "sharedCards": {
+    "title": "Tarjetas de entrenamiento compartidas",
+    "row": "Tarjetas de entrenamiento compartidas ({{count}})",
+    "intro": "Cada tarjeta de aquí tiene una página que puede abrir cualquiera que tenga su enlace, hasta que la quites. Borrar un entrenamiento o tu cuenta también quita sus páginas.",
+    "empty": "No has compartido ninguna tarjeta como enlace.",
+    "loading": "Cargando tus tarjetas…",
+    "loadError": "No se pudieron cargar tus tarjetas compartidas.",
+    "removeAll": "Quitar todas",
+    "confirmAll_one": "¿Dejar de compartir esta tarjeta? Su enlace dirá que ya no está compartida. Las vistas previas ya enviadas se quedan en esos chats.",
+    "confirmAll_other": "¿Dejar de compartir las {{count}} tarjetas? Sus enlaces dirán que ya no están compartidas. Las vistas previas ya enviadas se quedan en esos chats.",
+    "removedAll": "Todas las tarjetas quitadas"
   }
 }

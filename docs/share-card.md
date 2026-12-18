@@ -218,7 +218,10 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
   `src`, nothing per run, drawn whole (it shrinks, never ellipses). Route: footer
   at y 600, pills moved up to 522/558; number: under "Running Coach"; week:
   footer at 604, mark at 591. Sits in the bottom ~8% a story's reply bar may
-  cover (unverified on a real story, `docs/share-link.md`). Footer: "Tracked with Running Coach". The canvas's "free on iPhone and
+  cover (unverified on a real story, `docs/share-link.md`). A footer beside a device
+  name that does not fit at its smallest size becomes "Running Coach" alone
+  (`fitFooter`), never a cut word. The public card page names the device brand, with a Garmin
+  model only in a constrained shape (`normalizeSource`, `docs/share-link.md`). Footer: "Tracked with Running Coach". The canvas's "free on iPhone and
   Android" is a claim that's only true once `APP_STORE_URL` is set (iOS is still
   TestFlight, `docs/marketing.md`). So the platforms line is derived from that
   constant, not written into the copy.
@@ -555,6 +558,15 @@ sharing must survive both:
 **Where it's offered**: wherever `canShareImage()` is true. That means web
 always (share or download), and the shells once both plugins are available. Not
 premium: sharing is growth, and it is free like live sharing.
+
+## A link instead of an image (`ShareCardSheet`, "Share as a link")
+
+A second way to share, built on this card: the sheet's **Share as a link**
+publishes the card's parameters and the PNG it just rendered, and shares
+`/c/<token>`; the page redraws the card with `drawCard`. The page stays until the
+runner removes it, deletes the run or the account; the preview image goes after
+30 days. Level A (this section's address on the image) is unchanged. Design,
+caps and stopping it: `docs/share-link.md`.
 
 ## i18n (en, fr, es)
 

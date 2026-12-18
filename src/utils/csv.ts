@@ -34,10 +34,14 @@ function num(v: string | null | undefined) {
 // real time-window overlap instead of the lossy same-day fuzzy fallback.
 function isoStart(v: string | null | undefined) {
   if (!v) return null;
-  const s = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(v) ? v.replace(" ", "T") : v;
+  let s = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(v) ? v.replace(" ", "T") : v;
+  s = s.replace(/(\d{2}:\d{2}(?::\d{2})?[+-]\d{2})(\d{2})$/, "$1:$2"); // "+0000" → "+00:00": Safari rejects the colonless offset
   const t = new Date(s);
   return Number.isNaN(+t) ? null : t.toISOString();
 }
+
+// The Zepp app's SPORT_*.csv `type` column; anything else (cycling, free training…) isn't a run.
+const ZEPP_SPORT_TYPES: Record<string, "EASY" | "WALK"> = { "1": "EASY", "8": "EASY", "6": "WALK" };
 
 // Parse raw CSV text into run objects. Returns { runs, error }.
 export function parseRunsCsv(text: string): { runs: CsvRun[]; error: string | null } {
@@ -51,8 +55,9 @@ export function parseRunsCsv(text: string): { runs: CsvRun[]; error: string | nu
   // misrouted Strava exports into the Zepp branch and imported nothing — hence
   // the explicit "start time" / "distance (m)" markers for Zepp here.
   const isZepp   = hdrs.includes("start time") || hdrs.includes("distance (m)");
-  const isStrava = !isZepp && (hdrs.includes("activity date") || hdrs.includes("elapsed time"));
-  if (!isZepp && !isStrava) {
+  const isZeppSport = !isZepp && hdrs.includes("starttime") && hdrs.includes("sporttime(s)");
+  const isStrava = !isZepp && !isZeppSport && (hdrs.includes("activity date") || hdrs.includes("elapsed time"));
+  if (!isZepp && !isZeppSport && !isStrava) {
     return {runs: [], error: "No runs found. Check it's a Zepp or Strava CSV."};
   }
 
@@ -63,7 +68,20 @@ export function parseRunsCsv(text: string): { runs: CsvRun[]; error: string | nu
     const row: CsvRow = {};
     hdrs.forEach((h, j) => { row[h] = vals[j] != null ? vals[j] : ""; });
 
-    if (isZepp) {
+    if (isZeppSport) {
+      const type = ZEPP_SPORT_TYPES[row["type"]];
+      const dM   = num(row["distance(m)"]);
+      const dur  = num(row["sporttime(s)"]);
+      const startedAt = isoStart(row["starttime"]);
+      if (type && startedAt && dM != null && dur != null && dM > 500 && dur > 60) {
+        runs.push({
+          date: ymd(new Date(startedAt)),
+          type, km: Math.round(dM / 100) / 10, durationSec: Math.round(dur),
+          hr: null, hrMax: null, elevation: null, effort: null, notes: "Zepp import",
+          startedAt,
+        });
+      }
+    } else if (isZepp) {
       const dStr = (row["start time"] || "").split(" ")[0];
       const dM   = num(row["distance (m)"] ?? row["distance"]);
       const dur  = num(row["duration (s)"] ?? row["duration"]);

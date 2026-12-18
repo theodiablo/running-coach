@@ -63,13 +63,27 @@ export async function setLocale(lang: LangId, opts: { persist?: boolean } = {}):
 }
 
 export const currentLang = (): LangId => (isLangId(i18n.language) ? i18n.language : "en");
-export const currentLocaleTag = (): string => LOCALE_TAG[currentLang()];
+export const localeTagOf = (lang: LangId): string => LOCALE_TAG[lang];
+export const currentLocaleTag = (): string => localeTagOf(currentLang());
+
+// Loads a bundle without switching the active language: the public card page
+// draws in the runner's locale and leaves the visitor's alone. Read it with i18n.getFixedT(lang).
+export async function loadLocaleBundle(lang: LangId): Promise<boolean> {
+  if (!isLangId(lang)) return false;
+  try {
+    if (!i18n.hasResourceBundle(lang, "translation")) i18n.addResourceBundle(lang, "translation", (await loaders[lang]()).default);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Short localized weekday label for a Monday-based index 0–6 (the DAYS order).
 // Derived via Intl so there is nothing to hand-translate. 2024-01-01 is a Monday.
 const dayCache = new Map<string, string[]>();
-export function dayName(i: number): string {
-  const tag = currentLocaleTag();
+export const dayName = (i: number): string => dayNameIn(i, currentLang());
+export function dayNameIn(i: number, lang: LangId): string {
+  const tag = localeTagOf(lang);
   let names = dayCache.get(tag);
   if (!names) {
     const fmt = new Intl.DateTimeFormat(tag, { weekday: "short", timeZone: "UTC" });

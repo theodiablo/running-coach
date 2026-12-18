@@ -16,6 +16,7 @@ import { UpdateRequired } from "./components/UpdatePrompt";
 import { initStore, clearStore, flushNow, subscribeStoreRefresh, clearOfflineMirror } from "./db";
 import { clearCloudStatus } from "./imports/cloudStatus";
 import { clearShareLinkCache } from "./live/shareLinkStore";
+import { clearPendingCardRemovals } from "./share/pendingRemovals";
 import { readOfflineSession } from "./utils/offlineSession";
 import { parkAuthNotice } from "./utils/authNotice";
 import { readRecoveryBuffer } from "./utils/runRecovery";
@@ -204,6 +205,7 @@ export default function App() {
         // goes too: the next runner on this device must never see the last one's.
         clearOfflineMirror();
         clearShareLinkCache();
+        clearPendingCardRemovals();
         clearCloudStatus();
       } else if (offlineSessionRef.current) {
         return; // offline refresh failure — keep the adopted session
