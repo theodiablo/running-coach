@@ -572,8 +572,9 @@ export default function App() {
   const billingWanted = !!uid && (isPremiumActive(premiumUntil) || premiumOpen);
   useEffect(() => {
     if (uid && billingWanted) void billingLogIn(uid);
-    else if (uid) void billingLogOut(); // an account switch must not leave the SDK bound to the last one
   }, [uid, billingWanted]);
+  // Unbind the SDK only when the account changes: a sign-out mid-purchase would post the receipt to nobody.
+  useEffect(() => () => { if (uid) void billingLogOut(); }, [uid]);
 
   // Persist anything still in the debounce buffer BEFORE tearing the session
   // down. clearStore() drops the pending timer, and once signOut() lands the

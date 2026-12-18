@@ -626,11 +626,10 @@ row and `profiles.premium_until`; fix the parsers, not the data.
 9. Native setup the sandbox cannot do or prove (all before the first sandbox
    purchase): enable the **In-App Purchase capability** on the iOS target in
    Xcode and let it resolve the SPM package; run one **release** Android build
-   (R8 has only ever seen the debug APK with this plugin); and decide
-   `MainActivity`'s `launchMode`. RevenueCat warns that anything but `standard`
-   or `singleTop` can cancel a purchase when the app is backgrounded (a bank
-   app's 3-D Secure check); ours is `singleTask`, Capacitor's default, which the
-   auth deep links were tested on. Changing it needs the sign-in and deep-link
-   paths re-tested on a device.
+   (R8 has only ever seen the debug APK with this plugin).
+   `MainActivity` launches as `singleTop`, not Capacitor's default `singleTask`,
+   which closes the Play purchase sheet when the runner comes back from a bank
+   approval by the app icon; keep it, and re-test sign-in and import deep links
+   on a device if it ever changes (a second copy of the app is the failure).
 10. Move existing SQL comps to granted entitlements (above).
 11. Only then open the tier by feature flag, in the order under "Rollout by feature flag" (your own account first, never everyone first). The two free-tier env switches stay off until the global flag.

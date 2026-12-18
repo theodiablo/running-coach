@@ -180,10 +180,10 @@ const UNIT_CLASS = [
   [/^(?:h|hours?|heures?|horas?)$/i, "hour"],
 ];
 const TOKEN = /(\d+(?:[.,:]\d+)*)(?:\s*(min\/km|\/\s*km|(?:per|par|por)\s+km|kilomet(?:er|re)s?|kilómetros?|kilomètres?|km|bpm|%|min(?:ute)?s?|minutos?|secs?|seconds?|secondes?|segundos?|hours?|heures?|horas?|[mksh](?![a-zA-Z\u00c0-\u017f])))?/gi;
-const EFFORT_OF = /\b(\d+)\s*(?:\/|(?:out of|sur|de)\s*)10\b|\b(?:effort|esfuerzo)\s*(?:of|de|:)?\s*(\d+)\b/gi;
+const EFFORT_OF = /\b(\d+)\s*(?:\/|(?:out of|sur|sobre|de)\s*)10\b|\b(?:effort|esfuerzo)\s*(?:of|de|:)?\s*(\d+)\b/gi;
 const ZONE = /\b(?:zone|zona)s?\s*([1-5])\b/gi;
 const H_MIN = /\b(\d+)\s*(?:h|hours?|heures?|horas?)\s*(?:(?:and|et|y)\s*)?(\d{1,2})(?!\d)(?:\s*(?:min(?:ute)?s?|minutos?))?/gi;
-const MIN_SEC = /\b(\d+)\s*(?:['′’]|min\s+)(\d{2})(?!\d)/gi;
+const MIN_SEC = /\b(\d+)\s*(?:['′’]|(?:min(?:ute)?s?|minutos?)\s+)(\d{2})(?!\d)(?:\s*(?:s|secs?|seg|seconds?|secondes?|segundos?)(?![a-zA-Z\u00c0-\u017f]))?/gi;
 
 // "05:37" == "5:37", "8.0" == "8", "8,4" == "8.4".
 function norm(t) {

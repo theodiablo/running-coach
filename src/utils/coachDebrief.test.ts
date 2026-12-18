@@ -184,6 +184,7 @@ describe("unknownNumbers: a realistic December facts block", () => {
     "Effort 4 felt right.", "You ran 8 km in 45:12 at 5:39/km with 146 bpm.", "Just over 45 minutes of running.",
     "Right on the 5:30/km target.", "On 2026-12-17 you did well.", "A 5 km run before, then 6 km.",
     "45 minutes and 12 seconds on your feet.", "Tu as tenu 5'39 au kilomètre.", "Corriste a 5 min 39 por km.",
+    "You ran 8 km in 45 min 12 s.", "Ritmo de 5 min 39 s por km.", "Corriste a 5 minutos 39 por km.", "Le diste un 4 sobre 10.",
   ];
   it.each(passes)("accepts %s", (t) => expect(unknownNumbers(t, facts)).toEqual([]));
   const flagged: [string, string[]][] = [

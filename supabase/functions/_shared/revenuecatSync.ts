@@ -40,7 +40,7 @@ const grantId = (userId: string) => `grant:${userId}`;
 
 async function wasGranted(admin: SupabaseClient, userId: string): Promise<boolean> {
   const { data, error } = await admin.from("entitlement_events").select("id")
-    .eq("user_id", userId).eq("applied", true).limit(1);
+    .eq("event_id", grantId(userId)).limit(1);
   if (error) throw error;
   return !!data && data.length > 0;
 }
