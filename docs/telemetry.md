@@ -239,7 +239,7 @@ choice either way.
   runner resolves the tracker's resume card (`src/modals/LiveRunTracker.tsx`).
   Measures how often recordings are interrupted and whether recovery works.
 - Coach agent events: `coach_opened`
-  `{source:"header"|"dashboard"|"plan_session"|"change_plan"|"settings"|"recovery"|"weekly_review"|"other"}` when the
+  `{source:"header"|"dashboard"|"plan_session"|"change_plan"|"settings"|"recovery"|"weekly_review"|"signal"|"other"}` when the
   chat is opened, fired in the hub's one `openCoach` seam
   (`src/RunningCoach.tsx`) so every entry point is counted the same way — it's
   how the header button's pull is compared against the Change my plan sheet and the
@@ -252,6 +252,11 @@ choice either way.
   returns, `coach_plan_applied` when the user accepts one —
   `src/modals/CoachChat.tsx`. Limited: never the message text, the plan, or the
   tool calls (those live server-side in `agent_rounds`).
+- `run_debrief` `{outcome:"ready"|"none"}` when a premium runner's post-run debrief request settles
+  (`src/RunningCoach.tsx`; `ready` = the note is saved on the run and a toast offered it, `none` covers every
+  failure and an empty answer). Enums only; never the text.
+- `coach_signal` `{kind:"overdue"|"load"|"hr", action:"opened"|"dismissed"}` when a premium runner answers
+  Home's coach signal (`src/views/Dashboard.tsx`, `docs/monetization.md` "The coach speaks up"). Enums only.
 - Stretching (`docs/stretching.md`): `stretch_completed`
   `{routine:"cooldown"|"recovery"|"warmup"|"restday", variant:"classic"|"standing"|"floor"|"mix"|"hips"|"wall"}`
   when a routine reaches its end (`src/RunningCoach.tsx`). Enums only. It
@@ -274,8 +279,16 @@ choice either way.
   (`"routeFinder"`, `"stretching"`), never free text. It is the demand signal for the paid tier
   — how many people reach for a premium feature before there is anything to
   sell — but it is **dormant today**: premium entry points are hidden from free
-  users (`canShowPremiumTeaser === false`), so this fires ~never until the tier
-  is unveiled. Don't read the silence as no demand. See `docs/monetization.md`.
+  users (`premiumOpen` is false for everyone outside the rollout cohort), so this fires
+  ~never until the tier is unveiled. Don't read the silence as no demand. See `docs/monetization.md`.
+- Purchases (`src/modals/settings/PremiumPage.tsx`; the purchase events are native only, the page also opens on web): `premium_page_opened`
+  `{source:"hub"|"teaser"}`; `purchase_started` / `purchase_completed` / `purchase_cancelled`
+  `{plan:"annual"|"monthly"}`; `purchase_failed` `{plan:"annual"|"monthly"|"none", stage:"purchase"|
+  "activation"|"restore"}` (`activation` = paid but `premium_until` had not changed after ~60 s;
+  `plan:"none"` on a restore); `purchase_restored` `{found:boolean}`. Enums only: no price,
+  currency, product or store id, and never the RevenueCat customer. `purchase_completed` fires only
+  once the server entitlement (`profiles.premium_until`) is seen active, not on the SDK's say-so.
+  Dormant for free runners until their account is in the premium rollout (`premiumOpen`).
 - Store prompts (`docs/release.md`, "Store prompts"): `app_update_prompted`
   `{outcome:"accepted"|"declined"|"failed"|"unavailable"}` when Play's flexible
   update dialog was opened (`src/components/StorePrompts.tsx`);

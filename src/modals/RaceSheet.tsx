@@ -13,7 +13,7 @@ import { DurationInput } from "../components/DurationInput";
 import { RaceMiniMap } from "../components/races/RaceMiniMap";
 import { ReportForm, ResultForm, UnverifiedTag } from "../components/races/RaceForms";
 import { PacingPlanLink } from "../components/PacingPlanLink";
-import { canShowPremiumTeaser } from "../premium";
+import { RaceBriefingLink } from "../components/RaceBriefingLink";
 import { RaceFieldCard } from "../components/races/RaceFieldCard";
 import { RaceGroupCard } from "../components/races/RaceGroupCard";
 import type { JoinedRace } from "../components/races/RaceForms";
@@ -235,7 +235,11 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
                   <Target size={15}/>{preview ? t("races.goal.updatePlan", { time: fmt.dur(goalSec) }) : t("races.goal.saveGoal")}
                 </button>
               )}
-              {isTarget && (isPremium || canShowPremiumTeaser) && (
+              {isTarget && isPremium && (
+                <RaceBriefingLink plan={plan} settings={settings} participations={Object.values(byId)} runs={runs} today={today}
+                  raceName={String(race.name)} elevationOf={() => ed.elevation ?? null}/>
+              )}
+              {isTarget && isPremium && (
                 <PacingPlanLink distanceKm={ed.distanceKm} goalSec={savedGoal} runs={runs}
                   elevation={Number(settings.raceElevation) || ed.elevation || 0} raceName={String(race.name)}/>
               )}

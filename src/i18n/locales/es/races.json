@@ -437,5 +437,44 @@
     "colKm": "Km",
     "colPace": "Ritmo",
     "colTime": "Tiempo"
+  },
+  "briefing": {
+    "action": "Resumen de la semana de carrera",
+    "title": "Resumen de la semana de carrera",
+    "daysToGo_one": "Falta {{count}} día",
+    "daysToGo_other": "Faltan {{count}} días",
+    "daysToGo_zero": "Día de carrera",
+    "elevationKnown": "unos {{m}} m de desnivel",
+    "elevationUnknown": "desnivel desconocido",
+    "goalTitle": "Tu objetivo",
+    "goal": "Objetivo de {{time}}, unos {{pace}} {{unit}}.",
+    "relation": {
+      "ahead": "Tu objetivo es más ambicioso que los {{time}} previstos según tus últimos entrenamientos.",
+      "inLine": "Tu objetivo está en línea con los {{time}} previstos según tus últimos entrenamientos.",
+      "behind": "Tu objetivo es más prudente que los {{time}} previstos según tus últimos entrenamientos."
+    },
+    "predictionTitle": "Previsión",
+    "prediction": "Previsto según tus últimos entrenamientos: {{time}}. No has fijado un objetivo.",
+    "pacingTitle": "Ritmo",
+    "pacingGoal": "Apunta a unos {{pace}} {{unit}} para terminar en {{time}}.",
+    "pacingProjected": "Apunta a unos {{pace}} {{unit}} para terminar en los {{time}} previstos.",
+    "strategyEven": "Un ritmo constante de principio a fin. Puedes cambiar a una segunda mitad más rápida en el plan de ritmo.",
+    "firstCheckpoint": "Primer control: {{mark}} en {{time}}.",
+    "hilly": "El recorrido sube, corre las cuestas por sensaciones.",
+    "openPacing": "Abrir el plan de ritmo",
+    "weekTitle": "Lo que queda esta semana",
+    "weekNone": "No queda nada en tu plan antes de la carrera.",
+    "taperTitle": "Bajar la carga",
+    "taper": "El plan de esta semana son {{week}} km, el {{pct}} % de tu semana más fuerte ({{peak}} km). Entrenar menos ahora deja que tus piernas se refresquen.",
+    "builtTitle": "Lo que has hecho",
+    "remindersTitle": "Recordatorios rápidos",
+    "reminder": {
+      "nothingNew": "Nada nuevo el día de la carrera: mismas zapatillas, ropa y desayuno que en los entrenamientos.",
+      "kit": "Prepara tu ropa y tu dorsal la noche anterior.",
+      "early": "Llega con tiempo para no ir con prisas."
+    },
+    "footnote": "Creado a partir de tu plan y de tus entrenamientos registrados.",
+    "built_one": "1 entrenamiento desde que empezó tu plan: {{total}} km.",
+    "built_other": "{{count}} entrenamientos desde que empezó tu plan: {{total}} km en total, el más largo de {{longest}} km."
   }
 }

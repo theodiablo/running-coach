@@ -339,6 +339,13 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
           </div>
         )}
 
+        {run.debrief && (
+          <div className="bg-surface rounded-2xl p-4 space-y-1.5">
+            <p className="text-fg-muted text-sm font-medium">{t("coach.debrief.title")}</p>
+            <p className="text-fg text-sm leading-relaxed">{run.debrief}</p>
+          </div>
+        )}
+
         {run.notes && <p className="text-fg-muted text-sm">{run.notes}</p>}
       </div>
       {sharing && (

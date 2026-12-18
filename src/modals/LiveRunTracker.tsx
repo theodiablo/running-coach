@@ -48,7 +48,8 @@ import { isNative } from "../native";
 import { routeSuggestEnabled } from "../constants";
 import { liveShareArmed, setLiveShareArmed } from "../live/shareSwitch";
 import { isBgLocationDisclosed, markBgLocationDisclosed } from "../geo/disclosure";
-import { canShowPremiumTeaser, isPremiumActive } from "../premium";
+import { isPremiumActive } from "../premium";
+import { premiumLink } from "../utils/premiumLink";
 import { previewCue, primeCues } from "../cues";
 import { compileSpec, isOpenSpec, readSpec, specFromSession, specWantsAudio, zoneBpm, type WorkoutSpec } from "../utils/workoutSpec";
 import { readAudioPrefs, type AudioPrefs } from "../utils/callout";
@@ -90,6 +91,8 @@ type LiveRunTrackerProps = {
   // function is the gate that matters. onRefreshPremium resolves with the fresh
   // entitlement so the tap can act on it immediately.
   isPremium?: boolean;
+  // Premium affordances may show for this account (feature flag).
+  premiumOpen?: boolean;
   onRefreshPremium?: () => Promise<string | null>;
   // The log before this run, for the finish celebration's comparisons.
   runs?: Run[];
@@ -110,7 +113,7 @@ function Stat({ label, value, pulseKey, sub, valueCls = "text-fg" }: { label: st
 
 type RecorderSheetId = "workout" | "audio" | "share";
 
-export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimize, onRestore, showToast, hrMethod, hrOptOut, onConfigureHr, onDeclineHr, onHrSetupAsked, initialFindKm, session, settings = {}, onSettingsPatch, isPremium = false, onRefreshPremium, runs = [], plan = null, participations = [] }: LiveRunTrackerProps) {
+export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimize, onRestore, showToast, hrMethod, hrOptOut, onConfigureHr, onDeclineHr, onHrSetupAsked, initialFindKm, session, settings = {}, onSettingsPatch, isPremium = false, premiumOpen = false, onRefreshPremium, runs = [], plan = null, participations = [] }: LiveRunTrackerProps) {
   // Same pre-start read as the indoor recorder, from the same helper
   // (src/hr/runHr.ts).
   const hr = recorderHrSetup(hrMethod, hrOptOut, settings.hrSetupAsked, runs.length === 0);
@@ -186,15 +189,15 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   // purely visual, the runner follows it by eye. Ephemeral: never saved, gone
   // on close.
   const routeFinderReady = routeSuggestEnabled && isPremium;
-  // While `canShowPremiumTeaser` is false a free user has no entry point to tap
-  // and can't be sent here from a plan session either, so both of these stay
-  // false for them. The teaser wiring is kept for the entitlement re-read below
-  // and for the unveil (see src/premium.ts).
-  const [showFinder, setShowFinder] = useState(routeFinderReady && !!initialFindKm);
+  // A free runner reaches the finder only where the premium tier may show at all; the server alone
+  // decides whether they get the monthly taste (ROUTE_FREE_TASTE) and answers PREMIUM_REQUIRED otherwise.
+  const freeFinderReachable = routeSuggestEnabled && !isPremium && premiumOpen;
+  // Outside the premium cohort a free user has no entry point to tap and can't be sent here
+  // from a plan session either, so both of these stay false for them.
+  const [showFinder, setShowFinder] = useState((routeFinderReady || freeFinderReachable) && !!initialFindKm);
   // Which premium feature slug the teaser is standing in for (null = closed);
   // more than one entry point on this screen now routes here.
-  const [premiumTeaser, setPremiumTeaser] = useState<string | null>(
-    routeSuggestEnabled && !isPremium && canShowPremiumTeaser && !!initialFindKm ? "routeFinder" : null);
+  const [premiumTeaser, setPremiumTeaser] = useState<string | null>(null);
   const [plannedRoute, setPlannedRoute] = useState<SuggestedRoute | null>(null);
   // Re-read the entitlement on tap and DECIDE ON THAT READ: the sign-in fetch runs once and may have
   // failed offline or predated a grant, so a premium user can look free here (and a lapsed grant gets
@@ -206,7 +209,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     setCheckingPremium(true);
     const until = await onRefreshPremium?.();
     setCheckingPremium(false);
-    if (routeSuggestEnabled && isPremiumActive(until)) setShowFinder(true);
+    if (routeSuggestEnabled && (isPremiumActive(until) || freeFinderReachable)) setShowFinder(true);
     else setPremiumTeaser("routeFinder");
   };
   // ── Live sharing ──────────────────────────────────────────────────────────
@@ -697,7 +700,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
 
   const hrFresh = liveHr && stats.hr != null && !hrStale;
   const gpsAcc = location?.acc;
-  const routeRowShown = routeSuggestEnabled && (isPremium || canShowPremiumTeaser);
+  const routeRowShown = routeSuggestEnabled && (isPremium || premiumOpen);
   const freqLabel = prefs.freq === "km" ? "" : prefs.freq >= 120 ? `${prefs.freq / 60} min` : `${prefs.freq} s`;
   const perKm = prefs.freq === "km";
   const audioStatus = audioOn ? t(perKm ? "tracker.options.audioOnKm" : "tracker.options.audioOn", { every: freqLabel }) : t("tracker.options.off");
@@ -1024,12 +1027,16 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
           location={location ? { lat: location.lat, lng: location.lng } : null}
           showToast={showToast}
           initialKm={initialFindKm}
+          isPremium={isPremium}
+          onPremiumRequired={() => { setShowFinder(false); setPremiumTeaser("routeFinder"); }}
+          onOpenPremium={premiumLink(isPremium || premiumOpen, onConfigureHr, () => setShowFinder(false))}
           onSelect={setPlannedRoute}
           onClose={() => setShowFinder(false)} />
       )}
 
       {premiumTeaser && (
-        <PremiumTeaserSheet feature={premiumTeaser} onClose={() => setPremiumTeaser(null)} />
+        <PremiumTeaserSheet feature={premiumTeaser} onClose={() => setPremiumTeaser(null)}
+          onOpenPremium={premiumLink(isPremium || premiumOpen, onConfigureHr, () => setPremiumTeaser(null))} />
       )}
 
       {celebration && (

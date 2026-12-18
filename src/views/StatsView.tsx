@@ -11,7 +11,8 @@ import { raceTargets, goalGap } from "../utils/raceTargets";
 import { findEdition } from "../utils/races";
 import { PredictionsInfo } from "../components/PredictionsInfo";
 import { PeriodCompareCard } from "../components/PeriodCompareCard";
-import { canShowPremiumTeaser } from "../premium";
+import { PbProgressionCard } from "../components/PbProgressionCard";
+import { YearInReviewCard } from "../components/YearInReviewCard";
 import { HRZonesCard } from "../components/HRZonesCard";
 import { StretchStatsCard } from "../components/StretchStatsCard";
 import type { StretchLogEntry } from "../utils/stretchSuggest";
@@ -79,8 +80,12 @@ export function StatsView(props: StatsViewProps) {
         )}
       </div>
       <Overview runs={runs} settings={settings} stretchLog={props.stretchLog} plan={props.plan} races={props.races} period={period}/>
-      {(props.isPremium || canShowPremiumTeaser) && runs.length > 0 && (
-        <div className="px-4"><PeriodCompareCard runs={runs}/></div>
+      {props.isPremium && runs.length > 0 && (
+        <>
+          <div className="px-4"><PeriodCompareCard runs={runs}/></div>
+          <div className="px-4"><PbProgressionCard runs={runs}/></div>
+          <div className="px-4"><YearInReviewCard runs={runs}/></div>
+        </>
       )}
       <RacePredictions {...props} period={period}/>
       {runs.length > 0 && effectiveMaxHR(settings) - (settings.restHR || 60) > 0 && <Fold title={t("progress.zones.title")}><HRZonesCard runs={runs} settings={settings}/></Fold>}

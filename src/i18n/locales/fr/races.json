@@ -437,5 +437,44 @@
     "colKm": "Km",
     "colPace": "Allure",
     "colTime": "Temps"
+  },
+  "briefing": {
+    "action": "Point de la semaine de course",
+    "title": "Point de la semaine de course",
+    "daysToGo_one": "Plus que {{count}} jour",
+    "daysToGo_other": "Plus que {{count}} jours",
+    "daysToGo_zero": "Jour de course",
+    "elevationKnown": "environ {{m}} m de dénivelé",
+    "elevationUnknown": "dénivelé inconnu",
+    "goalTitle": "Ton objectif",
+    "goal": "Objectif de {{time}}, environ {{pace}} {{unit}}.",
+    "relation": {
+      "ahead": "Ton objectif est plus ambitieux que les {{time}} prévus d'après tes dernières sorties.",
+      "inLine": "Ton objectif est en phase avec les {{time}} prévus d'après tes dernières sorties.",
+      "behind": "Ton objectif est plus prudent que les {{time}} prévus d'après tes dernières sorties."
+    },
+    "predictionTitle": "Prévision",
+    "prediction": "Prévu d'après tes dernières sorties : {{time}}. Tu n'as pas fixé d'objectif.",
+    "pacingTitle": "Allure",
+    "pacingGoal": "Vise environ {{pace}} {{unit}} pour finir en {{time}}.",
+    "pacingProjected": "Vise environ {{pace}} {{unit}} pour finir dans les {{time}} prévus.",
+    "strategyEven": "Une allure régulière du départ à l'arrivée. Tu peux passer à une seconde moitié plus rapide dans le plan d'allure.",
+    "firstCheckpoint": "Premier repère : {{mark}} en {{time}}.",
+    "hilly": "Le parcours grimpe, cours les côtes à l'effort.",
+    "openPacing": "Ouvrir le plan d'allure",
+    "weekTitle": "Encore à venir cette semaine",
+    "weekNone": "Plus rien dans ton plan avant la course.",
+    "taperTitle": "Allègement",
+    "taper": "Le plan de cette semaine fait {{week}} km, soit {{pct}} % de ta plus grosse semaine ({{peak}} km). Moins d'entraînement maintenant laisse tes jambes récupérer.",
+    "builtTitle": "Ce que tu as fait",
+    "remindersTitle": "Quelques rappels",
+    "reminder": {
+      "nothingNew": "Rien de nouveau le jour J : mêmes chaussures, même tenue et même petit-déjeuner qu'à l'entraînement.",
+      "kit": "Prépare ta tenue et ton dossard la veille.",
+      "early": "Arrive tôt pour ne pas être pressé."
+    },
+    "footnote": "Construit à partir de ton plan et de tes sorties enregistrées.",
+    "built_one": "1 sortie depuis le début de ton plan : {{total}} km.",
+    "built_other": "{{count}} sorties depuis le début de ton plan : {{total}} km au total, la plus longue de {{longest}} km."
   }
 }

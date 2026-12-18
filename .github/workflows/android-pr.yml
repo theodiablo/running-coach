@@ -83,6 +83,9 @@ jobs:
           # Tagged "preview" so PR-APK traffic is filterable out of production.
           # Empty (no-op) on fork PRs, which don't get secrets — that's fine.
           VITE_POSTHOG_KEY: ${{ secrets.VITE_POSTHOG_KEY }}
+          # RevenueCat public SDK keys (store subscriptions). Public, inlined at build; billing is a no-op if unset.
+          VITE_REVENUECAT_KEY_ANDROID: ${{ secrets.VITE_REVENUECAT_KEY_ANDROID }}
+          VITE_REVENUECAT_KEY_IOS: ${{ secrets.VITE_REVENUECAT_KEY_IOS }}
           # Public support address for crash trace mailto links. Set as a repo variable.
           VITE_SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
           # Polar cloud import — lets a sideloaded PR APK exercise the native

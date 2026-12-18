@@ -20,6 +20,7 @@ dependencies {
     implementation project(':capacitor-local-notifications')
     implementation project(':capacitor-share')
     implementation project(':pianissimoproject-capacitor-health-connect')
+    implementation project(':revenuecat-purchases-capacitor')
 
 }
 

@@ -53,6 +53,8 @@ export type SettingsState = Record<string, unknown> & {
   feedbackIntroSeen?: boolean;
   // The Monday of the last week whose coach review was opened or declined.
   weeklyReviewSeen?: string;
+  // The last coach signal on Home that was acted on or dismissed: its kind and the Monday of that week.
+  coachSignalSeen?: { kind: string; week: string };
   // Set the first time this account goes on air; its other sessions hold a Realtime channel only then.
   liveShareUsed?: boolean;
   // Onboarded through "Let people follow my race": Home leads with the
@@ -170,7 +172,7 @@ export type SessionSd = {
 // Settings sub-pages (the hub's rows) — named here because views deep-link
 // into them through the shared bag's openSettings.
 // publicName is reached from Account, never listed in the hub.
-export type SettingsPage = "account" | "integrations" | "training" | "help" | "publicName";
+export type SettingsPage = "account" | "integrations" | "training" | "help" | "publicName" | "premium";
 
 export type Run = Record<string, unknown> & {
   id?: string;
@@ -205,6 +207,9 @@ export type Run = Record<string, unknown> & {
   // covers no standard distance; absent = never measured (readers fall back to the
   // whole-run estimate via effortsFor()).
   bestEfforts?: Record<string, number>;
+  // The premium coach's comment on this run (docs/coach-agent.md "Post-run debrief"), written by the app
+  // when the debrief arrives. Plain text; never read by the coach, the safety detectors or any aggregate.
+  debrief?: string;
   // Health Connect exercise-session id this run was imported from (source:"watch").
   // Used to dedupe repeated scans idempotently.
   hcId?: string;
@@ -253,7 +258,7 @@ export function coachSessionKey(ctx?: CoachSessionContext | null): string | null
 // never changes what the coach is told. Pass one at every call site so the
 // entry points stay comparable; "other" is the defensive fallback for a bare
 // `onClick={openCoach}` wiring that hands us a click event instead.
-export type CoachSource = "header" | "dashboard" | "plan_session" | "change_plan" | "settings" | "recovery" | "weekly_review" | "other";
+export type CoachSource = "header" | "dashboard" | "plan_session" | "change_plan" | "settings" | "recovery" | "weekly_review" | "signal" | "other";
 
 export type PlanWeek = Record<string, unknown> & {
   weekNumber: number;

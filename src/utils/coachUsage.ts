@@ -3,7 +3,7 @@
 // not counts, so a per-user override (profiles.coach_daily_limit) escalates sensibly (a limit
 // of 20 goes amber at 12).
 
-export type CoachUsage = { used: number; limit: number };
+export type CoachUsage = { used: number; limit: number; allowance?: CoachAllowance };
 
 // Tone drives both the ring fill colour and whether a warning label shows.
 // normal → ring only (subtle); warn/critical → label + colour; exhausted →
@@ -35,4 +35,23 @@ export function usageTone(usage: CoachUsage): UsageTone {
   if (f >= 0.8) return "critical";
   if (f >= 0.6) return "warn";
   return "normal";
+}
+
+// The free weekly allowance (server flag, dormant until the unveil). Absent from every server answer
+// while it is off, and for premium accounts: the client then shows today's daily ring.
+export type CoachAllowance = { used: number; limit: number; resetsAt: string };
+
+export function coerceAllowance(value: unknown): CoachAllowance | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const { used, limit, resetsAt } = value as { used?: unknown; limit?: unknown; resetsAt?: unknown };
+  if (typeof used !== "number" || !Number.isFinite(used) || typeof limit !== "number" || !Number.isFinite(limit)) return undefined;
+  if (typeof resetsAt !== "string" || !Number.isFinite(Date.parse(resetsAt))) return undefined;
+  return { used, limit, resetsAt };
+}
+
+export const allowanceLeft = (a: CoachAllowance) => Math.max(0, a.limit - a.used);
+
+// The weekday the allowance comes back, in the runner's own zone (the server's week turns at Monday 00:00 UTC).
+export function allowanceResetDay(resetsAt: string, locale: string): string {
+  return new Date(resetsAt).toLocaleDateString(locale, { weekday: "long" });
 }

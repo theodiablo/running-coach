@@ -72,6 +72,8 @@ import { LiveWatchModal } from "./modals/LiveWatchModal";
 import { RunDetailModal } from "./modals/RunDetailModal";
 import { EditRunModal } from "./modals/EditRunModal";
 import { RunAchievementSheet } from "./modals/RunAchievementSheet";
+import { coachDebrief } from "./coach";
+import { wantsDebrief } from "./utils/runDebrief";
 import { StorePrompts } from "./components/StorePrompts";
 import type { ReviewChannel } from "./storeBridge";
 import { ranRecently } from "./utils/storePrompts";
@@ -160,7 +162,7 @@ function computeVerifiedThanks(cat: CatalogueRace[], racesObj: RacesState, uid: 
 const memoryKey = (line: unknown) => String(line || "").toLowerCase().replace(/^\d{4}-\d{2}-\d{2}:\s*/, "").replace(/[^a-z0-9]+/g, " ").trim();
 const weekMs = 7 * 86400000;
 
-export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil = null, onRefreshPremium = async () => null, availableUpdate = null, reviewChannel = null }: {
+export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil = null, premiumOpen = false, onRefreshPremium = async () => null, availableUpdate = null, reviewChannel = null }: {
   onSignOut?: () => void;
   // The auth user, owned by App — refreshed via onAuthStateChange (USER_UPDATED
   // after an email/password change), so Settings -> Account stays current.
@@ -169,6 +171,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // onRefreshPremium re-reads it and RESOLVES with the fresh value, so a caller
   // can act on this read rather than on pre-refresh state.
   premiumUntil?: string | null;
+  // This account may see premium affordances and paywall spots (feature flag); app-raised surfaces stay `isPremium`.
+  premiumOpen?: boolean;
   onRefreshPremium?: () => Promise<string | null>;
   // Store version newer than the installed one (native only), for the Home card.
   availableUpdate?: AppUpdate | null;
@@ -226,6 +230,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // back. Any way into a recorder while one is open returns to that one.
   const [recorderMinimized, setRecorderMinimized] = useState(false);
   const recorderOpen = showTracker || showIndoor;
+  const recorderOpenRef = useRef(recorderOpen);
+  useEffect(() => { recorderOpenRef.current = recorderOpen; }, [recorderOpen]);
   // The center FAB's chooser (GPS / indoor / by hand). The FAB used to navigate
   // straight to the Log tab, which then had to offer every way of recording at
   // once; the sheet asks first so each destination does one thing.
@@ -404,6 +410,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const [coachResume, setCoachResume] = useState<CoachChatSnapshot | null>(null);
   // The week whose review the chat was opened for (Home's card), null for any other open.
   const [coachReviewWeek, setCoachReviewWeek] = useState<string | null>(null);
+  const [coachDraft, setCoachDraft] = useState<string | null>(null);
   // Non-null while the beta feedback sheet is open; the value is the screen it
   // was opened from.
   const [feedbackSource, setFeedbackSource] = useState<FeedbackSource | null>(null);
@@ -1534,7 +1541,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // never counts as a page, the same shape openTracker/openCoach use.
   const openSettings = (page?: unknown) => {
     saveUserContext(userContextRef.current);
-    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" ? page : null);
+    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" || page === "premium" ? page : null);
     setShowSettings(true);
   };
   // Leaving settings FOR another full-screen flow (backup, restore, coach,
@@ -1575,15 +1582,21 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // retained conversation is already about that same session. A bare open
     // (header pill, dashboard) always resumes what was left.
     if (ctx) setCoachResume(r => (r && r.sessionKey === coachSessionKey(ctx) ? r : null));
-    setCoachSession(ctx); setCoachReviewWeek(null); setShowCoach(true);
+    setCoachSession(ctx); setCoachReviewWeek(null); setCoachDraft(null); setShowCoach(true);
     // Opening the coach answers the pointer, whatever led here.
     if (settings.coachIntroSeen === false) markCoachIntroSeen();
     track("coach_opened", { source: source || (ctx ? "plan_session" : "other") });
   };
   const openWeekReview = (week: string) => {
-    setCoachResume(null); setCoachSession(null); setCoachReviewWeek(week); setShowCoach(true);
+    setCoachResume(null); setCoachSession(null); setCoachReviewWeek(week); setCoachDraft(null); setShowCoach(true);
     if (settings.coachIntroSeen === false) markCoachIntroSeen();
     track("coach_opened", { source: "weekly_review" });
+  };
+  // Home's coach signal: a fresh chat with the message waiting in the input, for the runner to send.
+  const openCoachWith = (draft: string, seen: { kind: string; week: string }) => {
+    setCoachResume(null); setCoachSession(null); setCoachReviewWeek(null); setCoachDraft(draft); setShowCoach(true);
+    patchSettings({ coachSignalSeen: seen, ...(settings.coachIntroSeen === false ? { coachIntroSeen: true } : {}) });
+    track("coach_opened", { source: "signal" });
   };
   const logStretch = (routine: RoutineId, variant: VariantId, sec: number) => {
     const now = new Date();
@@ -1651,7 +1664,28 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // A saved single-run import review (prefill carries the provider extId) confirms the cloud page.
     if (logPrefill?.extId) commitCloudScans();
     if (logPrefill?.source === "gps") offerStretchAfterRun(saved);
+    // Premium only, and only a run saved through the finish/review flow, never a batch or an imported one
+    // (the server refuses those too).
+    if (wantsDebrief(isPremium, logPrefill, saved)) requestDebrief(saved[0]);
     if (reviewingDraft) dropDraft();
+  };
+  const requestDebrief = (run: Run) => {
+    const id = run.id;
+    if (!id) return;
+    void coachDebrief(id).then(text => {
+      track("run_debrief", { outcome: text ? "ready" : "none" });
+      if (!text) return;
+      setRuns(prev => {
+        const next = prev.map(r => r.id === id ? { ...r, debrief: text } : r);
+        db.set(STORAGE_KEYS.RUNS, next);
+        return next;
+      });
+      // Never opens a sheet: a quiet toast the runner can ignore (the note stays on the run's detail).
+      if (!recorderOpenRef.current) {
+        showToastRef.current(t("coach.debrief.toast"), "ok",
+          { label: t("coach.debrief.toastAction"), onClick: () => setDetailRun({ ...run, debrief: text }) });
+      }
+    });
   };
   // "What's next?": the post-race trigger is derived from where the runner
   // stands (and waits for anything else that is up); the race-first and manual
@@ -1664,7 +1698,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const nextSheet = whatsNext ?? (calm && whatsNextDue(phaseInfo, plan, settings.whatsNextFor, todayStr)
     && !autoStartDue({ plan, settings, participations: races.participations || [], runs }, todayStr) ? { variant: "afterRace" as const } : null);
   const nextSheetKm = (nextSheet && "km" in nextSheet ? nextSheet.km : 0) || phaseInfo?.race?.km || Number(settings.distanceKm) || Number(plan?.goal?.distanceKm) || 0;
-  const shared = {groupNews, spendGroupNews, clearGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, patchSettings, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
+  const shared = {groupNews, spendGroupNews, clearGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, premiumOpen, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, patchSettings, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
     // A {wNum, sId} link opens the tracker from that plan session so the saved
     // run auto-ticks it; a bare call (or an event from onClick={openTracker})
     // opens it unlinked. Guard on shape so a click event never counts as a link.
@@ -1693,7 +1727,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       const r = run && typeof run === "object" && "durationSec" in run ? run as Run : null;
       if (r) setDetailRun(r);
     },
-    openCoach, openWeekReview, markCoachOverdueIntroSeen,
+    openCoach, openCoachWith, openWeekReview, markCoachOverdueIntroSeen,
     // An interrupted run waiting to be resumed/saved (Dashboard banner). The
     // tracker owns the actual resume/discard; the banner is just the way in.
     recovery: recoveryInfo,
@@ -1765,7 +1799,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         </ChunkLoadBoundary>
       )}
       {showTracker && <LiveRunTracker showToast={showToast} hrMethod={settings.hrMethod} hrOptOut={settings.hrOptOut}
-        initialFindKm={trackerFindKm} session={trackerSession} runs={runs} plan={plan} participations={races.participations} isPremium={isPremium} onRefreshPremium={onRefreshPremium}
+        initialFindKm={trackerFindKm} session={trackerSession} runs={runs} plan={plan} participations={races.participations} isPremium={isPremium} premiumOpen={premiumOpen} onRefreshPremium={onRefreshPremium}
         settings={settings} onSettingsPatch={patchSettings}
         minimized={recorderMinimized} onMinimize={() => setRecorderMinimized(true)} onRestore={() => setRecorderMinimized(false)}
         onConfigureHr={page => configureHrFrom("tracker", page)}
@@ -1790,6 +1824,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         settings={settings} saveSettings={saveSettings} userContext={userContext} saveUserContext={saveUserContext} showToast={showToast}
         scanImportsNow={shared.scanImportsNow} user={user} plan={plan} initialPage={settingsPage ?? undefined}
         publicName={publicName} onPublicNameSaved={setPublicName} clearGroupNews={clearGroupNews}
+        isPremium={isPremium} premiumOpen={premiumOpen} premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium}
         canRate={!!reviewChannel?.link} onRate={review.rateFromSettings}
         onBackup={()  => { leaveSettings(); exportData(); }}
         onRestore={() => { leaveSettings(); setShowRestore(true); }}
@@ -1813,7 +1848,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
               appendUserContext={appendUserContext} showToast={showToast}
               onFeedback={() => openFeedback("coach")} onClose={() => setShowCoach(false)}
               onNavigate={goCoachLink} resume={coachResume} onSuspend={setCoachResume}
-              reviewWeek={coachReviewWeek}
+              reviewWeek={coachReviewWeek} initialDraft={coachDraft}
+              onOpenPremium={isPremium || premiumOpen ? () => { setShowCoach(false); openSettings("premium"); } : undefined}
               onReviewShown={week => patchSettings({ weeklyReviewSeen: week })}/>
           </Suspense>
         </ChunkLoadBoundary>

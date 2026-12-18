@@ -3,7 +3,7 @@
 process.env.TZ = "UTC";
 process.env.VITE_SUPABASE_URL = "https://snapshots.supabase.co";
 process.env.VITE_SUPABASE_ANON_KEY = "snapshot-anon-key";
-for (const k of ["VITE_POSTHOG_KEY", "VITE_NATIVE_BUILD", "VITE_BASE"]) delete process.env[k];
+for (const k of ["VITE_POSTHOG_KEY", "VITE_REVENUECAT_KEY_ANDROID", "VITE_REVENUECAT_KEY_IOS", "VITE_NATIVE_BUILD", "VITE_BASE"]) delete process.env[k];
 
 import fs from "node:fs";
 import path from "node:path";

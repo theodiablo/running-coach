@@ -152,3 +152,18 @@ describe("StatsView stretching card", () => {
     expect(screen.queryByText("Stretching")).toBeNull();
   });
 });
+
+describe("StatsView premium cards", () => {
+  const cards = () => screen.queryByText("Compare periods");
+  it("shows nothing to a free runner, flag or not: no locked card in a free screen", () => {
+    view({ isPremium: false });
+    expect(cards()).toBeNull();
+    cleanup();
+    view({ isPremium: false, premiumOpen: true } as never);
+    expect(cards()).toBeNull();
+  });
+  it("shows the cards to a premium runner", () => {
+    view({ isPremium: true });
+    expect(cards()).toBeInTheDocument();
+  });
+});

@@ -256,5 +256,27 @@
       "paceSecPerKm": "Ritmo medio",
       "avgHr": "FC media"
     }
+  },
+  "pbProgression": {
+    "title": "Progreso de marcas personales",
+    "estimate": "estimación",
+    "estimateNote": "Estimación: calculada con el ritmo medio del entrenamiento, no medida durante el recorrido.",
+    "firstOnly": "Primera vez en el tablero: {{time}} el {{date}}. Tu próxima marca más rápida aparecerá aquí.",
+    "total": "{{gain}} más rápido desde la primera: {{from}} a {{to}}."
+  },
+  "yearReview": {
+    "title": "Resumen del año",
+    "metrics": {
+      "runs": "Entrenamientos",
+      "km": "Distancia",
+      "timeSec": "Tiempo",
+      "elevation": "Desnivel positivo",
+      "longestKm": "Entrenamiento más largo",
+      "busiestMonth": "Mes con más actividad",
+      "activeWeeks": "Semanas con actividad",
+      "pbs": "Marcas personales logradas"
+    },
+    "cross_other": "El tiempo incluye {{count}} sesiones de entrenamiento cruzado.",
+    "cross_one": "El tiempo incluye {{count}} sesión de entrenamiento cruzado."
   }
 }

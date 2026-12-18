@@ -6,7 +6,77 @@
     "bodies": {
       "routeFinder": "Route suggestions will be part of a premium tier. It is not available yet, and there is no date to share. Everything you need to train stays free."
     },
-    "ok": "Got it"
+    "ok": "Got it",
+    "bodyOpen": "This is part of Premium. Everything you need to train stays free.",
+    "bodiesOpen": {
+      "routeFinder": "Route suggestions are part of Premium. Everything you need to train stays free."
+    },
+    "see": "See Premium"
   },
-  "required": "This is a premium feature."
+  "required": "This is a premium feature.",
+  "page": {
+    "featuresTitle": "What Premium adds",
+    "features": {
+      "review": "A weekly review: your coach reads your week against the plan and suggests at most one change.",
+      "coach": "More coach conversations each day.",
+      "compare": "Compare periods in Stats, like this training block against the last one.",
+      "pacing": "A race-day pacing plan with splits for your finish time.",
+      "routes": "Loop route suggestions near you."
+    },
+    "stillFree": "Everything you need to train stays free.",
+    "planLabel": "Choose a plan",
+    "plan": {
+      "annual": "Yearly",
+      "monthly": "Monthly"
+    },
+    "perYear": "{{price}} per year",
+    "perMonth": "{{price}} per month",
+    "perMonthEquivalent": "That is {{price}} per month.",
+    "trial": {
+      "day_one": "Starts with {{count}} day free.",
+      "day_other": "Starts with {{count}} days free.",
+      "week_one": "Starts with {{count}} week free.",
+      "week_other": "Starts with {{count}} weeks free.",
+      "month_one": "Starts with {{count}} month free.",
+      "month_other": "Starts with {{count}} months free.",
+      "year_one": "Starts with {{count}} year free.",
+      "year_other": "Starts with {{count}} years free."
+    },
+    "introPrice": "Introductory price: {{price}} for the first period.",
+    "subscribe": "Subscribe",
+    "waitingStore": "Waiting for the store…",
+    "autoRenew": "{{plan}}. Your subscription renews automatically until you cancel it, and you are charged through your {{store}} account. You can cancel any time in your {{store}} settings.",
+    "storeApple": "Apple",
+    "storeGoogle": "Google Play",
+    "restore": "Restore purchases",
+    "restoring": "Restoring…",
+    "restoreNone": "We found no earlier purchase on this store account.",
+    "loadingPlans": "Loading prices…",
+    "retry": "Try again",
+    "checkAgain": "Check again",
+    "activating": "Activating your Premium. This can take up to a minute.",
+    "slow": "Your purchase went through, but it is taking longer than usual to show up. It will appear here on its own. If it does not, try Restore purchases.",
+    "pending": "Your purchase is waiting for approval. Premium unlocks as soon as it is approved.",
+    "errors": {
+      "plans": "We could not load the prices. Check your connection and try again.",
+      "network": "We could not reach the store. Check your connection and try again.",
+      "not_allowed": "Purchases are turned off on this device.",
+      "unavailable": "Premium is not available right now. Try again later.",
+      "store": "The store could not complete this. Try again in a moment.",
+      "unknown": "Something went wrong. Check your store account before trying again, or use Restore purchases.",
+      "manage": "We could not open your subscription settings. Open your store's subscriptions page instead.",
+      "notYet": "Premium is not available in this version of the app yet."
+    },
+    "youArePremium": "You are Premium",
+    "until": "Active until {{date}}.",
+    "renewsUnlessCancelled": "If you subscribed in {{store}}, it renews automatically unless you cancel there.",
+    "manageInApp": "Manage your subscription in the Android or iPhone app where you subscribed.",
+    "manage": "Manage subscription",
+    "appOnly": "Premium is a subscription you start in the Android or iPhone app. Once you have it, it unlocks here too.",
+    "terms": "Terms of use (Apple standard)",
+    "disclaimer": "Health and safety disclaimer",
+    "privacy": "Privacy policy",
+    "autoRenewApple": "Payment is charged to your Apple ID at confirmation of purchase. The subscription renews automatically unless you cancel it at least 24 hours before the end of the current period.",
+    "activeNoDate": "Active."
+  }
 }

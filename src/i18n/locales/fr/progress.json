@@ -256,5 +256,27 @@
       "paceSecPerKm": "Allure moyenne",
       "avgHr": "FC moyenne"
     }
+  },
+  "pbProgression": {
+    "title": "Progression des records",
+    "estimate": "estimation",
+    "estimateNote": "Estimation : calculée à partir de l'allure moyenne de la sortie, pas mesurée en cours de route.",
+    "firstOnly": "Première fois au tableau : {{time}} le {{date}}. Ton prochain temps plus rapide apparaîtra ici.",
+    "total": "{{gain}} plus rapide depuis le premier : {{from}} à {{to}}."
+  },
+  "yearReview": {
+    "title": "Bilan de l'année",
+    "metrics": {
+      "runs": "Sorties",
+      "km": "Distance",
+      "timeSec": "Temps",
+      "elevation": "Dénivelé positif",
+      "longestKm": "Plus longue sortie",
+      "busiestMonth": "Mois le plus chargé",
+      "activeWeeks": "Semaines avec activité",
+      "pbs": "Records battus"
+    },
+    "cross_other": "Le temps inclut {{count}} séances de cross-training.",
+    "cross_one": "Le temps inclut {{count}} séance de cross-training."
   }
 }
