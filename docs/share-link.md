@@ -1,8 +1,8 @@
-# Share card: a card that leads somewhere (design, not built)
+# Share card: a card that leads somewhere (Level A built, Level B designed, not built)
 
-Status: design for review (2026-12-18). Two levels; **Level A is recommended
-now**, Level B is written down so it can be picked up or rejected later
-deliberately. Related: `docs/share-card.md` (the card), `docs/store-redirect.md`
+Status: **Level A is built** (2026-12-18: the address on every card, the caption
+link on its own line, Copy link after a share; see `docs/share-card.md`). Level B
+is written down so it can be picked up or rejected later deliberately. Related: `docs/share-card.md` (the card), `docs/store-redirect.md`
 (`/get`), `docs/link-source.md` (counting what a link brought), `docs/social.md`
 ("Growth review").
 
@@ -27,103 +27,26 @@ What each style prints at the bottom today (`src/share/drawCard.ts`, card space
 | number | brand mark + "Running Coach" at y 604; device tag right |
 | week | brand mark + `shareCard.week.footer` "My plan, built by Running Coach" at y 615; device tag right |
 
-## Level A: the address on the image (recommended)
+## Level A: the address on the image (built)
 
-### A1. Print one short address on every style
+Every style prints `run.camboulive.solutions/get` (`SHARE_ADDRESS`, pinned to
+`WEB_APP_ORIGIN`'s host by a test) on its own line at y 622: untranslated, no
+`src` (a typed visit files as `none` in "Store link scans", so `none` is now
+mostly people typing the address off a card), nothing per run, drawn whole
+(shrunk, never clipped). The caption is the text line, then the `/get?src=share-<style>`
+link alone on the next line, and a secondary **Copy link** button appears in the
+builder after a successful `"shared"` hand-off. Layout and wording:
+`docs/share-card.md`. Tests: `drawCard.test.ts` (address on every style, below
+and clear of the cheers pill and footer, en/fr/es), `shareImage.test.ts`
+(two-line text), `ShareCardSheet.test.tsx` (Copy link). Not done from this
+design: the digest label change (the `none` line is not relabelled) and the
+`docs/product-metrics.md` note. Unverified: the reply-bar check on a real
+Instagram or WhatsApp story; the address sits at y 600+ of 640, inside the
+bottom ~8%.
 
-Every style gets **one address line**: `run.camboulive.solutions/get`, not
-translated, drawn last on the card in the style's muted colour at 11 px
-(fitted down to 9 px with `fitText`, never ellipsized: a cut address is worse
-than none, so the layout reserves its width and the footer text and device tag
-give way first).
-
-- **Why `/get`, not the homepage.** `/get` already sends a phone to its own
-  store and anything else to the web app (`routeScan`), and it is counted. The
-  homepage on a phone is the sign-up form, one step further from an install.
-- **Why no `src` on the printed address.** Nobody types `?src=share-route`.
-  A typed visit arrives with no `src`, which `normalizeSrc` files as `none`.
-  Flyers always carry their own `src` (`docs/store-redirect.md`, "Making a
-  flyer code"), so after this ships the digest's `none` line in "Store link
-  scans" is, in practice, people typing the address off a card. The digest
-  label becomes "none (typed, mostly from share cards)". No new slug, no
-  migration, no Terraform: the `/get` behaviour matches the bare path already.
-- **Layout per style** (exact pixels settled against the snapshots):
-  - route: the footer line moves up to y 600 and the address takes y 622; the
-    device tag stays on the footer line.
-  - number: the address goes under "Running Coach", left-aligned at the brand
-    text's x, y 622, in `INK` at reduced alpha (the card is orange).
-  - week: the footer moves up to y 604 and the address goes under it at
-    y 624 (below that, story viewers' overlays start).
-  - All three keep at least 12 px of bottom margin in card space. Instagram
-    and WhatsApp stories overlay a reply bar on the bottom ~8% of a 9:16
-    image; check by sharing a real export to both before merging, and move the
-    whole bottom row up if the address sits under the bar.
-- **`APP_STORE_ID` gating stays as is.** `footerStores` ("free on iPhone and
-  Android") still waits for `APP_STORE_URL`, because TestFlight is not
-  something to promise a stranger. The address is honest either way: `/get`
-  sends an iPhone to TestFlight today and to the listing later, with no card
-  change (`IOS_URL` in `_shared/storeRedirect.mjs`).
-- **Nothing per run.** The address is the same string on every card, so the
-  image says nothing new about the runner.
-
-### A2. Make the existing caption link survive more often
-
-What the code can still do for the text, cheaply:
-
-- **Keep the URL last and on its own line.** Change the three locales'
-  `shareText` to "Tracked with Running Coach.\n<url>". Several apps only
-  autolink a URL that is separated by whitespace from preceding punctuation,
-  and a caption truncated by a preview keeps the first line. No behaviour
-  change otherwise.
-- **"Copy link" after a hand-off.** Once a share lands (`"shared"`), the
-  builder shows a secondary "Copy link" button that copies `shareLink(style)`
-  (`navigator.clipboard`, the same fallback `shareText` uses). This is the
-  path for Instagram's link sticker and for any app that dropped the caption:
-  the runner adds it by hand. It counts nothing new (the visit is counted at
-  `/get`). It is a button, not a nag: shown in the builder only, never a
-  toast or a second sheet.
-- Not done: sharing the link as a separate second share (two OS sheets in a
-  row reads as a bug), and putting the URL into the web share's `url` field
-  next to `files` (targets disagree on which one they keep, and some drop the
-  file).
-
-### A3. A QR code on the card: not worth it
-
-Considered and rejected for now:
-
-- **It can't be scanned where the card is seen.** A card is viewed on the
-  phone that would have to scan it. Lens and Live Text can read a QR from a
-  screenshot, but that is three steps more than reading a printed address.
-- **It costs the card's design.** A scannable code at 1080 px needs about
-  200 x 200 px of quiet area: a fifth of the width on a card whose bottom row
-  is already full. It reads as an advert, and the card exists to be something
-  a runner is proud to post.
-- **If ever added**, it must encode the same constant per style
-  (`/get?src=share-<style>`), never a run, user or share id, so a scan counts
-  the style and nothing else; and it needs a QR encoder in the bundle (a small
-  dependency or ~300 lines), checked against the iOS regex rule
-  (`scripts/check-bundle-regex.mjs`).
-
-### Level A: work and tests
-
-One PR, about half a day:
-
-1. `drawCard.ts`: an `addressLine(ctx, y, color)` helper, called by the three
-   `draw*Card` functions; the constant lives next to `WEB_APP_ORIGIN`
-   (`src/constants.ts`, `SHARE_ADDRESS = "run.camboulive.solutions/get"`), and
-   a test pins it to `WEB_APP_ORIGIN`'s host.
-2. `shareText` in en/fr/es on two lines (French `tu`, no em dash); "Copy link"
-   button and its copy key in `ShareCardSheet`.
-3. Tests: `drawCard.test.ts` asserts the address is drawn, whole, on every
-   style at the narrowest font size with the longest device tag and footer;
-   `shareImage.test.ts` for the two-line text; the builder test for "Copy
-   link" appearing only after `"shared"`. UI snapshots change on purpose
-   (`npm run ui:snapshots -- --compare`).
-4. Docs: `docs/share-card.md` (bottom row, share text), `docs/store-redirect.md`
-   (what `none` now means), `docs/product-metrics.md` (digest label).
-
-No native change, so it ships to web at once and to the shells with the next
-store release.
+A QR code was considered and rejected: it cannot be scanned where the card is
+seen and costs the card's design. If ever added it must encode the per-style
+constant only, and the encoder must pass `scripts/check-bundle-regex.mjs`.
 
 ## Level B: a public page per shared run (not now)
 
@@ -259,7 +182,7 @@ About 5 to 8 days and a review round, against half a day for Level A.
 
 ## Recommendation
 
-Build **Level A now** (A1 + A2; no QR). It fixes the actual failure (the
+Level A is built (A1 + A2; no QR). It fixes the actual failure (the
 address is in the pixels, so it survives every app and every re-share), costs
 one small PR, needs no migration, function or Terraform, and its typed visits
 already show up in the digest. Revisit Level B only if, after Level A, runners

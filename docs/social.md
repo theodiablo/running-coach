@@ -126,6 +126,11 @@ Decided by the maintainer, in this order:
    Production showed 19 runs shared live and 2 watched by anyone: the link
    existed, nobody was given it.
 
+6. **A shared card that leads somewhere: the address on the card** (built,
+   `docs/share-link.md` Level A): every card style prints
+   `run.camboulive.solutions/get`, the caption carries the link on its own
+   line, and the builder offers Copy link after a share. No per-run id.
+
 Proposed on the canvas and not decided: a public page per race, an invite from
 a race field that is waiting for its third runner, a public page behind a
 shared run, and sharing moments beyond a single run (a finished week).

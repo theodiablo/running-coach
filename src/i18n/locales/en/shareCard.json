@@ -76,7 +76,10 @@
     "footer": "My plan, built by Running Coach"
   },
   "loadError": "Couldn't open the share card. Check your connection and try again.",
-  "shareText": "Tracked with Running Coach. Get it at: {{url}}",
+  "shareText": "Tracked with Running Coach.\n{{url}}",
+  "copyLink": "Copy link",
+  "linkCopied": "Link copied",
+  "linkCopyFailed": "Couldn't copy the link",
   "privacyNote": "For your privacy, the line leaves out 300 m around where you started and finished.",
   "cheers_one": "1 cheer",
   "cheers_other": "{{count}} cheers",

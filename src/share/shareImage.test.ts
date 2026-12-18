@@ -189,3 +189,13 @@ describe("shareImage in a native shell", () => {
     expect(share).not.toHaveBeenCalled();
   });
 });
+
+describe("share text", () => {
+  it.each(["en", "fr", "es"])("keeps the link alone on the last line in %s", async (lng) => {
+    const { default: card } = await import(`../i18n/locales/${lng}/shareCard.json`);
+    const lines = (card.shareText as string).split("\n");
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toBe("{{url}}");
+    expect(lines[0]).not.toMatch(/\{\{|\u2014/);
+  });
+});

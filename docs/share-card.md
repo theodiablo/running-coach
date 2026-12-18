@@ -213,7 +213,12 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
   (CLAUDE.md). Those cards show the time and the activity name. Average HR is
   health data, so it shows only behind a **Show heart rate** switch that
   starts off. The Show pace switch is hidden.
-- Footer: "Tracked with Running Coach". The canvas's "free on iPhone and
+- Bottom row: footer line, then **the address** `run.camboulive.solutions/get`
+  (`SHARE_ADDRESS`) on its own line at y 622 on every style, untranslated, no
+  `src`, nothing per run, drawn whole (it shrinks, never ellipses). Route: footer
+  at y 600, pills moved up to 522/558; number: under "Running Coach"; week:
+  footer at 604, mark at 591. Sits in the bottom ~8% a story's reply bar may
+  cover (unverified on a real story, `docs/share-link.md`). Footer: "Tracked with Running Coach". The canvas's "free on iPhone and
   Android" is a claim that's only true once `APP_STORE_URL` is set (iOS is still
   TestFlight, `docs/marketing.md`). So the platforms line is derived from that
   constant, not written into the copy.
@@ -417,8 +422,11 @@ is one seam, and the builder never branches on the platform.
 - A closed native sheet rejects with "Share canceled" on both platforms, read
   as `"dismissed"`. The native path never downloads: it is `"shared"`,
   `"dismissed"` or `"failed"`.
-- **Share text**: one localized line with a link, e.g. "Tracked with Running
-  Coach. Get it at: https://run.camboulive.solutions/get?src=share-route".
+- **Share text**: a localized line, then the link alone on the next line, e.g.
+  "Tracked with Running Coach.\nhttps://run.camboulive.solutions/get?src=share-route".
+  After a successful `"shared"` the builder shows a secondary **Copy link**
+  button (copies `shareLink(style)`, toasts "Link copied"), for targets that
+  dropped the caption; never after a download.
   - Messaging apps and mail keep it next to the image. Instagram stories and
     similar drop it, which is harmless: the card already names the app.
   - The link is the flyer QR's `/get` redirect (`docs/store-redirect.md`), so

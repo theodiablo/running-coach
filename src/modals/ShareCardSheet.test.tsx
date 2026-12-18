@@ -132,6 +132,25 @@ describe("ShareCardSheet", () => {
       expect(shareClosed).toHaveBeenCalledTimes(1);
     });
 
+    it("offers Copy link only after a successful share, and copies the style's link", async () => {
+      canExport();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      vi.mocked(shareImage).mockResolvedValueOnce("dismissed").mockResolvedValueOnce("shared");
+      const showToast = vi.fn();
+      render(<ShareCardSheet entry="detail" run={run} runs={[]} plan={null} settings={settings} participations={[]} points={null} showToast={showToast} onClose={vi.fn()} />);
+      const button = await screen.findByRole("button", { name: /^(Share image|Download image)$/ });
+      expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+      fireEvent.click(button);
+      await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+      await act(async () => {});
+      expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+      fireEvent.click(button);
+      fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://run.camboulive.solutions/get?src=share-number"));
+      expect(showToast).toHaveBeenCalledWith("Link copied");
+    });
+
     it("starts one share for a double tap", async () => {
       canExport();
       vi.mocked(shareImage).mockResolvedValue("shared");

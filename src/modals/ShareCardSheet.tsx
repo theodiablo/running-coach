@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ShieldCheck, X } from "lucide-react";
+import { Link as LinkIcon, ShieldCheck, X } from "lucide-react";
+import { Button } from "../components/ui/Button";
 import { useDismissable } from "../hooks/useDismissable";
 import { isNative } from "../native";
 import { cheersLine } from "../share/cardModel";
@@ -83,6 +84,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const [showCheers, setShowCheers] = useState(true);
   const [fontsReady, setFontsReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sharedOnce, setSharedOnce] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Counted against the style offered at open, even if a late trace changes the pre-selection.
@@ -209,6 +211,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       if (result === "shared" || result === "saved") {
         shareHandedOff(result, entry, openedWith, style, !handedOff.current, timings);
         handedOff.current = true;
+        if (result === "shared") setSharedOnce(true);
       }
       // The prepared file may be what failed (the OS can clear the cache): the next tap starts afresh.
       if (result === "failed") prepRef.current = null;
@@ -220,6 +223,15 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       inFlight.current = false;
       if (closedOn.current && !handedOff.current) shareClosed(entry, openedWith, closedOn.current);
       setBusy(false);
+    }
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareLink(style));
+      showToast?.(t("shareCard.linkCopied"));
+    } catch {
+      showToast?.(t("shareCard.linkCopyFailed"), "err");
     }
   };
 
@@ -273,6 +285,12 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
           className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-slate-950 font-extrabold">
           {busy || !fontsReady ? t("shareCard.preparing") : t(opensShareSheet() ? "shareCard.share" : "shareCard.download")}
         </button>
+        {sharedOnce && (
+          <Button variant="secondary" size="lg" fullWidth className="mt-2" onClick={() => void copyLink()}>
+            <LinkIcon size={16} aria-hidden />
+            {t("shareCard.copyLink")}
+          </Button>
+        )}
       </div>
     </div>
   );
