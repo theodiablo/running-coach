@@ -45,6 +45,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(IndoorSessionPlugin.class);
         registerPlugin(ShellDiagPlugin.class);
         registerPlugin(StoreBridgePlugin.class);
+        registerPlugin(InstallReferrerPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Shell diagnostics (ShellDiagLog). Always on, unlike the GPS log: these

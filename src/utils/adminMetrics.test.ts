@@ -150,6 +150,16 @@ describe("formatDigest", () => {
     expect(formatDigest(METRICS).text).not.toContain("Live sharing");
   });
 
+  it("adds the cheers line under live sharing, and omits it when the fields are absent", () => {
+    const live = {
+      since: "2026-11-09T20:00:00+00:00", runs_7d: 4, runs_prev7d: 1, runners_7d: 3, public_7d: 3,
+      watched_7d: 2, watched_prev7d: 0, page_loads_7d: 7, runs_total: 5, watched_total: 2, runners_with_link: 6,
+    };
+    const withCheers = { ...live, cheered_7d: 4, cheered_prev7d: 2, cheers_7d: 37, cheers_prev7d: 11, cheers_total: 90 };
+    expect(formatDigest({ ...METRICS, live: withCheers }).text).toContain("Cheered           4 runs, 37 cheers (prev 2, 11)");
+    expect(formatDigest({ ...METRICS, live }).text).not.toContain("Cheered");
+  });
+
   it("reports the share card, its kept-vs-changed share rates, and omits the section before the migration", () => {
     const week = {
       opened: { finish: 6, detail: 2 }, opened_by_platform: { android: 5, web: 3 }, shared: 5, saved: 1,
@@ -179,6 +189,17 @@ describe("formatDigest", () => {
     expect(formatDigest({ ...METRICS, signup_source: { since: null, month: { unanswered: 2 } } }).text)
       .toContain("This month        0 of 2 answered: none");
     expect(formatDigest(METRICS).text).not.toContain("found the app");
+  });
+
+  it("reports which link brought new runners, and omits it when the function predates the migration", () => {
+    const signup_link = { since: "2026-12", month: { share_card: 3, live: 1, invite: 2, none: 11 }, prev_month: {},
+      total: { share_card: 3, flyer: 1, none: 11 } };
+    const { text } = formatDigest({ ...METRICS, signup_link });
+    expect(text).toContain("Which link brought new runners (Android and web, calendar months, approximate)");
+    expect(text).toContain("This month        share card 3 \u00b7 live 1 \u00b7 invite 2 \u00b7 flyer 0 \u00b7 other 0 \u00b7 none 11");
+    expect(text).toContain("Last month        none measured yet");
+    expect(text).toContain("Since 2026-12     share card 3 \u00b7 live 0 \u00b7 invite 0 \u00b7 flyer 1 \u00b7 other 0 \u00b7 none 11");
+    expect(formatDigest(METRICS).text).not.toContain("Which link");
   });
 
   it("reports running it together, and omits it when the function predates the migration", () => {

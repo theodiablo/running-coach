@@ -177,7 +177,7 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   user's row) — then revoke `EXECUTE` from `public, anon, authenticated` and
   grant it to `service_role` alone, unless the client is the intended caller
   (`delete_my_account`, `race_field`, `race_group`, `race_group_link`,
-  `race_group_join`, `share_card_count`, `signup_source_count`: the accepted lint-0029 findings, listed in
+  `race_group_join`, `share_card_count`, `signup_source_count`, `signup_link_count`: the accepted lint-0029 findings, listed in
   `src/migrationConventions.test.ts`). Service-role-only
   tables pair `enable row level security` (no policies = deny all) with an
   explicit `revoke all ... from anon, authenticated`; the linter's INFO
@@ -574,7 +574,9 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 
 ## Data shapes
 - **Run:** `{id, date, type, km, durationSec, hr, hrMax, elevation, effort,
-  notes}` plus, for GPS-tracked runs, `{source:"gps", routeId}`; HR-only
+  notes}` plus, for GPS-tracked runs, `{source:"gps", routeId}`; a run shared
+  publicly live adds `liveStartedAt` (the cheers ledger key) and `cheers` (the
+  last count read; the runner's own eyes only, `docs/cheers.md`); HR-only
   sidecar rides `hrRouteId`; transient post-run-HR markers are the
   per-platform fields `hrPending` / `hrPendingHk` (see
   `docs/health-integrations.md`). `id` is generated in `addRuns` if absent;
@@ -707,7 +709,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
   date, 4-week blocks, no recovery tail) and asks no horizon. The screening
   answer is GDPR health data — never persisted. Nor is the optional "How did you
   find us?" answer: it is counted once at completion as an anonymous monthly total
-  (`countSignupSource`), never in progress saves or the blob. Progress persists
+  (`countSignupSource`), never in progress saves or the blob. The kind of link that brought them is counted beside it (`countSignupLink`, `docs/link-source.md`) under the same rule. Progress persists
   per-step via `onSaveProgress`, capped at the health step; clear
   `onboardStep`/`intent` on complete/skip, and set `onboarded: true` on any
   first-run completion/dismissal.
@@ -746,7 +748,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
   word for either, nor put those choices back on the card.
 - **Home shows one thing that needs attention at a time.** The page is the
   phase card, today's session, ONE attention `slot` (in `Dashboard.tsx`, most
-  pressing first: race date change, stretch suggestion, open sessions, update,
+  pressing first: race date change, race-week link ask, stretch suggestion, open sessions, update,
   review ask), the week card (`WeekStripCard`, with the next badge and the
   stretching row as its footer) and recent runs. A new Home card joins the
   slot's order; it never stacks as another always-on card. Badges also show on
@@ -823,11 +825,13 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 - `docs/indoor-sessions.md` — indoor/static cardio (bike, elliptical): the
   cross-training run shape, the GPS-free recorder, live HR zones.
 - `docs/background-location.md` — Android background-location policy.
+- `docs/cheers.md` — cheers from the public watch page, delivered to the runner after the run: the ledger counter, `live-cheer`, the finish-screen line, the share card pill.
 - `docs/live-sharing.md` — live run sharing: transport, cadence, staleness, cleanup, the standing `/watch/:token` link and its ledger, following several runners at `/watch/`.
 - `docs/watch-cta.md` — design for the public watch page's finish recap, web CTA and race context (not built until approved).
 - `docs/guided-workouts.md` — the recorder's "Today's run" + audio guidance (free): workout spec, compiler+engine, status callouts, cue seams, native step engines.
 - `docs/reminders.md` — retention loop: overdue sessions, scheduled session reminders.
 - `docs/social.md` — social features: what is decided (share card, watch-page CTA, race field), what is rejected and why (rankings, leaderboards).
+- `docs/link-source.md` — which link brought a new runner: the anonymous monthly count, Play install referrer plugin, web stash, what iPhone can't measure.
 - `docs/share-card.md` — post-run share card: Canvas 2D rendering, pre-selection, route masking, web/native sharing, analytics.
 - `docs/races.md` — race catalogue (server-side search, filters, race page and goals), contributions, badges.
 - `docs/race-group.md` — running a race together: private groups by invite link, the invite page, Home's return card, the security model.

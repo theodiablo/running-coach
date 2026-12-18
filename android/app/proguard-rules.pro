@@ -27,3 +27,7 @@
 # matters: @CapacitorPlugin's members have defaults (e.g. permissions() = {}),
 # and reading an unset member with a stripped default throws.
 -keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
+
+# Play install referrer (docs/link-source.md): the library reaches Play's service through AIDL
+# stubs; a stripped one compiles and only fails at runtime, as a silent "failed" read.
+-keep class com.google.android.finsky.externalreferrer.** { *; }

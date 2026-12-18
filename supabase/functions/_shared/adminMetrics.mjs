@@ -73,6 +73,9 @@ function liveSection(l) {
     row("This week", `${l.runs_7d} runs by ${l.runners_7d} runners ${prev(l.runs_prev7d)}`),
     row("Public", `${l.public_7d} shared, ${l.watched_7d} watched ${prev(l.watched_prev7d)}, ${l.page_loads_7d} page loads`),
     row("Share links", `${l.runners_with_link} runners hold one`),
+    // Absent before the cheers migration; "taps, not people" (docs/cheers.md).
+    ...(l.cheered_7d != null && l.cheers_7d != null
+      ? [row("Cheered", `${l.cheered_7d} runs, ${l.cheers_7d} cheers (prev ${l.cheered_prev7d ?? 0}, ${l.cheers_prev7d ?? 0})`)] : []),
   ];
 }
 
@@ -120,6 +123,22 @@ function signupSourceSection(s) {
     row("This month", sourceLine(s.month ?? {})),
     row("Last month", sourceLine(s.prev_month ?? {})),
     row(`Since ${s.since ?? "the start"}`, sourceLine(s.total ?? {})),
+  ];
+}
+
+// Which kind of link brought each new runner, Android and web only (iPhone is unmeasured), so it is not
+// comparable row by row with the question above: different denominators. Fixed order, zeros kept.
+const LINK_ORDER = [["share_card", "share card"], ["live", "live"], ["invite", "invite"], ["flyer", "flyer"], ["other", "other"], ["none", "none"]];
+const linkLine = (w) =>
+  LINK_ORDER.some(([k]) => w[k]) ? LINK_ORDER.map(([k, label]) => `${label} ${w[k] ?? 0}`).join(" \u00b7 ") : "none measured yet";
+
+function signupLinkSection(s) {
+  return [
+    "",
+    "Which link brought new runners (Android and web, calendar months, approximate)",
+    row("This month", linkLine(s.month ?? {})),
+    row("Last month", linkLine(s.prev_month ?? {})),
+    row(`Since ${s.since ?? "the start"}`, linkLine(s.total ?? {})),
   ];
 }
 
@@ -177,6 +196,7 @@ export function formatDigest(m, { crashes = null } = {}) {
     row("Beta feedback", m.feedback.beta_7d),
     row("Coach flags", m.feedback.coach_flags_7d),
     ...(m.signup_source ? signupSourceSection(m.signup_source) : []),
+    ...(m.signup_link ? signupLinkSection(m.signup_link) : []),
     ...(m.race_groups ? raceGroupsSection(m.race_groups) : []),
     ...(m.qr ? storeLinkSection(m.qr) : []),
     ...(m.share_card ? shareCardSection(m.share_card) : []),

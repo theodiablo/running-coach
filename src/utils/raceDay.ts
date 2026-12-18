@@ -1,6 +1,7 @@
 // Race-day mode: the Home of a runner who onboarded to be followed live, not to
 // train (settings.liveFirst). Pure so the card's choices are testable.
-import type { Participation, Plan, Run, SettingsState } from "../types";
+import type { JoinedEdition, Participation, Plan, Run, SettingsState } from "../types";
+import { findEdition } from "./races";
 
 // `source` on the participation the live onboarding branch creates.
 export const RACE_DAY_SOURCE = "raceDay";
@@ -32,4 +33,15 @@ export function wishlistRaceCandidates(parts: Participation[] = []) {
   return parts
     .filter(p => p.status === "wishlist" && p.editionId && p.raceDate && p.distanceKm)
     .map(p => ({ editionId: p.editionId as string, date: p.raceDate as string, distanceKm: Number(p.distanceKm) }));
+}
+
+// The race-day "get a plan" prompt, shared by Home's row and the landing intent: the race's
+// plan setup when its edition is known, else the Plan tab (a race is listed) or Races (none).
+export function openRaceDayPlan(
+  race: Participation | null,
+  nav: { promote?: (joined: JoinedEdition) => void; goTab: (tab: "plan" | "races") => void },
+) {
+  const joined = race?.editionId ? findEdition(race.editionId) : null;
+  if (joined && nav.promote) nav.promote(joined);
+  else nav.goTab(race ? "plan" : "races");
 }

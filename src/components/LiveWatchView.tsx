@@ -95,12 +95,12 @@ export function LiveRunStatus({ state }: { state: LiveRowState }) {
 // it (the modal's close button, the public page's masthead), because that is
 // the only part the two surfaces legitimately disagree about.
 export function LiveWatchView(
-  { run, onStatus, bottomInset = true, panelFooter, cacheTiles = true }:
+  { run, onStatus, bottomInset = true, panelFooter, cacheTiles = true, recap, action }:
   // `bottomInset` false when the caller renders its own chrome below this (the
   // public page's footer), so the iOS home-indicator gap is padded once.
-  // `panelFooter` closes the stats panel (the public page's app promo).
-  // `cacheTiles` false on the public page, which stores nothing it wasn't asked to.
-  { run: PublicLiveRun | null; onStatus?: (s: LiveWatchStatus) => void; bottomInset?: boolean; panelFooter?: ReactNode; cacheTiles?: boolean },
+  // `panelFooter` closes the stats panel (the public page's app promo); with `recap` (null
+  // included, replacing the stats grid) it leads the chart. `cacheTiles` false on the public page. `action` sits under the stats.
+  { run: PublicLiveRun | null; onStatus?: (s: LiveWatchStatus) => void; bottomInset?: boolean; panelFooter?: ReactNode; cacheTiles?: boolean; recap?: ReactNode; action?: ReactNode },
 ) {
   const { t } = useTranslation();
   const now = useNow();
@@ -163,7 +163,9 @@ export function LiveWatchView(
           @3xl:border-t-0 @3xl:border-l @3xl:w-96 @3xl:max-h-none"
         style={bottomInset ? { paddingBottom: "var(--safe-bottom)" } : undefined}>
         <div className="p-4 space-y-3">
-          <LiveRunStats stats={stats} state={state} elevGain={elevGain} hasElev={hasElev} />
+          {recap === undefined
+            ? <><LiveRunStats stats={stats} state={state} elevGain={elevGain} hasElev={hasElev} />{action}</>
+            : <>{recap}{panelFooter}{hasElev && <Stat label={t("liveShare.watch.stats.elevGain")} value={elevGain + " m"} />}</>}
 
           {hasChart && (
             <div className="bg-surface rounded-2xl p-3 space-y-2">
@@ -174,7 +176,7 @@ export function LiveWatchView(
           )}
 
           <LiveRunStatus state={state} />
-          {panelFooter}
+          {recap === undefined && panelFooter}
         </div>
       </div>
     </div>

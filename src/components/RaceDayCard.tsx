@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Check, ChevronRight, Play, Radio } from "lucide-react";
-import { LIVE_SHARE_KEY } from "../constants";
+import { liveShareArmed } from "../live/shareSwitch";
 import { fmt } from "../utils/format";
 import { daysUntil } from "../utils/raceDay";
 import { useShareLink } from "../hooks/useShareLink";
@@ -17,16 +17,12 @@ type RaceDayCardProps = {
   showToast: (msg: string, type?: string) => void;
 };
 
-const readShareOn = () => {
-  try { return localStorage.getItem(LIVE_SHARE_KEY) === "1"; } catch { return false; }
-};
-
 // Home for a runner who came to be followed live (docs/live-sharing.md):
 // the race countdown, the link, a test run, and one button to start.
 export function RaceDayCard({ race, today, linkSent, testDone, onLinkSent, onStart, showToast }: RaceDayCardProps) {
   const { t } = useTranslation();
   const link = useShareLink(showToast);
-  const shareOn = readShareOn();
+  const shareOn = liveShareArmed();
   const days = race?.raceDate ? daysUntil(race.raceDate, today) : null;
   const raceToday = days === 0;
 

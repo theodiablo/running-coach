@@ -8,6 +8,7 @@ import { trimIdleEnds } from "../utils/idleEdges";
 import { tracePausesRemoved } from "../utils/pauses";
 import { saveRoute, queuePendingRoute } from "../routes";
 import { canPublishNow, endLiveRun, publishLiveRun, resetLivePublisher, sweepOwnLiveRun } from "../live/publisher";
+import { fetchRunCheers } from "../live/runCheers";
 import { mintPublishToken, readPublishToken, storePublishToken } from "../live/publishToken";
 import { enableLiveUpload, disableLiveUpload } from "../geo/liveUpload";
 import { bestEffortsFromTrack } from "../utils/bestEfforts";
@@ -44,7 +45,8 @@ import { RouteFinderSheet } from "./RouteFinderSheet";
 import { PremiumTeaserSheet } from "./PremiumTeaserSheet";
 import { RunCelebration } from "./RunCelebration";
 import { isNative } from "../native";
-import { LIVE_SHARE_KEY, routeSuggestEnabled } from "../constants";
+import { routeSuggestEnabled } from "../constants";
+import { liveShareArmed, setLiveShareArmed } from "../live/shareSwitch";
 import { isBgLocationDisclosed, markBgLocationDisclosed } from "../geo/disclosure";
 import { canShowPremiumTeaser, isPremiumActive } from "../premium";
 import { previewCue, primeCues } from "../cues";
@@ -210,9 +212,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   // ── Live sharing ──────────────────────────────────────────────────────────
   // ONE switch (docs/live-sharing.md): on means readable at the standing share link and by the runner's
   // own sessions. Free, no premium gate. Per-device (LIVE_SHARE_KEY): another device must not decide it.
-  const [shareLive, setShareLive] = useState(() => {
-    try { return localStorage.getItem(LIVE_SHARE_KEY) === "1"; } catch { return false; }
-  });
+  const [shareLive, setShareLive] = useState(liveShareArmed);
   // What actually governs publishing and the on-air indicator.
   // Set the moment the broadcast is torn down, so a re-render after the row has
   // been deleted can't resurrect it with one last "ended" write.
@@ -220,6 +220,19 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   const sweptRef = useRef(false);
   const publishTokenRef = useRef<string | null>(pending ? readPublishToken() : null);
   const uploaderArmedRef = useRef(false);
+  // The broadcast's start instant while this run published publicly: the cheers ledger key. Reset only by
+  // startTracking, so Save's endShare and takeOffAir can't lose it (docs/cheers.md).
+  const cheerKeyRef = useRef<string | null>(null);
+  const cheersRef = useRef<number | null>(null);
+  const [cheers, setCheers] = useState<number | null>(null);
+  const readCheers = useCallback(async () => {
+    const key = cheerKeyRef.current;
+    if (!key) return;
+    const n = await fetchRunCheers(key);
+    if (n == null || cheerKeyRef.current !== key) return;
+    cheersRef.current = n;
+    setCheers(n);
+  }, []);
   const disarmLiveUpload = useCallback(() => {
     if (!uploaderArmedRef.current) return;
     uploaderArmedRef.current = false;
@@ -254,9 +267,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   }, [markShareUsed]);
   const armShare = (on: boolean) => {
     setShareLive(on);
-    try { localStorage.setItem(LIVE_SHARE_KEY, on ? "1" : "0"); } catch { /* quota — non-fatal */ }
-    if (on) track("live_share_enabled", {});
-    else track("live_share_disabled", {});
+    setLiveShareArmed(on, "recorder");
     // Idle: nothing is on the air yet, and startTracking mints the token.
     if (state === "idle") return;
     if (on) putOnAir(); else takeOffAir();
@@ -343,6 +354,9 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     // inheriting a previous one, and re-arms after an earlier run was ended.
     resetLivePublisher();
     shareEndedRef.current = false;
+    cheerKeyRef.current = null;
+    cheersRef.current = null;
+    setCheers(null);
     // A fresh run mints its own write capability — NEVER inherited from a
     // previous run in the same mount, or a retained native batch could append
     // the last run's positions to this one's broadcast.
@@ -504,6 +518,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     const status = state === "tracking" ? "live" : state === "paused" ? "paused" : state === "stopped" ? "ended" : null;
     if (!status) return;
     if (!canPublishNow(status, sharePublic)) return;
+    const runStart = rt.runWindow().startedAt;
+    if (sharePublic && runStart) cheerKeyRef.current = new Date(runStart).toISOString();
     void publishLiveRun({
       status,
       points: simplify(points, 5),
@@ -529,6 +545,15 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     // `stats` is in the deps because the moving clock (and HR) can advance
     // without `points` changing — e.g. a paused runner resuming.
   }, [shareLive, state, points, stats, runSec, runKm, avgPace, rt, sharePublic, showToast, t]);
+
+  // Cheers arrive after Stop (the watcher's page lags 30 to 55 s), so read now, +20 s and +45 s while the
+  // stopped screen is up; a backgrounded app reads when timers resume, and Save reads once more.
+  useEffect(() => {
+    if (state !== "stopped") return;
+    void readCheers();
+    const ids = [20_000, 45_000].map(ms => setTimeout(() => { void readCheers(); }, ms));
+    return () => { ids.forEach(clearTimeout); };
+  }, [state, readCheers]);
 
   // Single-writer handoff: arm the native uploader when the page goes hidden mid-broadcast (fires before
   // Android freezes the WebView), disarm when visible. Pause/stop/toggle-off disarm via deps (a paused
@@ -589,6 +614,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
 
   const handleSave = async () => {
     setBusy(true);
+    // Read alongside the HR resolve (the read caps itself at 3 s), before endShare tears the live row down.
+    const cheerRead = readCheers();
     // Off the air first, and deliberately not awaited: the run is over either
     // way, and a failed delete must never stand between the runner and a saved
     // run (the boot sweep clears an orphan row).
@@ -601,10 +628,10 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     const { startedAt, stoppedAt } = rt.runWindow();
     let endMs = stoppedAt || Date.now();
     if (!stoppedAt) for (let i = points.length - 1; i >= 0; i--) { const p = points[i]; if (p) { endMs = p[2]; break; } }
-    const resolved = await resolveRunHr({
+    const [resolved] = await Promise.all([resolveRunHr({
       hrSrc, liveSamples: rt.hrSamples, durationSec: stats.movingSec,
       startMs: startedAt || points.find(Boolean)?.[2] || Date.now(), endMs,
-    });
+    }), cheerRead]);
     const hrSamples = resolved.samples;
     const pauses = rt.pauses();
     const statObj = { km, durationSec: runSec, elevation: stats.elevation, avgPace: Math.round(avgPace),
@@ -649,6 +676,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
       ...(routeTmp ? { routeTmp, routePending: true } : {}),
       ...runHrFields(resolved),
       ...(celebratedRef.current ? { celebrated: true } : {}),
+      ...(cheerKeyRef.current ? { liveStartedAt: cheerKeyRef.current } : {}),
+      ...(cheersRef.current != null ? { cheers: cheersRef.current } : {}),
       previewTrack: simplified,
     });
   };
@@ -999,7 +1028,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
       )}
 
       {celebration && (
-        <RunCelebration celebration={celebration.c} run={celebration.run} onClose={() => setCelebration(null)}
+        <RunCelebration celebration={celebration.c} run={celebration.run} cheers={cheers} onClose={() => setCelebration(null)}
           share={{ runs, plan, settings: settings as SettingsState, participations, points: celebration.points, session: session ?? null, showToast }} />
       )}
     </div>

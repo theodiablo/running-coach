@@ -1,6 +1,6 @@
-import { useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Share2, X } from "lucide-react";
+import { HandHeart, Share2, X } from "lucide-react";
 import { RouteMap } from "../components/RouteMap";
 import { RunChart, Readout, Chip, ELEV_CLR, PACE_CLR, HR_CLR } from "../components/RunChart";
 import { EffortRow } from "../components/EffortRow";
@@ -19,6 +19,8 @@ import type { TrackPointOrGap } from "../utils/geo";
 import type { Participation, Plan, Run, SettingsState } from "../types";
 import { ShareCardGate } from "./ShareCardGate";
 import { canShareImage } from "../share/shareImage";
+import { CHEERS_MAX, shownCheers } from "../live/cheerCount";
+import { fetchRunCheers, shouldReadCheers } from "../live/runCheers";
 
 // `runs` is the whole log, used only to rank this run's best efforts against it
 // (an in-memory scan — see src/utils/bestEfforts.ts). Optional so a render test
@@ -27,6 +29,8 @@ type Props = {
   run: Run; settings: SettingsState; runs?: Run[]; onClose: () => void;
   // For the share card only.
   plan?: Plan | null; participations?: Participation[]; showToast?: (msg: string, type?: string) => void;
+  // A fresher count read on open; the hub writes it to the run.
+  onCheers?: (runId: string, cheers: number) => void;
 };
 
 function Tile({ label, value }: { label: string; value: string }) {
@@ -42,12 +46,28 @@ function Tile({ label, value }: { label: string; value: string }) {
 // with toggleable series, a per-km split table, an HR time-in-zone card (BLE runs
 // only), best efforts, and summary tiles. Self-fetches the trace (kept out of
 // the synced blob).
-export function RunDetailModal({ run, settings, runs, onClose, plan = null, participations = [], showToast }: Props) {
+export function RunDetailModal({ run, settings, runs, onClose, plan = null, participations = [], showToast, onCheers }: Props) {
   const { t } = useTranslation();
   const { route } = useRouteTrace(run, { withStats: true });
   const [show, setShow] = useState({ elev: true, pace: true, hr: true });
   const [sharing, setSharing] = useState(false);
   useDismissable(true, onClose);
+
+  const [cheers, setCheers] = useState<number | undefined>(run.cheers);
+  const runId = run.id, liveStartedAt = run.liveStartedAt, storedCheers = run.cheers;
+  useEffect(() => {
+    if (!runId || !shouldReadCheers({ liveStartedAt, cheers: storedCheers })) return;
+    let alive = true;
+    void fetchRunCheers(liveStartedAt as string).then(n => {
+      if (!alive || n == null) return;
+      setCheers(n);
+      if (n !== storedCheers) onCheers?.(runId, n);
+    });
+    return () => { alive = false; };
+    // Once per opened run: the stored count changing under it must not re-read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runId]);
+  const cheerCount = shownCheers(cheers);
 
   // A GPS trace (map expected) vs. an HR-only import (hrRouteId, no GPS) which
   // has a trace to fetch but no map. The map-shaped loader and the "route
@@ -153,6 +173,12 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
       {!!run.hr && <Tile label={t("progress.detail.tiles.avgHr")} value={t("progress.detail.tooltip.hr", { bpm: run.hr })} />}
       {!!run.hrMax && <Tile label={t("progress.detail.tiles.maxHr")} value={t("progress.detail.tooltip.hr", { bpm: run.hrMax })} />}
     </div>
+  );
+  const cheersRow = cheerCount > 0 && (
+    <p className="flex items-center gap-2 text-sm font-medium text-ok-fg">
+      <HandHeart size={16} aria-hidden />
+      {cheerCount >= CHEERS_MAX ? t("celebration.cheersMax") : t("celebration.cheers", { count: cheerCount })}
+    </p>
   );
 
   return (
@@ -285,6 +311,7 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
         )}
 
         {tiles}
+        {cheersRow}
 
         {/* A dropped sensor leaves a stream that measured part of the run. Say so
             here, so a short HR line reads as a dropout rather than as the run. */}
@@ -307,7 +334,7 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
         {run.notes && <p className="text-fg-muted text-sm">{run.notes}</p>}
       </div>
       {sharing && (
-        <ShareCardGate entry="detail" run={run} runs={runs || []} plan={plan} settings={settings} participations={participations}
+        <ShareCardGate entry="detail" run={cheers == null ? run : { ...run, cheers }} runs={runs || []} plan={plan} settings={settings} participations={participations}
           points={hasPoints ? derived.points : null} showToast={showToast} onClose={() => setSharing(false)} />
       )}
     </div>

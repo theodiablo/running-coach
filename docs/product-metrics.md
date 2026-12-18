@@ -45,7 +45,10 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   ledger (`docs/live-sharing.md`, "Usage metrics"), which only exists from its
   migration on (`live.since` is where the history starts). "Watched" means
   at least one public watch-page load received the run live; page loads are not
-  people. Share links count runners holding an active link.
+  people. Share links count runners holding an active link. **Cheered** is the
+  runs with at least one cheer and the cheers summed over the same window
+  (`cheered_*`, `cheers_*`, `cheers_total`; taps, not people), omitted before the
+  cheers migration (`docs/cheers.md`).
 - **Store link scans** come from `qr_scans` (`docs/store-redirect.md`); the
   digest omits the section when the field is absent, and the by-source line
   before the `by_src_7d` migration.
@@ -60,6 +63,15 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   not counted either way. The digest shows this
   month, last month and all time; it is self-reported, and not comparable row
   by row with "New this week". Omitted before the migration lands.
+- **Which link brought new runners** comes from `signup_link_counts`, kept
+  as monthly totals like the question above (`docs/link-source.md`). It
+  measures Android (the Play install referrer, installs within 30 days) and
+  the web (only a visitor who tapped Join or Start my plan on an invite or
+  watch page); iPhone and Android shells without the plugin are absent, and
+  App Store Connect's campaign view is the iPhone read. The denominators
+  differ from "How new runners found the app" (that one counts everyone shown
+  the question, this one everyone measured), so the rows are not comparable
+  one by one. Omitted before the migration lands.
 - **Share card** comes from `share_card_counts`, daily non-personal totals
   (`docs/telemetry.md`, "Non-personal server counters"; what each count means in
   `docs/share-card.md`, "Analytics"), so it counts every runner, not the opt-in

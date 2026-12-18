@@ -28,8 +28,8 @@ select src, code, what, n from (
                 'integration_connections', 'integration_staged_workouts', 'integration_sync_usage',
                 'live_broadcast_viewers', 'live_broadcasts', 'live_runs', 'live_share_tokens', 'polar_tokens',
                 'profiles', 'qr_scans', 'race_crawl_items', 'race_editions', 'race_field_members', 'race_group_members', 'race_group_opens', 'race_groups', 'race_reports', 'races', 'route_suggest_usage',
-                'run_routes', 'saved_routes', 'share_card_counts', 'shell_diagnostics', 'signup_source_counts', 'websocket', 'object', 'bucket',
-                'admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-publish',
+                'run_routes', 'saved_routes', 'share_card_counts', 'shell_diagnostics', 'signup_link_counts', 'signup_source_counts', 'websocket', 'object', 'bucket',
+                'admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
                 'live-watch', 'notify-contribution', 'polar-import', 'route-suggest', 'suunto-import',
                 'suunto-webhook'], s[4]),
                 s[4], 'other')), 'other') as what
@@ -50,7 +50,7 @@ select src, code, what, n from (
   union all
   -- Any 5xx from an edge function.
   select 'function' as src, log_attributes['response.status_code'] as code,
-         if(has(['admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-publish',
+         if(has(['admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
                  'live-watch', 'notify-contribution', 'polar-import', 'route-suggest', 'suunto-import',
                  'suunto-webhook'], splitByChar('/', log_attributes['request.pathname'])[4]),
             splitByChar('/', log_attributes['request.pathname'])[4], 'other') as what, count() as n
@@ -76,7 +76,7 @@ select src, code, what, n from (
   union all
   -- Calls of 30 s or more: a function drifting toward its wall-clock limit.
   select 'function-slow' as src, '>=30s' as code,
-         if(has(['admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-publish',
+         if(has(['admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
                  'live-watch', 'notify-contribution', 'polar-import', 'route-suggest', 'suunto-import',
                  'suunto-webhook'], splitByChar('/', log_attributes['request.pathname'])[4]),
             splitByChar('/', log_attributes['request.pathname'])[4], 'other') as what, count() as n

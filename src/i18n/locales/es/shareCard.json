@@ -76,6 +76,14 @@
     "footer": "Mi plan, creado por Running Coach"
   },
   "loadError": "No se pudo abrir la tarjeta. Revisa tu conexión e inténtalo de nuevo.",
-  "shareText": "Registrado con Running Coach. Consíguela aquí: {{url}}",
-  "privacyNote": "Por tu privacidad, la línea oculta 300 m alrededor de donde saliste y llegaste."
+  "shareText": "Registrado con Running Coach.\n{{url}}",
+  "copyLink": "Copiar enlace",
+  "linkCopied": "Enlace copiado",
+  "linkCopyFailed": "No se pudo copiar el enlace",
+  "privacyNote": "Por tu privacidad, la línea oculta 300 m alrededor de donde saliste y llegaste.",
+  "cheers_one": "1 ánimo",
+  "cheers_other": "{{count}} ánimos",
+  "cheersMax": "Más de 500 ánimos",
+  "showCheers": "Mostrar los ánimos",
+  "showCheersHint": "El número de ánimos que recibió tu salida"
 }
