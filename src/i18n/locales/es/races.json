@@ -14,7 +14,8 @@
   },
   "empty": {
     "none": "Aún no hay carreras. Elige un objetivo que te motive.",
-    "addFirst": "Añade tu primera carrera objetivo"
+    "addFirst": "Añade tu primera carrera objetivo",
+    "planRace": "Tu plan prepara una carrera de {{dist}} km el {{date}}. Búscala abajo para ver sus detalles y quién más la corre."
   },
   "sections": {
     "upcoming": "Próximas",

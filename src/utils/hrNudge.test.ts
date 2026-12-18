@@ -20,6 +20,9 @@ describe("hrNudgeFor", () => {
 
   it("asks the generic question once, but keeps flagging a broken setup", () => {
     expect(hrNudgeFor({ ...base, setupAsked: true })).toBeNull();
+    // Before the first logged run the question waits, and is not spent by waiting.
+    expect(hrNudgeFor({ ...base, firstRun: true })).toBeNull();
+    expect(hrNudgeFor({ ...base, firstRun: true, hrMethod: "bluetooth" })).toEqual({ id: "pair", allowOptOut: false });
     expect(hrNudgeFor({ ...base, setupAsked: true, hrMethod: "bluetooth" }))
       .toEqual({ id: "pair", allowOptOut: false });
     expect(hrNudgeFor({ ...base, setupAsked: true, hrMethod: "healthconnect" }))

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle, Check, HeartPulse, Loader } from "lucide-react";
 import { INPUT_CLS, LABEL_CLS } from "../constants";
 import { DurationInput } from "../components/DurationInput";
+import { DiscardConfirm } from "../components/RecorderChrome";
 import { useSessionLink } from "../hooks/useSessionLink";
 import { currentLocaleTag } from "../i18n";
 import { RUN_ACTIVITIES } from "../types";
@@ -22,6 +23,8 @@ const SKETCH_W = 320, SKETCH_H = 112;
 type RunReviewProps = {
   addRuns: (runs: Partial<Run>[], opts?: { celebrated?: boolean; fresh?: boolean }) => Run[];
   onDone: () => void;
+  // Present for a recording that exists nowhere else yet: throws it away, trace included.
+  onDiscard?: () => void;
   onSaved?: (saved: Run[], link: { wNum: number; sId: string } | null) => void;
   prefill: RunPrefill;
 };
@@ -29,7 +32,7 @@ type RunReviewProps = {
 // A run a device measured (tracker, indoor recorder, watch import): the measurement is shown, not
 // asked, and changing it is a deliberate step. What's asked is what only the runner knows: the kind
 // of run, how hard it felt, anything to note. Typing a run in is LogView's job.
-export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps) {
+export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunReviewProps) {
   const { t } = useTranslation();
   const indoor = prefill.source === "indoor";
   const recorded: RunFormValues = {
@@ -47,6 +50,7 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
   const [f, setF] = useState<RunFormValues>(recorded);
   const [busy, setBusy] = useState(false);
   const [attempted, setAttempted] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   // Opens by itself only when the measurement can't be saved as it stands.
   const [correcting, setCorrecting] = useState(() =>
     !runFormComplete(recorded) || !!paceWarning(recorded) || (!indoor && !(parseFloat(recorded.km) > 0)));
@@ -65,6 +69,12 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
   const errors = attempted ? runFormErrors(f) : null;
   const sketch = indoor ? "" : routeSketchPath(prefill.previewTrack, SKETCH_W, SKETCH_H, 14);
   const effort = Number(f.effort);
+
+  const sessionMins = session && Number(session.sd?.minutes) > 0 ? Number(session.sd?.minutes) : 0;
+  const target = !session ? ""
+    : Number(session.km) > 0 ? t("log.session.targetRun", {
+      km: session.km, type: t("common.types." + session.type, { defaultValue: session.type }), pace: fmt.pace(session.pace) })
+    : sessionMins ? t("log.session.targetOther", { mins: fmt.mins(sessionMins) }) : "";
 
   const startTime = prefill.startedAt ? new Date(prefill.startedAt) : null;
   const when = fmt.sht(f.date) + (startTime && !Number.isNaN(startTime.getTime())
@@ -114,8 +124,8 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
         <div className="grid grid-cols-3 gap-2 px-4 pt-3">
           {indoor ? <>
             {stat(sec ? fmt.dur(sec) : "--", t("log.review.time"))}
-            {stat(f.hr || "--", t("log.review.avgHr"))}
-            {stat(f.hrMax || "--", t("log.review.maxHr"))}
+            {f.hr && stat(f.hr, t("log.review.avgHr"))}
+            {f.hrMax && stat(f.hrMax, t("log.review.maxHr"))}
           </> : <>
             {stat(kmText, t("log.review.km"))}
             {stat(sec ? fmt.dur(sec) : "--", t("log.review.time"))}
@@ -196,10 +206,11 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
                 ? t("log.session.offerHeading", { date: fmt.sht(session.date) })
                 : t("log.session.heading", { week: session.wNum, date: fmt.sht(session.date) })}
             </p>
+            {target && <p className="text-sm text-accent-fg-pale">{target}</p>}
             <p className="text-xs text-fg-muted">{t("log.session.ticksOff")}</p>
             {offered && (
               <button type="button" onClick={() => setDeclined(true)}
-                className="pt-1 text-xs font-semibold text-fg-muted hover:text-fg-soft underline underline-offset-2">
+                className="pt-1.5 text-sm font-semibold text-fg-soft hover:text-fg underline underline-offset-2">
                 {t("log.session.decline")}
               </button>
             )}
@@ -252,7 +263,7 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
           <div className="flex justify-between text-2xs text-fg-faint mt-1">
             <span>{t("log.fields.effortEasy")}</span>
             <span className={effort > EFFORT_UNSET ? "text-accent-fg-soft font-semibold" : ""}>
-              {effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortSteady")}
+              {effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortUnset")}
             </span>
             <span>{t("log.fields.effortMax")}</span>
           </div>
@@ -281,7 +292,17 @@ export function RunReview({ addRuns, onDone, onSaved, prefill }: RunReviewProps)
         {attempted && !runFormComplete(f) && (
           <p className="text-xs text-danger-fg-soft text-center -mt-2">{t("log.validation.fixAbove")}</p>
         )}
+        {onDiscard && (
+          <button type="button" onClick={() => setDiscarding(true)}
+            className="block mx-auto text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2 py-1">
+            {t(indoor ? "log.review.discardSession" : "log.review.discard")}
+          </button>
+        )}
       </div>
+      {discarding && onDiscard && (
+        <DiscardConfirm message={t(indoor ? "tracker.indoor.discardConfirm" : "tracker.discardConfirm")}
+          onCancel={() => setDiscarding(false)} onAccept={onDiscard}/>
+      )}
     </div>
   );
 }

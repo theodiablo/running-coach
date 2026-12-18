@@ -64,7 +64,7 @@
     "pickedToast": "Set as your race."
   },
   "raceGoal": {
-    "title": "Goal & training days",
+    "title": "Your goal",
     "subtitle": "A realistic target is pre-filled — tweak it if you like."
   },
   "liveRace": {
@@ -183,7 +183,8 @@
     "blockWeeks": "weeks per block"
   },
   "level": {
-    "label": "How much do you run right now?"
+    "label": "How much do you run right now?",
+    "missing": "Pick the closest one: it sets how gently your plan starts."
   },
   "sessions": {
     "longestNote": "The longest session automatically becomes your long run."
@@ -193,5 +194,10 @@
     "needDistance": "Enter a race distance first to set your goal.",
     "time": "Time",
     "pace": "Pace /km"
+  },
+  "week": {
+    "title": "Your week",
+    "subtitle": "How many days, and how long. You can change this any time.",
+    "changeStyle": "See other styles"
   }
 }

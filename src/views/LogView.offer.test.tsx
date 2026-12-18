@@ -40,7 +40,7 @@ describe("LogView · the session a recorded run is offered", () => {
 
   it("saves the run on its own once declined", () => {
     const { onSaved } = setup();
-    fireEvent.click(screen.getByRole("button", {name: "Not this one"}));
+    fireEvent.click(screen.getByRole("button", {name: "Don't tick this session"}));
     expect(screen.queryByText(/Counts toward your session on/)).toBeNull();
     save();
     expect(onSaved).toHaveBeenCalledWith([expect.objectContaining({id: "new0"})], null);
@@ -48,7 +48,7 @@ describe("LogView · the session a recorded run is offered", () => {
 
   it("lets a decline be taken back — nothing has happened yet", () => {
     setup();
-    fireEvent.click(screen.getByRole("button", {name: "Not this one"}));
+    fireEvent.click(screen.getByRole("button", {name: "Don't tick this session"}));
     fireEvent.click(screen.getByRole("button", {name: /Actually, count it/}));
     expect(screen.getByText(/Counts toward your session on/)).toBeInTheDocument();
   });
@@ -83,7 +83,7 @@ describe("LogView · the session a recorded run is offered", () => {
   // chosen, so there is nothing to decline.
   it("does not offer to decline a session the runner chose", () => {
     setup({prefill: {date: "2026-03-12", type: "TEMPO", km: 8, pace: 300, session: offered}});
-    expect(screen.queryByRole("button", {name: "Not this one"})).toBeNull();
+    expect(screen.queryByRole("button", {name: "Don't tick this session"})).toBeNull();
     expect(screen.getByText(/Week 3/)).toBeInTheDocument();
   });
 });

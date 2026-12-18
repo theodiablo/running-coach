@@ -57,5 +57,6 @@
     "RACE": "Jour de course : tout le plan mène à ce moment.",
     "WALK": "La marche ou une activité douce te garde en mouvement pendant que tes jambes récupèrent.",
     "OTHER": "L'entraînement croisé (vélo, natation, elliptique) développe ta forme sans les impacts de la course à pied."
-  }
+  },
+  "runWalkType": "Course/marche"
 }

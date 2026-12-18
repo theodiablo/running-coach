@@ -77,7 +77,7 @@
       "summary_one": "On choisit le meilleur jour pour toi : une sortie de {{duration}}, le week-end.",
       "summary_other": "On choisit les meilleurs jours pour toi : {{count}} sorties de {{duration}} chacune, avec la sortie longue le week-end.",
       "dayHint": {
-        "few": "3 jours, c'est l'idéal pour une première course : assez pour progresser, avec du repos entre les séances.",
+        "few": "3 jours, c'est l'idéal quand on débute : assez pour progresser, avec du repos entre les séances.",
         "solid": "Un bon rythme si tu as déjà couru.",
         "lots": "5 jours ou plus conviennent aux coureurs expérimentés ; les débutants risquent des blessures à ce volume."
       },
@@ -112,7 +112,7 @@
       },
       "verdict": {
         "low": "En dessous du minimum pour préparer un {{dist}} km : ajoute un jour ou allonge une séance.",
-        "good": "Pile dans la cible pour un premier {{dist}} km : le coach remplit avec des footings faciles, une séance de qualité et une sortie longue.",
+        "good": "Pile dans la cible pour un premier {{dist}} km : le coach remplit avec des footings faciles et une sortie longue, plus une séance plus rapide si ton style d'entraînement en prévoit.",
         "high": "Volume élevé : parfait si tu y es habitué, risqué sinon."
       }
     }
