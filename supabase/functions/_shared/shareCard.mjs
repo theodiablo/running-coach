@@ -105,10 +105,33 @@ export function isCleanString(s) {
 // ---- the source attribution ----------------------------------------------------------------------------------
 export const SOURCE_BRANDS = ["Apple Watch", "Garmin", "COROS", "Suunto", "Polar"];
 
-// The allowlisted brand a source starts with, else null. The model is dropped: free text never reaches a public page.
+// Garmin's licence makes "Garmin [device model]" mandatory on anything derived from its data (docs/integrations-garmin.md),
+// so a Garmin model survives in a shape that cannot carry prose: a series word, then at most two figure or edition tokens.
+const GARMIN_SERIES = ["Forerunner", "Fenix", "Fēnix", "Epix", "Venu", "Vivoactive", "Instinct", "Enduro", "Edge", "Approach", "Lily",
+  "Vivosmart", "Vivomove", "Swim", "Descent", "MARQ", "Tactix", "Quatix", "D2", "Bounce", "Index", "Connect"];
+const GARMIN_WORDS = ["Pro", "Plus", "S", "X", "Solar", "LTE", "Mini", "Sapphire", "Mercury", "Titanium", "Sport", "Music", "XT", "Dual", "Power"];
+const GARMIN_FIGURE = /^\d{1,4}[A-Za-z]?$/;
+const canon = (list, w) => list.find((x) => x.toLowerCase() === w.toLowerCase());
+
+function garminSource(rest) {
+  const [series, ...extra] = rest.split(" ");
+  const name = canon(GARMIN_SERIES, series);
+  if (!name || extra.length > 2) return "Garmin";
+  const kept = [];
+  for (const t of extra) {
+    const w = GARMIN_FIGURE.test(t) ? t : canon(GARMIN_WORDS, t);
+    if (!w) return "Garmin";
+    kept.push(w);
+  }
+  return ["Garmin", name, ...kept].join(" ");
+}
+
+// An allowlisted brand (Garmin with its constrained model), else null; any other brand keeps the brand alone.
 export function normalizeSource(s) {
   if (typeof s !== "string") return null;
-  return SOURCE_BRANDS.find((b) => s === b || s.startsWith(b + " ")) ?? null;
+  const brand = SOURCE_BRANDS.find((b) => s === b || s.startsWith(b + " "));
+  if (brand === "Garmin") return garminSource(s.slice(7));
+  return brand ?? null;
 }
 
 // ---- the validator: rebuilds the card field by field, never passes input through ------------------------------

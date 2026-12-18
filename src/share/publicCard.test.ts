@@ -184,26 +184,37 @@ describe("normalised at publish", () => {
     expect(numberModel(input, true).label).toEqual({ key: "shareCard.activity.other" });
   });
 
-  it("keeps the brand alone: a model, a phone number or a sentence never reaches the page", () => {
-    expect(S.normalizeSource("Garmin Forerunner 965")).toBe("Garmin");
+  it("keeps a Garmin model only in a shape that cannot carry prose; other brands stay brand-only", () => {
+    for (const ok of ["Garmin Forerunner 965", "Garmin Fenix 7 Pro", "Garmin Edge 1040 Solar", "Garmin Connect", "Garmin Forerunner 255S", "Garmin"]) {
+      expect(S.normalizeSource(ok)).toBe(ok);
+    }
+    expect(S.normalizeSource("Garmin forerunner 965")).toBe("Garmin Forerunner 965");
+    for (const bad of ["Garmin call me 0612345678 now", "Garmin Forerunner 06 12 34 56", "Garmin Buy cheap pills", "Garmin Forerunner 965 Solar Edition",
+      "Garmin Forerunner 123456", "Garmin Fenix 7 <script>", "Garmin evil.com", "Garmin Forerunner call me"]) {
+      const out = S.normalizeSource(bad) as string;
+      expect(out).toBe("Garmin");
+    }
+    for (const any of ["Garmin Forerunner 1234 5678", "Garmin Edge 1040 Solar", "Garmin Fenix 7 Pro"]) {
+      const out = S.normalizeSource(any) as string;
+      expect(out).not.toMatch(/\d{5,}/);
+      expect(out.split(" ").length - 2).toBeLessThanOrEqual(2);
+    }
     expect(S.normalizeSource("Apple Watch Ultra 2")).toBe("Apple Watch");
-    expect(S.normalizeSource("Garmin call me 0612345678 now")).toBe("Garmin");
-    expect(S.normalizeSource("Garmin Fenix 7 <script>")).toBe("Garmin");
-    expect(S.normalizeSource("Garmin")).toBe("Garmin");
+    expect(S.normalizeSource("Polar Vantage V3 call 0612345678")).toBe("Polar");
     expect(S.normalizeSource("GarminX")).toBeNull();
     expect(S.normalizeSource("my own device")).toBeNull();
     expect(card("number", { run: { device: "Wahoo Elemnt" } }).source).toBeNull();
-    expect(card("number", { run: { device: "Garmin Forerunner 965" } }).source).toBe("Garmin");
+    expect(card("number", { run: { device: "Garmin Forerunner 965" } }).source).toBe("Garmin Forerunner 965");
   });
 
-  it("the validator rebuilds a stored source to its brand", () => {
+  it("the validator rebuilds a stored source through the same rule", () => {
     const stored = JSON.parse(JSON.stringify(card("number")));
-    for (const source of ["Garmin call me 0612345678 now", "Garmin Forerunner 965", "Polar Vantage V3 Titan"]) {
+    const cases: [string, string | null][] = [["Garmin call me 0612345678 now", "Garmin"], ["Garmin Forerunner 965", "Garmin Forerunner 965"],
+      ["Polar Vantage V3 Titan", "Polar"], ["my own device", null]];
+    for (const [source, want] of cases) {
       const v = validatePublicCard({ ...stored, source });
-      expect(v.ok && v.card.source).toBe(source.split(" ")[0]);
+      expect(v.ok && v.card.source).toBe(want);
     }
-    const v = validatePublicCard({ ...stored, source: "my own device" });
-    expect(v.ok && v.card.source).toBeNull();
   });
 
   it("drops the route when the runner hides it", () => {

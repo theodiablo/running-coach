@@ -146,7 +146,7 @@ Garmin may suspend access for non-compliance.
 What is done: every imported run carries `device` (e.g. "Garmin Forerunner
 965", or "Garmin" when unknown, built by `deviceLabel`; a run typed into Garmin Connect by hand has no device and reads "Garmin Connect") and the same text in
 `notes`. `RunRow`, `RunDetailModal` and `RunReview` show it under the title;
-the share card draws it on every style (`sourceTag`); the coach footer adds
+the share card draws it on every style (`sourceTag`), and the public card page keeps "Garmin [model]" in a constrained shape (`normalizeSource`: a series word plus at most two figure or edition tokens, else "Garmin"); the coach footer adds
 `coach.garminSource` whenever any run came from Garmin (`hasGarminData`); the
 connection is labelled "Garmin Connect" in full.
 

@@ -152,11 +152,14 @@ passed through) or answers `invalid`. The client runs it before sending.
   format and its one unit (`time` has none). Unknown fields anywhere are
   `invalid`, not dropped.
 - **Dates**: `date` `^\d{4}-\d{2}-\d{2}$`, a real date.
-- **`source`**: **the brand only** (`Garmin`, `COROS`, `Suunto`, `Polar`,
-  `Apple Watch`), whatever follows is dropped by `normalizeSource` on both
-  ends (a model, or a sentence a device name could carry, never reaches a
-  public page); anything else is null. The builder's own PNG still names the
-  model; only the page and the stored card are brand-only.
+- **`source`**: an allowlisted brand (`Garmin`, `COROS`, `Suunto`, `Polar`,
+  `Apple Watch`); only Garmin keeps its model, because its licence requires
+  "Garmin [device model]" on anything derived from its data: a series word from
+  a fixed list (Forerunner, Fenix, Edge, Connect, ...), then at most two tokens,
+  each `^\d{1,4}[A-Za-z]?$` or from a fixed edition list (Pro, Solar, ...).
+  Anything else for Garmin degrades to `Garmin` (no prose, no 5-digit run); other
+  brands are brand-only; anything else is null. One definition, `normalizeSource`,
+  on both ends.
 - **Race title**: `editionId` ≤ 64 chars of `[A-Za-z0-9_-]`. `share-card-publish`
   keeps it only when the edition and its race are `verified` rows (else the card
   stores `editionId: null`, `withVerifiedEdition`). `c` serves **only the
@@ -452,7 +455,7 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
   overrides, oversize and extra fields.
 - **Content on our domain, indefinitely**: no free text is stored. Keys are
   allowlisted, figures and dates have per-field formats, `source` is a known
-  brand alone, and the race title comes from the verified catalogue. A runner can
+  brand (Garmin with a constrained model), and the race title comes from the verified catalogue. A runner can
   still publish false figures about their own run, as with an image. Report,
   then the takedown SQL.
 - **Hosting abuse via the PNG** (arbitrary pixels: the largest risk, and why
