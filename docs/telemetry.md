@@ -333,8 +333,9 @@ choice either way.
     module scope for the same reason as `overdue_shown`: views remount on tab
     switches and `homeNonce`, and consecutive duplicates are skipped. Nothing is
     reported behind onboarding, an event dropped for want of consent is not
-    remembered as sent, and the value resets when the hub unmounts (sign-out). Fires once
-    for the initial screen.
+    remembered as sent (a consent granted mid-session reports from the next screen
+    change), and the value resets when the hub unmounts (sign-out). The initial
+    screen fires once.
   - `explainer_opened` `{topic:"plan"|"predictions"|"hrZones"|"stretching",
     from:"inline"|"help"}` on open only: the in-context `InfoButton`
     (`src/components/InfoButton.tsx`) or Settings → Help & FAQ
