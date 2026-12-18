@@ -370,7 +370,7 @@ choice either way.
     `suunto` | `coros` | `garmin`; `outcome` is `connected` | `failed` |
     `cancelled` (a refused grant or a dismissed disclosure). BLE fires from
     `useBlePairing` (so onboarding counts too), the health stores and cloud rows from
-    `ConnectionsCard`; a cloud flow that leaves for the browser reports `connected`
+    `useConnections` (the Connections card and the picker); a cloud flow that leaves for the browser reports `connected`
     when the return lands, and a web redirect is not counted. A health store counts
     its first connection only (a reconnect or a re-grant from a toggle would count
     one store twice) and has no disconnect in-app. `watch_import_toggled` `{on}` is the health-store "import

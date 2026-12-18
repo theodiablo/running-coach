@@ -283,7 +283,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   const toggleShareLive = () => {
     const on = !shareLive;
     armShare(on);
-    if (shouldOpenShareFlow(on, { hasLink: !!link.token, linkSent: settings.liveLinkSent })) { setSheet("share"); setShareFlow(n => n + 1); }
+    if (shouldOpenShareFlow(on, linkFacts)) { setSheet("share"); setShareFlow(n => n + 1); }
   };
   const endShare = () => {
     if (shareEndedRef.current) return;
@@ -298,6 +298,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   // One writer at a time: native uploads only while the WebView is hidden, disarmed when JS returns. The publish token is minted per run, adopted from storage only with a recoverable run.
   // ── The standing share link (docs/live-sharing.md) ───────────────────────
   const link = useShareLink(showToast, "recorder");
+  // Until the ledger has answered, an uncached link is unknown, not missing.
+  const linkFacts = { hasLink: !!link.token || !link.checked, linkSent: settings.liveLinkSent };
   const [publicUnavailable, setPublicUnavailable] = useState(false);
 
   // Throwing away a recovered run takes it off the air with it. The boot sweep
@@ -705,7 +707,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
 
   // Rendered both before and during a run: a runner who forgot to send the
   // link shouldn't have to stop to fix that.
-  const notSent = showNotSentTag(shareLive, { hasLink: !!link.token, linkSent: settings.liveLinkSent });
+  const notSent = showNotSentTag(shareLive, linkFacts);
   const shareLinkRow = <ShareLinkPanel link={link} active={sharePublic} publicUnavailable={publicUnavailable} showNotSent={notSent} flow={shareFlow} />;
 
   const hrFresh = liveHr && stats.hr != null && !hrStale;

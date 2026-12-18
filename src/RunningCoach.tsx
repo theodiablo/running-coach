@@ -342,13 +342,17 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     return next;
   }), []);
   useEffect(() => {
-    const onSent = (e: Event) => {
-      const patch = linkSentPatch(settingsRef.current.liveLinkSent, (e as CustomEvent<boolean>).detail);
-      if (patch) patchSettings(patch);
-    };
+    // Decided against `prev`: a create and its send can both fire before a render.
+    const onSent = (e: Event) => setSettings(prev => {
+      const patch = linkSentPatch(prev.liveLinkSent, (e as CustomEvent<boolean>).detail);
+      if (!patch) return prev;
+      const next = { ...prev, ...patch };
+      db.set(STORAGE_KEYS.SETTINGS, next);
+      return next;
+    });
     window.addEventListener(LINK_SENT_EVENT, onSent);
     return () => window.removeEventListener(LINK_SENT_EVENT, onSent);
-  }, [patchSettings]);
+  }, []);
   const patchReviewPrompt = useCallback((f: (s: ReviewPromptState | undefined) => ReviewPromptState | undefined) => setSettings(prev => {
     const reviewPrompt = f(prev.reviewPrompt);
     if (reviewPrompt === prev.reviewPrompt) return prev;
@@ -869,6 +873,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // Cache it for the next Settings open, and flip an open panel's row now
       // (the event's id scopes it to that one row).
       setCloudStatus(id, true);
+      track("integration_connect", { provider: id, outcome: "connected" });
       window.dispatchEvent(new CustomEvent("rc-cloud-connected", { detail: { id } }));
       checkWatchRef.current({ manual: true }).catch(() => {});
     }).catch(() => {});

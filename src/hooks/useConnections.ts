@@ -260,7 +260,7 @@ export function useCloudConnection(provider: ImportProvider, { settings, saveSet
     // The detail carries the provider id so only the matching row reacts.
     const onDone = (e: Event) => {
       const id = (e as CustomEvent<{ id?: string }>).detail?.id;
-      if (!cancelled && id === provider.id) { setCloudStatus(provider.id, true); setConnected(true); track("integration_connect", { provider: provider.id, outcome: "connected" }); }
+      if (!cancelled && id === provider.id) { setCloudStatus(provider.id, true); setConnected(true); }
     };
     window.addEventListener("rc-cloud-connected", onDone);
     return () => { cancelled = true; window.removeEventListener("rc-cloud-connected", onDone); };

@@ -6,14 +6,15 @@ import { LINK_SENT_EVENT } from "../live/linkSent";
 const OLD = "A".repeat(22);
 let cached: string | null = OLD;
 const NEW = "B".repeat(22);
+let ledger: () => Promise<string | null> = () => Promise.resolve(OLD);
 vi.mock("../live/shareLinkStore", () => ({
   readCachedShareLink: () => cached,
-  fetchShareLink: () => Promise.resolve(OLD),
+  fetchShareLink: () => ledger(),
   ensureShareLink: () => Promise.resolve(OLD),
   rotateShareLink: () => Promise.resolve({ token: NEW }),
 }));
 
-afterEach(() => { cleanup(); cached = OLD; });
+afterEach(() => { cleanup(); cached = OLD; ledger = () => Promise.resolve(OLD); });
 
 function Sender() {
   const link = useShareLink(undefined, "settings");
@@ -57,15 +58,27 @@ describe("useShareLink", () => {
 
     it("creating a link marks it unsent, sending it marks it sent, replacing it unsent again", async () => {
       cached = null;
+      ledger = () => Promise.resolve(null);
       Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
       const { seen, stop } = record();
       render(<Sender />);
+      await act(async () => { await Promise.resolve(); });
       await act(async () => { fireEvent.click(screen.getByText("create")); });
       expect(seen).toEqual([false]);
       await act(async () => { fireEvent.click(screen.getByText("send")); });
       expect(seen).toEqual([false, true]);
       await act(async () => { fireEvent.click(screen.getByText("replace")); });
       expect(seen).toEqual([false, true, false]);
+      stop();
+    });
+
+    it("does not mark an existing link unsent when it is claimed before the ledger answered", async () => {
+      cached = null;
+      ledger = () => new Promise(() => {});
+      const { seen, stop } = record();
+      render(<Sender />);
+      await act(async () => { fireEvent.click(screen.getByText("create")); });
+      expect(seen).toEqual([]);
       stop();
     });
 

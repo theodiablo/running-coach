@@ -20,8 +20,10 @@ type IntegrationsPageProps = {
 
 export function IntegrationsPage({ onImportFile, ...connectionProps }: IntegrationsPageProps) {
   const { t } = useTranslation();
-  // A connect made from the picker remounts the rows, which keep their own copy of each source's state.
+  // The picker and the rows each hold their own copy of a source's state: a save in one remounts the other.
   const [rows, setRows] = useState(0);
+  const [picker, setPicker] = useState(0);
+  const { saveSettings } = connectionProps;
   const fileImport = onImportFile && (
         <div className="bg-surface rounded-2xl p-4 space-y-2">
           <p className="text-sm font-semibold text-fg-soft">{t("settings.importFile.title")}</p>
@@ -34,10 +36,10 @@ export function IntegrationsPage({ onImportFile, ...connectionProps }: Integrati
   );
   return (
     <>
-      <RunsWithSection {...connectionProps} onImportFile={onImportFile} onChanged={() => setRows(n => n + 1)}/>
+      <RunsWithSection key={`p${picker}`} {...connectionProps} onImportFile={onImportFile} onChanged={() => setRows(n => n + 1)}/>
       {/* On the web a file import works for every watch, so it leads; the shells lead with what connects on the phone. */}
       {!isNative && fileImport}
-      <ConnectionsCard key={rows} {...connectionProps}/>
+      <ConnectionsCard key={rows} {...connectionProps} saveSettings={s => { saveSettings(s); setPicker(n => n + 1); }}/>
       {isNative && fileImport}
       <VendorGuides onImportFile={onImportFile}/>
     </>

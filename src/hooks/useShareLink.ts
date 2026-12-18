@@ -79,7 +79,8 @@ export function useShareLink(showToast?: (msg: string, type?: string) => void, f
     setBusy(false);
     if (!next) { setError(true); return null; }
     announce(next);
-    if (!token) emitLinkSent(false);
+    // Only a link known to be new: before the ledger answered, an existing one reads as none.
+    if (!token && checked) emitLinkSent(false);
     track("live_share_link_created", {});
     return next;
   };

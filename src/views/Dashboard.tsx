@@ -570,6 +570,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       {slot === "watchConnect" && settings.watchBrand && (
         <WatchConnectCard brand={settings.watchBrand}
           onSeen={spendWatchNudge}
+          onDismiss={() => setWatchNudge(false)}
           onOpen={() => { setWatchNudge(false); openSettings("integrations"); }}/>
       )}
       {slot === "update" && update && <UpdateCard update={update} recorderOpen={recorderOpen} onDismiss={() => setSetAsideUpdate(update)}/>}
