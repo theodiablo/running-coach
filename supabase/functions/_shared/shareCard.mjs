@@ -106,17 +106,18 @@ export function isCleanString(s) {
 export const SOURCE_BRANDS = ["Apple Watch", "Garmin", "COROS", "Suunto", "Polar"];
 
 // Garmin's licence makes "Garmin [device model]" mandatory on anything derived from its data (docs/integrations-garmin.md),
-// so a Garmin model survives in a shape that cannot carry prose: a series word, then at most two figure or edition tokens.
+// so a Garmin model survives in a shape that cannot carry prose: a series word, then at most one figure and two tokens.
 const GARMIN_SERIES = ["Forerunner", "Fenix", "Fēnix", "Epix", "Venu", "Vivoactive", "Instinct", "Enduro", "Edge", "Approach", "Lily",
-  "Vivosmart", "Vivomove", "Swim", "Descent", "MARQ", "Tactix", "Quatix", "D2", "Bounce", "Index", "Connect"];
+  "Vivosmart", "Vivomove", "Swim", "Descent", "MARQ", "Tactix", "Quatix", "D2", "Bounce"];
 const GARMIN_WORDS = ["Pro", "Plus", "S", "X", "Solar", "LTE", "Mini", "Sapphire", "Mercury", "Titanium", "Sport", "Music", "XT", "Dual", "Power"];
 const GARMIN_FIGURE = /^\d{1,4}[A-Za-z]?$/;
 const canon = (list, w) => list.find((x) => x.toLowerCase() === w.toLowerCase());
 
 function garminSource(rest) {
+  if (rest === "Connect") return "Garmin Connect";
   const [series, ...extra] = rest.split(" ");
   const name = canon(GARMIN_SERIES, series);
-  if (!name || extra.length > 2) return "Garmin";
+  if (!name || extra.length > 2 || extra.filter((t) => GARMIN_FIGURE.test(t)).length > 1) return "Garmin";
   const kept = [];
   for (const t of extra) {
     const w = GARMIN_FIGURE.test(t) ? t : canon(GARMIN_WORDS, t);

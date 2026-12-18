@@ -190,7 +190,8 @@ describe("normalised at publish", () => {
     }
     expect(S.normalizeSource("Garmin forerunner 965")).toBe("Garmin Forerunner 965");
     for (const bad of ["Garmin call me 0612345678 now", "Garmin Forerunner 06 12 34 56", "Garmin Buy cheap pills", "Garmin Forerunner 965 Solar Edition",
-      "Garmin Forerunner 123456", "Garmin Fenix 7 <script>", "Garmin evil.com", "Garmin Forerunner call me"]) {
+      "Garmin Forerunner 123456", "Garmin Fenix 7 <script>", "Garmin evil.com", "Garmin Forerunner call me",
+      "Garmin Index 0800 1234", "Garmin Connect 5551 2345", "Garmin Forerunner 0612 3456"]) {
       const out = S.normalizeSource(bad) as string;
       expect(out).toBe("Garmin");
     }

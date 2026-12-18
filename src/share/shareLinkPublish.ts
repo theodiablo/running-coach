@@ -3,7 +3,7 @@
 import { supabase } from "../supabase";
 import { currentUserId } from "../db";
 import { hasFeature } from "../features";
-import { fetchGlobalFeatures, readPremiumState } from "../premium";
+import { readPremiumState } from "../premium";
 import { isNative } from "../native";
 import { readPending, writePending } from "./pendingRemovals";
 import { shareOrigin } from "../live/shareLink";
@@ -180,8 +180,9 @@ export async function shareLinksOn(): Promise<boolean> {
     let on = !error && data?.share_links === true;
     if (!on) {
       const uid = currentUserId();
-      const [state, globalFeatures] = uid ? await Promise.all([readPremiumState(uid), fetchGlobalFeatures()]) : [null, []];
-      on = hasFeature("share_links", { userFeatures: state?.features, globalFeatures });
+      // The server reads app_config.share_links + the account flag, never enabled_features.
+      const state = uid ? await readPremiumState(uid) : null;
+      on = hasFeature("share_links", { userFeatures: state?.features });
     }
     if (!error) switchRead = { at: Date.now(), on };
     return on;

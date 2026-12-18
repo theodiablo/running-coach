@@ -247,9 +247,9 @@ bug, and removed rows count toward the daily cap.
   only when on; when off, publish answers `off` and **`c` serves the generic
   image for every token** (the kill switch for image abuse).
 - **Staged rollout through the feature flags** (`src/features.ts`):
-  `"share_links"` in `profiles.features` (one account) or
-  `app_config.enabled_features` (everyone) also turns the feature on for a
-  client; the server admits publish and image upload when `app_config.share_links`
+  `"share_links"` in `profiles.features` turns it on for one account; the
+  global switch is `app_config.share_links`, never `enabled_features`, which no
+  server check reads (so the client ignores it too). The server admits publish and image upload when `app_config.share_links`
   **or** the caller's `profiles.features` holds it, and `c` serves a stored
   `.png` when the switch is on **or the card owner's** `profiles.features` holds
   it (a missing column reads as no flag). **A flagged account stays outside

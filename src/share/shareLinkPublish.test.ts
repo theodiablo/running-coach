@@ -203,11 +203,11 @@ describe("shareLinksOn", () => {
     tables({ data: { share_links: false }, error: null }, { data: { premium_until: null, features: ["share_links"] }, error: null });
     expect(await shareLinksOn()).toBe(true);
   });
-  it("is on when the global feature list carries it, off for an unflagged or signed-out account", async () => {
+  it("ignores the global feature list the server never reads; off for an unflagged or signed-out account", async () => {
     h.uid.value = "u1";
     tables({ data: { share_links: false }, error: null }, { data: { premium_until: null, features: ["premium"] }, error: null },
       { data: { enabled_features: ["share_links"] }, error: null });
-    expect(await shareLinksOn()).toBe(true);
+    expect(await shareLinksOn()).toBe(false);
     resetShareLinksSwitch(); resetGlobalFeaturesCache();
     tables({ data: { share_links: false }, error: null }, { data: { premium_until: null, features: ["premium"] }, error: null });
     expect(await shareLinksOn()).toBe(false);
