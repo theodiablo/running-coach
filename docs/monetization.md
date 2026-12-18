@@ -442,8 +442,8 @@ few accounts first and then to everyone without a release.
   is only ever a door to the Premium page (the hub entry, the teaser paths, the
   route finder entry, the coach "See Premium" link). A feature with no server
   half (Stats cards, pacing plan, race briefing) stays `isPremium` only, or the
-  flag would hand it out free. The RevenueCat SDK is configured only for an
-  account that is premium or has the flag, so no other runner's id reaches it. Nothing server-side: the free coach allowance
+  flag would hand it out free. The app configures the RevenueCat SDK only for an
+  account that is premium or has the flag. Nothing server-side: the free coach allowance
   (`COACH_WEEKLY_ALLOWANCE`) and the free route taste (`ROUTE_FREE_TASTE`) are
   global env switches that never look at the flag. They stay OFF during the
   cohort phase and are turned on together with the global flag; turned on
@@ -558,7 +558,8 @@ arrives as a production `NON_RENEWING_PURCHASE` with store `PROMOTIONAL`
 (removal as `CANCELLATION`), the read sees it, and the webhook writes it. A
 `premium_until` set by SQL survives only until RevenueCat first grants that
 account something: "absent" in RevenueCat revokes only what RevenueCat granted
-(an earlier applied event exists). **Move every existing SQL comp, your own
+(that account has a `GRANT_MARKER` row in the ledger, written the first time a
+read found the entitlement, so each side of a TRANSFER is tracked on its own). **Move every existing SQL comp, your own
 included, to a granted entitlement before the first sandbox purchase**, or that
 account's comp is replaced by whatever the purchase leaves behind.
 
@@ -573,7 +574,9 @@ when the server reads RevenueCat.
 **Sandbox.** The subscriber read lists sandbox purchases beside real ones. An
 entitlement whose backing subscription is `is_sandbox` reads as absent unless
 `REVENUECAT_APPLY_SANDBOX=true`, so a TestFlight or licence-tester purchase
-never becomes premium in production.
+never becomes premium in production. The lookup is by the entitlement's
+`product_identifier` (with or without a Play `:baseplan` suffix) and fails open
+when it finds no backing subscription: confirm it on the first tester purchase.
 
 **TRANSFER.** Restoring on a new account moves the entitlement in RevenueCat
 (requires restore behaviour "transfer to the new app user id"). The event lists

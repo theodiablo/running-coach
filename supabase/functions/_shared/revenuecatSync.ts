@@ -35,11 +35,22 @@ async function fetchSubscriber(id: string): Promise<{ json: unknown } | { notFou
   }
 }
 
-async function hadAppliedEvent(admin: SupabaseClient, userId: string): Promise<boolean> {
+// Per-user proof that RevenueCat granted this account something: one marker row, written before the grant.
+const grantId = (userId: string) => `grant:${userId}`;
+
+async function wasGranted(admin: SupabaseClient, userId: string): Promise<boolean> {
   const { data, error } = await admin.from("entitlement_events").select("id")
     .eq("user_id", userId).eq("applied", true).limit(1);
   if (error) throw error;
   return !!data && data.length > 0;
+}
+
+async function markGranted(admin: SupabaseClient, userId: string): Promise<void> {
+  const now = new Date().toISOString();
+  const { error } = await admin.from("entitlement_events").insert({
+    event_id: grantId(userId), user_id: userId, type: "GRANT_MARKER", event_at: now, applied: true, processed_at: now,
+  });
+  if (error && error.code !== "23505") throw error;
 }
 
 // Returns true when a profile row was written. Throws RcError / a DB error; never writes on a malformed read.
@@ -48,11 +59,12 @@ export async function syncUser(admin: SupabaseClient, userId: string): Promise<b
   const state = "notFound" in got ? { status: "absent" } : entitlementFromSubscriber(got.json, ENTITLEMENT_ID, Date.now(), APPLY_SANDBOX);
   if (state.status === "malformed") throw new RcError("rc_malformed");
   // "Absent" only revokes what RevenueCat granted: a premium it never wrote (a hand comp) is left alone.
-  if (state.status === "absent" && !(await hadAppliedEvent(admin, userId))) return false;
+  if (state.status === "absent" && !(await wasGranted(admin, userId))) return false;
   const { data: prof, error: profErr } = await admin.from("profiles")
     .select("premium_until, premium_since").eq("id", userId).maybeSingle();
   if (profErr) throw profErr;
   if (!prof) return false;
+  if (state.status === "present") await markGranted(admin, userId);
   const curMs = prof.premium_until ? Date.parse(prof.premium_until) : NaN;
   const now = Date.now();
   const w = premiumWrite({ premiumUntilMs: Number.isFinite(curMs) ? curMs : null, premiumSince: prof.premium_since }, state, now);

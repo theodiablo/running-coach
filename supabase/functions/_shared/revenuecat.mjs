@@ -69,7 +69,9 @@ export function entitlementFromSubscriber(json, entitlementId = "premium", nowMs
   if (!allowSandbox) {
     const subs = sub.subscriptions;
     const pid = typeof ent.product_identifier === "string" ? ent.product_identifier : null;
-    const backing = pid && subs && typeof subs === "object" && Object.prototype.hasOwnProperty.call(subs, pid) ? subs[pid] : null;
+    // Play ids can carry a ":baseplan" suffix the subscriptions keys omit.
+    const own = (k) => (k && subs && typeof subs === "object" && Object.prototype.hasOwnProperty.call(subs, k) ? subs[k] : null);
+    const backing = own(pid) ?? own(pid ? pid.split(":")[0] : null);
     if (backing && typeof backing === "object" && backing.is_sandbox === true) return { status: "absent" };
   }
   const exp = ent.expires_date;

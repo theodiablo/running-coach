@@ -176,10 +176,14 @@ const UNIT_CLASS = [
   [/^%$/, "pct"],
   [/^m$/i, "m"],
   [/^(?:min(?:ute)?s?|minutos?)$/i, "min"],
+  [/^(?:s|secs?|seconds?|secondes?|segundos?)$/i, "sec"],
+  [/^(?:h|hours?|heures?|horas?)$/i, "hour"],
 ];
-const TOKEN = /(\d+(?:[.,:]\d+)*)(?:\s*(min\/km|\/\s*km|(?:per|par|por)\s+km|kilomet(?:er|re)s?|kilómetros?|kilomètres?|km|bpm|%|min(?:ute)?s?|minutos?|m(?![a-zA-Z\u00c0-\u017f])|k(?![a-zA-Z])))?/gi;
+const TOKEN = /(\d+(?:[.,:]\d+)*)(?:\s*(min\/km|\/\s*km|(?:per|par|por)\s+km|kilomet(?:er|re)s?|kilómetros?|kilomètres?|km|bpm|%|min(?:ute)?s?|minutos?|secs?|seconds?|secondes?|segundos?|hours?|heures?|horas?|[mksh](?![a-zA-Z\u00c0-\u017f])))?/gi;
 const EFFORT_OF = /\b(\d+)\s*(?:\/|(?:out of|sur|de)\s*)10\b|\b(?:effort|esfuerzo)\s*(?:of|de|:)?\s*(\d+)\b/gi;
-const ZONE = /\b(?:zone|zona)s?\s*[1-5]\b/gi;
+const ZONE = /\b(?:zone|zona)s?\s*([1-5])\b/gi;
+const H_MIN = /\b(\d+)\s*(?:h|hours?|heures?|horas?)\s*(?:(?:and|et|y)\s*)?(\d{1,2})(?!\d)(?:\s*(?:min(?:ute)?s?|minutos?))?/gi;
+const MIN_SEC = /\b(\d+)\s*(?:['′’]|min\s+)(\d{2})(?!\d)/gi;
 
 // "05:37" == "5:37", "8.0" == "8", "8,4" == "8.4".
 function norm(t) {
@@ -192,30 +196,40 @@ function tokens(text) {
 }
 
 // Numbers in the model's text that the facts never held (a hallucinated figure is the one failure a comment
-// on someone's own run cannot afford). Dates and the effort rating are not learnt as free numbers, a figure
-// with a distance/pace/heart-rate unit must match a figure of that unit, and small counts (1 to 3) are free.
+// on someone's own run cannot afford). A figure with a unit must match a fact of that unit; dates, the effort
+// rating, zones and a duration's parts are only accepted where the facts say so; bare counts 1 to 3 are free.
 export function unknownNumbers(text, context) {
   const facts = String(context);
   const factDates = new Set(facts.match(ISO_DATE) ?? []);
-  const general = new Set(), byClass = {}, minutes = new Set();
-  const learn = (cls, n) => { if (cls) (byClass[cls] ??= new Set()).add(n); general.add(n); };
+  const general = new Set(), byClass = {}, minutes = new Set(), seconds = new Set(), hours = new Set(), hourMin = new Set();
   const body = facts.replace(ISO_DATE, " ").replace(/- effort the runner rated it: .*$/m, " ");
   for (const t of tokens(body)) {
-    learn(t.cls, t.n);
-    if (!t.raw.includes(":")) continue;
+    if (t.cls) (byClass[t.cls] ??= new Set()).add(t.n);
+    general.add(t.n);
+    if (!t.raw.includes(":") || t.cls === "pace") continue;
     const parts = t.raw.split(":").map(Number);
-    for (const p of parts) general.add(String(p));
-    if (t.cls === "pace") continue;
     const sec = parts.reduce((a, p) => a * 60 + p, 0);
-    minutes.add(String(Math.floor(sec / 60))).add(String(Math.round(sec / 60)));
+    seconds.add(String(parts[parts.length - 1]));
+    for (const m of [Math.floor(sec / 60), Math.round(sec / 60)]) {
+      minutes.add(String(m));
+      if (parts.length === 3) { hours.add(String(Math.floor(m / 60))); hourMin.add(`${Math.floor(m / 60)}:${m % 60}`); }
+    }
+    if (parts.length === 2) minutes.add(String(parts[0]));
   }
   const effort = facts.match(/rated it: (\d+) out of 10/)?.[1];
+  const zones = new Set([...facts.matchAll(/\bZ([1-5])\b/g)].map((m) => m[1]));
   const out = [];
-  let rest = String(text).replace(ISO_DATE, (d) => { if (!factDates.has(d)) out.push(d); return " "; }).replace(ZONE, " ");
-  if (effort) rest = rest.replace(EFFORT_OF, (m, a, b) => (norm(a ?? b) === effort ? " " : m));
+  let rest = String(text).replace(ISO_DATE, (d) => { if (!factDates.has(d)) out.push(d); return " "; });
+  rest = rest.replace(ZONE, (m, z) => { if (zones.size && !zones.has(z)) out.push(z); return " "; });
+  rest = rest.replace(EFFORT_OF, (m, a, b) => { const n = norm(a ?? b); if (n !== effort) out.push(n); return " "; });
+  rest = rest.replace(H_MIN, (m, h, mi) => { if (!hourMin.has(`${Number(h)}:${Number(mi)}`)) out.push(`${Number(h)}:${Number(mi)}`); return " "; });
+  rest = rest.replace(MIN_SEC, "$1:$2");
   for (const t of tokens(rest)) {
-    const small = !t.cls || t.cls === "min" ? /^[123]$/.test(t.n) : false;
-    const ok = small || (t.cls === "min" ? minutes.has(t.n) || byClass.min?.has(t.n) : t.cls ? byClass[t.cls]?.has(t.n) : general.has(t.n));
+    const ok = t.cls === "min" ? minutes.has(t.n) || byClass.min?.has(t.n)
+      : t.cls === "sec" ? seconds.has(t.n) || byClass.sec?.has(t.n)
+      : t.cls === "hour" ? hours.has(t.n) || byClass.hour?.has(t.n)
+      : t.cls ? byClass[t.cls]?.has(t.n)
+      : /^[123]$/.test(t.n) || general.has(t.n);
     if (!ok) out.push(t.n);
   }
   return out;

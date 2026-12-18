@@ -159,6 +159,9 @@ describe("hardening after the docs check", () => {
     expect(entitlementFromSubscriber(sub(true), "premium", now)).toEqual({ status: "absent" });
     expect(entitlementFromSubscriber(sub(true), "premium", now, true).status).toBe("present");
     expect(entitlementFromSubscriber(sub(false), "premium", now).status).toBe("present");
+    const play = sub(true);
+    play.subscriber.entitlements.premium.product_identifier = "premium_monthly:base";
+    expect(entitlementFromSubscriber(play, "premium", now)).toEqual({ status: "absent" });
   });
 
   it("gives one sync id per user per window", () => {

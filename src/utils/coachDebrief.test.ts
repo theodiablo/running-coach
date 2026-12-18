@@ -183,6 +183,7 @@ describe("unknownNumbers: a realistic December facts block", () => {
     "Rest for the next 1 or 2 days.", "That is your last 3 runs, all steady.", "Mostly in zone 2.", "You rated it 4 out of 10.",
     "Effort 4 felt right.", "You ran 8 km in 45:12 at 5:39/km with 146 bpm.", "Just over 45 minutes of running.",
     "Right on the 5:30/km target.", "On 2026-12-17 you did well.", "A 5 km run before, then 6 km.",
+    "45 minutes and 12 seconds on your feet.", "Tu as tenu 5'39 au kilomètre.", "Corriste a 5 min 39 por km.",
   ];
   it.each(passes)("accepts %s", (t) => expect(unknownNumbers(t, facts)).toEqual([]));
   const flagged: [string, string[]][] = [
@@ -190,6 +191,8 @@ describe("unknownNumbers: a realistic December facts block", () => {
     ["It was about 3 km further than usual.", ["3"]], ["Your effort was 4 km.", ["4"]], ["Heart rate hit 155 bpm.", ["155"]],
     ["You held 5:20/km.", ["5:20"]], ["On 2026-12-11 you ran.", ["2026-12-11"]], ["Back in 2026 you started.", ["2026"]],
     ["That is 7 out of 10 effort.", ["7"]], ["Your best of the 18 days.", ["18"]],
+    ["You were 39 seconds per km quicker than planned.", ["39"]], ["Plus de 40 secondes plus vite.", ["40"]],
+    ["You were 3 minutes faster than last time.", ["3"]], ["That makes 5 hours this week.", ["5"]],
   ];
   it.each(flagged)("flags %s", (t, bad) => expect(unknownNumbers(t, facts)).toEqual(bad));
 });
@@ -238,3 +241,22 @@ describe("buildDebriefContext bounds (the blob is user-writable)", () => {
   });
   it("the pending window outlives a worst-case model call", () => expect(DEBRIEF_PENDING_MS).toBe(600_000));
 });
+
+describe("unknownNumbers: hours and zones follow the facts", () => {
+  const long = buildDebriefContext({
+    today: "2026-12-18", runs: [],
+    run: { id: "r", date: "2026-12-17", type: "LONG", km: 15, durationSec: 5110, hr: 150 },
+  }) as string;
+  it("accepts the run's own hours and minutes, not other ones", () => {
+    expect(unknownNumbers("Your long run took 1 hour 25 minutes.", long)).toEqual([]);
+    expect(unknownNumbers("Une sortie de 1 h 25.", long)).toEqual([]);
+    expect(unknownNumbers("Your long run took 1 hour 40 minutes.", long)).toEqual(["1:40"]);
+  });
+  it("accepts a zone the facts hold and flags one they do not", () => {
+    const withZones = long + "\n- time in heart-rate zones: Z2 Easy 71%, Z3 Steady 22%";
+    expect(unknownNumbers("Most of it sat in zone 2.", withZones)).toEqual([]);
+    expect(unknownNumbers("Most of it sat in zone 4.", withZones)).toEqual(["4"]);
+    expect(unknownNumbers("Keep the next one in zone 2.", long)).toEqual([]);
+  });
+});
+

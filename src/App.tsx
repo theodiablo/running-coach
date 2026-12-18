@@ -572,6 +572,7 @@ export default function App() {
   const billingWanted = !!uid && (isPremiumActive(premiumUntil) || premiumOpen);
   useEffect(() => {
     if (uid && billingWanted) void billingLogIn(uid);
+    else if (uid) void billingLogOut(); // an account switch must not leave the SDK bound to the last one
   }, [uid, billingWanted]);
 
   // Persist anything still in the debounce buffer BEFORE tearing the session
