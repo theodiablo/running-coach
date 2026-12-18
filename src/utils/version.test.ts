@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { compareVersions, versionStatus, resolveAppUpdate, reviewChannelFor, requiredUpdatePending, withInstallState } from "./version";
+import { compareVersions, versionStatus, resolveAppUpdate, reviewChannelFor, requiredUpdatePending, withInstallState, updateInFlight, updateCardShows } from "./version";
 
 describe("compareVersions", () => {
   it("orders by numeric segments (not lexically)", () => {
@@ -123,5 +123,26 @@ describe("withInstallState", () => {
   it("leaves a store card alone", () => {
     const store = { via: "store" as const, version: "1.2.0" };
     expect(withInstallState(store, ev("downloaded"))).toBe(store);
+  });
+});
+
+describe("updateInFlight / updateCardShows", () => {
+  const play = (status: string) => ({ via: "play" as const, versionCode: 42, status, progress: null });
+  it("is in flight only once the runner accepted Play's download", () => {
+    expect(["pending", "downloading", "downloaded", "failed"].map(s => updateInFlight(play(s)))).toEqual([true, true, true, true]);
+    expect(["unknown", "canceled", "installing"].map(s => updateInFlight(play(s)))).toEqual([false, false, false]);
+    expect(updateInFlight({ via: "store", version: "9.9.9" })).toBe(false);
+  });
+  it("holds the restart back while a recorder is open, never the progress", () => {
+    expect(updateInFlight(play("downloaded"), true)).toBe(false);
+    expect(updateInFlight(play("downloading"), true)).toBe(true);
+  });
+  it("shows a card for a store update or a download in flight, never an unstarted Play offer", () => {
+    expect(updateCardShows({ via: "store", version: "9.9.9" })).toBe(true);
+    expect(updateCardShows(play("downloading"))).toBe(true);
+    expect(updateCardShows(play("unknown"))).toBe(false);
+    expect(updateCardShows(null)).toBe(false);
+    expect(updateCardShows({ via: "store", version: "9.9.9" }, false, "9.9.9")).toBe(false);
+    expect(updateCardShows({ via: "store", version: "9.9.10" }, false, "9.9.9")).toBe(true);
   });
 });

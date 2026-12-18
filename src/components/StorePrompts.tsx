@@ -19,7 +19,8 @@ export const STORE_PROMPT_DELAY_MS = 1500;
 // Versions offered this session: caps the dialog even where localStorage can't be written.
 const promptedThisSession = new Set<number>();
 
-const notStarted = (status: string) => status === "unknown" || status === "failed" || status === "canceled";
+// A failed download is the Home card's to retry, not a second dialog.
+const notStarted = (status: string) => status === "unknown" || status === "canceled";
 
 function readPlayPrompt(): PlayPromptRecord | null {
   try {

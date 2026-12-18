@@ -171,7 +171,13 @@ check), wrapped by `src/storeBridge.ts`. Every call degrades to the app's own ca
   to the store card. Play's *flexible* dialog opens by itself on a calm Home
   (`StorePrompts`), once per version code plus one reminder a week later
   (`playPromptDue`, per device); Home then shows the download and a Restart
-  row, **never while a recorder is open** (`completeUpdate` restarts the
+  row **first in its attention slot, ahead of every other card**
+  (`updateInFlight`): Play's dialog is the only prompt, so a hidden row reads as
+  "Update did nothing", and a flexible download never installs without that
+  Restart tap (`Dashboard.update.test.tsx`). A failed download gets a "Try again"
+  row in the same place (Play's own dialog isn't reopened on top of it), set
+  aside for the visit when the runner dismisses it or declines the retry.
+  **Never while a recorder is open** (`completeUpdate` restarts the
   process, which would end the run). `min_supported_version` opens Play's
   *immediate* flow over `UpdateRequired`. A floor the store can't satisfy yet
   (Play offers this install nothing, or the live App Store version is below
