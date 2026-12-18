@@ -17,7 +17,7 @@ import { CoachAvatar } from "../components/CoachAvatar";
 import { HRTarget } from "../components/HRTarget";
 import { RunRow } from "../components/RunRow";
 import { UpdateCard } from "../components/UpdatePrompt";
-import type { AppUpdate } from "../utils/version";
+import { updateCardShows, updateInFlight, type AppUpdate } from "../utils/version";
 import { ReviewCard, type ReviewAnswer } from "../components/ReviewCard";
 import { WeekReviewCard } from "../components/WeekReviewCard";
 import { CoachSignalCard } from "../components/CoachSignalCard";
@@ -299,14 +299,16 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     openCoachWith(signalPrompt, signalSeen);
   };
   // Home shows one thing that needs attention, the most pressing first.
-  const slot = dateChanges?.length && applyRaceDateChange && keepRaceDate ? "dates"
+  // A Play download the runner started outranks everything: hidden, it reads as "Update did nothing".
+  const slot = updateInFlight(availableUpdate, recorderOpen) ? "update"
+    : dateChanges?.length && applyRaceDateChange && keepRaceDate ? "dates"
     : linkAsk && saveSettings && !recorderOpen ? "raceLink"
     : stretch && openStretch && saveSettings ? "stretch"
     : reviewWeek && openWeekReview && saveSettings && !recorderOpen ? "weekReview"
     : heldGroupNews && spendGroupNews && openRaceGroup && !recorderOpen ? "groupNews"
     : overdueShown.length ? "overdue"
     : signal && signal.kind !== "overdue" ? "coachSignal"
-    : availableUpdate ? "update"
+    : updateCardShows(availableUpdate, recorderOpen) ? "update"
     : reviewCard && !recorderOpen ? "review"
     : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro" : null;
 

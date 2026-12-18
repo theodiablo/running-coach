@@ -50,6 +50,20 @@ export function withInstallState(update: AppUpdate | null, s: InstallEvent | nul
   return { ...update, status: s.status, progress };
 }
 
+// A Play download the runner accepted: its progress and restart are the end of
+// their own tap, so Home shows them ahead of every other card.
+export function updateInFlight(update: AppUpdate | null | undefined, recorderOpen = false) {
+  if (update?.via !== "play") return false;
+  if (update.status === "downloaded") return !recorderOpen;
+  return update.status === "pending" || update.status === "downloading";
+}
+
+/** Whether `UpdateCard` renders anything: an unstarted Play offer is Play's own dialog, not a card. */
+export function updateCardShows(update: AppUpdate | null | undefined, recorderOpen = false) {
+  if (!update) return false;
+  return update.via === "store" || updateInFlight(update, recorderOpen);
+}
+
 // The hard gate can only be passed once the store has a version that clears it:
 // Play still offering nothing, or a live App Store version below the floor,
 // means it is on its way (review or rollout), so "Update" would lead nowhere.
