@@ -251,6 +251,14 @@ counts as still processing, never as ready.
   to Test" from `release_notes`, then adds the build to the named beta groups
   (default: every external group; groups that already have it are skipped).
   Internal groups with access to all builds get every upload anyway.
+  **Waiting on Apple's review (remove this note once the app is approved).**
+  External testers get no build until Apple has reviewed the app, and while
+  that review is pending the Beta App Review submission is refused, typically
+  `POST /betaAppReviewSubmissions failed (422): Submission limit has been
+  reached`. The "Promote iOS" run goes red for that reason alone. It is
+  expected: don't re-run it, don't re-dispatch it for older builds, and don't
+  count it as a release failure. The upload itself (the release run's iOS job)
+  must still be green, and builds reach the internal testers as usual.
 - **`production`**: reuses the App Store version matching the build's version
   string, renames the one editable version, or creates it (Apple allows one
   version in flight, so anything already in review refuses); attaches the
