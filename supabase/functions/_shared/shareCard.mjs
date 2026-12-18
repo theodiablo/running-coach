@@ -377,3 +377,167 @@ export function cardPageHtml(template, token) {
   }
   return html;
 }
+
+// ---- the functions' pure halves (`c`, `share-card-publish`) ----------------------------------------------------------------
+export const REPORT_REASON = "share_page";
+export const IMAGE_STALE_MS = 24 * 3600 * 1000;
+export const CARD_API_MAX_BODY = 1024;
+export const RATE_WINDOW_MS = 60000;
+export const RATE_MAX_KEYS = 5000;
+const DAY_MS = 24 * 3600 * 1000;
+
+export const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-card-token",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Max-Age": "7200",
+};
+
+// What the function sees of `/c/<token>`, `/c/<token>.png` or a direct `/c`; a malformed token is kept as null.
+export function parseCardRoute(pathname) {
+  const m = /^(?:\/functions\/v1)?\/c(?:\/([^/]*))?\/?$/.exec(String(pathname ?? ""));
+  if (!m) return null;
+  if (m[1] === undefined || m[1] === "") return { kind: "api", token: null };
+  const png = m[1].endsWith(".png");
+  const token = png ? m[1].slice(0, -4) : m[1];
+  return { kind: png ? "png" : "page", token: isCardToken(token) ? token : null };
+}
+
+// POST /c body: `{t, open?, report?}` and nothing else; null when it is anything else.
+export function parseCardPost(text) {
+  if (typeof text !== "string" || text.length > CARD_API_MAX_BODY) return null;
+  let b;
+  try { b = JSON.parse(text); } catch { return null; }
+  if (!isObj(b) || typeof b.t !== "string" || b.t.length > 64) return null;
+  if (Object.keys(b).some((k) => !["t", "open", "report"].includes(k))) return null;
+  for (const k of ["open", "report"]) if (b[k] !== undefined && typeof b[k] !== "boolean") return null;
+  return { t: b.t, open: b.open === true, report: b.report === true };
+}
+
+// A read counts only for a well-formed token, an explicit `open`, and a client that is not a crawler.
+export const countsCardOpen = (token, open, isBotUa) => Boolean(token) && open === true && !isBotUa;
+
+export const cardOpenOutcome = (row) => (row && row.revoked_at == null && row.card ? "ok" : "gone");
+
+// Start of the UTC day of `now` (the report dedupe window), as an ISO string.
+export const utcDayStart = (now) => `${new Date(now).toISOString().slice(0, 10)}T00:00:00.000Z`;
+
+// An image row more than a day past its expiry: the purge is not running.
+export const isStaleImage = (expiresAt, now) => {
+  const t = Date.parse(expiresAt ?? "");
+  return Number.isFinite(t) && now - t > IMAGE_STALE_MS;
+};
+
+// live image = row exists and not expired and card not revoked (the one definition).
+export const hasLiveImage = (row, now) =>
+  Boolean(row) && row.revoked_at == null && Date.parse(row.image_expires_at ?? "") > now && Boolean(embedded(row.share_card_images));
+// PostgREST embeds a one-to-one as an object, a one-to-many as an array.
+export const embedded = (v) => (Array.isArray(v) ? v[0] ?? null : v ?? null);
+
+export function cardImageHeaders(live) {
+  return {
+    "Content-Type": "image/png",
+    "X-Content-Type-Options": "nosniff",
+    "X-Robots-Tag": "noindex, nofollow",
+    "Cache-Control": live ? "public, max-age=0, s-maxage=60" : "no-store",
+  };
+}
+export const CARD_PAGE_HEADERS = {
+  "Content-Type": "text/html; charset=utf-8",
+  "Cache-Control": "public, max-age=0, s-maxage=60",
+  "X-Robots-Tag": "noindex, nofollow",
+  "X-Content-Type-Options": "nosniff",
+  "x-rc-html": "1",
+};
+
+// bytea over PostgREST: sent and returned as `\x<hex>`.
+export const toByteaHex = (bytes) => `\\x${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+export function fromByteaHex(s) {
+  if (typeof s !== "string" || !/^\\x([0-9a-f]{2})*$/i.test(s)) return null;
+  const out = new Uint8Array((s.length - 2) / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(s.slice(2 + i * 2, 4 + i * 2), 16);
+  return out;
+}
+export async function sha256Hex(bytes) {
+  const d = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// The body's bytes, or null past `max`, counted as they stream (a chunked request has no Content-Length).
+export async function readCappedBytes(body, max) {
+  if (!body) return new Uint8Array(0);
+  const reader = body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) { await reader.cancel().catch(() => {}); return null; }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) { all.set(c, at); at += c.byteLength; }
+  return all;
+}
+
+// A per-key fixed-window limiter with bounded bookkeeping (live-watch's, as a factory). -> (key, now) => limited?
+export function makeRateLimiter(max, windowMs = RATE_WINDOW_MS, maxKeys = RATE_MAX_KEYS) {
+  const hits = new Map();
+  return (key, now = Date.now()) => {
+    const e = hits.get(key);
+    if (!e || now >= e.resetAt) {
+      if (hits.size >= maxKeys) {
+        for (const [k, v] of hits) if (now >= v.resetAt) hits.delete(k);
+        if (hits.size >= maxKeys) hits.clear();
+      }
+      hits.set(key, { count: 1, resetAt: now + windowMs });
+      return 1 > max;
+    }
+    e.count += 1;
+    return e.count > max;
+  };
+}
+
+// share-card-publish JSON body -> one action, or null. `card` is validated separately.
+const RUN_ID = /^[^\u0000-\u001f\u007f]{1,200}$/;
+export function parsePublishRequest(text) {
+  if (typeof text !== "string" || text.length > MAX_BODY_BYTES) return null;
+  let b;
+  try { b = JSON.parse(text); } catch { return null; }
+  if (!isObj(b)) return null;
+  const only = (keys) => Object.keys(b).every((k) => ["action", ...keys].includes(k));
+  switch (b.action) {
+    case "publish":
+      return only(["runId", "card"]) && typeof b.runId === "string" && RUN_ID.test(b.runId) && "card" in b
+        ? { action: "publish", runId: b.runId, card: b.card } : null;
+    case "remove":
+      return only(["token"]) && isCardToken(b.token) ? { action: "remove", token: b.token } : null;
+    case "remove_run":
+      return only(["runId"]) && typeof b.runId === "string" && RUN_ID.test(b.runId) ? { action: "remove_run", runId: b.runId } : null;
+    case "remove_all":
+      return only([]) ? { action: "remove_all" } : null;
+    default:
+      return null;
+  }
+}
+
+// Publish caps from the counts the function read. `created` counts tombstones; `live` does not.
+export function publishLimit({ created, live }) {
+  if (created >= CREATED_PER_DAY) return "day";
+  if (live >= LIVE_PER_USER) return "total";
+  return null;
+}
+
+// The image upload for a token's row (owner-filtered by the query): "ok" | "invalid" | "global" | "upload".
+// `row` = { created_at, image_expires_at, sha256 | null } or null; `globalToday` = images stored in the last day.
+export function imageDecision({ row, sha256, now, globalToday }) {
+  if (!row) return "invalid";
+  if (row.sha256) return row.sha256 === sha256 ? "ok" : "invalid";
+  if (now - Date.parse(row.created_at) > IMAGE_WINDOW_MS) return "invalid";
+  if (globalToday >= IMAGES_PER_DAY) return "global";
+  return "upload";
+}
+
+export const imageExpiry = (now) => new Date(now + IMAGE_TTL_DAYS * DAY_MS).toISOString();

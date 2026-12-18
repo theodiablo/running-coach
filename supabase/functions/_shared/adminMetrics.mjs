@@ -156,6 +156,20 @@ function raceGroupsSection(g) {
   ];
 }
 
+// Counted from share_cards rows; opens are last full week's page totals (an anonymous weekly counter).
+function sharePageSection(p) {
+  const created = p.created_7d ?? {};
+  const o = p.opens_last_week ?? {};
+  const total = (created.route ?? 0) + (created.number ?? 0) + (created.week ?? 0);
+  return [
+    "",
+    "Shared card pages",
+    row("Created", `${total} this week (${tally(created)})`),
+    row("Now", `${p.live} live, ${p.removed} removed, ${p.live_images} with a preview image`),
+    row("Page opens", `last full week: ${(o.ok ?? 0) + (o.gone ?? 0)} opened${o.gone ? ` (${o.gone} dead links)` : ""}`),
+  ];
+}
+
 export function formatDigest(m, { crashes = null } = {}) {
   const day = String(m.generated_at).slice(0, 10);
   const cost = Object.fromEntries(["7d", "30d"].map((w) => [w, estimateCost(m.coach.tokens?.[w])]));
@@ -198,6 +212,7 @@ export function formatDigest(m, { crashes = null } = {}) {
     ...(m.signup_source ? signupSourceSection(m.signup_source) : []),
     ...(m.signup_link ? signupLinkSection(m.signup_link) : []),
     ...(m.race_groups ? raceGroupsSection(m.race_groups) : []),
+    ...(m.share_page ? sharePageSection(m.share_page) : []),
     ...(m.qr ? storeLinkSection(m.qr) : []),
     ...(m.share_card ? shareCardSection(m.share_card) : []),
     ...(m.live ? liveSection(m.live) : []),

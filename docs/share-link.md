@@ -50,7 +50,7 @@ constant only, and the encoder must pass `scripts/check-bundle-regex.mjs`.
 
 ## Level B: a public page per shared card (hybrid)
 
-Status: **design, approved 2026-12; packages 1 (core and serializer) and 2 (migration) built**
+Status: **design, approved 2026-12; packages 1 (core and serializer), 2 (migration) and 3 (edge functions) built**
 (security review applied).
 A link such as `https://run.camboulive.solutions/c/<token>` that previews as the
 card in a chat app and opens a page drawing the card, with the store buttons.
@@ -244,10 +244,11 @@ bug, and removed rows count toward the daily cap.
 
 ### Writing it: `share-card-publish` (JWT)
 
-- **`publish {runId, card}`** → `{status: "ok", token}` | `limit` (`which:
+- Requests are JSON `{action: "publish" | "remove" | "remove_run" | "remove_all", ...}`
+  (the image is the raw `image/png` POST). **`publish {runId, card}`** → `{status: "ok", token}` | `limit` (`which:
   "day" | "total" | "global"`) | `invalid` | `off`. Caps: **20 created per
   user per rolling day, tombstones included; 1000 live per user**. An
-  identical live card (same `card_hash`, `revoked_at is null`) **with a live
+  identical live card (same run, same `card_hash`, `revoked_at is null`) **with a live
   image** answers its token, so re-taps don't sprawl pages that never expire.
 - **`image`** (raw `image/png` body, token in an `x-card-token` header, which
   is in the CORS allow-headers): owner only, **once per token, within 10
@@ -321,8 +322,9 @@ a test, never read from the request):
   `{status: "gone"}`, `no-store`; `503` on a database error (the race-group
   rule: a dead link and a broken server read differently).
 - **`POST /c {t, report: true}`**: inserts `race_reports (reason =
-  'share_card', note = token)` **only when the token is live, at most once
-  per token per UTC day**, and logs a `share_card_report` line that
+  'share_page', note = token)` **only when the token is live, at most once
+  per token per UTC day** (the table has no token column: the dedupe reads
+  `note = token` since midnight UTC), and logs a `share_card_report` line that
   `scripts/log-scan.sql` alarms on (log-scan over email: it keeps SES
   credentials out of a public function). Always `202`.
 - Per-IP limit (`live-watch`'s code) on the POSTs and `.png`: 60/min reads,

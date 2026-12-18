@@ -454,6 +454,12 @@ verify_jwt = false
 [functions.group-invite]
 verify_jwt = false
 
+# The public shared-card page and preview image (/c/<token>, behind CloudFront): opened by people with no
+# account; the 128-bit card token is the capability. See supabase/functions/c/index.ts. The writing side,
+# share-card-publish, keeps the default JWT check.
+[functions.c]
+verify_jwt = false
+
 # The native screen-off uploader authenticates with the per-run publish token,
 # not a JWT (a foreground service can't refresh one mid-run). Same capability
 # model as live-watch, write side — see supabase/functions/live-publish/index.ts.
