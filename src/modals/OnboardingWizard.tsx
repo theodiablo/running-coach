@@ -852,7 +852,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
           {cur === "summary" && (() => {
             // A fitness runner's plan is blocks of a set length, not a count of weeks to a race.
             const block = intent === "fitness";
-            const preview = block ? null : buildPlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, {style: effectiveStyle, level, runWalk: ratioMeta, recovery: true});
+            const preview = block ? null : buildPlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, {style: effectiveStyle, level, runWalk: ratioMeta, recovery: true, startNow: true});
             // Through the race week: the recovery after it isn't training to count.
             const weeks = block ? OPEN_BLOCK_WEEKS : preview?.weeks?.filter(w => w.phase !== "RECOVERY").length || 0;
             const label = pickedLabel || (intent === "fitness" ? t("onboarding.summary.fallbackFitness") : t("onboarding.summary.fallbackRace"));

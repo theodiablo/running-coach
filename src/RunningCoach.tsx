@@ -1670,8 +1670,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
             const afterRace = recentRace({ plan: null, participations: races.participations, runs, settings: next }, ymd(new Date()));
             // A fitness runner trains in blocks of their own, not towards an invented race.
             savePlan(next.goalKind === "block"
-              ? buildOpenPlan(next, { kind: "block", target: next.openTarget ?? "further", distanceKm: Number(next.distanceKm) || 5 }, { runs, afterRace })
-              : seenHorizon(buildPlan(next.raceDate, next.goalSec, next.planSessions, next.distanceKm, next.raceElevation, {recentRuns: runs, style: next.planStyle, level: next.trainingLevel, runWalk: next, recovery: true, afterRace})));
+              ? buildOpenPlan(next, { kind: "block", target: next.openTarget ?? "further", distanceKm: Number(next.distanceKm) || 5 }, { runs, afterRace, startNow: true })
+              : seenHorizon(buildPlan(next.raceDate, next.goalSec, next.planSessions, next.distanceKm, next.raceElevation, {recentRuns: runs, style: next.planStyle, level: next.trainingLevel, runWalk: next, recovery: true, afterRace, startNow: true})));
           }
           // A catalogue race picked in onboarding is the training target — also
           // surface it in the Races tab as a wishlist participation (the tab lists
