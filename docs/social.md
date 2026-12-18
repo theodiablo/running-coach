@@ -130,9 +130,15 @@ Decided by the maintainer, in this order:
    `run.camboulive.solutions/get`, the caption carries the link on its own
    line, and the builder offers Copy link after a share. No per-run id.
 
+7. **Sharing moments beyond a single run** (built, `docs/share-moments.md`):
+   a badge when it unlocks and the badges earned so far, the year's or
+   all-time stats, and in December and January a year in review as a tappable
+   story whose pages export as images. Free, same card pipeline and counter
+   as the run card. No video file, and nothing that ranks runners.
+
 Proposed on the canvas and not decided: a public page per race, an invite from
-a race field that is waiting for its third runner, a public page behind a
-shared run, and sharing moments beyond a single run (a finished week).
+a race field that is waiting for its third runner, and a public page behind a
+shared run.
 
 ## Leaderboards: still premature, and against the grain
 
