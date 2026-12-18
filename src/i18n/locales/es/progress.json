@@ -26,7 +26,8 @@
     "thisWeek": "Esta semana",
     "lastWeek": "La semana pasada",
     "weekRange": "{{from}} – {{to}}",
-    "weekKm": "{{km}} km"
+    "weekKm": "{{km}} km",
+    "bringRuns": "¿Ya tienes entrenamientos en un reloj o en otra app? Tráelos"
   },
   "stats": {
     "title": "Estadísticas",
@@ -63,7 +64,8 @@
       "km": "{{v}} km",
       "m": "{{v}} m",
       "perKm": "{{v}}/km"
-    }
+    },
+    "trends": "Ritmo y desnivel a lo largo del tiempo"
   },
   "detail": {
     "series": {
@@ -80,7 +82,6 @@
     "readout": {
       "hint": "Pasa o toca el gráfico para inspeccionar un punto."
     },
-    "noRoute": "No se registró ninguna ruta para este entrenamiento.",
     "zones": {
       "title": "Tiempo por zona de frecuencia cardíaca",
       "zone": "Zona {{n}}"
@@ -99,7 +100,8 @@
       "avgPace": "Ritmo medio",
       "elevation": "Desnivel",
       "avgHr": "FC media",
-      "maxHr": "FC máx"
+      "maxHr": "FC máx",
+      "effort": "Esfuerzo"
     },
     "hrPartial": "El sensor se desconectó: la frecuencia cardíaca solo cubre el {{pct}}% de este entrenamiento.",
     "runWalk": {
@@ -161,7 +163,8 @@
     "gapLevel": "justo en el punto",
     "climbUnknown": "Proyectado en llano: no tenemos ningún desnivel registrado para esta carrera.",
     "addClimb": "Añadir desnivel",
-    "gradeNote": "Los entrenamientos se ajustan por desnivel. Los tiempos mostrados son para un recorrido llano, salvo en una tarjeta de carrera con desnivel conocido."
+    "gradeNote": "Los entrenamientos se ajustan por desnivel. Los tiempos mostrados son para un recorrido llano, salvo en una tarjeta de carrera con desnivel conocido.",
+    "howWorked": "De qué entrenamientos salen"
   },
   "zones": {
     "title": "Zonas de frecuencia cardíaca",
@@ -253,5 +256,27 @@
       "paceSecPerKm": "Ritmo medio",
       "avgHr": "FC media"
     }
+  },
+  "pbProgression": {
+    "title": "Progreso de marcas personales",
+    "estimate": "estimación",
+    "estimateNote": "Estimación: calculada con el ritmo medio del entrenamiento, no medida durante el recorrido.",
+    "firstOnly": "Primera vez en el tablero: {{time}} el {{date}}. Tu próxima marca más rápida aparecerá aquí.",
+    "total": "{{gain}} más rápido desde la primera: {{from}} a {{to}}."
+  },
+  "yearReview": {
+    "title": "Resumen del año",
+    "metrics": {
+      "runs": "Entrenamientos",
+      "km": "Distancia",
+      "timeSec": "Tiempo",
+      "elevation": "Desnivel positivo",
+      "longestKm": "Entrenamiento más largo",
+      "busiestMonth": "Mes con más actividad",
+      "activeWeeks": "Semanas con actividad",
+      "pbs": "Marcas personales logradas"
+    },
+    "cross_other": "El tiempo incluye {{count}} sesiones de entrenamiento cruzado.",
+    "cross_one": "El tiempo incluye {{count}} sesión de entrenamiento cruzado."
   }
 }

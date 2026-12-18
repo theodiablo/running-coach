@@ -13,6 +13,8 @@ type StylePickerProps = {
   recommended?: StyleId | null;
   runWalk?: RunWalkConfig;
   onRunWalkChange?: (cfg: RunWalkConfig) => void;
+  /** Show only the picked style (with its ratio control), for a screen that offers the rest on request. */
+  onlyPicked?: boolean;
 };
 
 function RatioRow({ label, value, options, onChange }: {
@@ -32,11 +34,11 @@ function RatioRow({ label, value, options, onChange }: {
   );
 }
 
-export function StylePicker({ value, onChange, recommended, runWalk, onRunWalkChange }: StylePickerProps) {
+export function StylePicker({ value, onChange, recommended, runWalk, onRunWalkChange, onlyPicked = false }: StylePickerProps) {
   const { t } = useTranslation();
   return (
     <div className="space-y-2">
-      {(STYLE_IDS as StyleId[]).map(id => {
+      {(STYLE_IDS as StyleId[]).filter(id => !onlyPicked || id === value).map(id => {
         const meta = styleMeta(id);
         const selected = id === value;
         const cardCls = "w-full text-left rounded-xl border p-3 transition-colors " +

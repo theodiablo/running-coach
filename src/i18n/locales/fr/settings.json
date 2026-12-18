@@ -18,6 +18,10 @@
       "title": "Profil d'entraînement",
       "desc": "Fréquence cardiaque et ce que ton coach retient de toi."
     },
+    "premium": {
+      "title": "Premium",
+      "desc": "Ce que Premium ajoute, et ton abonnement."
+    },
     "help": {
       "title": "Aide et FAQ",
       "desc": "Comment l'app fonctionne, de ton plan aux prévisions de course."
@@ -100,7 +104,7 @@
   },
   "deleteAccount": {
     "title": "Supprimer le compte",
-    "body": "Cette action supprime définitivement ton compte et toutes les données associées : sorties, itinéraires GPS, plan d'entraînement et paramètres. <bold>Elle est irréversible.</bold>",
+    "body": "Cette action supprime définitivement ton compte et toutes les données associées : sorties, itinéraires GPS, plan d'entraînement et paramètres. <bold>Elle est irréversible.</bold> Un abonnement Premium continue d'être facturé tant que tu ne l'annules pas dans ton compte App Store ou Google Play.",
     "error": "Une erreur s'est produite. Réessaie.",
     "errorWithEmail": "Une erreur s'est produite. Réessaie ou écris à {{email}}."
   },

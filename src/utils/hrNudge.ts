@@ -22,6 +22,8 @@ export type HrNudgeInput = {
   hrOptOut: boolean;
   /** The generic prompt asks once per account; the recorder's own row is its standing surface. */
   setupAsked: boolean;
+  /** Nothing logged yet: the first run already has its share of prompts, so the generic one waits (unspent). */
+  firstRun?: boolean;
 };
 
 export function hrNudgeFor(o: HrNudgeInput): HrNudgeChoice | null {
@@ -29,6 +31,6 @@ export function hrNudgeFor(o: HrNudgeInput): HrNudgeChoice | null {
   if (o.hrMethod === "healthconnect" && o.isAndroid && !o.healthConnectAuthorized) return { id: "auth", allowOptOut: false };
   if (o.hrMethod === "healthkit" && o.isIos && !o.healthKitAuthorized) return { id: "hkAuth", allowOptOut: false };
   if (o.hrMethod === "bluetooth" && !o.pairedHrDevice) return { id: "pair", allowOptOut: false };
-  if ((o.hrMethod || "off") === "off" && !o.hrOptOut && !o.setupAsked) return { id: "setup", allowOptOut: true };
+  if ((o.hrMethod || "off") === "off" && !o.hrOptOut && !o.setupAsked && !o.firstRun) return { id: "setup", allowOptOut: true };
   return null;
 }

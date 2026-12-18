@@ -9,12 +9,13 @@ import { useRouteTrace } from "../hooks/useRouteTrace";
 import { EditRunModal } from "../modals/EditRunModal";
 import type { ReactNode } from "react";
 import { isCrossTraining } from "../types";
-import type { Run, RunPatch, RunHighlight } from "../types";
+import type { Run, RunPatch, RunHighlight, SettingsPage } from "../types";
 
 type RouteMapLoaderProps = { run: Run };
 type HistoryViewProps = {
   runs: Run[];
   deleteRun: (id: string) => void;
+  openSettings?: (page?: SettingsPage) => void;
   updateRun: (id: string, patch: RunPatch) => void;
   goTab?: (tab: string) => void;
   // Open the full-screen per-run analytics view (map + charts + splits).
@@ -22,6 +23,8 @@ type HistoryViewProps = {
   // Runs to scroll to and flag (async HR relink / watch import); cleared by the
   // hub on a timeout, so it's transient.
   highlight?: RunHighlight | null;
+  // Bumped on each navigation here; re-fires the highlight scroll the hub's scroll-to-top undid.
+  navKey?: number;
 };
 type RunGroup = { key: string; items: Run[]; km: number };
 
@@ -46,20 +49,20 @@ function RouteMapLoader({run}: RouteMapLoaderProps) {
 }
 
 // The full run log, newest first, grouped by Mon-Sun week.
-export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, highlight}: HistoryViewProps) {
+export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, highlight, navKey, openSettings}: HistoryViewProps) {
   const { t } = useTranslation();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [editRun,   setEditRun]   = useState<Run | null>(null);
   const [mapId,     setMapId]     = useState<string | null>(null);
 
   // Scroll the first flagged run into view when we're navigated here from an HR /
-  // import toast. Keyed on the id list so re-navigating to the same runs re-fires.
+  // import toast. navKey re-fires it when the same runs are navigated to again.
   const highlightKey = (highlight?.ids || []).join(",");
   useEffect(() => {
     if (!highlightKey) return;
     const el = document.getElementById("run-" + highlightKey.split(",")[0]);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [highlightKey]);
+  }, [highlightKey, navKey]);
 
   if (!runs.length) return (
     <div className="max-w-lg mx-auto flex flex-col items-center justify-center pt-24 text-center gap-3 p-4">
@@ -69,6 +72,12 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
         className="bg-accent hover:bg-accent-strong text-fg px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
         {t("progress.history.recordFirst")}
       </button>
+      {openSettings && (
+        <button onClick={() => openSettings("integrations")}
+          className="text-sm text-fg-muted hover:text-fg-soft underline underline-offset-2">
+          {t("progress.history.bringRuns")}
+        </button>
+      )}
     </div>
   );
 

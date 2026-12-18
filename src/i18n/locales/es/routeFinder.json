@@ -22,6 +22,13 @@
   "empty": "No se encontraron rutas. Prueba otra distancia.",
   "none": "No se pudieron obtener rutas en este momento",
   "rateLimit": "Has alcanzado el límite de rutas de hoy. Inténtalo de nuevo mañana.",
+  "taste": {
+    "left_zero": "No te quedan búsquedas de rutas gratis este mes",
+    "left_one": "Te queda {{count}} búsqueda de rutas gratis este mes",
+    "left_other": "Te quedan {{count}} búsquedas de rutas gratis este mes",
+    "usedUp": "Has usado tus búsquedas de rutas gratis de este mes. Vuelven el {{date}}.",
+    "premiumLink": "Ver Premium"
+  },
   "needLocation": "Esperando tu ubicación para sugerir rutas.",
   "character": {
     "mostlyPaths": "Sobre todo senderos",

@@ -160,6 +160,9 @@ jobs:
           VITE_MAPTILER_KEY: ${{ secrets.VITE_MAPTILER_KEY }}
           # Same PostHog project key as the web deploy (see docs/telemetry.md).
           VITE_POSTHOG_KEY: ${{ secrets.VITE_POSTHOG_KEY }}
+          # RevenueCat public SDK keys (store subscriptions). Public, inlined at build; billing is a no-op if unset.
+          VITE_REVENUECAT_KEY_ANDROID: ${{ secrets.VITE_REVENUECAT_KEY_ANDROID }}
+          VITE_REVENUECAT_KEY_IOS: ${{ secrets.VITE_REVENUECAT_KEY_IOS }}
           # Public support address for crash trace mailto links. Set as a repo variable.
           VITE_SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
           REQUIRE_SUPPORT_EMAIL: "1"

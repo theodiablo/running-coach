@@ -38,7 +38,7 @@ shared between all of them.
 ## App-level budgets (edge functions, env-tunable)
 | Function | Limit | Env var | Scope |
 |---|---|---|---|
-| `coach-agent` | 5 / day free, 15 new users, 40 premium; `profiles.coach_daily_limit` overrides | `RATE_LIMIT_PER_DAY`, `NEW_USER_RATE_LIMIT_PER_DAY`, `PREMIUM_RATE_LIMIT_PER_DAY` | per user, atomic DB counter |
+| `coach-agent` | 5 / day free, 15 new users, 40 premium; `profiles.coach_daily_limit` overrides | `RATE_LIMIT_PER_DAY`, `NEW_USER_RATE_LIMIT_PER_DAY`, `PREMIUM_RATE_LIMIT_PER_DAY` | per user, atomic DB counter; `COACH_WEEKLY_ALLOWANCE` (dormant) swaps the free side for 2 conversations a week |
 | `route-suggest` | 30 / day, premium only | `ROUTE_SUGGEST_LIMIT_PER_DAY` | per user, atomic DB counter |
 | `suunto-import` | 300 FIT files / day | `SUUNTO_FIT_DAILY_LIMIT` | per user |
 | `coros-import` | 300 files / day | `COROS_FILE_DAILY_LIMIT` | per user |

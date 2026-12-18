@@ -423,6 +423,10 @@ verify_jwt = false
 [functions.garmin-webhook]
 verify_jwt = false
 
+# RevenueCat calls with no Supabase JWT; its configured Authorization header is checked inside (docs/monetization.md).
+[functions.revenuecat-webhook]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

@@ -26,7 +26,8 @@
     "thisWeek": "This week",
     "lastWeek": "Last week",
     "weekRange": "{{from}} – {{to}}",
-    "weekKm": "{{km}} km"
+    "weekKm": "{{km}} km",
+    "bringRuns": "Already have runs on a watch or in another app? Bring them in"
   },
   "stats": {
     "title": "Stats",
@@ -63,7 +64,8 @@
       "km": "{{v}} km",
       "m": "{{v}} m",
       "perKm": "{{v}}/km"
-    }
+    },
+    "trends": "Pace and climb over time"
   },
   "detail": {
     "series": {
@@ -80,7 +82,6 @@
     "readout": {
       "hint": "Hover or tap the chart to inspect any point."
     },
-    "noRoute": "No route was recorded for this run.",
     "zones": {
       "title": "Time in heart-rate zones",
       "zone": "Zone {{n}}"
@@ -99,7 +100,8 @@
       "avgPace": "Avg pace",
       "elevation": "Elevation",
       "avgHr": "Avg HR",
-      "maxHr": "Max HR"
+      "maxHr": "Max HR",
+      "effort": "Effort"
     },
     "hrPartial": "Sensor dropped out: heart rate covers only {{pct}}% of this run.",
     "runWalk": {
@@ -161,7 +163,8 @@
     "gapLevel": "right on it",
     "climbUnknown": "Projected as flat — we have no climb on record for this race.",
     "addClimb": "Add climb",
-    "gradeNote": "Runs are grade-adjusted for elevation gain. Listed times are for a flat course, except a race card with a climb on record."
+    "gradeNote": "Runs are grade-adjusted for elevation gain. Listed times are for a flat course, except a race card with a climb on record.",
+    "howWorked": "Which runs these come from"
   },
   "zones": {
     "title": "Heart Rate Zones",
@@ -253,5 +256,27 @@
       "paceSecPerKm": "Average pace",
       "avgHr": "Avg heart rate"
     }
+  },
+  "pbProgression": {
+    "title": "Personal best progress",
+    "estimate": "estimate",
+    "estimateNote": "Estimate: worked out from the run's average pace, not measured along the way.",
+    "firstOnly": "First time on the board: {{time}} on {{date}}. Your next faster one will show here.",
+    "total": "{{gain}} faster since the first: {{from}} to {{to}}."
+  },
+  "yearReview": {
+    "title": "Year in review",
+    "metrics": {
+      "runs": "Runs",
+      "km": "Distance",
+      "timeSec": "Time",
+      "elevation": "Elevation gain",
+      "longestKm": "Longest run",
+      "busiestMonth": "Busiest month",
+      "activeWeeks": "Weeks with activity",
+      "pbs": "Personal bests set"
+    },
+    "cross_other": "Time includes {{count}} cross-training sessions.",
+    "cross_one": "Time includes {{count}} cross-training session."
   }
 }

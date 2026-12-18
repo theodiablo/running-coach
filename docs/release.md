@@ -251,6 +251,14 @@ counts as still processing, never as ready.
   to Test" from `release_notes`, then adds the build to the named beta groups
   (default: every external group; groups that already have it are skipped).
   Internal groups with access to all builds get every upload anyway.
+  **Waiting on Apple's review (remove this note once the app is approved).**
+  External testers get no build until Apple has reviewed the app, and while
+  that review is pending the Beta App Review submission is refused, typically
+  `POST /betaAppReviewSubmissions failed (422): Submission limit has been
+  reached`. The "Promote iOS" run goes red for that reason alone. It is
+  expected: don't re-run it, don't re-dispatch it for older builds, and don't
+  count it as a release failure. The upload itself (the release run's iOS job)
+  must still be green, and builds reach the internal testers as usual.
 - **`production`**: reuses the App Store version matching the build's version
   string, renames the one editable version, or creates it (Apple allows one
   version in flight, so anything already in review refuses); attaches the
@@ -387,6 +395,14 @@ as `coach-agent` above): `liveShare.mjs` for `live-watch`, `livePublish.mjs`
 `live-publish` additionally needs the `20260805062612_live_runs_publish_token`
 migration applied (it is) or it answers 500 by design. See
 `docs/live-sharing.md` for the capability model.
+
+**`revenuecat-webhook` is another `verify_jwt: false` function** (RevenueCat calls
+with no Supabase JWT; the `Authorization` header is checked inside). It needs
+`_shared/revenuecat.mjs` and `_shared/revenuecatSync.ts` beside its entrypoint (`premium-sync`, JWT-verified, needs the same two), and its secrets
+(`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_API_KEY`, optional `REVENUECAT_ENTITLEMENT_ID`,
+`REVENUECAT_APPLY_SANDBOX`) are set with `supabase secrets set`; unset, it
+answers 503. Merge order with its migration is safe (42P01/PGRST205 answers
+503). Detail and activation: `docs/monetization.md`.
 
 Large payloads occasionally drop the MCP connection mid-call (~60KB of files) —
 retry `deploy_edge_function` verbatim; it's a transient reconnect. The remote

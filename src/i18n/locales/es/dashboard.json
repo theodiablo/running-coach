@@ -106,8 +106,7 @@
   "viewAll": "Ver todas",
   "empty": {
     "noRuns": "Aún no hay entrenamientos registrados.",
-    "hint": "Toca + abajo para añadir tu primer entrenamiento.",
-    "restore": "¿Tenías datos de una versión anterior? Abre Ajustes (engranaje, arriba a la derecha) → Restaurar."
+    "hint": "Toca + abajo para añadir tu primer entrenamiento."
   },
   "recovery": {
     "title": "Entrenamiento interrumpido detectado",
@@ -131,7 +130,7 @@
       "healthy": "Mantenerme sano y constante"
     },
     "light": "{{target}} · plan ligero",
-    "blockCheckpoint": "Bloque {{block}} · sesión de control el {{date}}",
+    "blockCheckpoint": "Bloque {{block}} · sesión de control el {{date}}, una prueba suave para ver cuánto has avanzado",
     "block": "Bloque {{block}}",
     "blockDone": "Bloque {{block}} terminado",
     "blockDoneSub": "Tu sesión de control está hecha. Aquí tienes el bloque.",

@@ -209,7 +209,9 @@ pattern (`HrSensorDisclosure`, `HR_BLE_DISCLOSED_KEY`). A skippable nudge (in
 both recorders) offers setup on run start while HR is off, **once per account**
 (`settings.hrSetupAsked`, synced, set however the sheet is closed): asked before
 every run it stood between the runner and a run they were ready to start. After
-that the idle "Connect a sensor" row is the standing surface. "Don't record
+that the idle "Connect a sensor" row is the standing surface. The GPS recorder
+holds the question back until one run is logged (`firstRun`, unspent by waiting):
+a first run on Android already passes the location primer and its OS prompts. "Don't record
 heart rate" sets the synced `settings.hrOptOut`. The pair/re-authorize prompts
 are about a setup the runner chose and that is broken here, so they keep
 asking. None of them blocks Start.

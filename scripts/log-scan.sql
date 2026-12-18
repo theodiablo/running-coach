@@ -24,13 +24,13 @@ select src, code, what, n from (
                 'token', 'signup', 'recover', 'verify', 'user', 'logout', 'otp', 'magiclink', 'authorize',
                 'callback', 'admin', 'settings', 'health', 'factors', 'resend', 'reauthenticate', 'invite',
                 'rpc', 'agent_rounds', 'agent_trajectories', 'agent_usage', 'app_config', 'app_state',
-                'apple_auth_grants', 'beta_feedback', 'coach_feedback', 'contribution_notifications',
+                'apple_auth_grants', 'beta_feedback', 'coach_feedback', 'contribution_notifications', 'entitlement_events',
                 'integration_connections', 'integration_staged_workouts', 'integration_sync_usage',
                 'live_broadcast_viewers', 'live_broadcasts', 'live_runs', 'live_share_tokens', 'polar_tokens',
                 'profiles', 'qr_scans', 'race_crawl_items', 'race_editions', 'race_field_members', 'race_group_members', 'race_group_opens', 'race_groups', 'race_reports', 'races', 'route_suggest_usage',
-                'run_routes', 'saved_routes', 'share_card_counts', 'share_card_images', 'share_card_opens', 'share_cards', 'shell_diagnostics', 'signup_link_counts', 'signup_source_counts', 'websocket', 'object', 'bucket',
+                'run_debriefs', 'run_routes', 'saved_routes', 'share_card_counts', 'share_card_images', 'share_card_opens', 'share_cards', 'shell_diagnostics', 'signup_link_counts', 'signup_source_counts', 'websocket', 'object', 'bucket',
                 'admin-metrics', 'apple-auth', 'c', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
-                'live-watch', 'notify-contribution', 'polar-import', 'route-suggest', 'share-card-publish', 'suunto-import',
+                'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'share-card-publish', 'suunto-import',
                 'suunto-webhook'], s[4]),
                 s[4], 'other')), 'other') as what
     from logs
@@ -51,7 +51,7 @@ select src, code, what, n from (
   -- Any 5xx from an edge function.
   select 'function' as src, log_attributes['response.status_code'] as code,
          if(has(['admin-metrics', 'apple-auth', 'c', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
-                 'live-watch', 'notify-contribution', 'polar-import', 'route-suggest', 'share-card-publish', 'suunto-import',
+                 'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'share-card-publish', 'suunto-import',
                  'suunto-webhook'], splitByChar('/', log_attributes['request.pathname'])[4]),
             splitByChar('/', log_attributes['request.pathname'])[4], 'other') as what, count() as n
   from logs
@@ -87,7 +87,7 @@ select src, code, what, n from (
   -- Calls of 30 s or more: a function drifting toward its wall-clock limit.
   select 'function-slow' as src, '>=30s' as code,
          if(has(['admin-metrics', 'apple-auth', 'c', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
-                 'live-watch', 'notify-contribution', 'polar-import', 'route-suggest', 'share-card-publish', 'suunto-import',
+                 'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'share-card-publish', 'suunto-import',
                  'suunto-webhook'], splitByChar('/', log_attributes['request.pathname'])[4]),
             splitByChar('/', log_attributes['request.pathname'])[4], 'other') as what, count() as n
   from logs

@@ -31,7 +31,9 @@
     "open": "Open",
     "tracking": "Recording run",
     "paused": "Paused",
-    "stopped": "Run finished, not saved yet"
+    "stopped": "Run finished, not saved yet",
+    "stoppedSession": "Session finished, not saved yet",
+    "saveFirst": "Save or discard this one first"
   },
   "countdown": {
     "go": "Go!"
@@ -46,14 +48,16 @@
     "noGps": "No GPS position saved.",
     "resume": "Resume",
     "discard": "Discard",
-    "from": "Recorded {{date}}."
+    "from": "Recorded {{date}}.",
+    "discardConfirm": "Discard the run you did not finish? What was recorded will be lost."
   },
   "stats": {
     "km": "km",
     "time": "time",
     "pace": "pace",
     "elev": "elev",
-    "heart": "heart"
+    "heart": "heart",
+    "avgPace": "avg pace"
   },
   "hr": {
     "bpm": "bpm",
@@ -328,7 +332,7 @@
     "audioOn": "Audio on",
     "audioOff": "Audio off",
     "sharing": "Sharing live",
-    "notShared": "Not shared"
+    "notShared": "Share live"
   },
   "tour": {
     "next": "Next",

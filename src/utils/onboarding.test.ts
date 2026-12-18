@@ -7,11 +7,11 @@ const steps = onboardingSteps as (intent?: "race" | "fitness" | "live" | null) =
 describe("onboardingSteps", () => {
   it("returns the race branch for the race intent", () => {
     expect(onboardingSteps("race")).toEqual(
-      ["welcome", "source", "intent", "race", "raceGoal", "hr", "health", "summary"]);
+      ["welcome", "source", "intent", "race", "raceGoal", "week", "hr", "health", "summary"]);
   });
   it("returns the lighter training branch for the fitness intent", () => {
     expect(onboardingSteps("fitness")).toEqual(
-      ["welcome", "source", "intent", "training", "hr", "health", "summary"]);
+      ["welcome", "source", "intent", "training", "week", "hr", "health", "summary"]);
   });
   it("returns the plan-free live branch, ending at the health gate", () => {
     expect(onboardingSteps("live")).toEqual(

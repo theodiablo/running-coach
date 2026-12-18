@@ -186,6 +186,8 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     logTrack("native-fix", { t: t0, acc: acc0, sinceMs: lastFixRef.current ? t0 - lastFixRef.current : undefined });
     if (stateRef.current !== "tracking") { logTrack("drop", { t: t0, acc: acc0, msg: "paused" }); return; } // ignore fixes while paused
     if (!accuracyOK(pos, ACC_MAX_M)) { logTrack("drop", { t: t0, acc: acc0, msg: "accuracy" }); return; }
+    // A usable fix is GPS working again: a "no fix" message left up would be the loudest, wrongest thing on screen.
+    setError(null);
     const { latitude, longitude, altitude, accuracy } = pos.coords;
     const t = pos.timestamp || Date.now();
     // Silence since the last usable fix. Measured against every accepted fix

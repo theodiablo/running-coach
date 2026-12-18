@@ -108,6 +108,7 @@ syncs `dist/` to an S3 bucket behind a CloudFront distribution. Set these
 | `CLOUDFRONT_DISTRIBUTION_ID` | distribution to invalidate after each deploy |
 | `VITE_MAPTILER_KEY` | *(optional)* MapTiler key for the map basemap on GPS-tracked runs — see [Maps](#maps). Omit it and the app still records runs, just without tiles. |
 | `VITE_POSTHOG_KEY` | *(optional)* PostHog project API key for analytics + crash reporting — see [docs/telemetry.md](docs/telemetry.md). Omit it and the app sends no telemetry at all. |
+| `VITE_REVENUECAT_KEY_ANDROID` / `VITE_REVENUECAT_KEY_IOS` | *(optional, native builds only)* RevenueCat public SDK keys (one per store app). Omit them and the apps have no purchase flow; the web build never uses them. |
 
 The workflow uses GitHub's OIDC provider to assume the IAM role — no long-lived
 AWS credentials stored in GitHub. The role needs S3 write access and these

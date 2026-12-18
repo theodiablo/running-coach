@@ -270,7 +270,9 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   Every buildPlan call site passes `style: settings.planStyle` (lint). New styles must stay validator-clean by construction
   (`coachValidation.test.ts` matrix). Rebuilds that replace an existing plan go
   through `carryProgress` so done/skipped aren't wiped. **buildPlan always
-  starts week 1 on the next Monday**, so a rebuild holds no elapsed date:
+  starts week 1 on the next Monday** (a plan replacing nothing adds a part-week
+  before it via `opts.startNow`, marked `leadIn`, which rebuilds never pass:
+  `docs/training-plan.md`, "Starting this week"), so a rebuild holds no elapsed date:
   `carryProgress` prepends the old weeks the new plan can't reach (capped at 8,
   ids prefixed `past-`, renumbered across the join) and re-stamps the rest **by
   calendar date, never by session id** — ids name a grid slot, not a day.
@@ -407,11 +409,14 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   `app_state` blob, which the user can write. `src/premium.ts` reads the caller's
   own row for UI only (`isPremiumActive`); **the gate is always server-side** in
   the feature's edge function. `App.tsx` owns the fetch and threads `isPremium`
-  through the `shared` bag. A failed read means free, so premium checks must
-  degrade safely. **The tier is not unveiled yet:** `canShowPremiumTeaser` is
-  `false` — gate every premium affordance the runner reaches for on
-  `isPremium || canShowPremiumTeaser`, never on `isPremium` alone, so the whole
-  tier reveals by flipping that one flag. **Selling follows the no-nag
+  through the `shared` bag. A failed first read means free and a failed re-read keeps the last value, so
+  premium checks must degrade safely. **The tier unveils per account, by feature flag** (`profiles.features` /
+  `app_config.enabled_features`, fail closed, `hasFeature` in `src/features.ts`)
+  **only decides what the app shows**, never a security boundary, and no edge
+  function reads it: gate every premium affordance the runner reaches for on
+  `isPremium || premiumOpen` (threaded from `App.tsx`), never on `isPremium` alone.
+  The free-tier switches (`COACH_WEEKLY_ALLOWANCE`, `ROUTE_FREE_TASTE`) are global:
+  off during the cohort phase, on with the global flag. **Selling follows the no-nag
   contract**: no unprompted paywall, and no locked card in a free screen, so a
   surface the app raises itself (the weekly review's Home card) is `isPremium`
   only. New premium features land premium-first — never claw back something
@@ -581,7 +586,8 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 
 ## Data shapes
 - **Run:** `{id, date, type, km, durationSec, hr, hrMax, elevation, effort,
-  notes}` plus, for GPS-tracked runs, `{source:"gps", routeId}`; a run shared
+  notes}` plus, for a premium runner's saved run, the coach's `debrief` text
+  (`docs/coach-agent.md`); plus, for GPS-tracked runs, `{source:"gps", routeId}`; a run shared
   publicly live adds `liveStartedAt` (the cheers ledger key) and `cheers` (the
   last count read; the runner's own eyes only, `docs/cheers.md`); HR-only
   sidecar rides `hrRouteId`; transient post-run-HR markers are the
@@ -706,7 +712,10 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
   (`src/utils/format.ts`). Parse local dates as `new Date(s + "T00:00:00")`.
 - **Onboarding (`src/modals/OnboardingWizard.tsx`):** branches on
   `settings.intent` (`"race"` | `"fitness"` | `"live"`) via the pure `onboardingSteps`
-  (`src/utils/onboarding.ts`). The **Health & safety** step is the unskippable
+  (`src/utils/onboarding.ts`). A plan branch asks "you" (level, which it
+  requires because it sets the starting volume, and the goal) then "your week"
+  (days, with the style pre-picked behind "Change"): one screen for both ran past
+  two screens. The **Health & safety** step is the unskippable
   medical gate — "Skip" jumps *to* it, never around it; only the last step
   (the plan branches' summary, the live branch's gate) calls `onComplete`
   (records `settings.healthAck`). The `"live"` branch builds **no plan**: its

@@ -13,18 +13,21 @@ export const HARD_TYPES = ["TEMPO", "INTERVALS", "LONG", "RACE"];
 
 // Week-over-week volume ramp: next ≤ ref × RAMP_FACTOR + RAMP_SLACK_KM, where
 // ref looks back two weeks so a recovery week doesn't forbid resuming volume.
-const RAMP_FACTOR = 1.3;
-const RAMP_SLACK_KM = 3;
+export const RAMP_FACTOR = 1.3;
+export const RAMP_SLACK_KM = 3;
 
 // Week 1 has no earlier week to ramp from, so its long run is held to the same factor against
 // plan.startLongKm: the long run buildPlan would start this runner on. Quiet once that run is done or the week lived.
 export function steepStart(plan, today = todayYmd()) {
   const start = Number(plan && plan.startLongKm);
   if (!(start > 0) || !Array.isArray(plan.weeks)) return false;
-  const first = plan.weeks.find(w => w && w.phase !== "RECOVERY" && Array.isArray(w.sessions)
+  const first = plan.weeks.find(w => w && w.phase !== "RECOVERY" && !w.leadIn && Array.isArray(w.sessions)
     && (w.sessions.length > 0 || String(w.startDate) > today) && !w.sessions.some(s => String(s && s.id).startsWith("past-")));
   if (!first || first.phase === "RACE" || isElapsedWeek(first, today)) return false;
-  const long = Math.max(0, ...first.sessions.filter(s => s.type === "LONG" && !s.skipped && !s.done).map(s => Number(s.km) || 0));
+  // A part-week before it (leadIn) is held to the same line, or an edit there escapes every ramp rule.
+  const opening = [...plan.weeks.filter(w => w && w.leadIn && Array.isArray(w.sessions) && !isElapsedWeek(w, today)
+    && !w.sessions.some(s => String(s && s.id).startsWith("past-"))), first];
+  const long = Math.max(0, ...opening.flatMap(w => w.sessions).filter(s => s.type === "LONG" && !s.skipped && !s.done).map(s => Number(s.km) || 0));
   return long > start * RAMP_FACTOR + RAMP_SLACK_KM;
 }
 // A single *training* session longer than this is never OK (ultra long-run
@@ -108,7 +111,8 @@ function collectIssues(plan, today) {
     // instead of disabling the check. Recovery and race weeks are skipped in that walk.
   const refKm = (i) => {
     const prior = [];
-    for (let k = i - 1; k >= 0; k--) if (weeks[k].phase !== "RECOVERY" && weeks[k].phase !== "RACE") prior.push(totals[k]);
+    // A part-week (leadIn) is not a week's volume to ramp from.
+    for (let k = i - 1; k >= 0; k--) if (weeks[k].phase !== "RECOVERY" && weeks[k].phase !== "RACE" && !weeks[k].leadIn) prior.push(totals[k]);
     let ref = Math.max(prior[0] ?? 0, prior[1] ?? 0);
     for (let k = 2; ref === 0 && k < prior.length; k++) ref = prior[k];
     return ref;
