@@ -30,7 +30,7 @@ import { GuidedWorkoutPanel } from "../components/GuidedWorkoutPanel";
 import { WorkoutCard } from "../components/WorkoutCard";
 import { workoutTitle } from "../utils/workoutCopy";
 import { RecorderOptionRow } from "../components/RecorderOptionRow";
-import { GuidanceTour, SPOTLIGHT_CLS } from "../components/GuidanceTour";
+import { AudioHint } from "../components/AudioHint";
 import { WorkoutSheet } from "./WorkoutSheet";
 import { AudioGuideSheet } from "./AudioGuideSheet";
 import { LiveShareSheet } from "./LiveShareSheet";
@@ -39,6 +39,8 @@ import type { HrNudgeChoice } from "../utils/hrNudge";
 import { Ctrl, HoldCtrl, CountdownOverlay, DiscardConfirm, RecorderExitBtn, MinimizedRecorderBar } from "../components/RecorderChrome";
 import { ToggleSwitch } from "../components/ToggleSwitch";
 import { ShareLinkPanel } from "../components/ShareLinkPanel";
+import { NotSentTag } from "../components/NotSentTag";
+import { shouldOpenShareFlow, showNotSentTag } from "../live/linkSent";
 import { BetaBadge } from "../components/BetaBadge";
 import { BgLocationDisclosure } from "./BgLocationDisclosure";
 import { RouteFinderSheet } from "./RouteFinderSheet";
@@ -51,7 +53,7 @@ import { isBgLocationDisclosed, markBgLocationDisclosed } from "../geo/disclosur
 import { isPremiumActive } from "../premium";
 import { premiumLink } from "../utils/premiumLink";
 import { previewCue, primeCues } from "../cues";
-import { compileSpec, isOpenSpec, readSpec, specFromSession, specWantsAudio, zoneBpm, type WorkoutSpec } from "../utils/workoutSpec";
+import { compileSpec, isOpenSpec, readSpec, audioHintDue, specFromSession, specWantsAudio, zoneBpm, type WorkoutSpec } from "../utils/workoutSpec";
 import { readAudioPrefs, type AudioPrefs } from "../utils/callout";
 import { track } from "../telemetry";
 import type { HrMethod, Participation, Plan, PlanSession, Run, SettingsPage, SettingsState, SuggestedRoute } from "../types";
@@ -161,23 +163,20 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     if (on) primeCues();
     if (!planSpec) updatePrefs({ ...prefs, freeOn: on });
   };
-  // First tempo/intervals session ever: a two-step tour of the workout and
-  // audio rows. Spent the moment it shows, like every full-screen pointer.
-  const [tourStep, setTourStep] = useState<number | null>(() =>
-    planSpec && (planSpec.type === "tempo" || planSpec.type === "intervals")
-      && settings.guidanceTourSeen !== true && !pending ? 0 : null);
-  const tourSpentRef = useRef(false);
-  useEffect(() => {
-    if (tourStep == null || tourSpentRef.current) return;
-    tourSpentRef.current = true;
+  // One-time inline line over the workout card and audio row (docs/guided-workouts.md). Decided at mount so
+  // spending the flag can't pull it out from under the reader.
+  const [hintDue] = useState(() => audioHintDue(planSpec, settings.guidanceTourSeen, !!pending));
+  const [hint, setHint] = useState<"waiting" | "shown" | "acted">("waiting");
+  const spendAudioHint = () => {
+    setHint("shown");
     onSettingsPatch?.({ guidanceTourSeen: true });
-  }, [tourStep, onSettingsPatch]);
-  const endTour = (how: "acted" | "dismissed") => {
-    if (tourStep != null) track("hint_resolved", { hint: "guidance_tour", how });
-    setTourStep(null);
+    track("hint_shown", { hint: "audio_hint" });
   };
-  const workoutCardRef = useRef<HTMLButtonElement>(null);
-  const audioRowRef = useRef<HTMLDivElement>(null);
+  const actOnAudioHint = () => {
+    if (hint !== "shown") return;
+    setHint("acted");
+    track("hint_resolved", { hint: "audio_hint", how: "acted" });
+  };
   const liveStepText =
     guide.display && (state === "tracking" || state === "paused") ? guide.display.stepText : null;
   if (liveStepText !== stepText) setStepText(liveStepText);
@@ -280,7 +279,12 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     if (state === "idle") return;
     if (on) putOnAir(); else takeOffAir();
   };
-  const toggleShareLive = () => armShare(!shareLive);
+  const [shareFlow, setShareFlow] = useState(0);
+  const toggleShareLive = () => {
+    const on = !shareLive;
+    armShare(on);
+    if (shouldOpenShareFlow(on, linkFacts)) { setSheet("share"); setShareFlow(n => n + 1); }
+  };
   const endShare = () => {
     if (shareEndedRef.current) return;
     shareEndedRef.current = true;
@@ -294,6 +298,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   // One writer at a time: native uploads only while the WebView is hidden, disarmed when JS returns. The publish token is minted per run, adopted from storage only with a recoverable run.
   // ── The standing share link (docs/live-sharing.md) ───────────────────────
   const link = useShareLink(showToast, "recorder");
+  // Until the ledger has answered, an uncached link is unknown, not missing.
+  const linkFacts = { hasLink: !!link.token || !link.checked, linkSent: settings.liveLinkSent };
   const [publicUnavailable, setPublicUnavailable] = useState(false);
 
   // Throwing away a recovered run takes it off the air with it. The boot sweep
@@ -701,7 +707,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
 
   // Rendered both before and during a run: a runner who forgot to send the
   // link shouldn't have to stop to fix that.
-  const shareLinkRow = <ShareLinkPanel link={link} active={sharePublic} publicUnavailable={publicUnavailable} />;
+  const notSent = showNotSentTag(shareLive, linkFacts);
+  const shareLinkRow = <ShareLinkPanel link={link} active={sharePublic} publicUnavailable={publicUnavailable} showNotSent={notSent} flow={shareFlow} />;
 
   const hrFresh = liveHr && stats.hr != null && !hrStale;
   const gpsAcc = location?.acc;
@@ -710,25 +717,9 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   const perKm = prefs.freq === "km";
   const audioStatus = audioOn ? t(perKm ? "tracker.options.audioOnKm" : "tracker.options.audioOn", { every: freqLabel }) : t("tracker.options.off");
   const shareStatus = !shareLive ? t("tracker.options.off")
-    : link.token ? t("tracker.options.shareLive") : t("tracker.options.shareNoLink");
-  const tourSteps = [
-    { target: workoutCardRef, title: t("tracker.tour.workoutTitle"), body: <p>{t("tracker.tour.workoutBody")}</p> },
-    { target: audioRowRef, title: t("tracker.tour.audioTitle"), body: (
-      <ul className="list-disc pl-4 space-y-0.5">
-        <li>{t(perKm ? "tracker.tour.audio1Km" : "tracker.tour.audio1", { every: freqLabel })}</li>
-        <li>{t(spec.type === "intervals" ? "tracker.tour.audio2Reps" : "tracker.tour.audio2Steps")}</li>
-        <li>{t("tracker.tour.audio3")}</li>
-      </ul>
-    ) },
-  ];
-  const showTour = tourStep != null && state === "idle" && !minimized && !sheet && !pending;
+    : !link.token ? t("tracker.options.shareNoLink")
+    : settings.liveLinkSent === false ? t("tracker.options.shareUnsent") : t("tracker.options.shareLive");
   const startBlocked = !!pending;
-  const tourShownRef = useRef(false);
-  useEffect(() => {
-    if (!showTour || tourShownRef.current) return;
-    tourShownRef.current = true;
-    track("hint_shown", { hint: "guidance_tour" });
-  }, [showTour]);
 
   return (
     <>
@@ -856,20 +847,21 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
             </div>
 
             <p className="text-2xs font-semibold uppercase tracking-wide text-fg-faint">{t("tracker.setup.todaysRun")}</p>
-            <WorkoutCard ref={workoutCardRef} spec={spec} workout={preview} hr={hrTarget}
+            <WorkoutCard spec={spec} workout={preview} hr={hrTarget}
               planType={planSpec && spec.type === planSpec.type ? String(session?.type || "") : null}
-              edited={specEdited} onEdit={() => { setSheet("workout"); if (tourStep === 0) setTourStep(1); }}
-              className={showTour && tourStep === 0 ? SPOTLIGHT_CLS : ""} />
+              edited={specEdited} onEdit={() => { setSheet("workout"); actOnAudioHint(); }} />
+            {hintDue && state === "idle" && <AudioHint active={!minimized} onSeen={spendAudioHint} />}
 
             <div className="rounded-xl border border-line bg-surface divide-y divide-line/70">
-              <RecorderOptionRow ref={audioRowRef} onOpen={() => { setSheet("audio"); endTour("acted"); }}
-                className={"rounded-t-xl " + (showTour && tourStep === 1 ? SPOTLIGHT_CLS : "")}
+              <RecorderOptionRow onOpen={() => { setSheet("audio"); actOnAudioHint(); }}
+                className="rounded-t-xl"
                 icon={audioOn ? <Volume2 size={16} className="text-accent-fg" /> : <VolumeX size={16} className="text-fg-muted" />}
                 title={t("tracker.audio.title")} badge={<BetaBadge label={t("app.beta")} />} status={audioStatus} tone={audioOn ? "on" : "off"} />
               <RecorderOptionRow onOpen={() => setSheet("share")}
                 className={routeRowShown ? "" : "rounded-b-xl"}
                 icon={<Radio size={16} className={shareLive ? "text-ok-fg" : "text-fg-muted"} />}
                 title={t("tracker.options.share")} status={shareStatus} tone={shareLive ? "live" : "off"}
+                badge={notSent ? <NotSentTag /> : undefined}
                 trailing={<span onClick={e => e.stopPropagation()} className="flex shrink-0">
                   <ToggleSwitch on={shareLive} onToggle={toggleShareLive} label={t("liveShare.toggle.label")} />
                 </span>} />
@@ -987,11 +979,6 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         )}
       </div>
       </div>
-
-      {showTour && (
-        <GuidanceTour steps={tourSteps} index={tourStep} onNext={() => setTourStep(tourStep + 1)}
-          onDone={() => endTour(tourStep + 1 >= tourSteps.length ? "acted" : "dismissed")} />
-      )}
 
       {sheet === "workout" && state === "idle" && (
         <WorkoutSheet spec={spec} fromPlan={planSpec ? workoutTitle(planSpec, t) : null} edited={specEdited}

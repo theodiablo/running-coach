@@ -5,7 +5,10 @@ import type { Run, SettingsState } from "../types";
 afterEach(cleanup);
 vi.mock("../telemetry", () => ({ track: vi.fn() }));
 const garmin = vi.hoisted(() => ({ available: true, connected: false as boolean | null, server: false }));
-vi.mock("../imports/providers/garmin", () => ({ garminProvider: { isAvailable: () => garmin.available } }));
+vi.mock("../imports/providers/garmin", async (orig) => {
+  const actual = await orig<typeof import("../imports/providers/garmin")>();
+  return { ...actual, garminProvider: { ...actual.garminProvider, isAvailable: () => garmin.available } };
+});
 vi.mock("../imports/cloudStatus", () => ({
   cachedCloudStatus: () => garmin.connected,
   refreshCloudStatus: vi.fn(() => Promise.resolve(garmin.server)),

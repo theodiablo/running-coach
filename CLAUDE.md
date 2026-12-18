@@ -793,7 +793,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 - **Settings = configure, not analyse.** `SettingsModal.tsx` is a hub whose root
   is only a menu; every control lives on a sub-page in `src/modals/settings/`:
   **Account** (identity, language, email/password, privacy, backup & restore,
-  destructive last), **Integrations** (`ConnectionsCard` + vendor guides),
+  destructive last), **Integrations** (`RunsWithSection`, the one "what do you run with?" question and its single path, then `ConnectionsCard` + vendor guides),
   **Training Profile** (HR zones, coach memory), **Help & FAQ** (the app's
   explainers, each the same body its in-context "info" link opens — add a new
   explainer as a `*Body` component used in both places). Sub-pages mount over the hub

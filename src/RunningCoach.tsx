@@ -12,6 +12,7 @@ import { db, currentUserId, isCached, isStoreLoaded, isStoreReconciled, subscrib
 import { isPremiumActive } from "./premium";
 import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from "./constants";
 import { clearLandingIntent, consumePlanIntent, peekJoinIntent, peekPlanIntent } from "./utils/landingIntent";
+import { LINK_SENT_EVENT, linkSentPatch } from "./live/linkSent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
 import { reportScreen, resetScreenReport, screenForTab } from "./telemetry/screens";
@@ -347,6 +348,18 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     db.set(STORAGE_KEYS.SETTINGS, next);
     return next;
   }), []);
+  useEffect(() => {
+    // Decided against `prev`: a create and its send can both fire before a render.
+    const onSent = (e: Event) => setSettings(prev => {
+      const patch = linkSentPatch(prev.liveLinkSent, (e as CustomEvent<boolean>).detail);
+      if (!patch) return prev;
+      const next = { ...prev, ...patch };
+      db.set(STORAGE_KEYS.SETTINGS, next);
+      return next;
+    });
+    window.addEventListener(LINK_SENT_EVENT, onSent);
+    return () => window.removeEventListener(LINK_SENT_EVENT, onSent);
+  }, []);
   const patchReviewPrompt = useCallback((f: (s: ReviewPromptState | undefined) => ReviewPromptState | undefined) => setSettings(prev => {
     const reviewPrompt = f(prev.reviewPrompt);
     if (reviewPrompt === prev.reviewPrompt) return prev;
@@ -871,6 +884,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // Cache it for the next Settings open, and flip an open panel's row now
       // (the event's id scopes it to that one row).
       setCloudStatus(id, true);
+      track("integration_connect", { provider: id, outcome: "connected" });
       window.dispatchEvent(new CustomEvent("rc-cloud-connected", { detail: { id } }));
       checkWatchRef.current({ manual: true }).catch(() => {});
     }).catch(() => {});

@@ -3,7 +3,7 @@
 // device readiness, share link). All branches share an identical
 // [welcome, source, intent] prefix and the health gate; plan branches end on a summary.
 import { ymd } from "./format";
-import type { HealthAck, HrMethod, Intent, SettingsState } from "../types";
+import type { HealthAck, HrMethod, Intent, RunsWith, SettingsState, WatchBrand } from "../types";
 
 export type OnboardingStep =
   | "welcome" | "source" | "intent" | "race" | "raceGoal" | "training" | "week" | "hr" | "health" | "summary"
@@ -25,6 +25,8 @@ export type OnboardingResult = {
   plan: Partial<SettingsState> | null;
   hr: Partial<SettingsState> | null;
   hrMethod: HrMethod | null;
+  runsWith?: RunsWith | null;
+  watchBrand?: WatchBrand | null;
   healthAck: NonNullable<HealthAck>;
   live: { editionId: string | null; linkSent: boolean } | null;
 };
@@ -33,10 +35,13 @@ export type OnboardingResult = {
 // fields incl. targetEditionId; the scaffolding (onboardStep/intent) is cleared;
 // the one-time signposts are seeded `false` so they only reach accounts that
 // onboard from this version on (see the SettingsState comment).
-export function onboardedSettings(settings: SettingsState, { name, plan, hr, hrMethod, healthAck, live }: OnboardingResult): SettingsState {
+export function onboardedSettings(settings: SettingsState, { name, plan, hr, hrMethod, runsWith, watchBrand, healthAck, live }: OnboardingResult): SettingsState {
   return {...settings, name, onboarded: true, onboardStep: 0, intent: null, healthAck,
     coachIntroSeen: false, coachOverdueIntroSeen: false, feedbackIntroSeen: false, ...plan, ...(hr || {}),
     ...(hrMethod ? {hrMethod} : {}),
+    // "A watch" seeds Home's one-time connect nudge; every other answer (or none) leaves it absent.
+    ...(runsWith ? {runsWith, watchBrand: runsWith === "watch" ? watchBrand ?? undefined : undefined} : {}),
+    ...(runsWith === "watch" ? {watchConnectSeen: false} : {}),
     // The live branch's race is a participation, never the plan target, and
     // race fields left by a plan branch the runner backed out of are dropped.
     ...(live ? {liveFirst: true, liveLinkSent: live.linkSent, raceBridgeSeen: false, targetEditionId: null,
