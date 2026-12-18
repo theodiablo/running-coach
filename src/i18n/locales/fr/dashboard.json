@@ -106,8 +106,7 @@
   "viewAll": "Tout voir",
   "empty": {
     "noRuns": "Pas encore de sortie.",
-    "hint": "Touche + en bas pour ajouter ta première sortie.",
-    "restore": "Des données d'une version précédente ? Ouvre Paramètres (engrenage, en haut à droite) → Restaurer."
+    "hint": "Touche + en bas pour ajouter ta première sortie."
   },
   "recovery": {
     "title": "Sortie interrompue détectée",
@@ -131,7 +130,7 @@
       "healthy": "Rester en bonne santé et régulier"
     },
     "light": "{{target}} · plan léger",
-    "blockCheckpoint": "Bloc {{block}} · séance test le {{date}}",
+    "blockCheckpoint": "Bloc {{block}} · séance test le {{date}}, pour voir tranquillement le chemin parcouru",
     "block": "Bloc {{block}}",
     "blockDone": "Bloc {{block}} terminé",
     "blockDoneSub": "Ta séance test est faite. Voici le bloc.",

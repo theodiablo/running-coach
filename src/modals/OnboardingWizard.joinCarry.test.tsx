@@ -91,6 +91,8 @@ describe("OnboardingWizard: invited race", () => {
     await screen.findByText("Bilbao Half 2099");
     fireEvent.click(screen.getByRole("button", { name: /back/i }));
     fireEvent.click(screen.getByText("I'm just getting started"));
+    fireEvent.click(screen.getByText("2–3× a week"));
+    fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     passGate();

@@ -116,7 +116,7 @@ type RecorderSheetId = "workout" | "audio" | "share";
 export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimize, onRestore, showToast, hrMethod, hrOptOut, onConfigureHr, onDeclineHr, onHrSetupAsked, initialFindKm, session, settings = {}, onSettingsPatch, isPremium = false, premiumOpen = false, onRefreshPremium, runs = [], plan = null, participations = [] }: LiveRunTrackerProps) {
   // Same pre-start read as the indoor recorder, from the same helper
   // (src/hr/runHr.ts).
-  const hr = recorderHrSetup(hrMethod, hrOptOut, settings.hrSetupAsked);
+  const hr = recorderHrSetup(hrMethod, hrOptOut, settings.hrSetupAsked, runs.length === 0);
   const { t, i18n } = useTranslation();
   // Guided-workout step line for lock-screen surfaces. The guide hook needs tracker state, so the value
   // feeds BACK into useRunTracker as state, reconciled during render so the notification effect
@@ -596,6 +596,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   // gesture routes here, and a native dialog raised as the activity backgrounds
   // never answers, freezing the recorder with it.
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmRecovered, setConfirmRecovered] = useState(false);
   const discardRun = () => {
     setConfirmDiscard(false);
     // Discarding takes the run off the air too — the trace is being thrown away,
@@ -788,7 +789,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
             <div className="flex gap-2">
               <button onClick={resumeRecovered}
                 className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.resume")}</button>
-              <button onClick={discardRecovered}
+              <button onClick={() => setConfirmRecovered(true)}
                 className="px-4 bg-raised hover:bg-raised-hover text-fg-soft py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.discard")}</button>
             </div>
           </div>
@@ -890,8 +891,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
             <div className="grid grid-cols-4 gap-2">
               <Stat label={t("tracker.stats.km")} value={runKm.toFixed(2)} pulseKey={live ? Math.floor(stats.km) : undefined} />
               <Stat label={t("tracker.stats.time")} value={fmt.dur(runSec) === "--" ? "0:00" : fmt.dur(runSec)} />
-              <Stat label={t("tracker.stats.pace")} value={fmt.pace(state === "tracking" ? stats.curPace : avgPace)}
-                sub={liveHr ? `${stats.elevation} m` : undefined} />
+              <Stat label={t(state === "tracking" ? "tracker.stats.pace" : "tracker.stats.avgPace")} value={fmt.pace(state === "tracking" ? stats.curPace : avgPace)}
+                sub={liveHr ? `↑ ${stats.elevation} m` : undefined} />
               {liveHr ? (
                 <Stat label={t("tracker.stats.heart")} value={hrStale || stats.hr == null ? "--" : stats.hr}
                   valueCls={hrStale ? "text-fg-faint" : guide.display?.hrHigh ? "text-danger-fg-soft" : "text-fg"} />
@@ -1002,6 +1003,10 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         <BgLocationDisclosure onAccept={acceptDisclosure} onCancel={cancelDisclosure} />
       )}
 
+      {confirmRecovered && (
+        <DiscardConfirm message={t("tracker.resume.discardConfirm")}
+          onCancel={() => setConfirmRecovered(false)} onAccept={() => { setConfirmRecovered(false); discardRecovered(); }} />
+      )}
       {confirmDiscard && (
         <DiscardConfirm message={t("tracker.discardConfirm")}
           onCancel={() => setConfirmDiscard(false)} onAccept={discardRun} />

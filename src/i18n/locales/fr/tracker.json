@@ -31,7 +31,9 @@
     "open": "Ouvrir",
     "tracking": "Sortie en cours",
     "paused": "En pause",
-    "stopped": "Sortie terminée, pas encore enregistrée"
+    "stopped": "Sortie terminée, pas encore enregistrée",
+    "stoppedSession": "Séance terminée, pas encore enregistrée",
+    "saveFirst": "Enregistre ou supprime d'abord celle-ci"
   },
   "countdown": {
     "go": "Pars !"
@@ -46,14 +48,16 @@
     "noGps": "Aucune position GPS enregistrée.",
     "resume": "Reprendre",
     "discard": "Abandonner",
-    "from": "Enregistrée le {{date}}."
+    "from": "Enregistrée le {{date}}.",
+    "discardConfirm": "Abandonner la sortie que tu n'as pas terminée ? Ce qui a été enregistré sera perdu."
   },
   "stats": {
     "km": "km",
     "time": "durée",
     "pace": "allure",
     "elev": "déniv.",
-    "heart": "cardio"
+    "heart": "cardio",
+    "avgPace": "allure moy."
   },
   "hr": {
     "bpm": "bpm",
@@ -328,7 +332,7 @@
     "audioOn": "Audio activé",
     "audioOff": "Audio coupé",
     "sharing": "En direct",
-    "notShared": "Non partagé"
+    "notShared": "Partager en direct"
   },
   "tour": {
     "next": "Suivant",

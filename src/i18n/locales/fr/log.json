@@ -31,9 +31,10 @@
     "targetOther": "Entraînement croisé · {{mins}}",
     "ticksOff": "En enregistrant, la séance sera validée.",
     "offerHeading": "Compte pour ta séance du {{date}}",
-    "decline": "Ce n'est pas celle-là",
+    "decline": "Ne pas cocher cette séance",
     "declineUndo": "Finalement, compter pour la séance du {{date}}",
-    "noLongerFits": "Après tes modifications, ça ne correspond plus à la séance du {{date}} : elle ne sera pas validée."
+    "noLongerFits": "Après tes modifications, ça ne correspond plus à la séance du {{date}} : elle ne sera pas validée.",
+    "ticked": "Séance du {{date}} cochée"
   },
   "import": {
     "gpx": "<0>FIT / GPX / TCX :</0> une activité avec son tracé, son dénivelé et sa fréquence cardiaque",
@@ -130,6 +131,8 @@
     "qNotes": "Quelque chose à retenir ?",
     "notesPh": "Jambes lourdes, nouvelles chaussures, du vent…",
     "saveSession": "Enregistrer la séance",
-    "hrPendingNote": "La fréquence cardiaque sera ajoutée automatiquement depuis {{store}} une fois ta montre synchronisée, en général quelques minutes."
+    "hrPendingNote": "La fréquence cardiaque sera ajoutée automatiquement depuis {{store}} une fois ta montre synchronisée, en général quelques minutes.",
+    "discard": "Abandonner cette sortie",
+    "discardSession": "Abandonner cette séance"
   }
 }

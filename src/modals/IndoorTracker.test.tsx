@@ -383,6 +383,22 @@ describe("IndoorTracker", () => {
     });
   });
 
+  it("asks before throwing away a session recovered from an interrupted recording", () => {
+    const first = show();
+    start();
+    vi.setSystemTime(START + 600_000);
+    act(() => { vi.advanceTimersByTime(1000); });
+    first.unmount();
+    expect(localStorage.getItem(INDOOR_RUN_KEY)).not.toBeNull();
+    show();
+    expect(screen.getByText(/resume your previous session/i)).toBeInTheDocument();
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "Discard" })); });
+    expect(localStorage.getItem(INDOOR_RUN_KEY)).not.toBeNull();
+    const dialog = screen.getByRole("dialog");
+    act(() => { fireEvent.click(Array.from(dialog.querySelectorAll("button")).find(b => b.textContent === "Discard")!); });
+    expect(localStorage.getItem(INDOOR_RUN_KEY)).toBeNull();
+  });
+
   it("saves a session recorded without a sensor rather than blocking on HR", async () => {
     const onFinish = vi.fn();
     render(<IndoorTracker settings={withHr("off")} onFinish={onFinish} onClose={() => {}} />);

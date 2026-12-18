@@ -272,7 +272,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       const choice = { kind: (plan?.goal?.kind === "block" ? "block" : "open") as "block" | "open", target: draftTarget, light: draftLight,
         distanceKm: Number(draftDist) || Number(settings.distanceKm) || 10 };
       nextSettings = {...settings, planSessions: ps, planStyle: style, ...ratio, ...availMeta, ...openSettingsPatch(choice)};
-      built = buildOpenPlan(nextSettings, choice, {runs, races: secondaryRaces(races?.participations || [], null), afterRace});
+      built = buildOpenPlan(nextSettings, choice, {runs, races: secondaryRaces(races?.participations || [], null), afterRace, startNow: !plan});
     } else {
       const date = draftDate    || settings.raceDate;
       const goal = draftGoal    || settings.goalSec;
@@ -286,7 +286,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
         ...ratio, ...availMeta, ...(openNow ? {goalKind: "race" as const, openTarget: undefined, lightPlan: false} : {})};
       const secRaces = secondaryRaces(races?.participations || [], targetEditionId);
       built = buildPlan(date, goal, ps, dist, elev, {recentRuns: runs, races: secRaces, mainEditionId: targetEditionId, style, level: settings.trainingLevel,
-        recovery: true, afterRace, runWalk: ratio});
+        recovery: true, afterRace, runWalk: ratio, startNow: promoting || !plan});
     }
     // A rebuild re-anchors progress on the calendar date and keeps the weeks
     // buildPlan's next-Monday start can't reach, so the completed count really

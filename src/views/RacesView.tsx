@@ -253,7 +253,11 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
           {!parts.length && (
             <div className="bg-surface rounded-2xl p-6 text-center space-y-3">
               <Trophy size={32} className="mx-auto text-slate-700"/>
-              <p className="text-sm text-fg-muted">{t("races.empty.none")}</p>
+              <p className="text-sm text-fg-muted">
+                {settings.raceDate && Number(settings.distanceKm) > 0
+                  ? t("races.empty.planRace", { dist: Number(settings.distanceKm), date: fmt.date(String(settings.raceDate)) })
+                  : t("races.empty.none")}
+              </p>
               <button onClick={() => setSeg("find")}
                 className="bg-accent hover:bg-accent-strong text-fg px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("races.empty.addFirst")}

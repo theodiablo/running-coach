@@ -366,6 +366,34 @@ every reader of `settings.raceDate` tolerates `""`.
   asks "Over how long?"; there is no recovery tail after a block. "What's
   next?" (`docs/races.md`) is how a race plan becomes an open one.
 
+## Starting this week
+
+`composePlan` still anchors week 1 on the next Monday. A plan that replaces
+nothing (onboarding, the first plan from the Plan tab, a promote) passes
+`opts.startNow`, and `withLeadIn` then puts a **part-week** in front: week 1's
+own sessions a week early, on the training days still ahead this week, today
+included. A runner who signs up on a Tuesday has a run that day instead of a
+six-day wait.
+
+- **A rest day after a logged run.** The first lead-in day is today, or two days
+  after the latest run in `recentRuns` when that is later: a run today or
+  yesterday is proof the runner is already moving, so the plan does not stack a
+  session on it.
+- **Nothing is added** on a Monday, when no training day is left this week, when
+  week 1 is anything but a base week (taper, race, recovery), when the plan
+  opens inside a race's recovery (`openedAfter`), when week 1's long run is
+  already a steep start (`steepStart`: it is never brought forward), or when a
+  race is already entered between today and Monday. Cross-training does not
+  count as the logged run above.
+- **The part-week is marked `leadIn: true`** and the ramp rules skip it
+  (`validation.mjs`: never a reference for the next week's volume, never the
+  "first week" `steepStart` reads), since one or two sessions are not a week's
+  volume. Its own long run is still held to the steep-start line, so an edit
+  there cannot escape every ramp rule. The weeks after it are the plan `composePlan` wrote, renumbered from 2.
+- **Rebuilds never pass it.** The current week of an existing plan is carried by
+  `carryProgress`; a lead-in there would drop the sessions already done this
+  week. A block plan's `goal.startDate` stays the Monday block 1 begins.
+
 ## Rebuilds and retained history
 
 `buildPlan` always anchors week 1 on the **next Monday**, so a rebuilt plan

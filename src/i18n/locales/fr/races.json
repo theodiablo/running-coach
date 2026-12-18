@@ -14,7 +14,8 @@
   },
   "empty": {
     "none": "Pas encore de course. Choisis un objectif qui te motive.",
-    "addFirst": "Ajoute ta première course objectif"
+    "addFirst": "Ajoute ta première course objectif",
+    "planRace": "Ton plan prépare une course de {{dist}} km le {{date}}. Cherche-la ci-dessous pour voir ses détails et qui d'autre la court."
   },
   "sections": {
     "upcoming": "À venir",

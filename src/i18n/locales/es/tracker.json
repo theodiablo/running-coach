@@ -31,7 +31,9 @@
     "open": "Abrir",
     "tracking": "Entrenamiento en curso",
     "paused": "En pausa",
-    "stopped": "Entrenamiento terminado, sin guardar"
+    "stopped": "Entrenamiento terminado, sin guardar",
+    "stoppedSession": "Sesión terminada, sin guardar",
+    "saveFirst": "Guarda o descarta primero este"
   },
   "countdown": {
     "go": "¡Ya!"
@@ -46,14 +48,16 @@
     "noGps": "No se guardó ninguna posición GPS.",
     "resume": "Reanudar",
     "discard": "Descartar",
-    "from": "Registrado el {{date}}."
+    "from": "Registrado el {{date}}.",
+    "discardConfirm": "¿Descartar el entrenamiento que no terminaste? Se perderá lo que se grabó."
   },
   "stats": {
     "km": "km",
     "time": "duración",
     "pace": "ritmo",
     "elev": "desnivel",
-    "heart": "pulso"
+    "heart": "pulso",
+    "avgPace": "ritmo medio"
   },
   "hr": {
     "bpm": "ppm",
@@ -328,7 +332,7 @@
     "audioOn": "Audio activado",
     "audioOff": "Audio apagado",
     "sharing": "En directo",
-    "notShared": "Sin compartir"
+    "notShared": "Compartir en directo"
   },
   "tour": {
     "next": "Siguiente",
