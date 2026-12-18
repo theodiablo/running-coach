@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { bleSource, type BleDevice } from "../hr/ble";
 import { setPairedDevice } from "../hr/device";
 import { HR_BLE_DISCLOSED_KEY } from "../constants";
+import { track } from "../telemetry";
 export type { BleDevice };
 
 // Scan-and-pair mechanics for a BLE heart-rate strap, shared by the Connections card and the
@@ -32,6 +33,7 @@ export function useBlePairing({ showToast, onPaired }: {
         setFound(prev => prev.some(x => x.id === d.id) ? prev : [...prev, d]));
     } catch {
       showToast?.(t("settings.hrSensor.scanFailed"), "err");
+      track("integration_connect", { provider: "ble", outcome: "failed" });
     }
     setScanning(false);
   };
@@ -42,14 +44,15 @@ export function useBlePairing({ showToast, onPaired }: {
   const acceptDisclosure = async () => {
     setShowDisclosure(false);
     const ok = await bleSource.requestPermissions();
-    if (!ok) { showToast?.(t("settings.hrSensor.permissionNeeded"), "err"); return; }
+    if (!ok) { showToast?.(t("settings.hrSensor.permissionNeeded"), "err"); track("integration_connect", { provider: "ble", outcome: "cancelled" }); return; }
     markDisclosed();
     void runScan();
   };
-  const cancelDisclosure = () => setShowDisclosure(false);
+  const cancelDisclosure = () => { setShowDisclosure(false); track("integration_connect", { provider: "ble", outcome: "cancelled" }); };
 
   const choose = (d: BleDevice) => {
     setPairedDevice(d);
+    track("integration_connect", { provider: "ble", outcome: "connected" });
     setFound([]);
     onPaired?.(d);
   };

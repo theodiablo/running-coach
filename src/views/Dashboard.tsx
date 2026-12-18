@@ -312,7 +312,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
 
   const overdueCoachIntroRef = useSeenOnScreen<HTMLDivElement>(
     showOverdueCoachIntro && overdueCount > 0 && slot === "overdue",
-    () => markCoachOverdueIntroSeen?.(),
+    () => { track("hint_shown", { hint: "overdue_coach_intro" }); markCoachOverdueIntroSeen?.(); },
   );
   return (
     <div className="p-4 space-y-5 max-w-lg mx-auto">

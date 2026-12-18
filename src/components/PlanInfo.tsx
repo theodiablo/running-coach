@@ -59,7 +59,7 @@ export function PlanInfoBody() {
 export function PlanInfo() {
   const { t } = useTranslation();
   return (
-    <InfoButton title={t("progress.planInfo.title")} label={t("progress.planInfo.label")}>
+    <InfoButton topic="plan" title={t("progress.planInfo.title")} label={t("progress.planInfo.label")}>
       <PlanInfoBody/>
     </InfoButton>
   );

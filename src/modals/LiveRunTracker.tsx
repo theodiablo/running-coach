@@ -154,9 +154,10 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     if (!planSpec) onSettingsPatch?.({ freeWorkout: next });
   };
   const updatePrefs = (next: AudioPrefs) => onSettingsPatch?.({ audioGuide: next });
-  const toggleAudio = () => {
+  const toggleAudio = (from: "sheet" | "run") => {
     const on = !audioOn;
     setAudioOn(on);
+    track("audio_guide_toggled", { on, from });
     if (on) primeCues();
     if (!planSpec) updatePrefs({ ...prefs, freeOn: on });
   };
@@ -171,6 +172,10 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     tourSpentRef.current = true;
     onSettingsPatch?.({ guidanceTourSeen: true });
   }, [tourStep, onSettingsPatch]);
+  const endTour = (how: "acted" | "dismissed") => {
+    if (tourStep != null) track("hint_resolved", { hint: "guidance_tour", how });
+    setTourStep(null);
+  };
   const workoutCardRef = useRef<HTMLButtonElement>(null);
   const audioRowRef = useRef<HTMLDivElement>(null);
   const liveStepText =
@@ -288,7 +293,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   // ── Native screen-off uploads (Android) ─────────────────────────────────
   // One writer at a time: native uploads only while the WebView is hidden, disarmed when JS returns. The publish token is minted per run, adopted from storage only with a recoverable run.
   // ── The standing share link (docs/live-sharing.md) ───────────────────────
-  const link = useShareLink(showToast);
+  const link = useShareLink(showToast, "recorder");
   const [publicUnavailable, setPublicUnavailable] = useState(false);
 
   // Throwing away a recovered run takes it off the air with it. The boot sweep
@@ -718,6 +723,12 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   ];
   const showTour = tourStep != null && state === "idle" && !minimized && !sheet && !pending;
   const startBlocked = !!pending;
+  const tourShownRef = useRef(false);
+  useEffect(() => {
+    if (!showTour || tourShownRef.current) return;
+    tourShownRef.current = true;
+    track("hint_shown", { hint: "guidance_tour" });
+  }, [showTour]);
 
   return (
     <>
@@ -851,7 +862,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
               className={showTour && tourStep === 0 ? SPOTLIGHT_CLS : ""} />
 
             <div className="rounded-xl border border-line bg-surface divide-y divide-line/70">
-              <RecorderOptionRow ref={audioRowRef} onOpen={() => { setSheet("audio"); setTourStep(null); }}
+              <RecorderOptionRow ref={audioRowRef} onOpen={() => { setSheet("audio"); endTour("acted"); }}
                 className={"rounded-t-xl " + (showTour && tourStep === 1 ? SPOTLIGHT_CLS : "")}
                 icon={audioOn ? <Volume2 size={16} className="text-accent-fg" /> : <VolumeX size={16} className="text-fg-muted" />}
                 title={t("tracker.audio.title")} badge={<BetaBadge label={t("app.beta")} />} status={audioStatus} tone={audioOn ? "on" : "off"} />
@@ -915,7 +926,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
 
         {live && (
           <div className="flex gap-2">
-            <button onClick={toggleAudio} aria-pressed={audioOn}
+            <button onClick={() => toggleAudio("run")} aria-pressed={audioOn}
               className={"flex-1 flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold "
                 + (audioOn ? "border-accent/40 text-accent-fg-soft bg-accent/10" : "border-line text-fg-muted bg-surface")}>
               {audioOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
@@ -979,7 +990,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
 
       {showTour && (
         <GuidanceTour steps={tourSteps} index={tourStep} onNext={() => setTourStep(tourStep + 1)}
-          onDone={() => setTourStep(null)} />
+          onDone={() => endTour(tourStep + 1 >= tourSteps.length ? "acted" : "dismissed")} />
       )}
 
       {sheet === "workout" && state === "idle" && (
@@ -990,7 +1001,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
       {sheet === "audio" && (
         <AudioGuideSheet on={audioOn} prefs={prefs} pace={spec.type === "runwalk" ? null : spec.pace} hr={hrTarget}
           hasHrSensor={liveHr} sample={guide.sample(prefs)}
-          onToggle={toggleAudio} onPrefs={updatePrefs} onEditWorkout={() => setSheet("workout")}
+          onToggle={() => toggleAudio("sheet")} onPrefs={updatePrefs} onEditWorkout={() => setSheet("workout")}
           onHear={() => previewCue(guide.sample(prefs), i18n.language || "en")} onClose={() => setSheet(null)} />
       )}
       {sheet === "share" && (
@@ -1014,7 +1025,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
 
       {/* Start's HR prompt (never Resume's). The generic one asks once; the idle chip stands in after. */}
       {hrNudge && (
-        <HrNudgeSheet choice={hrNudge} onDismiss={dismissHrNudge}
+        <HrNudgeSheet recorder="gps" choice={hrNudge} onDismiss={dismissHrNudge}
           onConfigure={() => onConfigureHr?.()} onDecline={onDeclineHr} />
       )}
 

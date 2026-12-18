@@ -28,7 +28,9 @@ const announce = (token: string) => listeners.forEach(l => l(token));
 // copy for offline rendering: it is confirmed against the ledger on mount and on
 // every return to the foreground, since a link replaced on another device would
 // otherwise still be offered here.
-export function useShareLink(showToast?: (msg: string, type?: string) => void): ShareLinkHandle {
+export type ShareLinkSurface = "recorder" | "race_week" | "race_day" | "onboarding";
+
+export function useShareLink(showToast?: (msg: string, type?: string) => void, from?: ShareLinkSurface): ShareLinkHandle {
   const [token, setToken] = useState<string | null>(() => readCachedShareLink(currentUserId()));
   const [confirmed, setConfirmed] = useState(false);
   const [checked, setChecked] = useState(false);
@@ -94,7 +96,7 @@ export function useShareLink(showToast?: (msg: string, type?: string) => void): 
     if (!token) return false;
     const url = watchUrl(token);
     try {
-      if (navigator.share) { await navigator.share({ url }); return true; }
+      if (navigator.share) { await navigator.share({ url }); track("live_share_link_sent", { method: "share", from }); return true; }
     } catch (err) {
       // Dismissing the sheet is a decision: copying anyway would answer a "no" with a "done".
       if (err instanceof Error && err.name === "AbortError") return false;
@@ -102,6 +104,7 @@ export function useShareLink(showToast?: (msg: string, type?: string) => void): 
     try {
       await navigator.clipboard.writeText(url);
       flashCopied();
+      track("live_share_link_sent", { method: "copy", from });
       return true;
     } catch {
       showToast?.(url);

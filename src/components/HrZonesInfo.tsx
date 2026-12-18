@@ -70,7 +70,7 @@ export function HrZonesInfoBody({settings}: HrZonesInfoProps) {
 export function HrZonesInfo({settings}: HrZonesInfoProps) {
   const { t } = useTranslation();
   return (
-    <InfoButton title={t("progress.zones.info.title")} label={t("progress.zones.info.label")}>
+    <InfoButton topic="hrZones" title={t("progress.zones.info.title")} label={t("progress.zones.info.label")}>
       <HrZonesInfoBody settings={settings}/>
     </InfoButton>
   );

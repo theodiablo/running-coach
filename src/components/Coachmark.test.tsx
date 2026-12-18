@@ -3,11 +3,14 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { Coachmark } from "./Coachmark";
 import { dismissTop } from "../utils/backDismiss";
 
+const track = vi.hoisted(() => vi.fn());
+vi.mock("../telemetry", () => ({ track }));
+
 afterEach(cleanup);
 
 const setup = () => {
   const onDismiss = vi.fn();
-  render(<Coachmark title="Your coach lives here" body="Tell it what happened." cta="Got it" onDismiss={onDismiss}/>);
+  render(<Coachmark hint="coach_intro" title="Your coach lives here" body="Tell it what happened." cta="Got it" onDismiss={onDismiss}/>);
   return onDismiss;
 };
 
@@ -26,6 +29,14 @@ describe("Coachmark", () => {
     const onDismiss = setup();
     fireEvent.click(screen.getByRole("button", {name: label}));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports itself shown, then dismissed", () => {
+    track.mockClear();
+    setup();
+    expect(track).toHaveBeenCalledWith("hint_shown", { hint: "coach_intro" });
+    fireEvent.click(screen.getByRole("button", {name: "Got it"}));
+    expect(track).toHaveBeenCalledWith("hint_resolved", { hint: "coach_intro", how: "dismissed" });
   });
 
   it("offers exactly one named dismiss control", () => {
@@ -49,7 +60,7 @@ describe("Coachmark", () => {
     // would swallow that tap. The bubble in turn clears both anchors — the
     // header at z-20 and the feedback pill at z-30.
     const { container } = render(
-      <Coachmark title="t" body="b" cta="c" onDismiss={vi.fn()}/>);
+      <Coachmark hint="coach_intro" title="t" body="b" cta="c" onDismiss={vi.fn()}/>);
     const dimmer = container.querySelector("button[aria-hidden]")!;
     expect(dimmer.className).toContain("z-10");
     expect(screen.getByRole("dialog").className).toContain("z-40");
@@ -60,12 +71,12 @@ describe("Coachmark", () => {
     // the top, the feedback pill from the bottom. Getting this wrong puts an
     // arrow on empty screen, which reads as a rendering bug.
     const { container: header } = render(
-      <Coachmark title="t" body="b" cta="c" onDismiss={vi.fn()}/>);
+      <Coachmark hint="coach_intro" title="t" body="b" cta="c" onDismiss={vi.fn()}/>);
     expect(header.querySelector(".-top-1\\.5")).not.toBeNull();
     expect(header.querySelector(".-bottom-1\\.5")).toBeNull();
 
     const { container: feedback } = render(
-      <Coachmark anchor="feedback" title="t" body="b" cta="c" onDismiss={vi.fn()}/>);
+      <Coachmark hint="feedback_intro" anchor="feedback" title="t" body="b" cta="c" onDismiss={vi.fn()}/>);
     expect(feedback.querySelector(".-bottom-1\\.5")).not.toBeNull();
     expect(feedback.querySelector(".-top-1\\.5")).toBeNull();
   });

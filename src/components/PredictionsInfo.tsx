@@ -55,7 +55,7 @@ export function PredictionsInfoBody() {
 export function PredictionsInfo() {
   const { t } = useTranslation();
   return (
-    <InfoButton title={t("progress.predictions.info.title")} label={t("progress.predictions.info.label")}>
+    <InfoButton topic="predictions" title={t("progress.predictions.info.title")} label={t("progress.predictions.info.label")}>
       <PredictionsInfoBody/>
     </InfoButton>
   );

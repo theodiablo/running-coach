@@ -6,9 +6,11 @@ import { PlanInfoBody } from "../../components/PlanInfo";
 import { PredictionsInfoBody } from "../../components/PredictionsInfo";
 import { HrZonesInfoBody } from "../../components/HrZonesInfo";
 import { StretchInfoBody } from "../../components/StretchInfo";
+import { track } from "../../telemetry";
+import type { ExplainerTopic } from "../../components/InfoButton";
 import type { SettingsState } from "../../types";
 
-type Topic = { id: string; Icon: typeof Calendar; title: string; body: ReactNode };
+type Topic = { id: ExplainerTopic; Icon: typeof Calendar; title: string; body: ReactNode };
 
 // Help & FAQ: the app's explainers gathered in one place. Each topic is the
 // same body its in-context "info" link opens, so the two never drift.
@@ -29,7 +31,7 @@ export function HelpPage({ settings }: { settings?: SettingsState }) {
           const expanded = open === id;
           return (
             <div key={id} className="bg-surface rounded-2xl overflow-hidden">
-              <button type="button" onClick={() => setOpen(expanded ? null : id)} aria-expanded={expanded}
+              <button type="button" onClick={() => { setOpen(expanded ? null : id); if (!expanded) track("explainer_opened", { topic: id, from: "help" }); }} aria-expanded={expanded}
                 className="w-full flex items-center gap-3 p-4 text-left hover:bg-raised/40 transition-colors">
                 <Icon size={18} className="text-accent-fg shrink-0"/>
                 <span className="flex-1 flex items-center gap-2 text-sm font-semibold text-fg-soft">{title}</span>

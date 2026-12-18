@@ -350,7 +350,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
       )}
 
       {hrNudge && (
-        <HrNudgeSheet choice={hrNudge} onDismiss={dismissHrNudge}
+        <HrNudgeSheet recorder="indoor" choice={hrNudge} onDismiss={dismissHrNudge}
           onConfigure={() => onConfigureHr?.()} onDecline={onDeclineHr} />
       )}
 
