@@ -80,7 +80,8 @@ card's Discard is confirmed for the same reason: it is the only copy.
 There is one draft slot, so the draft is treated as a run everywhere a run would be: a recorder refuses to
 open while it waits (it opens the review instead), an offline trace that uploads is relinked to it
 (`relinkRoute`), the import scan dedupes against it, and its matched session is re-checked against the
-plan when it is reopened. Sign-out clears it with the offline mirror: it is account data.
+plan when it is reopened. Sign-out keeps it: it is read only by its own user id, and a revoked session
+is not a choice to lose a run.
 
 ## Lock-screen live stats
 

@@ -316,6 +316,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       const linked = { ...d, routeId, routePending: false, routeTmp: undefined };
       setRunDraft(linked); saveRunDraft(user?.id, linked);
     }
+    // The review on screen saves from its prefill: patched in place, no remount.
+    setLogPrefill(p => p?.routeTmp === tmpId ? { ...p, routeId, routePending: false, routeTmp: undefined } : p);
   };
   const relinkRouteRef = useRef(relinkRoute);
   useEffect(() => { relinkRouteRef.current = relinkRoute; });
@@ -1620,7 +1622,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const draftBlocksRecording = () => {
     if (!runDraft) return false;
     setShowRecordSheet(false);
-    openDraft(); showToast(t("tracker.minimize.saveFirst"), "info");
+    // Already on screen: reopening would remount the review and drop what was typed.
+    if (!reviewingDraft) openDraft();
+    showToast(t("tracker.minimize.saveFirst"), "info");
     return true;
   };
   const reviewingDraft = tab === "log" && !!logPrefill && logPrefill.source !== "watch" && isRecordedArrival(logPrefill);
@@ -1634,10 +1638,12 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // or the offered one they didn't decline.
   const onLogSaved = (saved: Run[], link: { wNum: number; sId: string } | null) => {
     if (link) {
+      // A race addRuns detected is already linked, and its own toast carries the Undo that also reverts the result.
+      const before = planRef.current?.weeks.find(w => w.weekNumber === link.wNum)?.sessions.find(s => s.id === link.sId);
+      const byDetection = !!before?.done && !!saved[0]?.id && before.runId === saved[0].id;
       linkSess(link.wNum, link.sId, saved[0]?.id || null);
-      const ticked = plan?.weeks.find(w => w.weekNumber === link.wNum)?.sessions.find(s => s.id === link.sId);
-      // A race's own toast (addRuns) carries the Undo that also reverts the result.
-      if (ticked && ticked.type !== "RACE") showToast(t("log.session.ticked", { date: fmt.sht(ticked.date) }), "ok",
+      const ticked = before;
+      if (ticked && !byDetection) showToast(t("log.session.ticked", { date: fmt.sht(ticked.date) }), "ok",
         { label: t("common.undo"), onClick: () => unlinkSess(link.wNum, link.sId) });
     }
     // A saved single-run import review (prefill carries the provider extId) confirms the cloud page.
@@ -1714,8 +1720,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
             const afterRace = recentRace({ plan: null, participations: races.participations, runs, settings: next }, ymd(new Date()));
             // A fitness runner trains in blocks of their own, not towards an invented race.
             savePlan(next.goalKind === "block"
-              ? buildOpenPlan(next, { kind: "block", target: next.openTarget ?? "further", distanceKm: Number(next.distanceKm) || 5 }, { runs, afterRace, startNow: true })
-              : seenHorizon(buildPlan(next.raceDate, next.goalSec, next.planSessions, next.distanceKm, next.raceElevation, {recentRuns: runs, style: next.planStyle, level: next.trainingLevel, runWalk: next, recovery: true, afterRace, startNow: true})));
+              ? buildOpenPlan(next, { kind: "block", target: next.openTarget ?? "further", distanceKm: Number(next.distanceKm) || 5 }, { runs, afterRace, startNow: true, races: secondaryRaces(races.participations, null) })
+              : seenHorizon(buildPlan(next.raceDate, next.goalSec, next.planSessions, next.distanceKm, next.raceElevation, {recentRuns: runs, style: next.planStyle, level: next.trainingLevel, runWalk: next, recovery: true, afterRace, startNow: true,
+                races: secondaryRaces(races.participations, next.targetEditionId), mainEditionId: next.targetEditionId ?? null})));
           }
           // A catalogue race picked in onboarding is the training target — also
           // surface it in the Races tab as a wishlist participation (the tab lists

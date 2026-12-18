@@ -25,7 +25,8 @@ export function steepStart(plan, today = todayYmd()) {
     && (w.sessions.length > 0 || String(w.startDate) > today) && !w.sessions.some(s => String(s && s.id).startsWith("past-")));
   if (!first || first.phase === "RACE" || isElapsedWeek(first, today)) return false;
   // A part-week before it (leadIn) is held to the same line, or an edit there escapes every ramp rule.
-  const opening = [...plan.weeks.filter(w => w && w.leadIn && Array.isArray(w.sessions) && !isElapsedWeek(w, today)), first];
+  const opening = [...plan.weeks.filter(w => w && w.leadIn && Array.isArray(w.sessions) && !isElapsedWeek(w, today)
+    && !w.sessions.some(s => String(s && s.id).startsWith("past-"))), first];
   const long = Math.max(0, ...opening.flatMap(w => w.sessions).filter(s => s.type === "LONG" && !s.skipped && !s.done).map(s => Number(s.km) || 0));
   return long > start * RAMP_FACTOR + RAMP_SLACK_KM;
 }

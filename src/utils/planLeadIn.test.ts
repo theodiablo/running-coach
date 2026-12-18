@@ -4,7 +4,7 @@ import { buildOpenPlan } from "./openPlan";
 import { breaksRamp } from "./horizon";
 import { addDays, ymd } from "./format";
 import { STYLE_IDS } from "./planStyles";
-import { validatePlan } from "./coachValidation";
+import { validatePlan, steepStart } from "./coachValidation";
 import type { Plan } from "../types";
 
 // Tue / Thu / Sun
@@ -73,8 +73,10 @@ describe("a first plan starts this week", () => {
 
   it("never brings a steep first long run forward", () => {
     pin(at(1));
-    const close = (startNow: boolean) => buildPlan(at(7 * 4 + 6), 7200, [...DAYS.slice(0, 2), { dayOffset: 6, minutes: 90 }], 21.1, 0,
+    const close = (startNow: boolean) => buildPlan(at(7 * 5 + 6), 7200, [...DAYS.slice(0, 2), { dayOffset: 6, minutes: 90 }], 21.1, 0,
       { style: "balanced", level: "none", startNow });
+    expect(close(false).weeks[0].phase).toBe("BASE");
+    expect(steepStart(close(false), at(1))).toBe(true);
     expect(close(true).weeks.map(w => w.sessions.map(s => [s.date, s.km]))).toEqual(close(false).weeks.map(w => w.sessions.map(s => [s.date, s.km])));
   });
 
