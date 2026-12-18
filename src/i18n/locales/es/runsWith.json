@@ -47,8 +47,6 @@
   },
   "watchConnect": {
     "title": "Conecta tu reloj",
-    "body": "Nos dijiste que corres con un reloj. Conéctalo y tus salidas aparecen aquí solas.",
-    "bodyBrand": "Nos dijiste que corres con un reloj {{brand}}. Conéctalo y tus salidas aparecen aquí solas.",
     "cta": "Configurarlo",
     "dismiss": "Ahora no"
   },

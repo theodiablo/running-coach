@@ -350,7 +350,8 @@ choice either way.
     `overdue_coach_intro` (`Dashboard`, shown only), `race_field_intro`
     (`FieldIntroCard`; `acted` = "Choose", `dismissed` = "Not now") and
     `audio_hint` (`LiveRunTracker`; `acted` = opened the workout or audio sheet
-    while it showed; shown only otherwise). `hint_shown` fires when the hint is actually
+    while it showed; shown only otherwise) and `watch_connect` (`WatchConnectCard`,
+    Home; `acted` = "Set it up", `dismissed` = "Not now"). `hint_shown` fires when the hint is actually
     on screen (for `useSeenOnScreen` hints, when it is spent). `how` is `acted`
     (used the thing it points at), `dismissed` (its own control) or `left`
     (spent by navigating away).

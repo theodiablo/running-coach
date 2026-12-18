@@ -32,6 +32,10 @@ import { StretchBanner } from "../components/StretchBanner";
 import { stretchSuggestion, stretchesThisWeek } from "../utils/stretchSuggest";
 import { fieldIntroCandidates } from "../raceField";
 import { FieldIntroCard } from "../components/races/FieldIntroCard";
+import { WatchConnectCard } from "../components/WatchConnectCard";
+import { watchConnectDue } from "../utils/watchConnectNudge";
+import { importProviders } from "../imports/registry";
+import { cachedCloudStatus } from "../imports/cloudStatus";
 import { GroupNewsCard } from "../components/races/GroupNewsCard";
 import type { GroupHomeNews } from "../raceGroup";
 import type { StretchLogEntry, StretchSuggestion } from "../utils/stretchSuggest";
@@ -268,6 +272,15 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const [autoNotice] = useState(!!plan?.goal?.autoFor && settings.autoStartNoticeFor !== plan.goal.autoFor);
   // The race field's intro reaches existing runners too: absent = not yet shown (docs/race-field.md).
   const [showFieldIntro] = useState(settings.raceFieldIntroSeen !== true);
+  // A one-time pointer for a runner who said "a watch" and has connected nothing; seeded at onboarding, so
+  // it never reaches an existing account. Captured at mount like the rest, so spending it can't pull the card.
+  const [watchNudge, setWatchNudge] = useState(() =>
+    watchConnectDue(settings, importProviders.some(p => p.kind === "cloud" && cachedCloudStatus(p.id) === true)));
+  const spendWatchNudge = () => {
+    if (settings.watchConnectSeen !== false) return;
+    if (patchSettings) patchSettings({ watchConnectSeen: true });
+    else saveSettings?.({ ...settings, watchConnectSeen: true });
+  };
   // Race week's link ask, like the field intro, reaches existing runners (absent = not asked for this race). Captured at
   // mount so spending it (seen, sent, declined) can't pull the card from under the reader.
   const [linkAsk, setLinkAsk] = useState(() => {
@@ -306,6 +319,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     : heldGroupNews && spendGroupNews && openRaceGroup && !recorderOpen ? "groupNews"
     : overdueShown.length ? "overdue"
     : signal && signal.kind !== "overdue" ? "coachSignal"
+    : watchNudge && saveSettings && !recorderOpen ? "watchConnect"
     : availableUpdate ? "update"
     : reviewCard && !recorderOpen ? "review"
     : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro" : null;
@@ -547,6 +561,11 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
         <RaceWeekLinkCard key={linkAsk.key} date={linkAsk.date} days={linkAsk.days} showToast={showToast}
           onSeen={() => spendLinkAsk("seen")} onSent={() => spendLinkAsk("sent")}
           onDismiss={() => { spendLinkAsk("declined"); setLinkAsk(null); }}/>
+      )}
+      {slot === "watchConnect" && settings.watchBrand && (
+        <WatchConnectCard brand={settings.watchBrand}
+          onSeen={spendWatchNudge}
+          onOpen={() => { setWatchNudge(false); openSettings("integrations"); }}/>
       )}
       {slot === "update" && availableUpdate && <UpdateCard update={availableUpdate} recorderOpen={recorderOpen}/>}
       {slot === "review" && reviewCard && <ReviewCard {...reviewCard}/>}

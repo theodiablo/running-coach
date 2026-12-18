@@ -301,6 +301,12 @@ hook the matching `ConnectionsCard` row runs (`src/hooks/useConnections.ts`:
 below unchanged. The onboarding `hr` step only RECORDS it (no OAuth redirect or
 OS prompt there), except a strap on a shell, which pairs inline.
 
+A runner who said "a watch" and has connected nothing gets one Home card in the
+attention slot (`WatchConnectCard`, flag `watchConnectSeen`, rule
+`watchConnectDue` in `src/utils/watchConnectNudge.ts`). Onboarding seeds the flag
+`false` only for that answer; absent never shows, and the card spends itself on
+sight. Its button opens `openSettings("integrations")`.
+
 ## Connections UI (Settings)
 
 Config UI is the unified **`ConnectionsCard`** (`src/views/ConnectionsCard.tsx`,

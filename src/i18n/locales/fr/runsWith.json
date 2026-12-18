@@ -47,8 +47,6 @@
   },
   "watchConnect": {
     "title": "Connecte ta montre",
-    "body": "Tu nous as dit que tu cours avec une montre. Connecte-la et tes sorties apparaissent ici toutes seules.",
-    "bodyBrand": "Tu nous as dit que tu cours avec une montre {{brand}}. Connecte-la et tes sorties apparaissent ici toutes seules.",
     "cta": "La configurer",
     "dismiss": "Pas maintenant"
   },

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { Check, Loader } from "lucide-react";
-import { isAndroid, isIos, isNative } from "../../native";
+import { isNative } from "../../native";
 import { RunsWithPicker } from "../../components/RunsWithPicker";
 import { BleScanList } from "../../components/BleScanList";
 import { Button } from "../../components/ui/Button";
@@ -10,12 +9,10 @@ import { Card } from "../../components/ui/Card";
 import { useBleSensor, useCloudConnection, useCloudProviders, useHealthStore } from "../../hooks/useConnections";
 import type { ConnectionHostProps } from "../../hooks/useConnections";
 import { recommendedPath } from "../../utils/runsWith";
-import type { RunsWithPath, RunsWithPlatform } from "../../utils/runsWith";
+import { PLATFORM, pathSentence } from "../../components/runsWithCopy";
 import { APP_STORE_URL, PLAY_STORE_URL, TESTFLIGHT_BETA_URL } from "../../constants";
 import type { ImportProvider } from "../../imports/types";
 import type { RunsWith, WatchBrand } from "../../types";
-
-const PLATFORM: RunsWithPlatform = isAndroid ? "android" : isIos ? "ios" : "web";
 
 const Done = ({ children }: { children: string }) => (
   <p className="flex items-center gap-1.5 text-xs font-semibold text-ok-fg"><Check size={14}/>{children}</p>
@@ -67,18 +64,6 @@ function StoreLinks() {
   );
 }
 
-function sentence(path: RunsWithPath, brand: WatchBrand | undefined, t: TFunction) {
-  switch (path.kind) {
-    case "nothing": return t("runsWith.paths.nothing");
-    case "cloud": return t("runsWith.paths.cloud", { name: t(`runsWith.brands.${path.provider}`) });
-    case "healthStore": return t(isAndroid ? "runsWith.paths.storeAndroid" : "runsWith.paths.storeIos");
-    case "ble": return t("runsWith.paths.ble");
-    case "fileImport": return t(brand === "other" ? "runsWith.paths.fileOther" : "runsWith.paths.file", { name: t(`runsWith.brands.${brand ?? "other"}`) })
-      + (path.guide ? " " + t("runsWith.paths.guideBelow") : "");
-    case "getTheApp": return t(path.need === "ble" ? "runsWith.paths.appBle" : "runsWith.paths.appIphone");
-  }
-}
-
 type RunsWithSectionProps = ConnectionHostProps & { onImportFile?: () => void; onChanged?: () => void };
 
 // Top of Settings → Integrations: the answer, and the single path it points to. The rows below stay as "everything else".
@@ -119,7 +104,7 @@ export function RunsWithSection({ onImportFile, onChanged, ...props }: RunsWithS
       )}
       {!editing && path && (
         <div className="space-y-2.5 pt-3 border-t border-line/60">
-          <p className="text-xs text-fg-muted leading-snug">{sentence(path, brand, t)}</p>
+          <p className="text-xs text-fg-muted leading-snug">{pathSentence(path, brand, t)}</p>
           {path.kind === "cloud" && provider && <CloudAction provider={provider} {...host}/>}
           {path.kind === "healthStore" && isNative && <HealthStoreAction {...host}/>}
           {path.kind === "ble" && isNative && <BleAction {...host}/>}

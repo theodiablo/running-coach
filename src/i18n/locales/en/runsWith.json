@@ -47,8 +47,6 @@
   },
   "watchConnect": {
     "title": "Connect your watch",
-    "body": "You told us you run with a watch. Connect it and your runs show up here on their own.",
-    "bodyBrand": "You told us you run with a {{brand}} watch. Connect it and your runs show up here on their own.",
     "cta": "Set it up",
     "dismiss": "Not now"
   },
