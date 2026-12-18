@@ -1,0 +1,14 @@
+{
+  "docTitle": "Tarjeta de carrera · Running Coach",
+  "loading": "Cargando la tarjeta",
+  "madeWith": "Hecha con Running Coach",
+  "openWeb": "O usa la app en tu navegador",
+  "report": "Denunciar esta tarjeta",
+  "reported": "Gracias, le echaremos un vistazo.",
+  "reportFailed": "No se pudo enviar la denuncia. Inténtalo de nuevo.",
+  "goneTitle": "Esta tarjeta ya no se comparte",
+  "goneBody": "Se dejó de compartir. Running Coach es gratis en iPhone y Android.",
+  "errorTitle": "No se pudo cargar la tarjeta",
+  "errorHint": "Revisa tu conexión e inténtalo de nuevo.",
+  "retry": "Reintentar"
+}

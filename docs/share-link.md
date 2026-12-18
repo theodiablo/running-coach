@@ -50,7 +50,7 @@ constant only, and the encoder must pass `scripts/check-bundle-regex.mjs`.
 
 ## Level B: a public page per shared card (hybrid)
 
-Status: **design, approved 2026-12; packages 1 (core and serializer), 2 (migration) and 3 (edge functions) built**
+Status: **design, approved 2026-12; packages 1 (core and serializer), 2 (migration), 3 (edge functions) and 5 (public page) built**
 (security review applied).
 A link such as `https://run.camboulive.solutions/c/<token>` that previews as the
 card in a chat app and opens a page drawing the card, with the store buttons.
@@ -369,13 +369,13 @@ like `/watch/` and `/join/` (lazy `src/card/PublicCard.tsx`,
 `src/supabase.ts`). Exactly the card: a canvas drawn from
 `fromPublicCard(card, cardT, card.locale)` at the device pixel ratio,
 `role="img"` with the builder's aria label, "Made with Running Coach", store
-and web buttons through `/get?src=share-page&to=<target>` (`share-*` already
-files as `share_card`), and "Report this card". No name, map, other run or
+and web buttons through `/get?src=share-page-<play|ios|web>&to=<target>` (`share-*`
+already files as `share_card`; a `card-page-*` slug would count as a flyer), and "Report this card". No name, map, other run or
 live link. Dead: one "This card is no longer shared" page with the store
 buttons. `noindex` and `no-referrer` while mounted, `Disallow: /c/` in
 `robots.txt` (`robots.test.ts`), `scrubUrl` redacts `/c/<token>`, no
 analytics (the `/join/` stance). PR previews can't serve `/c/`: test with
-`npm run dev`. Parameters reach the DOM only as React text in the aria label:
+`npm run dev`. The page reads `POST /c` (`src/card/fetchCard.ts`), strips the `header.title` `c` adds so the validator accepts the card, then puts it back only if it is a clean string (`isCleanString`, ≤ 160). The alt text is `cardSummary` (shared with the builder) in the runner's language. Page strings live in `cardPage.*` (en/fr/es), in the visitor's language. Parameters reach the DOM only as React text in the aria label:
 never `dangerouslySetInnerHTML`, never an `href` or `src`.
 
 ### Stopping it

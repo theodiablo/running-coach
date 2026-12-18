@@ -5,7 +5,8 @@ import { Button } from "../components/ui/Button";
 import { useDismissable } from "../hooks/useDismissable";
 import { isNative } from "../native";
 import { cheersLine } from "../share/cardModel";
-import type { CardStyle, Stat } from "../share/cardModel";
+import type { CardStyle } from "../share/cardModel";
+import { cardSummary } from "../share/cardSummary";
 import { cardView, useCardInput } from "../share/cardView";
 import type { CardSource } from "../share/cardView";
 import { CARD_H, CARD_W, drawCard } from "../share/drawCard";
@@ -53,7 +54,6 @@ async function renderExport(view: CardView): Promise<Blob> {
 type Timings = ShareTimings & { prepMs?: number; waitMs?: number };
 type Prep = { key: string; image: Promise<PreparedImage>; timings: Timings };
 
-const statText = (t: TFn, s: Stat) => `${t(s.label.key)} ${s.value}${s.unit ? " " + s.unit : ""}`;
 
 function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -128,27 +128,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
     drawCard(ctx, view, (PREVIEW_W * dpr) / CARD_W);
   });
 
-  const summary = (() => {
-    const lead: string[] = [];
-    if (view.style === "number") {
-      const m = view.model;
-      if (m.tag) lead.push(t(m.tag.key, m.tag.vars ?? {}));
-      lead.push([m.label ? t(m.label.key) : "", m.figure + (m.unit ? " " + m.unit : "")].filter(Boolean).join(" "));
-      if (m.context) lead.push(t(m.context.key, m.context.vars ?? {}));
-    } else if (view.style === "week") {
-      const m = view.model;
-      lead.push(m.header.kind === "race" ? m.header.title || t("shareCard.week.myRace") : t("shareCard.week.block", { block: m.header.block }));
-      if (m.header.kind === "race") lead.push(m.header.daysToGo === 0 ? t("shareCard.week.raceDay") : t("shareCard.week.daysToGo", { count: m.header.daysToGo }));
-      lead.push(t("shareCard.week.weekOf", { n: m.weekN, m: m.weekM }), t("shareCard.week.summary", { done: m.done, planned: m.planned, km: m.weekKm }));
-    } else {
-      lead.push(t(view.model.headline.key));
-      if (view.model.pill) lead.push(t("shareCard.route.pill", { dist: t(view.model.pill.dist), time: view.model.pill.time }));
-    }
-    const parts = [t(`shareCard.styles.${style}`), ...lead, ...view.model.stats.map(s => statText(tf, s))];
-    if (view.cheers) parts.push(t(view.cheers.key, view.cheers.vars ?? {}));
-    if (view.style === "route" && view.showRoute && view.shape) parts.push(t("shareCard.toggles.route"));
-    return parts.join(", ");
-  })();
+  const summary = cardSummary(view, tf);
 
   const fileName = `run-${run.date}.png`;
   // Everything the exported pixels depend on; the trace's identity stands in for its shape.
