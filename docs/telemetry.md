@@ -216,8 +216,9 @@ choice either way.
   (`src/modals/LiveRunTracker.tsx`). Completes the start→finish funnel with
   `live_run_started`: a start with no stop is the lost-recording signal (app
   killed mid-run). Limited: distance/duration numbers only, never coordinates.
-- Live sharing: `live_share_enabled` / `live_share_disabled` `{}` when the
-  runner turns the per-device sharing switch on or off — since the standing
+- Live sharing: `live_share_enabled` / `live_share_disabled` `{from}` when the
+  runner turns the per-device sharing switch on or off (`from`: `recorder`, or
+  `race_week` when the race-week card turned it on with a sent link) — since the standing
   link (2026-09) that switch is also what publishes a run to it, so those two
   are the per-run visibility signal. `live_share_link_created` `{}` now fires
   roughly once per account (claiming the address), and

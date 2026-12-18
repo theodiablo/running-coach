@@ -33,7 +33,7 @@
     "titleDay": "¿Quién te sigue el {{day}}?",
     "titleNext": "¿Quién te sigue el {{day}} que viene?",
     "body": "Tu enlace muestra dónde estás durante la carrera. No hace falta la app.",
-    "bodyOff": "Tu enlace mostrará dónde estás cuando el seguimiento en directo esté activado para la carrera. No hace falta la app.",
+    "bodyOff": "Activa «{{toggle}}» para la carrera y tu enlace mostrará dónde estás. No hace falta la app. No es un dispositivo de seguridad: nunca cuentes con él si necesitas ayuda.",
     "send": "Enviar mi enlace",
     "sendOn": "Activar y enviar mi enlace",
     "notNow": "Ahora no",

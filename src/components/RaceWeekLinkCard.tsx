@@ -39,7 +39,11 @@ export function RaceWeekLinkCard({ date, days, onSeen, onSent, onDismiss, showTo
   const share = async (token: string) => {
     const url = watchUrl(token);
     const result = await shareText({ text: t("liveShare.raceWeek.message", { url }), url });
-    if (result === "shared" || result === "copied") { setNote(result === "shared" ? "sent" : "copied"); onSent(); }
+    if (result === "shared" || result === "copied") {
+      // Sharing turns on only once the link really went out: a cancelled send leaves it as it was.
+      if (!armed) { setLiveShareArmed(true, "race_week"); setArmed(true); }
+      setNote(result === "shared" ? "sent" : "copied"); onSent();
+    }
     else if (result === "blocked") setNote("ready");
     else if (result === "failed") showToast(url);
   };
@@ -53,7 +57,6 @@ export function RaceWeekLinkCard({ date, days, onSeen, onSent, onDismiss, showTo
 
   const send = () => {
     if (link.busy) return;
-    if (!armed) { setLiveShareArmed(true); setArmed(true); }
     if (!link.token) { setAskCreate(true); return; }
     if (!link.confirmed) { showToast(t("liveShare.link.unconfirmed"), "err"); return; }
     void share(link.token);
@@ -66,7 +69,7 @@ export function RaceWeekLinkCard({ date, days, onSeen, onSent, onDismiss, showTo
         <span className="w-9 h-9 shrink-0 rounded-full bg-ok/15 text-ok-fg grid place-items-center"><Radio size={17}/></span>
         <div className="min-w-0">
           <p className="text-sm font-bold text-fg-strong">{title}</p>
-          <p className="text-xs text-fg-muted leading-snug mt-0.5">{t(armed ? "liveShare.raceWeek.body" : "liveShare.raceWeek.bodyOff")}</p>
+          <p className="text-xs text-fg-muted leading-snug mt-0.5">{armed ? t("liveShare.raceWeek.body") : t("liveShare.raceWeek.bodyOff", { toggle: t("liveShare.toggle.label") })}</p>
         </div>
       </div>
       {done ? (

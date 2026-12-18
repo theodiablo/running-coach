@@ -267,7 +267,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   }, [markShareUsed]);
   const armShare = (on: boolean) => {
     setShareLive(on);
-    setLiveShareArmed(on);
+    setLiveShareArmed(on, "recorder");
     // Idle: nothing is on the air yet, and startTracking mints the token.
     if (state === "idle") return;
     if (on) putOnAir(); else takeOffAir();

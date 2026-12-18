@@ -33,7 +33,7 @@
     "titleDay": "Qui te suit {{day}} ?",
     "titleNext": "Qui te suit {{day}} prochain ?",
     "body": "Ton lien montre où tu es pendant la course. Pas besoin de l'appli.",
-    "bodyOff": "Ton lien montrera où tu es dès que le suivi en direct sera activé pour la course. Pas besoin de l'appli.",
+    "bodyOff": "Active « {{toggle}} » pour la course et ton lien montre où tu es. Pas besoin de l'appli. Ce n'est pas un dispositif de sécurité : ne compte jamais sur lui en cas de besoin.",
     "send": "Envoyer mon lien",
     "sendOn": "Activer et envoyer mon lien",
     "notNow": "Pas maintenant",

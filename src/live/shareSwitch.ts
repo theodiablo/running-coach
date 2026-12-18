@@ -6,8 +6,8 @@ export const liveShareArmed = (): boolean => {
   try { return localStorage.getItem(LIVE_SHARE_KEY) === "1"; } catch { return false; }
 };
 
-// The one writer of the switch (recorder toggle, race-week card).
-export const setLiveShareArmed = (on: boolean) => {
+// The runner's own flips of the switch (onboarding seeds it without an event).
+export const setLiveShareArmed = (on: boolean, from: "recorder" | "race_week") => {
   try { localStorage.setItem(LIVE_SHARE_KEY, on ? "1" : "0"); } catch { /* quota — non-fatal */ }
-  track(on ? "live_share_enabled" : "live_share_disabled", {});
+  track(on ? "live_share_enabled" : "live_share_disabled", { from });
 };

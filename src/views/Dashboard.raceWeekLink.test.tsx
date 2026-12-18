@@ -80,7 +80,8 @@ describe("Dashboard race-week link prompt", () => {
     localStorage.setItem(LIVE_SHARE_KEY, "0");
     renderDash();
     expect(title()).not.toBeNull();
-    expect(screen.getByText(/once live sharing is on for the race/)).toBeInTheDocument();
+    expect(screen.getByText(/Turn on “Share this run” for the race/)).toBeInTheDocument();
+    expect(screen.getByText(/Not a safety device/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Turn on and send my link" })).toBeInTheDocument();
   });
 
@@ -90,8 +91,19 @@ describe("Dashboard race-week link prompt", () => {
     renderDash();
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "Turn on and send my link" }));
-    expect(localStorage.getItem(LIVE_SHARE_KEY)).toBe("1");
     await waitFor(() => expect(shareText).toHaveBeenCalled());
+    await waitFor(() => expect(localStorage.getItem(LIVE_SHARE_KEY)).toBe("1"));
+  });
+
+  it("leaves the switch off when the link never went out", async () => {
+    localStorage.setItem(LIVE_SHARE_KEY, "0");
+    shareText.mockResolvedValue("dismissed");
+    renderDash();
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Turn on and send my link" }));
+    await waitFor(() => expect(shareText).toHaveBeenCalled());
+    await settle();
+    expect(localStorage.getItem(LIVE_SHARE_KEY)).toBe("0");
   });
 
   it("arms the switch, then asks before creating a link when there is none", async () => {
@@ -101,9 +113,10 @@ describe("Dashboard race-week link prompt", () => {
     renderDash();
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "Turn on and send my link" }));
-    expect(localStorage.getItem(LIVE_SHARE_KEY)).toBe("1");
     expect(screen.getByText("Create your sharing link?")).toBeInTheDocument();
     expect(shareText).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(localStorage.getItem(LIVE_SHARE_KEY)).toBe("0");
   });
 
   it("spends through a patch when the hub offers one, never a stale whole-blob write", () => {
