@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { HistoryView } from "./HistoryView";
 import type { Run } from "../types";
@@ -26,5 +26,21 @@ describe("HistoryView week grouping", () => {
   it("names the year on a week from another year", () => {
     view([run("2025-12-30", 5)]);
     expect(screen.getByText("29 Dec – 4 Jan 2026")).toBeInTheDocument();
+  });
+});
+
+describe("HistoryView highlight scroll", () => {
+  it("scrolls to the flagged run again when navigated to the same runs", () => {
+    const spy = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = spy;
+    onTestFinished(() => { Element.prototype.scrollIntoView = original; });
+    const runs = [run("2026-10-08", 8)];
+    const highlight = { ids: ["2026-10-08"], label: "HR added" };
+    const props = { runs, deleteRun: () => {}, updateRun: () => {} };
+    const { rerender } = render(<HistoryView {...props} highlight={highlight} navKey={1}/>);
+    expect(spy).toHaveBeenCalledTimes(1);
+    rerender(<HistoryView {...props} highlight={{ ...highlight }} navKey={2}/>);
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 });
