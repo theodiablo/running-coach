@@ -425,7 +425,7 @@ Sending goes through SES on a dedicated identity, `mail.camboulive.solutions`
 and sends the contribution notifier, and which any future marketing sending
 would otherwise share. **Auth mail gets its own reputation on purpose**: a
 campaign's complaint rate must never be able to take password resets down with
-it. Marketing mail is a separate identity and a separate sender when it exists;
+it. News mail has its own identity, `news.camboulive.solutions` (`docs/email.md`);
 it never goes through GoTrue, whose mailer is for user-triggered transactional
 links only.
 

@@ -6,12 +6,21 @@ Running Coach sends two kinds of mail, and they never share a path:
   GoTrue on `mail.camboulive.solutions` (`infra/ses_sending.tf`,
   `docs/release.md`). It is transactional, has no unsubscribe, and must never
   carry an announcement.
-- **News mail** (a new feature, sent rarely) is everything else. It needs its own
-  SES identity and configuration set, so complaints about a campaign can't hurt
-  the reputation that password resets depend on. **That identity doesn't exist
-  yet**: add it in `infra/` before the first send. A new identity in the same
-  account and region inherits production access; it only needs its DKIM records
-  verified.
+- **News mail** (a new feature, sent rarely) is everything else. It leaves from
+  its own SES identity, `news.camboulive.solutions`, with its own configuration
+  set `runapp-news` (`infra/ses_news.tf`), so complaints about a campaign can't
+  hurt the reputation that password resets depend on. A complaint or a bounce
+  suppresses that address for news mail. The identity inherits the account's
+  production access and only needs its DKIM records, which Terraform writes, to
+  verify. Send as `Running Coach <hello@news.camboulive.solutions>`.
+
+**There is no news sending credential yet.** The apply role may only create an
+IAM user carrying the auth SMTP boundary (`run-app-ses-smtp-boundary`), which
+allows sending from the auth identity alone, and it can't rewrite that boundary.
+A news sender needs its own boundary (send from `news.` and `runapp-news`
+only) plus a matching grant on the apply role: a security-reviewed change of
+its own. For a one-off send, a key made by hand for a user under that boundary
+works the same way the SMTP key does (`infra/README.md`).
 
 ## Consent
 

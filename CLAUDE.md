@@ -245,8 +245,9 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   leaves through **our own SES identity** (`mail.camboulive.solutions`, its DNS
   records included, in `infra/ses_sending.tf`), never Supabase's built-in SMTP — that one is capped
   at 2 emails/hour *project-wide* and its 429 is what the mailer-cooldown copy
-  above exists for. Marketing mail is a separate identity and never goes
-  through GoTrue, whose mailer is transactional-only.
+  above exists for. News mail leaves from its own identity
+  (`news.camboulive.solutions`, `infra/ses_news.tf`) and never goes through
+  GoTrue, whose mailer is transactional-only (`docs/email.md`).
 - **Multi-user:** open public signups — no single-user assumptions; per-user
   isolation via RLS on `app_state` and `profiles`.
 - **Runner data crosses users through four doors only.** Live sharing
