@@ -85,5 +85,21 @@
   "cheers_other": "{{count}} ánimos",
   "cheersMax": "Más de 500 ánimos",
   "showCheers": "Mostrar los ánimos",
-  "showCheersHint": "El número de ánimos que recibió tu salida"
+  "showCheersHint": "El número de ánimos que recibió tu salida",
+  "badge": {
+    "title": "Compartir esta insignia",
+    "eyebrow": "Insignia desbloqueada",
+    "count": "{{unlocked}} de {{total}} insignias",
+    "summary": "Insignia desbloqueada: {{label}}. {{desc}}. {{unlocked}} de {{total}} insignias conseguidas.",
+    "open": "Compartir insignia",
+    "openNamed": "Compartir {{label}}"
+  },
+  "badges": {
+    "title": "Compartir tus insignias",
+    "eyebrow": "Mis insignias",
+    "of": "de {{total}}",
+    "caption": "insignias conseguidas",
+    "summary": "{{unlocked}} de {{total}} insignias conseguidas.",
+    "open": "Compartir"
+  }
 }

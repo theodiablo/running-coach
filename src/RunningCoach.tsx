@@ -31,6 +31,9 @@ import { readRecoveryBuffer, type RecoveryBuffer } from "./utils/runRecovery";
 import { distanceKm } from "./utils/geo";
 import { ymd, fmt } from "./utils/format";
 import { computeBadges, unlockedIds } from "./utils/badges";
+import { canShareImage } from "./share/shareImage";
+import type { MomentEntry, ShareMoment } from "./share/moments";
+import { MomentShareGate } from "./modals/MomentShareGate";
 import { runAchievements, isPersonalBest, type EffortRank } from "./utils/bestEfforts";
 import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
 import { syncSessionReminders, clearSessionReminders } from "./notify/sessionReminders";
@@ -447,6 +450,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // eslint-disable-next-line react-hooks/refs
   leaveRacesRef.current = leaveRacesIntent;
   // Home's "someone joined your group" card, and the race page "See the group" opens (docs/race-group.md).
+  const [shareMoment, setShareMoment] = useState<{ moment: ShareMoment; entry: MomentEntry } | null>(null);
+  const openShareMoment = (moment: ShareMoment, entry: MomentEntry) => setShareMoment({ moment, entry });
   const [groupNews, setGroupNews] = useState<GroupHomeNews | null>(null);
   const [openGroupEdition, setOpenGroupEdition] = useState<string | null>(null);
 
@@ -925,7 +930,10 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     const fresh = unlocked.filter(id => !seenBadges.includes(id));
     if (!fresh.length) return nextRaces;
     const first = badges.find(b => b.id === fresh[0]);
-    showToast(fresh.length === 1 ? t("app.toasts.badgeUnlocked", { count: 1, label: first?.label || t("app.toasts.newBadge") }) : t("app.toasts.badgeUnlocked", { count: fresh.length }), "badge");
+    const share = first && canShareImage()
+      ? { label: t("shareCard.badges.open"), onClick: () => setShareMoment({ moment: { kind: "badge", badge: first, unlocked: unlocked.length, total: badges.length }, entry: "toast" }) }
+      : undefined;
+    showToast(fresh.length === 1 ? t("app.toasts.badgeUnlocked", { count: 1, label: first?.label || t("app.toasts.newBadge") }) : t("app.toasts.badgeUnlocked", { count: fresh.length }), "badge", share);
     return { ...nextRaces, seenBadges: unlocked };
   };
   const commitRaces = (next: RacesState) => { setRaces(next); db.set(STORAGE_KEYS.RACES, next); };
@@ -1532,7 +1540,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     resumeRecorderRef.current = null;
     dismissAll();
     setLogPrefill(null); setLogImportOpen(false); setPlanPrefill(null); setCoachResume(null);
-    setProgressSub("log"); setHighlight(null); setStretchOpen(null);
+    setProgressSub("log"); setHighlight(null); setStretchOpen(null); setShareMoment(null);
     setPendingGroupJoin(null); setOpenGroupEdition(null); clearLandingIntent();
     setTab("dash"); setHomeNonce(n => n + 1);
   };
@@ -1698,7 +1706,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const nextSheet = whatsNext ?? (calm && whatsNextDue(phaseInfo, plan, settings.whatsNextFor, todayStr)
     && !autoStartDue({ plan, settings, participations: races.participations || [], runs }, todayStr) ? { variant: "afterRace" as const } : null);
   const nextSheetKm = (nextSheet && "km" in nextSheet ? nextSheet.km : 0) || phaseInfo?.race?.km || Number(settings.distanceKm) || Number(plan?.goal?.distanceKm) || 0;
-  const shared = {groupNews, spendGroupNews, clearGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, premiumOpen, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, patchSettings, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
+  const shared = {groupNews, spendGroupNews, clearGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, premiumOpen, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, patchSettings, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openShareMoment, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
     // A {wNum, sId} link opens the tracker from that plan session so the saved
     // run auto-ticks it; a bare call (or an event from onClick={openTracker})
     // opens it unlinked. Guard on shape so a click event never counts as a link.
@@ -1819,6 +1827,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         data={{runs, plan, settings, races, userContext, ...(stretchLog.length ? {stretchLog} : {}), ...(backupRoutes.length ? {routes: backupRoutes} : {})}}
         onClose={() => setShowBackup(false)}/>
       }
+      {shareMoment && <MomentShareGate moment={shareMoment.moment} entry={shareMoment.entry} showToast={showToast} onClose={() => setShareMoment(null)}/>}
       {showRestore && <RestoreModal onRestore={handleRestore}     onClose={() => setShowRestore(false)}/>}
       {showSettings && <SettingsModal
         settings={settings} saveSettings={saveSettings} userContext={userContext} saveUserContext={saveUserContext} showToast={showToast}

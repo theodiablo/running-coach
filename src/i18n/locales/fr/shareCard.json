@@ -85,5 +85,21 @@
   "cheers_other": "{{count}} encouragements",
   "cheersMax": "Plus de 500 encouragements",
   "showCheers": "Afficher les encouragements",
-  "showCheersHint": "Le nombre d'encouragements reçus pendant ta sortie"
+  "showCheersHint": "Le nombre d'encouragements reçus pendant ta sortie",
+  "badge": {
+    "title": "Partager ce badge",
+    "eyebrow": "Badge débloqué",
+    "count": "{{unlocked}} badges sur {{total}}",
+    "summary": "Badge débloqué : {{label}}. {{desc}}. {{unlocked}} badges obtenus sur {{total}}.",
+    "open": "Partager le badge",
+    "openNamed": "Partager {{label}}"
+  },
+  "badges": {
+    "title": "Partager tes badges",
+    "eyebrow": "Mes badges",
+    "of": "sur {{total}}",
+    "caption": "badges obtenus",
+    "summary": "{{unlocked}} badges obtenus sur {{total}}.",
+    "open": "Partager"
+  }
 }

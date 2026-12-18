@@ -85,5 +85,21 @@
   "cheers_other": "{{count}} cheers",
   "cheersMax": "500+ cheers",
   "showCheers": "Show cheers",
-  "showCheersHint": "The number of cheers your run got"
+  "showCheersHint": "The number of cheers your run got",
+  "badge": {
+    "title": "Share this badge",
+    "eyebrow": "Badge unlocked",
+    "count": "{{unlocked}} of {{total}} badges",
+    "summary": "Badge unlocked: {{label}}. {{desc}}. {{unlocked}} of {{total}} badges earned.",
+    "open": "Share badge",
+    "openNamed": "Share {{label}}"
+  },
+  "badges": {
+    "title": "Share your badges",
+    "eyebrow": "My badges",
+    "of": "of {{total}}",
+    "caption": "badges earned",
+    "summary": "{{unlocked}} of {{total}} badges earned.",
+    "open": "Share"
+  }
 }

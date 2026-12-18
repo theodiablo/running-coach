@@ -9,7 +9,7 @@ afterEach(cleanup);
 describe("MomentShareSheet", () => {
   it("loads through the gate and closes itself when the moment resolves to no card", async () => {
     const onClose = vi.fn();
-    const { container } = render(<MomentShareGate moment={{ kind: "year" }} entry="story" onClose={onClose} />);
+    const { container } = render(<MomentShareGate moment={{ kind: "badges", badges: [] }} entry="progress" onClose={onClose} />);
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(container.querySelector("[role=dialog]")).toBeNull();
   });

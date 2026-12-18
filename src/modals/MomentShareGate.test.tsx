@@ -11,7 +11,7 @@ afterEach(cleanup);
 describe("MomentShareGate", () => {
   it("lets back / Escape close the builder while its chunk is still loading, and only the builder", () => {
     const onClose = vi.fn();
-    render(<MomentShareGate moment={{ kind: "badge" }} entry="toast" onClose={onClose} />);
+    render(<MomentShareGate moment={{ kind: "badges", badges: [] }} entry="toast" onClose={onClose} />);
     expect(dismissTop()).toBe(true);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
