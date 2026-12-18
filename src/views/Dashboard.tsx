@@ -33,7 +33,7 @@ import { stretchSuggestion, stretchesThisWeek } from "../utils/stretchSuggest";
 import { fieldIntroCandidates } from "../raceField";
 import { GarminIntroCard } from "../components/GarminIntroCard";
 import { garminProvider } from "../imports/providers/garmin";
-import { cachedCloudStatus } from "../imports/cloudStatus";
+import { cachedCloudStatus, refreshCloudStatus } from "../imports/cloudStatus";
 import { FieldIntroCard } from "../components/races/FieldIntroCard";
 import { GroupNewsCard } from "../components/races/GroupNewsCard";
 import type { GroupHomeNews } from "../raceGroup";
@@ -296,6 +296,14 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const [garminIntro, setGarminIntro] = useState<"held" | "gone" | null>(null);
   if (!garminIntro && garminIntroOpen && settings.garminIntroSeen !== true
     && garminProvider.isAvailable() && cachedCloudStatus("garmin") !== true) setGarminIntro("held");
+  // This device may never have asked (a new install): ask once, and drop the card for an account already connected.
+  const garminUnknown = garminIntro === "held" && cachedCloudStatus("garmin") === null;
+  useEffect(() => {
+    if (!garminUnknown) return;
+    let live = true;
+    refreshCloudStatus(garminProvider).then(on => { if (on && live) setGarminIntro("gone"); }).catch(() => {});
+    return () => { live = false; };
+  }, [garminUnknown]);
   // Premium only, with no locked twin for free accounts (docs/monetization.md, "The no-nag contract").
   const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;
   // Premium only, no locked twin. Held back while the weekly review owns the week (one coach card at a time).

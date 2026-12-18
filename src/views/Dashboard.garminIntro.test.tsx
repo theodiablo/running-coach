@@ -1,12 +1,15 @@
 import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import type { Run, SettingsState } from "../types";
 
 afterEach(cleanup);
 vi.mock("../telemetry", () => ({ track: vi.fn() }));
-const garmin = vi.hoisted(() => ({ available: true, connected: null as boolean | null }));
+const garmin = vi.hoisted(() => ({ available: true, connected: false as boolean | null, server: false }));
 vi.mock("../imports/providers/garmin", () => ({ garminProvider: { isAvailable: () => garmin.available } }));
-vi.mock("../imports/cloudStatus", () => ({ cachedCloudStatus: () => garmin.connected }));
+vi.mock("../imports/cloudStatus", () => ({
+  cachedCloudStatus: () => garmin.connected,
+  refreshCloudStatus: vi.fn(() => Promise.resolve(garmin.server)),
+}));
 vi.mock("../components/GarminIntroCard", () => ({
   GarminIntroCard: ({ onSeen, onConnect, onDismiss }: { onSeen: () => void; onConnect: () => void; onDismiss: () => void }) => (
     <div>
@@ -36,7 +39,7 @@ const renderDash = (over: Record<string, unknown> = {}) => {
 };
 const card = () => screen.queryByRole("button", { name: "garmin connect" });
 
-beforeEach(() => { garmin.available = true; garmin.connected = null; });
+beforeEach(() => { garmin.available = true; garmin.connected = false; garmin.server = false; });
 
 describe("Dashboard Garmin announcement", () => {
   it("shows to a flagged account and is spent once seen", () => {
@@ -79,8 +82,29 @@ describe("Dashboard Garmin announcement", () => {
     expect(card()).toBeNull();
   });
 
+  it("stays on screen once marked seen, until the runner leaves Home", () => {
+    const { props, view } = renderDash();
+    view.rerender(<Dashboard {...({ ...props, settings: { ...settings, garminIntroSeen: true } } as unknown as React.ComponentProps<typeof Dashboard>)} />);
+    expect(card()).not.toBeNull();
+  });
+
+  it("asks the server on a device that never checked, and drops the card for a connected account", async () => {
+    garmin.connected = null;
+    garmin.server = true;
+    renderDash();
+    await waitFor(() => expect(card()).toBeNull());
+  });
+
+  it("keeps the card when the server says not connected", async () => {
+    garmin.connected = null;
+    renderDash();
+    await Promise.resolve();
+    expect(card()).not.toBeNull();
+  });
+
   it("Not now hides it", () => {
     renderDash();
+    expect(card()).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "garmin dismiss" }));
     expect(card()).toBeNull();
   });

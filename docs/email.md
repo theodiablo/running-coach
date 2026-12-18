@@ -58,10 +58,14 @@ user id or the address, so it can't be guessed from either. There is no
   An unknown or malformed token answers `{state: "gone"}`. Repeating an opt-out
   keeps its first timestamp. Parsing is `_shared/emailPrefs.mjs`; the write is
   `email_news_preference()`.
+- **Accepted:** whoever holds a link (say, a forwarded email) can also
+  resubscribe that one account. It reaches nothing else, and the account's owner
+  can unsubscribe again from any later email.
 
 ## Sending (service role)
 
-Create the missing rows, then read each recipient with their token:
+Create the missing rows, then read each recipient with their token. Read the
+list right before sending, not hours earlier, so a recent opt-out is honoured:
 
 ```sql
 insert into public.email_preferences (user_id)

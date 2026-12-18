@@ -238,8 +238,9 @@ Settings → Integrations directly.
 
 It shows only to accounts carrying the **`garmin_intro`** feature flag
 (`profiles.features`, `docs/monetization.md` "Rollout by feature flag"), and
-never while Garmin is dormant (`garminProvider.isAvailable()`) or already seen
-as connected on this device. The flag is client-side hiding, nothing more.
+never while Garmin is dormant (`garminProvider.isAvailable()`) or connected.
+A device that never checked asks the server once (`refreshCloudStatus`) and
+drops the card if the account is already connected. The flag is client-side hiding, nothing more.
 
 **Only flag accounts once a live connect and a synced run have been verified**
 (see Verification): announcing an integration that fails on first use costs

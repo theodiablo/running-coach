@@ -142,6 +142,6 @@
     "title": "Tes sorties Garmin, directement ici",
     "body": "Connecte Garmin Connect et chaque sortie enregistrée sur ta montre arrive ici dès sa synchronisation, avec le parcours, l'allure et la fréquence cardiaque. Tu peux laisser ton téléphone à la maison. Les sorties d'avant la connexion restent sur Garmin ; importe-les en fichiers .fit.",
     "connect": "Connecter Garmin",
-    "notNow": "Plus tard"
+    "notNow": "Pas maintenant"
   }
 }
