@@ -17,6 +17,9 @@ Disallow: /join/
 # Shared run cards (/c/:token): the token is the capability, same reasoning.
 Disallow: /c/
 
+# News email unsubscribe links (/unsubscribe/:token): the token is the capability, same reasoning.
+Disallow: /unsubscribe/
+
 # Link-preview fetchers that obey robots.txt: blocked, a shared run link shows
 # no card at all. They read the page for that one post and don't index it, and
 # the page's own `noindex` still stands for anything that would.

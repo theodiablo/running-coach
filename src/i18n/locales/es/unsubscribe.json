@@ -1,0 +1,26 @@
+{
+  "docTitle": "Preferencias de correo · Running Coach",
+  "loading": "Cargando tus preferencias de correo",
+  "subscribed": {
+    "title": "Recibes las novedades de Running Coach",
+    "body": "Un correo de vez en cuando cuando llega algo nuevo a la app. Los correos sobre tu cuenta, como los enlaces de inicio de sesión y el cambio de contraseña, van aparte y siempre te llegan.",
+    "action": "Darme de baja"
+  },
+  "resubscribed": {
+    "title": "Vuelves a estar en la lista"
+  },
+  "unsubscribed": {
+    "title": "Te has dado de baja",
+    "body": "Ya no te enviaremos correos de novedades. Los correos sobre tu cuenta, como los enlaces de inicio de sesión y el cambio de contraseña, te siguen llegando.",
+    "action": "Volver a suscribirme"
+  },
+  "gone": {
+    "title": "Este enlace ya no funciona",
+    "body": "Puede que pertenezca a una cuenta eliminada. Si todavía recibes correos de novedades, usa el enlace del más reciente."
+  },
+  "error": {
+    "title": "No hemos podido conectar con el servidor",
+    "body": "No ha cambiado nada. Revisa tu conexión y vuelve a intentarlo.",
+    "retry": "Reintentar"
+  }
+}

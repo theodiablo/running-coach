@@ -570,6 +570,8 @@ export default function App() {
   const { premiumUntil, userFeatures, globalFeatures, refresh: refreshPremium } = usePremiumState(uid);
   // May this account see premium affordances and paywall spots?
   const premiumOpen = hasFeature("premium", { userFeatures, globalFeatures });
+  // The Garmin announcement card on Home (docs/integrations-garmin.md, "Announcing it").
+  const garminIntroOpen = hasFeature("garmin_intro", { userFeatures, globalFeatures });
   // The store SDK is configured only for accounts that can see premium; the Premium page re-ensures it on use.
   const billingWanted = !!uid && (isPremiumActive(premiumUntil) || premiumOpen);
   useEffect(() => {
@@ -643,7 +645,7 @@ export default function App() {
   return (
     <>
       <RunningCoach key={storeNonce} onSignOut={signOutFlushed} user={session.user}
-        premiumUntil={premiumUntil} premiumOpen={premiumOpen} onRefreshPremium={refreshPremium}
+        premiumUntil={premiumUntil} premiumOpen={premiumOpen} garminIntroOpen={garminIntroOpen} onRefreshPremium={refreshPremium}
         availableUpdate={appUpdate} reviewChannel={reviewChannel} />
       <ConsentBanner onConsentChange={(ok) => { if (ok) identifyUser(session.user.id); }} />
     </>

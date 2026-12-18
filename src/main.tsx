@@ -16,6 +16,7 @@ import { ChunkLoadBoundary } from './components/ChunkLoadBoundary'
 import { isWatchListPath, parseWatchToken } from './live/shareLink'
 import { parseJoinToken } from './raceGroupInvite'
 import { parseCardToken } from './card/cardToken'
+import { parseUnsubscribeToken } from './unsubscribe/unsubscribeLink'
 import { adoptLandingFromUrl } from './utils/landingIntent'
 import App from './App'
 
@@ -41,6 +42,12 @@ const PublicCard = import.meta.env.VITE_NATIVE_BUILD
   : lazy(() => import('./card/PublicCard'))
 const cardToken = PublicCard ? parseCardToken(window.location.pathname) : null
 const cardPage = !!PublicCard && cardToken !== null
+// `/unsubscribe/:token` is the news email opt-out: public, the same branch-before-App rule; sends no analytics.
+const PublicUnsubscribe = import.meta.env.VITE_NATIVE_BUILD
+  ? null
+  : lazy(() => import('./unsubscribe/PublicUnsubscribe'))
+const unsubToken = PublicUnsubscribe ? parseUnsubscribeToken(window.location.pathname) : null
+const unsubPage = !!PublicUnsubscribe && unsubToken !== null
 // `?ds`: the design-system gallery, in dev and PR previews only (folded out of production and native).
 const Gallery = (import.meta.env.DEV || import.meta.env.VITE_APP_ENV === 'preview') && !import.meta.env.VITE_NATIVE_BUILD
   ? lazy(() => import('./ds/Gallery'))
@@ -49,7 +56,7 @@ const galleryPage = !!Gallery && new URLSearchParams(window.location.search).has
 
 // The watch page's "Start my plan" lands on `/?start=plan`: stash it before anything can
 // navigate away (OAuth), and drop the param. Web only, on the app's own route.
-if (!import.meta.env.VITE_NATIVE_BUILD && !watchPage && !joinPage && !cardPage && !galleryPage) {
+if (!import.meta.env.VITE_NATIVE_BUILD && !watchPage && !joinPage && !cardPage && !unsubPage && !galleryPage) {
   const { search } = adoptLandingFromUrl(window.location.search)
   if (search !== window.location.search)
     window.history.replaceState(null, '', window.location.pathname + search + window.location.hash)
@@ -57,9 +64,9 @@ if (!import.meta.env.VITE_NATIVE_BUILD && !watchPage && !joinPage && !cardPage &
 
 // Start telemetry (no-op until a provider is wired in and the user consents)
 // and catch foreground errors that escape React. Both honour the consent flag.
-// The public watch page instead counts anonymous, storage-free pageviews; the invite and card pages send nothing.
+// The public watch page instead counts anonymous, storage-free pageviews; the invite, card and unsubscribe pages send nothing.
 if (watchPage) initPublicPageTelemetry()
-else if (!galleryPage && !joinPage && !cardPage) initTelemetry()
+else if (!galleryPage && !joinPage && !cardPage && !unsubPage) initTelemetry()
 installGlobalErrorHandlers()
 
 const root = document.getElementById('root')
@@ -89,6 +96,12 @@ const tree = () =>
     <ChunkLoadBoundary fallback={<App />}>
       <Suspense fallback={<div className="h-screen bg-page" />}>
         <PublicCard token={cardToken} />
+      </Suspense>
+    </ChunkLoadBoundary>
+  ) : unsubToken !== null && PublicUnsubscribe ? (
+    <ChunkLoadBoundary fallback={<App />}>
+      <Suspense fallback={<div className="h-screen bg-page" />}>
+        <PublicUnsubscribe token={unsubToken} />
       </Suspense>
     </ChunkLoadBoundary>
   ) : (
