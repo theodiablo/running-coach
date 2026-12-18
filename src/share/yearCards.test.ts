@@ -142,7 +142,8 @@ describe("journey page", () => {
       const { ctx, texts } = instrumented();
       drawFor("journey-single", lng)(ctx);
       const all = texts.map(d => d.s).join("|");
-      expect(all).toMatch(/878 km/);
+      // The route length is floored: a rounded-up figure times the count could exceed the total printed above it.
+      expect(all).toMatch(/877 km/);
       expect(all).toContain(tFor(lng)("shareCard.year.places.berlin"));
       expect(all).toMatch(/1[ \u202f\u00a0,.]?235/);
       expect(all).toMatch(/118/);

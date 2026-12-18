@@ -26,7 +26,7 @@ const capital = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 const monthInitial = (lang: string, i: number) => new Intl.DateTimeFormat(lang, { month: "narrow" }).format(new Date(2000, i, 15));
 const dayLong = (lang: string, date: string) => new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" }).format(new Date(date + "T00:00:00"));
 const count = (lang: string, v: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(v);
-const hoursOf = (sec: number) => { const h = sec / 3600; return h >= 10 ? Math.round(h) : Math.round(h * 10) / 10; };
+const hoursOf = (sec: number) => { const h = sec / 3600; return h >= 10 ? Math.floor(h) : Math.round(h * 10) / 10; };
 
 function frame(ctx: Ctx, c: YearCtx, glow = false) {
   ctx.fillStyle = INK;
@@ -198,7 +198,7 @@ function drawJourney(ctx: Ctx, c: YearCtx, p: Extract<YearPage, { kind: "journey
   const lh = Math.round(head.size * 1.12);
   head.lines.forEach((l, i) => text(ctx, l, PAD, 412 + 8 + head.size * 0.9 + i * lh, font(900, head.size, DISPLAY), LIGHT));
   const after = 412 + 8 + head.size * 0.9 + (head.lines.length - 1) * lh;
-  text(ctx, fitText(ctx, t("shareCard.year.journey.caption", { km: whole(lang, p.routeKm) }), MAX_W, 600, 13, 10), PAD, after + 26, ctx.font, MUTED);
+  text(ctx, fitText(ctx, t("shareCard.year.journey.caption", { km: whole(lang, Math.floor(p.routeKm)) }), MAX_W, 600, 13, 10), PAD, after + 26, ctx.font, MUTED);
 
   if (time) {
     ctx.fillStyle = LINE;

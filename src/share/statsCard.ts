@@ -23,7 +23,7 @@ export function statsModel(totals: PeriodTotals, t: TFn, lang: string, title: st
   const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
   const whole = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
   const hours = totals.timeSec / 3600;
-  const hoursShown = hours >= 10 ? Math.round(hours) : Math.round(hours * 10) / 10;
+  const hoursShown = hours >= 10 ? Math.floor(hours) : Math.round(hours * 10) / 10;
   const all: (StatsFigure | false)[] = [
     totals.elevation != null && { id: "climb", value: `${whole.format(Math.round(totals.elevation))} m`, label: t("shareCard.stats.climb") },
     hoursShown > 0 && { id: "hours", value: nf.format(hoursShown), label: t("shareCard.stats.hours", { count: hoursShown }) },

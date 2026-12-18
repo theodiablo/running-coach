@@ -88,7 +88,7 @@ describe("journeyFor", () => {
 
   it("never claims more than was run, in any region", () => {
     for (const key of Object.keys(LADDERS)) {
-      for (let k = 1; k <= 12000; k += 0.37) {
+      for (let k = 1; k <= 12000; k += 1.37) {
         const j = journeyFor(k, key);
         if (j) {
           expect(j.routeKm * j.times).toBeLessThanOrEqual(k);

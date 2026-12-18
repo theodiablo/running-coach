@@ -85,7 +85,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   };
 
   const shareAsLink = async (h: CardSheetHandle) => {
-    if (!run.id) return;
+    if (!run.id || h.working) return;
     setLinking(true);
     setLinkNotice(null);
     try {
