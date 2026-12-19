@@ -560,12 +560,13 @@ export default function App() {
   // it and this remounts the app over it with a notice. Parked, not emitted: a live
   // dispatch would be drained by the OUTGOING RunningCoach and die in its unmount.
   useEffect(() => subscribeStoreRefresh(reason => {
-    // Never tear down a live recording or unresumed interrupted-run offer; skipping
-    // the remount only leaves views stale until next boot. BOTH recorders count:
+    // Never tear down a live recording or unresumed interrupted-run offer; skipping the
+    // remount (false) leaves views stale, and db merges their saves against what they show. BOTH recorders count:
     // indoor keeps its buffer under its own key (docs/indoor-sessions.md).
-    if (readRecoveryBuffer() || readRecoveryBuffer(INDOOR_RUN_KEY)) return;
+    if (readRecoveryBuffer() || readRecoveryBuffer(INDOOR_RUN_KEY)) return false;
     parkAuthNotice(reason === "merged" ? "app.offline.merged" : "app.offline.refreshed");
     setStoreNonce(n => n + 1);
+    return true;
   }), []);
 
   // Entitlement (profiles.premium_until) and feature flags: server truth, read for UI only and never awaited before

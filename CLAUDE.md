@@ -122,14 +122,17 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   handler that calls `setState`. Writes debounce ~600ms into a single upsert
   and flush on page hide/unload, one at a time (overlapping upserts on a slow
   link can land out of order). **Two devices can be open at once, so a save never
-  overwrites a write it has not seen:** each flush first checks the row's
-  `updated_at` against the one it last read or wrote (equality, since each device
-  stamps it from its own clock) and three-way merges a foreign write in
-  (`mergeBlobs`, `src/utils/blobMerge.ts`: run lists by id) before upserting,
-  then remounts the app. Every flush attempt first snapshots the cache
-  to localStorage (`UNSYNCED_STATE_KEY`); a failed upsert retries (online
-  event, foreground, and a timer backing off 30s → 5min) and a snapshot newer
-  than the server row is restored on the next boot — an offline save must survive the process being killed. Each
+  overwrites a write it has not seen:** the save is conditional on the row's
+  `updated_at` still being the one this device last read or wrote (compared
+  verbatim; each device stamps it from its own clock); on a conflict it reads
+  the row and three-way merges it (`mergeBlobs`, `src/utils/blobMerge.ts`: runs
+  by id, plan sessions by id, runIds released with their run, keys compared
+  order-free since jsonb reorders them), then remounts the app. If the remount
+  is skipped (a recording), later saves merge against what the UI still shows.
+  Every flush attempt first snapshots the cache, with the row it was made on,
+  to localStorage (`UNSYNCED_STATE_KEY`); a failed save retries (online
+  event, foreground, and a timer backing off 30s → 5min) and the snapshot is
+  merged into the server row on the next boot — an offline save must survive the process being killed. Each
   successful load/flush also mirrors the confirmed blob to `OFFLINE_STATE_KEY`
   for the offline boot below (cleared on sign-out — it's account data).
 - **A failed load must never become a write.** The upsert replaces the whole
@@ -139,9 +142,8 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   `"offline"`; a read still pending after `BOOT_READ_BUDGET_MS` boots the same
   way (`"slow"`) and reconciles when it lands, so a weak network never holds
   the splash. The first server contact then *reconciles before any upsert*
-  (foreign newer write wins over untouched/older local state, same
-  last-write-wins rule as the snapshot restore; `subscribeStoreRefresh`
-  remounts the app when the server row is adopted). With no usable mirror it
+  (a foreign write is adopted over untouched local state and merged with local
+  edits; `subscribeStoreRefresh` remounts the app when the cache changed). With no usable mirror it
   returns `"failed"` and the store stays read-only (`isStoreLoaded()`);
   `App.tsx` renders `StoreLoadError` (retry) rather than falling through to
   the app, which would read as a new account and trigger onboarding. Never

@@ -1,14 +1,25 @@
 // Three-way merge of the app_state blob when another device wrote since this one last read it;
 // `base` is the row both sides started from (CLAUDE.md "Persistence").
 import { STORAGE_KEYS } from "../constants";
+import type { Plan } from "../types";
+import { claimedRunIds, releaseRun } from "./sessionMatch";
+import { STRETCH_LOG_CAP } from "./stretchSuggest";
 
 export type Blob = Record<string, unknown>;
 type Item = { id: string | number } & Record<string, unknown>;
 
-const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const isPlain = (v: unknown): v is Blob => !!v && typeof v === "object" && !Array.isArray(v);
+
+// Key order is not content: Postgres returns jsonb objects with their keys reordered.
+const canon = (v: unknown): string => {
+  if (Array.isArray(v)) return `[${v.map(canon).join(",")}]`;
+  if (isPlain(v)) return `{${Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}`;
+  return JSON.stringify(v) ?? "undefined";
+};
+const same = (a: unknown, b: unknown) => a === b || canon(a) === canon(b);
 
 const isIdList = (v: unknown): v is Item[] =>
-  Array.isArray(v) && v.every(x => !!x && typeof x === "object" && (typeof (x as Item).id === "string" || typeof (x as Item).id === "number"));
+  Array.isArray(v) && v.every(x => isPlain(x) && (typeof x.id === "string" || typeof x.id === "number"));
 
 // Per item: a side's addition or edit survives, a deletion wins only over an item the other side left untouched.
 function mergeById(base: Item[], local: Item[], server: Item[]): Item[] {
@@ -27,19 +38,69 @@ function mergeById(base: Item[], local: Item[], server: Item[]): Item[] {
 
 const byDateDesc = (xs: Item[]) => [...xs].sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")));
 
-export function mergeBlobs(base: Blob, local: Blob, server: Blob): Blob {
+// Entries carry no id and are only ever appended (then capped): union them in time order.
+function mergeStretchLog(local: unknown[], server: unknown[]): unknown[] {
+  const seen = new Map<string, unknown>();
+  for (const e of [...server, ...local]) seen.set(canon(e), e);
+  const at = (e: unknown) => (isPlain(e) && typeof e.at === "number" ? e.at : 0);
+  return [...seen.values()].sort((a, b) => at(a) - at(b)).slice(-STRETCH_LOG_CAP);
+}
+
+// Local plan, except a session this device left as it was and the other device changed (a run
+// linked, a session ticked or moved there). A rebuilt plan has new session ids and stays whole.
+function mergePlan(base: Blob, local: Blob, server: Blob): Blob {
+  const sessions = (p: Blob) => {
+    const m = new Map<string, unknown>();
+    for (const w of Array.isArray(p.weeks) ? p.weeks : [])
+      for (const s of isPlain(w) && Array.isArray(w.sessions) ? w.sessions : []) if (isPlain(s) && s.id != null) m.set(String(s.id), s);
+    return m;
+  };
+  const b = sessions(base), s = sessions(server);
+  if (!Array.isArray(local.weeks)) return local;
+  return {
+    ...local,
+    weeks: local.weeks.map(w => !isPlain(w) || !Array.isArray(w.sessions) ? w : {
+      ...w,
+      sessions: w.sessions.map(ls => {
+        if (!isPlain(ls) || ls.id == null) return ls;
+        const id = String(ls.id), bs = b.get(id), ss = s.get(id);
+        return bs !== undefined && ss !== undefined && same(ls, bs) ? ss : ls;
+      }),
+    }),
+  };
+}
+
+function mergeValue(key: string, base: unknown, local: unknown, server: unknown, top: boolean): unknown {
+  if (same(local, base)) return server;
+  if (same(server, base)) return local;
+  if (isIdList(local) && isIdList(server)) {
+    const merged = mergeById(isIdList(base) ? base : [], local, server);
+    return top && key === STORAGE_KEYS.RUNS ? byDateDesc(merged) : merged;
+  }
+  if (top && key === STORAGE_KEYS.STRETCH_LOG && Array.isArray(local) && Array.isArray(server)) return mergeStretchLog(local, server);
+  if (top && key === STORAGE_KEYS.PLAN && isPlain(local) && isPlain(server)) return mergePlan(isPlain(base) ? base : {}, local, server);
+  if (isPlain(local) && isPlain(server)) return mergeObjects(isPlain(base) ? base : {}, local, server, false);
+  return local; // both edited one value: this device's newer edit wins, as before
+}
+
+function mergeObjects(base: Blob, local: Blob, server: Blob, top: boolean): Blob {
   const out: Blob = {};
   for (const k of new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(server)])) {
-    const localChanged = !same(local[k], base[k]);
-    const serverChanged = !same(server[k], base[k]);
-    let v: unknown;
-    if (!localChanged) v = server[k];
-    else if (!serverChanged) v = local[k];
-    else if (isIdList(local[k]) && isIdList(server[k])) {
-      const merged = mergeById(isIdList(base[k]) ? base[k] : [], local[k], server[k]);
-      v = k === STORAGE_KEYS.RUNS ? byDateDesc(merged) : merged;
-    } else v = local[k]; // both edited one value: this device's newer edit wins, as before
+    const v = mergeValue(k, base[k], local[k], server[k], top);
     if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+
+export function mergeBlobs(base: Blob, local: Blob, server: Blob): Blob {
+  const out = mergeObjects(base, local, server, true);
+  // A session keeps its runId only while the run survives the merge (sessionMatch: "a runId never outlives its run").
+  const plan = out[STORAGE_KEYS.PLAN] as Plan | null | undefined;
+  if (plan && isIdList(out[STORAGE_KEYS.RUNS] ?? [])) {
+    const ids = new Set(((out[STORAGE_KEYS.RUNS] ?? []) as Item[]).map(r => String(r.id)));
+    let next: Plan | null = plan;
+    for (const id of claimedRunIds(plan)) if (!ids.has(id)) next = releaseRun(next, id);
+    out[STORAGE_KEYS.PLAN] = next;
   }
   return out;
 }

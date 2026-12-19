@@ -42,6 +42,11 @@ let loaded = false;
 // `lastLocalWriteAt`: newest local edit this session (null = read-only so far).
 let offlinePending = false;
 let confirmedAt = 0;
+// The same stamp verbatim (null = no row known): the conditional save matches on it exactly.
+let confirmedIso: string | null = null;
+// Set while the UI still shows data from before a merge or adoption (App skipped its remount for
+// a recording): later saves are merged against what the UI saw, not against the newer row.
+let staleBase: Record<string, unknown> | null = null;
 let lastLocalWriteAt: number | null = null;
 
 // How stale the mirror may be and still boot the app offline. Bounded so a
@@ -70,12 +75,19 @@ export const isStoreReconciled = () => loaded && !offlinePending;
 type RefreshListener = () => void;
 // "offline": a row adopted on reconnect; "merged": another device's write folded into this one's.
 export type RefreshReason = "offline" | "merged";
-const refreshListeners = new Set<(reason: RefreshReason) => void>();
-export function subscribeStoreRefresh(cb: (reason: RefreshReason) => void) {
+// A listener returns false when it could not remount (the UI keeps its old copies).
+type StoreRefreshListener = (reason: RefreshReason) => boolean | void;
+const refreshListeners = new Set<StoreRefreshListener>();
+export function subscribeStoreRefresh(cb: StoreRefreshListener) {
   refreshListeners.add(cb);
   return () => { refreshListeners.delete(cb); };
 }
-const notifyRefresh = (reason: RefreshReason) => refreshListeners.forEach(cb => { try { cb(reason); } catch { /* listener's problem */ } });
+// Whether the UI now reflects the cache.
+const notifyRefresh = (reason: RefreshReason): boolean => {
+  let remounted = true;
+  refreshListeners.forEach(cb => { try { if (cb(reason) === false) remounted = false; } catch { /* listener's problem */ } });
+  return remounted;
+};
 
 // Fired when an offline- or slow-booted store becomes reconciled without a remount, so work
 // that waits on isStoreReconciled() (the plan automation) gets its turn this session.
@@ -94,7 +106,7 @@ type RowRead = { ok: true; row: { data?: unknown; updated_at?: string | null } |
 // auth-js then caches the failure for 60s), supabase-js sends the anon key and RLS answers
 // "no row" with no error: taken at face value that is a brand-new account, whose empty blob
 // would then be upserted over the real one. So the token is pinned to the request.
-async function readRow(uid: string, columns: "data, updated_at" | "updated_at" = "data, updated_at"): Promise<RowRead> {
+async function readRow(uid: string): Promise<RowRead> {
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.access_token || session.user?.id !== uid) {
@@ -103,7 +115,7 @@ async function readRow(uid: string, columns: "data, updated_at" | "updated_at" =
     }
     const { data, error } = await supabase
       .from("app_state")
-      .select(columns)
+      .select("data, updated_at")
       .eq("user_id", uid)
       .setHeader("Authorization", `Bearer ${session.access_token}`)
       .maybeSingle();
@@ -142,6 +154,8 @@ export async function initStore(uid: string): Promise<StoreInitResult> {
   loaded = false;
   offlinePending = false;
   confirmedAt = 0;
+  confirmedIso = null;
+  staleBase = null;
   lastLocalWriteAt = null;
   retryDelay = RETRY_MS;
   settledSeq = writeSeq;
@@ -171,7 +185,7 @@ export async function initStore(uid: string): Promise<StoreInitResult> {
   // as server-confirmed would later reconcile them away as "no local edits".
   // The snapshot itself keeps carrying the unconfirmed data.
   writeMirror(data?.updated_at ?? null, serverData);
-  restoreSnapshot(uid, data?.updated_at ?? null);
+  restoreSnapshot(uid, data?.updated_at ?? null, serverData);
   return "loaded";
 }
 
@@ -198,15 +212,20 @@ function tryOfflineBoot(uid: string): StoreInitResult {
   loaded = true;
   offlinePending = true;
   confirmedAt = mirror.serverUpdatedAt || 0;
+  confirmedIso = mirror.serverUpdatedIso ?? null;
   base = { ...(mirror.data as Record<string, unknown>) };
-  // Same rule as restoreSnapshot: a snapshot newer than the last CONFIRMED
-  // server write is an offline save that never landed. Compared against the
-  // server baseline, not mirror.savedAt — the mirror may have been rewritten
-  // (a later boot) long after the snapshot without ever confirming it.
+  // A snapshot is a save that never landed. One carrying its ancestor reconciles from it; an older
+  // one counts only if newer than the CONFIRMED server write (not mirror.savedAt: a later boot
+  // may have rewritten the mirror without ever confirming the snapshot).
   const snap = readSnapshot();
-  if (snap && snap.userId === uid && snap.savedAt > (mirror.serverUpdatedAt || 0)
+  if (snap && snap.userId === uid && (snap.base || snap.savedAt > (mirror.serverUpdatedAt || 0))
     && snap.data && typeof snap.data === "object") {
     cache = snap.data as Record<string, unknown>;
+    if (snap.base) {
+      base = snap.base;
+      confirmedAt = snap.baseAt ?? 0;
+      confirmedIso = snap.baseIso ?? null;
+    }
     lastLocalWriteAt = snap.savedAt;
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(() => void flush(), 600);
@@ -219,7 +238,7 @@ function tryOfflineBoot(uid: string): StoreInitResult {
 
 // First server contact after an offline boot; decides who wins before any upsert:
 // - server unchanged since the mirror: our state is newest.
-// - server advanced: last-write-wins as in restoreSnapshot (local wins only if newer).
+// - server advanced: merged with the local edits (mergeBlobs).
 // - no local edits: adopt the server row.
 type ReconcileOutcome = "flush" | "adopted" | "unreachable";
 async function reconcile(): Promise<ReconcileOutcome> {
@@ -238,9 +257,10 @@ const rowAt = (row: { updated_at?: string | null } | null) => (row?.updated_at ?
 // The server row becomes the new base, so a retried flush does not merge it twice.
 function mergeForeign(row: { data?: unknown; updated_at?: string | null } | null, reason: RefreshReason) {
   const server = (row && row.data && typeof row.data === "object" ? row.data : {}) as Record<string, unknown>;
-  cache = mergeBlobs(base, cache, server);
+  const ancestor = staleBase ?? base;
+  cache = mergeBlobs(ancestor, cache, server);
   writeMirror(row?.updated_at ?? null, server);
-  notifyRefresh(reason);
+  staleBase = notifyRefresh(reason) ? null : ancestor;
 }
 
 function reconcileWith(data: { data?: unknown; updated_at?: string | null } | null): "flush" | "adopted" {
@@ -248,10 +268,13 @@ function reconcileWith(data: { data?: unknown; updated_at?: string | null } | nu
   const serverAt = rowAt(data);
   offlinePending = false;
   if (lastLocalWriteAt != null) {
-    if (serverAt === confirmedAt) notifyReconciled();
-    else mergeForeign(data, "offline");
+    if (serverAt === confirmedAt) {
+      confirmedIso = data?.updated_at ?? null;
+      notifyReconciled();
+    } else mergeForeign(data, "offline");
     return "flush";
   }
+  const shown = cache;
   cache = (data && data.data && typeof data.data === "object" ? data.data : {}) as Record<string, unknown>;
   lastLocalWriteAt = null;
   settledSeq = writeSeq;
@@ -261,7 +284,7 @@ function reconcileWith(data: { data?: unknown; updated_at?: string | null } | nu
   // foreign write landed while we were offline).
   const advanced = serverAt !== confirmedAt;
   writeMirror(data?.updated_at ?? null, cache);
-  if (advanced) notifyRefresh("offline");
+  if (advanced) { if (!notifyRefresh("offline")) staleBase = shown; }
   else notifyReconciled();
   return "adopted";
 }
@@ -269,11 +292,18 @@ function reconcileWith(data: { data?: unknown; updated_at?: string | null } | nu
 // A same-user snapshot newer than the server row is an offline write that never landed:
 // restore it over the loaded cache and schedule its flush. An older-or-equal one is
 // superseded and dropped. Only called AFTER a successful load.
-function restoreSnapshot(uid: string, serverUpdatedAt: string | null) {
+function restoreSnapshot(uid: string, serverUpdatedAt: string | null, server: Record<string, unknown>) {
   const snap = readSnapshot();
   if (!snap || snap.userId !== uid) return; // another account's snapshot stays for its owner
   const serverAt = serverUpdatedAt ? Date.parse(serverUpdatedAt) || 0 : 0;
-  if (snap.savedAt > serverAt && snap.data && typeof snap.data === "object") {
+  if (snap.base && snap.data && typeof snap.data === "object") {
+    // Unconfirmed edits with their ancestor: merge in whatever landed since, whoever's clock is ahead.
+    const local = snap.data as Record<string, unknown>;
+    cache = (snap.baseAt ?? 0) === serverAt ? local : mergeBlobs(snap.base, local, server);
+    lastLocalWriteAt = snap.savedAt;
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => void flush(), 600);
+  } else if (snap.savedAt > serverAt && snap.data && typeof snap.data === "object") {
     cache = snap.data as Record<string, unknown>;
     lastLocalWriteAt = snap.savedAt;
     if (saveTimer) clearTimeout(saveTimer);
@@ -283,7 +313,8 @@ function restoreSnapshot(uid: string, serverUpdatedAt: string | null) {
   }
 }
 
-type Snapshot = { userId: string; data: unknown; savedAt: number };
+// `base`/`baseAt`/`baseIso`: the confirmed row the edits were made on (absent in older snapshots).
+type Snapshot = { userId: string; data: unknown; savedAt: number; base?: Record<string, unknown>; baseAt?: number; baseIso?: string | null };
 
 function readSnapshot(): Snapshot | null {
   try {
@@ -296,7 +327,9 @@ function readSnapshot(): Snapshot | null {
 function writeSnapshot() {
   try {
     // The edit's own time, not now: a re-save must not make an old edit outrank a newer foreign write.
-    localStorage.setItem(UNSYNCED_STATE_KEY, JSON.stringify({ userId, data: cache, savedAt: lastLocalWriteAt ?? Date.now() }));
+    localStorage.setItem(UNSYNCED_STATE_KEY, JSON.stringify({
+      userId, data: cache, savedAt: lastLocalWriteAt ?? Date.now(), base: staleBase ?? base, baseAt: confirmedAt, baseIso: confirmedIso,
+    }));
   } catch { /* quota / storage unavailable — the upsert may still succeed */ }
 }
 function clearSnapshot() {
@@ -313,7 +346,7 @@ function clearOwnSnapshot() {
 // The offline-boot mirror: the last blob the server confirmed, plus the
 // updated_at it was confirmed at (the reconcile baseline). savedAt bounds how
 // stale an offline boot may be.
-type Mirror = { userId: string; data: unknown; serverUpdatedAt: number; savedAt: number };
+type Mirror = { userId: string; data: unknown; serverUpdatedAt: number; serverUpdatedIso?: string | null; savedAt: number };
 
 function readMirror(): Mirror | null {
   try {
@@ -327,10 +360,11 @@ function writeMirror(serverUpdatedAtIso: string | null, data: Record<string, unk
   if (!userId) return;
   const serverUpdatedAt = serverUpdatedAtIso ? Date.parse(serverUpdatedAtIso) || 0 : 0;
   confirmedAt = serverUpdatedAt;
+  confirmedIso = serverUpdatedAtIso;
   base = { ...data }; // db.set writes into `cache` in place, which may be this same object
   try {
     localStorage.setItem(OFFLINE_STATE_KEY, JSON.stringify({
-      userId, data, serverUpdatedAt, savedAt: Date.now(),
+      userId, data, serverUpdatedAt, serverUpdatedIso: serverUpdatedAtIso, savedAt: Date.now(),
     } satisfies Mirror));
   } catch { /* quota / storage unavailable — offline boot just won't be available */ }
 }
@@ -359,6 +393,8 @@ export function clearStore() {
   loaded = false;
   offlinePending = false;
   confirmedAt = 0;
+  confirmedIso = null;
+  staleBase = null;
   lastLocalWriteAt = null;
   bootGen++;
   settledSeq = writeSeq;
@@ -397,6 +433,26 @@ function flush(): Promise<void> {
   return flushing;
 }
 
+// Insert when no row is known yet, otherwise update only if the row still carries the stamp
+// this device last saw (0 rows back = someone else wrote since).
+async function saveRow(uid: string, data: Record<string, unknown>, updatedAt: string): Promise<{ error: unknown } | "conflict"> {
+  try {
+    if (!confirmedIso) {
+      const { error } = await supabase.from("app_state").upsert({ user_id: uid, data, updated_at: updatedAt });
+      return { error };
+    }
+    const { data: rows, error } = await supabase.from("app_state")
+      .update({ data, updated_at: updatedAt })
+      .eq("user_id", uid)
+      .eq("updated_at", confirmedIso)
+      .select("updated_at");
+    if (error) return { error };
+    return rows && rows.length ? { error: null } : "conflict";
+  } catch (error) {
+    return { error };
+  }
+}
+
 // One sync attempt. False when it failed and left a retry scheduled.
 async function flushOnce(gen: number): Promise<boolean> {
   if (!userId) return true;
@@ -427,37 +483,34 @@ async function flushOnce(gen: number): Promise<boolean> {
       retryDelay = RETRY_MS;
       return true;
     }
-  } else {
-    // Snapshot first for the same pagehide reason; then never overwrite a write made elsewhere.
-    writeSnapshot();
-    const head = await readRow(uid, "updated_at");
-    if (stale()) return true;
-    let reachable = head.ok;
-    if (head.ok && rowAt(head.row) !== confirmedAt) {
+  }
+  // A save only lands on the row it was made on: on a conflict (another device wrote
+  // meanwhile, or the UI still predates a merge) read the row, merge, and try again.
+  let saved: { error: unknown } | "conflict" = "conflict";
+  let updatedAt = "";
+  let sent: Record<string, unknown> = {};
+  let seq = 0;
+  for (let attempt = 0; attempt < 3 && saved === "conflict"; attempt++) {
+    if (attempt > 0 || staleBase) {
+      // Snapshot BEFORE the read: pagehide can freeze the WebView mid-await.
+      writeSnapshot();
       const full = await readRow(uid);
       if (stale()) return true;
-      reachable = full.ok;
-      if (full.ok) mergeForeign(full.row, "merged");
+      // A row that vanished under us (account deleted elsewhere) is not an empty account to merge into.
+      if (!full.ok || (!full.row && confirmedIso)) { scheduleRetry(); return false; }
+      mergeForeign(full.row, "merged");
     }
-    if (!reachable) {
-      scheduleRetry();
-      return false;
-    }
+    // Snapshot BEFORE the network attempt: if the process dies mid-flight (or
+    // the upsert fails offline) the write still exists on disk for the next boot.
+    writeSnapshot();
+    updatedAt = new Date().toISOString();
+    sent = { ...cache }; // db.set mutates the cache in place mid-flight
+    seq = writeSeq;
+    saved = await saveRow(uid, sent, updatedAt);
+    if (stale()) return true;
   }
-  // Snapshot BEFORE the network attempt: if the process dies mid-flight (or
-  // the upsert fails offline) the write still exists on disk for the next boot.
-  writeSnapshot();
-  const updatedAt = new Date().toISOString();
-  const sent = { ...cache }; // db.set mutates the cache in place mid-flight
-  const seq = writeSeq;
-  const { error } = await supabase.from("app_state").upsert({
-    user_id: uid,
-    data: sent,
-    updated_at: updatedAt,
-  });
-  if (stale()) return true;
-  if (error) {
-    console.error("app_state save failed", error);
+  if (saved === "conflict" || saved.error) {
+    if (saved !== "conflict") console.error("app_state save failed", saved.error);
     scheduleRetry();
     return false;
   }
