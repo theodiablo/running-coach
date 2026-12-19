@@ -15,7 +15,7 @@ import { Notice } from "./components/ui/Notice";
 // callback lands (CLAUDE.md "Auth callbacks"); the link already signed the user in. Its own
 // screen: nothing here is a login, and setting a password must not wait on the store
 // (app_state may still be loading or failing).
-export default function ResetPasswordScreen({ email, onDone }: { email?: string | null; onDone: () => void }) {
+export default function ResetPasswordScreen({ email, onDone }: { email?: string | null | undefined; onDone: () => void }) {
   const { t } = useTranslation();
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");

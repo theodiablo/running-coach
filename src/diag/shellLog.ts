@@ -59,7 +59,7 @@ export function verdictFor(events: ShellDiagEvent[]): string {
   const after = events.slice(lastBackground + 1);
   const gone = after.find(e => e.kind === "renderer-gone");
   const created = after.find(e => e.kind === "create");
-  const away = (at: number) => `${Math.round((at - events[lastBackground].at) / 1000)}s after the app was backgrounded`;
+  const away = (at: number) => `${Math.round((at - events[lastBackground]!.at) / 1000)}s after the app was backgrounded`;
 
   if (gone) {
     const crashed = /didCrash=true/.test(gone.detail || "");
@@ -87,7 +87,7 @@ export function verdictFor(events: ShellDiagEvent[]): string {
 }
 
 function findLast(events: ShellDiagEvent[], match: (e: ShellDiagEvent) => boolean): number {
-  for (let i = events.length - 1; i >= 0; i--) if (match(events[i])) return i;
+  for (let i = events.length - 1; i >= 0; i--) if (match(events[i]!)) return i;
   return -1;
 }
 

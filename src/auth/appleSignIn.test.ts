@@ -53,8 +53,8 @@ describe("nativeAppleSignIn", () => {
     const { nativeAppleSignIn } = await load();
     expect(await nativeAppleSignIn()).toBe("signed-in");
 
-    const sentToApple = authorize.mock.calls[0][0].nonce as string;
-    const sentToSupabase = signInWithIdToken.mock.calls[0][0].nonce as string;
+    const sentToApple = authorize.mock.calls[0]![0].nonce as string;
+    const sentToSupabase = signInWithIdToken.mock.calls[0]![0].nonce as string;
     expect(sentToApple).toMatch(/^[0-9a-f]{64}$/);
     expect(sentToSupabase).not.toBe(sentToApple);
 
@@ -185,7 +185,7 @@ describe("revokeAppleGrants", () => {
     invoke.mockResolvedValueOnce({ data: { revoked: 0, total: 0 }, error: null });
     const { revokeAppleGrants } = await load();
     await revokeAppleGrants(session(["apple"]));
-    expect(authorize).toHaveBeenCalledWith(expect.objectContaining({ nonce: undefined }));
+    expect(authorize.mock.calls[0]![0].nonce).toBeUndefined();
     expect(invoke).toHaveBeenLastCalledWith("apple-auth", { body: { action: "revoke", authorizationCode: "auth-code" } });
   });
 

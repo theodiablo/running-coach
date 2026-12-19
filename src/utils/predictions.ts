@@ -2,7 +2,7 @@
 import { VERT_COST } from "../constants";
 import { hrZoneBpm } from "./hr";
 type Point = { x: number; y: number };
-type PredictRun = { km: number; durationSec?: number; elevation?: number | null; hr?: number | null; date?: string; type?: string };
+type PredictRun = { km: number; durationSec?: number | undefined; elevation?: number | null | undefined; hr?: number | null | undefined; date?: string; type?: string | undefined };
 type EffortAnchor = { km: number; durationSec: number; eq: number; raw: PredictRun };
 type HrAnchor = {
   km: number; durationSec: number; r2: number; slope: number; n: number; spread: number;
@@ -98,7 +98,7 @@ const MAX_SE_FRAC = 0.10;
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 };
 
 // Heart-rate model: fit pace against avg HR, read off the pace at threshold HR (top of Z4),

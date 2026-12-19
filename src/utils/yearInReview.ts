@@ -32,7 +32,7 @@ export function yearInReview(runs: Run[], year: number): YearSummary {
   const inYear = runs.filter(r => runYear(r) === year);
   const running = inYear.filter(r => !isCrossTraining(r));
   const monthKm = new Array<number>(12).fill(0);
-  for (const r of running) monthKm[Number(r.date.slice(5, 7)) - 1] += Number(r.km) || 0;
+  for (const r of running) monthKm[Number(r.date.slice(5, 7)) - 1]! += Number(r.km) || 0;
   const top = Math.max(...monthKm);
   const pbs = pbProgression(runs).flatMap(d =>
     d.steps.filter(st => st.gainSec != null && runYear({ date: st.date } as Run) === year).map(st => ({ key: d.key, estimated: st.estimated })));

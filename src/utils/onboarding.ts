@@ -36,16 +36,18 @@ export type OnboardingResult = {
 // the one-time signposts are seeded `false` so they only reach accounts that
 // onboard from this version on (see the SettingsState comment).
 export function onboardedSettings(settings: SettingsState, { name, plan, hr, hrMethod, runsWith, watchBrand, healthAck, live }: OnboardingResult): SettingsState {
-  return {...settings, name, onboarded: true, onboardStep: 0, intent: null, healthAck,
+  const next: SettingsState = {...settings, name, onboarded: true, onboardStep: 0, intent: null, healthAck,
     coachIntroSeen: false, coachOverdueIntroSeen: false, feedbackIntroSeen: false, ...plan, ...(hr || {}),
     ...(hrMethod ? {hrMethod} : {}),
     // "A watch" seeds Home's one-time connect nudge; every other answer (or none) leaves it absent.
-    ...(runsWith ? {runsWith, watchBrand: runsWith === "watch" ? watchBrand ?? undefined : undefined} : {}),
+    ...(runsWith ? {runsWith, ...(runsWith === "watch" && watchBrand ? {watchBrand} : {})} : {}),
     ...(runsWith === "watch" ? {watchConnectSeen: false} : {}),
     // The live branch's race is a participation, never the plan target, and
     // race fields left by a plan branch the runner backed out of are dropped.
     ...(live ? {liveFirst: true, liveLinkSent: live.linkSent, raceBridgeSeen: false, targetEditionId: null,
       raceDate: "", distanceKm: "", goalSec: "", raceElevation: 0, goalKind: "race" as const} : {})};
+  if (runsWith && !(runsWith === "watch" && watchBrand)) delete next.watchBrand;
+  return next;
 }
 
 // buildPlan needs a date and a distance (a plan branch may have skipped straight

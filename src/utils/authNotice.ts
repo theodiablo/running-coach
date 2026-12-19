@@ -15,7 +15,7 @@ export function emitAuthNotice(key: string, type: "ok" | "err" = "ok", vars?: Re
 // Park WITHOUT dispatching, for a host about to be remounted: a live dispatch
 // would be drained by the outgoing instance, whose toast dies with it.
 export function parkAuthNotice(key: string, type: "ok" | "err" = "ok", vars?: Record<string, string>) {
-  pending = { key, type, vars };
+  pending = { key, type, ...(vars && { vars }) };
 }
 
 // One consumption path for both timings, so a notice can't be shown twice.

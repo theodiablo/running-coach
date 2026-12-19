@@ -23,7 +23,7 @@ const setup = (prefill: RunPrefill = gps) => {
   return { addRuns, onSaved, onDone, view };
 };
 const save = () => fireEvent.click(screen.getByRole("button", { name: /^(Save|✓)|Save/ }));
-const savedRun = (addRuns: ReturnType<typeof setup>["addRuns"]) => addRuns.mock.calls[0][0][0];
+const savedRun = (addRuns: ReturnType<typeof setup>["addRuns"]) => addRuns.mock.calls[0]![0]![0]!;
 const correct = () => fireEvent.click(screen.getByRole("button", { name: "Correct a number" }));
 
 describe("RunReview · the measured run is shown, not asked", () => {

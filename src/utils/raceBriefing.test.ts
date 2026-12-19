@@ -21,7 +21,7 @@ describe.each(ANCHORS)("raceBriefing (%s)", (_label, anchor) => {
     ({ raceDate, distanceKm: 21.0975, goalSec: 6300, raceElevation: 0, targetEditionId: "ed-1", ...over }) as unknown as SettingsState;
   const parts: Participation[] = [{ editionId: "ed-1", status: "wishlist", raceDate, distanceKm: 21.0975, label: "City Half" } as unknown as Participation];
   const inWeek = addDays(raceDate, -4);
-  const start = (p: Plan) => String(p.weeks[0].startDate);
+  const start = (p: Plan) => String(p.weeks[0]!.startDate);
   const runsFor = (p: Plan): Run[] => [
     { id: "a", date: addDays(start(p), 1), type: "EASY", km: 8, durationSec: 2900 },
     { id: "b", date: addDays(start(p), 3), type: "LONG", km: 18, durationSec: 6500 },
@@ -96,9 +96,9 @@ describe.each(ANCHORS)("raceBriefing (%s)", (_label, anchor) => {
     const all = raceBriefing({ plan: p, settings: settings(), participations: parts, runs: [], today: inWeek })!.remaining!.sessions;
     expect(all.length).toBeGreaterThan(0);
     const ticked = JSON.parse(JSON.stringify(p)) as Plan;
-    for (const w of ticked.weeks) for (const s of w.sessions) if (s.id === all[0].id) s.done = true;
+    for (const w of ticked.weeks) for (const s of w.sessions) if (s.id === all[0]!.id) s.done = true;
     const left = raceBriefing({ plan: ticked, settings: settings(), participations: parts, runs: [], today: inWeek })!.remaining!.sessions;
-    expect(left.map(s => s.id)).not.toContain(all[0].id);
+    expect(left.map(s => s.id)).not.toContain(all[0]!.id);
   });
 
   it("guards empty race fields", () => {

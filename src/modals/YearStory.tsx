@@ -20,7 +20,7 @@ export type YearStoryProps = {
   year: number;
   // YYYY-MM-DD: the story reads no clock.
   today: string;
-  showToast?: (msg: string, type?: string) => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
   onClose: () => void;
 };
 

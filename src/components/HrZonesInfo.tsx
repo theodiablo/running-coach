@@ -3,7 +3,7 @@ import { InfoButton, InfoSection } from "./InfoButton";
 import { HR_ZONES, effectiveMaxHR, hrZoneBpm } from "../utils/hr";
 import type { SettingsState } from "../types";
 
-type HrZonesInfoProps = { settings?: Partial<SettingsState> | null };
+type HrZonesInfoProps = { settings?: Partial<SettingsState> | null | undefined };
 
 // How the heart-rate zones are calculated, worked through on the runner's own
 // profile when one exists. Mirrors utils/hr.ts; also shown in Settings → Help & FAQ.
@@ -13,7 +13,7 @@ export function HrZonesInfoBody({settings}: HrZonesInfoProps) {
   const rest = settings?.restHR || 60;
   const hrr = max - rest;
   const own = max > 0 && hrr > 0;
-  const z2 = HR_ZONES[1];
+  const z2 = HR_ZONES[1]!;
   const z2Top = own ? hrZoneBpm(z2.lo, z2.hi, max, rest)!.hi : null;
   const pct = (f: number) => Math.round(f * 100);
 

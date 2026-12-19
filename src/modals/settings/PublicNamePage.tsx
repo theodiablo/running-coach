@@ -19,8 +19,8 @@ type PublicNamePageProps = {
   publicName: string | null | undefined;
   onSaved: (name: string | null) => void;
   // Leaving a group or clearing the name voids Home's group news: the hub drops it.
-  clearGroupNews?: (editionId?: string) => void;
-  showToast?: (msg: string, type?: string) => void;
+  clearGroupNews?: ((editionId?: string) => void) | undefined;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
 };
 
 type GroupRow = { editionId: string; label: string | null };

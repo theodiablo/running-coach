@@ -75,7 +75,7 @@ describe("RunningCoach · plan automation", () => {
       at("2026-09-16");
       return buildOpenPlan(settings({ raceDate: "" }) as unknown as SettingsState, { target: "healthy", distanceKm: 10 }, { runs: [] });
     };
-    const startOfLastBlock = (p: Plan) => day(-21, p.weeks[p.weeks.length - 1].startDate as string);
+    const startOfLastBlock = (p: Plan) => day(-21, p.weeks[p.weeks.length - 1]!.startDate as string);
 
     it("appends the next blocks once the last one has started, and only once", async () => {
       const p = open();
@@ -97,7 +97,7 @@ describe("RunningCoach · plan automation", () => {
     it("does nothing before the last block", async () => {
       const p = open();
       seed(p, [], settings({ raceDate: "", goalKind: "open" }));
-      at(day(-22, p.weeks[p.weeks.length - 1].startDate as string));
+      at(day(-22, p.weeks[p.weeks.length - 1]!.startDate as string));
       await boot();
       expect(plan()).toBe(p);
     });
@@ -130,7 +130,7 @@ describe("RunningCoach · plan automation", () => {
     it("never runs on a foreground: a long-lived WebView holds a stale cache", async () => {
       const p = open();
       seed(p, [], settings({ raceDate: "", goalKind: "open" }));
-      at(day(-22, p.weeks[p.weeks.length - 1].startDate as string));
+      at(day(-22, p.weeks[p.weeks.length - 1]!.startDate as string));
       await boot();
       at(startOfLastBlock(p));
       await foreground();
@@ -366,7 +366,7 @@ describe("RunningCoach · plan automation", () => {
     it("adding one from the Races tab rebuilds the open plan around it, keeping the blocks", async () => {
       at("2026-09-16");
       const p = buildOpenPlan(settings({ raceDate: "" }) as unknown as SettingsState, { target: "healthy", distanceKm: 10 }, { runs: [] });
-      const raceOn = day(15, p.weeks[0].startDate as string);
+      const raceOn = day(15, p.weeks[0]!.startDate as string);
       store = {
         [STORAGE_KEYS.SETTINGS]: settings({ raceDate: "", goalKind: "open", openTarget: "healthy" }), [STORAGE_KEYS.PLAN]: p, [STORAGE_KEYS.RUNS]: [],
         [STORAGE_KEYS.RACES]: { participations: [{ editionId: "park-10k", label: "Park 10K", raceDate: raceOn, distanceKm: 10, status: "wishlist", timeSec: null, runId: null, notes: "" }], seenBadges: [] },

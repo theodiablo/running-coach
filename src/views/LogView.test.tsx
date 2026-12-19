@@ -85,7 +85,7 @@ describe("LogView save", () => {
     setup({ addRuns, prefill: { date: "2026-08-23", type: "EASY", km: 10, durationSec: 3000 } });
     fireEvent.change(screen.getByLabelText(/Distance/i), { target: { value: "9.5" } });
     fireEvent.click(screen.getByRole("button", { name: /Save/ }));
-    expect(addRuns.mock.calls[0][0][0]).toMatchObject({ km: 9.5, durationSec: 3000 });
+    expect(addRuns.mock.calls[0]![0][0]).toMatchObject({ km: 9.5, durationSec: 3000 });
   });
 
   it("warns on an impossible pace but still saves", () => {

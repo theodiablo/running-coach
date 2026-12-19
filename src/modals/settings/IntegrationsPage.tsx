@@ -13,9 +13,9 @@ import type { SettingsState } from "../../types";
 type IntegrationsPageProps = {
   settings: SettingsState;
   saveSettings: (settings: SettingsState) => void;
-  showToast?: (msg: string, type?: string) => void;
-  scanImportsNow?: () => Promise<number>;
-  onImportFile?: () => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
+  scanImportsNow?: (() => Promise<number>) | undefined;
+  onImportFile?: (() => void) | undefined;
 };
 
 export function IntegrationsPage({ onImportFile, ...connectionProps }: IntegrationsPageProps) {

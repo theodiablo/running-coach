@@ -18,9 +18,9 @@ import { track } from "../telemetry";
 export type ConnectionHostProps = {
   settings: SettingsState;
   saveSettings: (settings: SettingsState) => void;
-  showToast?: (msg: string, type?: string) => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
   // Manual wider-window scan across all providers — returns how many runs it found.
-  scanImportsNow?: () => Promise<number>;
+  scanImportsNow?: (() => Promise<number>) | undefined;
 };
 
 // Health-store providers share settings.watchImport (one platform-neutral preference); newer ones use settings.imports.

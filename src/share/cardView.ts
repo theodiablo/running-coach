@@ -25,7 +25,7 @@ export type CardSource = {
   // The run's trace on its moving clock; null when it has none (manual, indoor, HR-only).
   points: TrackPointOrGap[] | null | undefined;
   // Finish screen only: the plan session the recorder was opened from.
-  session?: PlanSession | null;
+  session?: PlanSession | null | undefined;
 };
 
 export type CardToggles = { showRoute: boolean; showPace: boolean; showHr: boolean; showCheers: boolean };
@@ -62,7 +62,7 @@ export function cardView(input: CardInput, style: CardStyle, masked: RouteShape 
   if (week) {
     const [figure, ...rest] = week.stats;
     return { style: "week", t, source, cheers, model: week, dayLabels: Array.from({ length: 7 }, (_, i) => dayName(i)),
-      runFigure: indoor ? fmt.dur(run.durationSec) : figure.value + (figure.unit ? " " + figure.unit : ""),
+      runFigure: indoor ? fmt.dur(run.durationSec) : figure!.value + (figure!.unit ? " " + figure!.unit : ""),
       runLine: (indoor ? week.stats.slice(1) : rest).map(s => s.value + (s.unit ? " " + s.unit : "")).join(" · ") };
   }
   return { style: "number", t, source, cheers, date, model: numberModel(input, showPace, showHr) };

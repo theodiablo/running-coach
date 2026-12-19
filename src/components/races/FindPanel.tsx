@@ -21,7 +21,7 @@ import { useToday } from "../../hooks/useToday";
 
 type Props = {
   byId: Record<string, Participation>;
-  targetEditionId?: string | null;
+  targetEditionId?: string | null | undefined;
   myDistanceKm: number;
   onOpen: (race: CatalogueRace, editionId: string | null) => void;
   openRaceForm: () => void;
@@ -72,7 +72,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
   const myOn = myStop != null && f.distance.min === myStop && f.distance.max === myStop;
   const count = activeFilterCount(f);
   const name = (code: string) => countryName(code, i18n.language) || code;
-  const countriesLabel = f.countries.length === 1 ? name(f.countries[0]) : t("races.filters.countriesCount", { count: f.countries.length });
+  const countriesLabel = f.countries.length === 1 ? name(f.countries[0]!) : t("races.filters.countriesCount", { count: f.countries.length });
   const toggleCountry = (code: string) => setFilters({
     countries: f.countries.includes(code) ? f.countries.filter(c => c !== code) : [...f.countries, code].slice(-MAX_COUNTRIES),
   });

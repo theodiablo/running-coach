@@ -13,7 +13,7 @@ import { track } from "../../telemetry";
 const guideVendors = (garminConnects: boolean) =>
   (["strava", "zepp", "garmin"] as const).filter(v => v !== "garmin" || !garminConnects);
 
-export function VendorGuides({ onImportFile, garminConnects = garminEnabled }: { onImportFile?: () => void; garminConnects?: boolean }) {
+export function VendorGuides({ onImportFile, garminConnects = garminEnabled }: { onImportFile?: (() => void) | undefined; garminConnects?: boolean | undefined }) {
   const { t } = useTranslation();
   // Which health store the "new runs" half should name. On web there is no
   // store to talk about — the mobile-app pointer above covers that.

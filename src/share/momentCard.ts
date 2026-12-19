@@ -15,7 +15,7 @@ export type MomentCard = {
   chips?: ReactNode;
   toggles?: ReactNode;
   // A moment with more than one card to pick between; the sheet holds the choice and renders the chips.
-  variants?: { id: string; label: string }[];
+  variants?: { id: string; label: string }[] | undefined;
   variant?: string;
 };
 

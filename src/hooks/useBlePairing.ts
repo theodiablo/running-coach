@@ -10,8 +10,8 @@ export type { BleDevice };
 // onboarding HR step so the prominent disclosure (a Play requirement) can't be skipped. Owns
 // persistence: choosing a device IS pairing it (setPairedDevice).
 export function useBlePairing({ showToast, onPaired }: {
-  showToast?: (msg: string, type?: string) => void;
-  onPaired?: (device: BleDevice) => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
+  onPaired?: ((device: BleDevice) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const [scanning, setScanning] = useState(false);

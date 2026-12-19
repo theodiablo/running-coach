@@ -39,7 +39,7 @@ export function wishlistRaceCandidates(parts: Participation[] = []) {
 // plan setup when its edition is known, else the Plan tab (a race is listed) or Races (none).
 export function openRaceDayPlan(
   race: Participation | null,
-  nav: { promote?: (joined: JoinedEdition) => void; goTab: (tab: "plan" | "races") => void },
+  nav: { promote?: ((joined: JoinedEdition) => void) | undefined; goTab: (tab: "plan" | "races") => void },
 ) {
   const joined = race?.editionId ? findEdition(race.editionId) : null;
   if (joined && nav.promote) nav.promote(joined);

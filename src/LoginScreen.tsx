@@ -35,7 +35,7 @@ type LoginScreenProps = {
   authError?: string | null;
   onClearAuthError?: () => void;
   // Defaults to signing in; the marketing "Get started" CTAs pass "signup".
-  intent?: LoginIntent;
+  intent?: LoginIntent | undefined;
   // A password-reset link that GoTrue refused (expired, or already used). Opens
   // on the reset form with the failure shown, so asking for a fresh link is the
   // next tap rather than a hunt.

@@ -14,7 +14,7 @@ vi.mock("./native", () => ({ platform: "android", nativeBuildLabel: () => "1.14.
 
 const { submitBetaFeedback, MAX_FEEDBACK_LEN } = await import("./betaFeedback");
 
-const row = () => h.insert.mock.calls[0][0];
+const row = () => h.insert.mock.calls[0]![0];
 
 describe("submitBetaFeedback", () => {
   beforeEach(() => {

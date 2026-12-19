@@ -26,8 +26,8 @@ function racePlan(monday: string, opts: { doneToday?: boolean } = {}): Plan {
     if (i === 3) sessions.push({ id: "race", date: addDays(start, 6), type: "RACE", desc: "", km: 21.1, pace: 300 });
     return { weekNumber: i + 1, startDate: start, phase: "BUILD", sessions };
   });
-  if (opts.doneToday) weeks[1].sessions[0] = { ...weeks[1].sessions[0], done: true, runId: "r" };
-  return { raceDate: weeks[3].sessions[2].date, weeks } as Plan;
+  if (opts.doneToday) weeks[1]!.sessions[0] = { ...weeks[1]!.sessions[0]!, done: true, runId: "r" };
+  return { raceDate: weeks[3]!.sessions[2]!.date, weeks } as Plan;
 }
 
 describe("cardStyles: the pre-selection rule", () => {
@@ -55,7 +55,7 @@ describe("cardStyles: the pre-selection rule", () => {
     const monday = "2026-11-16";
     const plan = racePlan(monday);
     const run: Run = { date: addDays(monday, 1), type: "EASY", km: 6, durationSec: 2100 };
-    expect(cardStyles(input({ run, plan, today: run.date, session: plan.weeks[1].sessions[0] })).preselected).toBe("week");
+    expect(cardStyles(input({ run, plan, today: run.date, session: plan.weeks[1]!.sessions[0] })).preselected).toBe("week");
   });
 
   it("an unlinked run in the current week offers Week but never pre-selects it", () => {
@@ -76,7 +76,7 @@ describe("cardStyles: the pre-selection rule", () => {
   it("after the race (debrief/recovery) Week isn't offered", () => {
     const monday = "2026-11-16";
     const plan = racePlan(monday);
-    const raceDay = plan.weeks[3].sessions[2].date;
+    const raceDay = plan.weeks[3]!.sessions[2]!.date;
     const run: Run = { id: "r", date: addDays(raceDay, 1), type: "EASY", km: 5, durationSec: 1800 };
     expect(cardStyles(input({ run, plan, today: addDays(raceDay, 1) })).offered).not.toContain("week");
   });
@@ -138,7 +138,7 @@ describe("statsFor", () => {
   });
 
   it.each([0, 0.4, null, undefined])("shows no climb for a flat or unknown one (%s)", (elevation) => {
-    expect(statsFor({ ...input().run, elevation }, true).map(s => s.label.key)).not.toContain("shareCard.stat.elevation");
+    expect(statsFor({ ...input().run, ...(elevation !== undefined && { elevation }) }, true).map(s => s.label.key)).not.toContain("shareCard.stat.elevation");
   });
 
   it("shows no climb on an indoor session", () => {
@@ -199,7 +199,7 @@ describe("weekModel", () => {
     expect(m.header).toEqual({ kind: "race", title: null, daysToGo: 17 });
     expect([m.weekN, m.weekM]).toEqual([2, 4]);
     expect(m.days.map(d => d.state)).toEqual(["rest", "done", "rest", "rest", "rest", "open", "rest"]);
-    expect(m.days[1].isRunDay).toBe(true);
+    expect(m.days[1]!.isRunDay).toBe(true);
     expect([m.done, m.planned, m.weekKm]).toEqual([1, 2, 6]);
     expect(m.runDay).toEqual({ today: false, weekday: 1 });
     expect(m.runType.key).toBe("common.types.EASY");
@@ -233,8 +233,8 @@ describe.each(ANCHORS)("weekModel on a built plan (%s)", (_label, anchor) => {
     const raceDate = addDays(anchor, 10 * 7);
     const plan = buildPlan(raceDate, 6000, [{ dayOffset: 2, minutes: 45 }, { dayOffset: 6, minutes: 90 }], 21.0975, 0, { style: undefined });
     const race = plan.weeks.find(w => w.sessions.some(s => s.type === "RACE"))!;
-    const week = plan.weeks[1];
-    const sess = week.sessions[0];
+    const week = plan.weeks[1]!;
+    const sess = week.sessions[0]!;
     const today = sess.date;
     const run: Run = { id: "r", date: today, type: sess.type, km: 6, durationSec: 2100 };
     const done = { ...plan, weeks: plan.weeks.map(w => w === week ? { ...w, sessions: w.sessions.map(s => s === sess ? { ...s, done: true, runId: "r" } : s) } : w) };
@@ -249,8 +249,8 @@ describe.each(ANCHORS)("weekModel on a built plan (%s)", (_label, anchor) => {
     const open = { ...settings, planSessions: [{ dayOffset: 1, minutes: 30 }, { dayOffset: 3, minutes: 30 }, { dayOffset: 5, minutes: 60 }],
       planStyle: "balanced", trainingLevel: "occasional", distanceKm: 10 } as unknown as SettingsState;
     const plan = buildOpenPlan(open, { kind: "block", target: "further", distanceKm: 5 }, { runs: [] });
-    const week = plan.weeks[5];
-    const sess = week.sessions[0];
+    const week = plan.weeks[5]!;
+    const sess = week.sessions[0]!;
     const run: Run = { id: "r", date: sess.date, type: sess.type, km: 5, durationSec: 1800 };
     const m = weekModel(input({ run, plan, settings: open, today: sess.date }))!;
     expect(m.header).toEqual({ kind: "block", block: 2 });

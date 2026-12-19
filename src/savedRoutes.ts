@@ -6,7 +6,7 @@ import { supabase } from "./supabase";
 import { currentUserId } from "./db";
 import type { SuggestedRoute } from "./types";
 
-export type SavedRoute = SuggestedRoute & { label?: string; createdAt?: string };
+export type SavedRoute = SuggestedRoute & { label?: string | undefined; createdAt?: string };
 
 type SavedRow = {
   id: string;

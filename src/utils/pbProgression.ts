@@ -34,7 +34,7 @@ export function pbProgression(runs: Run[]): DistanceProgression[] {
       best = sec;
     }
     if (!steps.length) continue;
-    out.push({ key, km, steps, firstSec: steps[0].sec, bestSec: best, totalGainSec: steps[0].sec - best });
+    out.push({ key, km, steps, firstSec: steps[0]!.sec, bestSec: best, totalGainSec: steps[0]!.sec - best });
   }
   return out;
 }

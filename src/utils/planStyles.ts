@@ -104,7 +104,7 @@ export function pickHardDays(qualityDays: number[], longDay: number, count: numb
       }
     });
     if (bestGap < 2) break; // nothing left that can sit clear of the hard days
-    picked.push(pool.splice(bestIdx, 1)[0]);
+    picked.push(pool.splice(bestIdx, 1)[0]!);
   }
   return picked;
 }

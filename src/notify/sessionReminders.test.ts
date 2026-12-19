@@ -64,7 +64,7 @@ describe("turning reminders off", () => {
 
     await syncSessionReminders(plan, OFF);
 
-    const cancelled = cancel.mock.calls[0][0] as unknown as {notifications: {id: number}[]};
+    const cancelled = cancel.mock.calls[0]![0] as unknown as {notifications: {id: number}[]};
     expect(cancelled.notifications.map(n => n.id)).not.toContain(99);
   });
 
@@ -99,7 +99,7 @@ describe("the per-device grant gates the bridge", () => {
     await syncSessionReminders(plan, ON);
 
     expect(schedule).toHaveBeenCalledTimes(1);
-    const arg = schedule.mock.calls[0][0] as unknown as {notifications: Array<Record<string, unknown>>};
+    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<Record<string, unknown>>};
     expect(arg.notifications).toHaveLength(2);
   });
 });
@@ -109,20 +109,20 @@ describe("what gets scheduled", () => {
 
   it("stamps every reminder so a later cancel can recognise it", async () => {
     await syncSessionReminders(plan, ON);
-    const arg = schedule.mock.calls[0][0] as unknown as {notifications: Array<{extra: {kind: string}}>};
+    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<{extra: {kind: string}}>};
     expect(arg.notifications.every(n => n.extra.kind === "session-reminder")).toBe(true);
   });
 
   it("never asks for an exact alarm", async () => {
     await syncSessionReminders(plan, ON);
-    const arg = schedule.mock.calls[0][0] as unknown as {notifications: Array<{schedule: {allowWhileIdle: boolean}}>};
+    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<{schedule: {allowWhileIdle: boolean}}>};
     expect(arg.notifications.every(n => n.schedule.allowWhileIdle === false)).toBe(true);
   });
 
   it("puts them on their own Android channel, so the OS toggle mutes only these", async () => {
     await syncSessionReminders(plan, ON);
     expect(createChannel).toHaveBeenCalledWith(expect.objectContaining({id: "session-reminders"}));
-    const arg = schedule.mock.calls[0][0] as unknown as {notifications: Array<{channelId: string}>};
+    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<{channelId: string}>};
     expect(arg.notifications.every(n => n.channelId === "session-reminders")).toBe(true);
   });
 
@@ -130,7 +130,7 @@ describe("what gets scheduled", () => {
     getPending.mockResolvedValue({ notifications: pendingMix });
     await syncSessionReminders(plan, ON);
     expect(cancel).toHaveBeenCalled();
-    expect(cancel.mock.invocationCallOrder[0]).toBeLessThan(schedule.mock.invocationCallOrder[0]);
+    expect(cancel.mock.invocationCallOrder[0]).toBeLessThan(schedule.mock.invocationCallOrder[0]!);
   });
 
   it("drops a session's reminder once it is marked done", async () => {
@@ -139,7 +139,7 @@ describe("what gets scheduled", () => {
     ]}]} as unknown as Plan;
 
     await syncSessionReminders(donePlan, ON);
-    const arg = schedule.mock.calls[0][0] as unknown as {notifications: Array<{extra: {sessionId: string}}>};
+    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<{extra: {sessionId: string}}>};
     expect(arg.notifications.map(n => n.extra.sessionId)).toEqual(["b"]);
   });
 

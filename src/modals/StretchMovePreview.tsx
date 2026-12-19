@@ -19,7 +19,7 @@ export function StretchMovePreview({ items, start, onClose }: StretchMovePreview
   const [index, setIndex] = useState(start);
   const [side, setSide] = useState<StretchSide>("left");
   useDismissable(true, onClose);
-  const item = items[index];
+  const item = items[index]!;
   const go = (i: number) => { setIndex(i); setSide("left"); };
   const name = t(`stretch.moves.${item.move}.name`);
 

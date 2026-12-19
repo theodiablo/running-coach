@@ -14,25 +14,25 @@ describe("pacingPlan", () => {
   it("ends a half marathon on a partial 0.0975 km split and the exact target", () => {
     const p = pacingPlan(21.0975, 6000, "even")!;
     expect(p.splits).toHaveLength(22);
-    expect(p.splits[21].km).toBeCloseTo(0.0975, 9);
-    expect(p.splits[21].cumSec).toBe(6000);
+    expect(p.splits[21]!.km).toBeCloseTo(0.0975, 9);
+    expect(p.splits[21]!.cumSec).toBe(6000);
     expect(p.checkpoints.at(-1)).toEqual({ key: "finish", km: 21.0975, cumSec: 6000 });
   });
 
   it("negative split: first half 1.5% slower, second faster, same finish", () => {
     const p = pacingPlan(10, 3000, "negative")!;
-    expect(p.splits[0].paceSecPerKm).toBeCloseTo(300 * (1 + NEGATIVE_SPLIT), 9);
-    expect(p.splits[9].paceSecPerKm).toBeCloseTo(300 * (1 - NEGATIVE_SPLIT), 9);
-    expect(p.splits[9].cumSec).toBe(3000);
-    expect(p.splits[4].cumSec).toBeGreaterThan(1500);
+    expect(p.splits[0]!.paceSecPerKm).toBeCloseTo(300 * (1 + NEGATIVE_SPLIT), 9);
+    expect(p.splits[9]!.paceSecPerKm).toBeCloseTo(300 * (1 - NEGATIVE_SPLIT), 9);
+    expect(p.splits[9]!.cumSec).toBe(3000);
+    expect(p.splits[4]!.cumSec).toBeGreaterThan(1500);
   });
 
   it("blends the kilometre that straddles the midpoint of an odd distance", () => {
     const p = pacingPlan(21.0975, 6000, "negative")!;
     const mid = p.splits[10];
     const a = 6000 / 21.0975;
-    expect(mid.paceSecPerKm).toBeLessThan(a * (1 + NEGATIVE_SPLIT));
-    expect(mid.paceSecPerKm).toBeGreaterThan(a * (1 - NEGATIVE_SPLIT));
+    expect(mid!.paceSecPerKm).toBeLessThan(a * (1 + NEGATIVE_SPLIT));
+    expect(mid!.paceSecPerKm).toBeGreaterThan(a * (1 - NEGATIVE_SPLIT));
   });
 
   it("lists only the standard marks inside the distance, then the finish", () => {

@@ -39,7 +39,7 @@ type RecapInput = {
   race?: { date: string; runId?: string | null } | null;
   // An explicit window (a finished open block) instead of the plan's own.
   span?: { from: string; to: string } | null;
-  settings?: Partial<Pick<SettingsState, "maxHR" | "restHR" | "birthYear">>;
+  settings?: Partial<Pick<SettingsState, "maxHR" | "restHR" | "birthYear">> | undefined;
 };
 
 const daysBetween = (a: string, b: string) =>
@@ -48,7 +48,7 @@ const daysBetween = (a: string, b: string) =>
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 };
 
 type EasyRun = { date: string; pace: number; hr: number | null };
@@ -61,7 +61,7 @@ function easyTrend(weeks: PlanWeek[], from: string, to: string, runs: Run[], set
     && shift(w.startDate, 6) >= from && w.startDate <= to);
   const k = Math.min(TREND_WEEKS, lead.length >> 1);
   if (k < TREND_MIN_WEEKS) return null;
-  const startOf = (w: PlanWeek) => w.startDate as string;
+  const startOf = (w: PlanWeek | undefined) => w!.startDate as string;
   const early = { from: from > startOf(lead[0]) ? from : startOf(lead[0]), to: shift(startOf(lead[k - 1]), 6) };
   const lastEnd = shift(startOf(lead[lead.length - 1]), 6);
   const late = { from: startOf(lead[lead.length - k]), to: lastEnd < to ? lastEnd : to };
@@ -94,7 +94,7 @@ export function blockRecap({ plan, runs, today, race, span, settings }: RecapInp
   if (span) ({ from, to } = span);
   else {
     to = race ? shift(race.date, -1) < today ? shift(race.date, -1) : today : today;
-    from = weeks[0].startDate as string;
+    from = weeks[0]!.startDate as string;
     if (goalKind(plan) !== "race") {
       const trail = shift(today, -28);
       if (from < trail) from = trail;

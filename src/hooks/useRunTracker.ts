@@ -183,7 +183,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     // (screen off). A no-op unless GPS debug is enabled.
     const acc0 = pos.coords.accuracy ?? null;
     const t0 = pos.timestamp || Date.now();
-    logTrack("native-fix", { t: t0, acc: acc0, sinceMs: lastFixRef.current ? t0 - lastFixRef.current : undefined });
+    logTrack("native-fix", { t: t0, acc: acc0, ...(lastFixRef.current ? { sinceMs: t0 - lastFixRef.current } : {}) });
     if (stateRef.current !== "tracking") { logTrack("drop", { t: t0, acc: acc0, msg: "paused" }); return; } // ignore fixes while paused
     if (!accuracyOK(pos, ACC_MAX_M)) { logTrack("drop", { t: t0, acc: acc0, msg: "accuracy" }); return; }
     // A usable fix is GPS working again: a "no fix" message left up would be the loudest, wrongest thing on screen.
@@ -197,7 +197,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     lastFixRef.current = t;
     const pts = pointsRef.current;
     let last: StoredTrackPoint | null = null;
-    for (let i = pts.length - 1; i >= 0; i--) { if (pts[i]) { last = pts[i]; break; } }
+    for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; if (p) { last = p; break; } }
     let next = pts;
     if (last) {
       if (t - last[2] < MIN_INTERVAL_MS) { logTrack("drop", { t, acc: accuracy ?? null, msg: "too-soon" }); return; }          // too soon
@@ -630,7 +630,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
         const win = points.filter((p): p is StoredTrackPoint => !!p && p[2] >= lastT - CUR_PACE_WINDOW_MS);
         if (win.length >= 2) {
           const d = distanceKm(win);
-          const dt = (win[win.length - 1][2] - win[0][2]) / 1000;
+          const dt = (win[win.length - 1]![2] - win[0]![2]) / 1000;
           if (d > 0 && dt > 0) curPace = dt / d;
         }
       }

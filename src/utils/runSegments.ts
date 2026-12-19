@@ -52,7 +52,7 @@ function weightedPercentile(legs: Leg[], p: number): number {
     acc += l.sec;
     if (acc >= total * p) return l.pace;
   }
-  return sorted[sorted.length - 1].pace;
+  return sorted[sorted.length - 1]!.pace;
 }
 
 // Two clusters over pace, weighted by how long each leg lasted (a 30 s leg says
@@ -84,11 +84,11 @@ function smooth(legs: Leg[]): void {
     let merged = false;
     for (let i = 0; i < legs.length;) {
       let j = i, sec = 0;
-      while (j < legs.length && legs[j].run === legs[i].run) { sec += legs[j].sec; j++; }
+      while (j < legs.length && legs[j]!.run === legs[i]!.run) { sec += legs[j]!.sec; j++; }
       // Never flip the only bout there is — that erases the split, not the noise.
       if (sec < MIN_BOUT_SEC && (i > 0 || j < legs.length)) {
-        const to = i > 0 ? legs[i - 1].run : legs[j].run;
-        for (let k = i; k < j; k++) legs[k].run = to;
+        const to = i > 0 ? legs[i - 1]!.run : legs[j]!.run;
+        for (let k = i; k < j; k++) legs[k]!.run = to;
         merged = true;
       }
       i = j;
@@ -100,7 +100,7 @@ function smooth(legs: Leg[]): void {
 function countBouts(legs: Leg[], run: boolean): number {
   let n = 0;
   for (let i = 0; i < legs.length; i++)
-    if (legs[i].run === run && (i === 0 || legs[i - 1].run !== run)) n++;
+    if (legs[i]!.run === run && (i === 0 || legs[i - 1]!.run !== run)) n++;
   return n;
 }
 
@@ -111,13 +111,13 @@ function hrByClass(legs: Leg[], samples: HrSample[] | null): { run: number | nul
   const sum = [0, 0], n = [0, 0];
   let li = 0;
   for (const s of samples) {
-    while (li < legs.length && legs[li].t1 < s.t) li++;
+    while (li < legs.length && legs[li]!.t1 < s.t) li++;
     if (li >= legs.length) break;
-    if (s.t < legs[li].t0) continue; // inside a pause/gap between legs
-    const i = legs[li].run ? 0 : 1;
-    sum[i] += s.bpm; n[i]++;
+    if (s.t < legs[li]!.t0) continue; // inside a pause/gap between legs
+    const i = legs[li]!.run ? 0 : 1;
+    sum[i]! += s.bpm; n[i]!++;
   }
-  return { run: n[0] ? Math.round(sum[0] / n[0]) : null, walk: n[1] ? Math.round(sum[1] / n[1]) : null };
+  return { run: n[0] ? Math.round(sum[0]! / n[0]) : null, walk: n[1] ? Math.round(sum[1]! / n[1]) : null };
 }
 
 function part(legs: Leg[], run: boolean, avgHr: number | null): RunWalkPart {
@@ -142,12 +142,12 @@ export function runWalkBreakdown(
 
   const legs: Leg[] = [];
   for (let i = 1; i < flat.length; i++) {
-    if (flat[i].segStart) continue; // never bridge a GPS gap
-    const km = flat[i].cumKm - flat[i - 1].cumKm;
-    const sec = (flat[i].t - flat[i - 1].t) / 1000;
+    if (flat[i]!.segStart) continue; // never bridge a GPS gap
+    const km = flat[i]!.cumKm - flat[i - 1]!.cumKm;
+    const sec = (flat[i]!.t - flat[i - 1]!.t) / 1000;
     if (sec <= 0 || sec > MAX_LEG_SEC || km < 0) continue;
     const pace = km > 0 ? Math.min(PACE_CAP, sec / km) : PACE_CAP;
-    legs.push({ km, sec, pace, t0: flat[i - 1].t, t1: flat[i].t, run: false });
+    legs.push({ km, sec, pace, t0: flat[i - 1]!.t, t1: flat[i]!.t, run: false });
   }
   const movingSec = legs.reduce((s, l) => s + l.sec, 0);
   if (movingSec < MIN_MOVING_SEC) return null;

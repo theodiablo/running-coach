@@ -18,11 +18,11 @@ for (const line of readFileSync(CONFIG, "utf8").split("\n")) {
   if (line.trimStart().startsWith("#")) continue;
   const header = SECTION.exec(line);
   if (header) {
-    section = header[1];
+    section = header[1]!;
     continue;
   }
   const match = CONTENT_PATH.exec(line);
-  if (match) entries.push({ section, path: match[1] });
+  if (match) entries.push({ section, path: match[1]! });
 }
 
 const baseFor = (s: string) =>

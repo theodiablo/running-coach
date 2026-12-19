@@ -23,7 +23,7 @@ type BadgeData = {
 };
 
 // `onClick` makes an unlocked tile a button (share); omitted, the tile stays inert.
-type BadgeProps = { badge: BadgeData; onClick?: () => void };
+type BadgeProps = { badge: BadgeData; onClick?: (() => void) | undefined };
 
 // One badge: unlocked = orange accent + icon; locked = greyed with a thin
 // progress bar + remaining-amount hint, so it reads as "almost there", not

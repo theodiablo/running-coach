@@ -83,7 +83,7 @@ export function normalizeRecovery(buf: RecoveryBuffer, journal: StoredTrackPoint
       && typeof p[2] === "number" && p[2] > keptLastT)
     .sort((a, b) => a[2] - b[2]);
   if (fresh.length) {
-    if (keptLastT && fresh[0][2] - keptLastT > RECOVERY_GAP_MS) kept.push(null);
+    if (keptLastT && fresh[0]![2] - keptLastT > RECOVERY_GAP_MS) kept.push(null);
     kept.push(...fresh);
   }
   const endT = Math.max(lastPointT(kept), buf.savedAt || 0);

@@ -37,7 +37,7 @@ function parse(raw: string | null, now: number): FollowedRunner[] {
     out.push({
       token: r.token as string,
       name: typeof r.name === "string" ? r.name.slice(0, FOLLOW_NAME_MAX) : "",
-      color: typeof r.color === "string" && FOLLOW_COLORS.includes(r.color) ? r.color : FOLLOW_COLORS[0],
+      color: typeof r.color === "string" && FOLLOW_COLORS.includes(r.color) ? r.color : FOLLOW_COLORS[0]!,
       addedAt,
     });
   }
@@ -94,7 +94,7 @@ const cleanName = (name: string) => name.trim().replace(/\s+/g, " ").slice(0, FO
 
 function nextColor(list: FollowedRunner[]): string {
   const used = new Set(list.map(r => r.color));
-  return FOLLOW_COLORS.find(c => !used.has(c)) ?? FOLLOW_COLORS[list.length % FOLLOW_COLORS.length];
+  return FOLLOW_COLORS.find(c => !used.has(c)) ?? FOLLOW_COLORS[list.length % FOLLOW_COLORS.length]!;
 }
 
 export type FollowOutcome = { ok: true; list: FollowedRunner[] } | { ok: false; reason: "full" | "invalid" };

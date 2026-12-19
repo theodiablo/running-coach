@@ -221,7 +221,7 @@ async function fetchWorkoutRun(w: SyncWorkout): Promise<ImportedRun | null | "tr
       const fails = readFitFails();
       fails[w.key] = (fails[w.key] || 0) + 1;
       writeFitFails(fails);
-      if (fails[w.key] >= FIT_FAIL_LIMIT) {
+      if (fails[w.key]! >= FIT_FAIL_LIMIT) {
         console.warn("suunto fit given up after repeated failures", w.key);
         const run = suuntoWorkoutToRun(w, null);
         cacheRun(w.key, run);

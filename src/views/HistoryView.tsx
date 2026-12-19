@@ -16,16 +16,16 @@ type RouteMapLoaderProps = { run: Run };
 type HistoryViewProps = {
   runs: Run[];
   deleteRun: (id: string) => void;
-  openSettings?: (page?: SettingsPage) => void;
+  openSettings?: ((page?: SettingsPage) => void) | undefined;
   updateRun: (id: string, patch: RunPatch) => void;
-  goTab?: (tab: string) => void;
+  goTab?: ((tab: string) => void) | undefined;
   // Open the full-screen per-run analytics view (map + charts + splits).
-  openRunDetail?: (run: Run) => void;
+  openRunDetail?: ((run: Run) => void) | undefined;
   // Runs to scroll to and flag (async HR relink / watch import); cleared by the
   // hub on a timeout, so it's transient.
-  highlight?: RunHighlight | null;
+  highlight?: RunHighlight | null | undefined;
   // Bumped on each navigation here; re-fires the highlight scroll the hub's scroll-to-top undid.
-  navKey?: number;
+  navKey?: number | undefined;
 };
 type RunGroup = { key: string; items: Run[]; km: number };
 

@@ -158,8 +158,8 @@ describe("cloud OAuth state helpers", () => {
       for (let j = 0; j < cfgs.length; j++) {
         if (i === j) continue;
         // A shared prefix would let one provider's return classify as another's.
-        expect(cfgs[j].statePrefix.startsWith(cfgs[i].statePrefix + ":")).toBe(false);
-        expect(cfgs[j].statePrefix).not.toBe(cfgs[i].statePrefix);
+        expect(cfgs[j]!.statePrefix.startsWith(cfgs[i]!.statePrefix + ":")).toBe(false);
+        expect(cfgs[j]!.statePrefix).not.toBe(cfgs[i]!.statePrefix);
       }
     }
     const allKeys = cfgs.flatMap(c => [c.codeKey, c.stateKey, c.nonceKey, c.verifierKey, c.deepLink]);

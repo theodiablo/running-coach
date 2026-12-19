@@ -46,22 +46,22 @@ const COACH_SESSION_EXAMPLE_KEYS = [
 // persists it via savePlan. CoachMessage / SessionCard / MemorySuggestion live in
 // utils/coachTranscript (shared with the read-only transcript reconstruction).
 type CoachResult = {
-  rationale?: string;
-  trajectoryId?: string | null;
-  roundIndex?: number;
-  memorySuggestions?: { id: string; text: string }[];
-  status?: string;
-  trajectoryClosed?: boolean;
-  changed?: boolean;
-  proposedPlan?: Plan;
-  usage?: CoachUsage;
-  allowance?: unknown;
+  rationale?: string | undefined;
+  trajectoryId?: string | null | undefined;
+  roundIndex?: number | undefined;
+  memorySuggestions?: { id: string; text: string }[] | undefined;
+  status?: string | undefined;
+  trajectoryClosed?: boolean | undefined;
+  changed?: boolean | undefined;
+  proposedPlan?: Plan | undefined;
+  usage?: CoachUsage | undefined;
+  allowance?: unknown | undefined;
 };
 
 type CoachChatProps = {
   plan: Plan;
   // Some of the runner's runs came from a Garmin device, so the advice must say it draws on them.
-  garminData?: boolean;
+  garminData?: boolean | undefined;
   onApplyPlan: (plan: Plan) => void;
   appendUserContext: (text: string) => boolean;
   showToast: (msg: string, type?: string) => void;
@@ -76,22 +76,22 @@ type CoachChatProps = {
   // Opening the coach about a specific plan session: the greeting names the
   // session, starter chips steer at it, and its details ride (invisibly) with the
   // user's first message so the model knows exactly which session is meant.
-  sessionContext?: CoachSessionContext | null;
+  sessionContext?: CoachSessionContext | null | undefined;
   /** Conversation to restore when the chat is re-opened after being closed
    *  (following one of the coach's in-app links, most often). */
-  resume?: CoachChatSnapshot | null;
+  resume?: CoachChatSnapshot | null | undefined;
   /** Handed the conversation as the chat unmounts, so the hub can offer it back
    *  on the next open; null when there is nothing worth restoring. */
   onSuspend: (snapshot: CoachChatSnapshot | null) => void;
   /** Opened from Home's weekly-review card: the coach speaks first, with that week's review. */
-  reviewWeek?: string | null;
+  reviewWeek?: string | null | undefined;
   /** Text waiting in the input (never sent for the runner), e.g. from Home's coach signal. */
-  initialDraft?: string | null;
+  initialDraft?: string | null | undefined;
   /** The review reached the screen, so its Home card is spent. */
-  onReviewShown?: (week: string) => void;
+  onReviewShown?: ((week: string) => void) | undefined;
   /** Present only when premium affordances may show (`isPremium || premiumOpen`): the exhausted
    *  allowance message then carries one link to the Premium page. Absent = no link. */
-  onOpenPremium?: () => void;
+  onOpenPremium?: (() => void) | undefined;
 };
 
 // What "come back to where I was" needs: the bubbles, which conversation they
@@ -108,7 +108,7 @@ export type CoachChatSnapshot = {
   /** Which plan session the chat was opened about, if any (`week:sessionId`). */
   sessionKey: string | null;
   /** The conversation is a weekly review (titled as one, no starter chips). */
-  reviewing?: boolean;
+  reviewing?: boolean | undefined;
 };
 
 export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend, reviewWeek, initialDraft, onReviewShown, onOpenPremium }: CoachChatProps) {
@@ -258,13 +258,13 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
   // mutated at every append site), so a stale "Apply" button can't survive an
   // append path that forgets to reset it.
   let lastProposalIndex = -1;
-  for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].proposal) { lastProposalIndex = i; break; }
+  for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i]!.proposal) { lastProposalIndex = i; break; }
 
   const coachMsg = (res: CoachResult, fallbackText: string): CoachMessage => ({
     role: "coach",
     text: res.rationale || fallbackText,
-    trajectoryId: res.trajectoryId,
-    roundIndex: res.roundIndex,
+    ...(res.trajectoryId !== undefined && { trajectoryId: res.trajectoryId }),
+    ...(res.roundIndex !== undefined && { roundIndex: res.roundIndex }),
     memorySuggestions: (res.memorySuggestions || []).map(s => ({ ...s, status: "pending" })),
   });
 
@@ -436,7 +436,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
             {/* Avatar on the first bubble of each coach group; a spacer keeps
                 follow-up bubbles aligned under it. */}
             {m.role !== "user" && (
-              i === 0 || msgs[i - 1].role === "user"
+              i === 0 || msgs[i - 1]!.role === "user"
                 ? <CoachAvatar chip className="w-7 h-7 mt-0.5" size={14}/>
                 : <div className="w-7 flex-shrink-0" aria-hidden/>
             )}

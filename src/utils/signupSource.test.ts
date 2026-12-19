@@ -25,7 +25,7 @@ describe("sign-up source counter", () => {
   it("counts a skipped question as unanswered", async () => {
     const { countSignupSource } = await load();
     countSignupSource(null);
-    expect(rpc.mock.calls[0][1]).toEqual({ p_source: "unanswered" });
+    expect(rpc.mock.calls[0]![1]).toEqual({ p_source: "unanswered" });
   });
 
   it("keeps a total per month, never per day", async () => {
@@ -55,7 +55,7 @@ describe("sign-up source counter", () => {
     const { SIGNUP_SOURCES } = await load();
     const dir = join(process.cwd(), "supabase", "migrations");
     const sql = readFileSync(join(dir, readdirSync(dir).find(f => f.endsWith("_signup_source_counts.sql"))!), "utf8");
-    const allowed = [...sql.match(/check \(source in\s*\(([^)]*)\)/)![1].matchAll(/'(\w+)'/g)].map(m => m[1]);
+    const allowed = [...sql.match(/check \(source in\s*\(([^)]*)\)/)![1]!.matchAll(/'(\w+)'/g)].map(m => m[1]);
     expect([...SIGNUP_SOURCES, "unanswered"].sort()).toEqual(allowed.sort());
     for (const lang of ["en", "fr", "es"]) {
       const copy = JSON.parse(readFileSync(join(process.cwd(), "src", "i18n", "locales", lang, "onboarding.json"), "utf8"));

@@ -65,7 +65,7 @@ describe.each(ANCHORS)("coachSignals (%s)", (_label, anchor) => {
   describe("(c) heart rate drifting up at the same easy pace", () => {
     // Weekly volume stays flat so (b) cannot fire alongside.
     const easy = (offset: number, hr: number | undefined, extra: Partial<Run> = {}) =>
-      run(addDays(todayStr, -offset), 5, { hr, durationSec: 5 * 360, ...extra });
+      run(addDays(todayStr, -offset), 5, { ...(hr !== undefined && { hr }), durationSec: 5 * 360, ...extra });
     const earlier = () => [30, 36, 43, 50, 57].map(o => easy(o, 140));
     it("fires when recent easy runs sit well above the runner's own earlier ones", () => {
       const runs = [...earlier(), easy(2, 148), easy(9, 147), easy(16, 149)];

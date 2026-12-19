@@ -15,7 +15,7 @@ export function LiveHrZone({ bpm, effMax, restHR }: LiveHrZoneProps) {
   // The strip starts at Z1's floor (50% of heart-rate reserve), not resting HR, so the
   // marker maps across [Z1 floor, max]. The zones are equal 10%-of-reserve bands, so this
   // is linear and lands in the block `zone` names. Clamped to the bar's ends.
-  const floor = hrZoneBpm(HR_ZONES[0].lo, HR_ZONES[0].hi, effMax, restHR)!.lo;
+  const floor = hrZoneBpm(HR_ZONES[0]!.lo, HR_ZONES[0]!.hi, effMax, restHR)!.lo;
   const pct = bpm ? Math.min(100, Math.max(0, ((bpm - floor) / (effMax - floor)) * 100)) : null;
   return (
     <div className="space-y-1.5">

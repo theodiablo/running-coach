@@ -47,7 +47,7 @@ const splitWeeks = (plan: Plan | null, today: Date) => {
 
 const sameWeekGrid = (a: Plan | null, b: Plan | null) =>
   !!a && !!b && a.weeks.length === b.weeks.length &&
-  a.weeks.every((w, i) => w.weekNumber === b.weeks[i].weekNumber && w.startDate === b.weeks[i].startDate);
+  a.weeks.every((w, i) => w.weekNumber === b.weeks[i]!.weekNumber && w.startDate === b.weeks[i]!.startDate);
 
 // The week we auto-expand and label "week n of m": the current one, else the
 // next one up (plan not started yet), else the last (race already run).
@@ -81,7 +81,7 @@ type PlanViewProps = {
   openSettings: (page?: SettingsPage) => void;
   openCoach: (session?: CoachSessionContext | null, source?: CoachSource) => void;
   openTracker: (link?: { wNum: number; sId: string; findRouteKm?: number }) => void;
-  openIndoor: (link?: { wNum: number; sId: string; activity?: RunActivity }) => void;
+  openIndoor: (link?: { wNum: number; sId: string; activity?: RunActivity | undefined }) => void;
   goLog: (prefill: Partial<Run>) => void;
   showToast: (msg: string, type?: string, action?: ToastAction) => void;
   updatePlanDays?: (planSessions: PlanSessionInput[]) => void;

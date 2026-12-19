@@ -18,7 +18,7 @@ export function routeSketchPath(points: readonly TrackPointOrGap[] | null | unde
   let d = "", pen = false, i = 0;
   for (const p of points || []) {
     if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) { pen = false; continue; }
-    d += (pen ? "L" : "M") + at(xs[i], ys[i]);
+    d += (pen ? "L" : "M") + at(xs[i]!, ys[i]!);
     pen = true; i++;
   }
   return d;

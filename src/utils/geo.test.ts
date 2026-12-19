@@ -108,7 +108,7 @@ const GLITCHY_RACE = (
   "7305.16 69|7375.15 69|G|7635.15 69"
 ).split("|").map((s): TrackPointOrGap => {
   if (s === "G") return null;
-  const [sec, alt] = s.split(" ").map(Number);
+  const [sec, alt] = s.split(" ").map(Number) as [number, number];
   return [0, 0, sec * 1000, alt];
 });
 

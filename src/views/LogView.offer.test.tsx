@@ -56,8 +56,8 @@ describe("LogView · the session a recorded run is offered", () => {
   it("keeps the offer out of the saved run — it is not run data", () => {
     const { addRuns } = setup();
     save();
-    expect(addRuns.mock.calls[0][0][0]).not.toHaveProperty("session");
-    expect(addRuns.mock.calls[0][0][0]).not.toHaveProperty("sessionOffered");
+    expect(addRuns.mock.calls[0]![0][0]).not.toHaveProperty("session");
+    expect(addRuns.mock.calls[0]![0][0]).not.toHaveProperty("sessionOffered");
   });
 
   // The runner can still edit the date and the type after the offer arrives, so

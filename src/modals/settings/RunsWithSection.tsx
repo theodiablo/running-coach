@@ -48,7 +48,7 @@ function BleAction(host: ConnectionHostProps) {
   return (
     <div className="space-y-2">
       {!setupOpen && <Button fullWidth onClick={toggle}>{t("runsWith.pairStrap")}</Button>}
-      {setupOpen && <BleScanList pairing={pairing} pairedId={paired?.id}/>}
+      {setupOpen && <BleScanList pairing={pairing} {...(paired && { pairedId: paired.id })}/>}
     </div>
   );
 }
@@ -64,7 +64,7 @@ function StoreLinks() {
   );
 }
 
-type RunsWithSectionProps = ConnectionHostProps & { onImportFile?: () => void; onChanged?: () => void };
+type RunsWithSectionProps = ConnectionHostProps & { onImportFile?: (() => void) | undefined; onChanged?: (() => void) | undefined };
 
 // Top of Settings → Integrations: the answer, and the single path it points to. The rows below stay as "everything else".
 export function RunsWithSection({ onImportFile, onChanged, ...props }: RunsWithSectionProps) {

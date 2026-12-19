@@ -13,7 +13,7 @@ type PremiumTeaserSheetProps = {
   feature: string;
   onClose: () => void;
   // Opens Settings › Premium; without it the sheet is information only.
-  onOpenPremium?: () => void;
+  onOpenPremium?: (() => void) | undefined;
 };
 
 export function PremiumTeaserSheet({ feature, onClose, onOpenPremium }: PremiumTeaserSheetProps) {

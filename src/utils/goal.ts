@@ -16,9 +16,10 @@ type PaceBand = { fast: number; slow: number };
 export function paceBand(distanceKm: string | number): PaceBand | null {
   const d = Number(distanceKm);
   if (!d || d <= 0) return null;
-  if (d <= ANCHORS[0].d) return {fast: ANCHORS[0].fast, slow: ANCHORS[0].slow};
+  const first = ANCHORS[0]!;
+  if (d <= first.d) return {fast: first.fast, slow: first.slow};
   for (let i = 0; i < ANCHORS.length - 1; i++) {
-    const a = ANCHORS[i], b = ANCHORS[i + 1];
+    const a = ANCHORS[i]!, b = ANCHORS[i + 1]!;
     if (d <= b.d) {
       const t = (d - a.d) / (b.d - a.d);
       return {
@@ -27,7 +28,7 @@ export function paceBand(distanceKm: string | number): PaceBand | null {
       };
     }
   }
-  const last = ANCHORS[ANCHORS.length - 1];
+  const last = ANCHORS[ANCHORS.length - 1]!;
   return {fast: last.fast, slow: last.slow};
 }
 

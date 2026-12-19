@@ -20,7 +20,7 @@ type RaceFieldCardProps = {
   goalSec: number | null;
   onAsked: () => void;
   onNameSaved: (name: string) => void;
-  showToast?: (msg: string, type?: string) => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
 };
 
 type Loaded = { editionId: string; field: RaceFieldState | null; mine: MyMembership | null | undefined };

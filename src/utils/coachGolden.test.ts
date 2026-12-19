@@ -269,7 +269,7 @@ describe("golden cases (MOCK_LLM)", () => {
     it("shows the live weeks in full and only the trailing two elapsed ones", () => {
       const context = withHistory(5);
       const content = buildMessages(context, [], null)[0].content;
-      const elapsed = context.plan.weeks.filter(w => w.startDate < context.today).map(w => w.sessions[0].id);
+      const elapsed = context.plan.weeks.filter(w => w.startDate < context.today).map(w => w.sessions[0]!.id);
       expect(elapsed).toHaveLength(5);
       // The two most recent elapsed weeks are there; the three older ones are not.
       for (const id of elapsed.slice(-2)) expect(content).toContain(id);
@@ -282,7 +282,7 @@ describe("golden cases (MOCK_LLM)", () => {
       const content = buildMessages(context, [], null)[0].content;
       const currentPlan = content.slice(0, content.indexOf("RECENT PLAN WEEKS"));
       for (const w of context.plan.weeks.filter(w => w.startDate < context.today))
-        expect(currentPlan).not.toContain(w.sessions[0].id);
+        expect(currentPlan).not.toContain(w.sessions[0]!.id);
     });
 
     it("compacts history to what happened, dropping the prescription text", () => {
@@ -432,7 +432,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -450,7 +450,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -487,7 +487,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -514,7 +514,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -535,7 +535,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -558,7 +558,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -582,7 +582,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -605,7 +605,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -645,9 +645,9 @@ describe("golden cases (MOCK_LLM)", () => {
     };
     await generate({ baseline: context.plan, context, callModel });
     // Same turn re-asked: no assistant turn was added for the truncated reply.
-    expect(seen[1].filter(m => m.role === "assistant")).toHaveLength(0);
-    expect(seen[1]).toHaveLength(seen[0].length);
-    expect(seen[1][seen[1].length - 1].content).toMatch(/cut off/i);
+    expect(seen[1]!.filter(m => m.role === "assistant")).toHaveLength(0);
+    expect(seen[1]).toHaveLength(seen[0]!.length);
+    expect(seen[1]![seen[1]!.length - 1]!.content).toMatch(/cut off/i);
   });
 
   it("gives up with a real explanation when truncation keeps repeating", async () => {

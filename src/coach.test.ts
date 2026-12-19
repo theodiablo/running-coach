@@ -72,7 +72,7 @@ describe("coachDebrief (silent on every failure)", () => {
   it("returns the text and asks for the debrief action of that run", async () => {
     invokeMock.mockResolvedValue({ data: { text: " Steady run. " }, error: null });
     expect(await run(coachDebrief("r1"))).toBe("Steady run.");
-    expect(invokeMock.mock.calls[0][1].body).toEqual({ action: "debrief", runId: "r1" });
+    expect(invokeMock.mock.calls[0]![1].body).toEqual({ action: "debrief", runId: "r1" });
   });
   it("a server refusal (not premium, limit, not eligible) is null, with no retry", async () => {
     invokeMock.mockResolvedValue({ data: { error: "x", code: "PREMIUM_REQUIRED" }, error: null });

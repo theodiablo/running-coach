@@ -33,32 +33,32 @@ type PlanSession = {
 };
 type PlanWeek = { weekNumber: number; startDate: string; phase: string; sessions: PlanSession[]; leadIn?: boolean };
 // Open plans also read durations and measured efforts off the same runs (openPace.ts).
-type RecentRun = { date?: string; km?: number; type?: string; durationSec?: number; bestEfforts?: Record<string, number> };
-export type OpenGoalOpts = { kind: "block" | "open"; target?: OpenTarget; light?: boolean };
+type RecentRun = { date?: string; km?: number; type?: string; durationSec?: number; bestEfforts?: Record<string, number> | undefined };
+export type OpenGoalOpts = { kind: "block" | "open"; target?: OpenTarget | undefined; light?: boolean | undefined };
 type OverlayRace = { editionId: string; date: string; distanceKm: number; elevation?: number };
 export type BuildPlanOptions = {
-  recentRuns?: RecentRun[];
-  races?: OverlayRace[];
-  mainEditionId?: string | null;
-  style?: string | null;
+  recentRuns?: RecentRun[] | undefined;
+  races?: OverlayRace[] | undefined;
+  mainEditionId?: string | null | undefined;
+  style?: string | null | undefined;
   // Self-reported training level — a fitness floor for the starting long run
   // when there's no recent run history (typically the very first plan).
-  level?: string | null;
+  level?: string | null | undefined;
   // Run/Walk style only: the runner's ratio ceiling (settings.runWalkRunSec /
   // runWalkWalkSec). Absent = the 3 min / 1 min default.
   runWalk?: { runWalkRunSec?: number; runWalkWalkSec?: number } | null;
   // Write the easy-only recovery after race day (docs/training-plan.md).
-  recovery?: boolean;
+  recovery?: boolean | undefined;
   // A race the runner has just run (recentRace): the plan opens inside its
   // recovery, and its race run is no measure of fitness.
-  afterRace?: { date: string; km: number } | null;
+  afterRace?: { date: string; km: number } | null | undefined;
   // A plan with no race: 4-week blocks ending in a checkpoint run. Absent or
   // kind "race" = the race plan, whose output is frozen by snapshot tests.
-  goal?: OpenGoalOpts | { kind: "race" } | null;
+  goal?: OpenGoalOpts | { kind: "race" } | null | undefined;
   // Weeks since block 1 began, so an extension's blocks line up with the plan's.
-  blockOffset?: number;
+  blockOffset?: number | undefined;
   // A plan replacing nothing opens with a part-week before week 1 (docs/training-plan.md, "Starting this week").
-  startNow?: boolean;
+  startNow?: boolean | undefined;
 };
 type BuiltPlan = {
   raceDate: unknown;
@@ -127,7 +127,7 @@ const median = (xs: number[]) => {
   if (!xs.length) return 0;
   const v = xs.slice().sort((a, b) => a - b);
   const m = v.length >> 1;
-  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+  return v.length % 2 ? v[m]! : (v[m - 1]! + v[m]!) / 2;
 };
 
 // How far a session may be trimmed by the ramp guard. An intervals session's
@@ -250,7 +250,7 @@ function composePlan(
   // multiplier; the easy fallback is never used by composers of other styles.
   const walkP = Math.round(tgt * (pacing.walk ?? pacing.easy));
   const sorted = planSessions.slice().sort((a, b) => b.minutes - a.minutes);
-  const longSess = sorted[0];
+  const longSess = sorted[0]!;
   const qualSessions = sorted.slice(1);
 
   // Peak long run is driven by the RACE distance, not the session time budget: ~0.9x for short/half races, marathon a bit short,
@@ -362,7 +362,8 @@ function composePlan(
           ? "run " + fmt.interval(s.sd.runSec) + " / walk " + fmt.interval(s.sd.walkSec) : undefined;
         s.desc = checkpointDesc(s.km, ratio);
         s.sd = { kind: "checkpoint", km: s.km, variant: rw ? "runwalk" : "easy",
-          ...(rw ? { runSec: s.sd?.runSec, walkSec: s.sd?.walkSec, runMin: s.sd?.runMin, walkMin: s.sd?.walkMin } : {}) };
+          ...(rw ? { ...(s.sd?.runSec !== undefined && { runSec: s.sd.runSec }), ...(s.sd?.walkSec !== undefined && { walkSec: s.sd.walkSec }),
+            ...(s.sd?.runMin !== undefined && { runMin: s.sd.runMin }), ...(s.sd?.walkMin !== undefined && { walkMin: s.sd.walkMin }) } : {}) };
         s.type = rw ? "WALK" : "EASY"; s.pace = rw ? walkP : easy;
       } else if (light && style !== "runwalk") {
         s.type = "EASY"; s.pace = easy;
@@ -383,11 +384,11 @@ function composePlan(
       .filter(s => HARD_PRIO[s.type])
       .sort((a, b) => a.date.localeCompare(b.date));
     for (let i = 1; i < all.length; i++) {
-      const prev = all[i - 1], cur = all[i];
+      const prev = all[i - 1]!, cur = all[i]!;
       if (!HARD_PRIO[prev.type] || !HARD_PRIO[cur.type]) continue;
       const gapDays = daysBetween(prev.date, cur.date);
       if (gapDays > 1) continue;
-      const demote = HARD_PRIO[cur.type] > HARD_PRIO[prev.type] ? prev : cur;
+      const demote = HARD_PRIO[cur.type]! > HARD_PRIO[prev.type]! ? prev : cur;
       demote.type = "EASY";
       demote.pace = easy;
       demote.desc = "Easy run — relaxed aerobic effort";
@@ -455,8 +456,8 @@ function composePlan(
   const RAMP_FACTOR = 1.3, RAMP_SLACK_KM = 3, TRIM_FLOOR_KM = 1.5;
   const wkKm = (wk: PlanWeek) => wk.sessions.reduce((t, s) => t + (s.type === "RACE" ? 0 : s.km), 0);
   weeks.forEach((wk, i) => {
-    if (i === 0 || wk.phase === "TAPER" || weeks[i - 1].sessions.some(s => s.type === "RACE")) return;
-    const ref = Math.max(wkKm(weeks[i - 1]), i >= 2 ? wkKm(weeks[i - 2]) : 0);
+    if (i === 0 || wk.phase === "TAPER" || weeks[i - 1]!.sessions.some(s => s.type === "RACE")) return;
+    const ref = Math.max(wkKm(weeks[i - 1]!), i >= 2 ? wkKm(weeks[i - 2]!) : 0);
     if (ref <= 0) return;
     // Half a tenth of headroom: a week trimmed to sit exactly ON the ceiling
     // trips the validator's strict `>` on float noise alone.
@@ -571,7 +572,7 @@ function composePlan(
         const startDate = new Date(rEnd); startDate.setDate(rEnd.getDate() + 7 * k);
         weeks.push({ weekNumber: weeks.length + 1 + lead, startDate: ymd(startDate), phase: "RECOVERY", sessions: [] });
       }
-      weeks[N + 1 + j].sessions.push(recSess(slot, i, slots.length, ref, weeks[N + 1 + j].weekNumber));
+      weeks[N + 1 + j]!.sessions.push(recSess(slot, i, slots.length, ref, weeks[N + 1 + j]!.weekNumber));
     });
     for (const wk of weeks) wk.sessions.sort((a, b) => a.date.localeCompare(b.date));
   }
@@ -597,7 +598,7 @@ function composePlan(
     ...(recovery ? { recovery } : {}), ...(openedAfter ? { openedAfter } : {}),
     ...(openGoal ? { goal: {
       kind: openGoal.kind, target: openGoal.target ?? "healthy", distanceKm: dist, ...(light ? { light: true } : {}),
-      blockWeeks: OPEN_BLOCK_WEEKS, startDate: plusDays(ymd(w0), -7 * blockOffset), paceSource,
+      blockWeeks: OPEN_BLOCK_WEEKS, startDate: plusDays(ymd(w0), -7 * blockOffset), ...(paceSource !== undefined && { paceSource }),
     } } : {})};
 }
 
@@ -1021,6 +1022,9 @@ export function carryProgress(oldPlan: Plan | null, rebuilt: Plan, mode: "rebuil
   // `{done:false, runId:"r1"}` reads as untouched everywhere, while r1 stays
   // claimed and so is offered to no session at all — not even this one
   // (src/utils/sessionMatch.ts).
+  const progressOf = (s: PlanProgress): PlanProgress => ({
+    ...(s.done !== undefined && { done: s.done }), ...(s.skipped !== undefined && { skipped: s.skipped }), ...(s.runId !== undefined && { runId: s.runId }),
+  });
   const carry = (s: StoredSession, f: PlanProgress) => {
     const done = !!f.done && s.date <= doneCutoff;
     return { ...s, ...f, done, runId: done ? f.runId ?? null : null };
@@ -1028,7 +1032,7 @@ export function carryProgress(oldPlan: Plan | null, rebuilt: Plan, mode: "rebuil
 
   if (mode === "coach") {
     const flags = new Map<string, PlanProgress>();
-    oldSessions.forEach(s => flags.set(s.id, { done: s.done, skipped: s.skipped, runId: s.runId }));
+    oldSessions.forEach(s => flags.set(s.id, progressOf(s)));
     return mapWeeks(s => {
       const f = flags.get(s.id);
       if (!f) return s;
@@ -1036,14 +1040,15 @@ export function carryProgress(oldPlan: Plan | null, rebuilt: Plan, mode: "rebuil
       // the PROPOSAL, which must survive this re-stamp (and a session the user
       // skipped while the chat was open survives the coach plan). done/runId
       // stay client-owned overwrites.
-      return { ...carry(s, f), skipped: f.skipped || s.skipped };
+      const skipped = f.skipped || s.skipped;
+      return { ...carry(s, f), ...(skipped !== undefined && { skipped }) };
     });
   }
 
   const byId = new Map<string, PlanProgress>();
   const byDate = new Map<string, Carried[]>();
   oldSessions.forEach(s => {
-    const flag: PlanProgress = { done: s.done, skipped: s.skipped, runId: s.runId };
+    const flag = progressOf(s);
     if (!isSlotId(s.id)) { byId.set(s.id, flag); return; }
     const day = byDate.get(s.date) ?? [];
     day.push({ flag, type: s.type });
@@ -1068,7 +1073,7 @@ export function carryProgress(oldPlan: Plan | null, rebuilt: Plan, mode: "rebuil
     let i = cands.findIndex(c => c.type === s.type);
     if (i < 0) i = cands.findIndex(c => isCrossTraining({ type: c.type }) === isCrossTraining(s));
     if (i < 0) i = 0;
-    return carry(s, cands.splice(i, 1)[0].flag);
+    return carry(s, cands.splice(i, 1)[0]!.flag);
   };
 
   // The weeks the rebuilt plan doesn't reach (it starts on the NEXT MONDAY): carried verbatim, not re-stamped. Two bounds:
@@ -1115,7 +1120,7 @@ export function extendOpenPlan(plan: Plan, built: Pick<Plan, "weeks">): Plan {
   const fresh = built.weeks.filter(w => (w.startDate || "") >= end && w.phase !== "RECOVERY");
   if (!fresh.length) return plan;
   const taken = new Set(plan.weeks.flatMap(w => w.sessions.map(s => s.id)));
-  const last = plan.weeks[plan.weeks.length - 1];
+  const last = plan.weeks[plan.weeks.length - 1]!;
   const added = fresh.map((w, i) => {
     const weekNumber = last.weekNumber + i + 1;
     return { ...w, weekNumber, sessions: w.sessions.map(s => {
@@ -1125,6 +1130,6 @@ export function extendOpenPlan(plan: Plan, built: Pick<Plan, "weeks">): Plan {
       return { ...s, id };
     }) };
   });
-  const through = plusDays(added[added.length - 1].startDate || end, 6);
+  const through = plusDays(added[added.length - 1]!.startDate || end, 6);
   return { ...plan, weeks: [...plan.weeks, ...added], goal: { ...(plan.goal as PlanGoal), extendedThrough: through } };
 }

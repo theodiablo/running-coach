@@ -99,7 +99,7 @@ export async function fetchCoachTranscript(
     baseline,
     rounds: rounds as unknown as TranscriptRound[],
     isOpen: opts.isOpen,
-    currentPlan: opts.currentPlan,
+    ...(opts.currentPlan && { currentPlan: opts.currentPlan }),
   });
   const applyBlocked = opts.isOpen && !!baseline && !!opts.currentPlan && plansDiffer(baseline, opts.currentPlan);
   return { messages, applyBlocked };

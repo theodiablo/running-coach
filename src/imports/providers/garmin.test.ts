@@ -226,8 +226,8 @@ describe("garmin scan", () => {
       .mockResolvedValueOnce({ connected: true, workouts: [w("b")], next: "b", hasMore: false });
     const runs = [{ date: "2026-01-01", km: 5, extId: "garmin:old" }] as Run[];
     await garminProvider.scan!(runs);
-    expect(invokeMock.mock.calls[0][0]).toEqual({ action: "sync", knownKeys: ["old"], after: "" });
-    expect(invokeMock.mock.calls[1][0]).toMatchObject({ action: "sync", after: "a" });
+    expect(invokeMock.mock.calls[0]![0]).toEqual({ action: "sync", knownKeys: ["old"], after: "" });
+    expect(invokeMock.mock.calls[1]![0]).toMatchObject({ action: "sync", after: "a" });
   });
 
   it("acks straight away when nothing needs confirming", async () => {

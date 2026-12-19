@@ -20,7 +20,7 @@ export type InviteResult =
   | { kind: "preview"; preview: InvitePreview }
   | { kind: "gone" }
   // The server or the connection failed: never a dead link (a different message to the visitor).
-  | { kind: "error"; retryAfterMs?: number };
+  | { kind: "error"; retryAfterMs?: number | undefined };
 
 export const inviteUrl = (token: string, origin: string = shareOrigin()): string =>
   `${origin}${JOIN_PATH_PREFIX}${token}`;
@@ -53,11 +53,11 @@ function readPreview(raw: unknown): InviteResult {
 }
 
 // `open` only on the public page's first read: it is what the weekly opens counter counts.
-export async function fetchInvitePreview(token: string, { open = false, signal }: { open?: boolean; signal?: AbortSignal } = {}): Promise<InviteResult> {
+export async function fetchInvitePreview(token: string, { open = false, signal }: { open?: boolean; signal?: AbortSignal | undefined } = {}): Promise<InviteResult> {
   let res: Response;
   try {
     res = await fetch(`${SUPABASE_URL}/functions/v1/group-invite`, {
-      method: "POST", signal,
+      method: "POST", ...(signal && { signal }),
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ t: token, ...(open ? { open: true } : {}) }),
     });

@@ -67,7 +67,7 @@ describe("scanWatchSessions reading", () => {
     });
     const out = await scanWatchSessions([], { enabled: true });
     expect(out.map(r => r.hcId)).toEqual(["a"]);
-    expect(out[0].km).toBe(8);
+    expect(out[0]!.km).toBe(8);
   });
 
   it("skips a session already present as a run (hcId dedupe)", async () => {

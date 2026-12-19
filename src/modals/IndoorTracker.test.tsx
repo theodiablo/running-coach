@@ -116,7 +116,7 @@ describe("IndoorTracker", () => {
   // committing — and, on this screen, whether that is the zone being asked for.
   it("shows the live reading and its zone before the session starts", () => {
     show();
-    act(() => hr.watches[0].onSample({ bpm: 180, t: START }));
+    act(() => hr.watches[0]!.onSample!({ bpm: 180, t: START }));
     expect(screen.getByText("180")).toBeInTheDocument();
     expect(screen.getByText(/threshold/i)).toBeInTheDocument();     // where they are
     expect(screen.getByText(/144.*158 bpm/)).toBeInTheDocument();   // the Z2 target
@@ -126,7 +126,7 @@ describe("IndoorTracker", () => {
   // alternating 140/160, so the mean is exactly 150 and coverage is ~97%.
   const streamFullSession = () => {
     for (let i = 0; i < 30; i++) {
-      act(() => hr.watches[0].onSample({ bpm: i % 2 ? 160 : 140, t: START + i * 60_000 }));
+      act(() => hr.watches[0]!.onSample!({ bpm: i % 2 ? 160 : 140, t: START + i * 60_000 }));
     }
   };
 
@@ -140,7 +140,7 @@ describe("IndoorTracker", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
 
     expect(onFinish).toHaveBeenCalledTimes(1);
-    expect(onFinish.mock.calls[0][0]).toMatchObject({
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({
       type: "OTHER",
       km: 0,
       durationSec: 1800,
@@ -155,7 +155,7 @@ describe("IndoorTracker", () => {
       // not offer a map button for a session that has no route.
       hrRouteId: "route-1",
     });
-    expect(onFinish.mock.calls[0][0].routeId).toBeUndefined();
+    expect(onFinish.mock.calls[0]![0]!.routeId).toBeUndefined();
     expect(routes.saveRoute).toHaveBeenCalledWith(
       expect.objectContaining({ points: [], stats: expect.objectContaining({ km: 0 }) }));
   });
@@ -168,13 +168,13 @@ describe("IndoorTracker", () => {
     render(<IndoorTracker settings={settings} showToast={toast}
       onFinish={onFinish} onClose={() => {}} />);
     start();
-    act(() => hr.watches[0].onSample({ bpm: 120, t: START }));
-    act(() => hr.watches[0].onSample({ bpm: 122, t: START + 60_000 }));
+    act(() => hr.watches[0]!.onSample!({ bpm: 120, t: START }));
+    act(() => hr.watches[0]!.onSample!({ bpm: 122, t: START + 60_000 }));
     vi.setSystemTime(START + 1_800_000);
     finish();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
 
-    const saved = onFinish.mock.calls[0][0];
+    const saved = onFinish.mock.calls[0]![0];
     expect(saved.hr).toBeUndefined();
     expect(saved.hrMax).toBeUndefined();
     // The samples still save — the detail chart draws them, and recomputes the
@@ -193,7 +193,7 @@ describe("IndoorTracker", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
     // The other side of the coverage guard: a stream that covered the session
     // does get quoted as its heart rate.
-    const saved = onFinish.mock.calls[0][0];
+    const saved = onFinish.mock.calls[0]![0];
     expect(saved.hr).toBeGreaterThan(0);
     expect(saved.hrMax).toBeGreaterThan(0);
   });
@@ -206,7 +206,7 @@ describe("IndoorTracker", () => {
     vi.setSystemTime(START + 600_000);
     finish();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
-    expect(onFinish.mock.calls[0][0].activity).toBe("elliptical");
+    expect(onFinish.mock.calls[0]![0]!.activity).toBe("elliptical");
   });
 
   it("starts on the plan session's own activity over the remembered pick", async () => {
@@ -216,7 +216,7 @@ describe("IndoorTracker", () => {
     vi.setSystemTime(START + 600_000);
     finish();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
-    expect(onFinish.mock.calls[0][0].activity).toBe("rower");
+    expect(onFinish.mock.calls[0]![0]!.activity).toBe("rower");
   });
 
   // The screen tells Health Connect / Apple Health users "heart rate is added
@@ -231,7 +231,7 @@ describe("IndoorTracker", () => {
       vi.setSystemTime(START + 1_800_000);
       finish();
       await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
-      return onFinish.mock.calls[0][0];
+      return onFinish.mock.calls[0]![0];
     };
 
     it("fetches heart rate over the session window once it ends", async () => {
@@ -273,7 +273,7 @@ describe("IndoorTracker", () => {
     it("stops presenting the last reading as live", () => {
       show();
       start();
-      act(() => hr.watches[0].onSample({ bpm: 148, t: START }));
+      act(() => hr.watches[0]!.onSample!({ bpm: 148, t: START }));
       expect(screen.getByText("148")).toBeInTheDocument();
       expect(screen.getByText(/avg 148/i)).toBeInTheDocument();
 
@@ -291,11 +291,11 @@ describe("IndoorTracker", () => {
     it("goes back to live the moment the strap comes back", () => {
       show();
       start();
-      act(() => hr.watches[0].onSample({ bpm: 148, t: START }));
+      act(() => hr.watches[0]!.onSample!({ bpm: 148, t: START }));
       act(() => { vi.advanceTimersByTime(15_000); });
       expect(screen.getByText(/reconnecting/i)).toBeInTheDocument();
 
-      act(() => hr.watches[0].onSample({ bpm: 152, t: Date.now() }));
+      act(() => hr.watches[0]!.onSample!({ bpm: 152, t: Date.now() }));
       expect(screen.queryByText(/reconnecting/i)).not.toBeInTheDocument();
       expect(screen.getByText("152")).toHaveClass("text-fg");
     });
@@ -306,7 +306,7 @@ describe("IndoorTracker", () => {
       start();
       for (let i = 0; i < 30; i++) {
         act(() => { vi.advanceTimersByTime(1000); });
-        act(() => hr.watches[0].onSample({ bpm: 150, t: Date.now() }));
+        act(() => hr.watches[0]!.onSample!({ bpm: 150, t: Date.now() }));
       }
       expect(screen.queryByText(/reconnecting/i)).not.toBeInTheDocument();
       expect(screen.getByText("150")).toHaveClass("text-fg");
@@ -406,7 +406,7 @@ describe("IndoorTracker", () => {
     vi.setSystemTime(START + 600_000);
     finish();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
-    const saved = onFinish.mock.calls[0][0];
+    const saved = onFinish.mock.calls[0]![0];
     expect(saved).toMatchObject({ type: "OTHER", km: 0, durationSec: 600 });
     // No sensor, no invented numbers.
     expect(saved.hr).toBeUndefined();

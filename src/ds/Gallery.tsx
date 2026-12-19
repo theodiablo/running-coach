@@ -105,7 +105,7 @@ export default function Gallery() {
         <Section id="chips" title="Chip">
           <Label>tint (filters)</Label>
           <div className="flex flex-wrap gap-1.5">
-            {Object.keys(chips).map(k => <Chip key={k} on={chips[k]} onClick={() => setChips(c => ({ ...c, [k]: !c[k] }))}>{k}</Chip>)}
+            {Object.keys(chips).map(k => <Chip key={k} on={!!chips[k]} onClick={() => setChips(c => ({ ...c, [k]: !c[k] }))}>{k}</Chip>)}
           </div>
           <Label>solid · size md · pill</Label>
           <div className="flex flex-wrap gap-1.5">

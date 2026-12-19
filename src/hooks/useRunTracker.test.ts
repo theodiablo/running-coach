@@ -11,7 +11,7 @@ import { normalizeRecovery } from "../utils/runRecovery";
 const h = vi.hoisted(() => {
   type Watcher = {
     onPos: (p: unknown) => void;
-    onErr?: (e: unknown) => void;
+    onErr?: ((e: unknown) => void) | undefined;
     background: boolean;
     handle: { id: string; removed: boolean };
   };
@@ -416,7 +416,7 @@ describe("useRunTracker — recovery buffer", () => {
     // Off the clock from the crash until the runner taps Resume.
     vi.setSystemTime(START + 60_000);
     act(() => result.current.resume());
-    const [[from, to]] = result.current.pauses();
+    const [from, to] = result.current.pauses()[0]!;
     expect(to).toBe(START + 60_000);
     expect(from).toBeLessThan(to);
   });
@@ -470,7 +470,7 @@ describe("useRunTracker — live heart rate", () => {
     expect(result.current.state).toBe("idle");
     expect(hr.watches.length).toBe(1);
 
-    act(() => hr.watches[0].onSample({ bpm: 128, t: START }));
+    act(() => hr.watches[0]!.onSample({ bpm: 128, t: START }));
     expect(result.current.stats.hr).toBe(128);
     // hrAt travels with it, so the notification's staleness check reads the
     // instant this bpm was measured rather than the last recorded sample's.
@@ -483,10 +483,10 @@ describe("useRunTracker — live heart rate", () => {
   it("keeps the reading live while paused without recording it", () => {
     const { result } = renderWithStrap();
     act(() => result.current.start());
-    act(() => hr.watches[0].onSample({ bpm: 150, t: START + 1000 }));
+    act(() => hr.watches[0]!.onSample({ bpm: 150, t: START + 1000 }));
     act(() => result.current.pause());
 
-    act(() => hr.watches[0].onSample({ bpm: 110, t: START + 20_000 }));
+    act(() => hr.watches[0]!.onSample({ bpm: 110, t: START + 20_000 }));
     expect(result.current.stats.hr).toBe(110);
     expect(result.current.stats.hrAt).toBe(START + 20_000);
     // The breather doesn't drag the recorded average down.
@@ -496,13 +496,13 @@ describe("useRunTracker — live heart rate", () => {
 
   it("carries the idle connection into the run rather than reconnecting", () => {
     const { result } = renderWithStrap();
-    act(() => hr.watches[0].onSample({ bpm: 128, t: START }));
+    act(() => hr.watches[0]!.onSample({ bpm: 128, t: START }));
 
     act(() => result.current.start());
     expect(hr.watches.length).toBe(1);
-    expect(hr.watches[0].stopped).toBe(false);
+    expect(hr.watches[0]!.stopped).toBe(false);
 
-    act(() => hr.watches[0].onSample({ bpm: 150, t: START + 1000 }));
+    act(() => hr.watches[0]!.onSample({ bpm: 150, t: START + 1000 }));
     expect(result.current.hrSamples).toEqual([{ bpm: 150, t: START + 1000 }]);
     expect(result.current.stats.hrAvg).toBe(150);
     expect(result.current.stats.hr).toBe(150);
@@ -511,10 +511,10 @@ describe("useRunTracker — live heart rate", () => {
   it("stops the sensor on stop, and reconnects a fresh preview after reset", () => {
     const { result } = renderWithStrap();
     act(() => result.current.start());
-    act(() => hr.watches[0].onSample({ bpm: 150, t: START + 1000 }));
+    act(() => hr.watches[0]!.onSample({ bpm: 150, t: START + 1000 }));
 
     act(() => result.current.stop());
-    expect(hr.watches[0].stopped).toBe(true);
+    expect(hr.watches[0]!.stopped).toBe(true);
 
     act(() => result.current.reset());
     expect(result.current.state).toBe("idle");
@@ -537,7 +537,7 @@ describe("useRunTracker — live heart rate", () => {
   it("surfaces the source's connection status and clears it on teardown", () => {
     const { result } = renderWithStrap();
     expect(result.current.hrStatus).toBeNull();
-    act(() => hr.watches[0].opts.onStatus!("unreachable"));
+    act(() => hr.watches[0]!.opts.onStatus!("unreachable"));
     expect(result.current.hrStatus).toBe("unreachable");
 
     act(() => result.current.start());
@@ -584,7 +584,7 @@ describe("useRunTracker — live heart rate", () => {
     hr.enabled = true;
     hr.device = { id: "strap-1", name: "Polar H10" };
     renderHook(() => useRunTracker({ hrMethod: "bluetooth" }));
-    const { opts } = hr.watches[0];
+    const { opts } = hr.watches[0]!;
     expect(opts.deviceId).toBe("strap-1");
     expect(opts.deviceName).toBe("Polar H10");
     act(() => opts.onDeviceChange!({ id: "strap-2", name: "Polar H10" }));
@@ -620,7 +620,7 @@ describe("useRunTracker — indoor mode", () => {
   it("still streams and records heart rate, and counts moving time", () => {
     const { result } = renderIndoor();
     act(() => result.current.start());
-    act(() => hr.watches[0].onSample({ bpm: 142, t: START + 1000 }));
+    act(() => hr.watches[0]!.onSample({ bpm: 142, t: START + 1000 }));
     vi.setSystemTime(START + 60_000);
     act(() => result.current.stop());
 
@@ -636,7 +636,7 @@ describe("useRunTracker — indoor mode", () => {
     localStorage.setItem(LIVE_RUN_KEY, JSON.stringify({ points: [[48.85, 2.29, START, 30]] }));
     const { result } = renderIndoor();
     act(() => result.current.start());
-    act(() => hr.watches[0].onSample({ bpm: 142, t: START + 1000 }));
+    act(() => hr.watches[0]!.onSample({ bpm: 142, t: START + 1000 }));
 
     expect(JSON.parse(localStorage.getItem(INDOOR_RUN_KEY)!).hrSamples).toHaveLength(1);
     // The interrupted GPS run is still there, untouched, and a reset/finalize

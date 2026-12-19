@@ -55,13 +55,13 @@ function reclip(shape: RouteShape): { paths: XY[][] } | null {
 export const MAX_PATHS = 64;
 export const MAX_POINTS = 2800;
 function withinBudget(paths: XY[][]): XY[][] {
-  const len = (p: XY[]) => p.reduce((m, q, i) => (i ? m + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0);
+  const len = (p: XY[]) => p.reduce((m, q, i) => (i ? m + Math.hypot(q[0] - p[i - 1]![0], q[1] - p[i - 1]![1]) : 0), 0);
   const keep = new Set<number>();
   let points = 0;
-  for (const i of paths.map((_, i) => i).sort((a, b) => len(paths[b]) - len(paths[a]))) {
-    if (keep.size >= MAX_PATHS || points + paths[i].length > MAX_POINTS) continue;
+  for (const i of paths.map((_, i) => i).sort((a, b) => len(paths[b]!) - len(paths[a]!))) {
+    if (keep.size >= MAX_PATHS || points + paths[i]!.length > MAX_POINTS) continue;
     keep.add(i);
-    points += paths[i].length;
+    points += paths[i]!.length;
   }
   return paths.filter((_, i) => keep.has(i));
 }

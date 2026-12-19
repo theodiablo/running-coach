@@ -63,7 +63,7 @@ export function makeScanImports({ t, autoShown, lastScan, getRuns, getSettings, 
     const source = t(`app.toasts.sources.${scanSourceId(scanned) ?? "generic"}`,
       { defaultValue: t("app.toasts.sources.generic") });
     if (found.length === 1) {
-      const r = found[0];
+      const r = found[0]!;
       // The deferred cloud ack for this run rides LogView's onSaved (the
       // prefill carries extId) — a dismissed review re-serves it next scan.
       showToast(t("app.toasts.foundRun", { source, km: r.km, date: fmt.sht(r.date || "") }), "ok",

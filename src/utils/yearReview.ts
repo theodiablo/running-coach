@@ -113,7 +113,7 @@ export function yearReview(input: {
   if (journey) pages.push({ kind: "journey", km: totals.km, ...journey, time: timeOnTheMove(totals.timeSec) });
 
   const kmByMonth = Array.from({ length: 12 }, () => 0);
-  for (const r of inYear) kmByMonth[Number(r.date.slice(5, 7)) - 1] += Number(r.km) || 0;
+  for (const r of inYear) kmByMonth[Number(r.date.slice(5, 7)) - 1]! += Number(r.km) || 0;
   if (kmByMonth.filter(k => k > 0).length >= 2) {
     pages.push({ kind: "months", kmByMonth, biggest: kmByMonth.indexOf(Math.max(...kmByMonth)) });
   }

@@ -5,10 +5,10 @@ import type { HorizonCheck } from "../utils/horizon";
 
 type Props = {
   horizon: HorizonCheck;
-  onAddDays?: (planSessions: NonNullable<HorizonCheck["planSessions"]>) => void;
-  onGoal?: (goalSec: number) => void;
+  onAddDays?: ((planSessions: NonNullable<HorizonCheck["planSessions"]>) => void) | undefined;
+  onGoal?: ((goalSec: number) => void) | undefined;
   // Absent where moving on is the dismissal (onboarding's summary).
-  onKeep?: () => void;
+  onKeep?: (() => void) | undefined;
 };
 
 // A race plan whose build-up breaks the ramp rule (src/utils/horizon.ts): a heads-up, never a block.

@@ -90,7 +90,7 @@ export function dayNameIn(i: number, lang: LangId): string {
     names = Array.from({ length: 7 }, (_, d) => fmt.format(new Date(Date.UTC(2024, 0, 1 + d))));
     dayCache.set(tag, names);
   }
-  return names[((i % 7) + 7) % 7];
+  return names[((i % 7) + 7) % 7]!;
 }
 
 // Bound t for non-hook call sites (class components, pure utility modules).

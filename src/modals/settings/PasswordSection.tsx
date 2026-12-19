@@ -9,7 +9,7 @@ import { authErrorMessage, authNoticeTone } from "../../utils/authErrors";
 import { passwordProblem, hasEmailIdentity, socialProviderName } from "../../utils/account";
 import type { User } from "@supabase/supabase-js";
 
-export function PasswordSection({ user, showToast }: { user: User; showToast?: (msg: string, type?: string) => void }) {
+export function PasswordSection({ user, showToast }: { user: User; showToast?: ((msg: string, type?: string) => void) | undefined }) {
   const { t } = useTranslation();
   const hasPassword = hasEmailIdentity(user);
   const [open, setOpen] = useState(false);

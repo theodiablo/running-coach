@@ -21,7 +21,7 @@ export type CardInput = {
   participations: Participation[] | null | undefined;
   today: string;
   // The finish screen's run isn't linked yet: the session the recorder was opened from.
-  session?: PlanSession | null;
+  session?: PlanSession | null | undefined;
   // Whether routeShape found a line worth drawing with the mask on.
   hasRoute: boolean;
   raceLabel?: string | null;

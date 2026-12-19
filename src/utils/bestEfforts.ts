@@ -44,16 +44,17 @@ const MAX_LEG_SPEED_MS = 10;
 // Douglas-Peucker). Grossly wrong legs never reach here: `trackSegments` cuts at anything faster than a human runs.
 function fastestWindowSec(seg: FlatPoint[], km: number): number | null {
   const n = seg.length;
-  if (n < 2 || seg[n - 1].cumKm - seg[0].cumKm < km) return null;
+  if (n < 2 || seg[n - 1]!.cumKm - seg[0]!.cumKm < km) return null;
   let best = Infinity, i = 0;
   for (let j = 1; j < n; j++) {
-    while (i + 1 < j && seg[j].cumKm - seg[i + 1].cumKm >= km) i++;
-    if (seg[j].cumKm - seg[i].cumKm < km) continue;
-    const target = seg[j].cumKm - km; // where the window starts: between i and i+1
-    const a = seg[i], b = seg[i + 1];
+    const pj = seg[j]!;
+    while (i + 1 < j && pj.cumKm - seg[i + 1]!.cumKm >= km) i++;
+    if (pj.cumKm - seg[i]!.cumKm < km) continue;
+    const target = pj.cumKm - km; // where the window starts: between i and i+1
+    const a = seg[i]!, b = seg[i + 1]!;
     const span = b.cumKm - a.cumKm;
     const tStart = span > 0 ? a.t + ((target - a.cumKm) / span) * (b.t - a.t) : b.t;
-    const sec = (seg[j].t - tStart) / 1000;
+    const sec = (pj.t - tStart) / 1000;
     if (sec > 0 && sec < best) best = sec;
   }
   return best < Infinity ? best : null;
@@ -71,7 +72,7 @@ function trackSegments(points: TrackPointOrGap[], jitterM: number): FlatPoint[][
     const legSec = prev ? (p.t - prev.t) / 1000 : 0;
     const teleport = !!prev && legM / Math.max(legSec, 1) > MAX_LEG_SPEED_MS;
     if (p.segStart || teleport || !segs.length) segs.push([]);
-    segs[segs.length - 1].push(p);
+    segs[segs.length - 1]!.push(p);
     prev = p;
   }
   return segs;

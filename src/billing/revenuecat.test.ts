@@ -215,7 +215,7 @@ describe("intro eligibility on iOS", () => {
     const { revenueCatProvider: p } = await load();
     await p.logIn("u1");
     const plans = await p.getPlans() as { intro: unknown }[];
-    expect(plans[0].intro).not.toBeNull();
+    expect(plans[0]!.intro).not.toBeNull();
     expect(h.calls).not.toContain("checkTrialOrIntroductoryPriceEligibility");
   });
 });

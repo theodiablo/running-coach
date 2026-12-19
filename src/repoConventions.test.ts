@@ -35,7 +35,7 @@ describe("docs stay current", () => {
     for (const doc of DOCS) {
       read(doc).split("\n").forEach((line, i) => {
         for (const m of line.matchAll(REPO_PATH)) {
-          const p = m[1].replace(/[.,:;)]+$/, "").replace(/:\d+(-\d+)?$/, "");
+          const p = m[1]!.replace(/[.,:;)]+$/, "").replace(/:\d+(-\d+)?$/, "");
           if (/[<>*{}$]|\.\.\./.test(p) || NOT_IN_GIT.has(p) || existsSync(p)) continue;
           missing.push(`${doc}:${i + 1} ${p}`);
         }

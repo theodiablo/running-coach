@@ -6,10 +6,10 @@ import { ymd } from "../utils/format";
 import { Button } from "../components/ui/Button";
 
 type BackupData = {
-  runs?: unknown[];
-  plan?: unknown;
-  userContext?: { notes?: string };
-  routes?: unknown[];
+  runs?: unknown[] | undefined;
+  plan?: unknown | undefined;
+  userContext?: { notes?: string } | undefined;
+  routes?: unknown[] | undefined;
   [key: string]: unknown;
 };
 

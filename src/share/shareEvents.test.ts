@@ -43,7 +43,7 @@ describe("share counter", () => {
 
   it("files any browser under web", async () => {
     (await load("web")).shareOpened("detail", "number");
-    expect(rpc.mock.calls[0][1].p_platform).toBe("web");
+    expect(rpc.mock.calls[0]![1].p_platform).toBe("web");
   });
 
   it("sends the two consent-gated events, and none for a close", async () => {

@@ -96,7 +96,7 @@ export function addSlot(plan: Plan, week: PlanWeek, today: string): string | nul
     .filter(d => canPlaceOn(plan, d, today));
   if (!days.length) return null;
   const busy = new Set(week.sessions.filter(s => !s.skipped).map(s => s.date));
-  return days.find(d => !busy.has(d)) ?? days[0];
+  return days.find(d => !busy.has(d)) ?? days[0]!;
 }
 
 const relocate = (plan: Plan, id: string, date: string) => {
@@ -204,7 +204,7 @@ export function defaultKm(week: PlanWeek | null, type: string): number {
   const pick = pool.filter(s => s.type === type).length ? pool.filter(s => s.type === type) : pool.filter(s => s.type === "EASY");
   if (!pick.length) return 5;
   const kms = pick.map(s => Number(s.km)).sort((a, b) => a - b);
-  return Math.min(MAX_KM, Math.max(MIN_KM, round1(kms[Math.floor(kms.length / 2)])));
+  return Math.min(MAX_KM, Math.max(MIN_KM, round1(kms[Math.floor(kms.length / 2)]!)));
 }
 
 const LIGHTEN = 0.6;

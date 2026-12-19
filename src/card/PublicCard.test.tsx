@@ -44,7 +44,7 @@ describe("PublicCard", () => {
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
     expect(bodies()).toEqual([{ t: TOKEN, open: true }]);
-    expect(fetchMock.mock.calls[0][0]).toMatch(/\/functions\/v1\/c$/);
+    expect(fetchMock.mock.calls[0]![0]).toMatch(/\/functions\/v1\/c$/);
   });
 
   it("offers both stores and the web app, never carrying the token", async () => {

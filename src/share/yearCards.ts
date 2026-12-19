@@ -215,7 +215,7 @@ function drawMonths(ctx: Ctx, c: YearCtx, p: Extract<YearPage, { kind: "months" 
   const name = capital(monthName(lang, p.biggest));
   const size = fitSize(ctx, [name], MAX_W, 900, 64, 30);
   text(ctx, name, PAD, 112 + size * 0.95 + 6, font(900, size, DISPLAY), LIGHT);
-  const amount = `${km(lang, p.kmByMonth[p.biggest])} ${t("shareCard.year.months.unit")}`;
+  const amount = `${km(lang, p.kmByMonth[p.biggest]!)} ${t("shareCard.year.months.unit")}`;
   text(ctx, fitText(ctx, amount, MAX_W, 800, 34, 18, DISPLAY), PAD, 112 + size * 0.95 + 52, ctx.font, ACCENT);
 
   // Twelve bars on a common baseline; the biggest in accent, the rest quiet.
@@ -286,8 +286,8 @@ function drawBests(ctx: Ctx, c: YearCtx, p: Extract<YearPage, { kind: "bests" }>
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.font = font(900, tsize, DISPLAY);
-    const tw = ctx.measureText(times[i]).width;
-    text(ctx, times[i], PAD + MAX_W - 18, y + h / 2 + tsize * 0.35, ctx.font, ACCENT, "right");
+    const tw = ctx.measureText(times[i]!).width;
+    text(ctx, times[i]!, PAD + MAX_W - 18, y + h / 2 + tsize * 0.35, ctx.font, ACCENT, "right");
     const inner = MAX_W - 36 - tw - 12;
     text(ctx, fitText(ctx, t(`bestEfforts.dist.${r.key}`), inner, 800, 20, 13, DISPLAY), PAD + 18, y + h / 2 - 2, ctx.font, LIGHT);
     const tag = t(r.kind === "pb" ? "shareCard.number.tagPb" : "shareCard.number.tagFirst");
@@ -397,7 +397,7 @@ export function yearPageSummary(page: YearPage, c: YearCtx): string {
       s("journey", { km: km(lang, page.km), journey: journeyClaim(c, page) }),
       journeyTime(c, page) && `${journeyTime(c, page)}.`,
     ].filter(Boolean).join(" ");
-    case "months": return s("months", { month: monthName(lang, page.biggest), km: km(lang, page.kmByMonth[page.biggest]) });
+    case "months": return s("months", { month: monthName(lang, page.biggest), km: km(lang, page.kmByMonth[page.biggest]!) });
     case "longest": return s("longest", { km: km(lang, page.km), date: dayLong(lang, page.date) });
     case "bests": return s("bests", { list: page.rows.map(r => `${t(`bestEfforts.dist.${r.key}`)} ${fmt.dur(r.sec)}`).join(", ") });
     case "badges": return s("badges", { count: whole(lang, page.count), list: page.badges.map(b => b.label).join(", ") });

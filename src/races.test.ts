@@ -43,7 +43,7 @@ describe("addRace distinct_from", () => {
   it("leaves the column out of an ordinary save, so it works before the migration lands", async () => {
     insert.mockReset().mockImplementation(async (_t: string, row: Record<string, unknown>) => ok(row));
     await addRace({ name: "Hackney Half", country: "GB" });
-    expect(insert.mock.calls[0][1]).not.toHaveProperty("distinct_from");
+    expect(insert.mock.calls[0]![1]).not.toHaveProperty("distinct_from");
   });
 
   it("sends the race the runner said this isn't, and retries without it if the column is missing", async () => {
@@ -51,9 +51,9 @@ describe("addRace distinct_from", () => {
       .mockResolvedValueOnce({ data: null, error: { code: "PGRST204", message: "column not found" } })
       .mockImplementation(async (_t: string, row: Record<string, unknown>) => ok(row));
     await addRace({ name: "Riverside Charity Run", country: "GB", distinctFrom: ["riverside-run"] });
-    expect(insert.mock.calls[0][1]).toMatchObject({ slug: "riverside-charity-run", distinct_from: ["riverside-run"] });
-    expect(insert.mock.calls[1][1]).toMatchObject({ slug: "riverside-charity-run" });
-    expect(insert.mock.calls[1][1]).not.toHaveProperty("distinct_from");
+    expect(insert.mock.calls[0]![1]).toMatchObject({ slug: "riverside-charity-run", distinct_from: ["riverside-run"] });
+    expect(insert.mock.calls[1]![1]).toMatchObject({ slug: "riverside-charity-run" });
+    expect(insert.mock.calls[1]![1]).not.toHaveProperty("distinct_from");
   });
 });
 
@@ -89,7 +89,7 @@ describe("searchRaces session cache", () => {
     const again = await searchRaces(params);
     expect(again).toBe(first);
     expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc.mock.calls[0][1]).toMatchObject({ p_query: "a", p_countries: ["ES", "FR"] });
+    expect(rpc.mock.calls[0]![1]).toMatchObject({ p_query: "a", p_countries: ["ES", "FR"] });
     expect(peekRaceSearch(params, null, Date.now() + SEARCH_CACHE_MS + 1)).toBeNull();
   });
 
@@ -98,7 +98,7 @@ describe("searchRaces session cache", () => {
     rpc.mockReset().mockResolvedValueOnce({ data: null, error: { message: "down" } }).mockResolvedValueOnce({ data: page, error: null });
     await expect(searchRaces({ countries: [] })).rejects.toBeTruthy();
     await expect(searchRaces({ countries: [] })).resolves.toMatchObject({ total: 1 });
-    expect(rpc.mock.calls[0][1]).toMatchObject({ p_countries: null });
+    expect(rpc.mock.calls[0]![1]).toMatchObject({ p_countries: null });
   });
 });
 
@@ -118,6 +118,6 @@ describe("listKnownRaces", () => {
     tables.races = (col) => col === "slug" ? [{ slug: "their-race", name: "Their Race", created_by: "someone" }] : [];
     const races = await listKnownRaces({ editionIds: [], userId: "me" });
     expect(races.map(r => r.id)).toEqual(["their-race"]);
-    expect(races[0].editions[0]).toMatchObject({ id: "their-race-2027-05-02", createdBy: "me", verified: true });
+    expect(races[0]!.editions[0]).toMatchObject({ id: "their-race-2027-05-02", createdBy: "me", verified: true });
   });
 });

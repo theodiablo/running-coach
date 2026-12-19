@@ -12,7 +12,7 @@ type RecordSheetProps = {
   onIndoor: () => void;
   onManual: () => void;
   /** Stretching; absent hides the row. Not a run, so it sits below a divider. */
-  onStretch?: () => void;
+  onStretch?: (() => void) | undefined;
   onClose: () => void;
 };
 

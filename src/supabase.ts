@@ -46,7 +46,7 @@ function sendOnce(
   upstreamSignal: AbortSignal | null | undefined,
   timeoutMs: number | null,
 ) {
-  if (timeoutMs == null) return fetch(input, { ...fetchInit, signal: upstreamSignal });
+  if (timeoutMs == null) return fetch(input, { ...fetchInit, ...(upstreamSignal && { signal: upstreamSignal }) });
 
   const controller = new AbortController();
   const timer = setTimeout(

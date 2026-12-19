@@ -85,6 +85,11 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   namespaces or constructor parameter properties), `verbatimModuleSyntax`
   (type-only imports say `import type`), `noImplicitOverride`, unused
   locals/parameters (prefix an unused one `_`) and every path returns.
+  `noUncheckedIndexedAccess`: an index read may be `undefined`, so guard it,
+  or assert with `!` only where the index is provably in range.
+  `exactOptionalPropertyTypes`: `k?: T` means absent, not `undefined`; a prop
+  or field that is passed `undefined` declares `k?: T | undefined`, or the
+  caller omits the key (`...(v !== undefined && { k: v })`).
 - Edge-function entrypoints are Deno TypeScript (`deno check` via
   `npm run typecheck:supabase`); they get only the `local`/`seams` rules, not
   the browser config.

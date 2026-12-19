@@ -78,7 +78,7 @@ const stop = async () => {
 const save = async () => {
   await flush(500);
   const celebration = screen.queryAllByRole("button", { name: "Continue" });
-  if (celebration.length > 1) { await act(async () => { fireEvent.click(celebration[celebration.length - 1]); }); await flush(); }
+  if (celebration.length > 1) { await act(async () => { fireEvent.click(celebration[celebration.length - 1]!); }); await flush(); }
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
   await flush();
 };
@@ -119,7 +119,7 @@ describe("LiveRunTracker · cheers", () => {
     await stop();
     await save();
     expect(h.endLive).toHaveBeenCalled();
-    expect(onFinish.mock.calls[0][0]).toMatchObject({ liveStartedAt: KEY, cheers: 7 });
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ liveStartedAt: KEY, cheers: 7 });
   });
 
   it("hands the count to the finish screen", async () => {
@@ -139,7 +139,7 @@ describe("LiveRunTracker · cheers", () => {
     await flush(25_000);
     expect(screen.getByText("4 cheers along the way")).toBeInTheDocument();
     await save();
-    expect(onFinish.mock.calls[0][0].cheers).toBe(4);
+    expect(onFinish.mock.calls[0]![0]!.cheers).toBe(4);
   });
 
   it("never reads, and stores no key, for a run that did not publish publicly", async () => {
@@ -148,8 +148,8 @@ describe("LiveRunTracker · cheers", () => {
     await flush(60_000);
     await save();
     expect(h.reads).not.toHaveBeenCalled();
-    expect(onFinish.mock.calls[0][0]).not.toHaveProperty("liveStartedAt");
-    expect(onFinish.mock.calls[0][0]).not.toHaveProperty("cheers");
+    expect(onFinish.mock.calls[0]![0]).not.toHaveProperty("liveStartedAt");
+    expect(onFinish.mock.calls[0]![0]).not.toHaveProperty("cheers");
   });
 
   it("waits for the save-time read, then saves what it found", async () => {
@@ -165,7 +165,7 @@ describe("LiveRunTracker · cheers", () => {
     expect(onFinish).not.toHaveBeenCalled();
     expect(h.reads.mock.calls.length).toBe(before + 1);
     await flush(2_000);
-    expect(onFinish.mock.calls[0][0]).toMatchObject({ cheers: 9 });
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ cheers: 9 });
   });
 
   it("drops a read that resolves after the run was discarded and another started", async () => {

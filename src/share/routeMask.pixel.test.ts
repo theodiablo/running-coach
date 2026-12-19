@@ -37,7 +37,7 @@ describe.each<[string, XY, XY]>([
   const { alphaAt } = render(start, finish, r);
 
   it("paints nothing inside either circle", () => {
-    const painted = [...insideSamples(start, r), ...insideSamples(finish, r)].filter(([x, y]) => alphaAt(x, y) > 0);
+    const painted = [...insideSamples(start, r), ...insideSamples(finish, r)].filter(([x, y]) => alphaAt(x, y)! > 0);
     expect(painted).toEqual([]);
   });
 

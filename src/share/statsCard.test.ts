@@ -66,7 +66,7 @@ const VARIANTS: Record<string, PeriodTotals> = {
 };
 
 const titleFor = (t: TFn, all: boolean) => (all ? t("shareCard.stats.eyebrowAll") : t("shareCard.stats.eyebrowYear", { year: 2026 }));
-const model = (v: string, lng: string, all = false) => statsModel(VARIANTS[v], tFor(lng), lng, titleFor(tFor(lng), all))!;
+const model = (v: string, lng: string, all = false) => statsModel(VARIANTS[v]!, tFor(lng), lng, titleFor(tFor(lng), all))!;
 
 describe("statsModel", () => {
   const t = tFor("en");
@@ -90,9 +90,9 @@ describe("statsModel", () => {
     expect(m.figures.find(f => f.id === "hours")).toMatchObject({ value: "1.5", label: "hours" });
     const big = model("huge", "en");
     expect(big.hero).toBe("12,345");
-    expect(big.figures[0].value).toBe("123,456 m");
+    expect(big.figures[0]!.value).toBe("123,456 m");
     expect(model("huge", "fr").hero).toMatch(/^12\s345$/);
-    expect(model("four", "en").figures[1].value).toBe("118");
+    expect(model("four", "en")!.figures[1]!.value).toBe("118");
   });
   it("uses singular labels for one", () => {
     expect(model("tiny", "en").figures.map(f => f.label)).toContain("run");
@@ -134,7 +134,7 @@ describe("momentCard for stats", () => {
 const names = Object.keys(VARIANTS).flatMap(v => [v, `${v}-all`]);
 const drawFor = (name: string, lng: string) => (ctx: CanvasRenderingContext2D) => {
   const [v, all] = name.split("-");
-  drawStatsCard(ctx, model(v, lng, all === "all"));
+  drawStatsCard(ctx, model(v!, lng, all === "all"));
 };
 
 describe.each(["en", "fr", "es"])("stats cards in %s", (lng) => {

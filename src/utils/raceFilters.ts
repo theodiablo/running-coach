@@ -66,15 +66,15 @@ export function dragThumb(r: DistanceRange, thumb: "min" | "max", v: number): Di
 // The km bounds a range stands for; null is unbounded on that side.
 export function rangeKm(r: DistanceRange): { minKm: number | null; maxKm: number | null } {
   return {
-    minKm: r.min <= 0 ? null : DISTANCE_STOPS[r.min],
-    maxKm: r.max >= LAST_STOP ? null : DISTANCE_STOPS[r.max],
+    minKm: r.min <= 0 ? null : DISTANCE_STOPS[r.min]!,
+    maxKm: r.max >= LAST_STOP ? null : DISTANCE_STOPS[r.max]!,
   };
 }
 
 // The stop nearest a distance (the "My distance" shortcut).
 export function nearestStop(km: number): number {
   let best = 0;
-  DISTANCE_STOPS.forEach((s, i) => { if (Math.abs(s - km) < Math.abs(DISTANCE_STOPS[best] - km)) best = i; });
+  DISTANCE_STOPS.forEach((s, i) => { if (Math.abs(s - km) < Math.abs(DISTANCE_STOPS[best]! - km)) best = i; });
   return best;
 }
 

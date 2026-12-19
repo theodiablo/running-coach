@@ -10,7 +10,7 @@ import { fetchPublicName, normalizePublicName, publicNameIssue, savePublicName }
 // why, the field, what's wrong with it, save. `onSaved` fires only once the server has it.
 type PublicNameInlineProps = {
   onSaved: (name: string) => void;
-  onCancel?: () => void;
+  onCancel?: (() => void) | undefined;
   autoFocus?: boolean;
 };
 

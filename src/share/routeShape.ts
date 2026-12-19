@@ -49,7 +49,7 @@ export function unwrapLng(points: TrackPointOrGap[]): TrackPointOrGap[] {
     let lng = Number(p[1]);
     if (prev !== null) lng -= 360 * Math.round((lng - prev) / 360);
     prev = lng;
-    return lng === Number(p[1]) ? p : [p[0], lng, ...p.slice(2)];
+    return lng === Number(p[1]) ? p : [p[0]!, lng, ...p.slice(2)];
   });
 }
 
@@ -74,7 +74,7 @@ function project(points: TrackPointOrGap[], { lat0, lng0 }: Origin): Projected |
     cur.push(toXY(p));
   }
   if (cur.length) segs.push(cur);
-  return { segs, start: toXY(real[0]), finish: toXY(real[real.length - 1]) };
+  return { segs, start: toXY(real[0]!), finish: toXY(real[real.length - 1]!) };
 }
 
 function bboxOf(segs: XY[][]) {
@@ -124,11 +124,11 @@ export function clipOutsideCircles(segs: XY[][], centres: XY[], r: number): XY[]
     let piece: XY[] = [];
     const flush = () => { if (piece.length >= 2) out.push(piece); piece = []; };
     if (seg.length === 1) {
-      if (centres.every(c => Math.hypot(seg[0][0] - c[0], seg[0][1] - c[1]) > r)) out.push([seg[0]]);
+      if (centres.every(c => Math.hypot(seg[0]![0] - c[0], seg[0]![1] - c[1]) > r)) out.push([seg[0]!]);
       continue;
     }
     for (let i = 0; i < seg.length - 1; i++) {
-      const a = seg[i], b = seg[i + 1];
+      const a = seg[i]!, b = seg[i + 1]!;
       const hidden = centres.map(c => insideInterval(a, b, c, r)).filter((v): v is [number, number] => !!v);
       const parts = visibleParts(hidden);
       if (!parts.length) { flush(); continue; }
@@ -145,7 +145,7 @@ export function clipOutsideCircles(segs: XY[][], centres: XY[], r: number): XY[]
 
 const lengthOf = (segs: XY[][]) => segs.reduce((sum, s) => {
   let m = 0;
-  for (let i = 1; i < s.length; i++) m += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]);
+  for (let i = 1; i < s.length; i++) m += Math.hypot(s[i]![0] - s[i - 1]![0], s[i]![1] - s[i - 1]![1]);
   return sum + m;
 }, 0);
 
@@ -194,7 +194,7 @@ export function routeShapeWithTruth(points: TrackPointOrGap[] | null | undefined
     // Seeded by the exact start and finish: the same trace always gets the same offsets
     // (re-sharing can't average them out), and nobody without those points can recompute them.
     const real = realPoints(points);
-    const rnd = seeded([real[0], real[real.length - 1]].map(p => `${Number(p[0])},${Number(p[1])}`).join(";"));
+    const rnd = seeded([real[0]!, real[real.length - 1]!].map(p => `${Number(p[0])},${Number(p[1])}`).join(";"));
     const off = OFFSET_MIN_M + (OFFSET_MAX_M - OFFSET_MIN_M) * rnd();
     centres = [start, finish].map((c): XY => { const a = rnd() * 2 * Math.PI; return [c[0] + off * Math.cos(a), c[1] + off * Math.sin(a)]; });
     // Every point within 300 m of the true start stays inside its shifted circle.
@@ -217,7 +217,7 @@ export function routeShapeWithTruth(points: TrackPointOrGap[] | null | undefined
   return {
     shape: {
       paths: segs.map(s => s.map(px)),
-      start: px(centres[0]), finish: px(centres[1]),
+      start: px(centres[0]!), finish: px(centres[1]!),
       masked: opts.mask,
       maskRadiusPx: opts.mask ? radiusM * scale : null,
       keptM, keptPoints,
