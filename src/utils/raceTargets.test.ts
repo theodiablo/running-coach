@@ -47,7 +47,7 @@ describe("raceTargets", () => {
   it("keeps a race happening today", () => {
     const r = raceTargets([race("today", TODAY, 10)], settings(), TODAY);
     expect(r).toHaveLength(1);
-    expect(r[0].daysAway).toBe(0);
+    expect(r[0]!.daysAway).toBe(0);
   });
 
   it("marks the plan's target race", () => {
@@ -114,8 +114,8 @@ describe("raceTargets", () => {
     it("keeps the goal race even when it falls past the cap", () => {
       const r = raceTargets(many, settings({ targetEditionId: "r5" }), TODAY);
       expect(r).toHaveLength(MAX_RACE_TARGETS);
-      expect(r[r.length - 1].key.split(":")[0]).toBe("r5");
-      expect(r[0].key.split(":")[0]).toBe("r0");
+      expect(r[r.length - 1]!.key.split(":")[0]).toBe("r5");
+      expect(r[0]!.key.split(":")[0]).toBe("r0");
     });
   });
 

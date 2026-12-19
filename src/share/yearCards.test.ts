@@ -102,7 +102,7 @@ const PAGES: Record<string, YearPage> = {
 };
 const names = Object.keys(PAGES);
 const ctxFor = (lng: string): YearCtx => ({ t: tFor(lng), lang: lng, year: 2026 });
-const drawFor = (name: string, lng: string) => (ctx: CanvasRenderingContext2D) => drawYearPage(ctx, PAGES[name], ctxFor(lng));
+const drawFor = (name: string, lng: string) => (ctx: CanvasRenderingContext2D) => drawYearPage(ctx, PAGES[name]!, ctxFor(lng));
 
 describe.each(["en", "fr", "es"])("year pages in %s", (lng) => {
   it("keeps every line of text inside the card", () => {

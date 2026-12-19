@@ -55,7 +55,7 @@ export function stretchSuggestion(args: {
   log: StretchLogEntry[];
   now: Date;
   enabled?: boolean;
-  dismissedOn?: string;
+  dismissedOn?: string | undefined;
 }): StretchSuggestion | null {
   const { runs, plan, log, now, enabled = true, dismissedOn } = args;
   const today = ymd(now);

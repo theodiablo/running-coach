@@ -41,9 +41,9 @@ export function RaceDateChangeCard({ change, onApply, onKeep }: Props) {
 }
 
 type ListProps = {
-  changes?: RaceDateChange[];
-  onApply?: (c: RaceDateChange) => void;
-  onKeep?: (c: RaceDateChange) => void;
+  changes?: RaceDateChange[] | undefined;
+  onApply?: ((c: RaceDateChange) => void) | undefined;
+  onKeep?: ((c: RaceDateChange) => void) | undefined;
 };
 
 export function RaceDateChanges({ changes, onApply, onKeep }: ListProps) {

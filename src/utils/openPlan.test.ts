@@ -50,11 +50,11 @@ describe.each(ANCHORS)("open plans (%s)", (_label, anchor) => {
         // The 4th week of each block swaps its long run for the checkpoint.
         for (const i of [3, 7]) {
           const week = p.weeks[i];
-          const cps = week.sessions.filter(s => s.sd?.kind === "checkpoint");
+          const cps = week!.sessions.filter(s => s.sd?.kind === "checkpoint");
           expect(cps).toHaveLength(1);
-          expect(cps[0].type).toBe(style === "runwalk" ? "WALK" : "EASY");
-          expect(week.sessions.some(s => s.type === "LONG")).toBe(false);
-          expect(renderSd(cps[0].sd, cps[0])).toBe(cleanDesc(cps[0].desc));
+          expect(cps[0]!.type).toBe(style === "runwalk" ? "WALK" : "EASY");
+          expect(week!.sessions.some(s => s.type === "LONG")).toBe(false);
+          expect(renderSd(cps[0]!.sd, cps[0])).toBe(cleanDesc(cps[0]!.desc));
         }
         expect(sessions(p).filter(s => s.sd?.kind === "checkpoint")).toHaveLength(2);
         expect(sessions(p).some(s => s.sd?.kind === "checkpoint" && (s.type === "TEMPO" || s.type === "RACE"))).toBe(false);
@@ -64,7 +64,7 @@ describe.each(ANCHORS)("open plans (%s)", (_label, anchor) => {
         let p = build(settingsFor(layout, { planStyle: style }), target);
         const s = settingsFor(layout, { planStyle: style });
         for (let k = 0; k < 2; k++) {
-          const lastWeek = p.weeks[p.weeks.length - 1].startDate as string;
+          const lastWeek = p.weeks[p.weeks.length - 1]!.startDate as string;
           vi.setSystemTime(new Date(dayAfter(lastWeek, -21) + "T09:00:00"));
           expect(extensionDue(p, ymd(new Date()))).toBe(true);
           const next = extendedOpenPlan(p, s, [], [], ymd(new Date()));
@@ -101,13 +101,13 @@ describe.each(ANCHORS)("open plans (%s)", (_label, anchor) => {
 
   it("further grows its long run block over block", () => {
     const p = build(settingsFor(DAYS_3), "further");
-    const longest = (i: number) => Math.max(...p.weeks[i].sessions.map(s => Number(s.km)));
+    const longest = (i: number) => Math.max(...p.weeks[i]!.sessions.map(s => Number(s.km)));
     expect(longest(6)).toBeGreaterThan(longest(2));
   });
 
   it("starts on the next Monday and stamps the goal", () => {
     const p = build(settingsFor(DAYS_3), "faster");
-    expect(p.weeks[0].startDate).toBe(nextMondayYmd());
+    expect(p.weeks[0]!.startDate).toBe(nextMondayYmd());
     expect(p.goal).toMatchObject({ kind: "open", target: "faster", distanceKm: 10, startDate: nextMondayYmd(), paceSource: "suggested" });
   });
 
@@ -126,8 +126,8 @@ describe.each(ANCHORS)("open plans (%s)", (_label, anchor) => {
     const p = buildOpenPlan(settingsFor(DAYS_3), { target: "healthy", distanceKm: 10 }, {
       runs: [], afterRace: { date: raced, km: 21.1 },
     });
-    expect(p.weeks[0].phase).toBe("RECOVERY");
-    expect(p.weeks[p.weeks.length - 1].phase).not.toBe("RECOVERY");
+    expect(p.weeks[0]!.phase).toBe("RECOVERY");
+    expect(p.weeks[p.weeks.length - 1]!.phase).not.toBe("RECOVERY");
     expect(p.recovery).toBeUndefined();
     expect(p.openedAfter).toBeDefined();
     expect(validatePlan(p, { today: anchor }).errors).toEqual([]);
@@ -181,22 +181,22 @@ describe("extendOpenPlan", () => {
   it("is append-only: the runner's ticks and edits survive, ids stay unique", () => {
     const plan = base();
     const edited = structuredClone(plan);
-    edited.weeks[6].sessions[0].km = 9.9;
-    edited.weeks[0].sessions[0].done = true;
-    edited.weeks[0].sessions[0].runId = "r1";
-    vi.setSystemTime(new Date(dayAfter(plan.weeks[7].startDate as string, -14) + "T09:00:00"));
+    edited.weeks[6]!.sessions[0]!.km = 9.9;
+    edited.weeks[0]!.sessions[0]!.done = true;
+    edited.weeks[0]!.sessions[0]!.runId = "r1";
+    vi.setSystemTime(new Date(dayAfter(plan.weeks[7]!.startDate as string, -14) + "T09:00:00"));
     const next = extendedOpenPlan(edited, settingsFor(DAYS_3), [], [], ymd(new Date()));
     expect(next).not.toBeNull();
     expect(next!.weeks.slice(0, 8)).toEqual(edited.weeks);
     expect(next!.weeks.length).toBeGreaterThan(8);
     const ids = sessions(next!).map(s => s.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(next!.goal?.extendedThrough).toBe(dayAfter(next!.weeks[next!.weeks.length - 1].startDate as string, 6));
+    expect(next!.goal?.extendedThrough).toBe(dayAfter(next!.weeks[next!.weeks.length - 1]!.startDate as string, 6));
   });
 
   it("appends only weeks dated from the plan's end, renumbered after the last", () => {
     const plan = base();
-    vi.setSystemTime(new Date(dayAfter(plan.weeks[7].startDate as string, -7) + "T09:00:00"));
+    vi.setSystemTime(new Date(dayAfter(plan.weeks[7]!.startDate as string, -7) + "T09:00:00"));
     const built = buildPlan("", "", DAYS_3, 10, 0, { goal: { kind: "open", target: "healthy" }, blockOffset: 7 });
     const next = extendOpenPlan(plan, built);
     const end = planEndYmd(plan)!;
@@ -214,7 +214,7 @@ describe("extendOpenPlan", () => {
 
   it("is idempotent through plan.goal.extendedThrough", () => {
     const plan = base();
-    vi.setSystemTime(new Date(dayAfter(plan.weeks[7].startDate as string, -7) + "T09:00:00"));
+    vi.setSystemTime(new Date(dayAfter(plan.weeks[7]!.startDate as string, -7) + "T09:00:00"));
     const today = ymd(new Date());
     expect(extensionDue(plan, today)).toBe(true);
     const next = extendedOpenPlan(plan, settingsFor(DAYS_3), [], [], today)!;
@@ -229,7 +229,7 @@ describe("extendOpenPlan", () => {
 
   it("carryProgress keeps an open plan's history across a rebuild", () => {
     const plan = base();
-    vi.setSystemTime(new Date(dayAfter(plan.weeks[3].startDate as string, 2) + "T09:00:00"));
+    vi.setSystemTime(new Date(dayAfter(plan.weeks[3]!.startDate as string, 2) + "T09:00:00"));
     const rebuilt = carryProgress(plan, base(), "rebuild");
     expect(rebuilt.weeks.some(w => w.sessions.some(s => s.id.startsWith("past-")))).toBe(true);
     expect(rebuilt.goal?.startDate).toBe(nextMondayYmd());
@@ -247,7 +247,7 @@ describe("planPhase for a plan with no race", () => {
     const cps = sessions(plan).filter(s => s.sd?.kind === "checkpoint").map(s => s.date);
     expect(info(start)).toMatchObject({ phase: "open", race: null, kind: "open", target: "faster", block: 1, checkpoint: cps[0] });
     expect(info(dayAfter(start, 30))).toMatchObject({ block: 2, checkpoint: cps[1] });
-    expect(info(dayAfter(cps[1], 1))).toMatchObject({ checkpoint: null });
+    expect(info(dayAfter(cps[1]!, 1))).toMatchObject({ checkpoint: null });
     expect(info(dayAfter(start, 56))).toMatchObject({ block: 3 });
   });
 
@@ -256,7 +256,7 @@ describe("planPhase for a plan with no race", () => {
     const first = sessions(plan).find(s => s.sd?.kind === "checkpoint")!;
     first.done = true;
     const info = planPhase({ plan, settings: settingsFor(DAYS_3), participations: [], runs: [] }, plan.goal!.startDate as string);
-    expect(info && info.phase === "open" ? info.checkpoint : "x").toBe(sessions(plan).filter(s => s.sd?.kind === "checkpoint")[1].date);
+    expect(info && info.phase === "open" ? info.checkpoint : "x").toBe(sessions(plan)!.filter(s => s.sd?.kind === "checkpoint")![1]!.date);
   });
 });
 

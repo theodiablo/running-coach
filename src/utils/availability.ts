@@ -62,7 +62,7 @@ export const bandRepMinutes = (band: DurationBand): number =>
 // Resolve a Simple-mode selection to concrete training sessions for buildPlan.
 export function sessionsFromSimple(days: number, band: DurationBand): PlanSessionInput[] {
   const d = clampDays(days);
-  const layout = DAY_LAYOUTS[d] || DAY_LAYOUTS[3];
+  const layout = DAY_LAYOUTS[d] || DAY_LAYOUTS[3]!;
   const { weekday, long } = BAND_MINUTES[band];
   return layout.map(dayOffset => ({
     dayOffset,

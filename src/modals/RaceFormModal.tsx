@@ -33,14 +33,14 @@ type RaceFormPrefill = { date?: string; distanceKm?: string | number; elevation?
 type RaceFormModalProps = {
   addRace: (race: { name?: string; city?: string | null; country?: string | null; lat?: number | null; lng?: number | null; distances?: number[]; url?: string | null; terrain?: RaceTerrain | null; distinctFrom?: string[] }) => Promise<CatalogueRace>;
   addEdition: (edition: { raceSlug: string; date: string; distanceKm: number; elevation: number }) => Promise<CatalogueEdition>;
-  onContributed?: () => void | Promise<void>;
+  onContributed?: (() => void | Promise<void>) | undefined;
   showToast: (msg: string, type?: string) => void;
   onClose: () => void;
-  prefill?: RaceFormPrefill;
-  onCreated?: (editionId: string, existing?: boolean) => void;
-  onUseExisting?: (race: CatalogueRace, editionId: string | null) => void;
+  prefill?: RaceFormPrefill | undefined;
+  onCreated?: ((editionId: string, existing?: boolean) => void) | undefined;
+  onUseExisting?: ((race: CatalogueRace, editionId: string | null) => void) | undefined;
 };
-type FieldErrors = { url?: string; date?: string; city?: string };
+type FieldErrors = { url?: string | undefined; date?: string | undefined; city?: string | undefined };
 // `refused`: the database turned the save down; `distinctFrom`: races the runner already said it isn't;
 // `adding`: a date for an existing race, where "a different race" would mean a race nobody asked for.
 type Dupe = { match: RaceDuplicate; refused: boolean; distinctFrom: string[]; adding: boolean };

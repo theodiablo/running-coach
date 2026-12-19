@@ -72,7 +72,8 @@ describe("RunningCoach: a recorded run waiting to be saved", () => {
   });
 
   it("takes the route id when its offline trace uploads", async () => {
-    saveRunDraft("test-user", { ...DRAFT, routeId: undefined, routeTmp: "rt1", routePending: true });
+    const { routeId: _routeId, ...noRoute } = DRAFT;
+    saveRunDraft("test-user", { ...noRoute, routeTmp: "rt1", routePending: true });
     routes.uploaded = ["rt1", "r9"];
     await boot();
     expect(loadRunDraft("test-user")).toMatchObject({ routeId: "r9", routePending: false });

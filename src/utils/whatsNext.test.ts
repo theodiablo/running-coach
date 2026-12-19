@@ -42,7 +42,7 @@ describe("race suggestions", () => {
   it("nearest first when the runner's position is known", () => {
     const hits = near([], { lat: 40.4, lng: -3.7 });
     expect(hits.map(s => s.e.edition.id)).toEqual(["b", "c", "a"]);
-    expect(hits[0].distM).not.toBeNull();
+    expect(hits[0]!.distM).not.toBeNull();
   });
 
   it("skips what is already on the list, and takes any standard distance when none was raced", () => {

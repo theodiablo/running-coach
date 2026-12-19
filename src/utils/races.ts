@@ -133,13 +133,13 @@ export type RaceDateChange = {
 export function raceDateChanges(
   participations: Participation[] = [],
   catalogue: CatalogueRace[] = [],
-  target: { editionId?: string | null; raceDate?: string | null } = {},
+  target: { editionId?: string | null | undefined; raceDate?: string | null | undefined } = {},
   acks: Record<string, string> = {},
   today: string,
 ): RaceDateChange[] {
   const byId = new Map<string, { name: string; date: string }>();
   for (const r of catalogue) for (const e of r.editions || []) byId.set(e.id, { name: r.name, date: e.date });
-  const planned = new Map<string, { date: string; label?: string }>();
+  const planned = new Map<string, { date: string; label?: string | undefined }>();
   for (const p of participations) {
     if (p.status === "wishlist" && p.editionId && p.raceDate) planned.set(p.editionId, { date: p.raceDate, label: p.label });
   }

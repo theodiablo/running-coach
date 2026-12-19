@@ -26,9 +26,9 @@ describe("StylePicker · run/walk ratio", () => {
     const onRunWalkChange = vi.fn();
     render(<StylePicker value="runwalk" onChange={vi.fn()} runWalk={RUNWALK_DEFAULT} onRunWalkChange={onRunWalkChange}/>);
     // "1 min 30 s" appears once per column (run and walk) — the run row is first.
-    fireEvent.click(screen.getAllByRole("button", { name: "1 min 30 s" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "1 min 30 s" })![0]!);
     expect(onRunWalkChange).toHaveBeenCalledWith({ runSec: 90, walkSec: 60 });
-    expect(screen.getAllByRole("button", { name: "3 min" })[0].getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByRole("button", { name: "3 min" })![0]!.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("still selects a style when the card carries the ratio control", () => {

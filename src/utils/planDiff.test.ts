@@ -30,20 +30,20 @@ describe("diffPlans", () => {
     expect(d.changed).toBe(2);
     expect(d.weeks.map(w => w.start)).toEqual(["2026-09-28", "2026-10-05"]);
     const [wk] = d.weeks;
-    expect(wk.kmBefore).toBeCloseTo(27.1);
-    expect(wk.kmAfter).toBeCloseTo(26.3);
-    expect(wk.changes.map(c => [c.date, c.before?.type, c.after?.type])).toEqual([
+    expect(wk!.kmBefore).toBeCloseTo(27.1);
+    expect(wk!.kmAfter).toBeCloseTo(26.3);
+    expect(wk!.changes.map(c => [c.date, c.before?.type, c.after?.type])).toEqual([
       ["2026-09-29", "EASY", "EASY"],
       ["2026-10-01", "TEMPO", "EASY"],
     ]);
-    expect(d.weeks[1].changes).toEqual([]);
+    expect(d.weeks[1]!.changes).toEqual([]);
   });
 
   it("lists added and removed sessions", () => {
     const a = plan([s("2026-09-29", "EASY", 6)]);
     const b = plan([s("2026-09-30", "EASY", 6)]);
     const d = diffPlans(a, b, TODAY);
-    expect(d.weeks[0].changes).toEqual([
+    expect(d.weeks[0]!.changes).toEqual([
       { date: "2026-09-29", before: expect.objectContaining({ type: "EASY" }), after: null },
       { date: "2026-09-30", before: null, after: expect.objectContaining({ type: "EASY" }) },
     ]);

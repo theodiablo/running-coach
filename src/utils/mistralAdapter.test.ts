@@ -151,7 +151,7 @@ describe("makeMistralModel", () => {
       [{ name: "t", description: "d", input_schema: { type: "object", properties: {} } }],
     );
     expect(out).toEqual({ content: [{ type: "text", text: "Done." }], stop_reason: "end_turn", usage: { input_tokens: 7, output_tokens: 3 } });
-    const [url, init] = fetchImpl.mock.calls[0];
+    const [url, init] = fetchImpl.mock.calls[0]!;
     expect(url).toBe("https://api.mistral.ai/v1/chat/completions");
     expect(init.headers.authorization).toBe("Bearer k");
     const body = JSON.parse(init.body);

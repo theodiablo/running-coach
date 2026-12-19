@@ -15,7 +15,7 @@ describe("usePublicName", () => {
   it("sets the name once the boot read lands", async () => {
     const { result } = renderHook(() => usePublicName("u1"));
     expect(result.current.publicName).toBeUndefined();
-    await act(async () => { h.reads[0]("Alex M."); });
+    await act(async () => { h.reads[0]!("Alex M."); });
     expect(result.current.publicName).toBe("Alex M.");
   });
 
@@ -23,7 +23,7 @@ describe("usePublicName", () => {
     const { result } = renderHook(() => usePublicName("u1"));
     await act(async () => {
       result.current.setPublicName("Saved");
-      h.reads[0]("Old");
+      h.reads[0]!("Old");
       await Promise.resolve();
     });
     expect(result.current.publicName).toBe("Saved");
@@ -33,7 +33,7 @@ describe("usePublicName", () => {
     const { result } = renderHook(() => usePublicName("u1"));
     await act(async () => {
       result.current.setPublicName(null);
-      h.reads[0](undefined);
+      h.reads[0]!(undefined);
       await Promise.resolve();
     });
     expect(result.current.publicName).toBeNull();
@@ -41,10 +41,10 @@ describe("usePublicName", () => {
 
   it("retries an unread name on reload, and not once it is read", async () => {
     const { result } = renderHook(() => usePublicName("u1"));
-    await act(async () => { h.reads[0](undefined); });
+    await act(async () => { h.reads[0]!(undefined); });
     act(() => result.current.reloadPublicName());
     await waitFor(() => expect(h.reads).toHaveLength(2));
-    await act(async () => { h.reads[1]("Alex M."); });
+    await act(async () => { h.reads[1]!("Alex M."); });
     act(() => result.current.reloadPublicName());
     expect(h.reads).toHaveLength(2);
   });

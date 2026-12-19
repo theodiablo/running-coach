@@ -21,14 +21,14 @@ describe("race-week link hand-off", () => {
   it.each([["shared", "share"], ["copied", "copy"]] as const)("reports a %s hand-off as %s", async (result, method) => {
     shareText.mockResolvedValue(result);
     renderCard();
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getAllByRole("button")![0]!);
     await waitFor(() => expect(track).toHaveBeenCalledWith("live_share_link_sent", { method, from: "race_week" }));
   });
 
   it("reports nothing when the share is dismissed", async () => {
     shareText.mockResolvedValue("dismissed");
     renderCard();
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getAllByRole("button")![0]!);
     await waitFor(() => expect(shareText).toHaveBeenCalled());
     expect(track).not.toHaveBeenCalledWith("live_share_link_sent", expect.anything());
   });

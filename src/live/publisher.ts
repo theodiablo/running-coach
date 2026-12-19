@@ -55,11 +55,11 @@ type PublishArgs = {
   // Called when `share_public` can't be written at all (the migration hasn't
   // landed yet). Nothing will reach the public link for the rest of this run,
   // so the UI must stop offering one.
-  onSharePublicUnavailable?: () => void;
+  onSharePublicUnavailable?: (() => void) | undefined;
   // Called when the publish token had to be re-minted (a 23505 on ITS index —
   // astronomically unlikely, but a distinct index means a distinct branch).
   // The caller must re-seed the native uploader with the replacement.
-  onPublishTokenChanged?: (token: string) => void;
+  onPublishTokenChanged?: ((token: string) => void) | undefined;
 };
 
 // Per-run publishing state. Module-level rather than a hook: the decision has to

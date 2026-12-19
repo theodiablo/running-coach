@@ -18,8 +18,8 @@ type Props = {
   targetSec: number;
   // The time is the app's projection, not a goal the runner set.
   projected: boolean;
-  elevation?: number | null;
-  raceName?: string;
+  elevation?: number | null | undefined;
+  raceName?: string | undefined;
   onClose: () => void;
 };
 

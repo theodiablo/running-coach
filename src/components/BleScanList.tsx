@@ -5,7 +5,7 @@ import type { useBlePairing } from "../hooks/useBlePairing";
 
 // The scan button + result list, shared with the onboarding heart-rate step so
 // both places pair a strap through the same disclosure-gated flow.
-export function BleScanList({ pairing, pairedId }: { pairing: ReturnType<typeof useBlePairing>; pairedId?: string }) {
+export function BleScanList({ pairing, pairedId }: { pairing: ReturnType<typeof useBlePairing>; pairedId?: string | undefined }) {
   const { t } = useTranslation();
   const { scanning, found, startScan, choose, showDisclosure, acceptDisclosure, cancelDisclosure } = pairing;
   return (

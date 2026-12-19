@@ -79,8 +79,8 @@ export function detectRaceCompletion(
   let nextRaces = races;
   if (needsPart && edId) {
     const ed = joined?.edition || { id: edId, date: match.date, distanceKm: match.km };
-    const snapshot = { editionId: edId, raceId: joined?.raceId, label, raceDate: ed.date, distanceKm: ed.distanceKm };
-    const done = { ...(prev || snapshot), status: "done", timeSec: match.durationSec, runId: match.id, source: "auto", notes: prev?.notes || "" };
+    const snapshot = { editionId: edId, ...(joined?.raceId !== undefined && { raceId: joined.raceId }), label, raceDate: ed.date, distanceKm: ed.distanceKm };
+    const done = { ...(prev || snapshot), status: "done", ...(match.durationSec !== undefined && { timeSec: match.durationSec }), ...(match.id !== undefined && { runId: match.id }), source: "auto", notes: prev?.notes || "" };
     nextRaces = { ...races, participations: prev ? parts.map(p => p.editionId === edId ? done : p) : [...parts, done] };
   }
   return {

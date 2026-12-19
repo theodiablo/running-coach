@@ -65,45 +65,45 @@ type LiveRunTrackerProps = {
   onClose: () => void;
   // Hidden behind the rest of the app while a recording carries on: the screen
   // stays mounted (see MinimizedRecorderBar), so nothing about the run stops.
-  minimized?: boolean;
-  onMinimize?: () => void;
-  onRestore?: () => void;
-  showToast?: (msg: string, type?: string) => void;
+  minimized?: boolean | undefined;
+  onMinimize?: (() => void) | undefined;
+  onRestore?: (() => void) | undefined;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
   hrMethod: HrMethod;
-  hrOptOut?: boolean;
+  hrOptOut?: boolean | undefined;
   // Deep-links into settings; the page defaults to Integrations (where a
   // sensor is paired), but the profile nudge asks for Training profile.
-  onConfigureHr?: (page?: SettingsPage) => void;
-  onDeclineHr?: () => void;
-  onHrSetupAsked?: () => void;
+  onConfigureHr?: ((page?: SettingsPage) => void) | undefined;
+  onDeclineHr?: (() => void) | undefined;
+  onHrSetupAsked?: (() => void) | undefined;
   // When set (e.g. opened from a plan session), auto-open the route finder with
   // this distance pre-filled.
-  initialFindKm?: number;
+  initialFindKm?: number | undefined;
   // The plan session the tracker was opened from — it seeds "Today's run"
   // (docs/guided-workouts.md).
-  session?: PlanSession | null;
+  session?: PlanSession | null | undefined;
   // For the finish screen's share card only.
-  plan?: Plan | null;
-  participations?: Participation[];
+  plan?: Plan | null | undefined;
+  participations?: Participation[] | undefined;
   // Read for the recorder's synced preferences (audio guidance, the last free
   // run's setup, the one-time tour) and the HR profile behind zone targets.
-  settings?: Partial<SettingsState>;
-  onSettingsPatch?: (patch: Partial<SettingsState>) => void;
+  settings?: Partial<SettingsState> | undefined;
+  onSettingsPatch?: ((patch: Partial<SettingsState>) => void) | undefined;
   // "Find a route" is premium-only. UI affordance only — the route-suggest edge
   // function is the gate that matters. onRefreshPremium resolves with the fresh
   // entitlement so the tap can act on it immediately.
-  isPremium?: boolean;
+  isPremium?: boolean | undefined;
   // Premium affordances may show for this account (feature flag).
-  premiumOpen?: boolean;
-  onRefreshPremium?: () => Promise<string | null>;
+  premiumOpen?: boolean | undefined;
+  onRefreshPremium?: (() => Promise<string | null>) | undefined;
   // The log before this run, for the finish celebration's comparisons.
-  runs?: Run[];
+  runs?: Run[] | undefined;
 };
 
 // `pulseKey` (optional): when it changes, the value re-mounts (via `key`) and
 // plays a subtle tick. Used only for the km stat, keyed on the whole-kilometre
 // count, so it pulses once per km rather than on every ~1s GPS update.
-function Stat({ label, value, pulseKey, sub, valueCls = "text-fg" }: { label: string; value: ReactNode; pulseKey?: number; sub?: ReactNode; valueCls?: string }) {
+function Stat({ label, value, pulseKey, sub, valueCls = "text-fg" }: { label: string; value: ReactNode; pulseKey?: number | undefined; sub?: ReactNode; valueCls?: string }) {
   return (
     <div className="bg-surface rounded-xl px-2 py-2.5 text-center">
       <p key={pulseKey} className={"text-2xl font-bold leading-tight tabular-nums " + valueCls + (pulseKey != null ? " animate-tick" : "")}>{value}</p>
@@ -1013,7 +1013,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
       {/* Start's HR prompt (never Resume's). The generic one asks once; the idle chip stands in after. */}
       {hrNudge && (
         <HrNudgeSheet recorder="gps" choice={hrNudge} onDismiss={dismissHrNudge}
-          onConfigure={() => onConfigureHr?.()} onDecline={onDeclineHr} />
+          onConfigure={() => onConfigureHr?.()} {...(onDeclineHr && { onDecline: onDeclineHr })} />
       )}
 
       {countdown.count !== null && (

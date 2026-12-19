@@ -20,7 +20,7 @@ import { useToday } from "../hooks/useToday";
 // the order that answer suggests. One screen, one job: it only collects an
 // answer, the hub (RunningCoach.startNextGoal) acts on it. docs/races.md.
 
-export type Promotable = { name: string; raceId?: string; edition: { id: string; date: string; distanceKm: number; elevation?: number } };
+export type Promotable = { name: string; raceId?: string | undefined; edition: { id: string; date: string; distanceKm: number; elevation?: number | undefined } };
 
 export type WhatsNextAnswer =
   | { choice: "later" }
@@ -32,7 +32,7 @@ export type WhatsNextAnswer =
 type Props = {
   variant: WhatsNextVariant;
   // The race just run, for the race-first title.
-  label?: string;
+  label?: string | undefined;
   // The distance just raced, else the plan's reference distance; 0 when unknown.
   kmRef: number;
   recap: Recap | null;

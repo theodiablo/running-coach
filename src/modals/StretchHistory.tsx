@@ -9,7 +9,7 @@ import { useToday } from "../hooks/useToday";
 
 type StretchHistoryProps = {
   log: StretchLogEntry[];
-  now?: Date;
+  now?: Date | undefined;
   onClose: () => void;
 };
 

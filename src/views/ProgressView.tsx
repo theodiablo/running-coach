@@ -14,24 +14,24 @@ import type { StretchLogEntry } from "../utils/stretchSuggest";
 
 // "Progress" merges the former History + Stats tabs and adds Badges, under a
 // segmented toggle. Each sub-view is the existing component, unchanged.
-const TABS = [["log", "progress.tabs.log"], ["stats", "progress.tabs.stats"], ["badges", "progress.tabs.badges"]];
+const TABS = [["log", "progress.tabs.log"], ["stats", "progress.tabs.stats"], ["badges", "progress.tabs.badges"]] as const;
 type ProgressSub = "log" | "stats" | "badges";
 type ProgressViewProps = {
   runs: Run[];
   races: RacesState | null;
-  plan?: Plan | null;
+  plan?: Plan | null | undefined;
   settings: SettingsState;
-  initialSub?: ProgressSub;
-  isPremium?: boolean;
-  stretchLog?: StretchLogEntry[];
-  navKey?: number;
+  initialSub?: ProgressSub | undefined;
+  isPremium?: boolean | undefined;
+  stretchLog?: StretchLogEntry[] | undefined;
+  navKey?: number | undefined;
   deleteRun: (id: string) => void;
   updateRun: (id: string, patch: RunPatch) => void;
-  goTab?: (tab: string) => void;
-  openShareMoment?: (moment: ShareMoment, entry: MomentEntry) => void;
-  openYearStory?: (year: number) => void;
-  openRunDetail?: (run: Run) => void;
-  highlight?: RunHighlight | null;
+  goTab?: ((tab: string) => void) | undefined;
+  openShareMoment?: ((moment: ShareMoment, entry: MomentEntry) => void) | undefined;
+  openYearStory?: ((year: number) => void) | undefined;
+  openRunDetail?: ((run: Run) => void) | undefined;
+  highlight?: RunHighlight | null | undefined;
 };
 
 export function ProgressView(props: ProgressViewProps) {

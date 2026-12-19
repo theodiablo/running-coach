@@ -105,7 +105,7 @@ describe("versions", () => {
   });
 
   it("rotates to the version after the last one done, the original for a first or a pre-version entry", () => {
-    const e = (routine: string, at: number, variant?: string) => ({ routine, at, variant });
+    const e = (routine: string, at: number, variant?: string) => ({ routine, at, ...(variant !== undefined && { variant }) });
     expect(nextVariant("cooldown", [])).toBe("classic");
     expect(nextVariant("cooldown", [e("cooldown", 1)])).toBe("standing");
     expect(nextVariant("cooldown", [e("cooldown", 2, "mix"), e("cooldown", 1, "floor")])).toBe("classic");

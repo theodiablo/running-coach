@@ -23,7 +23,7 @@ describe("BackupModal", () => {
     render(<BackupModal data={data} onClose={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: /copy/i }));
     expect(writeText).toHaveBeenCalledOnce();
-    expect(JSON.parse(writeText.mock.calls[0][0])).toEqual(data);
+    expect(JSON.parse(writeText.mock.calls[0]![0])).toEqual(data);
     vi.unstubAllGlobals();
   });
 });
@@ -67,7 +67,7 @@ describe("RestoreModal", () => {
     type(JSON.stringify(payload));
     fireEvent.click(screen.getByRole("button", { name: /restore/i }));
     expect(onRestore).toHaveBeenCalledOnce();
-    expect(onRestore.mock.calls[0][0]).toMatchObject(payload);
+    expect(onRestore.mock.calls[0]![0]).toMatchObject(payload);
     expect(onClose).toHaveBeenCalledOnce();
   });
 });

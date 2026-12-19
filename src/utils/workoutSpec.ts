@@ -69,7 +69,7 @@ type SessionLike = Parameters<typeof compileWorkout>[0];
 
 const zoneSpan = (type: string): [number, number] | null => {
   const cfg = (SESSION_ZONES as Record<string, { zones: number[] }>)[type];
-  return cfg ? [cfg.zones[0], cfg.zones[cfg.zones.length - 1]] : null;
+  return cfg ? [cfg.zones[0]!, cfg.zones[cfg.zones.length - 1]!] : null;
 };
 
 /** Today's run as the plan session describes it. */
@@ -87,7 +87,7 @@ export function specFromSession(s: SessionLike): WorkoutSpec {
   if (w.loopFrom != null) {
     const run = w.steps.find(x => x.kind === "run");
     const walk = w.steps.find(x => x.kind === "walk");
-    const warm = w.steps[0].kind === "warmup" ? (w.steps[0].sec || 0) / 60 : 0;
+    const warm = w.steps[0]!.kind === "warmup" ? (w.steps[0]!.sec || 0) / 60 : 0;
     return { ...base, type: "runwalk", pace: null, warmMin: warm, coolMin: 0,
       runSec: run?.sec || DEFAULT_SPEC.runSec, walkSec: walk?.sec || DEFAULT_SPEC.walkSec };
   }
@@ -95,10 +95,10 @@ export function specFromSession(s: SessionLike): WorkoutSpec {
   const cool = w.steps.find(x => x.kind === "cooldown");
   const timing = { warmMin: (warm?.sec || 0) / 60, coolMin: (cool?.sec || 0) / 60 };
   const works = w.steps.filter(x => x.kind === "work");
-  if (type === "TEMPO") return { ...base, ...timing, type: "tempo", blockUnit: "km", blockKm: (works[0].m || 0) / 1000 };
+  if (type === "TEMPO") return { ...base, ...timing, type: "tempo", blockUnit: "km", blockKm: (works[0]!.m || 0) / 1000 };
   const rec = w.steps.find(x => x.kind === "recover");
   return {
-    ...base, ...timing, type: "intervals", reps: works.length, repUnit: "m", repM: works[0].m || DEFAULT_SPEC.repM,
+    ...base, ...timing, type: "intervals", reps: works.length, repUnit: "m", repM: works[0]!.m || DEFAULT_SPEC.repM,
     ...(rec?.m != null ? { recUnit: "m" as const, recM: rec.m } : { recUnit: "sec" as const, recSec: rec?.sec ?? DEFAULT_SPEC.recSec }),
   };
 }

@@ -88,7 +88,7 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
       <div data-field="duration"><label className={LABEL_CLS} htmlFor={durId}>{t("log.fields.duration")}</label>
         <DurationInput id={durId} value={f.dur} onChange={v => set("dur", v)}
           placeholder={t("log.fields.durationPh")}
-          aria-invalid={errors?.duration || undefined}
+          {...(errors?.duration && { "aria-invalid": true as const })}
           aria-describedby={errors?.duration ? durId + "-err" : durId + "-hint"}
           className={errCls(errors?.duration) + " text-lg font-semibold tabular-nums text-center"}/>
         {errors?.duration

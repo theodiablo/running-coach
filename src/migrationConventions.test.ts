@@ -31,24 +31,24 @@ function finalFunctions(): Map<string, Fn> {
     if (parsed !== declared) unparsed.push(`${f}: ${declared - parsed} of ${declared}`);
     for (const m of sql.matchAll(CREATE)) {
       const [, name, sig, , tail] = m;
-      const header = `${sig} ${tail}`;
-      events.push([m.index!, () => fns.set(name, {
+      const header = `${sig!} ${tail!}`;
+      events.push([m.index!, () => fns.set(name!, {
         definer: /security\s+definer/i.test(header),
         pinned: /set\s+search_path\s*(?:=|to)\s*''/i.test(header),
-        trigger: /returns\s+trigger/i.test(sig),
-        revoked: fns.get(name)?.revoked ?? new Set(),
+        trigger: /returns\s+trigger/i.test(sig!),
+        revoked: fns.get(name!)?.revoked ?? new Set(),
         file: f,
       })]);
     }
-    for (const m of sql.matchAll(DROP)) events.push([m.index!, () => fns.delete(m[1])]);
-    for (const m of sql.matchAll(ALTER)) events.push([m.index!, () => { const fn = fns.get(m[1]); if (fn) fn.pinned = true; }]);
-    for (const m of sql.matchAll(SECURITY)) events.push([m.index!, () => { const fn = fns.get(m[1]); if (fn) fn.definer = m[2].toLowerCase() === "definer"; }]);
+    for (const m of sql.matchAll(DROP)) events.push([m.index!, () => fns.delete(m[1]!)]);
+    for (const m of sql.matchAll(ALTER)) events.push([m.index!, () => { const fn = fns.get(m[1]!); if (fn) fn.pinned = true; }]);
+    for (const m of sql.matchAll(SECURITY)) events.push([m.index!, () => { const fn = fns.get(m[1]!); if (fn) fn.definer = m[2]!.toLowerCase() === "definer"; }]);
     for (const m of sql.matchAll(ACL)) {
-      const names = [...m[2].matchAll(/(?:public\.)?"?(\w+)"?\s*\(/g)].map((n) => n[1]);
-      const roles = m[4].split(",").map((r) => r.trim().toLowerCase().replace(/"/g, ""));
+      const names = [...m[2]!.matchAll(/(?:public\.)?"?(\w+)"?\s*\(/g)].map((n) => n[1]!);
+      const roles = m[4]!.split(",").map((r) => r.trim().toLowerCase().replace(/"/g, ""));
       events.push([m.index!, () => names.forEach((n) => {
         const fn = fns.get(n);
-        roles.forEach((r) => (m[1].toLowerCase() === "revoke" ? fn?.revoked.add(r) : fn?.revoked.delete(r)));
+        roles.forEach((r) => (m[1]!.toLowerCase() === "revoke" ? fn?.revoked.add(r) : fn?.revoked.delete(r)));
       })]);
     }
     events.sort((a, b) => a[0] - b[0]).forEach(([, apply]) => apply());
@@ -72,12 +72,12 @@ function finalPolicies(): Map<string, Policy> {
     for (const m of strip(readFileSync(join(DIR, f), "utf8")).matchAll(STMT)) {
       const [, verb, name, table, body] = m;
       const key = `${table}."${name}"`;
-      if (verb.toLowerCase() === "drop") { pols.delete(key); continue; }
-      const prev = verb.toLowerCase() === "alter" ? pols.get(key) : undefined;
+      if (verb!.toLowerCase() === "drop") { pols.delete(key); continue; }
+      const prev = verb!.toLowerCase() === "alter" ? pols.get(key) : undefined;
       pols.set(key, {
-        cmd: /\bfor\s+(select|insert|update|delete|all)\b/i.exec(body)?.[1].toLowerCase() ?? prev?.cmd ?? "all",
-        using: clause(body, "using") ?? prev?.using ?? "",
-        check: clause(body, "with\\s+check") ?? prev?.check ?? "",
+        cmd: /\bfor\s+(select|insert|update|delete|all)\b/i.exec(body!)?.[1]!.toLowerCase() ?? prev?.cmd ?? "all",
+        using: clause(body!, "using") ?? prev?.using ?? "",
+        check: clause(body!, "with\\s+check") ?? prev?.check ?? "",
         file: f,
       });
     }

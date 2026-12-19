@@ -89,7 +89,7 @@ describe("reconstructTranscript", () => {
     expect(msgs).toHaveLength(2);
     expect(msgs[0]).toMatchObject({ role: "user", text: "Help me feel fresh" });
     expect(msgs[1]).toMatchObject({ role: "coach", text: "Lightened the week", trajectoryId: "t1", roundIndex: 0 });
-    expect(changesText(msgs[1])).toContain("8 km"); // s1 10 → 8
+    expect(changesText(msgs[1]!)).toContain("8 km"); // s1 10 → 8
   });
 
   it("folds the diff base forward: a critique diffs against the prior proposal, not the original baseline", () => {
@@ -105,8 +105,8 @@ describe("reconstructTranscript", () => {
     expect(msgs.map(m => m.role)).toEqual(["user", "coach", "user", "coach"]);
     expect(msgs[2]).toMatchObject({ role: "user", text: "also shorten tempo" });
     // Round 1's card is incremental: only the s2 change (5 → 6), NOT s1 (8 in both).
-    expect(changesText(msgs[3])).toContain("6 km");
-    expect(changesText(msgs[3])).not.toContain("8 km");
+    expect(changesText(msgs[3]!)).toContain("6 km");
+    expect(changesText(msgs[3]!)).not.toContain("8 km");
   });
 
   it("shows no proposal card for a no_valid_adjustment (invalid) round", () => {
@@ -115,8 +115,8 @@ describe("reconstructTranscript", () => {
       rounds: [round({ round_index: 0, rationale: "Can't do that safely", outcome: "invalid", proposed_plan: P0 })],
       isOpen: false,
     });
-    expect(msgs[1].proposal).toBeUndefined();
-    expect(msgs[1].text).toBe("Can't do that safely");
+    expect(msgs[1]!.proposal).toBeUndefined();
+    expect(msgs[1]!.text).toBe("Can't do that safely");
   });
 
   it("keeps the proposal card on the earlier valid round when a later critique fails", () => {
@@ -128,18 +128,18 @@ describe("reconstructTranscript", () => {
       ],
       isOpen: false,
     });
-    expect(msgs[1].proposal).toBeDefined(); // round 0 keeps its card
-    expect(msgs[3].proposal).toBeUndefined(); // failed critique has none
+    expect(msgs[1]!.proposal).toBeDefined(); // round 0 keeps its card
+    expect(msgs[3]!.proposal).toBeUndefined(); // failed critique has none
   });
 
   it("diffs the open trajectory's latest proposal against the live plan, not the stored baseline", () => {
     const rounds = [round({ round_index: 0, rationale: "R0", proposed_plan: PROP0 })];
     // Closed: diff vs baseline P0 → s1 changed, card present.
     const closed = reconstructTranscript({ trajectoryId: "t1", report: "x", baseline: P0, rounds, isOpen: false });
-    expect(closed[1].proposal).toBeDefined();
+    expect(closed[1]!.proposal).toBeDefined();
     // Open with the live plan already equal to the proposal → nothing to apply, no card.
     const open = reconstructTranscript({ trajectoryId: "t1", report: "x", baseline: P0, rounds, isOpen: true, currentPlan: PROP0 });
-    expect(open[1].proposal).toBeUndefined();
+    expect(open[1]!.proposal).toBeUndefined();
   });
 
   it("restores the session opener (greeting + card) for a session-seeded conversation", () => {
@@ -150,10 +150,10 @@ describe("reconstructTranscript", () => {
     });
     // opener, user, coach — opener unstamped so it can't be flagged.
     expect(msgs.map(m => m.role)).toEqual(["coach", "user", "coach"]);
-    expect(msgs[0].trajectoryId).toBeUndefined();
-    expect(msgs[0].sessionCard).toMatchObject({ title: "Long steady run" });
-    expect(msgs[0].sessionCard!.meta).toContain("18 km");
-    expect(msgs[0].sessionCard!.meta).toContain("5:30/km");
+    expect(msgs[0]!.trajectoryId).toBeUndefined();
+    expect(msgs[0]!.sessionCard).toMatchObject({ title: "Long steady run" });
+    expect(msgs[0]!.sessionCard!.meta).toContain("18 km");
+    expect(msgs[0]!.sessionCard!.meta).toContain("5:30/km");
     expect(msgs[1]).toMatchObject({ role: "user", text: "Move it earlier" });
   });
 
@@ -172,6 +172,6 @@ describe("reconstructTranscript", () => {
       rounds: [round({ round_index: 0, rationale: "Nothing needs to change", proposed_plan: P0 })],
       isOpen: false,
     });
-    expect(msgs[1].proposal).toBeUndefined();
+    expect(msgs[1]!.proposal).toBeUndefined();
   });
 });

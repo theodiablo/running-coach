@@ -35,7 +35,7 @@ type Reply = { status?: unknown; token?: unknown; which?: unknown };
 // null = the server or the connection failed. 400 and 413 are the function's own "invalid".
 async function call(body: Blob | Record<string, unknown>, headers?: Record<string, string>): Promise<Reply | null> {
   try {
-    const { data, error } = await supabase.functions.invoke("share-card-publish", { body, headers, timeout: CALL_TIMEOUT_MS });
+    const { data, error } = await supabase.functions.invoke("share-card-publish", { body, ...(headers && { headers }), timeout: CALL_TIMEOUT_MS });
     if (error) {
       const code = (error as { context?: { status?: number } }).context?.status;
       return code === 400 || code === 413 ? { status: "invalid" } : null;
@@ -111,7 +111,7 @@ export async function removeRunCards(runId: string, delaysMs: number[] = [2000, 
   for (let i = 0; ; i++) {
     if (await done({ action: "remove_run", runId })) return true;
     if (i >= delaysMs.length) return false;
-    await sleep(delaysMs[i]);
+    await sleep(delaysMs[i]!);
   }
 }
 

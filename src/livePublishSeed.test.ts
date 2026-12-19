@@ -9,7 +9,7 @@ const HOUR = 3600_000;
 function seedMaxAgeMs(file: string): number {
   const m = readFileSync(KT + file, "utf8").match(/SEED_MAX_AGE_MS\s*=\s*([\d_\s*L]+)\n/);
   expect(m, file).not.toBeNull();
-  return Function(`return ${m![1].replace(/_/g, "").replace(/L/g, "")}`)() as number;
+  return Function(`return ${m![1]!.replace(/_/g, "").replace(/L/g, "")}`)() as number;
 }
 
 function appendStartedAtBackstopMs(): number {
@@ -44,7 +44,7 @@ describe("native upload cadence", () => {
   const num = (name: string) => {
     const m = kt().match(new RegExp(`${name}\\s*=\\s*([\\d_]+)L?\\n`));
     expect(m, name).not.toBeNull();
-    return Number(m![1].replace(/_/g, ""));
+    return Number(m![1]!.replace(/_/g, ""));
   };
 
   it("matches the JS publisher's interval and backoff cap", () => {

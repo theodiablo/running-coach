@@ -11,9 +11,9 @@ export type Pose = {
   torso: Chain;
   far: Chain[];
   near: Chain[];
-  target?: Chain[];
-  strap?: Chain[];
-  wallX?: number;
+  target?: Chain[] | undefined;
+  strap?: Chain[] | undefined;
+  wallX?: number | undefined;
 };
 
 export type PoseDef = Pose | { frames: [Pose, Pose]; periodMs: number };
@@ -204,17 +204,17 @@ export function isMoving(def: PoseDef): def is { frames: [Pose, Pose]; periodMs:
 }
 
 function lerpChain(a: Chain, b: Chain, t: number): Chain {
-  return a.map(([x, y], i) => [x + (b[i][0] - x) * t, y + (b[i][1] - y) * t]);
+  return a.map(([x, y], i) => [x + (b[i]![0] - x) * t, y + (b[i]![1] - y) * t]);
 }
 
 function lerpChains(a: Chain[] | undefined, b: Chain[] | undefined, t: number): Chain[] | undefined {
-  return a && b ? a.map((c, i) => lerpChain(c, b[i], t)) : a;
+  return a && b ? a.map((c, i) => lerpChain(c, b[i]!, t)) : a;
 }
 
 /** The pose `t` of the way (0..1) from a drill's first key frame to its second. */
 export function lerpPose(a: Pose, b: Pose, t: number): Pose {
   return {
-    head: lerpChain([a.head], [b.head], t)[0],
+    head: lerpChain([a.head], [b.head], t)[0]!,
     torso: lerpChain(a.torso, b.torso, t),
     far: lerpChains(a.far, b.far, t)!,
     near: lerpChains(a.near, b.near, t)!,

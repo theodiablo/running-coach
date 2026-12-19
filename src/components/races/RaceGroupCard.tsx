@@ -22,14 +22,14 @@ type RaceGroupCardProps = {
   publicName: string | null | undefined;
   goalSec: number | null;
   // An invite to answer: opens the join sheet. Set by whoever carries a pending invite.
-  joinToken?: string | null;
-  onJoinClosed?: () => void;
+  joinToken?: string | null | undefined;
+  onJoinClosed?: (() => void) | undefined;
   // The runner joined: the race goes on their list.
   onJoined: () => void;
   onNameSaved: (name: string | null) => void;
   // Home's news for this race (or all, with no id) is spent or void: the hub drops it.
-  clearGroupNews?: (editionId?: string) => void;
-  showToast?: (msg: string, type?: string) => void;
+  clearGroupNews?: ((editionId?: string) => void) | undefined;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
 };
 
 type Loaded = { editionId: string; group: RaceGroupState | null };
@@ -70,18 +70,18 @@ export function RaceGroupCard({ editionId, race, canStart, publicName, goalSec, 
 
   const joinSheet = joinOpen && joinToken && (
     <GroupJoinSheet token={joinToken} editionId={editionId} publicName={publicName} goalSec={goalSec}
-      onNameSaved={onNameSaved} onJoined={() => { onJoined(); reload(); }} onClose={closeJoin} showToast={showToast}/>
+      onNameSaved={onNameSaved} onJoined={() => { onJoined(); reload(); }} onClose={closeJoin} {...(showToast && { showToast })}/>
   );
 
   const invite = sheet === "invite" && group && (
     <GroupInviteSheet editionId={editionId} race={race} publicName={publicName} goalSec={goalSec}
       existing={group.in ? { goalShown: group.goalShown } : null}
-      onNameSaved={onNameSaved} onLinked={reload} onClose={() => setSheet(null)} showToast={showToast}/>
+      onNameSaved={onNameSaved} onLinked={reload} onClose={() => setSheet(null)} {...(showToast && { showToast })}/>
   );
   const manage = sheet === "manage" && group?.in && (
     <GroupManageSheet editionId={editionId} goalSec={goalSec} goalShown={group.goalShown} canInvite={group.canInvite}
       others={group.members.filter(m => !m.me).map(m => m.name)}
-      onChanged={reload} onLeft={() => { clearGroupNews?.(editionId); reload(); }} onClose={() => setSheet(null)} showToast={showToast}/>
+      onChanged={reload} onLeft={() => { clearGroupNews?.(editionId); reload(); }} onClose={() => setSheet(null)} {...(showToast && { showToast })}/>
   );
   // The sheets sit after the card in every state, so one that creates the group isn't remounted.
   // While reading, the entry row's own footprint is held (hidden), so the field card never jumps.

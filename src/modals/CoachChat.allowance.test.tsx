@@ -14,7 +14,7 @@ vi.mock("../coach", () => ({
   coachCritique: critiqueMock,
   coachConfirm: () => Promise.resolve({ plan: null }),
   coachReview: () => Promise.resolve({}),
-  CoachServerError: class extends Error { code?: string; constructor(m: string, code?: string) { super(m); this.code = code; } },
+  CoachServerError: class extends Error { code?: string | undefined; constructor(m: string, code?: string) { super(m); this.code = code; } },
 }));
 
 Element.prototype.scrollIntoView = () => {};

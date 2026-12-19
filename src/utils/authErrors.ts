@@ -37,7 +37,7 @@ export function authErrorMessage(err: unknown): AuthMessage | null {
   if (code === "over_email_send_rate_limit" || /email rate limit/i.test(message)) {
     const wait = COOLDOWN_SECONDS.exec(message);
     return wait
-      ? { key: "authErrors.emailCooldown", tone: "info", vars: { seconds: wait[1] } }
+      ? { key: "authErrors.emailCooldown", tone: "info", vars: { seconds: wait[1]! } }
       : { key: "authErrors.emailRateLimit", tone: "info" };
   }
   // Some other limiter (sign-in attempts, unspecified 429s, and older projects

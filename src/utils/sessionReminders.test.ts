@@ -95,7 +95,7 @@ describe("reminderSchedule", () => {
     });
     const got = reminderSchedule(planOf(sessions), on, now);
     expect(got).toHaveLength(MAX_PENDING);
-    expect(got[0].sessionId).toBe("s0");
+    expect(got[0]!.sessionId).toBe("s0");
     expect(got.at(-1)!.sessionId).toBe("s" + (MAX_PENDING - 1));
   });
 
@@ -106,27 +106,27 @@ describe("reminderSchedule", () => {
 
   it("derives ids that match reminderId, so a later sync can cancel them", () => {
     const plan = planOf([sess("w2-long", "2026-03-14")]);
-    expect(reminderSchedule(plan, on, now)[0].id).toBe(reminderId("w2-long"));
+    expect(reminderSchedule(plan, on, now)![0]!.id).toBe(reminderId("w2-long"));
   });
 
   it("gives every reminder a non-empty title and body", () => {
     const plan = planOf([sess("a", "2026-03-14")]);
     const r = reminderSchedule(plan, on, now)[0];
-    expect(r.title.length).toBeGreaterThan(0);
-    expect(r.body).toContain("km");
+    expect(r!.title.length).toBeGreaterThan(0);
+    expect(r!.body).toContain("km");
   });
 
   it("puts the distance and expected time on the collapsed line", () => {
     const r = reminderSchedule(planOf([sess("a", "2026-03-14", {km: 8, pace: 360})]), on, now)[0];
-    expect(r.body).toContain("8 km");
-    expect(r.body).toContain("~48 min");
-    expect(r.largeBody.startsWith(r.body)).toBe(true);
+    expect(r!.body).toContain("8 km");
+    expect(r!.body).toContain("~48 min");
+    expect(r!.largeBody.startsWith(r!.body)).toBe(true);
   });
 
   it("omits distance and time when the session has none", () => {
     const r = reminderSchedule(planOf([sess("x", "2026-03-14", {type: "OTHER", km: 0, pace: null})]), on, now)[0];
-    expect(r.body).not.toContain("km");
-    expect(r.body).not.toContain("~");
+    expect(r!.body).not.toContain("km");
+    expect(r!.body).not.toContain("~");
   });
 
   it("is idempotent — same inputs, same ids and times", () => {
@@ -180,15 +180,15 @@ describe("reminderSchedule · what's next", () => {
   it("adds one reminder the evening the recovery ends", () => {
     const due = reminderSchedule(withRecovery(), on, now);
     expect(due).toHaveLength(1);
-    expect(due[0].id).toBe(reminderId("whatsnext:2026-03-14"));
-    expect(due[0].sessionId).toBe("whatsnext:2026-03-14");
-    expect(due[0].title).toBe("What's next?");
+    expect(due[0]!.id).toBe(reminderId("whatsnext:2026-03-14"));
+    expect(due[0]!.sessionId).toBe("whatsnext:2026-03-14");
+    expect(due[0]!.title).toBe("What's next?");
     // The evening before 2026-03-21, i.e. the day the last easy day ends.
-    expect([due[0].at.getMonth(), due[0].at.getDate(), due[0].at.getHours()]).toEqual([2, 20, 18]);
+    expect([due[0]!.at.getMonth(), due[0]!.at.getDate(), due[0]!.at.getHours()]).toEqual([2, 20, 18]);
   });
 
   it("morning-of preference fires the morning after the last easy day", () => {
-    const at = reminderSchedule(withRecovery(), {...on, leadDays: 0}, now)[0].at;
+    const at = reminderSchedule(withRecovery(), {...on, leadDays: 0}, now)![0]!.at;
     expect([at.getDate(), at.getHours()]).toEqual([21, 18]);
   });
 

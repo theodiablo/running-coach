@@ -48,7 +48,7 @@ function drawNode(ctx: Ctx, [tag, a]: Node) {
   else if (tag === "line") { ctx.moveTo(n(a.x1), n(a.y1)); ctx.lineTo(n(a.x2), n(a.y2)); }
   else if (tag === "polyline" || tag === "polygon") {
     const nums = String(a.points).trim().split(/[\s,]+/).map(Number);
-    for (let i = 0; i + 1 < nums.length; i += 2) (i ? ctx.lineTo : ctx.moveTo).call(ctx, nums[i], nums[i + 1]);
+    for (let i = 0; i + 1 < nums.length; i += 2) (i ? ctx.lineTo : ctx.moveTo).call(ctx, nums[i]!, nums[i + 1]!);
     if (tag === "polygon") ctx.closePath();
   } else if (tag === "rect") {
     const x = n(a.x), y = n(a.y), w = n(a.width), h = n(a.height), r = Math.min(n(a.rx, n(a.ry)), w / 2, h / 2);

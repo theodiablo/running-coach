@@ -25,7 +25,7 @@ type GroupInviteSheetProps = {
   // The group exists now (or changed): the card reads it again.
   onLinked: () => void;
   onClose: () => void;
-  showToast?: (msg: string, type?: string) => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
 };
 
 export function GroupInviteSheet({ editionId, race, publicName, goalSec, existing, onNameSaved, onLinked, onClose, showToast }: GroupInviteSheetProps) {

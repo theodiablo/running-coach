@@ -47,7 +47,8 @@ describe("isDuplicateRun", () => {
     expect(isDuplicateRun(cand, [{ hcId: "a" }], [])).toBe(true);
   });
   it("matches extId on existing runs (cloud id-space)", () => {
-    expect(isDuplicateRun({ ...cand, hcId: undefined, extId: "g1" }, [{ extId: "g1" }], [])).toBe(true);
+    const { hcId: _hcId, ...noHc } = cand;
+    expect(isDuplicateRun({ ...noHc, extId: "g1" }, [{ extId: "g1" }], [])).toBe(true);
   });
   it("matches overlapping time windows", () => {
     expect(isDuplicateRun(cand, [{ startedAt: "2026-07-10T08:20:00Z", durationSec: 1800 }], [])).toBe(true);
@@ -75,7 +76,7 @@ describe("scanAllProviders", () => {
     cloudScan.mockResolvedValue([{ ...runA, hcId: undefined, extId: "g1" }]);
     const out = await scanAllProviders([]);
     expect(out).toHaveLength(1);
-    expect(out[0].hcId).toBe("a");
+    expect(out[0]!.hcId).toBe("a");
   });
 
   it("keeps genuinely different runs from different providers", async () => {
@@ -137,7 +138,7 @@ describe("fileProvider.parse", () => {
     const res = fileProvider.parse!({ name: "zepp.csv", text: csv });
     expect(res.error).toBeNull();
     expect(res.runs).toHaveLength(1);
-    expect(res.runs[0].km).toBe(8);
+    expect(res.runs[0]!.km).toBe(8);
   });
 });
 

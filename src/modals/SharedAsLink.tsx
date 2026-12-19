@@ -9,7 +9,7 @@ import type { StoredCard } from "../share/shareLinkPublish";
 
 // Run detail: the public pages made from this run's cards, each with Copy link and Remove (docs/share-link.md, "Stopping it").
 // `version` bumps when the share sheet closes, so a card just made shows up.
-export function SharedAsLink({ runId, version, showToast }: { runId: string; version: number; showToast?: (msg: string, type?: string) => void }) {
+export function SharedAsLink({ runId, version, showToast }: { runId: string; version: number; showToast?: ((msg: string, type?: string) => void) | undefined }) {
   const { t } = useTranslation();
   const [cards, setCards] = useState<StoredCard[]>([]);
   const [removing, setRemoving] = useState<StoredCard | null>(null);

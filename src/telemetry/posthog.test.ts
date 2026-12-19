@@ -25,7 +25,7 @@ async function load() {
 
 const initOptions = async () => {
   await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
-  return init.mock.calls[0][1] as Record<string, unknown>;
+  return init.mock.calls[0]![1] as Record<string, unknown>;
 };
 
 describe("public-page telemetry (cookieless)", () => {

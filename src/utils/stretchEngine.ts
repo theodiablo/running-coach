@@ -46,7 +46,7 @@ export function routineMinutes(r: Routine): number {
 /** Where step `index` starts, in ms from the start of the routine. */
 export function stepStartMs(steps: StretchStep[], index: number): number {
   let ms = 0;
-  for (let i = 0; i < index && i < steps.length; i++) ms += stepMs(steps[i]);
+  for (let i = 0; i < index && i < steps.length; i++) ms += stepMs(steps[i]!);
   return ms;
 }
 
@@ -63,10 +63,11 @@ export function positionAt(steps: StretchStep[], elapsedMs: number): StretchPosi
   let start = 0;
   const t = Math.max(0, elapsedMs);
   for (let i = 0; i < steps.length; i++) {
-    const prepEnd = start + steps[i].prepSec * 1000;
-    const end = start + stepMs(steps[i]);
-    if (t < prepEnd) return { index: i, phase: "prep", phaseMs: steps[i].prepSec * 1000, remainingMs: prepEnd - t, done: false };
-    if (t < end) return { index: i, phase: "hold", phaseMs: steps[i].sec * 1000, remainingMs: end - t, done: false };
+    const step = steps[i]!;
+    const prepEnd = start + step.prepSec * 1000;
+    const end = start + stepMs(step);
+    if (t < prepEnd) return { index: i, phase: "prep", phaseMs: step.prepSec * 1000, remainingMs: prepEnd - t, done: false };
+    if (t < end) return { index: i, phase: "hold", phaseMs: step.sec * 1000, remainingMs: end - t, done: false };
     start = end;
   }
   const last = Math.max(0, steps.length - 1);
@@ -76,13 +77,13 @@ export function positionAt(steps: StretchStep[], elapsedMs: number): StretchPosi
 /** The second side of a two-sided move: the prep reads "switch sides", not a new stretch. */
 export function isSideSwitch(steps: StretchStep[], index: number): boolean {
   const prev = steps[index - 1];
-  return !!prev && prev.move === steps[index]?.move && steps[index].side === "right";
+  return !!prev && prev.move === steps[index]?.move && steps[index]?.side === "right";
 }
 
 /** Where "back" lands: the start of this hold if well into it, else the previous step. */
 export function backTarget(steps: StretchStep[], pos: StretchPosition): number {
   const start = stepStartMs(steps, pos.index);
   const intoHold = pos.phase === "hold" ? pos.phaseMs - pos.remainingMs : 0;
-  if (!pos.done && pos.phase === "hold" && intoHold > 3000) return start + steps[pos.index].prepSec * 1000;
+  if (!pos.done && pos.phase === "hold" && intoHold > 3000) return start + steps[pos.index]!.prepSec * 1000;
   return stepStartMs(steps, Math.max(0, pos.done ? pos.index : pos.index - 1));
 }

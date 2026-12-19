@@ -22,7 +22,8 @@ describe("runToForm / runFormToPatch", () => {
 
   // Absent optional metrics must not come back as 0 — that would invent data.
   it("keeps unset optional metrics empty, and nulls them on the way out", () => {
-    const f = runToForm({ ...run, hr: null, hrMax: null, elevation: undefined } as Run);
+    const { elevation: _elev, ...noElev } = run;
+    const f = runToForm({ ...noElev, hr: null, hrMax: null } as Run);
     expect(f).toMatchObject({ hr: "", hrMax: "", elev: "" });
     expect(runFormToPatch(f)).toMatchObject({ hr: null, hrMax: null, elevation: undefined });
   });

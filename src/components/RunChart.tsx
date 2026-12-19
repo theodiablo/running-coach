@@ -37,8 +37,9 @@ export const RunChart = memo(function RunChart({ series, show, hasElev, hasHr, o
   const { t } = useTranslation();
   // recharts hands the chart state (with activeTooltipIndex) to move/click;
   // onClick also covers touch taps, where mouse-move never fires.
-  const pick = (s: { activeTooltipIndex?: number | string | null } | null | undefined) =>
-    onCursor?.(activeIndexFromChartState(s));
+  const pick = (s: { activeTooltipIndex?: number | string | null | undefined } | null | undefined) => {
+    onCursor?.(activeIndexFromChartState({ activeTooltipIndex: s?.activeTooltipIndex ?? null }));
+  };
   return (
     <ResponsiveContainer width="100%" height={200}>
       <ComposedChart data={series} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}

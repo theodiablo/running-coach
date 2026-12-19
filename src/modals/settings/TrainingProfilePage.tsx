@@ -14,8 +14,8 @@ type TrainingProfilePageProps = {
   saveSettings: (settings: SettingsState) => void;
   userContext: UserContextState;
   saveUserContext: (context: UserContextState) => void;
-  onOpenCoach?: () => void;
-  plan?: Plan | null;
+  onOpenCoach?: (() => void) | undefined;
+  plan?: Plan | null | undefined;
 };
 
 export function TrainingProfilePage({ settings, saveSettings, userContext, saveUserContext, onOpenCoach, plan }: TrainingProfilePageProps) {

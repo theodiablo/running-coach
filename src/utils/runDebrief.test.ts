@@ -16,6 +16,6 @@ describe("wantsDebrief", () => {
     expect(wantsDebrief(true, null, [run])).toBe(false);
     expect(wantsDebrief(true, { source: "gps" }, [run, run])).toBe(false);
     expect(wantsDebrief(true, { source: "watch" }, [{ ...run, hcId: "h" } as Run])).toBe(false);
-    expect(wantsDebrief(true, { source: "gps" }, [{ ...run, id: undefined } as Run])).toBe(false);
+    expect(wantsDebrief(true, { source: "gps" }, [{ date: run.date, km: run.km, durationSec: run.durationSec } as Run])).toBe(false);
   });
 });

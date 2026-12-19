@@ -9,7 +9,7 @@ afterEach(cleanup);
 describe("HrZonesInfoBody", () => {
   it("works the formula through on the runner's own profile", () => {
     render(<HrZonesInfoBody settings={{ maxHR: 188, restHR: 50 } as SettingsState}/>);
-    const z2 = hrZoneBpm(HR_ZONES[1].lo, HR_ZONES[1].hi, 188, 50)!;
+    const z2 = hrZoneBpm(HR_ZONES[1]!.lo, HR_ZONES[1]!.hi, 188, 50)!;
     expect(screen.getByText(`On your profile: reserve = 188 − 50 = 138 bpm, so the top of Zone 2 is 50 + 70% × 138 = ${z2.hi} bpm.`)).toBeInTheDocument();
     for (const z of HR_ZONES) {
       const r = hrZoneBpm(z.lo, z.hi, 188, 50)!;
@@ -28,7 +28,7 @@ describe("HrZonesInfoBody", () => {
     const settings = { birthYear: new Date().getFullYear() - 36 } as SettingsState;
     const max = effectiveMaxHR(settings);
     render(<HrZonesInfoBody settings={settings}/>);
-    const z2 = hrZoneBpm(HR_ZONES[1].lo, HR_ZONES[1].hi, max, 60)!;
+    const z2 = hrZoneBpm(HR_ZONES[1]!.lo, HR_ZONES[1]!.hi, max, 60)!;
     expect(screen.getByText(new RegExp(`reserve = ${max} − 60 = ${max - 60} bpm.*= ${z2.hi} bpm`))).toBeInTheDocument();
     for (const z of HR_ZONES) {
       expect(screen.getByText(`${Math.round(z.lo * 100)}–${Math.round(z.hi * 100)}%`)).toBeInTheDocument();

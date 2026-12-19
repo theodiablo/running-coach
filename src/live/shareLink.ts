@@ -92,7 +92,7 @@ export type WatchResult =
   // Couldn't reach the server, or it failed. Distinct from "none" so the page
   // can keep the last trace on screen and retry instead of claiming the run is
   // over — a dropped connection must never read as a finished run.
-  | { kind: "error"; retryAfterMs?: number };
+  | { kind: "error"; retryAfterMs?: number | undefined };
 
 // Random per page load and held in memory only: live-watch counts page loads that saw a run live
 // (docs/product-metrics.md). Never stored, so it links nothing across loads or runs.
@@ -123,10 +123,10 @@ export async function fetchLiveWatch(token: string, signal?: AbortSignal): Promi
   let res: Response;
   try {
     res = edge
-      ? await fetch(edge, { signal })
+      ? await fetch(edge, { signal: signal ?? null })
       : await fetch(
         `${SUPABASE_URL}/functions/v1/live-watch?t=${encodeURIComponent(token)}${v ? `&v=${v}` : ""}`,
-        { signal, headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } },
+        { signal: signal ?? null, headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } },
       );
   } catch {
     return edge ? direct() : { kind: "error" };
@@ -166,7 +166,7 @@ export type BatchEntryResult =
 
 export type BatchResult =
   | { kind: "ok"; results: BatchEntryResult[] }
-  | { kind: "error"; retryAfterMs?: number };
+  | { kind: "error"; retryAfterMs?: number | undefined };
 
 function readBatchEntry(raw: unknown): BatchEntryResult | null {
   if (!raw || typeof raw !== "object") return null;
@@ -188,7 +188,7 @@ export async function fetchLiveWatchBatch(entries: BatchRequestEntry[], signal?:
   try {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/live-watch`, {
       method: "POST",
-      signal,
+      signal: signal ?? null,
       headers: {
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,

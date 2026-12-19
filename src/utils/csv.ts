@@ -49,7 +49,7 @@ export function parseRunsCsv(text: string): { runs: CsvRun[]; error: string | nu
   if (!trimmed) return {runs: [], error: "Empty file."};
 
   const lines = trimmed.split(/\r?\n/);
-  const hdrs  = splitCsvLine(lines[0]).map(h => h.replace(/"/g, "").toLowerCase());
+  const hdrs  = splitCsvLine(lines[0]!).map(h => h.replace(/"/g, "").toLowerCase());
   // Detect by each format's distinctive headers. Strava also has an
   // "activity type" column, so keying Zepp off that (as an earlier version did)
   // misrouted Strava exports into the Zepp branch and imported nothing — hence
@@ -63,13 +63,13 @@ export function parseRunsCsv(text: string): { runs: CsvRun[]; error: string | nu
 
   const runs: CsvRun[] = [];
   for (let i = 1; i < lines.length; i++) {
-    if (!lines[i].trim()) continue;
-    const vals = splitCsvLine(lines[i]);
+    if (!lines[i]!.trim()) continue;
+    const vals = splitCsvLine(lines[i]!);
     const row: CsvRow = {};
     hdrs.forEach((h, j) => { row[h] = vals[j] != null ? vals[j] : ""; });
 
     if (isZeppSport) {
-      const type = ZEPP_SPORT_TYPES[row["type"]];
+      const type = ZEPP_SPORT_TYPES[row["type"] ?? ""];
       const dM   = num(row["distance(m)"]);
       const dur  = num(row["sporttime(s)"]);
       const startedAt = isoStart(row["starttime"]);
@@ -103,11 +103,12 @@ export function parseRunsCsv(text: string): { runs: CsvRun[]; error: string | nu
       const aT   = (row["activity type"] || "run").toLowerCase();
       if (aT.includes("run") && dK != null && dK > 0.5) {
         const startedAt = isoStart(row["activity date"]);
+        const elevGain = num(row["elevation gain"]);
         runs.push({
           date: dStr, type: "EASY", km: dK, durationSec: dur != null ? Math.round(dur) : 0,
           hr:    num(row["average heart rate"]),
           hrMax: num(row["max heart rate"]),
-          elevation: num(row["elevation gain"]) ?? undefined,
+          ...(elevGain != null && { elevation: elevGain }),
           effort: null, notes: "Strava import",
           ...(startedAt ? { startedAt } : {}),
         });

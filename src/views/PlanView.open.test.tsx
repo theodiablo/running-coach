@@ -70,16 +70,16 @@ describe("PlanView · a plan with no race", () => {
     expect(props.savePlan).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
     expect(props.savePlan).toHaveBeenCalledTimes(1);
-    expect(props.savePlan.mock.calls[0][0].goal).toMatchObject({ kind: "open", target: "further", light: true });
-    expect(props.saveSettings.mock.calls[0][0]).toMatchObject({ goalKind: "open", openTarget: "further", lightPlan: true, raceDate: "", targetEditionId: null });
+    expect(props.savePlan.mock.calls[0]![0].goal).toMatchObject({ kind: "open", target: "further", light: true });
+    expect(props.saveSettings.mock.calls[0]![0]).toMatchObject({ goalKind: "open", openTarget: "further", lightPlan: true, raceDate: "", targetEditionId: null });
   });
 
   it("first-time setup can start Keep improving without ever asking for a date", () => {
     const props = renderPlan({ plan: null, settings: settingsOf() });
     fireEvent.click(screen.getByRole("button", { name: "Keep improving" }));
     fireEvent.click(screen.getByRole("button", { name: "Generate My Training Plan" }));
-    expect(props.savePlan.mock.calls[0][0].goal).toMatchObject({ kind: "open", target: "healthy" });
-    expect(props.saveSettings.mock.calls[0][0]).toMatchObject({ goalKind: "open", raceDate: "" });
+    expect(props.savePlan.mock.calls[0]![0].goal).toMatchObject({ kind: "open", target: "healthy" });
+    expect(props.saveSettings.mock.calls[0]![0]).toMatchObject({ goalKind: "open", raceDate: "" });
   });
 
   it("switching an open plan back to a race needs a date again", () => {

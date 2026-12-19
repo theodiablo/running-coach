@@ -4,7 +4,7 @@ import { Medal } from "lucide-react";
 // `closing` (parent's usePresence) swaps in the exit animation; `type === "badge"` is the celebratory unlock variant.
 type ToastAction = { label: string; onClick: () => void };
 
-export function Toast({msg, type, action, closing}: { msg: string; type: string; action?: ToastAction; closing?: boolean }) {
+export function Toast({msg, type, action, closing}: { msg: string; type: string; action?: ToastAction | undefined; closing?: boolean }) {
   const isBadge = type === "badge";
   const pill =
     type === "err" ? "bg-danger"

@@ -55,7 +55,7 @@ function VariantPicker({ id, value, onChange }: { id: RoutineId; value: VariantI
   );
 }
 
-function WeekLine({ count, onHistory }: { count: number; onHistory?: () => void }) {
+function WeekLine({ count, onHistory }: { count: number; onHistory?: (() => void) | undefined }) {
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-2 text-xs text-fg-muted">
@@ -175,7 +175,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
                   return (
                     <button key={id} onClick={() => setSelected(id)}
                       className="w-full flex items-center gap-3 bg-surface hover:bg-raised/70 rounded-2xl p-3.5 text-left transition-colors">
-                      <StretchFigure move={r.items[0].move} crop bg="#0f172a" className="w-12 h-12 rounded-xl bg-page shrink-0"/>
+                      <StretchFigure move={r.items[0]!.move} crop bg="#0f172a" className="w-12 h-12 rounded-xl bg-page shrink-0"/>
                       <span className="flex-1 min-w-0">
                         <span className="block text-sm font-semibold">{t(`stretch.routines.${id}.name`)}</span>
                         <span className="block text-xs text-fg-muted">{t(`stretch.routines.${id}.when`)}</span>

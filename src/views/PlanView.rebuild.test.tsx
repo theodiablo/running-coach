@@ -76,11 +76,11 @@ describe("PlanView · rebuilding an existing plan", () => {
     const props = renderEdit();
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
     expect(props.saveSettings).toHaveBeenCalledTimes(1);
-    const saved = props.savePlan.mock.calls[0][0] as Plan;
+    const saved = props.savePlan.mock.calls[0]![0] as Plan;
     // carryProgress kept the elapsed week in front of the rebuilt one.
-    expect(saved.weeks[0].sessions[0]).toMatchObject({ date: "2026-09-26", done: true });
+    expect(saved.weeks[0]!.sessions[0]).toMatchObject({ date: "2026-09-26", done: true });
 
-    const action = props.showToast.mock.calls[0][2] as ToastAction;
+    const action = props.showToast.mock.calls[0]![2] as ToastAction;
     action.onClick();
     expect(props.restorePlan).toHaveBeenCalledWith(current);
     expect(props.saveSettings).toHaveBeenLastCalledWith(settings);

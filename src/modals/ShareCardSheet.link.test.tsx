@@ -42,7 +42,7 @@ const open = (run: Run, pts: typeof points | null = null, extra: { onClose?: () 
   render(<ShareCardSheet entry="detail" run={run} runs={[]} plan={null} settings={settings} participations={[]} points={pts} showToast={vi.fn()} onClose={extra.onClose ?? vi.fn()} onOpenSharedCards={extra.onOpenSharedCards} />);
 const run: Run = { id: "r1", date: today, type: "EASY", km: 8, durationSec: 2800, source: "gps" };
 const shareBtn = () => screen.findByRole("button", { name: /^(Share|Download image)$/ });
-const textOf = (call: number) => vi.mocked(shareImage).mock.calls[call][1] as string;
+const textOf = (call: number) => vi.mocked(shareImage).mock.calls[call]![1] as string;
 const linkSwitch = () => screen.findByRole("button", { name: "Add a link" });
 
 describe("Share with a link", () => {
@@ -83,7 +83,7 @@ describe("Share with a link", () => {
     await linkSwitch();
     fireEvent.click(await shareBtn());
     await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
-    const arg = vi.mocked(publishCardLink).mock.calls[0][0];
+    const arg = vi.mocked(publishCardLink).mock.calls[0]![0];
     expect(arg.runId).toBe("r1");
     expect(arg.card).toMatchObject({ v: 1, locale: "en", style: "route" });
     expect(arg.image).toBeInstanceOf(Blob);

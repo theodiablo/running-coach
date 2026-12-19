@@ -33,9 +33,9 @@ type Props = {
   run: Run;
   onClose: () => void;
   // Cheers the tracker last read for this run; null = no answer (offline, no key), which shows nothing.
-  cheers?: number | null;
+  cheers?: number | null | undefined;
   // What the share builder needs beyond the run; absent = no Share action.
-  share?: Omit<ShareCardProps, "run" | "onClose" | "entry">;
+  share?: Omit<ShareCardProps, "run" | "onClose" | "entry"> | undefined;
 };
 
 // The moment between Finish and the run summary. docs/run-celebration.md.

@@ -8,7 +8,7 @@ import { UPDATE_DISMISSED_KEY } from "../constants";
 // Compare dotted numeric versions ("1.2.0"). Returns -1 / 0 / 1. Any pre-release
 // suffix ("-beta") is ignored, and missing segments count as 0 (so "1.2" === "1.2.0").
 export function compareVersions(a: string | number, b: string | number) {
-  const parse = (v: string | number) => String(v).split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
+  const parse = (v: string | number) => String(v).split("-")[0]!.split(".").map((n) => parseInt(n, 10) || 0);
   const pa = parse(a), pb = parse(b);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const d = (pa[i] || 0) - (pb[i] || 0);

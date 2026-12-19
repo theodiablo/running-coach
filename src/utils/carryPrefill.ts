@@ -15,7 +15,7 @@ const FORM_OWNED = new Set([
 // run's best efforts, `previewTrack` only draws the review's route line, and `id` is minted by addRuns.
 const NOT_RUN_DATA = new Set(["pace", "session", "sessionOffered", "celebrated", "previewTrack", "id"]);
 
-export function carryPrefill(prefill: Partial<Run> | null | undefined): Partial<Run> {
+export function carryPrefill(prefill: { [K in keyof Run]?: Run[K] | undefined } | null | undefined): Partial<Run> {
   if (!prefill) return {};
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(prefill)) {

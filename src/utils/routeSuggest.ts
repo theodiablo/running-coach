@@ -43,7 +43,7 @@ class ProximityGrid {
     // Longitude degrees shrink with latitude; size the cell at the set's own
     // latitude so cells stay >= cellM wide (never narrower, which would let a
     // qualifying neighbour fall outside the 3x3 window).
-    const lat0 = points.length ? points[0][0] : 0;
+    const lat0 = points.length ? points[0]![0] : 0;
     const cosLat = Math.max(0.01, Math.abs(Math.cos(lat0 * (Math.PI / 180))));
     this.dLng = cellM / (M_PER_DEG_LAT * cosLat);
     points.forEach((p, i) => {
@@ -111,11 +111,11 @@ export function selfOverlapPct(points: [number, number, number | null][], thresh
   for (let i = 0; i < n; i++) {
     // Same pair set as a full j < i - gap scan: any j within thresholdM is in
     // the 3x3 block, and the index/closure filters below are unchanged.
-    for (const j of grid.near(points[i])) {
+    for (const j of grid.near(points[i]!)) {
       if (j >= i - OVERLAP_MIN_IDX_GAP) continue;
       // Skip the loop-closure: a finish point near a start point is expected.
       if (i >= nearEnd && j <= nearStart) continue;
-      if (haversineM(points[i], points[j]) < thresholdM) { overlapped[i] = overlapped[j] = true; }
+      if (haversineM(points[i]!, points[j]!) < thresholdM) { overlapped[i] = overlapped[j] = true; }
     }
   }
   return overlapped.filter(Boolean).length / n;
@@ -138,7 +138,7 @@ export function overlapWithHistory(
   const grid = new ProximityGrid(history, thresholdM);
   for (const p of points) {
     for (const j of grid.near(p)) {
-      if (haversineM(p, history[j]) < thresholdM) { near++; break; }
+      if (haversineM(p, history[j]!) < thresholdM) { near++; break; }
     }
   }
   return near / points.length;
@@ -199,12 +199,13 @@ export function parseLoopCandidates(features: unknown, seedBase = 0): SuggestedR
     const extras = props && typeof props === "object" ? (props as { extras?: unknown }).extras : null;
     const surface = extras && typeof extras === "object" ? (extras as { surface?: unknown }).surface : null;
     const sSummary = surface && typeof surface === "object" ? (surface as { summary?: unknown }).summary : null;
+    const character = characterFromSurface(sSummary);
     out.push({
       id: "sr" + (seedBase + i),
       points: simplified,
       km,
       elevation,
-      character: characterFromSurface(sSummary),
+      ...(character !== undefined && { character }),
       overlapPct: +selfOverlapPct(simplified).toFixed(3),
     });
   });
@@ -226,7 +227,7 @@ function elevationPenalty(route: SuggestedRoute, elevation?: ElevationPref): num
 // measured numbers.
 export function rankCandidates(routes: SuggestedRoute[], targetKm: number, elevation?: ElevationPref): SuggestedRoute[] {
   const scored = routes.map(r => ({
-    r: { ...r, lengthErrorPct: targetKm > 0 ? +(Math.abs(r.km - targetKm) / targetKm).toFixed(3) : undefined },
+    r: { ...r, ...(targetKm > 0 && { lengthErrorPct: +(Math.abs(r.km - targetKm) / targetKm).toFixed(3) }) },
     cost: (targetKm > 0 ? Math.abs(r.km - targetKm) / targetKm : 0)
       + (r.overlapPct ?? 0) * 0.5
       + elevationPenalty(r, elevation) * 0.35,
@@ -251,7 +252,7 @@ export type RouteSuggestResult =
   | { status: "error" };
 
 type FetchOutcome =
-  | { kind: "features"; features: unknown[]; taste?: RouteTaste }
+  | { kind: "features"; features: unknown[]; taste?: RouteTaste | undefined }
   | { kind: "tasteUsedUp"; taste: RouteTaste }
   | { kind: "rateLimited" }
   | { kind: "premiumRequired" }

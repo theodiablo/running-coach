@@ -38,10 +38,10 @@ describe("fetchInvitePreview", () => {
     await fetchInvitePreview(TOKEN, { open: true });
     await fetchInvitePreview(TOKEN);
     const calls = f.mock.calls as unknown as [string, RequestInit][];
-    expect(calls[0][0]).not.toContain(TOKEN);
-    expect(calls[0][1].method).toBe("POST");
-    expect(JSON.parse(String(calls[0][1].body))).toEqual({ t: TOKEN, open: true });
-    expect(JSON.parse(String(calls[1][1].body))).toEqual({ t: TOKEN });
+    expect(calls[0]![0]).not.toContain(TOKEN);
+    expect(calls[0]![1].method).toBe("POST");
+    expect(JSON.parse(String(calls[0]![1].body))).toEqual({ t: TOKEN, open: true });
+    expect(JSON.parse(String(calls[1]![1].body))).toEqual({ t: TOKEN });
   });
 
   it("reads ok, full and gone", async () => {

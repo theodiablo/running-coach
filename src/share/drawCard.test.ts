@@ -70,7 +70,7 @@ function plan(): Plan {
     if (i === 11) sessions.push({ id: "race", date: addDays(start, 6), type: "RACE", desc: "", km: 21.1, pace: 300, done: false });
     return { weekNumber: i + 1, startDate: start, phase: "RECOVERY", sessions };
   });
-  return { raceDate: weeks[11].sessions[4].date, weeks } as Plan;
+  return { raceDate: weeks[11]!.sessions[4]!.date, weeks } as Plan;
 }
 
 // The widest content each style can carry: a measured best, a long race name, every stat.
@@ -167,8 +167,8 @@ describe("drawCard switches", () => {
 
   it("draws no route stroke with the route switched off", () => {
     const [on, off] = views(t);
-    const a = instrumented(); drawCard(a.ctx, on);
-    const b = instrumented(); drawCard(b.ctx, off);
+    const a = instrumented(); drawCard(a.ctx, on!);
+    const b = instrumented(); drawCard(b.ctx, off!);
     expect(a.strokes).toContain(ROUTE_STROKE);
     expect(b.strokes).not.toContain(ROUTE_STROKE);
   });
@@ -197,7 +197,7 @@ describe("drawCard cheers", () => {
 
   it("reads 500+ at the cap", () => {
     const { ctx, texts } = instrumented();
-    drawCard(ctx, { ...views(t)[2], cheers: cheersLine({ date: "2026-11-20", km: 5, durationSec: 1500, cheers: 500 }) });
+    drawCard(ctx, { ...views(t)[2]!, cheers: cheersLine({ date: "2026-11-20", km: 5, durationSec: 1500, cheers: 500 }) });
     expect(texts.some(d => d.s === "500+ cheers")).toBe(true);
   });
 
@@ -216,13 +216,13 @@ describe.each(["en", "fr", "es"])("drawCard address in %s", (lng) => {
   const WORST = "Garmin Forerunner 965 Solar Edition";
 
   it("draws the address whole on every style, below everything else, clear of the cheers pill and the footer", () => {
-    for (const view of views(t)) for (const cheers of [view.cheers, null]) for (const source of [null, WORST]) {
+    for (const view of views(t)) for (const cheers of [view.cheers ?? null, null]) for (const source of [null, WORST]) {
       const { ctx, texts } = instrumented();
       drawCard(ctx, { ...view, cheers, source });
       const addr = texts.filter(d => d.s === SHARE_ADDRESS);
       const label = `${view.style} cheers=${!!cheers} source=${!!source}`;
       expect(addr, label).toHaveLength(1);
-      const a = addr[0];
+      const a = addr[0]!;
       expect(a.x + a.w, label).toBeLessThanOrEqual(CARD_W - 26 + 0.5);
       expect(a.y, label).toBeLessThanOrEqual(640 - 12);
       for (const d of texts.filter(o => o !== a)) {

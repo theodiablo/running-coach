@@ -18,7 +18,7 @@ describe("Progress badges sharing", () => {
     view(open);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     expect(open).toHaveBeenCalledTimes(1);
-    const [moment, entry] = open.mock.calls[0];
+    const [moment, entry] = open.mock.calls[0]!;
     expect(entry).toBe("progress");
     expect(moment.kind).toBe("badges");
     expect((moment as Extract<ShareMoment, { kind: "badges" }>).badges.length).toBeGreaterThan(10);
@@ -28,7 +28,7 @@ describe("Progress badges sharing", () => {
     const open = vi.fn<(m: ShareMoment, e: MomentEntry) => void>();
     view(open);
     fireEvent.click(screen.getByRole("button", { name: "Share First 5K" }));
-    const [moment, entry] = open.mock.calls[0];
+    const [moment, entry] = open.mock.calls[0]!;
     expect(entry).toBe("progress");
     expect(moment).toMatchObject({ kind: "badge", unlocked: 1 });
     expect((moment as Extract<ShareMoment, { kind: "badge" }>).badge.id).toBe("dist-first-5k");

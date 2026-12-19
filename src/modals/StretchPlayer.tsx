@@ -65,7 +65,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
   const running = clock.startedAt !== null;
   const elapsed = running ? now - (clock.startedAt as number) : clock.elapsed;
   const pos = positionAt(steps, done ? totalMs(steps) : elapsed);
-  const step = steps[pos.index];
+  const step = steps[pos.index]!;
   const name = (move: string) => t(`stretch.moves.${move}.name`);
   const sideWord = (side: StretchSide) => t(side === "left" ? "stretch.player.sideLeft" : "stretch.player.sideRight");
   const routineName = t(`stretch.routines.${routine.id}.name`);
@@ -85,7 +85,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
     if (key === announced.current) return;
     announced.current = key;
     if (p.phase === "hold") { stretchCue("info"); return; }
-    const s = steps[p.index];
+    const s = steps[p.index]!;
     let text: string | undefined;
     if (voice) {
       const nm = name(s.move);

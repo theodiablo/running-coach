@@ -119,7 +119,7 @@ describe("publishLiveRun", () => {
 
   it("opens a broadcast with an INSERT, stamping started_at", async () => {
     await publishLiveRun(args());
-    expect(h.insert.mock.calls[0][0]).toMatchObject({ user_id: "u1", status: "live", started_at: STARTED_ISO });
+    expect(h.insert.mock.calls[0]![0]).toMatchObject({ user_id: "u1", status: "live", started_at: STARTED_ISO });
   });
 
   it("continues a broadcast with an UPDATE, never an upsert", async () => {
@@ -133,7 +133,7 @@ describe("publishLiveRun", () => {
     expect(h.insert).not.toHaveBeenCalled();
     expect(h.update).toHaveBeenCalledTimes(1);
     // started_at is left alone, so the original start instant survives.
-    expect(h.update.mock.calls[0][0]).not.toHaveProperty("started_at");
+    expect(h.update.mock.calls[0]![0]).not.toHaveProperty("started_at");
     expect(h.updateEq).toHaveBeenCalledWith("user_id", "u1");
   });
 
@@ -143,7 +143,7 @@ describe("publishLiveRun", () => {
     expect(h.delEq).toHaveBeenCalledWith("user_id", "u1");
     expect(h.insert).toHaveBeenCalledTimes(2);
     // The new broadcast's clock is its own, not the leftover row's.
-    expect(h.insert.mock.calls[1][0]).toMatchObject({ started_at: STARTED_ISO });
+    expect(h.insert.mock.calls[1]![0]).toMatchObject({ started_at: STARTED_ISO });
   });
 
   it("re-opens the row when an update matches nothing", async () => {
@@ -338,7 +338,7 @@ describe("public visibility (share_public)", () => {
 
   it("carries the flag on the opening insert", async () => {
     await publishLiveRun(pubArgs(true));
-    expect(h.insert.mock.calls[0][0]).toMatchObject({ share_public: true });
+    expect(h.insert.mock.calls[0]![0]).toMatchObject({ share_public: true });
   });
 
   it("carries it on every continuing update, so hiding a run lands too", async () => {
@@ -346,14 +346,14 @@ describe("public visibility (share_public)", () => {
     vi.clearAllMocks();
     vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
     await publishLiveRun(pubArgs(false));
-    expect(h.update.mock.calls[0][0]).toMatchObject({ share_public: false });
+    expect(h.update.mock.calls[0]![0]).toMatchObject({ share_public: false });
   });
 
   it("writes false when nothing asked for a public run", async () => {
     // The closed direction: a row this client opens without the flag reaches
     // the runner's own sessions only.
     await publishLiveRun(args());
-    expect(h.insert.mock.calls[0][0]).toMatchObject({ share_public: false });
+    expect(h.insert.mock.calls[0]![0]).toMatchObject({ share_public: false });
   });
 
   it("lets a visibility change jump the throttle", async () => {
@@ -369,7 +369,7 @@ describe("public visibility (share_public)", () => {
     vi.setSystemTime(START + 1000); // far inside the throttle window
     await publishLiveRun(pubArgs(false));
     expect(h.update).toHaveBeenCalledTimes(1);
-    expect(h.update.mock.calls[0][0]).toMatchObject({ share_public: false });
+    expect(h.update.mock.calls[0]![0]).toMatchObject({ share_public: false });
   });
 
   it("does not confuse a visibility change with a status change", async () => {
@@ -390,8 +390,8 @@ describe("public visibility (share_public)", () => {
     await publishLiveRun(pubArgs(true, onSharePublicUnavailable));
 
     expect(h.insert).toHaveBeenCalledTimes(2);
-    expect(h.insert.mock.calls[1][0]).not.toHaveProperty("share_public");
-    expect(h.insert.mock.calls[1][0]).toMatchObject({ status: "live" });
+    expect(h.insert.mock.calls[1]![0]).not.toHaveProperty("share_public");
+    expect(h.insert.mock.calls[1]![0]).toMatchObject({ status: "live" });
     expect(onSharePublicUnavailable).toHaveBeenCalledOnce();
     // NOT the leftover-own-row path: our row is fine, the column isn't.
     expect(h.del).not.toHaveBeenCalled();
@@ -403,10 +403,10 @@ describe("public visibility (share_public)", () => {
 
     it("rides the opening insert only, never a continuing update", async () => {
       await publishLiveRun(pubArgs(true));
-      expect(h.insert.mock.calls[0][0]).toMatchObject({ accepts_cheers: true });
+      expect(h.insert.mock.calls[0]![0]).toMatchObject({ accepts_cheers: true });
       vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
       await publishLiveRun(pubArgs(true));
-      expect(h.update.mock.calls[0][0]).not.toHaveProperty("accepts_cheers");
+      expect(h.update.mock.calls[0]![0]).not.toHaveProperty("accepts_cheers");
     });
 
     it("drops only that column when it is named, and never fires onSharePublicUnavailable", async () => {
@@ -414,8 +414,8 @@ describe("public visibility (share_public)", () => {
       h.insert.mockResolvedValueOnce({ error: named });
       await publishLiveRun(pubArgs(true, onSharePublicUnavailable));
       expect(h.insert).toHaveBeenCalledTimes(2);
-      expect(h.insert.mock.calls[1][0]).not.toHaveProperty("accepts_cheers");
-      expect(h.insert.mock.calls[1][0]).toMatchObject({ share_public: true });
+      expect(h.insert.mock.calls[1]![0]).not.toHaveProperty("accepts_cheers");
+      expect(h.insert.mock.calls[1]![0]).toMatchObject({ share_public: true });
       expect(onSharePublicUnavailable).not.toHaveBeenCalled();
     });
 
@@ -444,7 +444,7 @@ describe("public visibility (share_public)", () => {
       await publishLiveRun(pubArgs(true)); // update matches nothing: row re-opens on the next fix
       vi.setSystemTime(START + 2 * LIVE_PUBLISH_INTERVAL_MS);
       await publishLiveRun(pubArgs(true));
-      expect(h.insert.mock.calls[0][0]).not.toHaveProperty("accepts_cheers");
+      expect(h.insert.mock.calls[0]![0]).not.toHaveProperty("accepts_cheers");
     });
   });
 
@@ -452,7 +452,7 @@ describe("public visibility (share_public)", () => {
     h.insert.mockResolvedValueOnce({ error: { code: "23505", message: "live_runs_pkey" } });
     await publishLiveRun(pubArgs(true));
     expect(h.delEq).toHaveBeenCalledWith("user_id", "u1");
-    expect(h.insert.mock.calls[1][0]).toMatchObject({ share_public: true });
+    expect(h.insert.mock.calls[1]![0]).toMatchObject({ share_public: true });
   });
 
   it("comes back at the visibility the runner left, across a publisher reset", async () => {
@@ -485,10 +485,10 @@ describe("publish token (native uploads)", () => {
 
   it("carries the token on the opening insert and every update", async () => {
     await publishLiveRun(pubArgs(P));
-    expect(h.insert.mock.calls[0][0]).toMatchObject({ publish_token: P });
+    expect(h.insert.mock.calls[0]![0]).toMatchObject({ publish_token: P });
     vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
     await publishLiveRun(pubArgs(P));
-    expect(h.update.mock.calls[0][0]).toMatchObject({ publish_token: P });
+    expect(h.update.mock.calls[0]![0]).toMatchObject({ publish_token: P });
   });
 
   it("scopes the continuing update to the tokened row", async () => {
@@ -511,7 +511,7 @@ describe("publish token (native uploads)", () => {
     await publishLiveRun(pubArgs(P, onPublishTokenChanged));
     expect(h.del).not.toHaveBeenCalled();
     expect(h.insert).toHaveBeenCalledTimes(2);
-    const reminted = (h.insert.mock.calls[1][0] as { publish_token: string }).publish_token;
+    const reminted = (h.insert.mock.calls[1]![0] as { publish_token: string }).publish_token;
     expect(reminted).toMatch(/^[A-Za-z0-9_-]{22}$/);
     expect(reminted).not.toBe(P);
     expect(onPublishTokenChanged).toHaveBeenCalledWith(reminted);
@@ -523,11 +523,11 @@ describe("publish token (native uploads)", () => {
     h.insert.mockResolvedValueOnce({ error: { code: "PGRST204", message: "Could not find the 'publish_token' column" } });
     await publishLiveRun(pubArgs(P));
     expect(h.insert).toHaveBeenCalledTimes(2);
-    expect(h.insert.mock.calls[1][0]).not.toHaveProperty("publish_token");
+    expect(h.insert.mock.calls[1]![0]).not.toHaveProperty("publish_token");
     // Latched: later writes stop sending the column without another round-trip.
     vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
     await publishLiveRun(pubArgs(P));
-    expect(h.update.mock.calls[0][0]).not.toHaveProperty("publish_token");
+    expect(h.update.mock.calls[0]![0]).not.toHaveProperty("publish_token");
   });
 
   it("spends the stored token when the run ends, scoping the delete to its row", async () => {

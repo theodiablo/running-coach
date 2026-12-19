@@ -7,8 +7,8 @@ import { track } from "../telemetry";
 import type { RunsWith, WatchBrand } from "../types";
 
 type RunsWithPickerProps = {
-  answer?: RunsWith;
-  brand?: WatchBrand;
+  answer?: RunsWith | undefined;
+  brand?: WatchBrand | undefined;
   from: "onboarding" | "integrations";
   // Called once the answer is complete: a watch only counts after its brand.
   onAnswer: (answer: RunsWith, brand?: WatchBrand) => void;

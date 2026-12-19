@@ -56,27 +56,27 @@ describe("pushRunNotification serialization", () => {
     seam.pushRunNotification(paused);
     expect(pushCalls).toHaveLength(1);
 
-    pushCalls[0].deferred.resolve({ updated: true });
+    pushCalls[0]!.deferred.resolve({ updated: true });
     await settle();
     expect(pushCalls).toHaveLength(2);
-    expect(pushCalls[1].options.title).toBe("tracker.notif.pausedTitle");
-    expect(pushCalls[1].options.chronometerStartMs).toBeUndefined();
+    expect(pushCalls[1]!.options.title).toBe("tracker.notif.pausedTitle");
+    expect(pushCalls[1]!.options.chronometerStartMs).toBeUndefined();
   });
 
   it("keeps only the latest queued content", async () => {
     seam.pushRunNotification(tracking("1.00 km"));
     seam.pushRunNotification(tracking("1.10 km"));
     seam.pushRunNotification(tracking("1.20 km"));
-    pushCalls[0].deferred.resolve({ updated: true });
+    pushCalls[0]!.deferred.resolve({ updated: true });
     await settle();
     expect(pushCalls).toHaveLength(2);
-    expect(pushCalls[1].options.message).toBe("1.20 km");
+    expect(pushCalls[1]!.options.message).toBe("1.20 km");
   });
 
   it("retries content the native side did not confirm ({updated:false})", async () => {
     const content = tracking("0.00 km");
     seam.pushRunNotification(content);
-    pushCalls[0].deferred.resolve({ updated: false });
+    pushCalls[0]!.deferred.resolve({ updated: false });
     await settle();
     // Same content again (nothing changed on screen) — must re-send, not dedupe.
     seam.pushRunNotification(content);
@@ -90,7 +90,7 @@ describe("resetRunNotification ordering", () => {
     seam.resetRunNotification();
     expect(endCalls).toHaveLength(0); // not yet — push still in flight
 
-    pushCalls[0].deferred.resolve({ updated: true });
+    pushCalls[0]!.deferred.resolve({ updated: true });
     await settle();
     expect(endCalls).toHaveLength(1);
     expect(pushCalls).toHaveLength(1); // and nothing re-pushed after the end
@@ -98,7 +98,7 @@ describe("resetRunNotification ordering", () => {
 
   it("ends immediately when idle, and only once per run", async () => {
     seam.pushRunNotification(tracking("5.00 km"));
-    pushCalls[0].deferred.resolve({ updated: true });
+    pushCalls[0]!.deferred.resolve({ updated: true });
     await settle();
     seam.resetRunNotification();
     seam.resetRunNotification(); // idempotent — the effect re-runs on stopped-state renders

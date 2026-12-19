@@ -9,7 +9,7 @@ import viteConfig from "../vite.config";
 const pbxproj = readFileSync("ios/App/App.xcodeproj/project.pbxproj", "utf8");
 
 const deploymentTarget = Math.min(
-  ...[...pbxproj.matchAll(/IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);/g)].map(m => parseFloat(m[1])),
+  ...[...pbxproj.matchAll(/IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);/g)].map(m => parseFloat(m[1]!)),
 );
 
 const target = viteConfig.build?.target;

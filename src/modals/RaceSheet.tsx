@@ -26,7 +26,7 @@ type Props = {
   editionId: string | null;
   byId: Record<string, Participation>;
   settings: SettingsState;
-  plan?: Plan | null;
+  plan?: Plan | null | undefined;
   runs: Run[];
   addWishlist: (joined: JoinedRace) => void;
   setGoal: (joined: JoinedRace, goalSec: number | null) => void;
@@ -34,17 +34,17 @@ type Props = {
   promote: (joined: JoinedRace) => void;
   saveResult: (joined: JoinedRace, timeSec: number, notes: string, alsoLog: boolean) => void;
   report: (raceSlug: string, reason: string, note: string) => void;
-  previewTargetGoal?: (goalSec: number) => Plan | null;
-  updateTargetGoal?: (goalSec: number) => void;
+  previewTargetGoal?: ((goalSec: number) => Plan | null) | undefined;
+  updateTargetGoal?: ((goalSec: number) => void) | undefined;
   // Race field (docs/race-field.md): the runner's public name and the door to setting it.
-  publicName?: string | null;
+  publicName?: string | null | undefined;
   onPublicNameSaved: (name: string | null) => void;
   // An invite to answer (docs/race-group.md): opens the join sheet on this race's page.
-  groupJoin?: string | null;
-  onGroupJoinClosed?: () => void;
-  clearGroupNews?: (editionId?: string) => void;
-  isPremium?: boolean;
-  showToast?: (msg: string, type?: string) => void;
+  groupJoin?: string | null | undefined;
+  onGroupJoinClosed?: (() => void) | undefined;
+  clearGroupNews?: ((editionId?: string) => void) | undefined;
+  isPremium?: boolean | undefined;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
   onClose: () => void;
 };
 
@@ -329,7 +329,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-function Section({ label, children }: { label?: string; children: ReactNode }) {
+function Section({ label, children }: { label?: string | undefined; children: ReactNode }) {
   return (
     <div className="px-4 py-4 border-b border-line-subtle">
       {label && <p className="text-2xs font-semibold uppercase tracking-widest text-fg-faint mb-2">{label}</p>}

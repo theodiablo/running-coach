@@ -18,13 +18,13 @@ type PlanSessionRowProps = {
   settings: SettingsState;
   notesOpen: boolean;
   onToggleNotes: () => void;
-  onRecord?: () => void;     // absent where nothing can record it (a swim)
+  onRecord?: (() => void) | undefined;     // absent where nothing can record it (a swim)
   onDone: () => void;         // "I did it": the hub asks how the session gets recorded (DidItSheet)
   onToggleDone: () => void;
   onSkip: () => void;
   onAskCoach: () => void;
-  onEdit?: () => void;        // absent where the session is read-only (elapsed weeks)
-  onFindRoute?: () => void;   // optional (route finder feature-gated); opens the finder for this distance
+  onEdit?: (() => void) | undefined;        // absent where the session is read-only (elapsed weeks)
+  onFindRoute?: (() => void) | undefined;   // optional (route finder feature-gated); opens the finder for this distance
   openSettings: (page?: SettingsPage) => void;
 };
 

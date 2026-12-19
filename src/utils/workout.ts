@@ -141,10 +141,10 @@ export const initialWorkoutProgress: WorkoutProgress = { idx: 0, stepStartKm: 0,
 
 /** The step a monotonic index addresses, wrapping through the loop if any. */
 export function stepAt(w: Workout, idx: number): WorkoutStep | null {
-  if (idx < w.steps.length) return w.steps[idx];
+  if (idx < w.steps.length) return w.steps[idx] ?? null;
   if (w.loopFrom == null || w.loopFrom >= w.steps.length) return null;
   const cycle = w.steps.length - w.loopFrom;
-  return w.steps[w.loopFrom + ((idx - w.loopFrom) % cycle)];
+  return w.steps[w.loopFrom + ((idx - w.loopFrom) % cycle)] ?? null;
 }
 
 const stepCrossed = (step: WorkoutStep, p: WorkoutProgress, km: number, movingSec: number): boolean => {

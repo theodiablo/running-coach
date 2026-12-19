@@ -8,9 +8,9 @@ import type { ClassifiedSession, SessionOutcome } from "./mapping";
 
 export type ScanLogSession = {
   id: string;
-  dataOrigin?: string;            // source app package (com.huami.watch.newsport = Zepp, etc.)
-  exerciseType?: number;          // Health Connect ExerciseSessionRecord type id
-  startTime?: string;
+  dataOrigin?: string | undefined;            // source app package (com.huami.watch.newsport = Zepp, etc.)
+  exerciseType?: number | undefined;          // Health Connect ExerciseSessionRecord type id
+  startTime?: string | undefined;
   distanceM?: number | null;
   elevationGainM?: number | null; // null here = the watch app wrote no elevation to HC
   activeSec?: number | null;

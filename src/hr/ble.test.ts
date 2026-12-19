@@ -352,6 +352,6 @@ describe("bleSource.clearWatch", () => {
       teardownDisconnect: ble.client.disconnect.mock.invocationCallOrder[0],
       successorConnect: ble.client.connect.mock.invocationCallOrder[1],
     };
-    expect(order.teardownDisconnect).toBeLessThan(order.successorConnect);
+    expect(order.teardownDisconnect).toBeLessThan(order.successorConnect!);
   });
 });

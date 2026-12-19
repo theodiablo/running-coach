@@ -33,10 +33,10 @@ describe("runDigest.mjs parity with the TS originals", () => {
     const ref = flattenTrack(track);
     expect(ours).toHaveLength(ref.length);
     ours.forEach((f: Record<string, unknown>, i: number) => {
-      expect(f.cumKm).toBeCloseTo(ref[i].cumKm, 9);
-      expect(f.t).toBe(ref[i].t);
-      expect(f.alt).toBe(ref[i].alt);
-      expect(f.segStart).toBe(ref[i].segStart);
+      expect(f.cumKm).toBeCloseTo(ref[i]!.cumKm, 9);
+      expect(f.t).toBe(ref[i]!.t);
+      expect(f.alt).toBe(ref[i]!.alt);
+      expect(f.segStart).toBe(ref[i]!.segStart);
       expect(f).not.toHaveProperty("lat");
       expect(f).not.toHaveProperty("lng");
     });
@@ -70,12 +70,12 @@ describe("runDigest.mjs parity with the TS originals", () => {
     const ref = buildRunSeries(track, hrStream);
     expect(ours).toHaveLength(ref.length);
     ours.forEach((r: Record<string, number | null>, i: number) => {
-      expect(r.distKm).toBeCloseTo(ref[i].distKm, 9);
-      expect(r.tSec).toBe(ref[i].tSec);
-      expect(r.elevM).toBe(ref[i].elevM);
-      if (ref[i].paceSecPerKm == null) expect(r.paceSecPerKm).toBeNull();
-      else expect(r.paceSecPerKm).toBeCloseTo(ref[i].paceSecPerKm as number, 6);
-      expect(r.hr).toBe(ref[i].hr);
+      expect(r.distKm).toBeCloseTo(ref[i]!.distKm, 9);
+      expect(r.tSec).toBe(ref[i]!.tSec);
+      expect(r.elevM).toBe(ref[i]!.elevM);
+      if (ref[i]!.paceSecPerKm == null) expect(r.paceSecPerKm).toBeNull();
+      else expect(r.paceSecPerKm).toBeCloseTo(ref[i]!.paceSecPerKm as number, 6);
+      expect(r.hr).toBe(ref[i]!.hr);
     });
   });
 
@@ -84,12 +84,12 @@ describe("runDigest.mjs parity with the TS originals", () => {
     const ref = buildSplits(track, hrStream);
     expect(ours).toHaveLength(ref.length);
     ours.forEach((s: Record<string, number | null>, i: number) => {
-      expect(s.km).toBe(ref[i].km);
-      expect(s.distKm).toBeCloseTo(ref[i].distKm, 9);
-      expect(s.durationSec).toBeCloseTo(ref[i].durationSec, 6);
-      expect(s.paceSecPerKm).toBeCloseTo(ref[i].paceSecPerKm, 6);
-      expect(s.elevGainM).toBe(ref[i].elevGainM);
-      expect(s.avgHr).toBe(ref[i].avgHr);
+      expect(s.km).toBe(ref[i]!.km);
+      expect(s.distKm).toBeCloseTo(ref[i]!.distKm, 9);
+      expect(s.durationSec).toBeCloseTo(ref[i]!.durationSec, 6);
+      expect(s.paceSecPerKm).toBeCloseTo(ref[i]!.paceSecPerKm, 6);
+      expect(s.elevGainM).toBe(ref[i]!.elevGainM);
+      expect(s.avgHr).toBe(ref[i]!.avgHr);
       expect(s).not.toHaveProperty("fastest");
     });
   });
@@ -102,9 +102,9 @@ describe("runDigest.mjs parity with the TS originals", () => {
     const ref = buildSplits(idle, hrStream);
     expect(ours).toHaveLength(ref.length);
     ours.forEach((s: Record<string, number | null>, i: number) => {
-      expect(s.durationSec).toBeCloseTo(ref[i].durationSec, 6);
-      expect(s.paceSecPerKm).toBeCloseTo(ref[i].paceSecPerKm, 6);
-      expect(s.avgHr).toBe(ref[i].avgHr);
+      expect(s.durationSec).toBeCloseTo(ref[i]!.durationSec, 6);
+      expect(s.paceSecPerKm).toBeCloseTo(ref[i]!.paceSecPerKm, 6);
+      expect(s.avgHr).toBe(ref[i]!.avgHr);
     });
     expect(digest.idleBounds(idle)).toMatchObject({ depart: 3, arrive: 2003 });
   });

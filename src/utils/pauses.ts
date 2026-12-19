@@ -43,7 +43,7 @@ export function tracePausesRemoved(points: TrackPointOrGap[], pauses: readonly P
     if (!p) { if (out.length && out[out.length - 1] != null) out.push(null); continue; }
     const t = Number(p[2]);
     if (prevT != null && out[out.length - 1] != null && pauses.some(([a, b]) => a < t && b > prevT!)) out.push(null);
-    out.push([p[0], p[1], t - pausedMsBefore(pauses, t), p[3] ?? null]);
+    out.push([p[0] ?? null, p[1] ?? null, t - pausedMsBefore(pauses, t), p[3] ?? null]);
     prevT = t;
   }
   return out;

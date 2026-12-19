@@ -5,12 +5,12 @@ import type { Plan, RouteBackup, Run, SettingsState, UserContextState } from "..
 import type { StretchLogEntry } from "../utils/stretchSuggest";
 
 type BackupPayload = {
-  runs?: Run[];
-  plan?: Plan | null;
-  settings?: Partial<SettingsState>;
-  routes?: RouteBackup[];
-  userContext?: UserContextState;
-  stretchLog?: StretchLogEntry[];
+  runs?: Run[] | undefined;
+  plan?: Plan | null | undefined;
+  settings?: Partial<SettingsState> | undefined;
+  routes?: RouteBackup[] | undefined;
+  userContext?: UserContextState | undefined;
+  stretchLog?: StretchLogEntry[] | undefined;
 };
 
 type RestoreModalProps = { onRestore: (payload: BackupPayload) => void; onClose: () => void };

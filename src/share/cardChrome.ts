@@ -72,10 +72,10 @@ export function wrapText(ctx: Ctx, text: string, maxW: number, maxLines: number)
   if (cur && lines.length < maxLines) lines.push(cur);
   const used = lines.slice(0, maxLines);
   const rest = words.join(" ") !== used.join(" ");
-  for (let i = 0; i < used.length - 1; i++) used[i] = ellipsize(ctx, used[i], maxW);
+  for (let i = 0; i < used.length - 1; i++) used[i] = ellipsize(ctx, used[i]!, maxW);
   if (used.length) {
     const last = used.length - 1;
-    used[last] = rest ? ellipsize(ctx, used[last] + "…", maxW).replace(/……$/, "…") : ellipsize(ctx, used[last], maxW);
+    used[last] = rest ? ellipsize(ctx, used[last]! + "…", maxW).replace(/……$/, "…") : ellipsize(ctx, used[last]!, maxW);
   }
   return used;
 }
@@ -101,7 +101,7 @@ export function text(ctx: Ctx, s: string, x: number, y: number, f: string, color
 
 export function brandMark(ctx: Ctx, x: number, y: number, w: number, color: string) {
   const k = w / 220;
-  const pts = [[10, 80], [60, 80], [78, 44], [96, 96], [114, 60], [132, 80], [160, 80], [200, 28]];
+  const pts: [number, number][] = [[10, 80], [60, 80], [78, 44], [96, 96], [114, 60], [132, 80], [160, 80], [200, 28]];
   ctx.save();
   ctx.strokeStyle = color;
   ctx.lineWidth = 16 * k;

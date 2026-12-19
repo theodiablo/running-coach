@@ -77,14 +77,14 @@ describe("setFieldChoice", () => {
   it("inserts a new membership, never upserts", async () => {
     expect(await setFieldChoice("u", "e1", "named", 6300, null)).toBe("ok");
     expect(ops()).toEqual(["from", "insert"]);
-    expect(h.calls[1][1]).toEqual({ user_id: "u", edition_id: "e1", visibility: "named", goal_sec: 6300 });
+    expect(h.calls[1]![1]).toEqual({ user_id: "u", edition_id: "e1", visibility: "named", goal_sec: 6300 });
   });
 
   it("updates an existing one, with only the mutable columns", async () => {
     h.results.push({ data: [{ edition_id: "e1" }], error: null });
     expect(await setFieldChoice("u", "e1", "count", 6300, { visibility: "named", goalSec: 6300 })).toBe("ok");
     expect(ops()).toEqual(["from", "update", "eq", "eq", "select"]);
-    expect(h.calls[1][1]).toEqual({ visibility: "count", goal_sec: null });
+    expect(h.calls[1]![1]).toEqual({ visibility: "count", goal_sec: null });
   });
 
   it("deletes on Not this time, even when the last read found no row (a join elsewhere since)", async () => {

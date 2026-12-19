@@ -22,7 +22,7 @@ const anchorArb = fc.integer({ min: 0, max: 3 * 365 }).map(n => addDays("2026-01
 
 const layoutArb = fc.uniqueArray(fc.integer({ min: 0, max: 6 }), { minLength: 1, maxLength: 6 })
   .chain(days => fc.tuple(...days.map(() => fc.integer({ min: 30, max: 120 })))
-    .map(mins => days.sort((a, b) => a - b).map((dayOffset, i) => ({ dayOffset, minutes: mins[i] }))));
+    .map(mins => days.sort((a, b) => a - b).map((dayOffset, i) => ({ dayOffset, minutes: mins[i]! }))));
 // Sunday and the next Monday are adjacent too.
 const hasAdjacentDays = (layout: { dayOffset: number }[]) =>
   layout.some(a => layout.some(b => (b.dayOffset - a.dayOffset + 7) % 7 === 1));
@@ -63,11 +63,11 @@ describe("buildPlan (properties)", () => {
   it("lays out contiguous Monday weeks from the next Monday, each holding only its own days", () => {
     fc.assert(fc.property(raceArb, r => {
       const plan = build(r);
-      expect(plan.weeks[0].startDate).toBe(nextMondayYmd(new Date(r.anchor + "T09:00:00")));
+      expect(plan.weeks[0]!.startDate).toBe(nextMondayYmd(new Date(r.anchor + "T09:00:00")));
       plan.weeks.forEach((w, i) => {
         expect(w.weekNumber).toBe(i + 1);
         expect(new Date(w.startDate + "T00:00:00").getDay()).toBe(1);
-        if (i) expect(w.startDate).toBe(addDays(plan.weeks[i - 1].startDate!, 7));
+        if (i) expect(w.startDate).toBe(addDays(plan.weeks[i - 1]!.startDate!, 7));
         // Past the 24-week cap the race sits beyond its placeholder week, which the validator exempts too.
         for (const s of w.sessions) {
           if (s.type === "RACE") expect(s.date >= w.startDate!).toBe(true);
@@ -127,11 +127,11 @@ describe("buildPlan (properties)", () => {
     fc.assert(fc.property(shortArb, r => {
       const plan = build(r);
       const w1 = plan.weeks[0];
-      const long = Math.max(0, ...w1.sessions.filter(s => s.type === "LONG").map(s => Number(s.km)));
-      const over = w1.phase !== "RACE" && long > plan.startLongKm! * 1.3 + 3;
+      const long = Math.max(0, ...w1!.sessions.filter(s => s.type === "LONG").map(s => Number(s.km)));
+      const over = w1!.phase !== "RACE" && long > plan.startLongKm! * 1.3 + 3;
       expect(steepStart(plan, r.anchor)).toBe(over);
       // Lived, the week is no longer a warning about what is ahead.
-      expect(steepStart(plan, addDays(String(w1.startDate), 7))).toBe(false);
+      expect(steepStart(plan, addDays(String(w1!.startDate), 7))).toBe(false);
     }), RUNS);
   });
 
@@ -217,7 +217,7 @@ describe("carryProgress rebuild (properties)", () => {
       expect(history).toBeLessThanOrEqual(8);
       carried.weeks.forEach((w, i) => {
         expect(w.weekNumber).toBe(i + 1);
-        if (i) expect(w.startDate).toBe(addDays(carried.weeks[i - 1].startDate!, 7));
+        if (i) expect(w.startDate).toBe(addDays(carried.weeks[i - 1]!.startDate!, 7));
         for (const s of w.sessions) {
           const prefixed = s.id.startsWith(HISTORY_ID_PREFIX);
           expect(prefixed).toBe(i < history);
@@ -246,11 +246,11 @@ describe("carryProgress rebuild (properties)", () => {
       const oneOn = (p: Plan, date: string) => sessions(p).filter(s => s.date === date && !s.id.startsWith(HISTORY_ID_PREFIX));
       for (const n of sessions(carried).filter(s => !s.id.startsWith(HISTORY_ID_PREFIX))) {
         const before = oneOn(old, n.date), now = oneOn(carried, n.date);
-        if (before.length !== 1 || now.length !== 1 || (before[0].type === "RACE") !== (n.type === "RACE")) continue;
+        if (before.length !== 1 || now.length !== 1 || (before[0]!.type === "RACE") !== (n.type === "RACE")) continue;
         const o = before[0];
-        const done = !!o.done && o.date <= addDays(today, 7);
+        const done = !!o!.done && o!.date <= addDays(today, 7);
         expect({ done: !!n.done, skipped: !!n.skipped, runId: n.runId ?? null })
-          .toEqual({ done, skipped: !!o.skipped, runId: done ? o.runId ?? null : null });
+          .toEqual({ done, skipped: !!o!.skipped, runId: done ? o!.runId ?? null : null });
       }
     }), RUNS);
   });

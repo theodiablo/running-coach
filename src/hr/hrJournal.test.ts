@@ -71,8 +71,8 @@ describe("arming", () => {
   it("clears leftovers before arming, so a run starts empty", async () => {
     resetHrJournal();
     await vi.waitFor(() => expect(native.plugin.setHrJournal).toHaveBeenCalledWith({ enabled: true }));
-    expect(native.plugin.clearHrJournal.mock.invocationCallOrder[0])
-      .toBeLessThan(native.plugin.setHrJournal.mock.invocationCallOrder[0]);
+    expect(native.plugin.clearHrJournal.mock.invocationCallOrder[0]!)
+      .toBeLessThan(native.plugin.setHrJournal.mock.invocationCallOrder[0]!);
   });
 
   it("re-arms a resumed run without clearing what the crash left behind", () => {

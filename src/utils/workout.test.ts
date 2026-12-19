@@ -42,7 +42,7 @@ describe("compileWorkout", () => {
     })!;
     const works = w.steps.filter(s => s.kind === "work");
     expect(works).toHaveLength(3);
-    expect(works[0].m).toBe(3000);
+    expect(works[0]!.m).toBe(3000);
     expect(w.steps[2]).toEqual({ kind: "recover", m: 1000 });
   });
 

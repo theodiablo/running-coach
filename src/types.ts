@@ -76,7 +76,7 @@ export type SettingsState = Record<string, unknown> & {
   goalKind?: GoalKind;
   // Keep improving: what the blocks aim at, and the lighter (~2 easy runs a
   // week) variant. Absent = "healthy" / off.
-  openTarget?: OpenTarget;
+  openTarget?: OpenTarget | undefined;
   lightPlan?: boolean;
   // The race key (utils/whatsNext.ts) the "What's next?" sheet was last
   // answered for, and the one the automatic start's Home notice was shown for.
@@ -97,7 +97,7 @@ export type SettingsState = Record<string, unknown> & {
   stretchDismissed?: string;
   // The Home review card: days it was seen, and the answer that ended it. Synced,
   // so a second device doesn't ask again; utils/storePrompts.ts.
-  reviewPrompt?: ReviewPromptState;
+  reviewPrompt?: ReviewPromptState | undefined;
   // True once this account has sent beta feedback: the pill drops its
   // label and collapses to an icon, because the word was recruitment.
   feedbackSent?: boolean;
@@ -117,10 +117,10 @@ export type SettingsState = Record<string, unknown> & {
   // only, exactly like watchImport — the per-device SESSION_NOTIF_AUTH_KEY
   // marker must also be set before the notification bridge is touched. Absent
   // or false = off, which is what every web session sees.
-  sessionReminders?: boolean;
+  sessionReminders?: boolean | undefined;
   // "What do you run with?" (Settings → Integrations, onboarding): a preference only, it connects nothing.
   runsWith?: RunsWith;
-  watchBrand?: WatchBrand;
+  watchBrand?: WatchBrand | undefined;
   // One-time Home nudge to connect the watch they named: seeded false at onboarding only when they said "watch".
   watchConnectSeen?: boolean;
   // "HH:MM" local time the reminder fires at. Absent = 18:00.
@@ -189,33 +189,33 @@ export type Run = Record<string, unknown> & {
   type?: RunType | string;
   km: number;
   durationSec?: number;
-  hr?: number | null;
-  hrMax?: number | null;
-  elevation?: number | null;
+  hr?: number | null | undefined;
+  hrMax?: number | null | undefined;
+  elevation?: number | null | undefined;
   effort?: number | null;
   notes?: string;
   source?: string;
   // Indoor/static cardio only (source:"indoor", or a hand-logged OTHER run):
   // which machine. Absent on runs — `type` already says what those were.
-  activity?: RunActivity;
+  activity?: RunActivity | undefined;
   routeId?: string;
-  routeTmp?: string;
+  routeTmp?: string | undefined;
   routePending?: boolean;
   // A run_routes row holding ONLY a raw HR series (stats.hrSamples), no GPS: the watch-
   // import case. SEPARATE from routeId so History's "view route" button (gated on
   // routeId) never offers a blank map; RunDetailModal still fetches it for the HR chart.
   // deleteRun cascades it like routeId.
   hrRouteId?: string;
-  hrPending?: HrPending | null;
+  hrPending?: HrPending | null | undefined;
   // The HealthKit twin of hrPending, deliberately SEPARATE: shipped Android builds' flushPendingHr
   // clears any hrPending whose source isn't "healthconnect", so an iOS marker stored there
   // would be destroyed through the synced blob by an old phone.
-  hrPendingHk?: HrPending | null;
+  hrPendingHk?: HrPending | null | undefined;
   // Fastest contiguous 1K/5K/10K/half/marathon in this run's GPS trace, in seconds, keyed
   // by BestEffortKey (src/utils/bestEfforts.ts). Extracted ONCE at save time. {} = measured,
   // covers no standard distance; absent = never measured (readers fall back to the
   // whole-run estimate via effortsFor()).
-  bestEfforts?: Record<string, number>;
+  bestEfforts?: Record<string, number> | undefined;
   // The premium coach's comment on this run (docs/coach-agent.md "Post-run debrief"), written by the app
   // when the debrief arrives. Plain text; never read by the coach, the safety detectors or any aggregate.
   debrief?: string;
@@ -358,7 +358,7 @@ export type ParticipationStatus = "wishlist" | "done" | "skipped" | string;
 
 export type Participation = Record<string, unknown> & {
   editionId?: string | null;
-  raceId?: string | null;
+  raceId?: string | null | undefined;
   label?: string;
   raceDate?: string;
   distanceKm?: number;
@@ -366,7 +366,7 @@ export type Participation = Record<string, unknown> & {
   inPlan?: boolean;
   timeSec?: number | null;
   runId?: string | null;
-  source?: string;
+  source?: string | undefined;
   notes?: string;
   // The runner's goal finish time for this race; the training target's own goal stays settings.goalSec.
   goalSec?: number | null;
@@ -384,26 +384,26 @@ export type CatalogueEdition = Record<string, unknown> & {
   id: string;
   date: string;
   distanceKm: number;
-  elevation?: number;
-  createdBy?: string | null;
-  verified?: boolean;
+  elevation?: number | undefined;
+  createdBy?: string | null | undefined;
+  verified?: boolean | undefined;
 };
 
 export type CatalogueRace = Record<string, unknown> & {
   id: string;
-  slug?: string;
+  slug?: string | undefined;
   name: string;
-  city?: string | null;
-  country?: string | null;
-  lat?: number | null;
-  lng?: number | null;
-  distances?: number[];
-  url?: string | null;
-  createdBy?: string | null;
-  verified?: boolean;
-  terrain?: "road" | "trail" | null;
+  city?: string | null | undefined;
+  country?: string | null | undefined;
+  lat?: number | null | undefined;
+  lng?: number | null | undefined;
+  distances?: number[] | undefined;
+  url?: string | null | undefined;
+  createdBy?: string | null | undefined;
+  verified?: boolean | undefined;
+  terrain?: "road" | "trail" | null | undefined;
   // Set on a search result only, from the coarse Near me point.
-  distKm?: number | null;
+  distKm?: number | null | undefined;
   editions: CatalogueEdition[];
 };
 
@@ -421,4 +421,4 @@ export type ToastAction = { label: string; onClick: () => void };
 export type RunHighlight = { ids: string[]; label: string };
 // `id` monotonically increments per showToast call so back-to-back toasts remount
 // (via `key`) and re-run the enter animation instead of silently swapping text.
-export type ToastState = { id: number; msg: string; type: string; action?: ToastAction };
+export type ToastState = { id: number; msg: string; type: string; action?: ToastAction | undefined };

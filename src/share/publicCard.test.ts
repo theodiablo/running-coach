@@ -67,7 +67,7 @@ function plan(): Plan {
     if (i === 3) sessions.push({ id: "race", date: addDays(start, 6), type: "RACE", desc: "", km: 21.1, pace: 300 });
     return { weekNumber: i + 1, startDate: start, phase: "BUILD", sessions };
   });
-  return { raceDate: weeks[3].sessions[2].date, weeks } as Plan;
+  return { raceDate: weeks[3]!.sessions[2]!.date, weeks } as Plan;
 }
 
 const ALL_ON: CardToggles = { showRoute: true, showPace: true, showHr: true, showCheers: true };
@@ -241,7 +241,7 @@ describe("the route stored is a subset of what the PNG shows", () => {
     expect(c.shape!.paths.length).toBeGreaterThan(0);
     for (const path of c.shape!.paths) for (let i = 1; i < path.length; i++) {
       for (let k = 0; k <= 20; k++) {
-        const x = path[i - 1][0] + (path[i][0] - path[i - 1][0]) * k / 20, y = path[i - 1][1] + (path[i][1] - path[i - 1][1]) * k / 20;
+        const x = path[i - 1]![0] + (path[i]![0] - path[i - 1]![0]) * k / 20, y = path[i - 1]![1] + (path[i]![1] - path[i - 1]![1]) * k / 20;
         for (const ctr of [shape.start, shape.finish]) expect(Math.hypot(x - ctr[0], y - ctr[1])).toBeGreaterThanOrEqual(r);
       }
     }
@@ -253,8 +253,8 @@ describe("the route stored is a subset of what the PNG shows", () => {
     const stored = toPublicCard({ ...view, shape: gappy } as CardView, input, "en") as Extract<PublicCard, { style: "route" }>;
     expect(stored.shape!.paths).toHaveLength(64);
     expect(ok(stored)).toBe(true);
-    const lens = stored.shape!.paths.map(p => Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]));
-    expect(Math.min(...lens)).toBeGreaterThanOrEqual(Math.max(...paths.filter(p => !stored.shape!.paths.some(q => q[0][0] === p[0][0])).map(p => Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]))) - 0.2);
+    const lens = stored.shape!.paths.map(p => Math.hypot(p[1]![0] - p[0]![0], p[1]![1] - p[0]![1]));
+    expect(Math.min(...lens)).toBeGreaterThanOrEqual(Math.max(...paths.filter(p => !stored.shape!.paths.some(q => q[0]![0] === p[0]![0])).map(p => Math.hypot(p[1]![0] - p[0]![0], p[1]![1] - p[0]![1]))) - 0.2);
   });
 
   it("rounds to 0.1 card px", () => {
@@ -457,7 +457,7 @@ describe("the token, the label and the page head", () => {
 // --- PNG: header parsing against real and crafted bytes ------------------------------------------------------------
 const u32 = (n: number) => { const b = Buffer.alloc(4); b.writeUInt32BE(n >>> 0); return b; };
 const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-const crc32 = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const crc32 = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff]! ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 const chunk = (type: string, data: Buffer = Buffer.alloc(0)) => Buffer.concat([u32(data.length), Buffer.from(type), data, u32(crc32(Buffer.concat([Buffer.from(type), data])))]);
 const SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const ihdr = (o: { w?: number; h?: number; depth?: number; colour?: number; interlace?: number } = {}) =>
@@ -555,7 +555,7 @@ describe("png chunk check", () => {
     expect((await S.checkPng(withText)).ok).toBe(false);
     expect((await S.checkPng(new Uint8Array([...real, 0]))).ok).toBe(false);
     const flipped = real.slice();
-    flipped[19] ^= 1;
+    flipped[19]! ^= 1;
     expect((await S.checkPng(flipped)).ok).toBe(false);
   });
 });

@@ -10,7 +10,7 @@ import { previewWorkoutGuide } from "../geo/workoutGuide";
 
 export type CueTone = "step" | "done" | "fast" | "slow" | "info";
 
-type CueOptions = { tone: CueTone; text?: string; lang?: string };
+type CueOptions = { tone: CueTone; text?: string; lang?: string | undefined };
 
 const AudioCue = registerPlugin<{
   prime: () => Promise<void>;

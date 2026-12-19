@@ -44,7 +44,7 @@ export type BleDevice = { id: string; name: string };
 export type BleHrSample = { bpm: number; t: number };
 // `dispose` cancels the watch's own timers (retry, stall watchdog); clearWatch
 // calls it. Internal to watch() — callers only ever pass the handle back.
-export type BleWatchHandle = { deviceId?: string; stopped: boolean; dispose?: () => void };
+export type BleWatchHandle = { deviceId?: string | undefined; stopped: boolean; dispose?: () => void };
 // "unreachable" = a full connect + re-discovery cycle failed (the watch keeps
 // retrying); everything before that is some flavour of still-trying.
 export type BleWatchStatus = "connecting" | "scanning" | "connected" | "unreachable";
@@ -223,11 +223,11 @@ const bleSourceImpl = {
         const nativeAge = beatAt != null ? Date.now() - beatAt : undefined;
         if (beatAt != null && Date.now() - beatAt < STALL_MS) {
           // The link is fine and it is delivery to this WebView that stopped.
-          logTrack("hr-stall", { msg: "delivery-stall", sinceMs: nativeAge });
+          logTrack("hr-stall", { msg: "delivery-stall", ...(nativeAge !== undefined && { sinceMs: nativeAge }) });
           armStall();
           return;
         }
-        logTrack("hr-stall", { msg: beatAt == null ? "silent (no native beat)" : "link-dead", sinceMs: nativeAge });
+        logTrack("hr-stall", { msg: beatAt == null ? "silent (no native beat)" : "link-dead", ...(nativeAge !== undefined && { sinceMs: nativeAge }) });
         forceReconnect();
       });
     };
@@ -313,7 +313,7 @@ const bleSourceImpl = {
         const now = Date.now();
         if (!beatLogAt) beatLogAt = now; // first beat of the watch — start the window
         else if (now - beatLogAt >= BEAT_LOG_MS) {
-          logTrack("hr-beat", { n: beatsSinceLog, bpm: parsed?.bpm, sinceMs: now - beatLogAt });
+          logTrack("hr-beat", { n: beatsSinceLog, ...(parsed?.bpm !== undefined && { bpm: parsed.bpm }), sinceMs: now - beatLogAt });
           beatsSinceLog = 0;
           beatLogAt = now;
         }
@@ -329,7 +329,7 @@ const bleSourceImpl = {
       // Elapsed time is what says whether the OEM stack honoured an autoConnect:
       // an honoured one fails at its deadline, an ignored one fails fast.
       logTrack("hr-connect", {
-        ok: false, sinceMs: attemptAt ? Date.now() - attemptAt : undefined,
+        ok: false, ...(attemptAt && { sinceMs: Date.now() - attemptAt }),
         msg: `attempt ${attempts}: ${errText(error)}`,
       });
       scanFirst = true;

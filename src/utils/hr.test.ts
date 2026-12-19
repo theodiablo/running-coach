@@ -186,13 +186,13 @@ describe("timeInZones", () => {
     expect(z).toHaveLength(5);
     expect(z[0]).toEqual({ zone: 1, sec: 1 }); // 130 bpm held for 1 s
     expect(z[1]).toEqual({ zone: 2, sec: 1 }); // 150 bpm held for 1 s
-    expect(z[2].sec).toBe(0);
+    expect(z[2]!.sec).toBe(0);
   });
 
   it("caps a long gap so a paused stretch can't inflate a zone", () => {
     const samples = [{ bpm: 130, t: 0 }, { bpm: 130, t: 100_000 }]; // 100 s gap
     const z = timeInZones(samples, MAX, REST, { capSec: 10 });
-    expect(z[0].sec).toBe(10); // capped, not 100
+    expect(z[0]!.sec).toBe(10); // capped, not 100
   });
 
   it("returns [] for an empty, single, or absent stream", () => {
@@ -377,8 +377,8 @@ describe("compactHrSamples / expandHrSamples", () => {
     const flat = Array.from({ length: 60 }, (_, i) => ({ bpm: 150, t: T0 + i * 1000 }));
     const out = compactHrSamples(flat);
     expect(out.length).toBeLessThanOrEqual(14);
-    for (let i = 1; i < out.length; i++) expect(out[i].t - out[i - 1].t).toBeLessThanOrEqual(HR_KEEPALIVE_MS);
-    expect(out[out.length - 1].t).toBe(T0 + 59_000);
+    for (let i = 1; i < out.length; i++) expect(out[i]!.t - out[i - 1]!.t).toBeLessThanOrEqual(HR_KEEPALIVE_MS);
+    expect(out[out.length - 1]!.t).toBe(T0 + 59_000);
   });
 
   it("round-trips: coverage, zones and average survive compact → expand", () => {
@@ -387,7 +387,7 @@ describe("compactHrSamples / expandHrSamples", () => {
     const back = expandHrSamples(stored);
     expect(hrCoverage(back, 1200)).toBeCloseTo(hrCoverage(strap, 1200), 2);
     const z0 = timeInZones(strap, MAX, REST), z1 = timeInZones(back, MAX, REST);
-    z0.forEach((z, i) => expect(Math.abs(z1[i].sec - z.sec)).toBeLessThanOrEqual(12)); // 1% of the run
+    z0.forEach((z, i) => expect(Math.abs(z1[i]!.sec - z.sec)).toBeLessThanOrEqual(12)); // 1% of the run
     expect(Math.abs((summarize(back).hrAvg ?? 0) - (summarize(strap).hrAvg ?? 0))).toBeLessThanOrEqual(1);
   });
 

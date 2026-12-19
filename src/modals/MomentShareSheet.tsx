@@ -10,7 +10,7 @@ export type MomentShareProps = {
   moment: ShareMoment;
   // Where the builder was opened from, for the share counter.
   entry: MomentEntry;
-  showToast?: (msg: string, type?: string) => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
   onClose: () => void;
 };
 
@@ -18,7 +18,7 @@ export type MomentShareProps = {
 export function MomentShareSheet({ moment, entry, showToast, onClose }: MomentShareProps) {
   const { t, i18n } = useTranslation();
   const [variant, setVariant] = useState<string | undefined>();
-  const card = momentCard(moment, (key, vars) => t(key, vars ?? {}), { variant, lang: i18n.language });
+  const card = momentCard(moment, (key, vars) => t(key, vars ?? {}), { ...(variant !== undefined && { variant }), lang: i18n.language });
   const style = moment.kind;
   const empty = !card;
   useEffect(() => { if (empty) onClose(); }, [empty, onClose]);

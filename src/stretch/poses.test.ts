@@ -9,7 +9,7 @@ const segDist = ([px, py]: Pt, [ax, ay]: Pt, [bx, by]: Pt) => {
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 };
 const onChains = (p: Pt, chains: Chain[]) =>
-  Math.min(...chains.flatMap(c => c.slice(1).map((b, i) => segDist(p, c[i], b))));
+  Math.min(...chains.flatMap(c => c.slice(1).map((b, i) => segDist(p, c[i]!, b))));
 
 const frames = (id: keyof typeof POSES): Pose[] => {
   const def: PoseDef = POSES[id];
@@ -35,7 +35,7 @@ describe("stretch figures", () => {
   it("gives every two-sided hold a target to show which leg works", () => {
     const twoSided = new Set(Object.values(ROUTINE_VARIANTS).flat().flatMap(r => [...r.items, ...(r.tail ?? [])]).filter(i => i.sides === 2).map(i => i.move));
     for (const id of twoSided) {
-      if (MOVE_KIND[id] === "hold") expect(frames(id)[0].target?.length).toBeGreaterThan(0);
+      if (MOVE_KIND[id] === "hold") expect(frames(id)[0]!.target?.length).toBeGreaterThan(0);
     }
   });
 });

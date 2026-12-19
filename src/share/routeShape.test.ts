@@ -13,11 +13,11 @@ const trace = (xy: ([number, number] | null)[]): TrackPointOrGap[] =>
 function path(waypoints: [number, number][], step = 10): [number, number][] {
   const out: [number, number][] = [];
   for (let i = 0; i < waypoints.length - 1; i++) {
-    const [a, b] = [waypoints[i], waypoints[i + 1]];
+    const [a, b] = [waypoints[i]!, waypoints[i + 1]!];
     const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
     for (let k = 0; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   }
-  out.push(waypoints[waypoints.length - 1]);
+  out.push(waypoints[waypoints.length - 1]!);
   return out;
 }
 
@@ -34,7 +34,7 @@ function segDist(p: XY, a: XY, b: XY) {
 // The painted stroke's nearest reach to a circle centre, in card pixels.
 function nearestPaint(shape: RouteShape, c: XY) {
   let min = Infinity;
-  for (const p of shape.paths) for (let i = 0; i < p.length - 1; i++) min = Math.min(min, segDist(c, p[i], p[i + 1]));
+  for (const p of shape.paths) for (let i = 0; i < p.length - 1; i++) min = Math.min(min, segDist(c, p[i]!, p[i + 1]!));
   return min - STROKE / 2;
 }
 

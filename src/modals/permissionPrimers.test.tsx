@@ -42,7 +42,7 @@ describe.each(PRIMERS)("%s permission primer", (_name, Primer) => {
     const onCancel = vi.fn();
     render(<Primer onAccept={vi.fn()} onCancel={onCancel} />);
     expect(buttonLabels()).toHaveLength(2);
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getAllByRole("button")[0]!);
     expect(onCancel).toHaveBeenCalledOnce();
   });
 });

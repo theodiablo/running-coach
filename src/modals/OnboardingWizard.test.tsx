@@ -77,7 +77,7 @@ describe("OnboardingWizard: live sharing", () => {
     passHealthGate();
 
     expect(onComplete).toHaveBeenCalledTimes(1);
-    const payload = onComplete.mock.calls[0][0];
+    const payload = onComplete.mock.calls[0]![0];
     expect(payload.plan).toBeNull();
     expect(payload.live).toEqual({ editionId: null, linkSent: false });
     expect(payload.healthAck.at).toBeTruthy();
@@ -155,7 +155,7 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
     expect(screen.getByText("Your training")).toBeInTheDocument();
     pickLevel();
     fireEvent.click(screen.getByText("Continue"));
-    const saved = onSaveProgress.mock.calls[onSaveProgress.mock.calls.length - 1][0];
+    const saved = onSaveProgress.mock.calls[onSaveProgress.mock.calls.length - 1]![0];
     expect(saved).toMatchObject({ raceDate: "", distanceKm: 10, goalSec: "", goalKind: "block", openTarget: "further", targetEditionId: null });
   });
 
@@ -174,7 +174,7 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
     expect(screen.queryByText("week plan")).not.toBeInTheDocument();
     expect(screen.getByText(/Keep improving · 5 km/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Get started"));
-    expect(onComplete.mock.calls[0][0].plan).toMatchObject({ raceDate: "", distanceKm: 5, goalKind: "block", openTarget: "further" });
+    expect(onComplete.mock.calls[0]![0]!.plan).toMatchObject({ raceDate: "", distanceKm: 5, goalKind: "block", openTarget: "further" });
   });
 
   it("'Just run more' builds towards staying healthy, a distance pick towards running further", () => {
@@ -183,12 +183,12 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
     fireEvent.click(screen.getByText("Just run more"));
     pickLevel();
     fireEvent.click(screen.getByText("Continue"));
-    expect(onSaveProgress.mock.calls[onSaveProgress.mock.calls.length - 1][0]).toMatchObject({ goalKind: "block", openTarget: "healthy" });
+    expect(onSaveProgress.mock.calls[onSaveProgress.mock.calls.length - 1]![0]).toMatchObject({ goalKind: "block", openTarget: "healthy" });
     fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();
     fireEvent.click(screen.getByText("Get started"));
-    expect(onComplete.mock.calls[0][0].plan).toMatchObject({ goalKind: "block", openTarget: "healthy" });
+    expect(onComplete.mock.calls[0]![0]!.plan).toMatchObject({ goalKind: "block", openTarget: "healthy" });
   });
 
   it("the race branch is still a race plan", () => {
@@ -198,7 +198,7 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
     passHealthGate();
     expect(screen.queryByText("Remind me before each session")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Get started"));
-    expect(onComplete.mock.calls[0][0].plan).toMatchObject({ raceDate: "2099-05-01", goalKind: "race" });
+    expect(onComplete.mock.calls[0]![0]!.plan).toMatchObject({ raceDate: "2099-05-01", goalKind: "race" });
   });
 });
 
@@ -212,7 +212,7 @@ describe("OnboardingWizard: what do you run with", () => {
     expect(screen.getByText("What do you run with?")).toBeInTheDocument();
     expect(screen.queryByText("Which watch?")).not.toBeInTheDocument();
     finish();
-    expect(onComplete.mock.calls[0][0]).toMatchObject({ runsWith: null, watchBrand: null });
+    expect(onComplete.mock.calls[0]![0]).toMatchObject({ runsWith: null, watchBrand: null });
   });
 
   it("records a watch and its brand, saves it per step, and connects nothing", () => {
@@ -223,7 +223,7 @@ describe("OnboardingWizard: what do you run with", () => {
     expect(onSaveProgress).toHaveBeenLastCalledWith({ runsWith: "watch", watchBrand: "garmin" }, 6);
     expect(screen.getByText(/we'll show you how to connect it/)).toBeInTheDocument();
     finish();
-    expect(onComplete.mock.calls[0][0]).toMatchObject({ runsWith: "watch", watchBrand: "garmin" });
+    expect(onComplete.mock.calls[0]![0]).toMatchObject({ runsWith: "watch", watchBrand: "garmin" });
   });
 
   it("drops a brand the runner no longer needs", () => {
@@ -232,7 +232,7 @@ describe("OnboardingWizard: what do you run with", () => {
     fireEvent.click(screen.getByRole("button", { name: "Polar" }));
     fireEvent.click(screen.getByRole("radio", { name: /Just my phone/ }));
     finish();
-    expect(onComplete.mock.calls[0][0]).toMatchObject({ runsWith: "phone", watchBrand: null });
+    expect(onComplete.mock.calls[0]![0]).toMatchObject({ runsWith: "phone", watchBrand: null });
   });
 });
 

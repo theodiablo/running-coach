@@ -25,7 +25,7 @@ type GroupManageSheetProps = {
   onChanged: () => void;
   onLeft: () => void;
   onClose: () => void;
-  showToast?: (msg: string, type?: string) => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
 };
 
 type Ask = { kind: "reset" } | { kind: "leave" } | { kind: "report"; name: string } | null;

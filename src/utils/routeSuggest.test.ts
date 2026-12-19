@@ -71,13 +71,13 @@ describe("parseLoopCandidates", () => {
   it("decodes [lng,lat,ele] to measured loop candidates", () => {
     const routes = parseLoopCandidates([feature(squareLoopCoords(), [{ value: 7, amount: 80 }])], 0);
     expect(routes).toHaveLength(1);
-    const r = routes[0];
+    const r = routes[0]!;
     expect(r.id).toBe("sr0");
     // ~4 km square; measured via distanceKm, allow generous tolerance.
     expect(r.km).toBeGreaterThan(3);
     expect(r.km).toBeLessThan(5);
     expect(r.character).toBe("mostlyPaths");
-    expect(r.points[0][0]).toBeCloseTo(45.75, 3); // lat first now
+    expect(r.points[0]![0]).toBeCloseTo(45.75, 3); // lat first now
     expect(typeof r.overlapPct).toBe("number");
   });
 
@@ -99,8 +99,8 @@ describe("rankCandidates", () => {
 
   it("ranks the closest, cleanest loop first and annotates length error", () => {
     const ranked = rankCandidates([mk(7, 0), mk(5, 0.05), mk(6, 0)], 5);
-    expect(ranked[0].km).toBe(5);
-    expect(ranked[0].lengthErrorPct).toBeCloseTo(0, 5);
+    expect(ranked[0]!.km).toBe(5);
+    expect(ranked[0]!.lengthErrorPct).toBeCloseTo(0, 5);
   });
 
   it("never drops candidates — worst still shows", () => {
@@ -112,14 +112,14 @@ describe("rankCandidates", () => {
     const hilly = mk(5, 0, 150); // 30 m/km
     const flat = mk(5, 0, 10);   // 2 m/km
     const ranked = rankCandidates([hilly, flat], 5, "flat");
-    expect(ranked[0].elevation).toBe(10);
+    expect(ranked[0]!.elevation).toBe(10);
   });
 
   it("nudges toward the hilliest loop when 'hilly' is preferred (same length)", () => {
     const hilly = mk(5, 0, 150);
     const flat = mk(5, 0, 10);
     const ranked = rankCandidates([flat, hilly], 5, "hilly");
-    expect(ranked[0].elevation).toBe(150);
+    expect(ranked[0]!.elevation).toBe(150);
   });
 
   it("keeps length accuracy dominant over the elevation nudge", () => {
@@ -128,7 +128,7 @@ describe("rankCandidates", () => {
     const onTargetHilly = mk(5, 0, 150);
     const tooLongFlat = mk(7, 0, 0);
     const ranked = rankCandidates([tooLongFlat, onTargetHilly], 5, "flat");
-    expect(ranked[0].km).toBe(5);
+    expect(ranked[0]!.km).toBe(5);
   });
 });
 
@@ -174,7 +174,7 @@ function bruteSelfOverlap(points: [number, number, number | null][], thresholdM 
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < i - 4; j++) {
       if (i >= nearEnd && j <= nearStart) continue;
-      if (haversineM(points[i], points[j]) < thresholdM) { overlapped[i] = overlapped[j] = true; }
+      if (haversineM(points[i]!, points[j]!) < thresholdM) { overlapped[i] = overlapped[j] = true; }
     }
   }
   return overlapped.filter(Boolean).length / n;

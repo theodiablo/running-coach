@@ -153,7 +153,7 @@ describe("fetchLiveWatch", () => {
     const run = { status: "live", started_at: "x", updated_at: "y", points: [], stats: {} };
     vi.mocked(fetch).mockResolvedValue(ok({ live: true, run }) as unknown as Response);
     await expect(fetchLiveWatch(token)).resolves.toEqual({ kind: "live", run });
-    expect(vi.mocked(fetch).mock.calls[0][0]).toContain(`t=${token}`);
+    expect(vi.mocked(fetch).mock.calls[0]![0]).toContain(`t=${token}`);
   });
 
   it("maps the uniform not-live answer to one result", async () => {
@@ -212,7 +212,7 @@ describe("fetchLiveWatchBatch", () => {
     expect(res).toEqual({ kind: "ok", results: [
       { kind: "summary", run: summary }, { kind: "full", run: full }, { kind: "none" }, { kind: "unchanged" },
     ] });
-    const [url, init] = vi.mocked(fetch).mock.calls[0];
+    const [url, init] = vi.mocked(fetch).mock.calls[0]!;
     // The tokens ride in the body, not the URL.
     expect(String(url)).not.toContain(a);
     expect(JSON.parse(String((init as RequestInit).body))).toEqual({
@@ -241,7 +241,7 @@ describe("fetchLiveWatchBatch", () => {
     await expect(fetchLiveWatchBatch([{ token: a }, { token: b }])).resolves.toEqual({
       kind: "ok", results: [{ kind: "full", run }, { kind: "none" }],
     });
-    expect(String(vi.mocked(fetch).mock.calls[1][0])).toContain(`t=${a}`);
+    expect(String(vi.mocked(fetch).mock.calls[1]![0])).toContain(`t=${a}`);
   });
 
   it("reports a failure as an error, never as 'not live'", async () => {

@@ -92,7 +92,11 @@ export async function scanAllProviders(runs: Run[], opts: ScanAllOptions = {}): 
     try {
       if (!(await p.isAvailable())) continue;
       if (opts.enabled && !opts.enabled(p)) continue;
-      const candidates = await p.scan((runs || []).concat(found as Run[]), { days: opts.days, now: opts.now, trigger: opts.trigger });
+      const candidates = await p.scan((runs || []).concat(found as Run[]), {
+        ...(opts.days !== undefined && { days: opts.days }),
+        ...(opts.now !== undefined && { now: opts.now }),
+        ...(opts.trigger !== undefined && { trigger: opts.trigger }),
+      });
       for (const cand of candidates || []) {
         // Recompute per candidate so a batch also dedupes against itself.
         // Stamped with the provider that produced it so the import toast can

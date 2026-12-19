@@ -16,11 +16,11 @@ type RouteFinderSheetProps = {
   location: LatLng | null;                 // current GPS fix from the tracker's idle preview
   onClose: () => void;
   onSelect: (route: SuggestedRoute) => void; // "Run this route" — hands the line to the tracker
-  showToast?: (msg: string, type?: string) => void;
-  initialKm?: number;                      // pre-set distance (e.g. opened from a plan session)
-  isPremium?: boolean;                     // free runners may get a monthly taste (docs/monetization.md)
-  onPremiumRequired?: () => void;          // the server refused a free runner: hand over to the teaser
-  onOpenPremium?: () => void;              // the used-up message's one link to the Premium page
+  showToast?: ((msg: string, type?: string) => void) | undefined;
+  initialKm?: number | undefined;                      // pre-set distance (e.g. opened from a plan session)
+  isPremium?: boolean | undefined;                     // free runners may get a monthly taste (docs/monetization.md)
+  onPremiumRequired?: (() => void) | undefined;          // the server refused a free runner: hand over to the teaser
+  onOpenPremium?: (() => void) | undefined;              // the used-up message's one link to the Premium page
 };
 
 const DISTANCE_CHIPS = [5, 10, 21, 42]; // 5k, 10k, half, full — race-distance quick-picks
@@ -145,7 +145,7 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
     }
     setLoading(false);
     setCandidates(routes);
-    setSelectedId(routes[0].id);
+    setSelectedId(routes[0]!.id);
   };
 
   const onRegenerate = () => { seedBaseRef.current += 10; void generate(seedBaseRef.current); };
