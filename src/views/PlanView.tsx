@@ -230,7 +230,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     setDraftTarget(plan?.goal?.target ?? settings.openTarget ?? "healthy");
     setDraftLight(!!(plan?.goal?.light ?? settings.lightPlan));
     const seededDate = futureDate(settings.raceDate, todayStr);
-    setGoalForced(!openNow && !(seededDate > ymd(new Date()) && !!settings.distanceKm));
+    setGoalForced(!openNow && !(seededDate > todayStr && !!settings.distanceKm));
     setEditSection(section);
     setEditing(true);
   };
