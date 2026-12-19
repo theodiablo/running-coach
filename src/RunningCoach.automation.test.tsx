@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, act, cleanup, within } from "@testing-library/react";
 import RunningCoach from "./RunningCoach";
 import { STORAGE_KEYS } from "./constants";
 import { buildPlan } from "./utils/plan";
@@ -224,7 +224,7 @@ describe("RunningCoach · plan automation", () => {
       seed(p, [raceRun, easyRun]);
       at(day(1, p.recovery!.until));
       await boot();
-      expect(screen.getByText("The training that got you here")).toBeInTheDocument();
+      expect(await screen.findByText("The training that got you here", {}, { timeout: 5000 })).toBeInTheDocument();
       expect(track).toHaveBeenCalledWith("whats_next_shown", { variant: "afterRace" });
       fireEvent.click(screen.getByRole("button", { name: "Not now" }));
       expect(stored().whatsNextFor).toBe(raceKey({ editionId: null, date: RACE_DATE }));
@@ -239,7 +239,7 @@ describe("RunningCoach · plan automation", () => {
       seed(p, [raceRun, easyRun, { id: "b", date: day(-5, RACE_DATE), type: "EASY", km: 8, durationSec: 2600 } as Run]);
       at(day(1, p.recovery!.until));
       await boot();
-      expect(screen.getByText("The training that got you here")).toBeInTheDocument();
+      expect(await screen.findByText("The training that got you here", {}, { timeout: 5000 })).toBeInTheDocument();
       // 8 km run in the block: the distance and the longest run. The race (10 km) and the run after it are not in it.
       expect(screen.getAllByText("8 km")).toHaveLength(2);
       expect(screen.getByText(/^0 of \d+$/)).toBeInTheDocument();
@@ -283,7 +283,8 @@ describe("RunningCoach · plan automation", () => {
       await boot();
       fireEvent.click(screen.getByRole("button", { name: "Coach" }));
       fireEvent.click(await screen.findByRole("button", { name: "Open what's next" }));
-      fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+      // The sheet's own button: Home's race-week card also says "Not now".
+      fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Not now" }));
       expect(stored().whatsNextFor).toBeUndefined();
     });
 
@@ -314,7 +315,7 @@ describe("RunningCoach · plan automation", () => {
       await boot();
       expect(screen.queryByText("How are you feeling about running?")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: /Set your next goal/ }));
-      expect(screen.getByText("The training that got you here")).toBeInTheDocument();
+      expect(await screen.findByText("The training that got you here", {}, { timeout: 5000 })).toBeInTheDocument();
     });
   });
 

@@ -1,5 +1,4 @@
 {
-  "signInFailed": "Sign-in failed. Please try again.",
   "header": {
     "settings": "Settings",
     "home": "Back to Home",
@@ -96,7 +95,10 @@
     "downloadingBody": "In the background, carry on.",
     "readyTitle": "Update downloaded",
     "readyBody": "Restart the app to install it.",
-    "restart": "Restart"
+    "restart": "Restart",
+    "failedTitle": "The update didn't finish",
+    "failedBody": "Check your connection and try again.",
+    "retry": "Try again"
   },
   "review": {
     "title": "A small favour",

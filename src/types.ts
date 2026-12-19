@@ -1,3 +1,5 @@
+// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
+import * as sharedFacts from "../supabase/functions/_shared/coach/runnerFacts.mjs";
 import type { PlanSessionInput } from "./utils/plan";
 import type { HorizonCheck } from "./utils/horizon";
 
@@ -6,6 +8,8 @@ export type Intent = "race" | "fitness" | "live" | null;
 // across devices, so readers must degrade an off-platform value to "off"
 // (getHrSource returns null for it) rather than assume it's usable locally.
 export type HrMethod = "off" | "bluetooth" | "healthconnect" | "healthkit";
+export type RunsWith = "phone" | "watch" | "strap" | "none";
+export type WatchBrand = "garmin" | "polar" | "suunto" | "coros" | "apple" | "other";
 export type RunType = "EASY" | "TEMPO" | "INTERVALS" | "LONG" | "RACE" | "WALK" | "OTHER";
 // Which machine a cross-training session was done on (docs/indoor-sessions.md).
 // Only ever set on type "OTHER"; old clients ignore the unknown field.
@@ -14,10 +18,9 @@ export const RUN_ACTIVITIES: RunActivity[] = ["bike", "elliptical", "rower", "ot
 
 // Cross-training: a logged session that isn't running. "OTHER" is the plan's
 // own cross-training type (buildPlan's optional bike/swim/elliptical day), and
-// the type an indoor session saves as. The one definition, so every
-// running-only aggregate draws the line in the same place.
-export const isCrossTraining = (run: { type?: string } | null | undefined) =>
-  String(run?.type ?? "").toUpperCase() === "OTHER";
+// the type an indoor session saves as. The one definition (shared with the
+// coach: _shared/coach/runnerFacts.mjs), so every aggregate draws the same line.
+export const isCrossTraining = sharedFacts.isCrossTraining as (run: { type?: string } | null | undefined) => boolean;
 
 export type ReviewPromptState = { asks?: string[]; done?: "review" | "never" };
 
@@ -33,9 +36,6 @@ export type SettingsState = Record<string, unknown> & {
   // gender). Age is derived at read time via runnerAge (src/utils/hr.ts) so it
   // never goes stale. Absent = unset.
   birthYear?: number;
-  // Legacy static age — superseded by birthYear but still written on HR edits
-  // so old app versions (which read/write only `age`) stay consistent. 0 = unset.
-  age: number;
   maxHR: number;
   restHR: number;
   onboarded: boolean;
@@ -50,9 +50,15 @@ export type SettingsState = Record<string, unknown> & {
   coachOverdueIntroSeen?: boolean;
   // The race field's Home intro: absent = not yet shown (deliberately reaches existing runners).
   raceFieldIntroSeen?: boolean;
+  // The year whose in-review card on Home was opened, seen or dismissed; absent = never shown (reaches existing runners).
+  yearStorySeen?: string;
+  // The Garmin Connect announcement card: absent = not shown yet (only flagged accounts ever see it).
+  garminIntroSeen?: boolean;
   feedbackIntroSeen?: boolean;
   // The Monday of the last week whose coach review was opened or declined.
   weeklyReviewSeen?: string;
+  // The last coach signal on Home that was acted on or dismissed: its kind and the Monday of that week.
+  coachSignalSeen?: { kind: string; week: string };
   // Set the first time this account goes on air; its other sessions hold a Realtime channel only then.
   liveShareUsed?: boolean;
   // Onboarded through "Let people follow my race": Home leads with the
@@ -60,6 +66,8 @@ export type SettingsState = Record<string, unknown> & {
   liveFirst?: boolean;
   // Whether the share link went out from onboarding or Home's race-day card.
   liveLinkSent?: boolean;
+  // Race week's "who's following you?" prompt, for the latest race it was shown for: seen, sent from it, or declined.
+  raceLinkAsk?: { key: string; outcome: "seen" | "sent" | "declined" };
   // The one-time race-first "What's next?" sheet after the race. Seeded `false`
   // on the live branch only, so it never reaches a runner who already has a plan.
   raceBridgeSeen?: boolean;
@@ -110,6 +118,11 @@ export type SettingsState = Record<string, unknown> & {
   // marker must also be set before the notification bridge is touched. Absent
   // or false = off, which is what every web session sees.
   sessionReminders?: boolean;
+  // "What do you run with?" (Settings → Integrations, onboarding): a preference only, it connects nothing.
+  runsWith?: RunsWith;
+  watchBrand?: WatchBrand;
+  // One-time Home nudge to connect the watch they named: seeded false at onboarding only when they said "watch".
+  watchConnectSeen?: boolean;
   // "HH:MM" local time the reminder fires at. Absent = 18:00.
   reminderTime?: string;
   // 0 = the morning of the session, 1 = the evening before. Absent = 1.
@@ -168,7 +181,7 @@ export type SessionSd = {
 // Settings sub-pages (the hub's rows) — named here because views deep-link
 // into them through the shared bag's openSettings.
 // publicName is reached from Account, never listed in the hub.
-export type SettingsPage = "account" | "integrations" | "training" | "help" | "publicName";
+export type SettingsPage = "account" | "integrations" | "training" | "help" | "publicName" | "sharedCards" | "premium";
 
 export type Run = Record<string, unknown> & {
   id?: string;
@@ -203,6 +216,9 @@ export type Run = Record<string, unknown> & {
   // covers no standard distance; absent = never measured (readers fall back to the
   // whole-run estimate via effortsFor()).
   bestEfforts?: Record<string, number>;
+  // The premium coach's comment on this run (docs/coach-agent.md "Post-run debrief"), written by the app
+  // when the debrief arrives. Plain text; never read by the coach, the safety detectors or any aggregate.
+  debrief?: string;
   // Health Connect exercise-session id this run was imported from (source:"watch").
   // Used to dedupe repeated scans idempotently.
   hcId?: string;
@@ -214,6 +230,10 @@ export type Run = Record<string, unknown> & {
   // ISO start instant of the run, when known (GPS-tracked or watch-imported).
   // Powers time-overlap dedupe between phone-tracked and watch-imported runs.
   startedAt?: string;
+  // ISO start of the broadcast this run published publicly (the cheers ledger key), and the last cheer count read
+  // for it. Shown to the runner only; nothing server-side reads them (docs/cheers.md).
+  liveStartedAt?: string;
+  cheers?: number;
   wNum?: number;
   sId?: string;
 };
@@ -247,7 +267,7 @@ export function coachSessionKey(ctx?: CoachSessionContext | null): string | null
 // never changes what the coach is told. Pass one at every call site so the
 // entry points stay comparable; "other" is the defensive fallback for a bare
 // `onClick={openCoach}` wiring that hands us a click event instead.
-export type CoachSource = "header" | "dashboard" | "plan_session" | "change_plan" | "settings" | "recovery" | "weekly_review" | "other";
+export type CoachSource = "header" | "dashboard" | "plan_session" | "change_plan" | "settings" | "recovery" | "weekly_review" | "signal" | "other";
 
 export type PlanWeek = Record<string, unknown> & {
   weekNumber: number;

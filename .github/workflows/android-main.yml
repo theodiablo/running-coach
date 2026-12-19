@@ -41,6 +41,7 @@ permissions:
 jobs:
   seed:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,6 +77,9 @@ jobs:
           VITE_SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
           VITE_MAPTILER_KEY: ${{ secrets.VITE_MAPTILER_KEY }}
           VITE_POSTHOG_KEY: ${{ secrets.VITE_POSTHOG_KEY }}
+          # RevenueCat public SDK keys (store subscriptions). Public, inlined at build; billing is a no-op if unset.
+          VITE_REVENUECAT_KEY_ANDROID: ${{ secrets.VITE_REVENUECAT_KEY_ANDROID }}
+          VITE_REVENUECAT_KEY_IOS: ${{ secrets.VITE_REVENUECAT_KEY_IOS }}
           VITE_SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
           REQUIRE_SUPPORT_EMAIL: "1"
           VITE_APP_ENV: preview

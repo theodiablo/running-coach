@@ -4,7 +4,9 @@ import { rankRunEfforts, isPersonalBest, isFirstEffort } from "../utils/bestEffo
 import type { EffortRank } from "../utils/bestEfforts";
 import { planPhase, mainRace } from "../utils/planPhase";
 import { fmt, addDays } from "../utils/format";
-import { isCrossTraining } from "../types";
+import { isCrossTraining, RUN_ACTIVITIES } from "../types";
+import { TCLR } from "../constants";
+import { CHEERS_MAX, shownCheers } from "../live/cheerCount";
 import type { Participation, Plan, PlanSession, PlanWeek, Run, SettingsState } from "../types";
 
 export type CardStyle = "route" | "number" | "week";
@@ -35,6 +37,13 @@ function pick(seed: string, n: number) {
   return (h % n) + 1;
 }
 
+// "12 cheers", or "500+ cheers" at the cap; nothing without any (a count of cheers is not health data).
+export function cheersLine(run: Run): Line | null {
+  const n = shownCheers(run.cheers);
+  if (n <= 0) return null;
+  return n >= CHEERS_MAX ? { key: "shareCard.cheersMax" } : { key: "shareCard.cheers", vars: { count: n } };
+}
+
 const isIndoor = (run: Run) => isCrossTraining(run) || !(Number(run.km) > 0);
 
 export function settledSession(plan: Plan | null | undefined, run: Run): PlanSession | null {
@@ -45,17 +54,22 @@ export function settledSession(plan: Plan | null | undefined, run: Run): PlanSes
 
 const byLongest = (a: EffortRank, b: EffortRank) => b.km - a.km;
 
-export function headlineEffort(run: Run, runs: Run[]): { effort: EffortRank; kind: "pb" | "first" } | null {
-  if (isIndoor(run)) return null;
-  // A public claim: a measured effort, ranked against measured times, and still
-  // true against the whole log (a faster hand-logged 5K still rules out "best").
+// Every effort of this run that may be claimed in public: measured, ranked against measured times, and still
+// true against the whole log (a faster hand-logged 5K still rules out "best").
+export type EffortClaim = { effort: EffortRank; kind: "pb" | "first" };
+export function claimedEfforts(run: Run, runs: Run[]): EffortClaim[] {
+  if (isIndoor(run)) return [];
   const efforts = rankRunEfforts(run, runs, { measuredOnly: true });
   const whole = new Map(rankRunEfforts(run, runs).map(e => [e.key, e]));
   const holds = (e: EffortRank, test: (x: EffortRank) => boolean) => test(e) && !!whole.get(e.key) && test(whole.get(e.key)!);
-  const pb = efforts.filter(e => holds(e, isPersonalBest)).sort(byLongest)[0];
-  if (pb) return { effort: pb, kind: "pb" };
-  const first = efforts.filter(e => holds(e, isFirstEffort)).sort(byLongest)[0];
-  return first ? { effort: first, kind: "first" } : null;
+  return efforts.flatMap((e): EffortClaim[] => holds(e, isPersonalBest) ? [{ effort: e, kind: "pb" }]
+    : holds(e, isFirstEffort) ? [{ effort: e, kind: "first" }] : []);
+}
+
+export function headlineEffort(run: Run, runs: Run[]): { effort: EffortRank; kind: "pb" | "first" } | null {
+  const all = claimedEfforts(run, runs);
+  const best = (kind: "pb" | "first") => all.filter(c => c.kind === kind).sort((a, b) => byLongest(a.effort, b.effort))[0];
+  return best("pb") ?? best("first") ?? null;
 }
 
 function currentWeek(plan: Plan, today: string): PlanWeek | null {
@@ -83,7 +97,9 @@ export function statsFor(run: Run, showPace: boolean, showHr = false): Stat[] {
     return showHr && run.hr ? [time, { label: { key: "shareCard.stat.hr" }, value: String(run.hr), unit: "bpm" }] : [time];
   }
   const out: Stat[] = [{ label: { key: "shareCard.stat.distance" }, value: fmt.km(run.km), unit: "km" }, time];
-  if (showPace && run.durationSec) out.push({ label: { key: "shareCard.stat.pace" }, value: fmt.pace(run.durationSec / Number(run.km)), unit: "/km" });
+  // A pace slower than 99:59 /km is a typo or a stroll logged as a run: no figure, so none to publish.
+  const paceSec = run.durationSec ? Math.round(run.durationSec / Number(run.km)) : 0;
+  if (showPace && paceSec && paceSec < 6000) out.push({ label: { key: "shareCard.stat.pace" }, value: fmt.pace(paceSec), unit: "/km" });
   // Only a climb the run actually recorded or was given: flat and unknown both read as nothing.
   const climb = Math.round(Number(run.elevation) || 0);
   if (climb >= 1) out.push({ label: { key: "shareCard.stat.elevation" }, value: `+${climb}`, unit: "m" });
@@ -129,7 +145,8 @@ export function numberModel(input: CardInput, showPace: boolean, showHr = false)
     };
   }
   if (isIndoor(run)) {
-    const act = typeof run.activity === "string" ? run.activity : "other";
+    // An activity the key list doesn't know reads as a workout, never as a raw key.
+    const act = RUN_ACTIVITIES.find(a => a === run.activity) ?? "other";
     return { tag: null, label: { key: `shareCard.activity.${act}` }, figure: fmt.dur(run.durationSec), context: null, stats };
   }
   return { tag: null, label: null, figure: fmt.km(run.km), unit: "km", context: null, stats };
@@ -193,7 +210,9 @@ export function weekModel(input: CardInput, showPace = true, showHr = false): We
   const weekKm = input.runs
     .filter(r => r.date >= week.startDate! && r.date <= end && !isCrossTraining(r) && r !== run && (!run.id || r.id !== run.id))
     .reduce((s, r) => s + (Number(r.km) || 0), isCrossTraining(run) ? 0 : Number(run.km) || 0);
-  const type = String(linked?.type || run.type || "").toUpperCase();
+  const raw = String(linked?.type || run.type || "").toUpperCase();
+  // A type the key list doesn't know reads as "Other", never as a raw key.
+  const type = !raw || raw in TCLR ? raw : "OTHER";
   return {
     header, weekN, weekM,
     phase: week.phase ? { key: `common.phases.${week.phase}` } : null,

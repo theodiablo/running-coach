@@ -1,25 +1,33 @@
 import { useEffect, useRef } from "react";
 import { isStoreLoaded, isStoreReconciled, subscribeStoreReconciled } from "../db";
-import { clearLandingIntent, peekJoinIntent } from "../utils/landingIntent";
+import { clearLandingIntent, consumePlanIntent, peekJoinIntent, peekPlanIntent } from "../utils/landingIntent";
 import { useLatest } from "../hooks/useLatest";
 
 export type PendingGroupJoin = { token: string; editionId: string } | null;
 
-// The one reader of the stashed group invite: only a loaded, reconciled, onboarded app reads it, and
-// it only opens the race page, where the join sheet waits for the runner's tap. The stash is
-// spent once the race resolved (or is positively gone), never by a failed read.
-export function useGroupJoinClaim({ loading, onboarding, recorderOpen, pendingGroupJoin, setPendingGroupJoin, setTab }: {
+// The one reader of the stashed landing intent: only a loaded, reconciled, onboarded app reads it.
+// An invite opens the race page and is spent once the race resolved, never by a failed read.
+// The watch page's plan intent (docs/watch-cta.md) is spent on the spot, or by onboarding beginning.
+export function useGroupJoinClaim({ loading, onboarding, recorderOpen, pendingGroupJoin, setPendingGroupJoin, setTab, landPlanIntent }: {
   loading: boolean;
   onboarding: boolean;
   recorderOpen: boolean;
   pendingGroupJoin: PendingGroupJoin;
   setPendingGroupJoin: (j: PendingGroupJoin) => void;
   setTab: (tab: string) => void;
+  landPlanIntent: () => void;
 }) {
   // Once per app session: a later claim could pull the runner off a screen holding unsaved work.
   const groupJoinClaimed = useRef(false);
   const claimGroupJoin = () => {
+    if (!loading && onboarding) consumePlanIntent();
     if (groupJoinClaimed.current || loading || onboarding || recorderOpen || pendingGroupJoin || !isStoreLoaded() || !isStoreReconciled()) return;
+    if (peekPlanIntent()) {
+      groupJoinClaimed.current = true;
+      consumePlanIntent();
+      landPlanIntent();
+      return;
+    }
     const j = peekJoinIntent();
     if (!j) return;
     groupJoinClaimed.current = true;

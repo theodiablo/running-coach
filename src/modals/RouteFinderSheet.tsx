@@ -3,10 +3,12 @@ import { useTranslation } from "react-i18next";
 import { Search, X, Loader, RefreshCw, MapPin, Sparkles, Star, Trash2, Check, Play } from "lucide-react";
 import { RouteMap, type RouteGuide } from "../components/RouteMap";
 import { useDismissable } from "../hooks/useDismissable";
-import { routeSuggest, overlapWithHistory, historyNearCandidates, type ElevationPref } from "../utils/routeSuggest";
+import { routeSuggest, overlapWithHistory, historyNearCandidates, type ElevationPref, type RouteTaste } from "../utils/routeSuggest";
 import { getRecentRoutePoints } from "../routes";
 import { listSavedRoutes, saveRoute as persistSavedRoute, deleteSavedRoute, renameSavedRoute, type SavedRoute } from "../savedRoutes";
 import { track } from "../telemetry";
+import { Notice } from "../components/ui/Notice";
+import { fmt } from "../utils/format";
 import type { SuggestedRoute } from "../types";
 
 type LatLng = { lat: number; lng: number };
@@ -16,6 +18,9 @@ type RouteFinderSheetProps = {
   onSelect: (route: SuggestedRoute) => void; // "Run this route" — hands the line to the tracker
   showToast?: (msg: string, type?: string) => void;
   initialKm?: number;                      // pre-set distance (e.g. opened from a plan session)
+  isPremium?: boolean;                     // free runners may get a monthly taste (docs/monetization.md)
+  onPremiumRequired?: () => void;          // the server refused a free runner: hand over to the teaser
+  onOpenPremium?: () => void;              // the used-up message's one link to the Premium page
 };
 
 const DISTANCE_CHIPS = [5, 10, 21, 42]; // 5k, 10k, half, full — race-distance quick-picks
@@ -33,7 +38,7 @@ const clampKm = (km: number) => Math.min(DISTANCE_MAX, Math.max(DISTANCE_MIN, Ma
 const SELECTED_STYLE = { color: "#38bdf8", opacity: 1, weight: 6, dashed: false };
 const OTHER_STYLE = { color: "#64748b", opacity: 0.6, weight: 4, dashed: false };
 
-export function RouteFinderSheet({ location, onClose, onSelect, showToast, initialKm }: RouteFinderSheetProps) {
+export function RouteFinderSheet({ location, onClose, onSelect, showToast, initialKm, isPremium = true, onPremiumRequired, onOpenPremium }: RouteFinderSheetProps) {
   const { t } = useTranslation();
   const [distance, setDistance] = useState(initialKm && initialKm > 0 ? String(clampKm(initialKm)) : "5");
   const [terrain, setTerrain] = useState<ElevationPref>("rolling");
@@ -43,6 +48,8 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
   const [candidates, setCandidates] = useState<SuggestedRoute[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [taste, setTaste] = useState<RouteTaste | null>(null); // only ever set from a server report, never for premium
+  const [tasteUsedUp, setTasteUsedUp] = useState(false);
   const [saved, setSaved] = useState<SavedRoute[]>([]);
   const seedBaseRef = useRef(0);
   const mountedRef = useRef(true);
@@ -86,6 +93,18 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
     track("route_suggested", {});
     const result = await routeSuggest({ lat: origin.lat, lng: origin.lng, km, elevation: terrain }, { seedBase });
     if (!mountedRef.current) return;
+    if (result.status === "tasteUsedUp") {
+      setLoading(false);
+      setCandidates([]);
+      setTaste(result.taste);
+      setTasteUsedUp(true);
+      return;
+    }
+    if (result.status === "premiumRequired" && !isPremium && onPremiumRequired) {
+      setLoading(false);
+      onPremiumRequired();
+      return;
+    }
     if (result.status !== "ok") {
       setLoading(false);
       setCandidates([]);
@@ -98,6 +117,7 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
       showToast?.(t(key), "err");
       return;
     }
+    if (!isPremium && result.taste) setTaste(result.taste);
     let routes = result.routes;
     if (somewhereNew) {
       // "Somewhere new": penalise loops that retrace recorded routes. Coordinates
@@ -208,6 +228,19 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
 
         <div className="p-4 space-y-4">
           <p className="text-xs text-fg-muted -mb-1">{t("routeFinder.subtitle")}</p>
+          {!isPremium && tasteUsedUp && taste && (
+            <Notice tone="info" live>
+              <p>{t("routeFinder.taste.usedUp", { date: fmt.sht(taste.resetsOn) })}</p>
+              {onOpenPremium && (
+                <button onClick={onOpenPremium} className="mt-1.5 font-semibold underline underline-offset-2">
+                  {t("routeFinder.taste.premiumLink")}
+                </button>
+              )}
+            </Notice>
+          )}
+          {!isPremium && !tasteUsedUp && taste && (
+            <p className="text-2xs text-fg-faint -mb-1" role="status">{t("routeFinder.taste.left", { count: taste.remaining })}</p>
+          )}
           {/* Distance: a slider (touch-friendly, no keyboard) with preset quick-picks */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -277,7 +310,7 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
             {/* One primary action, labelled for what it does: with results up it
                 asks for different loops (onGenerate), which costs a generation, so
                 it must not keep saying "find routes". */}
-            <button onClick={onGenerate} disabled={loading || !(km > 0)}
+            <button onClick={onGenerate} disabled={loading || !(km > 0) || (!isPremium && tasteUsedUp)}
               className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong text-fg disabled:opacity-50">
               {loading ? <Loader size={16} className="animate-spin" />
                 : candidates?.length ? <RefreshCw size={16} /> : <Search size={16} />}

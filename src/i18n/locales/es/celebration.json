@@ -157,5 +157,8 @@
   },
   "continue": "Continuar",
   "tapHint": "Toca para ver tu resumen",
-  "rareTag": "Mensaje raro: 1 de cada 100"
+  "rareTag": "Mensaje raro: 1 de cada 100",
+  "cheers_one": "1 ánimo por el camino",
+  "cheers_other": "{{count}} ánimos por el camino",
+  "cheersMax": "Más de 500 ánimos por el camino"
 }

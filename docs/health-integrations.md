@@ -209,7 +209,9 @@ pattern (`HrSensorDisclosure`, `HR_BLE_DISCLOSED_KEY`). A skippable nudge (in
 both recorders) offers setup on run start while HR is off, **once per account**
 (`settings.hrSetupAsked`, synced, set however the sheet is closed): asked before
 every run it stood between the runner and a run they were ready to start. After
-that the idle "Connect a sensor" row is the standing surface. "Don't record
+that the idle "Connect a sensor" row is the standing surface. The GPS recorder
+holds the question back until one run is logged (`firstRun`, unspent by waiting):
+a first run on Android already passes the location primer and its OS prompts. "Don't record
 heart rate" sets the synced `settings.hrOptOut`. The pair/re-authorize prompts
 are about a setup the runner chose and that is broken here, so they keep
 asking. None of them blocks Start.
@@ -277,6 +279,33 @@ for an indoor session. One callback, three consumers: data, liveness, display.
   it the status line keeps reading "avg · max" for the rest of the run.
 - `recorderHrSetup` reads the three per-device markers once, not per consumer: the
   recorder re-renders every second and each read is a localStorage hit.
+
+## "What do you run with?" (the picker)
+
+One question answers "which of these is mine?": `RunsWithPicker`
+(`src/components/`) asks phone | watch | strap | nothing yet, and for a watch
+the brand (garmin, polar, suunto, coros, apple, other). The answer is the synced
+preference `settings.runsWith` / `settings.watchBrand`; it connects nothing and
+a synced answer never touches a bridge on this device. The pure
+`recommendedPath` (`src/utils/runsWith.ts`) turns (answer, brand, platform,
+available cloud providers) into exactly ONE path: a cloud provider (whenever the
+registry's own `isAvailable()` says this build has it, on every platform), else
+the health store on a shell, else the file import (with the Garmin or Zepp
+guide) on web; Apple Watch is Apple Health on iOS and "needs the iPhone app"
+elsewhere; a strap is BLE on a shell. Never hardcode which providers are live.
+
+It lives in two places. Settings → Integrations leads with it
+(`RunsWithSection`): the answer, one sentence, and one button that runs the SAME
+hook the matching `ConnectionsCard` row runs (`src/hooks/useConnections.ts`:
+`useCloudConnection`, `useHealthStore`, `useBleSensor`), with everything else
+below unchanged. The onboarding `hr` step only RECORDS it (no OAuth redirect or
+OS prompt there), except a strap on a shell, which pairs inline.
+
+A runner who said "a watch" and has connected nothing gets one Home card in the
+attention slot (`WatchConnectCard`, flag `watchConnectSeen`, rule
+`watchConnectDue` in `src/utils/watchConnectNudge.ts`). Onboarding seeds the flag
+`false` only for that answer; absent never shows, and the card spends itself on
+sight. Its button opens `openSettings("integrations")`.
 
 ## Connections UI (Settings)
 

@@ -108,6 +108,7 @@ syncs `dist/` to an S3 bucket behind a CloudFront distribution. Set these
 | `CLOUDFRONT_DISTRIBUTION_ID` | distribution to invalidate after each deploy |
 | `VITE_MAPTILER_KEY` | *(optional)* MapTiler key for the map basemap on GPS-tracked runs — see [Maps](#maps). Omit it and the app still records runs, just without tiles. |
 | `VITE_POSTHOG_KEY` | *(optional)* PostHog project API key for analytics + crash reporting — see [docs/telemetry.md](docs/telemetry.md). Omit it and the app sends no telemetry at all. |
+| `VITE_REVENUECAT_KEY_ANDROID` / `VITE_REVENUECAT_KEY_IOS` | *(optional, native builds only)* RevenueCat public SDK keys (one per store app). Omit them and the apps have no purchase flow; the web build never uses them. |
 
 The workflow uses GitHub's OIDC provider to assume the IAM role — no long-lived
 AWS credentials stored in GitHub. The role needs S3 write access and these
@@ -180,160 +181,26 @@ bundle once and ships **both stores in parallel**:
 The two store jobs are independent — one failing never blocks the other; re-run
 just the failed job and it uploads with a fresh build number.
 
-### Versioning & releases
+### Versioning, releases and installing a build
 
-Don't hand-edit the version — it's derived at build time, so a release is just a
-tag (one tag ships both stores). Two ways to cut one:
-
-- **From a phone / no desktop:** GitHub → **Actions → "Release mobile apps" →
-  Run workflow** (works in a mobile browser). Leave the defaults to ship the
-  next patch, or pick `minor`/`major`, or type an exact `version`. The workflow
-  builds, uploads to both stores, and then **creates the `v*` tag and a GitHub
-  Release** (auto-generated notes) for you. `dry_run: true` builds only — no
-  upload, no tag. Needs `contents: write` for the workflow token (default under
-  Settings → Actions → General → Workflow permissions).
-- **From a desktop:** push the tag yourself — same jobs run:
-
-  ```sh
-  git tag v1.2.0 && git push origin v1.2.0
-  ```
-
-- **`versionName` / `MARKETING_VERSION`** (e.g. `1.2.0`) comes from the `v*` tag
-  (or the version resolved by the manual run).
-- **`versionCode` / `CFBundleVersion`** (what the stores order uploads by — must
-  always increase) is `(run_number + 1000) * 1000 + run_attempt`, injected
-  automatically so a rerun after a partial release still gets a fresh store build
-  number. The `+1000` offset keeps the sequence above the codes the retired
-  `android-v*` workflow already uploaded to Play. No manual bumping.
-- Local/debug builds fall back to `1` / `1.0`.
-
-### In-app update prompt
-
-The app compares its installed `versionName` against the `app_config` row
-(`supabase/migrations/20260623120000_app_config.sql`) on launch:
-
-- `latest_version` / `latest_version_ios` — what the update prompt compares
-  against (on iOS, and on Android installs Play can't answer for: a Play
-  install follows Play's own in-app update, `docs/release.md`): users on an
-  older version see an "Update available" card on Home,
-  dismissible per device and per version (a newer `latest_version` brings it
-  back). **Not set automatically.** The release workflow only *stages* the
-  uploaded version (below); you promote it when the store publishes.
-- `pending_version` / `pending_version_ios` — set **automatically** by the
-  release workflow after each store's *upload* succeeds (per-platform, so a
-  partial release never stages a version a store didn't get). Uploading is not
-  publishing — Play promotion/rollout and App Store review happen later — so
-  staging alone never shows the card. These two columns are excluded from the
-  client SELECT grant (column-level privileges), so an unreleased version
-  number is never readable by app clients.
-- `min_supported_version` / `min_supported_version_ios` — **you bump these by
-  hand** in Supabase only when you ship a breaking change; clients below them get
-  a non-dismissible "update required" screen.
-
-When a store actually publishes the build, run **Actions → "Publish app
-version"** (`publish-version.yml`, phone-friendly like the release dispatch):
-pick the platform (`android` / `ios` / `both`) and it promotes the staged
-pending version to `latest_version(_ios)` — that's the moment outdated clients
-start seeing the card. A platform with nothing staged fails loudly (with
-`both`, each platform is attempted independently, so a partial release still
-publishes the store that shipped), every run ends by printing the resulting
-`app_config` row, and an optional `version` input overrides the staged value
-for repairs/rollbacks.
-
-For the workflows to write these columns, configure the Supabase CLI credentials
-(the same values used by the Edge Function deploy workflow):
-
-| Name | Type | Value |
-|------|------|-------|
-| `SUPABASE_ACCESS_TOKEN` | Secret | a Supabase personal/service access token with database query rights on `run-app` |
-| `SUPABASE_PROJECT_REF` | Variable | the Supabase project ref to link/query |
-
-Both workflows use `npx supabase db query --linked` against the project in
-repo variable `SUPABASE_PROJECT_REF` to update the `public.app_config` version
-columns. The token is a CI/server secret only: never put it in `config.ts`, the app
-bundle, or any `VITE_*` var. If either the secret or project-ref variable is
-missing, a tagged release fails after the store upload instead of silently skipping
-the pending-version staging.
-
-### Install a build on your phone
-
-Every PR builds a sideloadable **debug APK** via `.github/workflows/android-pr.yml`
-(a bot comment links to it). To install one:
-
-1. Download the `running-coach-pr<N>-debug-apk` artifact from the PR's workflow run
-   and unzip it to get `app-debug.apk`. (Locally: `cd android && ./gradlew assembleDebug`
-   → `android/app/build/outputs/apk/debug/app-debug.apk`.)
-2. Get it onto the phone — easiest is `adb install app-debug.apk` over USB
-   (enable **Developer options → USB debugging**), or transfer the file and tap it.
-3. When tapping the file, Android asks to **allow installing unknown apps** for
-   whichever app opened it (Files, Chrome, Drive) — allow it, then install.
-
-The debug APK is signed with a throwaway debug key, so it can't be updated *over* a
-Play Store install of the same app (uninstall one first). Background GPS, the
-foreground-service notification, and the location prompts all work in debug builds —
-no Play release or plugin license required.
-
-> ⚠️ The PR APK uses the same `applicationId` (`solutions.camboulive.run`) and talks
-> to the **production Supabase project** — runs you log from a test build are real
-> data on your account.
-
-**Before release**, three things must be configured outside the repo:
-
-- **Supabase Auth → URL Configuration:** add `solutions.camboulive.run://auth-callback`
-  to the redirect allow-list so OAuth / magic-link sign-in returns to the app.
-- **MapTiler key origins:** the WebView's origin is **`https://localhost`**, not the
-  web domain, so an origin-restricted key returns *"Invalid key"* and tiles won't
-  load. Add `https://localhost` (and `http://localhost`) to the key's allowed
-  origins in the MapTiler dashboard — see [Maps](#maps).
-- **Play Console:** background location requires a prominent in-app disclosure, a
-  public privacy policy URL, and the "Location permissions" declaration form
-  justifying `ACCESS_BACKGROUND_LOCATION` (core feature: recording a run with the
-  screen off). Test on an internal track first.
+A release is a `v*` tag (or **Actions → "Release mobile apps" → Run workflow**,
+which works from a phone); version names and build numbers are derived at build
+time, never hand-edited. The in-app update prompt follows the `app_config` row,
+promoted by hand with **Actions → "Publish app version"** once a store publishes.
+Cutting a release, build numbers, the update gate, sideloading a PR's debug APK
+and the one-time dashboard configuration (Supabase redirect allow-list, MapTiler
+origins, Play Console declarations) are all in [`docs/release.md`](docs/release.md).
 
 ## Maps
 
-Live GPS run tracking renders the route on a map using [MapTiler](https://www.maptiler.com/)
-tiles. Without a key the tracker still records the run; only the map basemap
-won't load (the app shows a small "needs key" notice instead of tiles). Raw
-OpenStreetMap tiles are intentionally not used — the OSMF tile policy disallows
-them for a multi-user app.
+Run tracking draws the route on [MapTiler](https://www.maptiler.com/) tiles, keyed
+by the `VITE_MAPTILER_KEY` build-time variable (CI: a repository secret read by
+`deploy.yml` and `deploy-pr.yml`; local: a gitignored `.env.local`). Without a key
+the run still records, only the basemap is missing. The key is inlined into the
+public bundle, so it must be origin-restricted in the MapTiler dashboard. Style
+choice, the free-plan limits and the Android `https://localhost` origin are in
+[`docs/live-tracking.md`](docs/live-tracking.md) ("Map basemap (MapTiler)").
 
-The basemap is a **built-in style slug** (`streets-v2`), set once in
-`src/constants.ts` (`MAP_TILE_URL`). Built-in slugs ship pre-rendered raster
-tiles on every plan (incl. free) and render with any valid key. A **custom**
-MapTiler style (a UUID from cloud.maptiler.com) is *not* a drop-in swap: its
-vector `style.json` serves for free, but its **raster** `.../256/{z}/{x}/{y}.png`
-endpoint returns **403 on the free plan** — server-side rasterizing a custom
-style is a paid feature. A custom decluttered style was tried and reverted for
-this reason; to adopt one, either upgrade the MapTiler plan (then just point
-`MAP_TILE_URL` at `.../maps/<id>/256/...`) or render it as vector via MapLibre
-GL.
-
-**Set the key as the `VITE_MAPTILER_KEY` build-time variable:**
-
-- **CI / deploys:** add `VITE_MAPTILER_KEY` as a **repository secret**
-  (*Settings → Secrets and variables → Actions*). Both `deploy.yml` and
-  `deploy-pr.yml` read it in their build step and Vite inlines it into the
-  bundle. The secret is read at build time, so a change only takes effect on the
-  next deploy — re-run the workflow (or push a commit) after adding it.
-- **Local dev:** put `VITE_MAPTILER_KEY=...` in a gitignored `.env.local` file.
-
-> ⚠️ **A `VITE_*` value is NOT a secret in the deployed app.** Vite inlines it
-> into the public JavaScript bundle, so anyone can read the key in their
-> browser's dev tools — using a GitHub secret only keeps it out of the *source
-> repo*, not out of the shipped site. The real protection is **restricting the
-> key to your origin(s)** in the MapTiler dashboard
-> (*Account → Keys → Allowed origins / HTTP referrers*): add your production
-> domain (e.g. `https://run.camboulive.solutions`) so the key can't be lifted
-> and used to drain your tile quota from another site. PR previews are served
-> from the same origin, so one entry covers them too. Never use an unrestricted
-> key here.
->
-> **Android app:** the Capacitor WebView loads from `https://localhost`, *not* the
-> web domain, so a key restricted only to the production domain returns
-> *"Invalid key"* and tiles won't render (the run still records). Add
-> `https://localhost` (and `http://localhost`) to the allowed origins so the app's
-> map works too.
 
 ## Security
 

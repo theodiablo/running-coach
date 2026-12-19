@@ -2,12 +2,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { OnboardingWizard } from "./OnboardingWizard";
 import { LIVE_SHARE_KEY } from "../constants";
+import { captureJoinIntent, capturePlanIntent } from "../utils/landingIntent";
 import type { SettingsState } from "../types";
 
 const TOKEN = "A".repeat(22);
 const ensureShareLink = vi.fn(() => Promise.resolve<string | null>(TOKEN));
 const countSignupSource = vi.hoisted(() => vi.fn());
 vi.mock("../utils/signupSource", async (orig) => ({ ...(await orig<typeof import("../utils/signupSource")>()), countSignupSource }));
+const countSignupLink = vi.hoisted(() => vi.fn());
+vi.mock("../utils/linkSource", async (orig) => ({ ...(await orig<typeof import("../utils/linkSource")>()), countSignupLink }));
 vi.mock("../live/shareLinkStore", () => ({
   readCachedShareLink: () => null,
   fetchShareLink: () => Promise.resolve(null),
@@ -19,6 +22,7 @@ afterEach(cleanup);
 beforeEach(() => {
   ensureShareLink.mockClear();
   countSignupSource.mockClear();
+  countSignupLink.mockClear();
   localStorage.clear();
 });
 
@@ -31,6 +35,8 @@ const setup = (settings: Partial<SettingsState> = {}) => {
   return { onComplete, onSaveProgress };
 };
 
+// The level sets how the plan starts, so "your goal" does not move on without it.
+const pickLevel = () => fireEvent.click(screen.getByText("2–3× a week"));
 const passHealthGate = () => {
   fireEvent.click(screen.getByText("No, none apply"));
   fireEvent.click(screen.getByRole("checkbox"));
@@ -92,7 +98,9 @@ describe("OnboardingWizard: live sharing", () => {
   it("keeps the plan branches ending on the summary", () => {
     const { onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("I'm just getting started"));
+    pickLevel();
     fireEvent.click(screen.getAllByText("Continue").at(-1)!);
+    expect(screen.getByText("Your week")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Skip"));
     passHealthGate();
     expect(onComplete).not.toHaveBeenCalled();
@@ -141,6 +149,11 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
     expect(screen.getByText("Your training")).toBeInTheDocument();
     expect(screen.queryByText("Over how long?")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("10K"));
+    // Without a level the screen stays put and says what is missing, on the field.
+    fireEvent.click(screen.getByText("Continue"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Pick the closest one");
+    expect(screen.getByText("Your training")).toBeInTheDocument();
+    pickLevel();
     fireEvent.click(screen.getByText("Continue"));
     const saved = onSaveProgress.mock.calls[onSaveProgress.mock.calls.length - 1][0];
     expect(saved).toMatchObject({ raceDate: "", distanceKm: 10, goalSec: "", goalKind: "block", openTarget: "further", targetEditionId: null });
@@ -149,8 +162,12 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
   it("completes as a block plan, and the summary speaks of blocks", () => {
     const { onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("I'm just getting started"));
+    pickLevel();
     fireEvent.click(screen.getByText("Continue"));
-    // Heart rate, then the health gate.
+    // Your week (the style arrives picked, its five cards behind "Change"), heart rate, then the health gate.
+    expect(screen.getByText("Your week")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "See other styles" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();
     expect(screen.getByText("weeks per block")).toBeInTheDocument();
@@ -164,8 +181,10 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
     const { onSaveProgress, onComplete } = setup({ onboardStep: 2 });
     fireEvent.click(screen.getByText("I'm just getting started"));
     fireEvent.click(screen.getByText("Just run more"));
+    pickLevel();
     fireEvent.click(screen.getByText("Continue"));
     expect(onSaveProgress.mock.calls[onSaveProgress.mock.calls.length - 1][0]).toMatchObject({ goalKind: "block", openTarget: "healthy" });
+    fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();
     fireEvent.click(screen.getByText("Get started"));
@@ -173,18 +192,55 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
   });
 
   it("the race branch is still a race plan", () => {
-    const { onComplete } = setup({ onboardStep: 5, intent: "race", raceDate: "2099-05-01", distanceKm: 10 });
+    const { onComplete } = setup({ onboardStep: 6, intent: "race", raceDate: "2099-05-01", distanceKm: 10 });
     expect(screen.getByText("Heart rate")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();
+    expect(screen.queryByText("Remind me before each session")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Get started"));
     expect(onComplete.mock.calls[0][0].plan).toMatchObject({ raceDate: "2099-05-01", goalKind: "race" });
+  });
+});
+
+describe("OnboardingWizard: what do you run with", () => {
+  const raceSetup = (extra: Partial<SettingsState> = {}) =>
+    setup({ onboardStep: 6, intent: "race", raceDate: "2099-05-01", distanceKm: 10, ...extra });
+  const finish = () => { fireEvent.click(screen.getByText("Continue")); passHealthGate(); fireEvent.click(screen.getByText("Get started")); };
+
+  it("asks on the heart-rate step on the web too, and stays optional", () => {
+    const { onComplete } = raceSetup();
+    expect(screen.getByText("What do you run with?")).toBeInTheDocument();
+    expect(screen.queryByText("Which watch?")).not.toBeInTheDocument();
+    finish();
+    expect(onComplete.mock.calls[0][0]).toMatchObject({ runsWith: null, watchBrand: null });
+  });
+
+  it("records a watch and its brand, saves it per step, and connects nothing", () => {
+    const { onComplete, onSaveProgress } = raceSetup();
+    fireEvent.click(screen.getByRole("radio", { name: /A watch/ }));
+    expect(onSaveProgress).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Garmin" }));
+    expect(onSaveProgress).toHaveBeenLastCalledWith({ runsWith: "watch", watchBrand: "garmin" }, 6);
+    expect(screen.getByText(/we'll show you how to connect it/)).toBeInTheDocument();
+    finish();
+    expect(onComplete.mock.calls[0][0]).toMatchObject({ runsWith: "watch", watchBrand: "garmin" });
+  });
+
+  it("drops a brand the runner no longer needs", () => {
+    const { onComplete } = raceSetup();
+    fireEvent.click(screen.getByRole("radio", { name: /A watch/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Polar" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Just my phone/ }));
+    finish();
+    expect(onComplete.mock.calls[0][0]).toMatchObject({ runsWith: "phone", watchBrand: null });
   });
 });
 
 describe("OnboardingWizard: how did you find us", () => {
   const finishFitness = () => {
     fireEvent.click(screen.getByText("I'm just getting started"));
+    pickLevel();
+    fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     fireEvent.click(screen.getByText("Continue"));
     passHealthGate();
@@ -242,5 +298,47 @@ describe("OnboardingWizard: how did you find us", () => {
     fireEvent.click(screen.getByText("Skip this question"));
     finishFitness();
     expect(countSignupSource.mock.calls).toEqual([[null]]);
+  });
+
+  describe("which link brought the runner", () => {
+    it("counts once on completion, from the web stash read at mount, never before", () => {
+      capturePlanIntent();
+      const { onSaveProgress } = setup({ onboardStep: 1 });
+      fireEvent.click(screen.getByText("Skip this question"));
+      expect(onSaveProgress).toHaveBeenCalled();
+      expect(countSignupLink).not.toHaveBeenCalled();
+      localStorage.clear(); // the plan intent is spent at onboarding start (consumePlanIntent)
+      finishFitness();
+      expect(countSignupLink.mock.calls).toEqual([["live"]]);
+    });
+
+    it("counts a join stash as an invite; the app does not spend it at onboarding start", () => {
+      captureJoinIntent({ token: "0123456789abcdef0123456789abcdef", editionId: "bilbao-half-2027-04-11", auth: "signup" });
+      setup({ onboardStep: 1 });
+      fireEvent.click(screen.getByText("Skip this question"));
+      expect(countSignupLink).not.toHaveBeenCalled();
+      finishFitness();
+      expect(countSignupLink.mock.calls).toEqual([["invite"]]);
+    });
+
+    it("counts a runner who resumed past the question, and a visitor with no stash as none", () => {
+      setup({ onboardStep: 2 });
+      finishFitness();
+      expect(countSignupLink.mock.calls).toEqual([["none"]]);
+      expect(countSignupSource).not.toHaveBeenCalled();
+    });
+
+    it("counts once even on a double tap, and not at all when completion is never reached", () => {
+      capturePlanIntent();
+      setup({ onboardStep: 1 });
+      fireEvent.click(screen.getByText("Skip"));
+      expect(countSignupLink).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText("No, none apply"));
+      fireEvent.click(screen.getByRole("checkbox"));
+      const done = screen.getByText("Continue");
+      fireEvent.click(done);
+      fireEvent.click(done);
+      expect(countSignupLink.mock.calls).toEqual([["live"]]);
+    });
   });
 });

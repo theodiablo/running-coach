@@ -73,6 +73,17 @@ be a secondary button on a screen that closed itself after 4 s: in the first 18
 days of counting, the builder was never opened from here. The screen scrolls
 when a small phone can't fit the card under effort rows and a badge.
 
+## Cheers
+
+When the broadcast the run published collected cheers, one line sits under the
+summary: "7 cheers along the way" (`celebration.cheers`, "500+" at the cap,
+nothing for 0 or when no read answered). It is a **prop** (`cheers`) the
+recorder fills from its reads while stopped, because the screen unmounts long
+before a watcher's finish cheers land; a count that arrives while it is up makes
+it wait for Continue like an effort row. It carries no confetti and never
+outranks a best effort or a badge. "Cheers", never "people": taps cannot be told
+apart. `docs/cheers.md`.
+
 ## One reward per run
 
 A recorded run whose celebration was shown saves with `celebrated: true` on the
@@ -80,3 +91,10 @@ prefill (dropped by `carryPrefill`, never stored on the run); `RunReview` passes
 it to `addRuns`, which then skips `RunAchievementSheet`. That sheet still fires
 for a manual entry or a single import, which never passed through a finish
 screen.
+
+## Premium debrief comes after, not here
+
+The celebration runs at Finish, before the run is saved, and the coach's debrief needs the saved run, so it
+is never part of this screen and never delays it. Premium runners get a quiet toast ("Your coach left a note on this run", opening the run's detail) once the
+save has landed and the text has arrived, never a sheet; free runners and any failure see nothing
+(`docs/coach-agent.md`, "Post-run debrief").

@@ -1,3 +1,4 @@
+import { sessionTypeKey } from "../utils/sessionLabel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Activity, Award, CalendarClock, Check, ChevronRight, Link2, PersonStanding, Play, Radio, RotateCcw, X } from "lucide-react";
@@ -16,9 +17,11 @@ import { CoachAvatar } from "../components/CoachAvatar";
 import { HRTarget } from "../components/HRTarget";
 import { RunRow } from "../components/RunRow";
 import { UpdateCard } from "../components/UpdatePrompt";
-import type { AppUpdate } from "../utils/version";
+import { readUpdateDismissed, updateCardShows, updateInFlight, type AppUpdate } from "../utils/version";
 import { ReviewCard, type ReviewAnswer } from "../components/ReviewCard";
 import { WeekReviewCard } from "../components/WeekReviewCard";
+import { CoachSignalCard } from "../components/CoachSignalCard";
+import { coachSignals, signalWeek } from "../utils/coachSignals";
 import { weeklyReviewDue } from "../utils/weeklyReview";
 import { RaceDateChanges } from "../components/RaceDateChangeCard";
 import { DebriefCard, NextGoalCard, RecoveryCard, SoreRow } from "../components/DebriefCard";
@@ -28,7 +31,13 @@ import { blockRecap, finishedBlock } from "../utils/blockRecap";
 import { StretchBanner } from "../components/StretchBanner";
 import { stretchSuggestion, stretchesThisWeek } from "../utils/stretchSuggest";
 import { fieldIntroCandidates } from "../raceField";
+import { GarminIntroCard } from "../components/GarminIntroCard";
+import { garminProvider } from "../imports/providers/garmin";
+import { cachedCloudStatus, refreshCloudStatus } from "../imports/cloudStatus";
 import { FieldIntroCard } from "../components/races/FieldIntroCard";
+import { WatchConnectCard } from "../components/WatchConnectCard";
+import { watchConnectDue } from "../utils/watchConnectNudge";
+import { importProviders } from "../imports/registry";
 import { GroupNewsCard } from "../components/races/GroupNewsCard";
 import type { GroupHomeNews } from "../raceGroup";
 import type { StretchLogEntry, StretchSuggestion } from "../utils/stretchSuggest";
@@ -38,10 +47,15 @@ import { DidItSheet } from "../modals/DidItSheet";
 import { WeekStripCard } from "../components/WeekStripCard";
 import { RecoverySoreSheet } from "../modals/RecoverySoreSheet";
 import { RaceDayCard, RaceDayPlanRow } from "../components/RaceDayCard";
-import { hasTestRun, inRaceDayMode, upcomingRace } from "../utils/raceDay";
-import { catalogueRaceLabel, findEdition } from "../utils/races";
+import { hasTestRun, inRaceDayMode, openRaceDayPlan, upcomingRace } from "../utils/raceDay";
+import { catalogueRaceLabel } from "../utils/races";
 import { useSeenOnScreen } from "../hooks/useSeenOnScreen";
+import { RaceWeekLinkCard } from "../components/RaceWeekLinkCard";
+import { YearStoryCard } from "../components/YearStoryCard";
+import { yearInReviewWindow, yearReview } from "../utils/yearReview";
+import { raceWeekLinkSpent, raceWeekTarget } from "../utils/raceWeekLink";
 import { PacingPlanLink } from "../components/PacingPlanLink";
+import { RaceBriefingLink } from "../components/RaceBriefingLink";
 import { isCrossTraining } from "../types";
 import type { CoachSource, JoinedEdition, Plan, PlanSession, RacesState, Run, RunActivity, RunPatch, RunType, SettingsPage, SettingsState } from "../types";
 
@@ -69,7 +83,11 @@ type DashboardProps = {
   openSettings: (page?: SettingsPage) => void;
   openCoach: (session?: null, source?: CoachSource) => void;
   isPremium?: boolean;
+  // The `garmin_intro` flag (profiles.features): may this account be shown the Garmin announcement?
+  garminIntroOpen?: boolean;
   openWeekReview?: (week: string) => void;
+  // Opens a fresh coach chat with the message waiting in the input; marks the signal answered in the same write.
+  openCoachWith?: (draft: string, seen: {kind: string; week: string}) => void;
   showToast: (msg: string, type?: string, action?: {label: string; onClick: () => void}) => void;
   // Persists the one-time overdue coach explainer as shown (the hub owns the
   // settings flag). Optional so a bare render — and the tests — need not pass it.
@@ -95,7 +113,9 @@ type DashboardProps = {
   keepRaceDate?: (c: RaceDateChange) => void;
   stretchLog?: StretchLogEntry[];
   openStretch?: (target?: StretchSuggestion) => void;
+  openYearStory?: (year: number) => void;
   saveSettings?: (s: SettingsState) => void;
+  patchSettings?: (patch: Partial<SettingsState>) => void;
   recorderOpen?: boolean;
   promoteEdition?: (joined: JoinedEdition) => void;
   // The post-race debrief's actions (the hub owns the plan and the races).
@@ -123,7 +143,7 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openCoachWith, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, openYearStory, saveSettings, patchSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, garminIntroOpen = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
@@ -150,11 +170,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   // instead of asking for a plan.
   const raceDay = inRaceDayMode(settings, plan);
   const raceDayRace = raceDay ? upcomingRace(races?.participations, todayStr) : null;
-  const planRaceDay = () => {
-    const joined = raceDayRace?.editionId ? findEdition(raceDayRace.editionId) : null;
-    if (joined && promoteEdition) promoteEdition(joined);
-    else goTab(raceDayRace ? "plan" : "races");
-  };
+  const planRaceDay = () => openRaceDayPlan(raceDayRace, { promote: promoteEdition, goTab });
   // Where the runner stands relative to the race (src/utils/planPhase.ts). A
   // catalogue date change on the target keeps today's card in place of the
   // question: the new date is what needs answering first.
@@ -263,25 +279,97 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const [autoNotice] = useState(!!plan?.goal?.autoFor && settings.autoStartNoticeFor !== plan.goal.autoFor);
   // The race field's intro reaches existing runners too: absent = not yet shown (docs/race-field.md).
   const [showFieldIntro] = useState(settings.raceFieldIntroSeen !== true);
+  // A one-time pointer for a runner who said "a watch" and has connected nothing; seeded at onboarding, so
+  // it never reaches an existing account. Captured at mount like the rest, so spending it can't pull the card.
+  const [watchNudge, setWatchNudge] = useState(() =>
+    watchConnectDue(settings, importProviders.some(p => p.kind === "cloud" && cachedCloudStatus(p.id) === true)));
+  const spendWatchNudge = () => {
+    if (settings.watchConnectSeen !== false) return;
+    if (patchSettings) patchSettings({ watchConnectSeen: true });
+    else saveSettings?.({ ...settings, watchConnectSeen: true });
+  };
+  // Race week's link ask, like the field intro, reaches existing runners (absent = not asked for this race). Captured at
+  // mount so spending it (seen, sent, declined) can't pull the card from under the reader.
+  const [linkAsk, setLinkAsk] = useState(() => {
+    if (raceDay) return null;
+    const target = raceWeekTarget({ plan, settings, participations: races?.participations || [], runs }, todayStr);
+    return target && !raceWeekLinkSpent(settings, target.key) ? target : null;
+  });
+  const spendLinkAsk = (outcome: "seen" | "sent" | "declined") => {
+    if (!linkAsk || !saveSettings) return;
+    if (outcome === "seen" && raceWeekLinkSpent(settings, linkAsk.key)) return;
+    const raceLinkAsk = { key: linkAsk.key, outcome };
+    if (patchSettings) patchSettings({ raceLinkAsk });
+    else saveSettings({ ...settings, raceLinkAsk });
+  };
+  // The year in review reaches existing runners (absent = not yet shown), in Dec and Jan only. Captured at mount so
+  // spending it (seen, opened, dismissed) can't pull the card from under the reader.
+  const [yearAsk] = useState(() => {
+    const year = yearInReviewWindow(todayStr);
+    return year != null && settings.yearStorySeen !== String(year) ? year : null;
+  });
+  const [yearGone, setYearGone] = useState(false);
+  const yearReady = useMemo(() => yearAsk != null
+    && !!yearReview({ runs, participations: races?.participations || [], stretch: stretchLog, year: yearAsk, today: todayStr }),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
+  [yearAsk, runs, races, stretchLog, todayStr, i18n.language]);
+  const yearCard = yearReady && !yearGone ? yearAsk : null;
+  const spendYear = () => {
+    if (yearAsk == null || settings.yearStorySeen === String(yearAsk)) return;
+    if (patchSettings) patchSettings({ yearStorySeen: String(yearAsk) });
+    else saveSettings?.({ ...settings, yearStorySeen: String(yearAsk) });
+  };
   const fieldIntro = showFieldIntro ? fieldIntroCandidates(races?.participations || [], todayStr) : [];
   // Group news is held from the first render it arrives in, so spending it (the hub drops it) can't pull the card from under the reader.
   const [heldGroupNews, setHeldGroupNews] = useState(groupNews ?? null);
   if (groupNews && groupNews.key !== heldGroupNews?.key) setHeldGroupNews(groupNews);
+  // The Garmin announcement: its flag lands after the first render, so eligibility is held once met and spending
+  // it can't pull the card from under the reader. Skipped while Garmin is dormant or already connected here.
+  const [garminIntro, setGarminIntro] = useState<"held" | "gone" | null>(null);
+  if (!garminIntro && garminIntroOpen && settings.garminIntroSeen !== true
+    && garminProvider.isAvailable() && cachedCloudStatus("garmin") !== true) setGarminIntro("held");
+  // This device may never have asked (a new install): ask once, and drop the card for an account already connected.
+  const garminUnknown = garminIntro === "held" && cachedCloudStatus("garmin") === null;
+  useEffect(() => {
+    if (!garminUnknown) return;
+    // No unmount guard: the request writes the cache, which re-renders this away before the answer lands.
+    refreshCloudStatus(garminProvider).then(on => { if (on) setGarminIntro("gone"); }).catch(() => {});
+  }, [garminUnknown]);
   // Premium only, with no locked twin for free accounts (docs/monetization.md, "The no-nag contract").
   const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;
+  // Premium only, no locked twin. Held back while the weekly review owns the week (one coach card at a time).
+  const signal = isPremium && openCoachWith && saveSettings && !recorderOpen
+    ? coachSignals(runs, plan, settings, today, {reviewWeek: !!weeklyReviewDue(plan, undefined, today)}) : null;
+  const signalSeen = signal ? {kind: signal.kind, week: signalWeek(today)} : null;
+  const signalPrompt = signal ? t(`coach.signal.prompt.${signal.kind}`, signal) : "";
+  const askCoach = () => {
+    if (!signal || !signalSeen || !openCoachWith) return;
+    track("coach_signal", {kind: signal.kind, action: "opened"});
+    openCoachWith(signalPrompt, signalSeen);
+  };
   // Home shows one thing that needs attention, the most pressing first.
-  const slot = dateChanges?.length && applyRaceDateChange && keepRaceDate ? "dates"
+  // An update set aside this visit (a dismissed card, a declined retry); a new install event is a new object and returns.
+  const [setAsideUpdate, setSetAsideUpdate] = useState<AppUpdate | null>(null);
+  const update = availableUpdate && availableUpdate !== setAsideUpdate ? availableUpdate : null;
+  // A Play download the runner started outranks everything: hidden, it reads as "Update did nothing".
+  const slot = updateInFlight(update, recorderOpen) ? "update"
+    : dateChanges?.length && applyRaceDateChange && keepRaceDate ? "dates"
+    : linkAsk && saveSettings && !recorderOpen ? "raceLink"
     : stretch && openStretch && saveSettings ? "stretch"
     : reviewWeek && openWeekReview && saveSettings && !recorderOpen ? "weekReview"
     : heldGroupNews && spendGroupNews && openRaceGroup && !recorderOpen ? "groupNews"
     : overdueShown.length ? "overdue"
-    : availableUpdate ? "update"
+    : signal && signal.kind !== "overdue" ? "coachSignal"
+    : watchNudge && saveSettings && !recorderOpen ? "watchConnect"
+    : updateCardShows(update, recorderOpen, readUpdateDismissed()) ? "update"
     : reviewCard && !recorderOpen ? "review"
-    : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro" : null;
+    : yearCard != null && openYearStory && saveSettings && !recorderOpen ? "year"
+    : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro"
+    : garminIntro === "held" && saveSettings && !recorderOpen ? "garminIntro" : null;
 
   const overdueCoachIntroRef = useSeenOnScreen<HTMLDivElement>(
     showOverdueCoachIntro && overdueCount > 0 && slot === "overdue",
-    () => markCoachOverdueIntroSeen?.(),
+    () => { track("hint_shown", { hint: "overdue_coach_intro" }); markCoachOverdueIntroSeen?.(); },
   );
   return (
     <div className="p-4 space-y-5 max-w-lg mx-auto">
@@ -388,7 +476,8 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           </button>
         )}
         {racePhase?.phase === "raceWeek" && isPremium && (
-          <div className="mt-3 pt-3 border-t border-accent/20 flex justify-end">
+          <div className="mt-3 pt-3 border-t border-accent/20 flex flex-wrap justify-end gap-1">
+            <RaceBriefingLink variant="link" plan={plan} settings={settings} participations={races?.participations || []} runs={runs} today={todayStr}/>
             <PacingPlanLink variant="link" distanceKm={racePhase.race.km} goalSec={Number(settings.goalSec)} runs={runs}
               elevation={Number(settings.raceElevation) || 0}/>
           </div>
@@ -445,7 +534,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             <button onClick={() => goTab("plan")} className="w-full text-left group" title={t("dashboard.session.viewInPlan")}>
               <div className="flex items-start justify-between gap-2">
                 <span className={"text-xs font-bold " + sessionTypeClass(nextSess.type, TCLR)}>
-                  {t("common.types." + nextSess.type, {defaultValue: nextSess.type})}
+                  {t(sessionTypeKey(nextSess), {defaultValue: nextSess.type})}
                 </span>
                 <ChevronRight size={16} className="text-fg-faint group-hover:text-fg-subtle transition-colors flex-shrink-0 mt-0.5"/>
               </div>
@@ -511,11 +600,26 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
 
       {/* One slot for whatever needs attention most (`slot`); the rest waits its turn. */}
       {slot === "dates" && <RaceDateChanges changes={dateChanges} onApply={applyRaceDateChange} onKeep={keepRaceDate}/>}
-      {slot === "update" && availableUpdate && <UpdateCard update={availableUpdate} recorderOpen={recorderOpen}/>}
+      {slot === "raceLink" && linkAsk && (
+        <RaceWeekLinkCard key={linkAsk.key} date={linkAsk.date} days={linkAsk.days} showToast={showToast}
+          onSeen={() => spendLinkAsk("seen")} onSent={() => spendLinkAsk("sent")}
+          onDismiss={() => { spendLinkAsk("declined"); setLinkAsk(null); }}/>
+      )}
+      {slot === "watchConnect" && settings.watchBrand && (
+        <WatchConnectCard brand={settings.watchBrand}
+          onSeen={spendWatchNudge}
+          onDismiss={() => setWatchNudge(false)}
+          onOpen={() => { setWatchNudge(false); openSettings("integrations"); }}/>
+      )}
+      {slot === "update" && update && <UpdateCard update={update} recorderOpen={recorderOpen} onDismiss={() => setSetAsideUpdate(update)}/>}
       {slot === "review" && reviewCard && <ReviewCard {...reviewCard}/>}
       {slot === "weekReview" && reviewWeek && openWeekReview && saveSettings && (
         <WeekReviewCard onOpen={() => openWeekReview(reviewWeek)}
           onDismiss={() => saveSettings({ ...settings, weeklyReviewSeen: reviewWeek })}/>
+      )}
+      {slot === "coachSignal" && signal && signal.kind !== "overdue" && signalSeen && saveSettings && (
+        <CoachSignalCard signal={signal} onOpen={askCoach}
+          onDismiss={() => { track("coach_signal", {kind: signal.kind, action: "dismissed"}); saveSettings({...settings, coachSignalSeen: signalSeen}); }}/>
       )}
       {slot === "groupNews" && heldGroupNews && spendGroupNews && openRaceGroup && (
         <GroupNewsCard key={heldGroupNews.key} item={heldGroupNews} publicName={publicName}
@@ -523,11 +627,22 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           onSeen={() => spendGroupNews(heldGroupNews.editionId)} onOpenRace={openRaceGroup}
           onNameSaved={onPublicNameSaved ?? (() => {})} showToast={showToast}/>
       )}
+      {slot === "year" && yearCard != null && openYearStory && (
+        <YearStoryCard year={yearCard} onSeen={spendYear}
+          onOpen={() => { spendYear(); setYearGone(true); openYearStory(yearCard); }}
+          onDismiss={() => { spendYear(); setYearGone(true); }}/>
+      )}
       {slot === "fieldIntro" && saveSettings && (
         <FieldIntroCard candidates={fieldIntro} publicName={publicName}
           goals={Object.fromEntries((races?.participations || []).filter(p => p.editionId).map(p => [String(p.editionId), p.goalSec ?? null]))}
           onSeen={() => { if (settings.raceFieldIntroSeen !== true) saveSettings({ ...settings, raceFieldIntroSeen: true }); }}
           onNameSaved={name => onPublicNameSaved?.(name)} showToast={showToast}/>
+      )}
+      {slot === "garminIntro" && saveSettings && (
+        <GarminIntroCard
+          onSeen={() => { if (settings.garminIntroSeen !== true) saveSettings({ ...settings, garminIntroSeen: true }); }}
+          onConnect={() => { setGarminIntro("gone"); openSettings("integrations"); }}
+          onDismiss={() => setGarminIntro("gone")}/>
       )}
       {slot === "stretch" && stretch && openStretch && saveSettings && (
         <StretchBanner suggestion={stretch} onStart={() => openStretch(stretch)}
@@ -557,7 +672,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
               <div key={s.id} className="flex items-center gap-2 rounded-xl bg-surface/70 px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className={"text-2xs font-bold " + sessionTypeClass(s.type, TCLR)}>
-                    {t("common.types." + s.type, {defaultValue: s.type})}
+                    {t(sessionTypeKey(s), {defaultValue: s.type})}
                   </p>
                   <p className="text-xs text-fg-subtle truncate">{describeSession(s)}</p>
                   <p className="text-2xs text-fg-faint">{fmt.sht(s.date) + " · " + s.km + " km"}</p>
@@ -607,6 +722,12 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             className="w-full mt-3 flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-fg-strong py-2.5 rounded-xl text-sm font-semibold transition-colors">
             <CoachAvatar chip size={15}/>{t("dashboard.overdue.adjust")}
           </button>
+          {signal?.kind === "overdue" && (
+            <button onClick={askCoach}
+              className="w-full mt-2 flex items-center justify-center gap-1.5 text-fg-muted hover:text-fg-soft py-1.5 text-xs font-medium transition-colors">
+              {t("coach.signal.overdueCta")}
+            </button>
+          )}
         </div>
       )}
 
@@ -663,11 +784,10 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           <Activity size={32} className="mx-auto text-slate-700"/>
           <p className="text-sm text-fg-muted">{t("dashboard.empty.noRuns")}</p>
           <p className="text-xs text-fg-muted">{t("dashboard.empty.hint")}</p>
-          {!plan && (
-            <p className="text-xs text-fg-muted pt-2 border-t border-line/50">
-              {t("dashboard.empty.restore")}
-            </p>
-          )}
+          <button onClick={() => openSettings("integrations")}
+            className="text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2">
+            {t("progress.history.bringRuns")}
+          </button>
         </div>
       )}
 

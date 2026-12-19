@@ -45,7 +45,10 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   ledger (`docs/live-sharing.md`, "Usage metrics"), which only exists from its
   migration on (`live.since` is where the history starts). "Watched" means
   at least one public watch-page load received the run live; page loads are not
-  people. Share links count runners holding an active link.
+  people. Share links count runners holding an active link. **Cheered** is the
+  runs with at least one cheer and the cheers summed over the same window
+  (`cheered_*`, `cheers_*`, `cheers_total`; taps, not people), omitted before the
+  cheers migration (`docs/cheers.md`).
 - **Store link scans** come from `qr_scans` (`docs/store-redirect.md`); the
   digest omits the section when the field is absent, and the by-source line
   before the `by_src_7d` migration.
@@ -60,6 +63,15 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   not counted either way. The digest shows this
   month, last month and all time; it is self-reported, and not comparable row
   by row with "New this week". Omitted before the migration lands.
+- **Which link brought new runners** comes from `signup_link_counts`, kept
+  as monthly totals like the question above (`docs/link-source.md`). It
+  measures Android (the Play install referrer, installs within 30 days) and
+  the web (only a visitor who tapped Join or Start my plan on an invite or
+  watch page); iPhone and Android shells without the plugin are absent, and
+  App Store Connect's campaign view is the iPhone read. The denominators
+  differ from "How new runners found the app" (that one counts everyone shown
+  the question, this one everyone measured), so the rows are not comparable
+  one by one. Omitted before the migration lands.
 - **Share card** comes from `share_card_counts`, daily non-personal totals
   (`docs/telemetry.md`, "Non-personal server counters"; what each count means in
   `docs/share-card.md`, "Analytics"), so it counts every runner, not the opt-in
@@ -78,6 +90,12 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   Counts are approximate (best-effort writes, any signed-in client can add to
   them, and today's counts wait for tomorrow's digest); `since` (not mailed) is
   where the history starts. The digest omits the section when the field is absent.
+  The section counts the three run styles only; the same table's other rows
+  (badge, badges progress, stats, year in review) are the next bullet.
+- **Share moments** (`share_moments`, same counter, same 7 completed UTC days):
+  opens, shares and downloads per card that is not a run's (`badge`, `badges`,
+  `stats`, `year`), keyed by the style on screen. One digest line per style with
+  any activity, nothing when all are zero, and nothing before the migration lands.
 - **Running it together** (`race_groups`, `docs/race-group.md`) is counted from
   the member rows, never the group rows (a link, leave, link loop leaves empty
   groups): groups started and joined by link in the last 7 days (a starter is
@@ -86,6 +104,12 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   page opens are the weekly `race_group_opens` counter, read for the last full
   ISO week and split ok / full / dead link. Aggregates only; the digest omits
   the section when the field is absent.
+- **Shared card pages** (`share_cards`, `docs/share-link.md`): cards created in
+  the last 7 completed UTC days by style, how many are live, removed, and still
+  carry a preview image, plus page opens for the last full ISO week from the
+  weekly `share_card_opens` counter, split ok / dead link. Aggregates only; the
+  digest omits the section when the field is absent. Reports of a card are
+  counted in the log scan (`docs/monitoring.md`), not here.
 - **Crashes** come from PostHog, not the database: this week's crash types from
   opt-in reports, `NEW` when first seen this week, with the builds that sent
   them. The digest omits the section unless the function has

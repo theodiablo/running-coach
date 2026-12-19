@@ -49,6 +49,7 @@ concurrency:
 jobs:
   terraform:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # The apply role trusts only this environment (infra/terraform_roles.tf),
     # whose deployment-branch rule allows main alone. Pull requests plan
     # without one, as `pull_request`, under the read-only plan role.

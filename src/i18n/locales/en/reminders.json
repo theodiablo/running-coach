@@ -25,5 +25,9 @@
     "bullet3": "You can turn them off at any time in Settings, or from your device's notification settings.",
     "accept": "Turn on reminders",
     "cancel": "Not now"
+  },
+  "onboarding": {
+    "title": "Remind me before each session",
+    "body": "A short nudge before each planned run, so the plan does not quietly slip. You can turn it off any time."
   }
 }

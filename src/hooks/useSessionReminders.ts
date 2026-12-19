@@ -1,0 +1,46 @@
+import { useEffect, useState } from "react";
+import { SESSION_NOTIF_DISCLOSED_KEY } from "../constants";
+import { prefsFrom } from "../utils/sessionReminders";
+import { hasReminderGrant, refreshReminderGrant, requestReminderPermission } from "../notify/sessionReminders";
+import { track } from "../telemetry";
+import type { SettingsState } from "../types";
+
+const marker = (key: string) => {
+  try { return localStorage.getItem(key) === "1"; } catch { return false; }
+};
+const setMarker = (key: string) => {
+  try { localStorage.setItem(key, "1"); } catch { /* storage unavailable */ }
+};
+
+// The one path to turning reminders on: disclosure primer, then the OS permission, then the synced preference
+// (docs/reminders.md). Settings and onboarding's summary both run it.
+export function useSessionReminders(settings: SettingsState, saveSettings: (settings: SettingsState) => void, from: "settings" | "onboarding") {
+  const [showDisclosure, setShowDisclosure] = useState(false);
+  const [denied, setDenied] = useState(false);
+  // Cached for first paint, then reconciled against the OS: the runner may have revoked notifications in system settings.
+  const [granted, setGranted] = useState(hasReminderGrant);
+  useEffect(() => { void refreshReminderGrant().then(setGranted); }, []);
+
+  const prefs = prefsFrom(settings);
+  // The synced preference alone is NOT enough to call these on: it arrives true on a fresh second phone with no
+  // OS grant and nothing scheduled, where "on" would offer only "turn off" and no way to reach the permission prompt.
+  const on = prefs.enabled && granted;
+
+  const enable = async () => {
+    setDenied(false);
+    const ok = granted || await requestReminderPermission();
+    setGranted(ok);
+    if (!ok) { setDenied(true); return; }
+    if (!prefs.enabled) { saveSettings({ ...settings, sessionReminders: true }); track("session_reminders_toggled", { on: true, from }); }
+  };
+
+  const onToggle = () => {
+    if (on) { saveSettings({ ...settings, sessionReminders: false }); track("session_reminders_toggled", { on: false, from }); return; }
+    if (!marker(SESSION_NOTIF_DISCLOSED_KEY)) { setShowDisclosure(true); return; }
+    void enable();
+  };
+
+  const accept = () => { setMarker(SESSION_NOTIF_DISCLOSED_KEY); setShowDisclosure(false); void enable(); };
+  const cancel = () => setShowDisclosure(false);
+  return { prefs, on, denied, showDisclosure, onToggle, accept, cancel };
+}

@@ -49,7 +49,8 @@ make the pitch fit the moment.
 - **Deferred: A "Send a cheer"** — anonymous one-tap cheers the runner hears.
   Kept as a follow-up once the rest ships: unlikely to move conversion much,
   and the screen-off Android path (no JS runs) makes it the heaviest piece.
-  Reopened in 2026-12 in a lighter form, see "Growth review" below.
+  Built in 2026-12 in a lighter form (cheers delivered at the finish), see
+  "Growth review" below.
 - Rejected for now: C "Do you run too?" (a question splitting runners from
   supporters).
 
@@ -97,17 +98,18 @@ Decided by the maintainer, in this order:
      month (`signup_source_counts`, `docs/product-metrics.md`), and is never
      saved with the account. It works the same on every platform and is the only thing
      that sees word of mouth.
-   - **Carried** (next, not built): the `src` word of the link that brought the
-     visitor, passed through sign-up. Shared links mostly open on phones, where
-     `/get` sends Android to Play (the install referrer carries it: needs a
-     native plugin and a store release) and iPhone to TestFlight (which drops
-     it), so until the App Store listing exists this measures desktop web and
-     Android only. On the web it must survive the OAuth round trip without
-     storage kept for measurement, which would need consent.
-3. **Cheers, delivered at the finish** (agreed in principle, not designed).
-   Watchers tap a cheer on the watch page; the runner sees the total on the
-   finish screen, never during the run, where it would interrupt. No code
-   runs with the screen off, which is what deferred the live version.
+   - **Carried** (built, `docs/link-source.md`): which kind of link brought
+     the runner (invite, live, share card, flyer, other, none), counted once
+     when onboarding completes as a monthly total (`signup_link_counts`). Android
+     reads Google Play's install referrer once, in memory; the web derives it
+     from the stash a button tap created; iPhone is unmeasured (TestFlight drops
+     the parameters, and App Store Connect's campaign view is the read there).
+3. **Cheers, delivered at the finish** (built, `docs/cheers.md`).
+   Watchers tap Cheer on the watch page; the runner sees the total on the
+   finish screen, then on the run and, if they choose, on its share card, never
+   during the run, where it would interrupt. No code runs with the screen off,
+   which is what deferred the live version. Counted taps, not people, in the
+   weekly digest.
 
 4. **Running it together** (built, `docs/race-group.md`): a private group per
    race, joined by each member's own invite link. It gives the sharer something
@@ -117,10 +119,33 @@ Decided by the maintainer, in this order:
    weekly digest (`docs/product-metrics.md`). No rankings, results or
    positions, as everywhere here.
 
-Proposed on the canvas and not decided: a public page per race, an invite from
-a race field that is waiting for its third runner, a race-week prompt to send
-the live link, a public page behind a shared run, and sharing moments beyond a
-single run (a finished week).
+5. **Race-week prompt to send the live link** (built, `docs/live-sharing.md`,
+   "Race-week prompt"): in the 7 days before a race the runner is running,
+   Home asks once "Who's following you on Sunday?" with a Send my link button.
+   Production showed 19 runs shared live and 2 watched by anyone: the link
+   existed, nobody was given it.
+
+6. **A shared card that leads somewhere: the address on the card** (built,
+   `docs/share-link.md` Level A): every card style prints
+   `run.camboulive.solutions/get`, the caption carries the link on its own
+   line, and the OS share sheet offers Copy. No per-run id.
+
+7. **A public page behind a shared card** (built, dark until the switch,
+   `docs/share-link.md` Level B): the builder's "Add a link" switch sends `/c/<token>` with the image, which
+   previews as the card in a chat and opens a page drawing it with the store
+   buttons. The page stays until the runner removes it or deletes the run or
+   account; the chat preview image goes after 30 days. No name, map or run on
+   it, and no analytics; opens are a weekly total.
+
+8. **Sharing moments beyond a single run** (built, `docs/share-moments.md`):
+   a badge when it unlocks and the badges earned so far, the year's or
+   all-time stats, and in December and January a year in review as a tappable
+   story whose pages export as images. Free, same card pipeline and counter
+   as the run card. No video file, nothing that ranks runners, and no share
+   link: the public page is for run cards only.
+
+Proposed on the canvas and not decided: a public page per race, and an invite
+from a race field that is waiting for its third runner.
 
 ## Leaderboards: still premature, and against the grain
 

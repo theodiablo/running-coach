@@ -14,7 +14,7 @@ A **Share this run** action on the finish screen (`RunCelebration`, which shows
 the card itself above the button and waits for the runner,
 `docs/run-celebration.md`) and in the run detail (`RunDetailModal`). It opens a
 **share builder**: a live preview of
-the card, three style chips, a few switches, and one **Share image** button that
+the card, three style chips, a few switches, and one **Share** button that
 hands a 1080×1920 PNG to the OS share sheet (or downloads it on a desktop browser
 that can't share files).
 
@@ -40,16 +40,29 @@ the canvas drawing code and the fonts never weigh on app start.
 - `src/share/cardView.ts`: `useCardInput` and `cardView`, what a card draws for
   one run. Shared by the builder and the finish screen's preview, so the two
   can't show different cards.
+- `src/share/cardChrome.ts`: the drawing vocabulary every card shares: palette,
+  `PAD`, `font`/`text`, `brandMark`, `addressLine`, `fitText`/`wrapText`,
+  `roundRectPath` and `drawFooter` (mark + wordmark + link line, for cards
+  that own the whole canvas). `drawCard.ts` re-exports what others import.
 - `src/share/drawCard.ts`: draws a model onto a `CanvasRenderingContext2D`.
-  One function per style plus small helpers (`wrapText`, `fitText`,
-  `roundRectPath`).
+  One function per style, built on `cardChrome`.
   The only code that touches the canvas API.
+- `src/share/moments.ts` / `momentCard.ts`: cards not tied to one run (badge,
+  stats, year): the pure `ShareMoment` data and the registry that resolves it
+  to a `draw` + `prepKey` + file name + summary.
 - `src/share/shareImage.ts`: the share seam (web vs native, below).
 - `src/share/fonts.ts`: loads the card fonts (below).
 - `src/share/shareEvents.ts`: the share counter and its PostHog events
   ("Analytics").
-- `src/modals/ShareCardSheet.tsx`: the builder. Registers `useDismissable`.
-  `ShareCardGate.tsx` lazy-loads it behind `ChunkLoadBoundary`.
+- `src/modals/CardSheet.tsx`: the builder's shell, knowing nothing of runs:
+  sheet, preview, font wait, the debounced pre-render and `prepKey` cache,
+  `share()`, `useDismissable`. Callers hand it `draw`, `prepKey`,
+  `chips`/`toggles` and the share-counter `events`; `shareUrl`, `onShareTap`,
+  `above` and `busyLabel` are the run adapter's share-link slots.
+- `src/modals/ShareCardSheet.tsx`: the run adapter over `CardSheet` (card view,
+  style chips, switches). `ShareCardGate.tsx` lazy-loads it behind
+  `ChunkLoadBoundary`; `MomentShareSheet.tsx` / `MomentShareGate.tsx` are the
+  same pair for a `ShareMoment`.
 - `src/modals/ShareCardPreview.tsx`: the small card on the finish screen, one
   button that opens the builder. Same chunk, loaded when the finish screen
   mounts (`ShareCardPreviewGate`); a chunk that won't load shows no card and
@@ -213,7 +226,15 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
   (CLAUDE.md). Those cards show the time and the activity name. Average HR is
   health data, so it shows only behind a **Show heart rate** switch that
   starts off. The Show pace switch is hidden.
-- Footer: "Tracked with Running Coach". The canvas's "free on iPhone and
+- Bottom row: footer line, then **the address** `run.camboulive.solutions/get`
+  (`SHARE_ADDRESS`) on its own line at y 622 on every style, untranslated, no
+  `src`, nothing per run, drawn whole (it shrinks, never ellipses). Route: footer
+  at y 600, pills moved up to 522/558; number: under "Running Coach"; week:
+  footer at 604, mark at 591. Sits in the bottom ~8% a story's reply bar may
+  cover (unverified on a real story, `docs/share-link.md`). A footer beside a device
+  name that does not fit at its smallest size becomes "Running Coach" alone
+  (`fitFooter`), never a cut word. The public card page names the device brand, with a Garmin
+  model only in a constrained shape (`normalizeSource`, `docs/share-link.md`). Footer: "Tracked with Running Coach". The canvas's "free on iPhone and
   Android" is a claim that's only true once `APP_STORE_URL` is set (iOS is still
   TestFlight, `docs/marketing.md`). So the platforms line is derived from that
   constant, not written into the copy.
@@ -417,8 +438,8 @@ is one seam, and the builder never branches on the platform.
 - A closed native sheet rejects with "Share canceled" on both platforms, read
   as `"dismissed"`. The native path never downloads: it is `"shared"`,
   `"dismissed"` or `"failed"`.
-- **Share text**: one localized line with a link, e.g. "Tracked with Running
-  Coach. Get it at: https://run.camboulive.solutions/get?src=share-route".
+- **Share text**: a localized line, then the link alone on the next line, e.g.
+  "Tracked with Running Coach.\nhttps://run.camboulive.solutions/get?src=share-route".
   - Messaging apps and mail keep it next to the image. Instagram stories and
     similar drop it, which is harmless: the card already names the app.
   - The link is the flyer QR's `/get` redirect (`docs/store-redirect.md`), so
@@ -466,13 +487,17 @@ is one seam, and the builder never branches on the platform.
   - preview (the canvas element, 190×338 CSS px);
   - the offered style chips (Route · Number · Week);
   - switches;
-  - the **Share image** button.
+  - the **Share** button.
 - `useDismissable` in its own component. Back/Escape closes the builder only, so
   back returns to the finish screen or the run detail.
 - Switches, per the canvas:
   - **Show the route** (A only): off draws the stats-only layout.
   - **Show pace**, hidden for `km: 0` runs.
   - **Show heart rate**, indoor runs with an HR only, off by default.
+  - **Show cheers**, only when the run has cheers (`run.cheers > 0`), on by
+    default: a small pill with the count ("12 cheers", "500+" at the cap) on all
+    three styles. Not health data, so unlike heart rate it starts on; it never
+    changes the pre-selected style. `docs/cheers.md`.
 
   On/off state is shown in colour (CLAUDE.md: orange on a tinted fill when on,
   grey when off) with `aria-pressed`. Switch state is per builder session, not
@@ -543,6 +568,17 @@ sharing must survive both:
 **Where it's offered**: wherever `canShareImage()` is true. That means web
 always (share or download), and the shells once both plugins are available. Not
 premium: sharing is growth, and it is free like live sharing.
+
+## A link with the image (`ShareCardSheet`, "Add a link")
+
+A second way to share, built on this card: the sheet's one **Share** button,
+with its **Add a link** switch on (the default, where links are on), publishes
+the card's parameters and the PNG it just rendered, and shares the image with
+`/c/<token>` in the text; with the switch off the text carries the store link.
+The page redraws the card with `drawCard`. The page stays until the
+runner removes it, deletes the run or the account; the preview image goes after
+30 days. Level A (this section's address on the image) is unchanged. Design,
+caps and stopping it: `docs/share-link.md`.
 
 ## i18n (en, fr, es)
 

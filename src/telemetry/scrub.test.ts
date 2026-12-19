@@ -13,6 +13,16 @@ describe("telemetry URL scrubbing", () => {
   });
 
   it.each([
+    "https://run.example/c/AbC123_-xAbC123_-xAbC1",
+    "/c/AbC123_-xAbC123_-xAbC1?x=1#frag",
+    "/c/AbC123_-xAbC123_-xAbC1/",
+    "https://run.example/C//AbC123_-xAbC123_-xAbC1",
+  ])("never sends a shared card token: %s", url => {
+    expect(scrubUrl(url)).not.toMatch(/AbC123/);
+    expect(scrubUrl(url)).toMatch(/\/c\/:token/i);
+  });
+
+  it.each([
     "/JOIN/0123456789ABCDEF0123456789ABCDEF",
     "/join//0123456789abcdef0123456789abcdef",
     "/join/0123456789abcdef0123456789abcdef/",

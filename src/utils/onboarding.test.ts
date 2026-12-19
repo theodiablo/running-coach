@@ -7,11 +7,11 @@ const steps = onboardingSteps as (intent?: "race" | "fitness" | "live" | null) =
 describe("onboardingSteps", () => {
   it("returns the race branch for the race intent", () => {
     expect(onboardingSteps("race")).toEqual(
-      ["welcome", "source", "intent", "race", "raceGoal", "hr", "health", "summary"]);
+      ["welcome", "source", "intent", "race", "raceGoal", "week", "hr", "health", "summary"]);
   });
   it("returns the lighter training branch for the fitness intent", () => {
     expect(onboardingSteps("fitness")).toEqual(
-      ["welcome", "source", "intent", "training", "hr", "health", "summary"]);
+      ["welcome", "source", "intent", "training", "week", "hr", "health", "summary"]);
   });
   it("returns the plan-free live branch, ending at the health gate", () => {
     expect(onboardingSteps("live")).toEqual(
@@ -51,6 +51,19 @@ describe("onboardedSettings", () => {
     expect(next.liveFirst).toBeUndefined();
     expect(onboardingBuildsPlan(next, false, "2026-12-01")).toBe(true);
     expect(onboardingBuildsPlan({ ...next, raceDate: "" }, false, "2026-12-01")).toBe(false);
+  });
+
+  it("carries what they run with, and seeds the watch nudge only for a watch", () => {
+    const base = { name: "", plan: null, hr: null, hrMethod: null, healthAck: ack, live: null };
+    const watch = onboardedSettings({} as SettingsState, { ...base, runsWith: "watch", watchBrand: "garmin" });
+    expect(watch).toMatchObject({ runsWith: "watch", watchBrand: "garmin", watchConnectSeen: false });
+    const strap = onboardedSettings({} as SettingsState, { ...base, runsWith: "strap", watchBrand: "garmin" });
+    expect(strap).toMatchObject({ runsWith: "strap" });
+    expect(strap.watchBrand).toBeUndefined();
+    expect(strap.watchConnectSeen).toBeUndefined();
+    const none = onboardedSettings({} as SettingsState, { ...base, runsWith: null, watchBrand: null });
+    expect(none.runsWith).toBeUndefined();
+    expect(none.watchConnectSeen).toBeUndefined();
   });
 
   it("builds no plan for a race that is today or already past", () => {

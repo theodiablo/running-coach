@@ -7,7 +7,7 @@ import { supabase } from "./supabase";
 import { rememberAppleGrant } from "./auth/appleSignIn";
 import { isNative, isIos, isAndroid } from "./native";
 import { stashCloudReturn } from "./cloudOauthPreinit";
-import { classifyAuthUrl, emailChangeOutcome, type RecoveryTokens } from "./utils/authCallback";
+import { classifyAuthUrl, emailChangeOutcome } from "./utils/authCallback";
 import { emitAuthNotice } from "./utils/authNotice";
 import { versionStatus, resolveAppUpdate, reviewChannelFor, requiredUpdatePending, withInstallState, type AppUpdate } from "./utils/version";
 import { playUpdateInfo, onPlayInstallState, installInfo, type PlayInstallState, type ReviewChannel } from "./storeBridge";
@@ -16,12 +16,16 @@ import { UpdateRequired } from "./components/UpdatePrompt";
 import { initStore, clearStore, flushNow, subscribeStoreRefresh, clearOfflineMirror } from "./db";
 import { clearCloudStatus } from "./imports/cloudStatus";
 import { clearShareLinkCache } from "./live/shareLinkStore";
+import { clearPendingCardRemovals } from "./share/pendingRemovals";
 import { readOfflineSession } from "./utils/offlineSession";
 import { parkAuthNotice } from "./utils/authNotice";
 import { readRecoveryBuffer } from "./utils/runRecovery";
 import { INDOOR_RUN_KEY } from "./constants";
-import { fetchPremiumUntil } from "./premium";
+import { hasFeature } from "./features";
+import { usePremiumState } from "./hooks/usePremiumState";
 import { identifyUser, resetUser } from "./telemetry";
+import { billingLogIn, billingLogOut } from "./billing";
+import { isPremiumActive } from "./premium";
 import { settleOAuth, trackAuthCompleted, trackAuthFailed } from "./auth/authTelemetry";
 import i18n from "./i18n";
 import { ConsentBanner } from "./components/ConsentBanner";
@@ -29,7 +33,7 @@ import { ChunkLoadBoundary } from "./components/ChunkLoadBoundary";
 import { StoreLoadError } from "./components/StoreLoadError";
 import RunningCoach from "./RunningCoach";
 import LoginScreen from "./LoginScreen";
-import { clearLandingIntent, peekJoinIntent } from "./utils/landingIntent";
+import { clearLandingIntent, peekLandingAuth } from "./utils/landingIntent";
 import ResetPasswordScreen from "./ResetPasswordScreen";
 
 // Web-only marketing landing for signed-out visitors. VITE_NATIVE_BUILD (Android
@@ -49,18 +53,14 @@ const initialUrl = typeof window !== "undefined" ? window.location.href : "";
 const RECOVERY_SETTLE_MS = 8000;
 
 // Redeem a password-reset callback into a session for the account the link was
-// sent to: token_hash (verifyOtp), ?code=, or an implicit-fragment session. A link
-// yielding none must fail: the device may hold ANOTHER account and the
-// new-password screen would set its password. Resolves to that account's id, or null if rejected.
-async function redeemRecovery(cb: { tokenHash: string | null; code: string | null; tokens: RecoveryTokens | null }, exchangeCode: boolean): Promise<string | null> {
+// sent to: token_hash (verifyOtp) or ?code=. A link yielding neither must fail:
+// the device may hold ANOTHER account and the new-password screen would set its
+// password. Resolves to that account's id, or null if rejected.
+async function redeemRecovery(cb: { tokenHash: string | null; code: string | null }, exchangeCode: boolean): Promise<string | null> {
   try {
     let uid: string | undefined;
     if (cb.tokenHash) {
       const { data, error } = await supabase.auth.verifyOtp({ token_hash: cb.tokenHash, type: "recovery" });
-      if (error) throw error;
-      uid = data.user?.id;
-    } else if (cb.tokens) {
-      const { data, error } = await supabase.auth.setSession({ access_token: cb.tokens.accessToken, refresh_token: cb.tokens.refreshToken });
       if (error) throw error;
       uid = data.user?.id;
     } else if (cb.code && exchangeCode) {
@@ -128,11 +128,6 @@ export default function App() {
   // the UI's copies are stale, so RunningCoach is remounted (keyed below) to
   // re-read the store.
   const [storeNonce, setStoreNonce] = useState(0);
-  // Premium entitlement (profiles.premium_until): server truth, read for UI only;
-  // enforced in each edge function. Free until the fetch lands and on any failure.
-  // Stored WITH its user id so sign-out / user switch invalidate it during render,
-  // never flashing one account's entitlement on another's session.
-  const [premium, setPremium] = useState<{ uid: string; until: string | null } | null>(null);
   const [authError, setAuthError] = useState<string | null>(null); // native deep-link sign-in failure
   // A password-reset link is being redeemed: the new-password screen owns the app.
   // Set from our own classified callback AND supabase-js's PASSWORD_RECOVERY
@@ -206,6 +201,7 @@ export default function App() {
         // goes too: the next runner on this device must never see the last one's.
         clearOfflineMirror();
         clearShareLinkCache();
+        clearPendingCardRemovals();
         clearCloudStatus();
       } else if (offlineSessionRef.current) {
         return; // offline refresh failure — keep the adopted session
@@ -412,10 +408,11 @@ export default function App() {
     // Only ours to clean up: a ?code= belongs to supabase-js, which reads it
     // asynchronously and strips it once spent. Stripping it here would race
     // that read and leave the link unredeemed.
-    if (cb.tokenHash || cb.tokens) {
-      const url = new URL(window.location.href);
+    const url = new URL(window.location.href);
+    const implicit = url.hash.includes("access_token=");
+    if (cb.tokenHash || implicit) {
       for (const k of ["token_hash", "type"]) url.searchParams.delete(k);
-      const hash = cb.tokens ? "" : url.hash; // a live session must not linger in the URL
+      const hash = implicit ? "" : url.hash; // an unredeemed session must not linger in the URL
       window.history.replaceState({}, "", `${url.pathname}${url.search}${hash}`);
     }
     redeemRecovery(cb, false).then(uid => { if (uid) setRecovering(uid); else setResetLinkFailed(true); });
@@ -537,20 +534,14 @@ export default function App() {
         setStoreFailedUid(null);
         setStoreReady(true);
       });
-      // Entitlement is deliberately NOT awaited before storeReady: a slow or failed
-      // read must never hold the splash (fetchPremiumUntil never rejects). Runs once
-      // per sign-in; refreshPremium covers the rest.
-      const uid = session.user.id;
-      fetchPremiumUntil(uid).then(v => { if (!cancelled) setPremium({ uid, until: v }); });
     } else {
       // Signed out: drop the in-memory store and forget which user it held.
       // No need to reset storeReady here — we render <LoginScreen/> whenever
       // there's no session, and the next sign-in resets it before reloading.
       loadedUidRef.current = null;
       resetUser();
+      void billingLogOut();
       clearStore();
-      // The entitlement needs no reset here: it carries the uid it was read
-      // for, so it stops matching the moment the session goes.
     }
     return () => {
       cancelled = true;
@@ -569,19 +560,22 @@ export default function App() {
     setStoreNonce(n => n + 1);
   }), []);
 
-  // Re-read the entitlement on demand (the load runs once per sign-in, so a stale
-  // "locked" state would persist); called when a premium teaser opens.
-  // Returns the FRESH value as well as storing it, since React hasn't re-rendered
-  // yet. Never rejects; null means free.
+  // Entitlement (profiles.premium_until) and feature flags: server truth, read for UI only and never awaited before
+  // storeReady, so a slow or failed read can't hold the splash. Free until read and on failure; `refreshPremium`
+  // re-reads on demand and the hook again on foreground (docs/monetization.md "Rollout by feature flag").
   const uid = session?.user.id;
-  const refreshPremium = useCallback(async (): Promise<string | null> => {
-    if (!uid) return null;
-    const until = await fetchPremiumUntil(uid);
-    setPremium({ uid, until });
-    return until;
-  }, [uid]);
-  // Derived during render: only the entitlement read for THIS user counts.
-  const premiumUntil = premium && premium.uid === uid ? premium.until : null;
+  const { premiumUntil, userFeatures, globalFeatures, refresh: refreshPremium } = usePremiumState(uid);
+  // May this account see premium affordances and paywall spots?
+  const premiumOpen = hasFeature("premium", { userFeatures, globalFeatures });
+  // The Garmin announcement card on Home (docs/integrations-garmin.md, "Announcing it").
+  const garminIntroOpen = hasFeature("garmin_intro", { userFeatures, globalFeatures });
+  // The store SDK is configured only for accounts that can see premium; the Premium page re-ensures it on use.
+  const billingWanted = !!uid && (isPremiumActive(premiumUntil) || premiumOpen);
+  useEffect(() => {
+    if (uid && billingWanted) void billingLogIn(uid);
+  }, [uid, billingWanted]);
+  // Unbind the SDK only when the account changes: a sign-out mid-purchase would post the receipt to nobody.
+  useEffect(() => () => { if (uid) void billingLogOut(); }, [uid]);
 
   // Persist anything still in the debounce buffer BEFORE tearing the session
   // down. clearStore() drops the pending timer, and once signOut() lands the
@@ -618,7 +612,7 @@ export default function App() {
               mid-session redeploy, or a network drop) fall back to the plain,
               statically-imported LoginScreen rather than crashing the app —
               signing out must never throw into the error boundary. */}
-          <ChunkLoadBoundary fallback={<LoginScreen authError={authError} onClearAuthError={() => setAuthError(null)} intent={peekJoinIntent()?.auth} />}>
+          <ChunkLoadBoundary fallback={<LoginScreen authError={authError} onClearAuthError={() => setAuthError(null)} intent={peekLandingAuth()} />}>
             <Suspense fallback={<Splash />}>
               <MarketingGate />
             </Suspense>
@@ -648,7 +642,7 @@ export default function App() {
   return (
     <>
       <RunningCoach key={storeNonce} onSignOut={signOutFlushed} user={session.user}
-        premiumUntil={premiumUntil} onRefreshPremium={refreshPremium}
+        premiumUntil={premiumUntil} premiumOpen={premiumOpen} garminIntroOpen={garminIntroOpen} onRefreshPremium={refreshPremium}
         availableUpdate={appUpdate} reviewChannel={reviewChannel} />
       <ConsentBanner onConsentChange={(ok) => { if (ok) identifyUser(session.user.id); }} />
     </>

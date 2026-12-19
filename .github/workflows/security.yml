@@ -22,6 +22,7 @@ jobs:
   semgrep:
     name: semgrep
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     container:
       image: semgrep/semgrep:1.166.0
     steps:

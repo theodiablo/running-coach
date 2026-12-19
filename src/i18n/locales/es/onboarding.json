@@ -47,11 +47,8 @@
   "race": {
     "title": "Tu carrera",
     "subtitle": "Busca tu carrera en el catálogo.",
-    "pickedMeta": "{{date}} · {{km}} km",
-    "pickedMetaElev": "{{date}} · {{km}} km · +{{m}} m",
     "change": "Cambiar",
     "searchPlaceholder": "Busca carreras, ciudades…",
-    "resultMeta": "{{place}} · {{date}} · {{km}} km",
     "addSubtitle": "La añadiremos como tu carrera objetivo y ayudarás a que otras personas la encuentren.",
     "manualLink": "Introducirla solo para mí →",
     "dateLabel": "Fecha de la carrera",
@@ -64,7 +61,7 @@
     "pickedToast": "Es tu carrera."
   },
   "raceGoal": {
-    "title": "Objetivo y días de entrenamiento",
+    "title": "Tu objetivo",
     "subtitle": "Te proponemos un objetivo realista. Ajústalo si quieres."
   },
   "liveRace": {
@@ -140,8 +137,6 @@
     "dontKnow": "No conozco mi frecuencia cardiaca",
     "enterBirthYear": "Introduce tu año de nacimiento arriba para estimarla.",
     "estimated": "Estimada a partir de la edad (Tanaka, 208 − 0,7×edad): {{max}} ppm de FC máxima, con una FC en reposo típica de 60 ppm.",
-    "sensorTitle": "¿Llevas un sensor de frecuencia cardíaca?",
-    "sensorBody": "Empareja una banda o un reloj que emita la frecuencia cardíaca y la registraremos durante tus entrenamientos, sin escribir nada.",
     "sensorCta": "Conectar un sensor",
     "sensorPaired": "{{name}} emparejado. Empezará a registrar en tu próximo entrenamiento."
   },
@@ -183,7 +178,8 @@
     "blockWeeks": "semanas por bloque"
   },
   "level": {
-    "label": "¿Con qué frecuencia corres actualmente?"
+    "label": "¿Con qué frecuencia corres actualmente?",
+    "missing": "Elige el más parecido: de ello depende lo suave que empieza tu plan."
   },
   "sessions": {
     "longestNote": "La sesión más larga se convierte automáticamente en tu tirada larga."
@@ -193,5 +189,10 @@
     "needDistance": "Introduce primero la distancia de la carrera para fijar tu objetivo.",
     "time": "Tiempo",
     "pace": "Ritmo (min/km)"
+  },
+  "week": {
+    "title": "Tu semana",
+    "subtitle": "Cuántos días y cuánto tiempo. Puedes cambiarlo cuando quieras.",
+    "changeStyle": "Ver otros estilos"
   }
 }

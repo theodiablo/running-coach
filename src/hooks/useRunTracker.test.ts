@@ -188,6 +188,19 @@ describe("useRunTracker — prepare (before the countdown)", () => {
     expect(result.current.error).toBeTruthy();
   });
 
+  it("takes a GPS error down again once a usable fix arrives", () => {
+    const { result } = renderHook(() => useRunTracker());
+    act(() => result.current.start());
+    const w = recording();
+    act(() => w!.onErr?.({ code: 3, message: "", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }));
+    expect(result.current.error).toBeTruthy();
+    // Too coarse to use: the signal is not back yet.
+    feed(w, { latitude: 48.85, longitude: 2.29, accuracy: 500 }, START + 1000);
+    expect(result.current.error).toBeTruthy();
+    feed(w, { latitude: 48.85, longitude: 2.29, accuracy: 5 }, START + 2000);
+    expect(result.current.error).toBeNull();
+  });
+
   it("releases the watch when the countdown is cancelled", () => {
     const { result } = renderHook(() => useRunTracker());
     act(() => result.current.prepare());

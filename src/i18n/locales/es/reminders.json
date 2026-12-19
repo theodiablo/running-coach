@@ -25,5 +25,9 @@
     "bullet3": "Puedes desactivarlos cuando quieras en los ajustes, o desde las notificaciones de tu dispositivo.",
     "accept": "Activar recordatorios",
     "cancel": "Ahora no"
+  },
+  "onboarding": {
+    "title": "Recuérdame antes de cada sesión",
+    "body": "Un aviso corto antes de cada salida prevista, para que el plan no se desvíe sin que te des cuenta. Puedes desactivarlo cuando quieras."
   }
 }

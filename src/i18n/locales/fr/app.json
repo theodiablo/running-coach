@@ -1,5 +1,4 @@
 {
-  "signInFailed": "La connexion a échoué. Réessaie.",
   "header": {
     "settings": "Paramètres",
     "home": "Retour à l'accueil",
@@ -96,7 +95,10 @@
     "downloadingBody": "En arrière-plan, tu peux continuer.",
     "readyTitle": "Mise à jour téléchargée",
     "readyBody": "Redémarre l'app pour l'installer.",
-    "restart": "Redémarrer"
+    "restart": "Redémarrer",
+    "failedTitle": "La mise à jour n'a pas abouti",
+    "failedBody": "Vérifie ta connexion et réessaie.",
+    "retry": "Réessayer"
   },
   "review": {
     "title": "Un petit coup de pouce",

@@ -85,12 +85,15 @@ distance done, what's left), `freeOn`.
 - "Hear it" plays `guide.sample(prefs)` through `previewCue` (Android: the
   plugin's `preview`, since JS cues are silent there).
 
-**The first-tempo tour** (`GuidanceTour`): on the first tempo/intervals session
-the recorder opens with, the screen dims except the workout card, then the
-audio row. `settings.guidanceTourSeen` is spent the moment it shows; absent
-counts as unseen — unlike the seeded-false coach signposts — because it
-explains a behaviour change (guidance now talks by default) to exactly the
-runners who already had the recorder.
+**The audio hint** (`AudioHint`): one inline line between the workout card and
+the audio row on the idle recorder, for a plan session whose audio starts on
+(tempo, intervals and run/walk: `audioHintDue`, `specWantsAudio`), with no
+recovered run pending. Spent through
+`useSeenOnScreen`, not on mount, by `settings.guidanceTourSeen` (name kept so
+runners who saw the tour don't see this); absent counts as unseen, unlike the
+seeded-false coach signposts, because it explains a behaviour change (guidance
+talks by default) to runners who already had the recorder. Opening the workout
+or audio sheet while it shows is `hint_resolved` `acted`.
 
 ## Compilation — one source of truth with the prose
 
@@ -229,7 +232,7 @@ Guided workouts were premium-first; they moved to free with audio guidance
   distance/time on resume — rep boundaries recompute, announcements don't
   replay.
 - The pace verdict reads the tracker's 30s `curPace` window; on short reps the
-  verdict lags ~15s into the rep (why `PACE_CUE_MIN_INTO_STEP_SEC` exists).
+  verdict lags ~15s into the rep (why `CALLOUT_MIN_INTO_STEP_SEC` exists).
 - Distance boundaries on Android/iOS background resolve on the next accepted
   fix (≥2s apart) — a rep can overshoot by a few metres. Time boundaries are
   exact (Handler / scheduled one-shot).

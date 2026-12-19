@@ -2,86 +2,51 @@
 // caller scales (×3 for the 1080×1920 export). No roundRect/letterSpacing: the
 // iOS 15.4 floor has neither. docs/share-card.md ("Rendering").
 import type { Line, NumberModel, RouteModel, Stat, WeekModel } from "./cardModel";
-import type { RouteShape } from "./routeShape";
+import type { RouteShape, XY } from "./routeShape";
+import {
+  ACCENT, ACCENT_SOFT, CARD_H, CARD_W, DISPLAY, INK, LIGHT, LINE, MUTED, PAD, SOFT,
+  addressLine, brandMark, ellipsize, fitText, font, roundRectPath, text, wrapText,
+} from "./cardChrome";
+import type { Ctx, TFn } from "./cardChrome";
+export { CARD_H, CARD_W, ADDRESS_Y, fitText, roundRectPath, wrapText } from "./cardChrome";
+export type { TFn } from "./cardChrome";
 
-export const CARD_W = 360;
-export const CARD_H = 640;
 export const ROUTE_BOX = { x: 26, y: 64, w: 308, h: 300 };
 export const ROUTE_STROKE = 14;
 
-export type TFn = (key: string, vars?: Record<string, string | number>) => string;
-
-const INK = "#0b1220";
-const LIGHT = "#f8fafc";
-const MUTED = "#94a3b8";
-const SOFT = "#cbd5e1";
-const LINE = "#1e293b";
-const ACCENT = "#f97316";
-const ACCENT_SOFT = "#fdba74";
-const PAD = 26;
-
-const DISPLAY = "Archivo, Inter, sans-serif";
-const BODY = "Inter, Archivo, sans-serif";
-const font = (weight: number, size: number, family = BODY) => `${weight} ${size}px ${family}`;
+// A public card's route: paths already clipped clear of the circles, which are not kept.
+export type PublicShape = { paths: XY[][]; preclipped: true };
 
 // `source`: a vendor attribution the image must carry ("Garmin Forerunner 965"); docs/integrations-garmin.md.
-export type CardView = { source?: string | null } & (
-  | { style: "route"; model: RouteModel; shape: RouteShape | null; showRoute: boolean; date: string; footer: Line; t: TFn }
+export type CardView = { source?: string | null; cheers?: Line | null } & (
+  | { style: "route"; model: RouteModel; shape: RouteShape | PublicShape | null; showRoute: boolean; date: string; footer: Line; t: TFn }
   | { style: "number"; model: NumberModel; date: string; t: TFn }
   | { style: "week"; model: WeekModel; dayLabels: string[]; runFigure: string; runLine: string; t: TFn });
 
-type Ctx = CanvasRenderingContext2D;
-
-export function roundRectPath(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
-}
-
 const tr = (t: TFn, l: Line) => t(l.key, l.vars);
 
-// Shrinks to `min` before ellipsing, so a long locale still fits its column.
-export function fitText(ctx: Ctx, text: string, maxW: number, weight: number, size: number, min: number, family = BODY): string {
+const BRAND = "Running Coach";
+
+// A footer is never cut mid-word: when the attribution doesn't fit beside the device name it becomes the brand alone.
+export function fitFooter(ctx: Ctx, full: string, maxW: number, weight: number, size: number, min: number): string {
   for (let s = size; s >= min; s--) {
-    ctx.font = font(weight, s, family);
-    if (ctx.measureText(text).width <= maxW) return text;
+    ctx.font = font(weight, s);
+    if (ctx.measureText(full).width <= maxW) return full;
   }
-  return ellipsize(ctx, text, maxW);
+  return fitText(ctx, BRAND, maxW, weight, size, min);
 }
 
-function ellipsize(ctx: Ctx, text: string, maxW: number): string {
-  if (ctx.measureText(text).width <= maxW) return text;
-  let s = text;
-  while (s.length > 1 && ctx.measureText(s + "…").width > maxW) s = s.slice(0, -1);
-  return s.trimEnd() + "…";
-}
-
-// Word-wraps to at most `maxLines`; whatever doesn't fit ellipses the last line.
-export function wrapText(ctx: Ctx, text: string, maxW: number, maxLines: number): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let cur = "";
-  for (const w of words) {
-    const next = cur ? cur + " " + w : w;
-    if (ctx.measureText(next).width <= maxW) { cur = next; continue; }
-    if (cur) lines.push(cur);
-    cur = w;
-    if (lines.length === maxLines) break;
-  }
-  if (cur && lines.length < maxLines) lines.push(cur);
-  const used = lines.slice(0, maxLines);
-  const rest = words.join(" ") !== used.join(" ");
-  for (let i = 0; i < used.length - 1; i++) used[i] = ellipsize(ctx, used[i], maxW);
-  if (used.length) {
-    const last = used.length - 1;
-    used[last] = rest ? ellipsize(ctx, used[last] + "…", maxW).replace(/……$/, "…") : ellipsize(ctx, used[last], maxW);
-  }
-  return used;
+// A small pill under the headline; `fill` and `ink` follow the style's own palette.
+function cheersPill(ctx: Ctx, t: TFn, line: Line | null | undefined, y: number, fill: string, ink: string) {
+  if (!line) return;
+  const label = tr(t, line);
+  const f = font(700, 13);
+  ctx.font = f;
+  const w = Math.min(ctx.measureText(label).width + 24, CARD_W - 2 * PAD);
+  roundRectPath(ctx, PAD, y, w, 28, 14);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  text(ctx, ellipsize(ctx, label, w - 24), PAD + 12, y + 19, f, ink);
 }
 
 // Right-aligned on the baseline; returns the width it took (0 without a source).
@@ -90,32 +55,6 @@ function sourceTag(ctx: Ctx, source: string | null | undefined, y: number, color
   const s = fitText(ctx, source, 150, 600, 11, 9);
   text(ctx, s, CARD_W - PAD, y, ctx.font, color, "right");
   return ctx.measureText(s).width + 12;
-}
-
-function text(ctx: Ctx, s: string, x: number, y: number, f: string, color: string, align: CanvasTextAlign = "left") {
-  ctx.font = f;
-  ctx.fillStyle = color;
-  ctx.textAlign = align;
-  ctx.textBaseline = "alphabetic";
-  ctx.fillText(s, x, y);
-}
-
-function brandMark(ctx: Ctx, x: number, y: number, w: number, color: string) {
-  const k = w / 220;
-  const pts = [[10, 80], [60, 80], [78, 44], [96, 96], [114, 60], [132, 80], [160, 80], [200, 28]];
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 16 * k;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  pts.forEach(([px, py], i) => (i ? ctx.lineTo(x + px * k, y + py * k) : ctx.moveTo(x + px * k, y + py * k)));
-  ctx.stroke();
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x + 200 * k, y + 28 * k, 12 * k, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
 }
 
 function checkMark(ctx: Ctx, cx: number, cy: number, size: number, color: string) {
@@ -173,22 +112,36 @@ export function clipOutsideMask(ctx: Ctx, box: { x: number; y: number; w: number
   }
 }
 
-// A public card never draws an unmasked route: no mask, no line.
-export function drawRouteLine(ctx: Ctx, shape: RouteShape) {
-  if (!shape.masked || shape.maskRadiusPx == null) return;
-  ctx.save();
-  clipOutsideMask(ctx, ROUTE_BOX, [shape.start, shape.finish], shape.maskRadiusPx);
+function strokePaths(ctx: Ctx, paths: XY[][]) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (const [width, color] of [[ROUTE_STROKE, LINE], [5, ACCENT]] as const) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
-    for (const path of shape.paths) {
+    for (const path of paths) {
       ctx.beginPath();
       path.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.stroke();
     }
   }
+}
+
+// A public card never draws an unmasked route: no mask, no line.
+export function drawRouteLine(ctx: Ctx, shape: RouteShape) {
+  if (!shape.masked || shape.maskRadiusPx == null) return;
+  ctx.save();
+  clipOutsideMask(ctx, ROUTE_BOX, [shape.start, shape.finish], shape.maskRadiusPx);
+  strokePaths(ctx, shape.paths);
+  ctx.restore();
+}
+
+// The public page's twin: the paths were clipped when published, so only the box clips.
+export function drawRoutePaths(ctx: Ctx, paths: XY[][]) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ROUTE_BOX.x, ROUTE_BOX.y, ROUTE_BOX.w, ROUTE_BOX.h);
+  ctx.clip();
+  strokePaths(ctx, paths);
   ctx.restore();
 }
 
@@ -200,7 +153,10 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   text(ctx, "Running Coach", PAD + 37, 43, font(700, 13), LIGHT);
   text(ctx, v.date, CARD_W - PAD, 43, font(400, 12), MUTED, "right");
 
-  if (v.showRoute && v.shape) drawRouteLine(ctx, v.shape);
+  if (v.showRoute && v.shape) {
+    if ("preclipped" in v.shape) drawRoutePaths(ctx, v.shape.paths);
+    else drawRouteLine(ctx, v.shape);
+  }
   else {
     const big = model.stats[0];
     ctx.font = font(900, 84, DISPLAY);
@@ -221,13 +177,15 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
     const f = font(700, 13);
     ctx.font = f;
     const w = Math.min(ctx.measureText(label).width + 24, CARD_W - 2 * PAD);
-    roundRectPath(ctx, PAD, 526, w, 30, 15);
+    roundRectPath(ctx, PAD, 522, w, 30, 15);
     ctx.fillStyle = "rgba(249,115,22,0.14)";
     ctx.fill();
-    text(ctx, ellipsize(ctx, label, w - 24), PAD + 12, 546, f, ACCENT_SOFT);
+    text(ctx, ellipsize(ctx, label, w - 24), PAD + 12, 542, f, ACCENT_SOFT);
   }
-  const tag = sourceTag(ctx, v.source, 616, MUTED);
-  text(ctx, fitText(ctx, tr(t, v.footer), CARD_W - 2 * PAD - tag, 400, 11, 9), PAD, 616, ctx.font, MUTED);
+  cheersPill(ctx, t, v.cheers, model.pill ? 558 : 522, "rgba(249,115,22,0.14)", ACCENT_SOFT);
+  const tag = sourceTag(ctx, v.source, 600, MUTED);
+  text(ctx, fitFooter(ctx, tr(t, v.footer), CARD_W - 2 * PAD - tag, 400, 11, 9), PAD, 600, ctx.font, MUTED);
+  addressLine(ctx, PAD, MUTED);
 }
 
 function drawNumberCard(ctx: Ctx, v: Extract<CardView, { style: "number" }>) {
@@ -274,9 +232,11 @@ function drawNumberCard(ctx: Ctx, v: Extract<CardView, { style: "number" }>) {
   ctx.fillStyle = INK;
   ctx.fillRect(PAD, 508, CARD_W - 2 * PAD, 2);
   statsRow(ctx, t, model.stats, 512, { size: 22, label: INK, value: INK, unit: INK, labelWeight: 700 });
+  cheersPill(ctx, t, v.cheers, 420, INK, ACCENT_SOFT);
   brandMark(ctx, PAD, 590, 33, INK);
   text(ctx, "Running Coach", PAD + 41, 604, font(700, 14), INK);
   sourceTag(ctx, v.source, 604, INK);
+  addressLine(ctx, PAD + 41, "rgba(11,18,32,0.8)");
 }
 
 function drawWeekCard(ctx: Ctx, v: Extract<CardView, { style: "week" }>) {
@@ -351,9 +311,11 @@ function drawWeekCard(ctx: Ctx, v: Extract<CardView, { style: "week" }>) {
   text(ctx, fitText(ctx, v.runFigure, maxW, 900, 52, 28, DISPLAY), PAD, y + 54, ctx.font, LIGHT);
   text(ctx, fitText(ctx, v.runLine, maxW, 600, 15, 11), PAD, y + 82, ctx.font, SOFT);
 
-  brandMark(ctx, PAD, 602, 29, ACCENT);
-  const tag = sourceTag(ctx, v.source, 615, SOFT);
-  text(ctx, fitText(ctx, t("shareCard.week.footer"), maxW - 40 - tag, 400, 12, 9), PAD + 37, 615, ctx.font, SOFT);
+  cheersPill(ctx, t, v.cheers, 548, "rgba(249,115,22,0.14)", ACCENT_SOFT);
+  brandMark(ctx, PAD, 591, 29, ACCENT);
+  const tag = sourceTag(ctx, v.source, 604, SOFT);
+  text(ctx, fitFooter(ctx, t("shareCard.week.footer"), maxW - 40 - tag, 400, 12, 9), PAD + 37, 604, ctx.font, SOFT);
+  addressLine(ctx, PAD + 37, MUTED);
 }
 
 export function drawCard(ctx: Ctx, view: CardView, scale = 1) {

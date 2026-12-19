@@ -4,6 +4,7 @@
 
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
 import * as sharedPremium from "../supabase/functions/_shared/premium.mjs";
+import { featuresFrom } from "./features";
 import { supabase } from "./supabase";
 
 // The entitlement predicate itself lives with the edge functions so client and
@@ -13,21 +14,61 @@ import { supabase } from "./supabase";
 export const isPremiumActive: (premiumUntil: string | null | undefined, now?: number) => boolean =
   (sharedPremium as { isPremiumActive: (u: string | null | undefined, now?: number) => boolean }).isPremiumActive;
 
-// Read the caller's own premium_until. NEVER throws: any failure resolves null (free tier), so a failed fetch degrades the
-// UI instead of blocking the app; safe because the server is the real gate. The teaser sheet refetches on open.
-export async function fetchPremiumUntil(uid: string): Promise<string | null> {
+export interface PremiumState { until: string | null; features: string[] }
+
+// Read the caller's own premium_until AND per-account feature flags in ONE request. Resolves null on any failure so a
+// re-read can keep the last known value; safe because the server is the real gate. A missing `features` column (42703:
+// functions/app deploy before the migration) must not demote a premium runner, so that one error re-reads premium_until alone.
+export async function readPremiumState(uid: string): Promise<PremiumState | null> {
   try {
-    const { data, error } = await supabase
-      .from("profiles").select("premium_until").eq("id", uid).maybeSingle();
-    if (error) return null;
+    let { data, error } = await supabase
+      .from("profiles").select("premium_until, features").eq("id", uid).maybeSingle();
+    if (error?.code === "42703") {
+      ({ data, error } = await supabase
+        .from("profiles").select("premium_until").eq("id", uid).maybeSingle());
+    }
+    if (error || data == null) return null; // every account has a row; none means an anonymous read (RLS)
     const value = data?.premium_until;
-    return typeof value === "string" ? value : null;
+    return { until: typeof value === "string" ? value : null, features: featuresFrom({ data, error: null }, "features") };
   } catch {
     return null;
   }
 }
 
-// Whether a free user may see the locked "coming soon" teaser. False until there is a purchase flow (a permanently locked
-// button is App Store 2.1 placeholder UI); unveil plan in docs/monetization.md (flip back to `!isIos`, not `true`).
-// Annotated `boolean` so call sites don't narrow to a literal `false`.
-export const canShowPremiumTeaser: boolean = false;
+// NEVER throws: a failed read is free / no flags, so it degrades the UI instead of blocking the app.
+export async function fetchPremiumState(uid: string): Promise<PremiumState> {
+  return (await readPremiumState(uid)) ?? { until: null, features: [] };
+}
+
+export async function fetchPremiumUntil(uid: string): Promise<string | null> {
+  return (await fetchPremiumState(uid)).until;
+}
+
+// The globally-enabled flags (app_config.enabled_features, world-readable). A success is cached for the process and
+// re-read only with `fresh`; a failed read is not cached (the next plain call retries) and resolves the last value
+// read, none if never read, so a failed re-read never flips a flag off.
+let globalFeaturesRead: Promise<string[]> | null = null;
+let lastGlobalFeatures: string[] = [];
+export function fetchGlobalFeatures(opts?: { fresh?: boolean }): Promise<string[]> {
+  if (!globalFeaturesRead || opts?.fresh) {
+    const read = (async () => {
+      const { data, error } = await supabase.from("app_config").select("enabled_features").eq("id", 1).maybeSingle();
+      if (error) throw error;
+      const list = featuresFrom({ data, error: null }, "enabled_features");
+      lastGlobalFeatures = list;
+      return list;
+    })();
+    globalFeaturesRead = read;
+    read.catch(() => { if (globalFeaturesRead === read) globalFeaturesRead = null; });
+  }
+  return globalFeaturesRead.catch(() => lastGlobalFeatures);
+}
+
+// Test seam: forget the session cache.
+export const resetGlobalFeaturesCache = () => { globalFeaturesRead = null; lastGlobalFeatures = []; };
+
+// Asks the server to re-read this account's entitlement from the store ledger now (premium-sync), so activation
+// does not wait on a late or lost webhook. States nothing: the server decides. Never throws.
+export async function requestPremiumSync(): Promise<void> {
+  try { await supabase.functions.invoke("premium-sync", { method: "POST" }); } catch { /* the poll carries on */ }
+}

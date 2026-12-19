@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { RecorderSheet, Segmented, SheetLabel, Stepper } from "../components/RecorderSheet";
 import { WorkoutTimeline } from "../components/WorkoutCard";
-import { fmt } from "../utils/format";
+import { fmt, mmss } from "../utils/format";
 import { SPEC_LIMITS, WORKOUT_TYPES, compileSpec, isOpenSpec, type WorkoutSpec } from "../utils/workoutSpec";
 
 // "Today's run": what this recording is — kind of run, distance or duration,
@@ -17,7 +17,6 @@ const HR_ZONE_OPTIONS: ([number, number] | null)[] = [
 const sameZone = (a: [number, number] | null, b: [number, number] | null) =>
   a === b || (!!a && !!b && a[0] === b[0] && a[1] === b[1]);
 
-const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 const DEFAULT_PACE = 330;
 
 function UnitSwitch<T extends string>({ value, options, onChange, label }: {

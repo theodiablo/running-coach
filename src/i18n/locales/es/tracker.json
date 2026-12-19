@@ -31,7 +31,9 @@
     "open": "Abrir",
     "tracking": "Entrenamiento en curso",
     "paused": "En pausa",
-    "stopped": "Entrenamiento terminado, sin guardar"
+    "stopped": "Entrenamiento terminado, sin guardar",
+    "stoppedSession": "Sesión terminada, sin guardar",
+    "saveFirst": "Guarda o descarta primero este"
   },
   "countdown": {
     "go": "¡Ya!"
@@ -46,14 +48,16 @@
     "noGps": "No se guardó ninguna posición GPS.",
     "resume": "Reanudar",
     "discard": "Descartar",
-    "from": "Registrado el {{date}}."
+    "from": "Registrado el {{date}}.",
+    "discardConfirm": "¿Descartar el entrenamiento que no terminaste? Se perderá lo que se grabó."
   },
   "stats": {
     "km": "km",
     "time": "duración",
     "pace": "ritmo",
     "elev": "desnivel",
-    "heart": "pulso"
+    "heart": "pulso",
+    "avgPace": "ritmo medio"
   },
   "hr": {
     "bpm": "ppm",
@@ -313,6 +317,7 @@
     "share": "Compartir en directo",
     "shareLive": "En directo en tu enlace mientras grabas",
     "shareNoLink": "Activado · crea un enlace para enviar",
+    "shareUnsent": "Activado · nadie tiene aún tu enlace",
     "routeHint": "Encuentra un circuito cerca",
     "clearRoute": "Quitar la ruta",
     "audioOnKm": "Activado · cada km"
@@ -328,20 +333,9 @@
     "audioOn": "Audio activado",
     "audioOff": "Audio apagado",
     "sharing": "En directo",
-    "notShared": "Sin compartir"
+    "notShared": "Compartir en directo"
   },
-  "tour": {
-    "next": "Siguiente",
-    "skip": "Saltar",
-    "workoutTitle": "El entrenamiento de tu plan está cargado",
-    "workoutBody": "El ritmo, la zona de pulso y la estructura vienen de tu plan. Toca la tarjeta para cambiar lo que quieras hoy.",
-    "audioTitle": "Tu coach puede guiarte por voz",
-    "audio1": "Cada {{every}} oirás tu ritmo y tu pulso frente al entrenamiento.",
-    "audio2Reps": "Se anuncian cada serie y cada recuperación.",
-    "audio2Steps": "Se anuncian el calentamiento, el tempo y la vuelta a la calma.",
-    "audio3": "Toca aquí para cambiar cada cuánto habla. Activada para tempo y series, desactivada para rodajes suaves.",
-    "audio1Km": "Cada kilómetro oirás tu ritmo y tu pulso frente al entrenamiento."
-  },
+  "audioHint": "El entrenamiento de hoy viene de tu plan, y tu coach te guía en voz alta. Toca el entrenamiento o la guía de audio para cambiar cualquiera de los dos.",
   "gps": {
     "refused": "Puede que el GPS no registre con la pantalla apagada ahora mismo. Mantén la app abierta un momento.",
     "recovered": "Puede que el GPS se detuviera un rato con la pantalla apagada, así que podría faltar distancia en este entrenamiento."

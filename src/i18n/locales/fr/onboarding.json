@@ -47,11 +47,8 @@
   "race": {
     "title": "Ta course",
     "subtitle": "Cherche ta course dans le catalogue.",
-    "pickedMeta": "{{date}} · {{km}} km",
-    "pickedMetaElev": "{{date}} · {{km}} km · +{{m}} m",
     "change": "Changer",
     "searchPlaceholder": "Recherche courses, villes…",
-    "resultMeta": "{{place}} · {{date}} · {{km}} km",
     "addSubtitle": "Cette course devient ton objectif et aide les autres à la trouver.",
     "manualLink": "La saisir juste pour moi →",
     "dateLabel": "Date de la course",
@@ -64,7 +61,7 @@
     "pickedToast": "C'est ta course."
   },
   "raceGoal": {
-    "title": "Objectif et jours d'entraînement",
+    "title": "Ton objectif",
     "subtitle": "Un objectif réaliste est proposé. Ajuste-le si tu veux."
   },
   "liveRace": {
@@ -140,8 +137,6 @@
     "dontKnow": "Je ne connais pas ma FC max",
     "enterBirthYear": "Saisis ton année de naissance ci-dessus pour l'estimer.",
     "estimated": "Estimée à partir de l'âge (Tanaka, 208 − 0,7×âge) : {{max}} bpm de FC max, avec une FC de repos typique de 60 bpm.",
-    "sensorTitle": "Tu portes un capteur de fréquence cardiaque ?",
-    "sensorBody": "Associe une ceinture ou une montre qui diffuse la fréquence cardiaque et on l'enregistre pendant tes sorties, sans rien saisir.",
     "sensorCta": "Connecter un capteur",
     "sensorPaired": "{{name}} associé. L'enregistrement démarrera à ta prochaine sortie."
   },
@@ -183,7 +178,8 @@
     "blockWeeks": "semaines par bloc"
   },
   "level": {
-    "label": "À quelle fréquence cours-tu actuellement ?"
+    "label": "À quelle fréquence cours-tu actuellement ?",
+    "missing": "Choisis le plus proche : c'est ce qui règle la douceur du début de ton plan."
   },
   "sessions": {
     "longestNote": "La séance la plus longue devient automatiquement ta sortie longue."
@@ -193,5 +189,10 @@
     "needDistance": "Saisis d'abord la distance de la course pour définir ton objectif.",
     "time": "Temps",
     "pace": "Allure (min/km)"
+  },
+  "week": {
+    "title": "Ta semaine",
+    "subtitle": "Combien de jours, et combien de temps. Tu pourras changer à tout moment.",
+    "changeStyle": "Voir les autres styles"
   }
 }

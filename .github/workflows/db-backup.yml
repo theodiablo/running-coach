@@ -87,6 +87,7 @@ env:
 jobs:
   backup:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # The backup role trusts only this environment (infra/backup.tf).
     environment: backup
     steps:
@@ -203,7 +204,10 @@ jobs:
           # pg_dump emits COPY blocks for data by default: they restore far
           # faster than per-row INSERTs and survive rows that would trip a
           # per-statement error.
-          pg_dump --dbname "$SUPABASE_DB_URL" --data-only "${schemas[@]}" > "$dir/data.sql"
+          # share_card_images holds public preview PNGs that expire in 30 days:
+          # not worth the bytes, and a restored page just serves the generic image.
+          pg_dump --dbname "$SUPABASE_DB_URL" --data-only "${schemas[@]}" \
+            --exclude-table-data=public.share_card_images > "$dir/data.sql"
           echo "::endgroup::"
 
           # A backup that silently contains nothing is worse than no backup —

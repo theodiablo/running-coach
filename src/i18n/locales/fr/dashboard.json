@@ -106,8 +106,7 @@
   "viewAll": "Tout voir",
   "empty": {
     "noRuns": "Pas encore de sortie.",
-    "hint": "Touche + en bas pour ajouter ta première sortie.",
-    "restore": "Des données d'une version précédente ? Ouvre Paramètres (engrenage, en haut à droite) → Restaurer."
+    "hint": "Touche + en bas pour ajouter ta première sortie."
   },
   "recovery": {
     "title": "Sortie interrompue détectée",
@@ -131,12 +130,18 @@
       "healthy": "Rester en bonne santé et régulier"
     },
     "light": "{{target}} · plan léger",
-    "blockCheckpoint": "Bloc {{block}} · séance test le {{date}}",
+    "blockCheckpoint": "Bloc {{block}} · séance test le {{date}}, pour voir tranquillement le chemin parcouru",
     "block": "Bloc {{block}}",
     "blockDone": "Bloc {{block}} terminé",
     "blockDoneSub": "Ta séance test est faite. Voici le bloc.",
     "autoStarted": "On a lancé un plan tranquille pour te garder en mouvement, à peu près au volume que tu courais. Tu peux le changer quand tu veux.",
     "change": "Changer d'objectif",
     "changeAuto": "Changer ce plan"
+  },
+  "garminIntro": {
+    "title": "Tes sorties Garmin, directement ici",
+    "body": "Connecte Garmin Connect et chaque sortie enregistrée sur ta montre arrive ici dès sa synchronisation, avec le parcours, l'allure et la fréquence cardiaque. Tu peux laisser ton téléphone à la maison. Les sorties d'avant la connexion restent sur Garmin ; importe-les en fichiers .fit.",
+    "connect": "Connecter Garmin",
+    "notNow": "Pas maintenant"
   }
 }

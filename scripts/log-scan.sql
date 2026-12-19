@@ -24,13 +24,13 @@ select src, code, what, n from (
                 'token', 'signup', 'recover', 'verify', 'user', 'logout', 'otp', 'magiclink', 'authorize',
                 'callback', 'admin', 'settings', 'health', 'factors', 'resend', 'reauthenticate', 'invite',
                 'rpc', 'agent_rounds', 'agent_trajectories', 'agent_usage', 'app_config', 'app_state',
-                'apple_auth_grants', 'beta_feedback', 'coach_feedback', 'contribution_notifications',
+                'apple_auth_grants', 'beta_feedback', 'coach_feedback', 'contribution_notifications', 'email_preferences', 'entitlement_events',
                 'integration_connections', 'integration_staged_workouts', 'integration_sync_usage',
                 'live_broadcast_viewers', 'live_broadcasts', 'live_runs', 'live_share_tokens', 'polar_tokens',
                 'profiles', 'qr_scans', 'race_crawl_items', 'race_editions', 'race_field_members', 'race_group_members', 'race_group_opens', 'race_groups', 'race_reports', 'races', 'route_suggest_usage',
-                'run_routes', 'saved_routes', 'share_card_counts', 'shell_diagnostics', 'signup_source_counts', 'websocket', 'object', 'bucket',
-                'admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-publish',
-                'live-watch', 'notify-contribution', 'polar-import', 'route-suggest', 'suunto-import',
+                'run_debriefs', 'run_routes', 'saved_routes', 'share_card_counts', 'share_card_images', 'share_card_opens', 'share_cards', 'shell_diagnostics', 'signup_link_counts', 'signup_source_counts', 'websocket', 'object', 'bucket',
+                'admin-metrics', 'apple-auth', 'c', 'coach-agent', 'crash-alert', 'coros-import', 'email-unsubscribe', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
+                'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'share-card-publish', 'suunto-import',
                 'suunto-webhook'], s[4]),
                 s[4], 'other')), 'other') as what
     from logs
@@ -50,8 +50,8 @@ select src, code, what, n from (
   union all
   -- Any 5xx from an edge function.
   select 'function' as src, log_attributes['response.status_code'] as code,
-         if(has(['admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-publish',
-                 'live-watch', 'notify-contribution', 'polar-import', 'route-suggest', 'suunto-import',
+         if(has(['admin-metrics', 'apple-auth', 'c', 'coach-agent', 'crash-alert', 'coros-import', 'email-unsubscribe', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
+                 'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'share-card-publish', 'suunto-import',
                  'suunto-webhook'], splitByChar('/', log_attributes['request.pathname'])[4]),
             splitByChar('/', log_attributes['request.pathname'])[4], 'other') as what, count() as n
   from logs
@@ -74,10 +74,20 @@ select src, code, what, n from (
   group by what having n >= 10
 
   union all
+  -- Share cards: a report filed (take it down or dismiss it, docs/monitoring.md), or an image
+  -- row more than a day past its 30-day expiry (the purge is not running). Counts only.
+  select 'share-card' as src, if(position(event_message, 'share_card_report') > 0, 'report', 'stale-image') as code,
+         'function log' as what, count() as n
+  from logs
+  where source = 'function_logs'
+    and (position(event_message, 'share_card_report') > 0 or position(event_message, 'share_card_images_stale') > 0)
+  group by code having n >= 1
+
+  union all
   -- Calls of 30 s or more: a function drifting toward its wall-clock limit.
   select 'function-slow' as src, '>=30s' as code,
-         if(has(['admin-metrics', 'apple-auth', 'coach-agent', 'crash-alert', 'coros-import', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-publish',
-                 'live-watch', 'notify-contribution', 'polar-import', 'route-suggest', 'suunto-import',
+         if(has(['admin-metrics', 'apple-auth', 'c', 'coach-agent', 'crash-alert', 'coros-import', 'email-unsubscribe', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
+                 'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'share-card-publish', 'suunto-import',
                  'suunto-webhook'], splitByChar('/', log_attributes['request.pathname'])[4]),
             splitByChar('/', log_attributes['request.pathname'])[4], 'other') as what, count() as n
   from logs
@@ -90,7 +100,10 @@ select src, code, what, n from (
   select 'postgres' as src, log_attributes['parsed.error_severity'] as code,
          log_attributes['parsed.sql_state_code'] as what, count() as n
   from logs
+  -- Typos in SQL hand-run through the Supabase MCP connector are not app errors.
   where source = 'postgres_logs' and log_attributes['parsed.error_severity'] in ('ERROR', 'FATAL', 'PANIC')
+    and not (log_attributes['parsed.application_name'] = 'mgmt-api'
+             and position(log_attributes['parsed.query'], '-- source: POST /mcp') > 0)
   group by code, what
   having n >= if(code = 'ERROR' and what in ('42501', 'P0001', '23505'), 25, 1)
 

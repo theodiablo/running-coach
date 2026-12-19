@@ -73,6 +73,9 @@ function liveSection(l) {
     row("This week", `${l.runs_7d} runs by ${l.runners_7d} runners ${prev(l.runs_prev7d)}`),
     row("Public", `${l.public_7d} shared, ${l.watched_7d} watched ${prev(l.watched_prev7d)}, ${l.page_loads_7d} page loads`),
     row("Share links", `${l.runners_with_link} runners hold one`),
+    // Absent before the cheers migration; "taps, not people" (docs/cheers.md).
+    ...(l.cheered_7d != null && l.cheers_7d != null
+      ? [row("Cheered", `${l.cheered_7d} runs, ${l.cheers_7d} cheers (prev ${l.cheered_prev7d ?? 0}, ${l.cheers_prev7d ?? 0})`)] : []),
   ];
 }
 
@@ -106,6 +109,19 @@ function shareCardSection(s) {
   ];
 }
 
+// The cards that are not a run's, one line per style with any activity; absent before the migration.
+const MOMENT_STYLES = [["badge", "badge"], ["badges", "badges progress"], ["stats", "stats"], ["year", "year in review"]];
+
+function shareMomentsSection(s) {
+  const week = s["7d"] ?? {};
+  const lines = MOMENT_STYLES.flatMap(([key, label]) => {
+    const m = week[key];
+    if (!m || !(m.opened || m.shared || m.saved)) return [];
+    return [row(label, `${m.opened} opened, ${m.shared} shared, ${m.saved} downloaded`)];
+  });
+  return lines.length ? ["", "Share moments (7 full days, approximate)", ...lines] : [];
+}
+
 // The onboarding question, counted per calendar month for runners who were shown it and
 // finished onboarding. A skipped question is `unanswered`.
 const sourceLine = ({ unanswered = 0, ...answers }) => {
@@ -123,6 +139,22 @@ function signupSourceSection(s) {
   ];
 }
 
+// Which kind of link brought each new runner, Android and web only (iPhone is unmeasured), so it is not
+// comparable row by row with the question above: different denominators. Fixed order, zeros kept.
+const LINK_ORDER = [["share_card", "share card"], ["live", "live"], ["invite", "invite"], ["flyer", "flyer"], ["other", "other"], ["none", "none"]];
+const linkLine = (w) =>
+  LINK_ORDER.some(([k]) => w[k]) ? LINK_ORDER.map(([k, label]) => `${label} ${w[k] ?? 0}`).join(" \u00b7 ") : "none measured yet";
+
+function signupLinkSection(s) {
+  return [
+    "",
+    "Which link brought new runners (Android and web, calendar months, approximate)",
+    row("This month", linkLine(s.month ?? {})),
+    row("Last month", linkLine(s.prev_month ?? {})),
+    row(`Since ${s.since ?? "the start"}`, linkLine(s.total ?? {})),
+  ];
+}
+
 // Counted from member rows; opens are last full week's invite-page totals (an anonymous weekly counter).
 function raceGroupsSection(g) {
   const o = g.opens_last_week ?? {};
@@ -134,6 +166,20 @@ function raceGroupsSection(g) {
     row("This week", `${g.created_7d} groups started, ${g.joins_7d} joined by link (${g.new_runner_joins_7d} new runners)`),
     row("Invite page", `last full week: ${opened} opened${odd ? ` (${odd})` : ""}`),
     row("Upcoming groups", `${g.active} of 2+`),
+  ];
+}
+
+// Counted from share_cards rows; opens are last full week's page totals (an anonymous weekly counter).
+function sharePageSection(p) {
+  const created = p.created_7d ?? {};
+  const o = p.opens_last_week ?? {};
+  const total = (created.route ?? 0) + (created.number ?? 0) + (created.week ?? 0);
+  return [
+    "",
+    "Shared card pages",
+    row("Created", `${total} this week (${tally(created)})`),
+    row("Now", `${p.live} live, ${p.removed} removed, ${p.live_images} with a preview image`),
+    row("Page opens", `last full week: ${(o.ok ?? 0) + (o.gone ?? 0)} opened${o.gone ? ` (${o.gone} dead links)` : ""}`),
   ];
 }
 
@@ -177,9 +223,12 @@ export function formatDigest(m, { crashes = null } = {}) {
     row("Beta feedback", m.feedback.beta_7d),
     row("Coach flags", m.feedback.coach_flags_7d),
     ...(m.signup_source ? signupSourceSection(m.signup_source) : []),
+    ...(m.signup_link ? signupLinkSection(m.signup_link) : []),
     ...(m.race_groups ? raceGroupsSection(m.race_groups) : []),
+    ...(m.share_page ? sharePageSection(m.share_page) : []),
     ...(m.qr ? storeLinkSection(m.qr) : []),
     ...(m.share_card ? shareCardSection(m.share_card) : []),
+    ...(m.share_moments ? shareMomentsSection(m.share_moments) : []),
     ...(m.live ? liveSection(m.live) : []),
     ...formatCrashSection(crashes),
     "",

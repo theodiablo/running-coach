@@ -33,19 +33,23 @@ import { RadioRow } from "../components/ui/RowButton";
 import { Button } from "../components/ui/Button";
 import { useBlePairing, type BleDevice } from "../hooks/useBlePairing";
 import { BleScanList } from "../components/BleScanList";
+import { RunsWithPicker } from "../components/RunsWithPicker";
+import { OnboardingReminderRow } from "../components/OnboardingReminderRow";
+import { isRunsWith, isWatchBrand } from "../utils/runsWith";
 import { editionLabel, findEdition } from "../utils/races";
 import { listKnownRaces } from "../races";
 import { peekJoinIntent } from "../utils/landingIntent";
+import { countSignupLink, landingLinkType } from "../utils/linkSource";
 import { useRaceSearch } from "../hooks/useRaceSearch";
 import { ANY_DISTANCE, DEFAULT_FILTERS, RADII, matchingEditions, searchParams } from "../utils/raceFilters";
 import type { DistanceRange, RaceFilters } from "../utils/raceFilters";
 import { DistanceRangeSlider } from "../components/races/DistanceRangeSlider";
-import { deriveAge, runnerAge, tanakaMaxHR } from "../utils/hr";
+import { deriveAge, tanakaMaxHR } from "../utils/hr";
 import { buildPlan } from "../utils/plan";
 import type { PlanSessionInput } from "../utils/plan";
 import { ymd, fmt } from "../utils/format";
 import { OPEN_BLOCK_WEEKS } from "../utils/openBlocks";
-import type { CatalogueEdition, CatalogueRace, GoalKind, HealthAck, HrMethod, Intent, JoinedEdition, OpenTarget, SettingsState } from "../types";
+import type { CatalogueEdition, CatalogueRace, GoalKind, HealthAck, HrMethod, Intent, JoinedEdition, OpenTarget, RunsWith, SettingsState, WatchBrand } from "../types";
 
 type OnboardingProgress = Partial<SettingsState>;
 type OnboardingCompletePayload = {
@@ -69,10 +73,13 @@ type OnboardingCompletePayload = {
     goalKind: GoalKind;
     openTarget?: OpenTarget;
   } | null;
-  hr: Pick<SettingsState, "birthYear" | "age" | "maxHR" | "restHR"> | null;
+  hr: Pick<SettingsState, "birthYear" | "maxHR" | "restHR"> | null;
   // Set only when a strap was paired here — pairing IS choosing it as the HR
   // source, the same rule the Connections card follows.
   hrMethod: HrMethod | null;
+  // "What do you run with?", recorded only: nothing is connected from onboarding.
+  runsWith: RunsWith | null;
+  watchBrand: WatchBrand | null;
   healthAck: NonNullable<HealthAck>;
   // The live branch's race (a catalogue edition, saved as a participation, never
   // a plan target) and whether the share link already went out.
@@ -120,6 +127,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   // False for a runner who resumed past the question: they were never asked, so they aren't counted.
   const [sourceAsked, setSourceAsked] = useState(cur === "source");
   const counted = useRef(false);
+  // Web only, read at mount: the stash is spent as onboarding begins. Android reads Play's referrer at completion.
+  const [webLink] = useState(() => (isNative ? null : landingLinkType()));
+  const linkCounted = useRef(false);
   const [raceDate,      setRaceDate] = useState(settings.raceDate || "");
   const [distanceKm,    setDist] = useState<string | number>(settings.distanceKm || "");
   const [raceElevation, setElev] = useState<string | number>(settings.raceElevation || 0);
@@ -168,19 +178,20 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const [fitDist, setFitDist] = useState(5);
   const [selKey,  setSelKey]  = useState("5");
 
-  // Heart rate (optional). Birth year, not age, so it never goes stale; a
-  // legacy-age resume seeds a derived year (±1 yr is fine for Tanaka).
+  // Heart rate (optional). Birth year, not age, so it never goes stale.
   const thisYear = new Date().getFullYear();
-  const legacyAge = runnerAge(settings);
-  const [birthYear, setBirthYear] = useState(
-    String(settings.birthYear || (legacyAge != null ? thisYear - legacyAge : "") || ""));
+  const [birthYear, setBirthYear] = useState(String(settings.birthYear || ""));
   const [maxHR,  setMaxHR]  = useState(String(settings.maxHR || ""));
   const [restHR, setRestHR] = useState(String(settings.restHR || 60));
   const [maxHRHint, setMaxHRHint] = useState("");
-  // A runner who already owns a strap should never have to discover pairing on
-  // their own later: the heart-rate step is the one moment we have their
-  // attention on the subject, so it offers the same disclosure-gated pairing
-  // the Connections card does. Native only — a browser can't reach a sensor.
+  // The heart-rate step asks what they run with; a strap on a shell also pairs right here
+  // (disclosure-gated, as in Settings). Every other answer is only recorded.
+  const [runsWith, setRunsWith] = useState<RunsWith | null>(isRunsWith(settings.runsWith) ? settings.runsWith : null);
+  const [watchBrand, setWatchBrand] = useState<WatchBrand | null>(isWatchBrand(settings.watchBrand) ? settings.watchBrand : null);
+  const answerRunsWith = (a: RunsWith, b?: WatchBrand) => {
+    setRunsWith(a); setWatchBrand(b ?? null);
+    onSaveProgress({ runsWith: a, watchBrand: b }, Math.min(stepIdx, seq.indexOf("health")));
+  };
   const [sensor, setSensor] = useState<BleDevice | null>(null);
   const [sensorOpen, setSensorOpen] = useState(false);
   const sensorPairing = useBlePairing({
@@ -224,9 +235,13 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     distanceKm: effectiveDist,
     recentRuns: [],
     level,
-    age: deriveAge(parseInt(birthYear) || 0) ?? runnerAge(settings),
+    age: deriveAge(parseInt(birthYear) || 0),
   });
   const effectiveStyle = planStyle ?? recommendedStyle;
+  // The style arrives pre-picked, shown as its own card; the other four open on request.
+  const [styleOpen, setStyleOpen] = useState(false);
+  const [levelMissingAsked, setLevelMissing] = useState(false);
+  const levelMissing = levelMissingAsked && !level;
   const ratioMeta = { runWalkRunSec: ratio.runSec, runWalkWalkSec: ratio.walkSec };
 
   const trimmedName = name.trim();
@@ -320,27 +335,27 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const fitTarget = selKey === "more" ? "healthy" as const : "further" as const;
   const finishTraining = () => {
     setRaceDate(""); setDist(fitDist); setGoal(""); setElev(0); setTargetEditionId(undefined); setPickedLabel("");
-    go("hr", {raceDate: "", distanceKm: fitDist, goalSec: "", raceElevation: 0, targetEditionId: null, goalKind: "block", openTarget: fitTarget, planSessions, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta});
+    go("week", {raceDate: "", distanceKm: fitDist, goalSec: "", raceElevation: 0, targetEditionId: null, goalKind: "block", openTarget: fitTarget, trainingLevel: level});
   };
 
   // Complete from the summary. HR is included only if the user entered any.
-  // The derived age rides along so old app versions keep a consistent `age`.
   const complete = () => {
     const healthAck = {v: DISCLAIMER_VERSION, at: new Date().toISOString()};
     if (sourceAsked && !counted.current) { counted.current = true; countSignupSource(source); }
+    if (!linkCounted.current) { linkCounted.current = true; countSignupLink(webLink); }
     if (live) {
       try { localStorage.setItem(LIVE_SHARE_KEY, shareOn ? "1" : "0"); } catch { /* quota — non-fatal */ }
-      onComplete({name: trimmedName, plan: null, hr: null, hrMethod: null, healthAck,
+      onComplete({name: trimmedName, plan: null, hr: null, hrMethod: null, runsWith: null, watchBrand: null, healthAck,
         live: {editionId: targetEditionId || null, linkSent}});
       return;
     }
     const mhrN = parseInt(maxHR) || 0;
     const hasHR = ageN != null || mhrN > 0;
-    const hr = hasHR ? {birthYear: byN, age: ageN ?? 0, maxHR: mhrN || tanakaMax || 0, restHR: parseInt(restHR) || 60} : null;
+    const hr = hasHR ? {birthYear: byN, maxHR: mhrN || tanakaMax || 0, restHR: parseInt(restHR) || 60} : null;
     const block = intent === "fitness";
     const plan = {raceDate, goalSec, distanceKm, raceElevation: Number(raceElevation) || 0, planSessions, targetEditionId: targetEditionId || null, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta,
       goalKind: block ? "block" as const : "race" as const, ...(block ? {openTarget: fitTarget} : {})};
-    onComplete({name: trimmedName, plan, hr, hrMethod: sensor ? "bluetooth" : null, healthAck, live: null});
+    onComplete({name: trimmedName, plan, hr, hrMethod: sensor ? "bluetooth" : null, runsWith, watchBrand: runsWith === "watch" ? watchBrand : null, healthAck, live: null});
   };
 
   // One row per edition that answers the filters (soonest first), as the Races tab's Find does.
@@ -651,17 +666,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 <p className="font-bold text-lg">{t("onboarding.raceGoal.title")}</p>
                 <p className="text-sm text-fg-muted mt-1">{t("onboarding.raceGoal.subtitle")}</p>
               </div>
-              <LevelTiles value={level} onChange={setLevel}/>
+              <LevelTiles value={level} onChange={setLevel} missing={levelMissing}/>
               <GoalConfigurator distanceKm={distanceKm} goalSec={goalSec} onChange={setGoal}/>
-              <AvailabilityStep mode={availMode} setMode={setAvailMode} days={availDays} band={availBand}
-                sessions={customSessions} distanceKm={distanceKm} trainingLevel={level}
-                onDaysChange={n => setAvailDays(clampDays(n))} onBandChange={setAvailBand} onSessionsChange={setSess}/>
-              <div>
-                <label className="text-xs text-fg-muted block mb-2">{t("onboarding.styleLabel")}</label>
-                <StylePicker value={effectiveStyle} onChange={setPlanStyle} recommended={recommendedStyle}
-                  runWalk={ratio} onRunWalkChange={setRatio}/>
-              </div>
-              <button onClick={() => go("hr", {goalSec, planSessions, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta})}
+              <button onClick={() => (level ? go("week", {goalSec, trainingLevel: level}) : setLevelMissing(true))}
                 className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>
@@ -674,7 +681,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 <p className="font-bold text-lg">{t("onboarding.training.title")}</p>
                 <p className="text-sm text-fg-muted mt-1">{t("onboarding.training.subtitle")}</p>
               </div>
-              <LevelTiles value={level} onChange={setLevel}/>
+              <LevelTiles value={level} onChange={setLevel} missing={levelMissing}/>
               <div>
                 <label className="text-xs text-fg-muted block mb-2">{t("onboarding.training.buildLabel")}</label>
                 <div className="grid grid-cols-2 gap-2">
@@ -693,15 +700,34 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   })}
                 </div>
               </div>
+              <button onClick={() => (level ? finishTraining() : setLevelMissing(true))}
+                className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                {t("onboarding.continue")}
+              </button>
+            </div>
+          )}
+
+          {cur === "week" && (
+            <div className="space-y-5">
+              <div>
+                <p className="font-bold text-lg">{t("onboarding.week.title")}</p>
+                <p className="text-sm text-fg-muted mt-1">{t("onboarding.week.subtitle")}</p>
+              </div>
               <AvailabilityStep mode={availMode} setMode={setAvailMode} days={availDays} band={availBand}
-                sessions={customSessions} distanceKm={fitDist} trainingLevel={level}
+                sessions={customSessions} distanceKm={effectiveDist} trainingLevel={level}
                 onDaysChange={n => setAvailDays(clampDays(n))} onBandChange={setAvailBand} onSessionsChange={setSess}/>
               <div>
                 <label className="text-xs text-fg-muted block mb-2">{t("onboarding.styleLabel")}</label>
                 <StylePicker value={effectiveStyle} onChange={setPlanStyle} recommended={recommendedStyle}
-                  runWalk={ratio} onRunWalkChange={setRatio}/>
+                  runWalk={ratio} onRunWalkChange={setRatio} onlyPicked={!styleOpen}/>
+                {!styleOpen && (
+                  <button type="button" onClick={() => setStyleOpen(true)}
+                    className="mt-2 text-sm font-semibold text-accent-fg-soft hover:text-accent-fg underline underline-offset-2">
+                    {t("onboarding.week.changeStyle")}
+                  </button>
+                )}
               </div>
-              <button onClick={finishTraining}
+              <button onClick={() => go("hr", {planSessions, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta})}
                 className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>
@@ -723,11 +749,11 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   <input type="number" min="30" max="120" placeholder="60" value={restHR} onChange={e => setRestHR(e.target.value)} className={INPUT_CLS}/></div>
               </div>
 
-              {isNative && (
-                <div className="bg-surface rounded-2xl p-3 space-y-2">
-                  <p className="text-sm font-semibold text-fg-soft">{t("onboarding.hr.sensorTitle")}</p>
-                  <p className="text-xs text-fg-muted">{t("onboarding.hr.sensorBody")}</p>
-                  {sensor ? (
+              <div className="bg-surface rounded-2xl p-3 space-y-3">
+                <p className="text-sm font-semibold text-fg-soft">{t("runsWith.title")}</p>
+                <RunsWithPicker answer={runsWith ?? undefined} brand={watchBrand ?? undefined} from="onboarding" onAnswer={answerRunsWith}/>
+                {runsWith === "strap" && isNative && (
+                  sensor ? (
                     <p className="text-xs text-ok-fg flex items-center gap-1.5">
                       <Check size={13} className="shrink-0"/>{t("onboarding.hr.sensorPaired", { name: sensor.name })}
                     </p>
@@ -738,9 +764,12 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                       className="w-full py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 transition-colors">
                       <Bluetooth size={15}/>{t("onboarding.hr.sensorCta")}
                     </button>
-                  )}
-                </div>
-              )}
+                  )
+                )}
+                {runsWith === "strap" && !isNative && <p className="text-xs text-fg-muted">{t("runsWith.paths.appBle")}</p>}
+                {(runsWith === "phone" || runsWith === "none") && <p className="text-xs text-fg-muted">{t("runsWith.paths.nothing")}</p>}
+                {runsWith === "watch" && watchBrand && <p className="text-xs text-fg-muted">{t("runsWith.afterPlan")}</p>}
+              </div>
 
               <div>
                 {!(parseInt(maxHR) || 0) && (
@@ -837,9 +866,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
           {cur === "summary" && (() => {
             // A fitness runner's plan is blocks of a set length, not a count of weeks to a race.
             const block = intent === "fitness";
-            const preview = block ? null : buildPlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, {style: effectiveStyle, level, runWalk: ratioMeta, recovery: true});
+            const preview = block ? null : buildPlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, {style: effectiveStyle, level, runWalk: ratioMeta, recovery: true, startNow: true});
             // Through the race week: the recovery after it isn't training to count.
-            const weeks = block ? OPEN_BLOCK_WEEKS : preview?.weeks?.filter(w => w.phase !== "RECOVERY").length || 0;
+            const weeks = block ? OPEN_BLOCK_WEEKS : preview?.weeks?.filter(w => w.phase !== "RECOVERY" && !w.leadIn).length || 0;
             const label = pickedLabel || (intent === "fitness" ? t("onboarding.summary.fallbackFitness") : t("onboarding.summary.fallbackRace"));
             return (
               <div className="space-y-5 text-center">
@@ -893,6 +922,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   </div>
                   <p className="text-xs text-info-fg">{t("onboarding.summary.coach.guarantee")}</p>
                 </div>
+                <OnboardingReminderRow settings={settings}
+                  saveSettings={next => onSaveProgress({ sessionReminders: next.sessionReminders }, Math.min(stepIdx, seq.indexOf("health")))}/>
                 <button onClick={complete}
                   className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                   {t("onboarding.getStarted")}
@@ -921,7 +952,7 @@ function LiveLinkStep({ shareOn, onShareOn, onSent, showToast, onContinue }: {
   showToast: (msg: string, type?: string) => void; onContinue: () => void;
 }) {
   const { t } = useTranslation();
-  const link = useShareLink(showToast);
+  const link = useShareLink(showToast, "onboarding");
   return (
     <div className="space-y-5">
       <div>
@@ -953,11 +984,12 @@ function LiveLinkStep({ shareOn, onShareOn, onSent, showToast, onContinue }: {
 // The one-question fitness signal ("How much do you run right now?"), shared
 // by both intent branches. Optional — the flow never blocks on it; unanswered
 // just means the style recommendation stays history-free conservative.
-function LevelTiles({ value, onChange }: { value: TrainingLevel | null; onChange: (l: TrainingLevel) => void }) {
+function LevelTiles({ value, onChange, missing = false }: { value: TrainingLevel | null; onChange: (l: TrainingLevel) => void; missing?: boolean }) {
   const { t } = useTranslation();
   return (
     <div>
       <label className="text-xs text-fg-muted block mb-2">{t("onboarding.level.label")}</label>
+      {missing && <p role="alert" className="text-xs text-danger-fg-soft mb-2">{t("onboarding.level.missing")}</p>}
       <div className="grid grid-cols-2 gap-2">
         {trainingLevels().map(l => (
           <button key={l.id} onClick={() => onChange(l.id)}

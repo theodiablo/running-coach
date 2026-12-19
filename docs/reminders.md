@@ -209,6 +209,14 @@ UI lives on the **Training Profile** settings sub-page
 (`src/components/SessionRemindersCard.tsx`), next to HR zones and coach memory,
 because it is training behaviour rather than an account setting.
 
+It is also offered **once, where the plan has just been built**: a row on the
+onboarding summary of the plan branches (`OnboardingReminderRow`), shells only,
+off until the runner turns it on. It runs the same path as the card
+(`useSessionReminders`: the disclosure primer, then the OS permission, then
+`settings.sessionReminders`), and declining leaves it off with no further ask.
+The live branch builds no plan and never shows it. `session_reminders_toggled`
+carries `from` to tell the two doors apart.
+
 ## Measuring whether any of this worked
 
 The feature exists to move two numbers, both already in PostHog:
@@ -222,3 +230,14 @@ The feature exists to move two numbers, both already in PostHog:
 backlog is being resolved or just displayed. If overdue cards are shown and never
 resolved, the card is nagging rather than helping and the copy needs rethinking,
 not amplifying.
+
+## Rules summarised in CLAUDE.md
+
+**Overdue plan sessions are derived, never stored** — `overdueSessions` /
+`nextSession` (`src/utils/overdue.ts`) are the one definition, and a session
+must never appear in both. Copy stays forgiving ("still open", amber, never
+red): the anti-streak stance in `badges.ts` applies to every surface that
+mentions a missed session. Session reminders schedule through the pure
+`reminderSchedule` (`src/utils/sessionReminders.ts`) and one effect in
+`RunningCoach.tsx` — never per plan-mutation site, and never with exact
+alarms. Detail: `docs/reminders.md`.

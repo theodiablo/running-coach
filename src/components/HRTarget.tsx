@@ -17,7 +17,7 @@ export function HRTarget({type, settings, openSettings}: HRTargetProps) {
       // Stop propagation: this nudge renders inside tappable cards (plan session
       // rows toggle their notes on body click) and must not trigger the parent.
       <button type="button" onClick={e => { e.stopPropagation(); openSettings("training"); }}
-        className="text-xs mt-1 flex items-center gap-1.5 text-warn-fg hover:text-warn-fg-pale transition-colors">
+        className="text-xs mt-1 flex items-center gap-1.5 text-fg-muted hover:text-fg-soft underline underline-offset-2 transition-colors">
         <Heart size={12}/>{t("common.hrTargetNudge")}
       </button>
     );

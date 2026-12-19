@@ -1,0 +1,54 @@
+{
+  "title": "¿Con qué corres?",
+  "subtitle": "Una sola pregunta, para indicarte la configuración adecuada. Puedes cambiarla cuando quieras.",
+  "answers": {
+    "phone": {
+      "title": "Solo mi teléfono",
+      "hint": "La app graba tu salida."
+    },
+    "watch": {
+      "title": "Un reloj",
+      "hint": "Garmin, Apple Watch, Polar y más."
+    },
+    "strap": {
+      "title": "Una banda de pulso",
+      "hint": "Una banda de pecho o de brazo que envía tu frecuencia cardíaca por Bluetooth."
+    },
+    "none": {
+      "title": "Nada todavía, o no lo sé",
+      "hint": "No pasa nada. Puedes volver a esto más tarde."
+    }
+  },
+  "brandTitle": "¿Qué reloj?",
+  "brands": {
+    "garmin": "Garmin",
+    "polar": "Polar",
+    "suunto": "Suunto",
+    "coros": "COROS",
+    "apple": "Apple Watch",
+    "other": "Otra marca"
+  },
+  "otherHint": "Otra marca es Amazfit o Zepp, Samsung, Fitbit y la mayoría de las demás.",
+  "watchOf": "Reloj {{brand}}",
+  "change": "Cambiar",
+  "connect": "Conectar {{name}}",
+  "pairStrap": "Vincular una banda",
+  "paths": {
+    "nothing": "No hay nada que conectar. La app graba tu salida con tu teléfono.",
+    "cloud": "Conecta tu cuenta de {{name}} y tus salidas llegan solas.",
+    "storeAndroid": "La app de tu reloj guarda las salidas en Health Connect. Conéctalo aquí y llegan solas.",
+    "storeIos": "La app de tu reloj guarda las salidas en Salud. Conéctala aquí y llegan solas.",
+    "ble": "Vincula tu banda y la app muestra tu frecuencia cardíaca durante las salidas.",
+    "file": "Exporta una salida desde la app de {{name}} e importa el archivo aquí.",
+    "fileOther": "Exporta una salida desde la app de tu reloj e importa el archivo aquí.",
+    "guideBelow": "Más abajo hay una guía corta.",
+    "appBle": "Vincular una banda necesita la app móvil. Instálala en tu teléfono.",
+    "appIphone": "Un Apple Watch necesita la app para iPhone, porque sus salidas llegan por Salud de Apple."
+  },
+  "watchConnect": {
+    "title": "Conecta tu reloj",
+    "cta": "Configurarlo",
+    "dismiss": "Ahora no"
+  },
+  "afterPlan": "Anotado. Cuando tu plan esté listo, te mostraremos cómo conectarlo."
+}

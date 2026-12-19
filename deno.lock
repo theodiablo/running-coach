@@ -25,6 +25,7 @@
         "npm:@napi-rs/canvas@^1.2.1",
         "npm:@pianissimoproject/capacitor-health-connect@~0.7.1",
         "npm:@resvg/resvg-js@^2.6.2",
+        "npm:@revenuecat/purchases-capacitor@15.3.1",
         "npm:@supabase/supabase-js@^2.120.0",
         "npm:@tailwindcss/vite@^4.3.0",
         "npm:@testing-library/dom@^10.4.2",

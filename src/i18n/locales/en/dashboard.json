@@ -106,8 +106,7 @@
   "viewAll": "View all",
   "empty": {
     "noRuns": "No runs yet.",
-    "hint": "Tap + below to add your first run.",
-    "restore": "Had data from a previous version? Open Settings (gear, top right) → Restore."
+    "hint": "Tap + below to add your first run."
   },
   "recovery": {
     "title": "Interrupted run found",
@@ -131,12 +130,18 @@
       "healthy": "Staying healthy and consistent"
     },
     "light": "{{target}} · lighter plan",
-    "blockCheckpoint": "Block {{block}} · checkpoint run {{date}}",
+    "blockCheckpoint": "Block {{block}} · checkpoint run on {{date}}, an easy test of how far you have come",
     "block": "Block {{block}}",
     "blockDone": "Block {{block}} done",
     "blockDoneSub": "Your checkpoint run is in. Here is the block.",
     "autoStarted": "We started a gentle plan to keep you going, at about the volume you have been running. You can change it any time.",
     "change": "Change what I'm training for",
     "changeAuto": "Change this plan"
+  },
+  "garminIntro": {
+    "title": "Your Garmin runs, straight in",
+    "body": "Connect Garmin Connect and every run you record on your watch arrives here once it syncs, with route, pace and heart rate. You can leave your phone at home. Runs from before you connect stay on Garmin; import those as .fit files.",
+    "connect": "Connect Garmin",
+    "notNow": "Not now"
   }
 }

@@ -126,6 +126,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
   // gesture routes here, and a native dialog raised as the activity backgrounds
   // never answers, freezing the recorder with it.
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmRecovered, setConfirmRecovered] = useState(false);
   const discardSession = () => {
     setConfirmDiscard(false);
     if (live || state === "stopped") rt.reset();
@@ -283,7 +284,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
             <div className="flex gap-2">
               <button onClick={rt.resumePrevious}
                 className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.resume")}</button>
-              <button onClick={rt.discardPrevious}
+              <button onClick={() => setConfirmRecovered(true)}
                 className="px-4 bg-raised hover:bg-raised-hover text-fg-soft py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.discard")}</button>
             </div>
           </div>
@@ -339,13 +340,17 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
           share={{ runs, plan, settings, participations, points: null, session, showToast }} />
       )}
 
+      {confirmRecovered && (
+        <DiscardConfirm message={t("tracker.indoor.discardConfirm")}
+          onCancel={() => setConfirmRecovered(false)} onAccept={() => { setConfirmRecovered(false); rt.discardPrevious(); }} />
+      )}
       {confirmDiscard && (
         <DiscardConfirm message={t("tracker.indoor.discardConfirm")}
           onCancel={() => setConfirmDiscard(false)} onAccept={discardSession} />
       )}
 
       {hrNudge && (
-        <HrNudgeSheet choice={hrNudge} onDismiss={dismissHrNudge}
+        <HrNudgeSheet recorder="indoor" choice={hrNudge} onDismiss={dismissHrNudge}
           onConfigure={() => onConfigureHr?.()} onDecline={onDeclineHr} />
       )}
 

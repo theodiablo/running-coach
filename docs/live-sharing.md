@@ -35,6 +35,7 @@ staleness model. Public links are **"Sharing with someone else"** below.
 | Link state + panel (recorder, onboarding, Home) | `src/hooks/useShareLink.ts`, `src/components/ShareLinkPanel.tsx` |
 | Race-day onboarding and Home | `src/utils/raceDay.ts`, `src/components/RaceDayCard.tsx`, `src/geo/readiness.ts` |
 | Watcher (subscribe/poll) | `src/hooks/useLiveRun.ts` |
+| Broadcast ping trigger, topic policy | `supabase/migrations/20261219090302_live_runs_broadcast.sql` |
 | Dashboard banner | `src/views/Dashboard.tsx` |
 | Watch display (shared by both surfaces) | `src/components/LiveWatchView.tsx` |
 | In-app watch screen | `src/modals/LiveWatchModal.tsx` |
@@ -47,6 +48,7 @@ staleness model. Public links are **"Sharing with someone else"** below.
 | Batch read (pure half, Deno + Vitest) | `supabase/functions/_shared/liveWatchBatch.mjs` |
 | Live / paused / quiet / ended, one definition | `src/live/liveStatus.ts` |
 | App promo + store links on that page | `src/watch/AppPromo.tsx`, `src/watch/storeLinks.ts` |
+| Cheers: Cheer button, the write function, the runner's read | `src/live/cheers.ts`, `src/watch/CheerButton.tsx`, `supabase/functions/live-cheer/`, `src/live/runCheers.ts` (`docs/cheers.md`) |
 | Publish token (write capability) | `src/live/publishToken.ts`, `supabase/functions/_shared/livePublish.mjs` |
 | Native upload endpoint | `supabase/functions/live-publish/index.ts` + RPCs in migration `20260805062612` |
 | Native uploader (Android) | `android/.../LivePublishPlugin.kt`, seam `src/geo/liveUpload.ts` |
@@ -67,6 +69,9 @@ decision buys three things:
 
 A 1h run simplified at ε=5m is comfortably under 50KB, which is what makes
 re-sending everything affordable at a 30s cadence.
+
+The Realtime broadcast that does exist (Transport, below) is only a "changed"
+ping; the row stays the record, read back through its own RLS.
 
 Live data must never go in the `app_state` blob — that is re-upserted whole on
 every state change, debounced for a completely different workload, and is
@@ -290,6 +295,41 @@ trace, and a delete that overtakes it is undone the moment it lands.
 In order of preference: one snapshot read → Realtime pushes → polling only as a
 fallback, and only while Realtime is down and the page is visible.
 
+### Transport: a Broadcast ping, not `postgres_changes`
+
+`postgres_changes` made Realtime poll the WAL (`realtime.list_changes`) every few
+seconds for as long as any client was subscribed: about 79% of all database time
+(Dec 2026). Broadcast from the database streams `realtime.messages` over one
+replication connection instead. So:
+
+- **Trigger** `live_runs_broadcast` (after insert/update/delete) calls
+  `realtime.send('{}', 'changed', 'live_runs:<user_id>', private => true)`.
+  Security definer (the runner has no insert on `realtime.messages`), empty
+  `search_path`, EXECUTE revoked from client roles, and every error swallowed:
+  a Realtime outage must never fail the run's write.
+- **Policy** on `realtime.messages`: an authenticated user may join (select) only
+  the topic `'live_runs:' || auth.uid()`, broadcast extension only. There is no
+  insert policy, so no client can send on any topic.
+- **The payload is empty** (plus `realtime.send`'s random `id`). The client
+  answers a ping with `fetchRow`, through `live_runs read own`, so even a wrong
+  topic policy would leak only the timing of a write, never a position. It costs
+  one read per publish, the same bytes `postgres_changes` used to push.
+- **Client**: `channel('live_runs:<uid>', { config: { private: true } })` after
+  `realtime.setAuth()`. The topic is fixed (the database names it), so a new
+  subscription waits for the previous channel's leave rather than adding a
+  unique suffix. A refused join (the migration not landed yet, a policy fault)
+  reads as Realtime down: one read, then the fallback poll below. Each rejoin
+  attempt does not re-read.
+
+**Stage 2, not shipped**: `alter publication supabase_realtime drop table
+public.live_runs` in a new migration. That is what stops the poller; until then
+builds from before stage 1 still subscribe with `postgres_changes` and keep it
+running. Ship it only once `app_config.min_supported_version` (both platforms) is
+at or above the first release containing stage 1 and the web build has carried
+it for a while: an older client would lose live pushes, and whether its join
+then fails into the fallback poll or sits subscribed to nothing is unverified.
+Then rewrite this paragraph as history.
+
 The poll is **not** gated on a run being live, tempting as that is: with Realtime
 down, "a run is live" can only ever become true through that same poll, so gating
 on it means a run starting after page load is invisible until something else
@@ -321,6 +361,17 @@ would start the poll).
 not seen a run live, learns of a broadcast on its next return to the page (or
 reload), not instantly. That covers an account's first broadcast, and every
 account that shared before the flag existed until its next broadcast syncs.
+
+## Cheers
+
+People on a public watch page can tap **Cheer** (only for a broadcast that sent
+`accepts_cheers`, so old app versions never offer what they can't show). The
+total is one integer on the `live_broadcasts` ledger row, written by the
+`live_cheer` RPC behind the `live-cheer` function, capped at 500, open until 24 h
+after the start. The runner reads it only after the run, from the recorder's
+stopped screen (Stop, +20 s, +45 s, Save), on the finish screen, the run and its
+share card. Nothing reaches the phone during a run, so no timer or JS has to run
+with the screen off. Design, threat model and copy: `docs/cheers.md`.
 
 ## Usage metrics
 
@@ -473,8 +524,7 @@ feature. Two words in it are load-bearing, and each has an answer:
   tombstone kept forever, because a released token could be re-claimed by
   someone still holding the old link, which is the same spoof through a
   different door. `live-watch` therefore looks the token up *unfiltered*: a row
-  that exists but is revoked is a terminal "nothing live" and must never fall
-  through to the legacy column.
+  that exists but is revoked is a terminal "nothing live".
   Settings → Account also carries **Copy link** (clipboard only; the URL is
   toasted where the clipboard is refused), so the link can be handed out
   between runs without opening the recorder.
@@ -540,13 +590,28 @@ Accepted costs, so they are not rediscovered as bugs:
   response is uniform. Hopeless at 128 bits, and blind through that channel to
   whether a token is active or retired, since tombstones answer identically
   (the latency above is the one place that leaks).
-- **A timing difference, and it is the retired token that shows.** A claimed
-  token costs two lookups (ledger + row) and so does an unknown one (ledger +
-  the legacy column); a **retired** one returns after a single lookup. So the
-  measurable bit is "this token was rotated away" — not "this token exists",
-  which stays hidden. Narrow, unexploitable, and worth stating rather than
+- **A timing difference.** An active token costs two lookups (ledger + row);
+  an unknown or **retired** one returns after a single lookup, so those two are
+  indistinguishable and the measurable bit is "this token is active", which
+  only a correct guess at 128 bits could exploit. Narrow, unexploitable, and worth stating rather than
   leaving the neighbouring oracle bullet to imply the retired case is
   indistinguishable by every measure: through the *response* it is.
+
+### The switch and the link know about each other
+
+Measured before this rule: 20 shared runs, 2 ever watched, because the switch
+could be on with no link made and nobody told. Turning sharing on therefore
+opens the link block in `LiveShareSheet` and leads into create (the permanence
+confirm stays) then send, but only when the link is not handed off yet: none
+exists, or `settings.liveLinkSent === false`. The flag is the synced
+"handed off?" memory: `false` when the link is created or replaced, `true` on
+any successful send or copy (recorder, race week, race day, onboarding,
+Settings → Account), written by `RunningCoach` from `LINK_SENT_EVENT`
+(`src/live/linkSent.ts`). **Absent means unknown**: it never opens the flow and
+never shows the amber "Not sent yet" tag, so a runner who made a link before
+this shipped is not told it is unsent. Cancelling leaves the switch on, with
+the tag showing. Switch and link stay two controls; privacy and publisher
+gating are untouched.
 
 ### The flag rides the normal writes
 
@@ -568,17 +633,13 @@ watch the squatter's run under an address they trust. With the claim held
 permanently in the ledger, first-come and unique, there is nothing to take —
 and `writeRow` loses the whole 23505-on-`share_token` branch with it.
 
-One piece of that ordering survives, though: a conflict naming
-`live_runs_share_token_key` must still never be read as "my own leftover row".
-An **older bundle on another device of the same account** still writes that
-column, so the index can still reject our insert, and treating it as a leftover
-would delete a perfectly good live row.
-
-Legacy retirement: `live-watch` still resolves a pre-v4 `share_token` when the
-ledger has no row for it at all, so links minted by an older bundle keep working
-for their own run. Retire that branch — and revoke the column's write — in a
-follow-up migration once `min_supported_version` clears the last bundle that
-mints one. Old APKs persist for weeks; a release count is the wrong trigger.
+Legacy column: `live_runs.share_token` is **write-only legacy**. `live-watch`
+resolves a token only through the ledger, so a build older than the ledger
+(2026-09-13) can no longer share publicly: its `/watch` link shows "nothing
+live". The current client never writes the column, so its unique index cannot
+reject our insert. Drop the column and its index in a migration once
+`min_supported_version` is at or above the first ledger release; until then old
+builds still write it and dropping it would break their publish.
 
 ### The public page
 
@@ -696,6 +757,34 @@ gate, and it builds no plan.
   shared by the recorder, onboarding and Home; its confirm dialogs are
   portalled, since the panel sits inside animated sheets.
 
+## Race-week prompt
+
+The link is almost never sent (19 runs shared, 2 watched). In the 7 days before a race, Home's attention slot asks once:
+"Who's following you on Sunday?" (`RaceWeekLinkCard`), **Send my link** or **Not now**.
+
+- **When** (`raceWeekTarget`, `src/utils/raceWeekLink.ts`): the plan's race in
+  `planPhase`'s `raceWeek` (unsettled, race day included), or the soonest wishlisted
+  participation, 0 to 7 days away by local date; never in race-day mode (its card
+  already holds the link). It shows whether or not this device's share switch is on
+  (`liveShareArmed`): with it off the body says the link will show where they are
+  once live sharing is on for the race, and the button reads **Turn on and send my
+  link**; one tap arms the switch through `setLiveShareArmed` (the recorder
+  toggle's writer), then follows the send path below.
+- **Slot order:** right after a race date change, ahead of the stretch suggestion,
+  open sessions, update and review: it is time-boxed to the week and spends itself,
+  while those recur. A date change goes first because it can move the race out of the week.
+- **Sending** reuses the standing link (`useShareLink`) and `shareText`
+  (native sheet in the shells, which have no `navigator.share`; the web shares or
+  copies). Copied and "tap again" (a browser that wants a live tap) say so on the
+  card; a refused clipboard toasts the URL. With no link yet the same tap opens the
+  recorder's create-confirm first, then creates and sends.
+- **Spent** once per race, keyed by edition id (else the date): `settings.raceLinkAsk
+  = { key, outcome: "seen" | "sent" | "declined" }`, written when the card has been on
+  screen (`useSeenOnScreen`), sent, or declined; "sent" never downgrades to "seen".
+  Absent means never asked, so it reaches existing runners (like `raceFieldIntroSeen`).
+  Only the latest race is stored, written through the hub's `patchSettings` so an async send can't overwrite a newer settings change. Whether it was sent from the prompt is the
+  outcome; nothing about viewers is stored.
+
 ## The public page promotes the app
 
 The watch page is the first thing a stranger ever sees of the app, so every
@@ -716,7 +805,7 @@ catches iPadOS behind its Mac user agent); desktop gets both.
 - **Next: a finish recap and race context.** The ended state gains a recap and
   a platform-dependent plan CTA (Android: the app; iPhone and desktop: the web),
   counted through `/get`, and a race-day runner's page names the race. Design
-  (not built yet): `docs/watch-cta.md`.
+  (finish recap built; race context not built): `docs/watch-cta.md`.
 - **No app Escape dispatcher here.** `RunningCoach` owns it and never mounts, so
   the page installs its own `dismissTop` listener for the About sheet.
 
@@ -801,7 +890,7 @@ course, since unfocused runners are drawn as labelled heads.
   three. The trace is a second statement, only for entries that need it, and
   re-gated, since the run may have been hidden in between.
 - Three to five statements per batch however many tokens (`in(...)` on the
-  ledger, the rows, the legacy column, then the traces). Any failure fails the
+  ledger, the rows, then the traces). Any failure fails the
   whole batch: one runner's error must never read as "not live".
 - Bounds: at most `BATCH_MAX` (10) entries and a 4 KB body, refused as a 400
   (a shape error, never a token answer), the body counted as it streams (a

@@ -43,30 +43,6 @@ append-only, and nothing writes anything else to it.
 
 ## Voice input was removed
 
-Dictation shipped briefly (a native-only speech seam, `SpeechPlugin` on both
-shells, a mic in the coach composer and this sheet) and was then taken out: too
-much uncertainty for the value, and it dragged a microphone permission and two
-store privacy declarations behind it.
-
-If it ever comes back, the things that made it hard are worth knowing:
-
-- **Web is not viable.** Chrome's `webkitSpeechRecognition` is not local — it
-  streams audio to Google — and Firefox has none. Native-only was the only
-  honest privacy story, which meant a permission on both shells for a feature
-  the web build could not have.
-- **One microphone means one session.** The feedback sheet opens *over* the
-  coach chat, so two dictation consumers can be mounted at once; a second
-  `start()` has to supersede the first and tell it so, or the first sits on a
-  frozen partial whose Stop button stops the wrong session.
-- **A settled utterance ends the session.** Both platform recognizers release
-  the mic after a final result, so the UI must reset its listening state on an
-  end callback, not on the user tapping stop.
-- **iOS audio session.** `duckOthers` is only settable on
-  `playAndRecord`/`playback`/`multiRoute` — pairing it with `.record` throws on
-  every start. Permission must also be requested *before* availability is
-  checked, since `SFSpeechRecognizer` reports unavailable while authorization is
-  `notDetermined`.
-- **Android's `ERROR_NO_MATCH` is not an error.** It is an ordinary pause, and
-  surfacing it as a failure accuses the user of a broken feature.
-
-The full history is in PR #228 and its review pass.
+Dictation shipped briefly and was taken out: native-only was the only honest
+privacy story (Chrome's recognizer streams audio to Google), and it cost a
+microphone permission and two store privacy declarations. History: PR #228.

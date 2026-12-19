@@ -146,7 +146,7 @@ Garmin may suspend access for non-compliance.
 What is done: every imported run carries `device` (e.g. "Garmin Forerunner
 965", or "Garmin" when unknown, built by `deviceLabel`; a run typed into Garmin Connect by hand has no device and reads "Garmin Connect") and the same text in
 `notes`. `RunRow`, `RunDetailModal` and `RunReview` show it under the title;
-the share card draws it on every style (`sourceTag`); the coach footer adds
+the share card draws it on every style (`sourceTag`), and the public card page keeps "Garmin [model]" in a constrained shape (`normalizeSource`: a series word plus at most two figure or edition tokens, else "Garmin"); the coach footer adds
 `coach.garminSource` whenever any run came from Garmin (`hasGarminData`); the
 connection is labelled "Garmin Connect" in full.
 
@@ -226,6 +226,36 @@ connection is labelled "Garmin Connect" in full.
 8. **Garmin's production review**: Garmin checks the integration and the
    attribution rules before lifting Starter's limits. Finish the attribution
    checklist above first.
+
+## Announcing it
+
+Existing runners learn about Garmin from one Home card (`GarminIntroCard`), not a
+release note they may never read. It follows the slot rules (`Dashboard.tsx`,
+last in the order, so anything more pressing goes first) and the one-time
+signpost rules: `settings.garminIntroSeen`, absent = not shown yet, spent once
+the card is really on screen (`useSeenOnScreen`). "Connect Garmin" opens
+Settings → Integrations directly.
+
+It shows only to accounts carrying the **`garmin_intro`** feature flag
+(`profiles.features`, `docs/monetization.md` "Rollout by feature flag"), and
+never while Garmin is dormant (`garminProvider.isAvailable()`) or connected.
+A device that never checked asks the server once (`refreshCloudStatus`) and
+drops the card if the account is already connected. The flag is client-side hiding, nothing more.
+
+**Only flag accounts once a live connect and a synced run have been verified**
+(see Verification): announcing an integration that fails on first use costs
+the runners it was meant to bring back. Then flag every account created before
+the integration shipped (2026-12-16):
+
+```sql
+update public.profiles p set features = array_append(p.features, 'garmin_intro')
+from auth.users u
+where u.id = p.id and u.created_at < '2026-12-16' and not 'garmin_intro' = any(p.features);
+```
+
+Undo with `array_remove(features, 'garmin_intro')`. Accounts created later meet
+Garmin in Integrations, so they don't need the card. The email side of the
+announcement follows `docs/email.md`.
 
 ## Verification
 

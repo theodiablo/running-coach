@@ -1,0 +1,14 @@
+{
+  "docTitle": "Run card · Running Coach",
+  "loading": "Loading the card",
+  "madeWith": "Made with Running Coach",
+  "openWeb": "Or use the app in your browser",
+  "report": "Report this card",
+  "reported": "Thanks, we'll take a look.",
+  "reportFailed": "Couldn't send the report. Try again.",
+  "goneTitle": "This card is no longer shared",
+  "goneBody": "The runner removed it. Running Coach is free on iPhone and Android.",
+  "errorTitle": "Couldn't load the card",
+  "errorHint": "Check your connection and try again.",
+  "retry": "Try again"
+}

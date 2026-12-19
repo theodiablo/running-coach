@@ -10,6 +10,8 @@ import { ShareLinkConfirm } from "../../components/ShareLinkConfirm";
 import { watchUrl } from "../../live/shareLink";
 import { fetchShareLink, readCachedShareLink, rotateShareLink } from "../../live/shareLinkStore";
 import { currentUserId } from "../../db";
+import { emitLinkSent } from "../../live/linkSent";
+import { track } from "../../telemetry";
 import { EmailSection } from "./EmailSection";
 import { PasswordSection } from "./PasswordSection";
 import type { User } from "@supabase/supabase-js";
@@ -28,9 +30,12 @@ type AccountPageProps = {
   // The race field's public name (docs/race-field.md): its own sub-page.
   publicName?: string | null;
   onOpenPublicName?: () => void;
+  // Level B (docs/share-link.md): the public card pages; undefined hides the row.
+  onOpenSharedCards?: () => void;
+  sharedCount?: number | null;
 };
 
-export function AccountPage({ settings, saveSettings, user, onBackup, onRestore, onDeleteAccount, showToast, publicName, onOpenPublicName }: AccountPageProps) {
+export function AccountPage({ settings, saveSettings, user, onBackup, onRestore, onDeleteAccount, showToast, publicName, onOpenPublicName, onOpenSharedCards, sharedCount }: AccountPageProps) {
   const { t } = useTranslation();
   const [name, setName] = useState(settings.name || "");
   // Language: synced preference, falling back to whatever the UI is showing
@@ -82,7 +87,7 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
     setReplacing(true);
     const { token, limit } = await rotateShareLink();
     setReplacing(false);
-    if (token) { setShareToken(token); showToast?.(t("liveShare.link.replaced")); return; }
+    if (token) { setShareToken(token); emitLinkSent(false); showToast?.(t("liveShare.link.replaced")); return; }
     showToast?.(t(limit ? "liveShare.link.limit" : "liveShare.link.failed"), "err");
   };
   const [copied, setCopied] = useState(false);
@@ -98,6 +103,8 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
       showToast?.(url);
       return;
     }
+    emitLinkSent(true);
+    track("live_share_link_sent", { method: "copy", from: "settings" });
     setCopied(true);
     if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
     copiedTimerRef.current = setTimeout(() => setCopied(false), 2500);
@@ -120,6 +127,16 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-fg-soft">{t("settings.publicName.title")}</span>
               <span className="block text-xs text-fg-muted truncate">{publicName === undefined ? "" : publicName || t("settings.publicName.off")}</span>
+            </span>
+            <ChevronRight size={16} className="text-fg-faint shrink-0"/>
+          </button>
+        )}
+        {onOpenSharedCards && (
+          <button type="button" onClick={onOpenSharedCards}
+            className="w-full flex items-center gap-3 rounded-xl bg-page/50 hover:bg-page px-3 py-2.5 text-left transition-colors">
+            <Link2 size={16} className="text-accent-fg shrink-0"/>
+            <span className="min-w-0 flex-1 text-sm font-semibold text-fg-soft">
+              {sharedCount == null ? t("settings.sharedCards.title") : t("settings.sharedCards.row", { count: sharedCount })}
             </span>
             <ChevronRight size={16} className="text-fg-faint shrink-0"/>
           </button>

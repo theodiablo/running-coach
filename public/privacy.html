@@ -41,7 +41,7 @@
       <h1>🏃 Running Coach — Privacy Policy</h1>
       <p class="lead">A free, open-source running-training app. No ads, no upsells,
         and no selling your data.</p>
-      <p class="updated">Last updated: 17 December 2026</p>
+      <p class="updated">Last updated: 18 December 2026</p>
 
       <h2>Who we are</h2>
       <p>Running Coach is an independent, open-source project. The source code is
@@ -117,10 +117,11 @@
             deleted the next time you open the app on that device, and your other
             devices stop showing it after six hours. What remains afterwards is the
             ordinary saved run and route, visible only to you, plus a usage record
-            we use only to count how the feature is used: the time the run started,
-            whether it was shared through your link, and how many times the shared
-            page was opened while it was live (never who opened it). If you delete
-            your account, that record is no longer linked to you.</li>
+            we use to count how the feature is used and to show you the cheers
+            your run received: the time the run started, whether it was shared
+            through your link, how many times the shared page was opened while it
+            was live (never who opened it), and how many cheers it received. If
+            you delete your account, that record is no longer linked to you.</li>
           <li>With sharing off, your position is never sent anywhere during a run.
             The route is uploaded only when you save it.</li>
           <li>Someone watching can tap <strong>Follow</strong> to see several
@@ -133,6 +134,11 @@
             or everyone, at any time, and each runner is dropped automatically 60
             days after being added. The share page stores nothing else on the
             visitor's device.</li>
+          <li>People watching through your link can tap <strong>Cheer</strong>. A
+            cheer carries no name, message or account, and we keep only the total
+            for the run, not who sent it or when. You see it after the run, never
+            during it. Anyone holding the link can send cheers until 24 hours after
+            the run started. Cheering stores nothing on the watcher's device.</li>
           <li>We count visits to the share page, to know whether a shared link
             gets opened. The count is <strong>anonymous</strong>: it stores
             nothing on the visitor's device (no cookies, no local storage), no account or
@@ -142,9 +148,48 @@
             We record the page, where the visit came from (for example LinkedIn),
             browser, device type and approximate country. A visitor who has
             declined analytics in this browser is not counted.</li>
+          <li>When the run has finished, the page offers to get the app or to
+            start a free plan on the web. Tapping one of those buttons (or a store
+            button) goes through our server, which adds one to an anonymous
+            tally of taps: which button, and whether the device is an iPhone, an
+            Android phone or something else. <strong>No IP address, device or
+            account is stored</strong> with it, and it is counted even if analytics
+            are declined. "Start my plan" also keeps that choice in this browser for up
+            to 24 hours, only so it survives creating an account; it is erased when
+            used, on sign-out or on account deletion.</li>
           <li>This is <strong>not a safety or emergency feature</strong>. Updates
             depend on your phone having signal and can stop without warning, so
             never rely on it to get help.</li>
+        </ul>
+      </div>
+
+      <h2 class="accent">Sharing a run card as a link</h2>
+      <div class="card">
+        <p>If you choose <strong>Share as a link</strong> on a run card, we keep
+          what the card says: its figures, labels, the date, and the route line as
+          drawn on it, with the start and finish hidden. We never keep the run
+          itself, its location data or your name. That is what lets the link draw
+          the card.</p>
+        <ul>
+          <li><strong>Anyone with the link can see the card until you stop
+            sharing it.</strong> You can stop from the run, or from
+            <strong>Settings → Account → Shared run cards</strong> (one card or all
+            of them). Deleting the run or your account stops it too. A stopped
+            link says the card is no longer shared.</li>
+          <li>We also keep the card's <strong>image for 30 days</strong>, so chat
+            apps can show it as the link's preview. After that the preview is a
+            general one, and the link still shows the card.</li>
+          <li><strong>Previews that chat apps already made stay in those
+            chats.</strong> We cannot take them back.</li>
+          <li>Our server records only an anonymous <strong>weekly total</strong> of
+            how many times shared cards were opened, and whether the card was
+            still shared. No account, device, address or visitor is attached, and
+            the page stores nothing on the visitor's device and uses no
+            analytics. A visitor can report a card, which tells us only that the
+            card was reported.</li>
+          <li>A removed card's words can remain in our encrypted backups for up to
+            30 days, and in our database provider's own backups for their
+            retention period.</li>
         </ul>
       </div>
 
@@ -251,10 +296,18 @@
           answer (or "no answer", if you skip the question) adds one to that
           <strong>month's total</strong>. It is not saved with your account, and
           the total holds no account, device or day.</li>
+        <li>When you finish setting up the app, we note which kind of link brought
+          you (an invite, a live-run page, a shared run card, a flyer, or none).
+          On Android we read this from Google Play when setup finishes; on the
+          web we know it only if you came through an invite or live-run page
+          button. It adds one to that <strong>month's total</strong> for that
+          kind of link. Nothing is kept on your device or saved with your
+          account, and the total holds no account, device or day.</li>
         <li>Visits to a shared live-run page are counted anonymously, without
           cookies or anything stored on the visitor's device (see
-          <em>Sharing a run live</em>). The only thing that page ever stores on the
-          visitor's device is the list of runners they choose to follow.</li>
+          <em>Sharing a run live</em>). The only things that page ever stores on the
+          visitor's device are the list of runners they choose to follow and, if
+          they tap "Start my plan", that choice for up to 24 hours.</li>
       </ul>
 
       <h2 class="accent">How long we keep your data (data retention)</h2>
@@ -286,6 +339,10 @@
             precisely what stops the old link from ever working again. It contains
             no personal data, and it is detached from your account when you delete
             the account.</li>
+          <li><strong>Shared run cards.</strong> The card's page is <strong>kept
+            until you stop sharing it</strong>, delete the run or delete your
+            account. The card's preview image is <strong>kept for 30 days</strong>,
+            then deleted. The anonymous weekly open totals hold no account.</li>
           <li><strong>Race groups and the race field.</strong> Your membership is kept
             until you leave, remove your public name or delete your account. A
             group stays until the end of the day after its race and is deleted

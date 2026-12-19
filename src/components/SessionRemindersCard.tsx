@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BellRing } from "lucide-react";
 import { isNative } from "../native";
-import { INPUT_CLS, LABEL_CLS, SESSION_NOTIF_DISCLOSED_KEY } from "../constants";
+import { INPUT_CLS, LABEL_CLS } from "../constants";
 import { fmt, ymd } from "../utils/format";
-import { DEFAULT_REMINDER_PREFS, nextReminderPreview, prefsFrom } from "../utils/sessionReminders";
-import { hasReminderGrant, refreshReminderGrant, requestReminderPermission } from "../notify/sessionReminders";
+import { DEFAULT_REMINDER_PREFS, nextReminderPreview } from "../utils/sessionReminders";
+import { useSessionReminders } from "../hooks/useSessionReminders";
 import { SessionReminderDisclosure } from "../modals/SessionReminderDisclosure";
 import type { Plan, SettingsState } from "../types";
 
@@ -15,47 +14,16 @@ type SessionRemindersCardProps = {
   plan: Plan | null;
 };
 
-const marker = (key: string) => {
-  try { return localStorage.getItem(key) === "1"; } catch { return false; }
-};
-const setMarker = (key: string) => {
-  try { localStorage.setItem(key, "1"); } catch { /* storage unavailable */ }
-};
-
 // Plan-session reminders. Native shells only: on web the whole card is absent
 // rather than disabled, because there is nothing a browser user could do with it
 // (docs/reminders.md). The preference is synced; the OS grant is per-device, so
 // enabling on a second phone re-runs the disclosure and the prompt there.
 export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRemindersCardProps) {
   const { t } = useTranslation();
-  const [showDisclosure, setShowDisclosure] = useState(false);
-  const [denied, setDenied] = useState(false);
-  // Cached for first paint, then reconciled against the OS — the runner may have
-  // revoked notifications in system settings since we last looked.
-  const [granted, setGranted] = useState(hasReminderGrant);
-  useEffect(() => { void refreshReminderGrant().then(setGranted); }, []);
+  const { prefs, on, denied, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "settings");
   if (!isNative) return null;
 
-  const prefs = prefsFrom(settings);
-  // The synced preference alone is NOT enough to call these on: it arrives true on a
-  // fresh second phone with no OS grant and nothing scheduled, where showing "on" would
-  // offer only "turn off" and no way to reach the permission prompt.
-  const on = prefs.enabled && granted;
   const preview = on ? nextReminderPreview(plan, prefs, new Date()) : null;
-
-  const enable = async () => {
-    setDenied(false);
-    const ok = granted || await requestReminderPermission();
-    setGranted(ok);
-    if (!ok) { setDenied(true); return; }
-    if (!prefs.enabled) saveSettings({ ...settings, sessionReminders: true });
-  };
-
-  const onToggle = () => {
-    if (on) { saveSettings({ ...settings, sessionReminders: false }); return; }
-    if (!marker(SESSION_NOTIF_DISCLOSED_KEY)) { setShowDisclosure(true); return; }
-    void enable();
-  };
 
   return (
     <div className="bg-surface rounded-2xl p-4 space-y-3">
@@ -103,9 +71,7 @@ export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRe
       )}
 
       {showDisclosure && (
-        <SessionReminderDisclosure
-          onCancel={() => setShowDisclosure(false)}
-          onAccept={() => { setMarker(SESSION_NOTIF_DISCLOSED_KEY); setShowDisclosure(false); void enable(); }}/>
+        <SessionReminderDisclosure onCancel={cancel} onAccept={accept}/>
       )}
     </div>
   );

@@ -1,10 +1,8 @@
 // Display copy for a WorkoutSpec — the recorder card's title/subline and the
 // sheet's "from your plan" line. i18n-bound but React-free.
 import type { TFunction } from "i18next";
-import { fmt } from "./format";
+import { fmt, mmss } from "./format";
 import { isOpenSpec, type WorkoutSpec } from "./workoutSpec";
-
-const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
 export function workoutTitle(spec: WorkoutSpec, t: TFunction): string {
   const at = spec.pace ? " " + t("tracker.setup.atPace", { pace: fmt.pace(spec.pace) }) : "";

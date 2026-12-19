@@ -18,6 +18,7 @@ function surface<P, M>(load: () => Promise<M>, pick: (m: M) => ComponentType<P>)
 export const ProgressS = surface(() => import("./views/ProgressView"), m => m.ProgressView);
 export const RacesS = surface(() => import("./views/RacesView"), m => m.RacesView);
 export const RunDetailS = surface(() => import("./modals/RunDetailModal"), m => m.RunDetailModal);
+export const EditRunS = surface(() => import("./modals/EditRunModal"), m => m.EditRunModal);
 export const LiveWatchS = surface(() => import("./modals/LiveWatchModal"), m => m.LiveWatchModal);
 export const SettingsS = surface(() => import("./modals/SettingsModal"), m => m.SettingsModal);
 export const OnboardingS = surface(() => import("./modals/OnboardingWizard"), m => m.OnboardingWizard);
@@ -30,7 +31,7 @@ export const IndoorS = surface(() => import("./modals/IndoorTracker"), m => m.In
 export const WhatsNextS = surface(() => import("./modals/WhatsNextSheet"), m => m.WhatsNextSheet);
 
 // Most likely first. Skipped on a metered/slow web connection: those load on first open.
-const WARM_ORDER = [ProgressS, SettingsS, RunDetailS, TrackerS, RacesS, IndoorS, RaceFormS, WhatsNextS, LiveWatchS, BackupS, RestoreS, DeleteAccountS, OnboardingS];
+const WARM_ORDER = [ProgressS, SettingsS, RunDetailS, EditRunS, TrackerS, RacesS, IndoorS, RaceFormS, WhatsNextS, LiveWatchS, BackupS, RestoreS, DeleteAccountS, OnboardingS];
 
 export function preloadSurfaces(): () => void {
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;

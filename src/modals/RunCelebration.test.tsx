@@ -24,6 +24,26 @@ const show = (c: Partial<Celebration> = {}, onClose = vi.fn(), r: Run = run) => 
 
 const badge = { id: "vol-100", Icon: "Gauge" as const, unlocked: true, label: "Century", desc: "", progress: 1, hint: null };
 
+describe("RunCelebration · sharing the badge", () => {
+  const share = { runs: [run], plan: null, settings: {} as never, participations: [], points: null, session: null };
+  const unlocked = { kind: "unlocked" as const, badge, more: 0 };
+
+  it("opens the badge builder from the Share action once the screen is armed", async () => {
+    render(<RunCelebration celebration={{ ...base, badge: unlocked }} run={run} onClose={vi.fn()} share={share} />);
+    const btn = screen.getByRole("button", { name: "Share badge" });
+    fireEvent.click(btn);
+    expect(document.querySelector("[class*='z-[2050]']")).toBeNull();
+    act(() => { vi.advanceTimersByTime(500); });
+    await act(async () => { fireEvent.click(btn); });
+    expect(document.querySelector("[class*='z-[2050]']")).not.toBeNull();
+  });
+
+  it("has no badge action without a share bag", () => {
+    show({ badge: unlocked });
+    expect(screen.queryByRole("button", { name: "Share badge" })).toBeNull();
+  });
+});
+
 describe("RunCelebration · badges", () => {
   it("celebrates a badge the run unlocked and waits for a tap", () => {
     const onClose = show({ badge: { kind: "unlocked", badge, more: 1 } });
@@ -89,7 +109,8 @@ describe("RunCelebration", () => {
 
 vi.mock("./ShareCardGate", () => ({
   ShareCardGate: ({ onClose }: { onClose: () => void }) => <div role="dialog" aria-label="share builder"><button onClick={onClose}>close builder</button></div>,
-  ShareCardPreviewGate: ({ onOpen }: { onOpen: () => void }) => <button onClick={e => { e.stopPropagation(); onOpen(); }}>card preview</button>,
+  ShareCardPreviewGate: ({ onOpen, run }: { onOpen: () => void; run: { cheers?: number } }) =>
+    <button data-cheers={run.cheers ?? ""} onClick={e => { e.stopPropagation(); onOpen(); }}>card preview</button>,
 }));
 
 describe("RunCelebration · share", () => {
@@ -131,5 +152,51 @@ describe("RunCelebration · share", () => {
     fireEvent.click(screen.getByRole("button", { name: "Share this run" }));
     fireEvent.click(screen.getByRole("button", { name: "card preview" }));
     expect(screen.queryByRole("dialog", { name: "share builder" })).toBeNull();
+  });
+});
+
+describe("RunCelebration · cheers", () => {
+  const withCheers = (cheers: number | null | undefined, onClose = vi.fn()) => {
+    const view = render(<RunCelebration celebration={base} run={run} onClose={onClose} cheers={cheers} />);
+    return { onClose, view };
+  };
+
+  it("says how many cheers came along the way", () => {
+    withCheers(7);
+    expect(screen.getByText("7 cheers along the way")).toBeInTheDocument();
+  });
+
+  it("uses the singular for one", () => {
+    withCheers(1);
+    expect(screen.getByText("1 cheer along the way")).toBeInTheDocument();
+  });
+
+  it("reads 500+ at the cap", () => {
+    withCheers(500);
+    expect(screen.getByText("500+ cheers along the way")).toBeInTheDocument();
+  });
+
+  it.each([0, null, undefined])("shows nothing for %s", n => {
+    withCheers(n);
+    expect(screen.queryByText(/cheer/)).toBeNull();
+  });
+
+  it("waits for a tap once a count has arrived, instead of closing itself", () => {
+    const { onClose, view } = withCheers(null);
+    act(() => { vi.advanceTimersByTime(2000); });
+    view.rerender(<RunCelebration celebration={base} run={run} onClose={onClose} cheers={3} />);
+    act(() => { vi.advanceTimersByTime(10_000); });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands the count to the share card, and nothing when there is none", () => {
+    const share = { runs: [], plan: null, settings: {} as never, participations: [], points: null };
+    const { view } = withCheers(0);
+    view.rerender(<RunCelebration celebration={base} run={run} onClose={vi.fn()} cheers={12} share={share} />);
+    expect(screen.getByRole("button", { name: "card preview" })).toHaveAttribute("data-cheers", "12");
+    view.rerender(<RunCelebration celebration={base} run={run} onClose={vi.fn()} cheers={0} share={share} />);
+    expect(screen.getByRole("button", { name: "card preview" })).toHaveAttribute("data-cheers", "");
   });
 });

@@ -53,6 +53,7 @@ env:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # Needed for the local validate-app-version action and
       # scripts/supabase-query.sh, not for npm — there is no npm ci here:

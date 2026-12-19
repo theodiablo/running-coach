@@ -131,9 +131,10 @@ export function resetUser() {
 
 // ---- Events --------------------------------------------------------------
 // Analytics events. Silently dropped without a provider or analytics consent.
-export function track(event: string, props?: TelemetryProps) {
-  if (!started || !getConsent()) return;
+export function track(event: string, props?: TelemetryProps): boolean {
+  if (!started || !getConsent()) return false;
   provider.track(event, props || {});
+  return true;
 }
 
 // ---- Crash reporting -----------------------------------------------------

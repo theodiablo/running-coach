@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { compileWorkout, type Workout } from "./workout";
-import { DEFAULT_SPEC, compileSpec, isOpenSpec, readSpec, specFromSession, specWantsAudio, zoneBpm } from "./workoutSpec";
+import { DEFAULT_SPEC, audioHintDue, compileSpec, isOpenSpec, readSpec, specFromSession, specWantsAudio, zoneBpm } from "./workoutSpec";
 
 // Drop the per-kind verdict bands: the spec path takes the runner's leeway instead.
 const shape = (w: Workout | null) => w && { ...w, steps: w.steps.map(({ band: _b, ...s }) => { void _b; return s; }) };
@@ -109,5 +109,21 @@ describe("zoneBpm", () => {
   it("is null without a max HR or a zone", () => {
     expect(zoneBpm([3, 4], { restHR: 55 })).toBeNull();
     expect(zoneBpm(null, { maxHR: 190, restHR: 55 })).toBeNull();
+  });
+});
+
+describe("audioHintDue", () => {
+  const spec = (type: "regular" | "tempo" | "intervals" | "runwalk") => ({ ...DEFAULT_SPEC, type });
+
+  it.each(["tempo", "intervals", "runwalk"] as const)("shows for a plan %s run never seen", (type) => {
+    expect(audioHintDue(spec(type), undefined, false)).toBe(true);
+    expect(audioHintDue(spec(type), false, false)).toBe(true);
+  });
+
+  it("never shows for an easy run, a free run, a seen hint, or a recovered run", () => {
+    expect(audioHintDue(spec("regular"), undefined, false)).toBe(false);
+    expect(audioHintDue(null, undefined, false)).toBe(false);
+    expect(audioHintDue(spec("tempo"), true, false)).toBe(false);
+    expect(audioHintDue(spec("runwalk"), undefined, true)).toBe(false);
   });
 });

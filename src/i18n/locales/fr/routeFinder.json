@@ -22,6 +22,13 @@
   "empty": "Aucune boucle trouvée. Essaie une autre distance.",
   "none": "Impossible de récupérer des parcours pour le moment",
   "rateLimit": "Limite de parcours atteinte pour aujourd'hui. Réessaie demain.",
+  "taste": {
+    "left_zero": "Plus de recherche de parcours gratuite ce mois-ci",
+    "left_one": "{{count}} recherche de parcours gratuite restante ce mois-ci",
+    "left_other": "{{count}} recherches de parcours gratuites restantes ce mois-ci",
+    "usedUp": "Tu as utilisé tes recherches de parcours gratuites de ce mois-ci. Elles reviennent le {{date}}.",
+    "premiumLink": "Voir Premium"
+  },
   "needLocation": "En attente de ta position pour proposer des parcours.",
   "character": {
     "mostlyPaths": "Surtout des chemins",

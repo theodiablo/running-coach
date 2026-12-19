@@ -1,6 +1,6 @@
-import { useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Share2, X } from "lucide-react";
+import { HandHeart, Pencil, Share2, X } from "lucide-react";
 import { RouteMap } from "../components/RouteMap";
 import { RunChart, Readout, Chip, ELEV_CLR, PACE_CLR, HR_CLR } from "../components/RunChart";
 import { EffortRow } from "../components/EffortRow";
@@ -16,17 +16,23 @@ import { flattenTrack, haversineM } from "../utils/geo";
 import { fmt } from "../utils/format";
 import type { HrSample } from "../utils/runSeries";
 import type { TrackPointOrGap } from "../utils/geo";
-import type { Participation, Plan, Run, SettingsState } from "../types";
+import { isCrossTraining, type Participation, type Plan, type Run, type SettingsState } from "../types";
 import { ShareCardGate } from "./ShareCardGate";
+import { SharedAsLink } from "./SharedAsLink";
 import { canShareImage } from "../share/shareImage";
+import { CHEERS_MAX, shownCheers } from "../live/cheerCount";
+import { fetchRunCheers, shouldReadCheers } from "../live/runCheers";
 
 // `runs` is the whole log, used only to rank this run's best efforts against it
 // (an in-memory scan — see src/utils/bestEfforts.ts). Optional so a render test
 // can mount the modal without one.
 type Props = {
-  run: Run; settings: SettingsState; runs?: Run[]; onClose: () => void;
+  run: Run; settings: SettingsState; runs?: Run[]; onClose: () => void; onEdit?: () => void;
   // For the share card only.
   plan?: Plan | null; participations?: Participation[]; showToast?: (msg: string, type?: string) => void;
+  // A fresher count read on open; the hub writes it to the run.
+  onCheers?: (runId: string, cheers: number) => void;
+  onOpenSharedCards?: () => void;
 };
 
 function Tile({ label, value }: { label: string; value: string }) {
@@ -42,12 +48,30 @@ function Tile({ label, value }: { label: string; value: string }) {
 // with toggleable series, a per-km split table, an HR time-in-zone card (BLE runs
 // only), best efforts, and summary tiles. Self-fetches the trace (kept out of
 // the synced blob).
-export function RunDetailModal({ run, settings, runs, onClose, plan = null, participations = [], showToast }: Props) {
+export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = null, participations = [], showToast, onCheers, onOpenSharedCards }: Props) {
   const { t } = useTranslation();
   const { route } = useRouteTrace(run, { withStats: true });
   const [show, setShow] = useState({ elev: true, pace: true, hr: true });
   const [sharing, setSharing] = useState(false);
+  // Bumped when the share sheet closes: a page it just made is listed under "Shared as a link".
+  const [linkVersion, setLinkVersion] = useState(0);
   useDismissable(true, onClose);
+
+  const [cheers, setCheers] = useState<number | undefined>(run.cheers);
+  const runId = run.id, liveStartedAt = run.liveStartedAt, storedCheers = run.cheers;
+  useEffect(() => {
+    if (!runId || !shouldReadCheers({ liveStartedAt, cheers: storedCheers })) return;
+    let alive = true;
+    void fetchRunCheers(liveStartedAt as string).then(n => {
+      if (!alive || n == null) return;
+      setCheers(n);
+      if (n !== storedCheers) onCheers?.(runId, n);
+    });
+    return () => { alive = false; };
+    // Once per opened run: the stored count changing under it must not re-read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runId]);
+  const cheerCount = shownCheers(cheers);
 
   // A GPS trace (map expected) vs. an HR-only import (hrRouteId, no GPS) which
   // has a trace to fetch but no map. The map-shaped loader and the "route
@@ -118,16 +142,25 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
   // and identically for a manual run with no trace to fetch.
   const efforts = useMemo(() => rankRunEfforts(run, runs || []), [run, runs]);
 
+  const kind = isCrossTraining(run) && run.activity
+    ? t("common.activities." + run.activity, { defaultValue: "" })
+    : t("common.types." + run.type, { defaultValue: "" });
   const header = (
     <header className="flex items-center justify-between px-4 border-b border-line-subtle shrink-0"
       style={{ height: "calc(44px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
       <div className="min-w-0">
         <p className="text-fg text-sm font-semibold truncate">{fmt.date(run.date)}</p>
         <p className="text-fg-muted text-xs truncate">
-          {(run.km ? run.km + " km · " + fmt.dur(run.durationSec) : fmt.dur(run.durationSec)) + (run.device ? " · " + run.device : "")}
+          {[kind, run.km ? run.km + " km" : "", fmt.dur(run.durationSec), run.device || ""].filter(Boolean).join(" · ")}
         </p>
       </div>
       <div className="flex items-center gap-2">
+        {onEdit && (
+          <button onClick={onEdit} aria-label={t("progress.history.editRun")}
+            className="flex items-center justify-center text-fg-muted hover:text-fg p-1.5 rounded-lg border border-line hover:border-line-hover transition-colors">
+            <Pencil size={18} />
+          </button>
+        )}
         {canShareImage() && !(route === undefined && hasGpsTrace) && (
           <button onClick={() => setSharing(true)} aria-label={t("shareCard.open")}
             className="flex items-center justify-center text-fg-muted hover:text-fg p-1.5 rounded-lg border border-line hover:border-line-hover transition-colors">
@@ -152,7 +185,14 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
       {!!run.elevation && <Tile label={t("progress.detail.tiles.elevation")} value={run.elevation + " m"} />}
       {!!run.hr && <Tile label={t("progress.detail.tiles.avgHr")} value={t("progress.detail.tooltip.hr", { bpm: run.hr })} />}
       {!!run.hrMax && <Tile label={t("progress.detail.tiles.maxHr")} value={t("progress.detail.tooltip.hr", { bpm: run.hrMax })} />}
+      {!!run.effort && <Tile label={t("progress.detail.tiles.effort")} value={t("log.fields.effortValue", { value: run.effort })} />}
     </div>
+  );
+  const cheersRow = cheerCount > 0 && (
+    <p className="flex items-center gap-2 text-sm font-medium text-ok-fg">
+      <HandHeart size={16} aria-hidden />
+      {cheerCount >= CHEERS_MAX ? t("celebration.cheersMax") : t("celebration.cheers", { count: cheerCount })}
+    </p>
   );
 
   return (
@@ -160,6 +200,10 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
       {header}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 max-w-lg w-full mx-auto"
         style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
+
+        {tiles}
+        {cheersRow}
+        {run.id && <SharedAsLink runId={run.id} version={linkVersion} showToast={showToast} />}
 
         {/* Map-shaped loader only when a GPS route is actually expected. */}
         {route === undefined && hasGpsTrace && (
@@ -263,7 +307,7 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
               </thead>
               <tbody>
                 {splits.map(s => (
-                  <tr key={s.km} className={"tabular-nums " + (s.fastest ? "text-ok-bright" : s.slowest ? "text-warn-bright" : "text-fg-soft")}>
+                  <tr key={s.km} className={"tabular-nums " + (s.fastest ? "text-ok-bright" : "text-fg-soft")}>
                     <td className="py-1">{s.distKm >= 0.999 ? s.km : t("progress.detail.splits.partial", { km: s.distKm.toFixed(2) })}</td>
                     <td className="py-1 text-right">{fmt.pace(s.paceSecPerKm)}</td>
                     <td className="py-1 text-right text-fg-muted">{s.elevGainM > 0 ? "+" + s.elevGainM + " m" : "—"}</td>
@@ -278,13 +322,9 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
         {/* Resolved but no map: an empty GPS route or no trace at all. Suppressed for
             an HR-only import (run.hrRouteId), which never had a route; a failed HR
             fetch there just means no zone card, not an error. */}
-        {route !== undefined && !hasPoints && !hasHr && !run.hrRouteId && (
-          <p className="text-fg-faint text-sm text-center">
-            {t(hasGpsTrace ? "progress.history.routeUnavailable" : "progress.detail.noRoute")}
-          </p>
+        {route !== undefined && !hasPoints && !hasHr && !run.hrRouteId && hasGpsTrace && (
+          <p className="text-fg-faint text-sm text-center">{t("progress.history.routeUnavailable")}</p>
         )}
-
-        {tiles}
 
         {/* A dropped sensor leaves a stream that measured part of the run. Say so
             here, so a short HR line reads as a dropout rather than as the run. */}
@@ -304,11 +344,18 @@ export function RunDetailModal({ run, settings, runs, onClose, plan = null, part
           </div>
         )}
 
+        {run.debrief && (
+          <div className="bg-surface rounded-2xl p-4 space-y-1.5">
+            <p className="text-fg-muted text-sm font-medium">{t("coach.debrief.title")}</p>
+            <p className="text-fg text-sm leading-relaxed">{run.debrief}</p>
+          </div>
+        )}
+
         {run.notes && <p className="text-fg-muted text-sm">{run.notes}</p>}
       </div>
       {sharing && (
-        <ShareCardGate entry="detail" run={run} runs={runs || []} plan={plan} settings={settings} participations={participations}
-          points={hasPoints ? derived.points : null} showToast={showToast} onClose={() => setSharing(false)} />
+        <ShareCardGate entry="detail" run={cheers == null ? run : { ...run, cheers }} runs={runs || []} plan={plan} settings={settings} participations={participations}
+          points={hasPoints ? derived.points : null} showToast={showToast} onOpenSharedCards={onOpenSharedCards} onClose={() => { setSharing(false); setLinkVersion(v => v + 1); }} />
       )}
     </div>
   );

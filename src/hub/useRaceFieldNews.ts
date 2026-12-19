@@ -3,6 +3,7 @@ import { isStoreLoaded, isStoreReconciled, subscribeStoreReconciled } from "../d
 import { createFieldReconciler, leavePendingFields, noteListedEditions } from "../raceField";
 import { fetchGroupNews, markGroupSeen } from "../raceGroup";
 import type { GroupHomeNews } from "../raceGroup";
+import { useCardSweep } from "../share/useCardSweep";
 import type { Participation, RacesState } from "../types";
 
 // Race field and race group bookkeeping (docs/race-field.md, docs/race-group.md): the delete
@@ -36,6 +37,7 @@ export function useRaceFieldNews({ uid, loading, racesRef, participations }: {
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- listedIds only reads racesRef
   }, [uid]);
+  useCardSweep(uid, loading);
   // Read once the store is reconciled and on each foreground, never polled; a failed read is null and spends nothing.
   const [groupNews, setGroupNews] = useState<GroupHomeNews | null>(null);
   const loadGroupNewsRef = useRef<() => void>(() => {});

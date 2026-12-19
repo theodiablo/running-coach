@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 const DIR = join(process.cwd(), "supabase", "migrations");
 // race_field: the race field's one cross-user read (docs/race-field.md); race_group*: the
 // group's members' read and its two writers, which no client insert can replace (docs/race-group.md).
-const CLIENT_CALLABLE_DEFINERS = new Set(["delete_my_account", "race_field", "race_group", "race_group_join", "race_group_link", "share_card_count", "signup_source_count"]);
+const CLIENT_CALLABLE_DEFINERS = new Set(["delete_my_account", "race_field", "race_group", "race_group_join", "race_group_link", "share_card_count", "signup_link_count", "signup_source_count"]);
 
 const strip = (sql: string) => sql.replace(/--.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
 const files = readdirSync(DIR).filter((n) => n.endsWith(".sql")).sort();

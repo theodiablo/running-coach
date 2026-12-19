@@ -26,7 +26,8 @@ Two ways to cut a release, both landing in the same build+upload jobs:
 
 A tag created by the workflow's `GITHUB_TOKEN` does **not** recursively
 re-trigger the `push: tags` path (GitHub suppresses that), so a dispatch
-release runs exactly once; the `tag` job needs `permissions: contents: write`.
+release runs exactly once; the `tag` job needs `permissions: contents: write`
+(the repo's default under Settings → Actions → General → Workflow permissions).
 
 `prepare.outputs.is_release` (false only for a dry run) is the single switch
 every store-upload / Supabase-publish step gates on — it replaced the old
@@ -115,7 +116,9 @@ with a real tablet layout.
 ## Build numbers & the update gate
 
 Build version is NOT in the DB — versionCode/CFBundleVersion is
-`run_number*1000 + run_attempt`, versionName/MARKETING_VERSION is the `v*` tag
+`(run_number + 1000) * 1000 + run_attempt` (the `+1000` offset keeps it above
+the codes the retired `android-v*` workflow already uploaded to Play; no manual
+bumping), versionName/MARKETING_VERSION is the `v*` tag
 (`android/app/build.gradle` reads env; iOS gets xcodebuild command-line
 overrides). The `run_attempt` term matters: BOTH stores permanently reject a
 re-used build number, and a bare `run_number` repeats on "re-run failed jobs" —
@@ -146,6 +149,14 @@ is staged; optional `version` input overrides for repair/rollback), and only
 THAT flips the update prompt on. Don't reintroduce a direct `latest_version`
 write in `release.yml`. `min_supported_version` / `min_supported_version_ios`
 (hard gates) are bumped by hand on a breaking change.
+Clients below a `min_supported_version*` get a non-dismissible "update required"
+screen. `pending_version*` is excluded from the client SELECT grant (column-level
+privileges), so an unreleased version number is never readable by app clients.
+The release and publish workflows need the `SUPABASE_ACCESS_TOKEN` secret and
+`SUPABASE_PROJECT_REF` variable (a CI secret only, never in `config.ts` or a
+`VITE_*` var); with either missing, a tagged release fails after the store
+upload instead of silently skipping the staging. Local/debug builds fall back to
+`1` / `1.0`.
 
 `App.tsx` selects all four columns and compares the installed version
 (`App.getInfo()`) against its platform's pair via `versionStatus`
@@ -171,7 +182,13 @@ check), wrapped by `src/storeBridge.ts`. Every call degrades to the app's own ca
   to the store card. Play's *flexible* dialog opens by itself on a calm Home
   (`StorePrompts`), once per version code plus one reminder a week later
   (`playPromptDue`, per device); Home then shows the download and a Restart
-  row, **never while a recorder is open** (`completeUpdate` restarts the
+  row **first in its attention slot, ahead of every other card**
+  (`updateInFlight`): Play's dialog is the only prompt, so a hidden row reads as
+  "Update did nothing", and a flexible download never installs without that
+  Restart tap (`Dashboard.update.test.tsx`). A failed download gets a "Try again"
+  row in the same place (Play's own dialog isn't reopened on top of it), set
+  aside for the visit when the runner dismisses it or declines the retry.
+  **Never while a recorder is open** (`completeUpdate` restarts the
   process, which would end the run). `min_supported_version` opens Play's
   *immediate* flow over `UpdateRequired`. A floor the store can't satisfy yet
   (Play offers this install nothing, or the live App Store version is below
@@ -251,6 +268,14 @@ counts as still processing, never as ready.
   to Test" from `release_notes`, then adds the build to the named beta groups
   (default: every external group; groups that already have it are skipped).
   Internal groups with access to all builds get every upload anyway.
+  **Waiting on Apple's review (remove this note once the app is approved).**
+  External testers get no build until Apple has reviewed the app, and while
+  that review is pending the Beta App Review submission is refused, typically
+  `POST /betaAppReviewSubmissions failed (422): Submission limit has been
+  reached`. The "Promote iOS" run goes red for that reason alone. It is
+  expected: don't re-run it, don't re-dispatch it for older builds, and don't
+  count it as a release failure. The upload itself (the release run's iOS job)
+  must still be green, and builds reach the internal testers as usual.
 - **`production`**: reuses the App Store version matching the build's version
   string, renames the one editable version, or creates it (Apple allows one
   version in flight, so anything already in review refuses); attaches the
@@ -293,6 +318,33 @@ publication: run "Publish app version" once the release is live.
   sensor, App Review asks for a video of a physical device pairing a real sensor
   and recording a run with it. Keep its link in the App Review notes, together
   with the background-audio recording and the demo account.
+
+## Installing a build, and configuration outside the repo
+
+Every PR with the `apk` label builds a sideloadable **debug APK**
+(`android-pr.yml`; a bot comment links to it). Download the
+`running-coach-pr<N>-debug-apk` artifact from the run and unzip it (locally:
+`cd android && ./gradlew assembleDebug` → `android/app/build/outputs/apk/debug/app-debug.apk`),
+then `adb install app-debug.apk` over USB (Developer options → USB debugging) or
+transfer the file and tap it (Android asks to allow installing unknown apps for
+the app that opened it). The debug key is a throwaway, so a debug APK cannot
+update *over* a Play install of the same app: uninstall one first. Background
+GPS, the foreground-service notification and the location prompts all work in
+debug builds. It uses the production `applicationId`
+(`solutions.camboulive.run`) and talks to the **production Supabase project**:
+runs logged from a test build are real data on the account.
+
+Before a release, three things live outside the repo:
+
+- **Supabase Auth → URL Configuration:** `solutions.camboulive.run://auth-callback`
+  in the redirect allow-list, so OAuth / magic-link sign-in returns to the app.
+- **MapTiler key origins:** the WebView's origin is `https://localhost`, so an
+  origin-restricted key must also allow `https://localhost` and
+  `http://localhost` (`docs/live-tracking.md`, "Map basemap (MapTiler)").
+- **Play Console:** background location needs a prominent in-app disclosure, a
+  public privacy policy URL and the "Location permissions" declaration for
+  `ACCESS_BACKGROUND_LOCATION` (recording a run with the screen off). Test on an
+  internal track first.
 
 ## Database migrations
 
@@ -359,13 +411,13 @@ off disk (content must match current `git` state):
   `_shared/coach/styles.mjs`, `_shared/coach/runDigest.mjs`,
   `_shared/coach/mistral.mjs`, `_shared/coach/weeks.mjs`,
   `_shared/coach/recovery.mjs`, `_shared/coach/open.mjs`,
-  `_shared/coach/phase.mjs` (same relative names, read from
+  `_shared/coach/phase.mjs`, `_shared/coach/runnerFacts.mjs` (same relative names, read from
   `supabase/functions/_shared/coach/`), and `_shared/premium.mjs`.
 
 Omitting `styles.mjs` breaks the function at boot — `tools.mjs` imports it;
 likewise `runDigest.mjs`, `mistral.mjs`, `phase.mjs` and `premium.mjs`, all
 imported by the entrypoint (`weeks`, `recovery` and `open` by the engine, tools
-and validator).
+and validator; `runnerFacts` by `tools`, `runDigest` and the entrypoint).
 This naming is load-bearing: the entrypoint's `../_shared/coach/*.mjs` imports
 only resolve because `_shared` sits as a sibling of `source/` in the upload,
 mirroring the real `supabase/functions/` layout. No `list_edge_functions` /
@@ -388,172 +440,24 @@ as `coach-agent` above): `liveShare.mjs` for `live-watch`, `livePublish.mjs`
 migration applied (it is) or it answers 500 by design. See
 `docs/live-sharing.md` for the capability model.
 
+**`revenuecat-webhook` is another `verify_jwt: false` function** (RevenueCat calls
+with no Supabase JWT; the `Authorization` header is checked inside). It needs
+`_shared/revenuecat.mjs` and `_shared/revenuecatSync.ts` beside its entrypoint (`premium-sync`, JWT-verified, needs the same two), and its secrets
+(`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_API_KEY`, optional `REVENUECAT_ENTITLEMENT_ID`,
+`REVENUECAT_APPLY_SANDBOX`) are set with `supabase secrets set`; unset, it
+answers 503. Merge order with its migration is safe (42P01/PGRST205 answers
+503). Detail and activation: `docs/monetization.md`.
+
 Large payloads occasionally drop the MCP connection mid-call (~60KB of files) —
 retry `deploy_edge_function` verbatim; it's a transient reconnect. The remote
 sandbox's outbound proxy blocks arbitrary domains (`supabase.co` included), so
 a post-deploy `curl` smoke test isn't possible there — confirm via the deploy
 call's returned `status: "ACTIVE"` and, for request-level confirmation,
-`mcp__Supabase__get_logs` with `service: "edge-function"`.
+`mcp__Supabase__query_logs` with `service: "edge-function"`.
 
-## Supabase Auth email (SES SMTP)
+## Supabase Auth email (SES SMTP and templates)
 
-**Supabase's built-in SMTP sends 2 emails per hour, project-wide.** It is a
-development convenience, not a mail service — the cap is not per user, so on the
-free plan two password resets in an hour is the whole allowance and everyone
-else gets a 429 (`authErrorMessage` renders it as the amber cooldown). The fix
-is not a paid plan: **it is our own SMTP**, which is free-plan-compatible and
-also what makes the limit configurable.
-
-Sending goes through SES on a dedicated identity, `mail.camboulive.solutions`
-(`infra/ses_sending.tf`), separate from the apex — which receives inbound mail
-and sends the contribution notifier, and which any future marketing sending
-would otherwise share. **Auth mail gets its own reputation on purpose**: a
-campaign's complaint rate must never be able to take password resets down with
-it. Marketing mail is a separate identity and a separate sender when it exists;
-it never goes through GoTrue, whose mailer is for user-triggered transactional
-links only.
-
-**Check the account is out of the SES sandbox before pointing Supabase at it.**
-Production access is granted per AWS account and region, not per domain, so it
-covers `eu-west-1` as a whole; in the sandbox SES delivers only to verified
-addresses at 200/day, and every real signup fails silently. Console → SES →
-Account dashboard says which.
-
-### Setting it up
-
-1. **`terraform apply` from a workstation, from the branch, BEFORE merging.**
-   A change that widens the CI policy cannot be applied by CI itself
-   (`infra/README.md`), and applying first leaves the merge with nothing to do
-   — the workflow skips apply on a zero-change plan, so `main` stays green.
-   Merging first gets a half-applied plan and a red default branch. Until that
-   apply runs, the PR's own `terraform` check is red too: the Route 53 zone
-   lookup needs a read the deployed plan role does not have yet
-   (`infra/README.md`).
-2. Wait for verification. The same apply writes the DNS records (DKIM CNAMEs,
-   MAIL FROM MX and SPF, DMARC and the `_report._dmarc` record authorising its
-   off-domain `rua` mailbox) into Route 53, so there is nothing to copy — but
-   SES will not send until it sees them, usually minutes. SES → Verified
-   identities → `mail.camboulive.solutions` says **Verified** when it is ready;
-   configure Supabase before that and every auth email fails.
-3. Dashboard → Authentication → Emails → **SMTP Settings**:
-   host `email-smtp.eu-west-1.amazonaws.com`, port 587, sender
-   `noreply@mail.camboulive.solutions`, username/password from a hand-made
-   access key on `run-app-ses-smtp-auth` (`infra/README.md`, "Rotating the SMTP
-   credentials": the password is the secret run through the SES SigV4
-   transform, which `infra/ses-smtp-password.py` computes; the raw secret will
-   not authenticate). Terraform no longer holds the key, so its secret never
-   reaches state.
-4. Dashboard → Authentication → **Rate Limits** → "Emails sent per hour". With
-   custom SMTP the default becomes 30/hour and the field unlocks; raise it to
-   whatever the signup volume needs (current values: `docs/capacity.md`). `[auth.rate_limit] email_sent` in
-   `supabase/config.toml` is the **local stack only** and does not drive the
-   hosted project — same manual-sync rule as the templates below.
-5. Send a real password reset and check the headers: `dkim=pass` and
-   `spf=pass` both aligned to `mail.camboulive.solutions`.
-
-**When auth mail stops sending, the auth logs name the cause verbatim** —
-Supabase → Logs → Auth, `/recover` or `/signup` at status 500. The client only
-ever shows `authErrors.emailSendFailed` (GoTrue reports every mailer failure as
-one `unexpected_failure`), so the log is the only place the reason exists. A 554
-"Access denied" naming a resource ARN is an IAM gap in the SMTP user, not a
-verification or sandbox problem: SES authorises a send against the identity
-**and** the identity's default configuration set, so both belong in
-`data.aws_iam_policy_document.ses_smtp_auth` — which is the boundary as well as
-the grant, and editing it is a local apply (`infra/README.md`).
-
-Rotating the credentials is `terraform taint aws_iam_access_key.ses_smtp_auth`
-plus a new apply, then pasting the new pair into the dashboard. Nothing reads
-them automatically.
-
-## Supabase Auth email templates (manual sync)
-
-The transactional emails Supabase Auth sends (confirm signup, reset password,
-**change email address**) are **project configuration, not migrations** — no
-workflow, migration or MCP tool deploys them. Source of truth lives in
-`supabase/templates/*.html`, wired into `supabase/config.toml` under
-`[auth.email.template.*]` / `[auth.email.notification.*]`, which is what
-`supabase start` uses locally. The two sections resolve `content_path` from
-**different bases** — `[template]` from the directory the CLI runs in (the repo
-root, so `./supabase/templates/x.html`), `[notification]` from the config file's
-own directory (so `./templates/x.html`). Copying one convention onto the other
-breaks *every* CLI command that loads the config, including the release
-workflow's version-staging step, which runs after the stores are published;
-`src/supabaseConfig.test.ts` fails CI on a path that doesn't resolve. The hosted
-project reads only what's in
-**Dashboard → Authentication → Emails**, so after changing a template file,
-paste the same body (and subject) into the matching dashboard template — and
-flip the matching toggle where one exists. Nothing warns you if you forget: the
-change simply never reaches a real user.
-
-### The email-change pair
-
-Two templates, and the settings they depend on, must move together:
-
-| File | Dashboard template | Sent to |
-|---|---|---|
-| `email_change.html` | Change Email Address | the **new** address — the confirmation link |
-| `email_changed_notification.html` | Email Changed Notification (needs its toggle **on**) | the previous address — after the fact, no link |
-
-This shape is deliberate. **Secure email change (`double_confirm_changes`) is
-OFF**: with it on, GoTrue sends the *same* `email_change` template to both
-addresses with a different one-time link in each and cannot tell the template
-which recipient it is rendering for, so a user gets two identical-looking mails
-and the change lands only after both links — which reads as "why two emails, and
-why did clicking one do nothing?". The `email_changed` notification restores the
-security property that removed (the old address still hears about the change)
-without adding a second thing to act on.
-
-If you ever turn `double_confirm_changes` back on, `email_change.html` and the
-app copy in `src/i18n/locales/*/settings.json` (`emailConfirmNote`,
-`emailPending`) both become wrong — they name a single inbox. Test any change by
-running the real flow: Settings → Account → Change, open the link in the new
-inbox, and confirm the notification arrives at the old one.
-
-### The password-reset pair
-
-| File | Dashboard template | Sent to |
-|---|---|---|
-| `recovery.html` | Reset Password | the account's address — the link that opens the new-password screen |
-| — (stock copy) | Password Changed Notification (needs its toggle **on**) | the account's address — after the fact, no link |
-
-`recovery.html` builds its own link rather than using `{{ .ConfirmationURL }}`:
-GoTrue's redirect through `/verify` can land as a bare `?code=`, which
-`classifyAuthUrl` would have to read as an ordinary sign-in — dropping the user
-into the app with no way to set the password they came to replace. The
-`?token_hash=&type=recovery` shape it sends instead is unambiguous on the web
-and on the native deep link alike. The app still recognises the stock shape
-(`?code=&type=recovery`, and supabase-js's `PASSWORD_RECOVERY` event), so a
-dashboard that has drifted back to the default template degrades rather than
-breaking — but it degrades to a shape whose classification depends on which
-flow GoTrue picked, so keep them in sync.
-
-Test a change by running the real flow: **Forgot your password?** on the login
-screen, open the link on a *different* device from the one that asked (the
-common case, and the one where a PKCE `?code=` would be unexchangeable), set a
-new password, and confirm the notification arrives.
-
-### The password-reset pair
-
-| File | Dashboard template | Sent to |
-|---|---|---|
-| `recovery.html` | Reset Password | the account's address — the link that opens the new-password screen |
-| — (stock copy) | Password Changed Notification (needs its toggle **on**) | the account's address — after the fact, no link |
-
-`recovery.html` builds its own link rather than using `{{ .ConfirmationURL }}`:
-GoTrue's redirect through `/verify` can land as a bare `?code=`, which
-`classifyAuthUrl` would otherwise have to read as an ordinary sign-in — dropping
-the user into the app with no way to set the password they came to replace. The
-`?token_hash=&type=recovery` shape it sends instead is unambiguous on the web
-and on the native deep link alike. The app still recognises the stock shapes
-(`?code=&type=recovery`, and supabase-js's `PASSWORD_RECOVERY` event), so a
-dashboard still on the default template degrades rather than breaking — but it
-degrades to a shape whose classification depends on which flow GoTrue picked,
-so keep the two in sync.
-
-Test a change by running the real flow: **Forgot your password?** on the login
-screen, open the link on a *different* device from the one that asked (the
-common case, and the one where a PKCE `?code=` is unexchangeable), set a new
-password, and confirm the notification arrives.
+Moved to `docs/auth.md` ("Supabase Auth email (SES SMTP)" and "Supabase Auth email templates (manual sync)"): the SES identity, SMTP setup, and the manual sync of `supabase/templates/*.html` to the hosted project.
 
 ## Sign in with Apple
 
@@ -634,6 +538,15 @@ revoked under its own client):
 The function mints its own 5-minute client secrets from the same key, so it has
 no 6-month expiry of its own. Its errors are generic (400 when Apple refused the
 grant, 502 otherwise); the detail is in the function logs only.
+
+## Web deploy: cache headers and old chunks
+
+`deploy.yml` syncs `dist/assets/` (content-hashed) as `immutable` for a year and
+everything else as `no-cache`, so a browser never runs a stale `index.html`.
+Assets are synced first and never `--delete`d: a tab still open on the previous
+build lazy-loads its own chunks, so the workflow prunes only assets older than
+30 days that the current build does not ship. `aws s3 sync` sets headers only on
+objects it uploads, so an asset unchanged since before this rule keeps none.
 
 ## CI caching & budget
 

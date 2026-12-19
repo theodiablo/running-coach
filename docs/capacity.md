@@ -38,12 +38,15 @@ shared between all of them.
 ## App-level budgets (edge functions, env-tunable)
 | Function | Limit | Env var | Scope |
 |---|---|---|---|
-| `coach-agent` | 5 / day free, 15 new users, 40 premium; `profiles.coach_daily_limit` overrides | `RATE_LIMIT_PER_DAY`, `NEW_USER_RATE_LIMIT_PER_DAY`, `PREMIUM_RATE_LIMIT_PER_DAY` | per user, atomic DB counter |
+| `coach-agent` | 5 / day free, 15 new users, 40 premium; `profiles.coach_daily_limit` overrides | `RATE_LIMIT_PER_DAY`, `NEW_USER_RATE_LIMIT_PER_DAY`, `PREMIUM_RATE_LIMIT_PER_DAY` | per user, atomic DB counter; `COACH_WEEKLY_ALLOWANCE` (dormant) swaps the free side for 2 conversations a week |
 | `route-suggest` | 30 / day, premium only | `ROUTE_SUGGEST_LIMIT_PER_DAY` | per user, atomic DB counter |
 | `suunto-import` | 300 FIT files / day | `SUUNTO_FIT_DAILY_LIMIT` | per user |
 | `coros-import` | 300 files / day | `COROS_FILE_DAILY_LIMIT` | per user |
 | `live-watch` | 60 runs read / min (a batch spends one per token) | `LIVE_WATCH_RATE_MAX` | per IP, **per isolate** (in memory) |
 | `live-publish` | 20 / min | `LIVE_PUBLISH_RATE_MAX` | per IP, **per isolate** |
+
+| `share-card-publish` | 20 created / user / rolling day (tombstones count), 1000 live / user, 2000 preview images / day overall, 1 image / token / 10 min | fixed in `_shared/shareCard.mjs` | per user and global, in the database |
+| `c` | 60 reads / min, 5 reports / min | `SHARE_CARD_READ_RATE_MAX`, `SHARE_CARD_REPORT_RATE_MAX` | per IP, **per isolate** (in memory); a report is also once per token per UTC day |
 
 None of these is a global cap: total coach spend grows linearly with active
 users, and total ORS usage with active premium users. The live-sharing limiters are best-effort; they

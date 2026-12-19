@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
-import { cardStyles, numberModel, routeModel, statsFor, weekModel, headlineEffort } from "./cardModel";
+import { cardStyles, cheersLine, numberModel, routeModel, statsFor, weekModel, headlineEffort } from "./cardModel";
 import type { CardInput } from "./cardModel";
 import { buildPlan } from "../utils/plan";
 import { buildOpenPlan } from "../utils/openPlan";
@@ -255,5 +255,21 @@ describe.each(ANCHORS)("weekModel on a built plan (%s)", (_label, anchor) => {
     const m = weekModel(input({ run, plan, settings: open, today: sess.date }))!;
     expect(m.header).toEqual({ kind: "block", block: 2 });
     expect([m.weekN, m.weekM]).toEqual([2, 4]);
+  });
+});
+
+describe("cheersLine", () => {
+  const r = (cheers?: number): Run => ({ date: "2026-11-20", km: 5, durationSec: 1500, ...(cheers !== undefined ? { cheers } : {}) });
+  it("counts cheers, and says nothing for none", () => {
+    expect(cheersLine(r(12))).toEqual({ key: "shareCard.cheers", vars: { count: 12 } });
+    expect(cheersLine(r(0))).toBeNull();
+    expect(cheersLine(r())).toBeNull();
+  });
+  it("reads 500+ at the cap", () => {
+    expect(cheersLine(r(500))).toEqual({ key: "shareCard.cheersMax" });
+  });
+  it("leaves the pre-selection alone", () => {
+    const base = input({ hasRoute: true });
+    expect(cardStyles({ ...base, run: { ...base.run, cheers: 40 } }).preselected).toBe(cardStyles(base).preselected);
   });
 });

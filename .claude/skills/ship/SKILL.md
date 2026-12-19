@@ -115,6 +115,11 @@ characters, `|` for a line break), from the PR(s) this release carries.
   previous build while the new one is still processing), `groups:
   Friends,Others`, `release_notes`. It waits for processing and submits for
   Beta App Review when an external group needs it.
+  **While Apple's review of the app is pending** (`docs/release.md`,
+  "Waiting on Apple's review"), a `Submission limit has been reached` (422)
+  or any other Beta App Review refusal here is expected: not a failure, no
+  re-run, no later re-dispatch. Report it in one line ("TestFlight: waiting
+  on Apple's review") and go on.
 
 Watch both runs as above. A transient failure gets "Re-run failed jobs" once;
 a refusal (a group name that doesn't match, Play rejecting the edit, Beta

@@ -3,6 +3,9 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { RaceSheet } from "./RaceSheet";
 import type { CatalogueRace, SettingsState } from "../types";
 
+vi.mock("../components/RaceBriefingLink", () => ({ RaceBriefingLink: () => <div data-testid="briefing"/> }));
+vi.mock("../components/PacingPlanLink", () => ({ PacingPlanLink: () => <div data-testid="pacing"/> }));
+
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-21T10:00:00") }));
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -47,5 +50,23 @@ describe("RaceSheet · past editions", () => {
     expect(screen.getByRole("button", { name: /15 Mar/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByRole("button", { name: /past edition/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Sign up on the official site/ })).toBeInTheDocument();
+  });
+});
+
+describe("RaceSheet · premium links", () => {
+  const target = (isPremium: boolean, extra: object = {}) => render(
+    <RaceSheet race={race(["2027-03-14"])} editionId="e-2027-03-14" byId={{ "e-2027-03-14": { editionId: "e-2027-03-14" } as never }}
+      settings={{ targetEditionId: "e-2027-03-14", goalSec: 12000 } as unknown as SettingsState} runs={[]}
+      isPremium={isPremium} {...extra}
+      addWishlist={vi.fn()} setGoal={vi.fn()} removePart={vi.fn()} promote={vi.fn()} saveResult={vi.fn()} report={vi.fn()} onPublicNameSaved={vi.fn()} onClose={vi.fn()}/>);
+  it("shows the briefing and pacing links to a premium runner on their target race", () => {
+    target(true);
+    expect(screen.getByTestId("briefing")).toBeInTheDocument();
+    expect(screen.getByTestId("pacing")).toBeInTheDocument();
+  });
+  it("shows a free runner nothing, even with the premium flag on", () => {
+    target(false, { premiumOpen: true });
+    expect(screen.queryByTestId("briefing")).toBeNull();
+    expect(screen.queryByTestId("pacing")).toBeNull();
   });
 });

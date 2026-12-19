@@ -55,6 +55,10 @@ export const UNSYNCED_STATE_KEY = "rc_unsynced_state";
 // fails at cold start; reconciled against the live row on reconnect (db.ts).
 export const OFFLINE_STATE_KEY = "rc_offline_state";
 
+// localStorage: run ids whose public card pages could not be removed when the run was deleted ({userId, runIds}).
+// Drained by the card sweep with no age floor; cleared on sign-out (docs/share-link.md, "Stopping it").
+export const PENDING_CARD_REMOVALS_KEY = "rc_card_removals";
+
 // localStorage flag: the one-time Android battery-optimization nudge was shown
 // (the OS killing the app mid-run is the #1 cause of lost recordings). Once per
 // install, mirrors the other one-shot recording prompts above.
@@ -157,6 +161,9 @@ export const HK_AUTH_KEY = "rc_hk_auth";
 // must match byte-for-byte even from the Capacitor shell (capacitor://localhost).
 export const WEB_APP_ORIGIN = "https://run.camboulive.solutions";
 
+// The address printed on every share card (docs/share-link.md): untranslated, no src, nothing per run.
+export const SHARE_ADDRESS = "run.camboulive.solutions/get";
+
 // Public privacy policy (static page in public/privacy.html, served at the site
 // root). Linked from the disclosure + login screen and required by the app stores
 // for background-location apps.
@@ -165,6 +172,8 @@ export const PRIVACY_URL = WEB_APP_ORIGIN + "/privacy.html";
 // Public health & safety / medical disclaimer (static page in public/disclaimer.html).
 // Linked from the in-app onboarding disclaimer so the full version is reachable.
 export const DISCLAIMER_URL = WEB_APP_ORIGIN + "/disclaimer.html";
+// Apple's standard licence: the Terms of use link App Review 3.1.2 wants beside a subscription (no custom EULA exists).
+export const APPLE_EULA_URL = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/";
 
 // Mirrors `minimum_password_length` in supabase/config.toml. Sign-up and the
 // Settings -> Account password form both validate against it so a rejection

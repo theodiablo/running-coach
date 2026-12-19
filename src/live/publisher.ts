@@ -35,6 +35,7 @@ export type LiveRunRow = {
   points: TrackPointOrGap[];
   stats: Partial<LiveRunStats>;
   share_public?: boolean;
+  accepts_cheers?: boolean;
 };
 
 type PublishArgs = {
@@ -130,10 +131,13 @@ export function publishLiveRun(args: PublishArgs): Promise<void> {
 
 // INSERT to open a broadcast, UPDATE to continue one, deliberately NOT an upsert: the update
 // is scoped to OUR row via `publish_token`, which ON CONFLICT can't express (an upsert could
-// stamp our tokens over another device's run). Either new column may be missing (migration
+// stamp our tokens over another device's run). Any new column may be missing (migration
 // applied by hand): on PGRST204 latch and degrade rather than going off the air.
 let publishTokenColumnMissing = false;
 let sharePublicColumnMissing = false;
+let acceptsCheersColumnMissing = false;
+
+type OptionalColumn = "accepts_cheers" | "share_public" | "publish_token";
 
 type WriteError = { code?: string | null; message?: string } | null;
 
@@ -143,31 +147,33 @@ async function writeRow(user_id: string, args: PublishArgs): Promise<boolean> {
   const row = { status, points, stats };
   let share_public = sharePublicColumnMissing ? null : (args.sharePublic ?? false);
   let publish_token = publishTokenColumnMissing ? null : (args.publishToken ?? null);
-  // Two distinct 23505s. The legacy share_token index can be hit by an OLDER bundle on another
-  // device, so a conflict naming it is not our leftover row and must never make us delete one.
-  // A publish-token collision is bad luck: re-mint, retry, and tell the caller to re-seed the
-  // native uploader.
+  // Two distinct 23505s. A publish-token collision is bad luck: re-mint, retry, and tell the
+  // caller to re-seed the native uploader. Any other is our own leftover row. This client never
+  // writes the legacy share_token column, so its index cannot reject our insert.
   const conflictIndex = (err: WriteError) =>
     err?.code === "23505"
-      ? String(err.message || "").includes("live_runs_share_token_key") ? "share"
-        : String(err.message || "").includes("live_runs_publish_token_key") ? "publish"
-          : "row"
+      ? String(err.message || "").includes("live_runs_publish_token_key") ? "publish" : "row"
       : null;
-  // PGRST204 names the column it couldn't find, which is the only thing that
-  // tells the two pending-migration cases apart. Latching share_public also has
-  // to reach the UI: a link offered over writes that can't carry the flag would
-  // promise something nothing is publishing.
-  const missingColumn = (err: WriteError): "publish_token" | "share_public" | null => {
+  // PGRST204 names the column it couldn't find, which is the only thing that tells the pending
+  // migrations apart. Latching share_public also has to reach the UI: a link offered over writes
+  // that can't carry the flag would promise something nothing is publishing.
+  // Only the insert sends accepts_cheers: an unnamed refusal on an update can't be about it.
+  const missingColumn = (err: WriteError, onInsert: boolean): OptionalColumn | null => {
     if (err?.code !== "PGRST204") return null;
     const msg = String(err.message || "");
+    if (msg.includes("accepts_cheers")) return "accepts_cheers";
     if (msg.includes("share_public")) return "share_public";
     if (msg.includes("publish_token")) return "publish_token";
-    // Unnamed: assume the newer column, which is the one a deploy is most
-    // likely to be ahead of.
-    return "share_public";
+    // Unnamed: drop the newest column first, since a deploy is most likely ahead of that one.
+    if (onInsert && !acceptsCheersColumnMissing) return "accepts_cheers";
+    if (!sharePublicColumnMissing) return "share_public";
+    return publishTokenColumnMissing ? null : "publish_token";
   };
-  const dropColumn = (which: "publish_token" | "share_public") => {
-    if (which === "share_public") {
+  // `onSharePublicUnavailable` fires only for share_public itself: a missing cheers column never switches sharing off.
+  const dropColumn = (which: OptionalColumn) => {
+    if (which === "accepts_cheers") {
+      acceptsCheersColumnMissing = true;
+    } else if (which === "share_public") {
       sharePublicColumnMissing = true;
       share_public = null;
       onSharePublicUnavailable?.();
@@ -185,6 +191,8 @@ async function writeRow(user_id: string, args: PublishArgs): Promise<boolean> {
     ...(share_public === null ? {} : { share_public }),
     ...(publish_token === null ? {} : { publish_token }),
   });
+  // A fresh broadcast says it will show cheers afterwards; continuing writes never touch it.
+  const insertExtras = () => ({ ...extras(), ...(acceptsCheersColumnMissing ? {} : { accepts_cheers: true }) });
   try {
     if (rowCreated) {
       // Scoped to OUR tokened row: if another device's broadcast replaced it,
@@ -196,8 +204,8 @@ async function writeRow(user_id: string, args: PublishArgs): Promise<boolean> {
         return q.select("user_id");
       };
       let { data, error } = await update();
-      for (let retry = 0; retry < 2; retry++) {
-        const missing = missingColumn(error);
+      for (let retry = 0; retry < 3; retry++) {
+        const missing = missingColumn(error, false);
         if (!missing) break;
         dropColumn(missing);
         ({ data, error } = await update());
@@ -215,10 +223,10 @@ async function writeRow(user_id: string, args: PublishArgs): Promise<boolean> {
     // app gets its clock reset rather than inherited.
     const started_at = new Date(startedAt || Date.now()).toISOString();
     const insert = () =>
-      supabase.from("live_runs").insert({ user_id, ...row, started_at, ...extras() });
+      supabase.from("live_runs").insert({ user_id, ...row, started_at, ...insertExtras() });
     let { error } = await insert();
-    for (let retry = 0; retry < 2; retry++) {
-      const missing = missingColumn(error);
+    for (let retry = 0; retry < 3; retry++) {
+      const missing = missingColumn(error, true);
       if (!missing) break;
       dropColumn(missing);
       ({ error } = await insert());
@@ -377,4 +385,5 @@ export function resetLivePublisher(): void {
   // picks the columns back up; if not, the first write re-latches for free.
   publishTokenColumnMissing = false;
   sharePublicColumnMissing = false;
+  acceptsCheersColumnMissing = false;
 }

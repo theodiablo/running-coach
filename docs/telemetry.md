@@ -208,6 +208,9 @@ choice either way.
   event, prepMs, writeMs, waitMs, sheetMs}` on each hand-off
   (`src/share/shareEvents.ts`). Enums and millisecond timings only, never run
   data. The timings say where a slow Share spends its time ("Speed").
+  `entry` is `finish`, `detail` (a run) or `progress`, `toast`, `stats`, `story`
+  (the cards that are not a run's); `preselected`/`chosen` are `route`, `number`,
+  `week`, `badge`, `badges`, `stats` or `year`.
 - `live_run_started` `{}` — fired the moment a live GPS tracking session
   actually begins (after the disclosure / permission / HR gates and the
   countdown, never on Resume) — `src/modals/LiveRunTracker.tsx`. Pairs with
@@ -216,8 +219,9 @@ choice either way.
   (`src/modals/LiveRunTracker.tsx`). Completes the start→finish funnel with
   `live_run_started`: a start with no stop is the lost-recording signal (app
   killed mid-run). Limited: distance/duration numbers only, never coordinates.
-- Live sharing: `live_share_enabled` / `live_share_disabled` `{}` when the
-  runner turns the per-device sharing switch on or off — since the standing
+- Live sharing: `live_share_enabled` / `live_share_disabled` `{from}` when the
+  runner turns the per-device sharing switch on or off (`from`: `recorder`, or
+  `race_week` when the race-week card turned it on with a sent link) — since the standing
   link (2026-09) that switch is also what publishes a run to it, so those two
   are the per-run visibility signal. `live_share_link_created` `{}` now fires
   roughly once per account (claiming the address), and
@@ -238,7 +242,7 @@ choice either way.
   runner resolves the tracker's resume card (`src/modals/LiveRunTracker.tsx`).
   Measures how often recordings are interrupted and whether recovery works.
 - Coach agent events: `coach_opened`
-  `{source:"header"|"dashboard"|"plan_session"|"change_plan"|"settings"|"recovery"|"weekly_review"|"other"}` when the
+  `{source:"header"|"dashboard"|"plan_session"|"change_plan"|"settings"|"recovery"|"weekly_review"|"signal"|"other"}` when the
   chat is opened, fired in the hub's one `openCoach` seam
   (`src/RunningCoach.tsx`) so every entry point is counted the same way — it's
   how the header button's pull is compared against the Change my plan sheet and the
@@ -251,6 +255,11 @@ choice either way.
   returns, `coach_plan_applied` when the user accepts one —
   `src/modals/CoachChat.tsx`. Limited: never the message text, the plan, or the
   tool calls (those live server-side in `agent_rounds`).
+- `run_debrief` `{outcome:"ready"|"none"}` when a premium runner's post-run debrief request settles
+  (`src/RunningCoach.tsx`; `ready` = the note is saved on the run and a toast offered it, `none` covers every
+  failure and an empty answer). Enums only; never the text.
+- `coach_signal` `{kind:"overdue"|"load"|"hr", action:"opened"|"dismissed"}` when a premium runner answers
+  Home's coach signal (`src/views/Dashboard.tsx`, `docs/monetization.md` "The coach speaks up"). Enums only.
 - Stretching (`docs/stretching.md`): `stretch_completed`
   `{routine:"cooldown"|"recovery"|"warmup"|"restday", variant:"classic"|"standing"|"floor"|"mix"|"hips"|"wall"}`
   when a routine reaches its end (`src/RunningCoach.tsx`). Enums only. It
@@ -273,8 +282,16 @@ choice either way.
   (`"routeFinder"`, `"stretching"`), never free text. It is the demand signal for the paid tier
   — how many people reach for a premium feature before there is anything to
   sell — but it is **dormant today**: premium entry points are hidden from free
-  users (`canShowPremiumTeaser === false`), so this fires ~never until the tier
-  is unveiled. Don't read the silence as no demand. See `docs/monetization.md`.
+  users (`premiumOpen` is false for everyone outside the rollout cohort), so this fires
+  ~never until the tier is unveiled. Don't read the silence as no demand. See `docs/monetization.md`.
+- Purchases (`src/modals/settings/PremiumPage.tsx`; the purchase events are native only, the page also opens on web): `premium_page_opened`
+  `{source:"hub"|"teaser"}`; `purchase_started` / `purchase_completed` / `purchase_cancelled`
+  `{plan:"annual"|"monthly"}`; `purchase_failed` `{plan:"annual"|"monthly"|"none", stage:"purchase"|
+  "activation"|"restore"}` (`activation` = paid but `premium_until` had not changed after ~60 s;
+  `plan:"none"` on a restore); `purchase_restored` `{found:boolean}`. Enums only: no price,
+  currency, product or store id, and never the RevenueCat customer. `purchase_completed` fires only
+  once the server entitlement (`profiles.premium_until`) is seen active, not on the SDK's say-so.
+  Dormant for free runners until their account is in the premium rollout (`premiumOpen`).
 - Store prompts (`docs/release.md`, "Store prompts"): `app_update_prompted`
   `{outcome:"accepted"|"declined"|"failed"|"unavailable"}` when Play's flexible
   update dialog was opened (`src/components/StorePrompts.tsx`);
@@ -308,6 +325,90 @@ choice either way.
   can be read in the context of the account that eventually got in. Like every
   event they need analytics consent; on native the consent screen comes before
   the login screen, so the choice has been made by the time any of these fire.
+- Feature discovery (what runners find, open and answer; enums, booleans and
+  small integers only, never a name, date, token or run figure). Together they
+  say which features are used unprompted, which explainers and one-time hints
+  earn their place, and where integration setup stalls:
+  - `screen_viewed` `{screen}` — `dash` | `plan` | `races` | `progress_log` |
+    `progress_stats` | `progress_badges` | `log_run`. One effect on the hub's `tab`
+    (`src/RunningCoach.tsx`) plus Progress's sub-view (`src/views/ProgressView.tsx`),
+    through `reportScreen` (`src/telemetry/screens.ts`). The last-reported value is
+    module scope for the same reason as `overdue_shown`: views remount on tab
+    switches and `homeNonce`, and consecutive duplicates are skipped. Nothing is
+    reported behind onboarding, an event dropped for want of consent is not
+    remembered as sent (a consent granted mid-session reports from the next screen
+    change), and the value resets when the hub unmounts (sign-out). The initial
+    screen fires once.
+  - `explainer_opened` `{topic:"plan"|"predictions"|"hrZones"|"stretching",
+    from:"inline"|"help"}` on open only: the in-context `InfoButton`
+    (`src/components/InfoButton.tsx`) or Settings → Help & FAQ
+    (`src/modals/settings/HelpPage.tsx`). It says whether the info links get tapped
+    and whether Help is a destination.
+  - `vendor_guide_opened` `{vendor:"strava"|"zepp"|"garmin"}`
+    (`src/modals/settings/VendorGuides.tsx`) and `integration_help_opened`
+    `{provider}` (the per-row "How X works", `src/views/ConnectionsCard.tsx`),
+    both on expand.
+  - `hint_shown` `{hint}` and `hint_resolved` `{hint, how}` for the one-time
+    signposts: `hint` is `coach_intro` | `feedback_intro` (`Coachmark`, with
+    `acted`/`left` from the hub's `openCoach`/`openFeedback`/`setTab`),
+    `overdue_coach_intro` (`Dashboard`, shown only), `race_field_intro`
+    (`FieldIntroCard`; `acted` = "Choose", `dismissed` = "Not now") and
+    `audio_hint` (`LiveRunTracker`; `acted` = opened the workout or audio sheet
+    while it showed; shown only otherwise) and `watch_connect` (`WatchConnectCard`,
+    Home; `acted` = "Set it up", `dismissed` = "Not now"). `hint_shown` fires when the hint is actually
+    on screen (for `useSeenOnScreen` hints, when it is spent). `how` is `acted`
+    (used the thing it points at), `dismissed` (its own control) or `left`
+    (spent by navigating away).
+  - `runs_with_answered` `{answer:"phone"|"watch"|"strap"|"none", brand?:"garmin"|
+    "polar"|"suunto"|"coros"|"apple"|"other", from:"onboarding"|"integrations"}`
+    (`RunsWithPicker`) when an answer is complete (a watch only once its brand is
+    picked). Enums only; it says what runners run with, and whether the
+    Integrations picker gets used.
+  - `hr_nudge_shown` `{variant, recorder}` and `hr_nudge_answered`
+    `{variant, recorder, answer}` (`src/components/HrNudgeSheet.tsx`): `variant` is
+    `auth` | `hkAuth` | `pair` | `setup`, `recorder` is `gps` | `indoor`, `answer` is
+    `accept` | `skip` | `optOut` | `cancel` (Back/Escape).
+  - `integration_connect` `{provider, outcome}` and `integration_disconnected`
+    `{provider}`: `provider` is `ble` | `healthconnect` | `healthkit` | `polar` |
+    `suunto` | `coros` | `garmin`; `outcome` is `connected` | `failed` |
+    `cancelled` (a refused grant or a dismissed disclosure). BLE fires from
+    `useBlePairing` (so onboarding counts too), the health stores and cloud rows from
+    `useConnections` (the Connections card and the picker); a cloud flow that leaves for the
+    browser reports `connected` once, from `finishCloudReturn` where the return lands (a web reload included). A health store counts
+    its first connection only (a reconnect or a re-grant from a toggle would count
+    one store twice) and has no disconnect in-app. `watch_import_toggled` `{on}` is the health-store "import
+    runs" switch. Never a device name or id.
+  - `settings_page_opened` `{page:"account"|"integrations"|"training"|"help",
+    direct}` (`src/modals/SettingsModal.tsx`): `direct` is a deep link via
+    `openSettings("...")` rather than a tap from the hub.
+  - `record_sheet_picked` `{choice:"track"|"indoor"|"manual"|"stretch"}`
+    (`src/modals/RecordSheet.tsx`): how runners say a run happened.
+  - `audio_guide_toggled` `{on, from:"sheet"|"run"}` (`LiveRunTracker`): the
+    guidance sheet's switch versus the in-run quick button.
+  - `share_card_offered` `{entry:"finish"}` when `RunCelebration` renders its Share
+    button, once per mount: the denominator for `share_card_opened`.
+  - `live_share_link_sent` `{method:"share"|"copy", from:"recorder"|"race_week"|
+    "race_day"|"onboarding"|"settings"}` when the watch link is handed to the share
+    sheet or the clipboard (`useShareLink`; `settings` is Account's Copy link). **Never the token or URL.**
+  - `session_reminders_toggled` `{on, from:"settings"|"onboarding"}`
+    (`useSessionReminders`: Settings' card, and the onboarding summary's row), when
+    the switch actually takes effect (after the OS grant).
+  - `stretch_started` `{routine, variant}` (`StretchSheet`, same enums as
+    `stretch_completed`): the denominator for completion.
+- Also firing, with their real props: `guided_workout_started`
+  `{type:"regular"|"tempo"|"intervals"|"runwalk", audio}` and
+  `guided_workout_finished` `{}` (`useGuidedWorkout`, the engine's own start and
+  the run reaching its end); `indoor_session_started` `{activity}` and
+  `indoor_session_stopped` `{activity, durationSec}` (`IndoorTracker`);
+  `coach_history_opened` `{}` (`CoachHistorySheet`), `coach_history_resumed` `{}`
+  and `coach_feedback_submitted` `{roundIndex}` (`CoachChat`),
+  `coach_round_recovered` `{attempts}` (`src/coach.ts`, a proposal round that
+  needed retries); `feedback_opened` `{source}` (`openFeedback`) and
+  `feedback_sent` `{source}` (`FeedbackSheet`), `source` being the screen
+  (`dash` | `plan` | `races` | `progress` | `log` | `coach` | `settings` |
+  `stretch`); `onboarding_find_near_me` and `whatsnext_near_me` `{}`, the same
+  one-time "Near me" enable as `find_near_me` in the onboarding wizard and
+  "What's next?" (`useNearMeFilter`).
 - Settings → Privacy toggles, one per channel (read/write consent directly) —
   `src/modals/settings/AccountPage.tsx`.
 
@@ -393,9 +494,11 @@ so the log alone says that a user opened the share builder and roughly when.
 | Table | Written by | Counts |
 | --- | --- | --- |
 | `qr_scans` | the public `get` edge function (`docs/store-redirect.md`) | flyer and share-link visits by platform and `src` tag |
-| `share_card_counts` | the share builder, through `share_card_count()` as `authenticated` (`docs/share-card.md`, "Analytics") | daily totals of builder opens, hand-offs and closes, by entry point, platform and style |
+| `share_card_counts` | the share builder, through `share_card_count()` as `authenticated` (`docs/share-card.md`, "Analytics") | daily totals of builder opens, hand-offs and closes, by entry point (`finish`, `detail`, `progress`, `toast`, `stats`, `story`), platform and style (`route`, `number`, `week`, `badge`, `badges`, `stats`, `year`) |
 | `signup_source_counts` | onboarding, through `signup_source_count()` as `authenticated`, once when it completes (`src/utils/signupSource.ts`) | **monthly** totals of the answer to "How did you find Running Coach?" (or `unanswered`) |
+| `signup_link_counts` | onboarding, through `signup_link_count()` as `authenticated`, once when it completes (`src/utils/linkSource.ts`, `docs/link-source.md`) | **monthly** totals of the kind of link that brought the runner: `invite`, `live`, `share_card`, `flyer`, `other`, `none`. Android and web only: iPhone and shells without the plugin write nothing |
 | `race_group_opens` | the public `group-invite` function, through the service-role-only `race_group_preview()` (`docs/race-group.md`) | **weekly** totals (the ISO week's Monday, UTC) of invite-page opens by outcome: `ok`, `full`, `gone`; well-formed tokens only |
+| `share_card_opens` | the public `c` function, through the service-role-only `share_card_open_count()` (`docs/share-link.md`) | **weekly** totals (the ISO week's Monday, UTC) of card-page opens by outcome: `ok`, `gone`; well-formed tokens only, no bots |
 
 **A counter raised at a moment the account's own data also dates needs a
 wider bucket than a day.** Finishing onboarding writes `healthAck.at` into the
@@ -409,15 +512,37 @@ increment; and a month in which every runner asked gave the same answer, one
 runner included, which tells that answer for each of them. The in-app copy
 promises only that the answer is not saved with the account.
 
+`signup_link_counts` is a separate table from the question's, on the same
+reasoning: a joint `(month, source, link)` key would split a month into cells
+small enough to read both answers of one runner, where two tables give only
+marginals. (On a day with a single onboarding, the difference between two daily
+backups gives the pair together and, through `auth.users.created_at`, the
+account: the monthly grain makes that rare, not impossible.) Web `none`
+includes share-card and flyer visitors. The value says a little about the platform (`share_card` and `flyer`
+arrive almost only through Play, `invite` only through the web), which is
+inherent to it, and a month's row still covers everyone with that value. On
+Android the Play install referrer is read once, in memory, when onboarding
+completes, mapped to the enum and dropped: no storage, no log, and only for an
+install within 30 days. On the web the type is derived from the landing stash
+the visitor created by tapping a button, never stored in it. The same
+remainders apply as above.
+
 A quiet day's single open could be lined up with the `joined_at` or
 `auth.users.created_at` that follows it, so `race_group_opens` totals per ISO
 week and keeps no platform. What remains: two backups dating an increment, and
 a week with a single open, whose one outcome is then readable.
 
+`share_card_opens` is bucketed the same way, for the same reason: a card's
+`created_at` sits in `share_cards`, so a daily open count would line one visitor's
+open up with a runner's publish. A visitor's open is not dated in the runner's
+data, so the week is wide enough; no platform, no token, no referrer is kept.
+The link hand-off stays out of `share_card_counts` for the mirror reason:
+`share_cards.created_at` would date a daily `n = 1`.
+
 **Not under it:** `live_broadcasts` keeps `user_id` (it dedupes a re-published
 run and counts runners), so it fails the first rule. It is a usage ledger read
 only through `admin_metrics()` and disclosed in `public/privacy.html` (*Sharing
-a run live*), not a non-personal counter, and nothing in this section covers it.
+a run live*), not a non-personal counter, and nothing in this section covers it. Its `accepts_cheers` and `cheers` columns (an anonymous total per broadcast, `docs/cheers.md`) sit on the same ledger and the same side of that line.
 
 Anything that fails a rule goes through a consent channel (PostHog, consent
 gated) or is a personal-data ledger disclosed in the privacy policy; it never
@@ -449,6 +574,10 @@ the adapter inits PostHog with `cookieless_mode: "always"` + `persistence:
   analytics for it, cookieless or not: the design promises no analytics event in
   v1 and no disclosure covers a pageview there. Its only counter is the
   non-personal `race_group_opens` total above.
+- **Nor is the shared card page (`/c/:token`).** Same stance: `main.tsx` starts no
+  analytics, `scrubUrl` redacts the token, the page stores nothing on the device,
+  and its only counter is the weekly `share_card_opens` total above. Its store
+  buttons count taps through `/get?src=share-page-*` (`qr_scans`).
 - **An explicit "Decline" in that browser is honoured** — the page sends nothing.
 - **Never use it inside the app.** It is not a way around the opt-in: the app's
   own surfaces stay consent-gated, and PostHog's `on_reject` mode (cookieless

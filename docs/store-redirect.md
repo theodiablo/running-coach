@@ -24,6 +24,16 @@ backend behind it can change; never print a `supabase.co` address. The behavior
 is uncached (`CachingDisabled`) because the answer depends on the User-Agent,
 and the response is `no-store` for the same reason.
 
+## Watch page taps
+
+The public watch page's store and plan buttons go through the same function
+(`docs/watch-cta.md`) with `src=watch-<placement>-<play|ios|web>` and an explicit
+`to=play|ios|web` (unknown or absent = `auto`: route by device, so the flyers are
+unchanged). For `watch-*` sources Play gets the page's own UTM tags on the listing URL
+plus `referrer=utm_source=<src>&utm_medium=watch_page`, the one thing the app can read back
+(`docs/link-source.md`), and the web target gets the same tags; `start=plan` is the
+only param passed on, to the web target only. `platform` stays the visitor's device.
+
 ## Counting
 
 Each counted scan is one `qr_scans` row: `created_at`, `platform`
