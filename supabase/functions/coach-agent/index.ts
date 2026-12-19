@@ -4,25 +4,25 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import Anthropic from "npm:@anthropic-ai/sdk@1.23.0";
-import { isMistralModel, makeMistralModel } from "../_shared/coach/mistral.mjs";
-import { generateProposal, SYSTEM_PROMPT, WEEKLY_REVIEW_LABEL, WEEKLY_REVIEW_REPORT } from "../_shared/coach/engine.mjs";
-import { reviewWeek } from "../_shared/coach/weeks.mjs";
-import { validatePlan, formatValidation } from "../_shared/coach/validation.mjs";
-import { createMockModel } from "../_shared/coach/mock.mjs";
-import { goalKind } from "../_shared/coach/recovery.mjs";
-import { raceStatus } from "../_shared/coach/phase.mjs";
-import { runnerAge as sharedRunnerAge } from "../_shared/coach/runnerFacts.mjs";
-import { buildRunDigest } from "../_shared/coach/runDigest.mjs";
-import { isPremiumActive } from "../_shared/premium.mjs";
+import { isMistralModel, makeMistralModel } from "../_shared/coach/mistral.ts";
+import { generateProposal, SYSTEM_PROMPT, WEEKLY_REVIEW_LABEL, WEEKLY_REVIEW_REPORT } from "../_shared/coach/engine.ts";
+import { reviewWeek } from "../_shared/coach/weeks.ts";
+import { validatePlan, formatValidation } from "../_shared/coach/validation.ts";
+import { createMockModel } from "../_shared/coach/mock.ts";
+import { goalKind } from "../_shared/coach/recovery.ts";
+import { raceStatus } from "../_shared/coach/phase.ts";
+import { runnerAge as sharedRunnerAge } from "../_shared/coach/runnerFacts.ts";
+import { buildRunDigest } from "../_shared/coach/runDigest.ts";
+import { isPremiumActive } from "../_shared/premium.ts";
 import {
   buildDebriefContext, cleanDebrief, DEBRIEF_DAILY_CAP, DEBRIEF_MAX_TOKENS, DEBRIEF_SYSTEM_PROMPT, debriefDecision,
   debriefEligibility, mockDebrief, plannedSessionFor, unknownNumbers,
-} from "../_shared/coach/debrief.mjs";
+} from "../_shared/coach/debrief.ts";
 import {
   ALLOWANCE_CONVERSATIONS_PER_WEEK, allowanceApplies, allowanceEnabled, allowanceExhausted, allowanceExhaustedBody,
   allowanceView, allowanceWindow, conversationFull,
-} from "../_shared/coach/allowance.mjs";
-import { envInt } from "../_shared/envInt.mjs";
+} from "../_shared/coach/allowance.ts";
+import { envInt } from "../_shared/envInt.ts";
 
 const MOCK = Boolean(Deno.env.get("MOCK_LLM"));
 const DEFAULT_MODEL = Deno.env.get("COACH_MODEL") ?? "claude-sonnet-5-5";
@@ -617,7 +617,7 @@ async function handle(req: Request): Promise<any> {
       raceDate: settings.raceDate || workingPlan.raceDate,
       distanceKm: Number(settings.distanceKm || workingPlan.distanceKm),
       goalSec: Number(settings.goalSec || workingPlan.goalSec) || null,
-      // A plan with no race says what it is for instead (engine.mjs GOAL line).
+      // A plan with no race says what it is for instead (engine.ts GOAL line).
       kind: goalKind(workingPlan),
       target: workingPlan.goal?.target ?? null,
     },
@@ -643,7 +643,7 @@ async function handle(req: Request): Promise<any> {
     return resp;
   };
   // get_run_detail's data access: resolve the run in the user's own blob, read its run_routes row through the
-  // RLS-scoped userClient, collapse to a coordinate-free digest (runDigest.mjs); raw GPS and the full HR stream
+  // RLS-scoped userClient, collapse to a coordinate-free digest (runDigest.ts); raw GPS and the full HR stream
   // never reach the model. Never throws: any miss or DB error becomes { unavailable }.
   const fetchRunDetail = (runId: string) => readRunDigest(userClient, blob, runId, settings);
   let result;

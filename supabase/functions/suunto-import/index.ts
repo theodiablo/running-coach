@@ -4,7 +4,7 @@
 // Endpoint paths etc. are marked CALIBRATE for the first live pass. Architecture: docs/integrations-suunto.md.
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-import { fitMissIsTerminal, fitPath, looksLikeFit } from "../_shared/suunto/fitExport.mjs";
+import { fitMissIsTerminal, fitPath, looksLikeFit } from "../_shared/suunto/fitExport.ts";
 
 const SUUNTO_CLIENT_ID = Deno.env.get("SUUNTO_CLIENT_ID");
 const SUUNTO_CLIENT_SECRET = Deno.env.get("SUUNTO_CLIENT_SECRET");

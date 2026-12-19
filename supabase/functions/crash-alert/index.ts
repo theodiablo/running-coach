@@ -1,8 +1,8 @@
 // crash-alert: PostHog's error-tracking alerts POST here (new, reopened or spiking crash),
 // and the maintainer gets an email. The only door is the shared secret header. docs/telemetry.md.
 
-import { safeEqual } from "../_shared/adminMetrics.mjs";
-import { formatCrashAlert } from "../_shared/crashes.mjs";
+import { safeEqual } from "../_shared/adminMetrics.ts";
+import { formatCrashAlert } from "../_shared/crashes.ts";
 import { canSendEmail, emailMaintainer } from "../_shared/sesEmail.ts";
 
 const SECRET = Deno.env.get("CRASH_ALERT_SECRET") ?? "";

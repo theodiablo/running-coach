@@ -1,6 +1,5 @@
 // How a stored cheer count reads on every runner-side surface. docs/cheers.md.
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedCheer from "../../supabase/functions/_shared/liveCheer.mjs";
+import * as sharedCheer from "../../supabase/functions/_shared/liveCheer.ts";
 
 export const CHEERS_MAX = (sharedCheer as { CHEERS_MAX: number }).CHEERS_MAX;
 

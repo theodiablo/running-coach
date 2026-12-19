@@ -7,7 +7,7 @@ each phone to where it can install the app and counts the scan.
 
 CloudFront behavior `/get` (`infra/site.tf`) → origin
 `<ref>.supabase.co/functions/v1` → edge function `get`
-(`supabase/functions/get/`, pure half in `_shared/storeRedirect.mjs`), which
+(`supabase/functions/get/`, pure half in `_shared/storeRedirect.ts`), which
 answers a `302`:
 
 | User-Agent | Target |
@@ -59,7 +59,7 @@ Play Console and, once on the App Store, App Store Connect.
 
 ## Switching iOS to the App Store
 
-Set `IOS_URL` in `_shared/storeRedirect.mjs` to the listing (and `APP_STORE_URL`
+Set `IOS_URL` in `_shared/storeRedirect.ts` to the listing (and `APP_STORE_URL`
 in `src/constants.ts`; a test pins the two together) and, for campaign
 attribution, `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics →
 Campaigns). Redeploying the function is enough; nothing printed changes.

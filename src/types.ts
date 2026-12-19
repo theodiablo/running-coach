@@ -1,5 +1,4 @@
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedFacts from "../supabase/functions/_shared/coach/runnerFacts.mjs";
+import * as sharedFacts from "../supabase/functions/_shared/coach/runnerFacts.ts";
 import type { PlanSessionInput } from "./utils/plan";
 import type { HorizonCheck } from "./utils/horizon";
 
@@ -19,7 +18,7 @@ export const RUN_ACTIVITIES: RunActivity[] = ["bike", "elliptical", "rower", "ot
 // Cross-training: a logged session that isn't running. "OTHER" is the plan's
 // own cross-training type (buildPlan's optional bike/swim/elliptical day), and
 // the type an indoor session saves as. The one definition (shared with the
-// coach: _shared/coach/runnerFacts.mjs), so every aggregate draws the same line.
+// coach: _shared/coach/runnerFacts.ts), so every aggregate draws the same line.
 export const isCrossTraining = sharedFacts.isCrossTraining as (run: { type?: string } | null | undefined) => boolean;
 
 export type ReviewPromptState = { asks?: string[]; done?: "review" | "never" };

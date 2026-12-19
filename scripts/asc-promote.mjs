@@ -22,7 +22,7 @@
 import crypto from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkBuildCrashes } from "../supabase/functions/_shared/crashes.mjs";
+import { checkBuildCrashes } from "../supabase/functions/_shared/crashes.ts";
 
 const API = "https://api.appstoreconnect.apple.com/v1";
 

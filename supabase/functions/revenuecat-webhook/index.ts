@@ -4,7 +4,7 @@
 // Docs: docs/monetization.md ("The purchase flow").
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-import { isLiveEvent, parseEvent } from "../_shared/revenuecat.mjs";
+import { isLiveEvent, parseEvent } from "../_shared/revenuecat.ts";
 import { applySandbox, rcConfigured, syncUser } from "../_shared/revenuecatSync.ts";
 
 const WEBHOOK_AUTH = Deno.env.get("REVENUECAT_WEBHOOK_AUTH");

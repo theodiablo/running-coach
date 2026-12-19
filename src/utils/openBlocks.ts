@@ -1,8 +1,7 @@
 // Typed app-side re-export of the open-plan constants and the checkpoint
 // sentence, which live with the edge function so the coach's tools write the
-// same one (supabase/functions/_shared/coach/open.mjs).
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedOpen from "../../supabase/functions/_shared/coach/open.mjs";
+// same one (supabase/functions/_shared/coach/open.ts).
+import * as sharedOpen from "../../supabase/functions/_shared/coach/open.ts";
 import type { OpenTarget, Plan } from "../types";
 
 type OpenExports = {

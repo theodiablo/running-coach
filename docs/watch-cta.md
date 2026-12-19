@@ -110,7 +110,7 @@ button** goes through it, so taps are counted even for iPhone (TestFlight ignore
 query strings) and for visitors who never accept analytics. "Learn more" and
 footer site links stay direct (`siteLink`).
 
-`routeScan` (`_shared/storeRedirect.mjs`) takes, with the printed flyers'
+`routeScan` (`_shared/storeRedirect.ts`) takes, with the printed flyers'
 behaviour unchanged (no new param means today's answer, pinned by test):
 
 - **`to`**: `auto` (default, the flyers: route by user agent) | `play` | `ios` |
@@ -255,8 +255,8 @@ a link names.
      42703 naming `race_edition_id`, latch `raceColumnMissing` for five minutes
      (then probe again), log once, and re-read without it. The legacy path never names it.
    - A visible row (same gates as today: `share_public`, 6h window) is passed to
-     the pure `resolveRaceContext` in `supabase/functions/_shared/liveRace.mjs`
-     (Deno + Vitest, the `liveWatchBatch.mjs` pattern), fed by two catalogue
+     the pure `resolveRaceContext` in `supabase/functions/_shared/liveRace.ts`
+     (Deno + Vitest, the `liveWatchBatch.ts` pattern), fed by two catalogue
      reads with the service role: the edition with its race, and the **next
      edition**.
    - **Verified only.** Both the race and the edition must be `verified = true`,
@@ -281,7 +281,7 @@ a link names.
      every selected column except `share_public` into the response
      (`const { share_public, ...run } = data`), so a naively added
      `race_edition_id` would be sent to every visitor. The response is instead
-     built by a pure helper in `_shared/liveRace.mjs` (`publicRun(row, race)`)
+     built by a pure helper in `_shared/liveRace.ts` (`publicRun(row, race)`)
      that copies **only** the allowed fields, as `answerEntry` does for the
      batch, and its test asserts `race_edition_id`, `user_id`, `share_public`
      and `publish_token` are absent whatever the row holds. The client-side
@@ -438,11 +438,11 @@ pairing breaks a tap.
 
 1. **PR 1: D.** Built (the sections above); needed no migration, and the `get` function stayed backward compatible for the printed flyers.
 2. **PR 2: B.** Migration, publisher, `raceDayEdition` and its wiring,
-   `live-watch` + `_shared/liveRace.mjs`, page UI and `raceProgress`, `race`
+   `live-watch` + `_shared/liveRace.ts`, page UI and `raceProgress`, `race`
    in `landingIntent`, onboarding/`RunningCoach` landing, share-panel
    disclosure, `public/privacy.html` ("Sharing a run live" now says the link can
    name the race), docs. If review size asks for it, split along the deploy
-   line: **2a** migration, `live-watch`, `liveRace.mjs` and their tests (nothing
+   line: **2a** migration, `live-watch`, `liveRace.ts` and their tests (nothing
    writes the column yet, so nothing is exposed); **2b** the publisher wiring,
    **together with** the share-panel disclosure and the privacy page, then the
    page and landing. **The publisher never ships ahead of the notices that tell

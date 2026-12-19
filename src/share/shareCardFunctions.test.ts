@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sc from "../../supabase/functions/_shared/shareCard.mjs";
+import * as sc from "../../supabase/functions/_shared/shareCard.ts";
 
 const TOKEN = "AAAAAAAAAAAAAAAAAAAAAA";
 const NOW = Date.parse("2026-12-18T10:00:00Z");
@@ -239,7 +238,7 @@ describe("size limits agree with the database", () => {
       while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (sc.validatePublicCard(withPoints(mid, pt)).ok) lo = mid; else hi = mid - 1; }
       const v = sc.validatePublicCard(withPoints(lo, pt));
       expect(v.ok).toBe(true);
-      expect(new TextEncoder().encode(pgText(v.card)).length).toBeLessThanOrEqual(sc.DB_CARD_TEXT_BYTES);
+      expect(new TextEncoder().encode(pgText((v as { card: unknown }).card)).length).toBeLessThanOrEqual(sc.DB_CARD_TEXT_BYTES);
       if (lo < 4000) expect(sc.validatePublicCard(withPoints(lo + 1, pt))).toEqual({ ok: false, reason: "size" });
     }
   });
@@ -263,7 +262,7 @@ describe("staged rollout and editions", () => {
     expect(sc.shareLinksAllowed({ share_links: true }, [])).toBe(true);
     expect(sc.shareLinksAllowed({ share_links: false }, ["premium", "share_links"])).toBe(true);
     expect(sc.shareLinksAllowed(null, ["share_links"])).toBe(true);
-    for (const [row, f] of [[{ share_links: false }, ["premium"]], [null, null], [{ share_links: "true" }, undefined], [{}, "share_links"]]) {
+    for (const [row, f] of [[{ share_links: false }, ["premium"]], [null, null], [{ share_links: "true" }, undefined], [{}, "share_links"]] as [{ share_links?: unknown } | null, unknown][]) {
       expect(sc.shareLinksAllowed(row, f)).toBe(false);
     }
   });
@@ -271,9 +270,9 @@ describe("staged rollout and editions", () => {
   const header = { kind: "race", editionId: "behobia-2026-12-06", daysToGo: 5 };
   const raceWeek = { ...week, model: { ...week.model, header } };
   it("an unverified edition stores no edition; a verified one stays", () => {
-    expect(sc.withVerifiedEdition(raceWeek, false).model.header).toEqual({ kind: "race", editionId: null, daysToGo: 5 });
+    expect((sc.withVerifiedEdition(raceWeek, false) as unknown as { model: { header: unknown } }).model.header).toEqual({ kind: "race", editionId: null, daysToGo: 5 });
     expect(sc.withVerifiedEdition(raceWeek, true)).toBe(raceWeek);
-    expect(sc.withVerifiedEdition({ ...week, model: { ...week.model, header: { kind: "block", block: 2 } } }, false).model.header).toEqual({ kind: "block", block: 2 });
+    expect((sc.withVerifiedEdition({ ...week, model: { ...week.model, header: { kind: "block", block: 2 } } }, false) as unknown as { model: { header: unknown } }).model.header).toEqual({ kind: "block", block: 2 });
   });
   it("the functions wire the flag, the caps and the report rules", () => {
     const pub = readFileSync("supabase/functions/share-card-publish/index.ts", "utf8");

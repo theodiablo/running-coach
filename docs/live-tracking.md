@@ -260,7 +260,7 @@ so HR fidelity is decoupled from `simplify()`'s point thinning), stored
 **compacted** (`compactHrSamples`): folded to ~1Hz, then a stretch at one bpm
 keeps only its first sample plus a keep-alive every `HR_KEEPALIVE_MS` (5 s), so
 a longer silence is a real dropout. It is a step function, and every reader
-calls `expandHrSamples` first (`RunDetailModal`, the coach's `runDigest.mjs`)
+calls `expandHrSamples` first (`RunDetailModal`, the coach's `runDigest.ts`)
 so analytics see an even 1Hz stream; dense legacy rows pass through unchanged.
 `hr`/`hrMax` are taken from the full stream before compaction. Stored routes
 are simplified at `ROUTE_SIMPLIFY_M` (3 m), close enough to the full trace that
@@ -344,7 +344,7 @@ the hysteresis band can't tell a glitch's recovery from a climb (a real ~800m
 race logged 1618m). So altitudes first pass `altitudeGate`: a reading further
 than 15m + 1 m/s × elapsed time from the last accepted one is dropped (nulled
 in `flattenTrack`, so the chart and splits skip it too). It is ported to
-`runDigest.mjs` and the native fold (`foldElevation` in the
+`runDigest.ts` and the native fold (`foldElevation` in the
 background-geolocation patch); keep all three in step.
 
 A GPS run saves its moving clock minus the idle ENDS only: `idleBounds`
@@ -355,7 +355,7 @@ let it through; stationary fixes are jitter-dropped, so idling reads as one
 slow leg) and the stopped screen shows the trimmed time. `trimIdleEnds` also
 cuts the saved trace to the departure/arrival fixes, so the drift recorded while
 standing there is not distance either (the km is `distanceKm` of the cut trace). The split table
-(`buildSplits`, ported in `runDigest.mjs`) honours the same edges: km marks stay
+(`buildSplits`, ported in `runDigest.ts`) honours the same edges: km marks stay
 on the run's whole distance, but each split's pace is its moving time over its
 moving distance, so neither the idle time nor the drift distance lands in km 1
 or the last split. Mid-run stops stay counted,

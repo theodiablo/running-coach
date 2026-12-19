@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import { countsOpen, previewBody, previewResponse, rateMax, PREVIEW_MAX_BODY } from "../supabase/functions/_shared/raceGroup.mjs";
+import type { GroupPreviewOk } from "../supabase/functions/_shared/raceGroup.ts";
+import { countsOpen, previewBody, previewResponse, rateMax, PREVIEW_MAX_BODY } from "../supabase/functions/_shared/raceGroup.ts";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const ok = {
@@ -38,7 +38,7 @@ describe("previewResponse", () => {
     expect(previewResponse({ ...ok, state: "full", count: 12 })).toMatchObject({ state: "full", count: 12 });
   });
   it("drops anything the database adds beyond the whitelist", () => {
-    const out = previewResponse({ ...ok, userId: "u", members: ["x"], race: { ...ok.race, id: 7 } });
+    const out = previewResponse({ ...ok, userId: "u", members: ["x"], race: { ...ok.race, id: 7 } }) as GroupPreviewOk;
     expect(Object.keys(out).sort()).toEqual(["count", "editionId", "inviter", "race", "state"]);
     expect(Object.keys(out.race).sort()).toEqual(["city", "date", "distanceKm", "name"]);
   });
@@ -49,7 +49,7 @@ describe("previewResponse", () => {
     }
   });
   it("tolerates a race without a city or distance", () => {
-    expect(previewResponse({ ...ok, race: { name: "R", date: "2027-04-11", distanceKm: null, city: null } }).race)
+    expect((previewResponse({ ...ok, race: { name: "R", date: "2027-04-11", distanceKm: null, city: null } }) as GroupPreviewOk).race)
       .toEqual({ name: "R", date: "2027-04-11", distanceKm: null, city: null });
   });
 });

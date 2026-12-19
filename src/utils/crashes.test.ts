@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-// @ts-expect-error — plain ESM module shared with the edge functions and promote scripts.
-import { buildCrashesSql, checkBuildCrashes, crashGateVerdict, crashMessage, formatCrashAlert, queryPostHog, recentCrashesSql } from "../../supabase/functions/_shared/crashes.mjs";
+import { buildCrashesSql, checkBuildCrashes, crashGateVerdict, crashMessage, formatCrashAlert, queryPostHog, recentCrashesSql } from "../../supabase/functions/_shared/crashes.ts";
 
 const ENV = { POSTHOG_PERSONAL_API_KEY: "phx_key", POSTHOG_PROJECT_ID: "209798" };
 

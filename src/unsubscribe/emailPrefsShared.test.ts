@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import { isUnsubToken, unsubRequest, unsubResponse, unsubscribeUrl } from "../../supabase/functions/_shared/emailPrefs.mjs";
+import { isUnsubToken, unsubRequest, unsubResponse, unsubscribeUrl } from "../../supabase/functions/_shared/emailPrefs.ts";
 
 const TOKEN = "3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 const FN = "https://x.supabase.co/functions/v1/email-unsubscribe";

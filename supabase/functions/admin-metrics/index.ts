@@ -3,8 +3,8 @@
 // ADMIN_USER_ID session at aal2 (MFA) gets the JSON. Everyone else gets 403. docs/product-metrics.md.
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { estimateCost, formatDigest, isAdminCaller, safeEqual } from "../_shared/adminMetrics.mjs";
-import { queryPostHog, recentCrashesSql } from "../_shared/crashes.mjs";
+import { estimateCost, formatDigest, isAdminCaller, safeEqual } from "../_shared/adminMetrics.ts";
+import { queryPostHog, recentCrashesSql } from "../_shared/crashes.ts";
 import { canSendEmail, emailMaintainer } from "../_shared/sesEmail.ts";
 
 const DIGEST_SECRET = Deno.env.get("ADMIN_DIGEST_SECRET") ?? "";

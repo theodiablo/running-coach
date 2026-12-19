@@ -84,7 +84,7 @@ rule in `docs/run-celebration.md`): the copy says "7 cheers along the way".
 - `live_runs.accepts_cheers` and `live_broadcasts.accepts_cheers` (boolean,
   default false; the ledger trigger ORs it in, "ever", like `shared_public`) and
   `live_broadcasts.cheers` (`check (cheers between 0 and 500)`, `CHEERS_MAX` in
-  `_shared/liveCheer.mjs`, pinned by `src/cheersMigration.test.ts`).
+  `_shared/liveCheer.ts`, pinned by `src/cheersMigration.test.ts`).
 - `grant select (started_at, cheers)` on `live_broadcasts` to `authenticated`
   plus the own-rows policy `"live_broadcasts read own cheers"` (`(select
   auth.uid()) = user_id`).
@@ -113,7 +113,7 @@ The same migration re-creates `admin_metrics()` with five keys in `'live'` (see 
 `supabase/functions/live-cheer/index.ts`, its own `deno.json`
 (`docs/release.md`), `verify_jwt = false` in `supabase/config.toml` with
 `live-watch`'s comment shape. Pure half in
-`supabase/functions/_shared/liveCheer.mjs` (shared with the page and Vitest):
+`supabase/functions/_shared/liveCheer.ts` (shared with the page and Vitest):
 `CHEERS_MAX = 500`, `CHEERS_PER_REQUEST = 5`, `CHEERS_PER_LOAD = 10`,
 `CHEER_MAX_BODY = 256`, `parseCheerBody(text)`, `rateMax(env)` (as
 `group-invite`'s: anything but a positive whole number is the default).
@@ -158,9 +158,9 @@ The same migration re-creates `admin_metrics()` with five keys in `'live'` (see 
   batch path, never a 500. Remember it per isolate with a 60 s re-probe, like
   `viewsUnavailable`, so the gap costs one failed statement a minute, not one
   per poll. The select-with-fallback is a pure helper (`optionalColumn`, in
-  `_shared/liveWatchBatch.mjs`), tested, and the retry runs only when the plain select then works, so a missing
+  `_shared/liveWatchBatch.ts`), tested, and the retry runs only when the plain select then works, so a missing
   `share_public` still answers `notLive()` as before.
-- `answerEntry` (`_shared/liveWatchBatch.mjs`) whitelists `accepts_cheers`
+- `answerEntry` (`_shared/liveWatchBatch.ts`) whitelists `accepts_cheers`
   for summaries and full entries. `{ live: true, unchanged: true }` carries no
   flag, so the page keeps the last one it saw; absent means no button.
 
@@ -285,7 +285,7 @@ either; the cookieless page still emits only `$pageview` / `$pageleave`.
 
 `admin_metrics()` `'live'` gains, windowed on `started_at` like the rest of
 the section: `cheered_7d` / `cheered_prev7d` (broadcasts with `cheers > 0`),
-`cheers_7d` / `cheers_prev7d` (sum), `cheers_total`. `_shared/adminMetrics.mjs`
+`cheers_7d` / `cheers_prev7d` (sum), `cheers_total`. `_shared/adminMetrics.ts`
 `formatDigest` adds one line under Live sharing ("Cheered           4 runs, 37
 cheers (prev 2, 11)"), omitted when the fields are absent. Aggregates only.
 

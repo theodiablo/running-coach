@@ -3,8 +3,7 @@ import * as fc from "fast-check";
 import { buildPlan, carryProgress, nextMondayYmd, HISTORY_ID_PREFIX, LONG_RUN_MAX_SEC, type BuildPlanOptions } from "./plan";
 import { validatePlan, steepStart } from "./coachValidation";
 import { runWalkConfig } from "./runwalk";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import { addDays as addDaysJs } from "../../supabase/functions/_shared/coach/weeks.mjs";
+import { addDays as addDaysJs } from "../../supabase/functions/_shared/coach/weeks.ts";
 import type { Plan } from "../types";
 
 // Generated counterparts of coachValidation.test.ts's fixed matrix: the clock,

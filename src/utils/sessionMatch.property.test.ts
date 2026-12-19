@@ -3,8 +3,7 @@ import * as fc from "fast-check";
 import { buildPlan } from "./plan";
 import { applySessionEdit, EDIT_TYPES } from "./planEdit";
 import { claimedRunIds, linkSession, releaseRun, skipSession, toggleSession, unlinkSession } from "./sessionMatch";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import { addDays as addDaysJs } from "../../supabase/functions/_shared/coach/weeks.mjs";
+import { addDays as addDaysJs } from "../../supabase/functions/_shared/coach/weeks.ts";
 import type { Plan, PlanSession } from "../types";
 
 // Random sequences of everything that writes session progress, with the

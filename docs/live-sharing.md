@@ -40,16 +40,16 @@ staleness model. Public links are **"Sharing with someone else"** below.
 | Watch display (shared by both surfaces) | `src/components/LiveWatchView.tsx` |
 | In-app watch screen | `src/modals/LiveWatchModal.tsx` |
 | Token minting, URL shape, public read | `src/live/shareLink.ts` |
-| Token contract (Deno + browser) | `supabase/functions/_shared/liveShare.mjs` |
+| Token contract (Deno + browser) | `supabase/functions/_shared/liveShare.ts` |
 | Public read endpoint | `supabase/functions/live-watch/index.ts` |
 | Public `/watch/:token` page | `src/watch/PublicWatch.tsx` |
 | Follow list (`/watch/`), its map, the Follow sheet | `src/watch/MultiWatch.tsx`, `src/watch/MultiRunnerMap.tsx`, `src/watch/Follow.tsx` |
 | Follow list storage (per browser) | `src/live/followList.ts` |
-| Batch read (pure half, Deno + Vitest) | `supabase/functions/_shared/liveWatchBatch.mjs` |
+| Batch read (pure half, Deno + Vitest) | `supabase/functions/_shared/liveWatchBatch.ts` |
 | Live / paused / quiet / ended, one definition | `src/live/liveStatus.ts` |
 | App promo + store links on that page | `src/watch/AppPromo.tsx`, `src/watch/storeLinks.ts` |
 | Cheers: Cheer button, the write function, the runner's read | `src/live/cheers.ts`, `src/watch/CheerButton.tsx`, `supabase/functions/live-cheer/`, `src/live/runCheers.ts` (`docs/cheers.md`) |
-| Publish token (write capability) | `src/live/publishToken.ts`, `supabase/functions/_shared/livePublish.mjs` |
+| Publish token (write capability) | `src/live/publishToken.ts`, `supabase/functions/_shared/livePublish.ts` |
 | Native upload endpoint | `supabase/functions/live-publish/index.ts` + RPCs in migration `20260805062612` |
 | Native uploader (Android) | `android/.../LivePublishPlugin.kt`, seam `src/geo/liveUpload.ts` |
 
@@ -475,7 +475,7 @@ decision answers both of the questions this feature raises:
 The shape is a security parameter, so it is pinned in four places that must
 agree: the minting client, the `live_share_tokens.token` CHECK constraint, the
 legacy `live_runs_share_token_shape` CHECK constraint, and the edge function's
-validation. All of them read `supabase/functions/_shared/liveShare.mjs` or a
+validation. All of them read `supabase/functions/_shared/liveShare.ts` or a
 constraint that mirrors it — don't let them drift.
 
 ### One uniform response, and what it buys
@@ -878,7 +878,7 @@ course, since unfocused runners are drawn as labelled heads.
   visible run is the same `{ live: false }` as the single read, whatever
   `full`/`since` asked for. `{ unchanged: true }` exists only after every gate
   has passed (ledger not revoked, `share_public`, the 6h window). The pure
-  rules live in `_shared/liveWatchBatch.mjs` and are tested there.
+  rules live in `_shared/liveWatchBatch.ts` and are tested there.
 - **An ended run's trace is sent unasked**: Save deletes the row seconds after
   Stop, so a finished route not taken then is gone, and the latch would have
   nothing to hold.

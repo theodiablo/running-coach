@@ -7,8 +7,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config";
 import { WEB_APP_ORIGIN } from "../constants";
 import { isNative } from "../native";
 import type { LiveRunRow } from "./publisher";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedLiveShare from "../../supabase/functions/_shared/liveShare.mjs";
+import * as sharedLiveShare from "../../supabase/functions/_shared/liveShare.ts";
 
 type LiveShareExports = {
   SHARE_TOKEN_RE: RegExp;

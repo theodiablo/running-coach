@@ -54,7 +54,7 @@ month; an unknown value fails the check and is dropped).
 
 ## Where the link type comes from
 
-- **`/get`.** `linkTypeForSrc(src)` (`_shared/storeRedirect.mjs`): `share-*` →
+- **`/get`.** `linkTypeForSrc(src)` (`_shared/storeRedirect.ts`): `share-*` →
   `share_card`; `watch-*` → `live`; `invite-*` → `invite` (reserved); `none`
   (no `src`) → `other`; any other slug → `flyer`. Flyer and share targets are
   unchanged: Play already gets `referrer=utm_source=<src>&utm_medium=qr`. The

@@ -2,8 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   ALLOWANCE_MAX_ROUNDS, allowanceApplies, allowanceEnabled, allowanceExhausted, allowanceExhaustedBody,
   allowanceView, allowanceWindow, conversationFull,
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-} from "../../supabase/functions/_shared/coach/allowance.mjs";
+} from "../../supabase/functions/_shared/coach/allowance.ts";
 import { allowanceLeft, coerceAllowance } from "./coachUsage";
 
 const at = (iso: string) => Date.parse(iso);

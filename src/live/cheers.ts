@@ -3,8 +3,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedCheer from "../../supabase/functions/_shared/liveCheer.mjs";
+import * as sharedCheer from "../../supabase/functions/_shared/liveCheer.ts";
 
 type CheerExports = { CHEERS_PER_REQUEST: number; CHEERS_PER_LOAD: number };
 export const { CHEERS_PER_REQUEST, CHEERS_PER_LOAD } = sharedCheer as CheerExports;

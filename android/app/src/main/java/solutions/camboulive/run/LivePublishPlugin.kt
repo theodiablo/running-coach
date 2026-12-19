@@ -59,7 +59,7 @@ class LivePublishPlugin : Plugin() {
         // Mirrors publishIntervalMs: a failing link stretches 30s → 60s → 120s
         // (each try holds a wake lock and the radio); one landed upload resets it.
         private const val MAX_BACKOFF_SHIFT = 2
-        // Mirrors PUBLISH_MAX_POINTS (_shared/livePublish.mjs).
+        // Mirrors PUBLISH_MAX_POINTS (_shared/livePublish.ts).
         private const val MAX_BATCH_POINTS = 300
         // Buffer cap ≈ 20+ min of worst-case 2s-apart fixes; past it, thin every
         // other point — the fix journal is the recovery layer and the JS re-base

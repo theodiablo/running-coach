@@ -1,8 +1,7 @@
 // Heart-rate zone definitions and bpm calculations, shared by the HR Zones
 // settings screen and the per-session targets on the plan.
 import type { RunType, SettingsState } from "../types";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import { runnerAge as sharedRunnerAge } from "../../supabase/functions/_shared/coach/runnerFacts.mjs";
+import { runnerAge as sharedRunnerAge } from "../../supabase/functions/_shared/coach/runnerFacts.ts";
 
 export const HR_ZONES = [
   {n:1,name:"Recovery",     lo:0.50,hi:0.60,clr:"#60a5fa",type:"Aerobic"},

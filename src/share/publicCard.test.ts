@@ -21,10 +21,9 @@ import { routeShapeWithTruth } from "./routeShape";
 import { fromPublicCard, toPublicCard, validatePublicCard } from "./publicCard";
 import type { PublicCard } from "./publicCard";
 import type { Plan, PlanSession, Run, SettingsState } from "../types";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedCard from "../../supabase/functions/_shared/shareCard.mjs";
+import * as sharedCard from "../../supabase/functions/_shared/shareCard.ts";
 
-const S = sharedCard as {
+const S = sharedCard as unknown as {
   CARD_KEYS: string[]; ROUTE_BOX: typeof ROUTE_BOX; ROUTE_STROKE: number; SHARE_CARD_TOKEN_RE: RegExp;
   isCleanString: (s: string) => boolean; normalizeSource: (s: unknown) => string | null;
   checkPng: (b: Uint8Array) => Promise<{ ok: boolean; reason?: string }>; cardPageHtml: (t: string, token: string) => string;

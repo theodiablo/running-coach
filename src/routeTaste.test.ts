@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import { FREE_TASTE_PER_MONTH, freeTasteEnabled, monthBounds, monthUsed, refundEmpty, routeAccess, tasteState } from "../supabase/functions/_shared/routeTaste.mjs";
+import { FREE_TASTE_PER_MONTH, freeTasteEnabled, monthBounds, monthUsed, refundEmpty, routeAccess, tasteState } from "../supabase/functions/_shared/routeTaste.ts";
 
 describe("freeTasteEnabled / routeAccess", () => {
   it("is dormant unless the flag is exactly on", () => {

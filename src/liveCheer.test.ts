@@ -1,8 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as shared from "../supabase/functions/_shared/liveCheer.mjs";
+import * as shared from "../supabase/functions/_shared/liveCheer.ts";
 
 const c = shared as {
   CHEERS_MAX: number; CHEERS_PER_REQUEST: number; CHEER_MAX_BODY: number; CHEER_RATE_DEFAULT: number;

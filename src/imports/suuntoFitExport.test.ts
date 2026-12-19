@@ -4,8 +4,7 @@ import { describe, it, expect } from "vitest";
 // between a working import and the silent summary-only degradation that
 // shipped, so they're tested here.
 import { fitMissIsTerminal, fitPath, looksLikeFit }
-  // @ts-expect-error — plain ESM module shared with the Supabase edge function.
-  from "../../supabase/functions/_shared/suunto/fitExport.mjs";
+  from "../../supabase/functions/_shared/suunto/fitExport.ts";
 
 const fitBytes = (sig = ".FIT") => {
   const b = new Uint8Array(20);

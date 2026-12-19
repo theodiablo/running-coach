@@ -416,14 +416,14 @@ public catalogue data, the one name the sender put on the link, a number up to
 
 `supabase/functions/group-invite/` (`verify_jwt = false` in
 `supabase/config.toml`, commented like `live-watch`); pure half in
-`_shared/raceGroup.mjs` (`GROUP_TOKEN_RE = /^[0-9a-f]{32}$/`, shared with the
+`_shared/raceGroup.ts` (`GROUP_TOKEN_RE = /^[0-9a-f]{32}$/`, shared with the
 client and pinned to the SQL check; `previewBody(raw)`).
 
 - **POST** `{ "t": "<token>", "open": true }`, so no URL log holds the token.
   Only the public page's first read sends `open`; the join sheet's read, bots
   (`isBot`) and HEAD are not counted; a junk `open` is ignored.
 - **Per-IP limit**, 30 a minute (`GROUP_INVITE_RATE_MAX`, read by `rateMax` in
-  `_shared/raceGroup.mjs`: anything but a positive whole number is the default,
+  `_shared/raceGroup.ts`: anything but a positive whole number is the default,
   never `NaN`), `live-watch`'s code (a courtesy: any random 32-hex token is
   well-formed, so it does not keep junk out of the `gone` counter; entropy is the
   control): over it, `429 {code:"RATE_LIMIT"}`. `Cache-Control: no-store`,
@@ -731,7 +731,7 @@ participles ("Via ton lien").
                where o.week = date_trunc('week', current_date)::date - 7), '{}'::jsonb))
 ```
 
-- Digest (`_shared/adminMetrics.mjs`, `raceGroupsSection`, omitted when the field is absent): "Running it together"
+- Digest (`_shared/adminMetrics.ts`, `raceGroupsSection`, omitted when the field is absent): "Running it together"
   with "This week: 3 groups started, 5 joined by link (2 new runners)",
   "Invite page: last full week: 9 opened (1 full, 2 dead links)", "Upcoming
   groups: 4 of 2+".

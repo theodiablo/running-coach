@@ -4,9 +4,9 @@
 // raw GeoJSON; scoring stays in client code. See docs/route-finder.md.
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { isPremiumActive } from "../_shared/premium.mjs";
-import { monthBounds, monthUsed, refundEmpty, routeAccess, tasteState } from "../_shared/routeTaste.mjs";
-import { envInt } from "../_shared/envInt.mjs";
+import { isPremiumActive } from "../_shared/premium.ts";
+import { monthBounds, monthUsed, refundEmpty, routeAccess, tasteState } from "../_shared/routeTaste.ts";
+import { envInt } from "../_shared/envInt.ts";
 
 const ORS_API_KEY = Deno.env.get("ORS_API_KEY");
 // Hosted ORS needs the /openrouteservice segment and no trailing slash (docs/route-finder.md).
@@ -51,7 +51,7 @@ function isUsableFeature(feature: unknown): boolean {
 
 // Is this account premium now? Reads profiles.premium_until via the service-role client
 // (service-role-writable only). THROWS on read failure, never returns false, so a DB error
-// can't tell a paying user they aren't premium. Predicate: _shared/premium.mjs.
+// can't tell a paying user they aren't premium. Predicate: _shared/premium.ts.
 // deno-lint-ignore no-explicit-any
 async function isPremiumUser(admin: any, userId: string): Promise<boolean> {
   const { data, error } = await admin.from("profiles")

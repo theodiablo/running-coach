@@ -47,7 +47,7 @@ jobs:
       # Fail fast with a clear message instead of silently skipping the suite
       # (the harness skips itself when the key is absent, which would read as
       # a green no-op run here). The required key follows the model name,
-      # mirroring the harness's own provider routing (mistral.mjs).
+      # mirroring the harness's own provider routing (mistral.ts).
       - name: Check the model's API key is configured
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

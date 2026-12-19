@@ -3,8 +3,8 @@
 // page's JSON, and a mail client's RFC 8058 one-click POST. Unknown tokens answer `{ state: "gone" }`. docs/email.md.
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { isUnsubToken, UNSUB_MAX_BODY, unsubRequest, unsubResponse } from "../_shared/emailPrefs.mjs";
-import { rateMax } from "../_shared/raceGroup.mjs";
+import { isUnsubToken, UNSUB_MAX_BODY, unsubRequest, unsubResponse } from "../_shared/emailPrefs.ts";
+import { rateMax } from "../_shared/raceGroup.ts";
 
 // Courtesy limit per IP (the token's entropy is the control), as in group-invite.
 const RATE_WINDOW_MS = 60000;

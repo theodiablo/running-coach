@@ -3,7 +3,7 @@
 // client's word: the caller only picks WHEN the read happens. docs/monetization.md ("The purchase flow").
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { syncEventId } from "../_shared/revenuecat.mjs";
+import { syncEventId } from "../_shared/revenuecat.ts";
 import { rcConfigured, syncUser } from "../_shared/revenuecatSync.ts";
 
 const CORS = {

@@ -11,8 +11,7 @@ import { fmt, ymd } from "../utils/format";
 import { sleep } from "../utils/sleep";
 import { validatePublicCard } from "./publicCard";
 import type { PublicCard } from "./publicCard";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedCard from "../../supabase/functions/_shared/shareCard.mjs";
+import * as sharedCard from "../../supabase/functions/_shared/shareCard.ts";
 
 export const { CREATED_PER_DAY, LIVE_PER_USER } = sharedCard as { CREATED_PER_DAY: number; LIVE_PER_USER: number };
 

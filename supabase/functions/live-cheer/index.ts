@@ -3,8 +3,8 @@
 // never sits in a URL log. Detail: docs/cheers.md.
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { isValidShareToken } from "../_shared/liveShare.mjs";
-import { CHEER_MAX_BODY, cheerStatus, parseCheerBody, rateMax } from "../_shared/liveCheer.mjs";
+import { isValidShareToken } from "../_shared/liveShare.ts";
+import { CHEER_MAX_BODY, cheerStatus, parseCheerBody, rateMax } from "../_shared/liveCheer.ts";
 
 // Courtesy limit per request (not per tap), as in live-watch: the 500 cap in the database is what bounds a run.
 const RATE_WINDOW_MS = 60000;

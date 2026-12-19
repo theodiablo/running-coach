@@ -3,7 +3,7 @@ name: Deploy Supabase functions
 # Deploys only the Edge Functions that actually changed in a push to main —
 # diffed against the previous commit, not "deploy everything every time".
 # _shared/** is a real dependency (coach-agent imports supabase/functions/
-# _shared/coach/*.mjs), so a _shared change redeploys every function whose
+# _shared/coach/*.ts), so a _shared change redeploys every function whose
 # source actually imports from _shared, not just coach-agent by name.
 #
 # Uses the Supabase CLI (a devDependency, so `npx supabase` needs no extra

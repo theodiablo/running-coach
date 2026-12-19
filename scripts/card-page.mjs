@@ -1,6 +1,6 @@
 // Writes dist/card.html: the built index.html with a generic title, a static noindex and no-referrer, and the
 // sentinel the `c` function looks for. `c` serves it for /c/<token> with og:image swapped to that card's
-// preview (supabase/functions/_shared/shareCard.mjs `cardPageHtml`); the app is the same bundle and routes on
+// preview (supabase/functions/_shared/shareCard.ts `cardPageHtml`); the app is the same bundle and routes on
 // the URL. No canonical, og:url or JSON-LD: they describe the homepage. Usage: node scripts/card-page.mjs [dist]
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

@@ -1,7 +1,6 @@
 // "The coach speaks up when something changes" (premium; docs/monetization.md). Deterministic and
 // client-side: no model call until the runner taps. At most one signal, most pressing first.
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.mjs";
+import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.ts";
 import { isCrossTraining } from "../types";
 import { RAMP_FACTOR, RAMP_SLACK_KM } from "./coachValidation";
 import { ymd } from "./format";

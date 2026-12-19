@@ -4,7 +4,7 @@
 // Staging is idempotent. Docs: docs/integrations-garmin.md.
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-import { readNotification, canExportActivities } from "../_shared/garmin/activity.mjs";
+import { readNotification, canExportActivities } from "../_shared/garmin/activity.ts";
 
 const WEBHOOK_SECRET = Deno.env.get("GARMIN_WEBHOOK_SECRET");
 const MAX_BODY_BYTES = 32 * 1024 * 1024;

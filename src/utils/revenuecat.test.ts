@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-// @ts-expect-error -- plain ESM module shared with the revenuecat-webhook edge function.
-import { parseEvent, entitlementFromSubscriber, premiumWrite, FAR_FUTURE_MS, isLiveEvent, syncEventId, SYNC_WINDOW_MS } from "../../supabase/functions/_shared/revenuecat.mjs";
+import { parseEvent, entitlementFromSubscriber, premiumWrite, FAR_FUTURE_MS, isLiveEvent, syncEventId, SYNC_WINDOW_MS } from "../../supabase/functions/_shared/revenuecat.ts";
 
 const U1 = "11111111-1111-4111-8111-111111111111";
 const U2 = "22222222-2222-4222-8222-222222222222";

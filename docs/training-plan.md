@@ -211,7 +211,7 @@ week to the ones before it and skips tapers, so a race 2 to 5 weeks out (every
 pre-race week a taper, or the peak landing in week 1) never trips it. So the
 plan also carries `startLongKm`, the long run `buildPlan` would start this
 runner on (recent runs, else the stated level), and `steepStart`
-(`_shared/coach/validation.mjs`) holds week 1's long run to the same factor and
+(`_shared/coach/validation.ts`) holds week 1's long run to the same factor and
 slack against it. It is part of `breaksRamp`, so the note, its worked-out fixes,
 the live re-check and the coach's `BUILD-UP:` line all follow; `horizon.start`
 marks a plan steep in that way only, and picks copy about the first long run
@@ -237,7 +237,7 @@ nothing behind it. **Plans already running have none**, and get no derived
 recovery phase either: they go from debrief to choosing as before. Recovery
 exists only for plans built with it.
 
-- **The rules** (`RECOVERY_RULES`, `_shared/coach/recovery.mjs`, app re-export
+- **The rules** (`RECOVERY_RULES`, `_shared/coach/recovery.ts`, app re-export
   `src/utils/recovery.ts`), by distance raced: up to 7.5 km 4 days with 1 rest
   day; up to 16 km 6 with 2; up to 30 km 12 with 2; up to 45 km 21 with 3;
   beyond, 26 with 4. The days count from race day, the first `rest` of them
@@ -310,7 +310,7 @@ every reader of `settings.raceDate` tolerates `""`.
   ramping.
 - **The checkpoint** is the style's own easy type (`EASY`; `WALK` for run/walk;
   never `RACE`, never `TEMPO`) with `sd: {kind: "checkpoint", km, variant}` and
-  a ratio for run/walk. `checkpointDesc` (`_shared/coach/open.mjs`) writes the
+  a ratio for run/walk. `checkpointDesc` (`_shared/coach/open.ts`) writes the
   English sentence, `renderSd` the localized one (fr "séance test", es "sesión
   de control"), `sessionSteps` branches on `sd.kind`. It is a marker of the
   `sd`, not a type: retyping replaces `sd` and the marker goes; resizing
@@ -386,7 +386,7 @@ six-day wait.
   race is already entered between today and Monday. Cross-training does not
   count as the logged run above.
 - **The part-week is marked `leadIn: true`** and the ramp rules skip it
-  (`validation.mjs`: never a reference for the next week's volume, never the
+  (`validation.ts`: never a reference for the next week's volume, never the
   "first week" `steepStart` reads), since one or two sessions are not a week's
   volume. Its own long run is still held to the steep-start line, so an edit
   there cannot escape every ramp rule. The weeks after it are the plan `composePlan` wrote, renumbered from 2.
@@ -438,7 +438,7 @@ there is nothing to lose.
 
 Elapsed weeks are a real distinction downstream: `isElapsedWeek`
 (`src/utils/plan.ts`, with a date-string twin in
-`supabase/functions/_shared/coach/weeks.mjs`) is the single definition, read by
+`supabase/functions/_shared/coach/weeks.ts`) is the single definition, read by
 PlanView's ordering, the overdue lookback (`docs/reminders.md`) and the coach's
 validator/tools/context (`docs/coach-agent.md`).
 
@@ -517,7 +517,7 @@ stands relative to the plan's main race: `active`, `raceWeek` (the 7 days
 before race day, and race day itself), `debrief`, `recovery`, `choosing`. **Derived on every read, never
 stored**: the plan is the source of truth, so a rebuild, undo or restore can't
 leave a phase behind. The core takes `today` as a `YYYY-MM-DD` string and does
-no `Date` or i18n work, so it lives in `_shared/coach/phase.mjs` and
+no `Date` or i18n work, so it lives in `_shared/coach/phase.ts` and
 `planPhase.ts` is its typed wrapper; the coach reads the same phase for its
 `RACE STATUS:` line (`docs/coach-agent.md`).
 
@@ -604,7 +604,7 @@ set of operations and `SessionEditSheet` the one surface (each session's
 - **What stays read-only:** elapsed weeks, done and skipped sessions (undo
   first), and RACE sessions (the goal and the Races tab own them).
 - **Shape:** a retyped or added session takes pace/`desc`/`sd` from
-  `sessionShapeFor` (`_shared/coach/tools.mjs`), the same derivation the
+  `sessionShapeFor` (`_shared/coach/tools.ts`), the same derivation the
   coach's `swap_session`/`add_session` use, so `sd` is never stale. On a
   Run/Walk plan the result carries real figures, since a figure-less run/walk
   session has no sentence ratio and no guided schedule: the session's own
@@ -624,8 +624,8 @@ per style — `balanced` (default; the pre-styles algorithm, frozen
 byte-identical by snapshot tests in `plan.test.ts` — absent/unknown style
 resolves to it), `polarized`, `runwalk`, `lowfreq`, `hansons`.
 
-**Pace multipliers live in `supabase/functions/_shared/coach/styles.mjs`**
-(single source shared with the coach agent's `tools.mjs`; app re-export
+**Pace multipliers live in `supabase/functions/_shared/coach/styles.ts`**
+(single source shared with the coach agent's `tools.ts`; app re-export
 `src/utils/planStyles.ts` — never hardcode the ratios elsewhere); plan shape
 (long-run peak/taper/cutbacks), `styleMeta()` blurbs and the pure
 `recommendStyle` profile heuristic are app-side in `planStyles.ts`. New styles
@@ -708,5 +708,5 @@ instead and pins it inside the property, so a failure shrinks to one date.
 
 - Rebuilds re-stamp progress **by calendar date, never by session id**: ids name a grid slot, not a day.
 - A manual edit or a coach tool never touches an elapsed week (`isElapsedWeek` is the one definition); the past is read-only everywhere downstream.
-- Every `buildPlan` call site passes `style: settings.planStyle` (lint), and style ratios are never hardcoded (`_shared/coach/styles.mjs`).
+- Every `buildPlan` call site passes `style: settings.planStyle` (lint), and style ratios are never hardcoded (`_shared/coach/styles.ts`).
 - Where the runner stands is `planPhase` (derived on every read, never stored); the goal is `settings.goalSec`, never `plan.goalSec`.

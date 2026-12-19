@@ -9,8 +9,7 @@ import {
   normalizeSrc,
   routeScan,
   linkTypeForSrc,
-  // @ts-expect-error — plain ESM module shared with the get edge function.
-} from "../../supabase/functions/_shared/storeRedirect.mjs";
+} from "../../supabase/functions/_shared/storeRedirect.ts";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";

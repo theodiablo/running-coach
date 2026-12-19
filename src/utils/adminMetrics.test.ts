@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-// @ts-expect-error — plain ESM module shared with the admin-metrics edge function.
-import { estimateCost, formatDigest, isAdminCaller, safeEqual } from "../../supabase/functions/_shared/adminMetrics.mjs";
+import { estimateCost, formatDigest, isAdminCaller, safeEqual } from "../../supabase/functions/_shared/adminMetrics.ts";
 
 const b64url = (obj: unknown) =>
   btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

@@ -5,7 +5,7 @@ through the exact production loop: `generateProposal` (engine) → the bounded
 tools → the shared validator. Nothing is stubbed except the HTTP transport,
 which follows the model name exactly like production's `makeCallModel`:
 Mistral models (`mistral*`/`magistral*`/…) go through the shared provider
-adapter (`supabase/functions/_shared/coach/mistral.mjs`); anything else uses
+adapter (`supabase/functions/_shared/coach/mistral.ts`); anything else uses
 `anthropic.mjs` (a plain `fetch` mirroring the edge function's Anthropic
 request shape, including the prompt-cache breakpoint).
 

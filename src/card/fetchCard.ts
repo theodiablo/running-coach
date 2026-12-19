@@ -5,8 +5,7 @@ import { PLAY_STORE_URL, TESTFLIGHT_BETA_URL, WEB_APP_ORIGIN } from "../constant
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config";
 import { validatePublicCard } from "../share/publicCard";
 import type { PublicCard } from "../share/publicCard";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedCard from "../../supabase/functions/_shared/shareCard.mjs";
+import * as sharedCard from "../../supabase/functions/_shared/shareCard.ts";
 
 const isCleanString = (sharedCard as { isCleanString: (s: unknown) => boolean }).isCleanString;
 
