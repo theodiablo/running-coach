@@ -573,7 +573,8 @@ drifted before:
    A file import counts every skipped row in its summary ("N already
    logged"), so nothing it drops is invisible. A GPS run stored without
    `startedAt` falls to this rule too, and its moving time rarely matches the
-   watch's, so only rule 3 (both sides timestamped) catches that pair.
+   watch's, so a file import catches it only if the durations agree; a
+   timestamped GPS run is caught by rule 3.
 
 **No sync cursor** — a rolling 7-day window rescanned each trigger handles a
 late watch sync (5-min auto-scan cooldown); manual 30-day scan in Settings.
