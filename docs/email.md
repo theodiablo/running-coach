@@ -4,7 +4,7 @@ Running Coach sends two kinds of mail, and they never share a path:
 
 - **Account mail** (sign-in links, password resets, email change) goes through
   GoTrue on `mail.camboulive.solutions` (`infra/ses_sending.tf`,
-  `docs/release.md`). It is transactional, has no unsubscribe, and must never
+  `docs/auth.md`). It is transactional, has no unsubscribe, and must never
   carry an announcement.
 - **News mail** (a new feature, sent rarely) is everything else. It leaves from
   its own SES identity, `news.camboulive.solutions`, with its own configuration

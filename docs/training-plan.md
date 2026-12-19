@@ -688,3 +688,25 @@ set, the Sunday session strictly longest, quality days ≥2 from Sunday so
 null-=-tracking pattern as the style (the stock Wed30/Sun60 default counts as
 untouched); PlanView offers it as a "Use suggested days" one-tap fill, never
 overriding a configured draft.
+
+## Testing a plan: pin the clock
+
+**A test that builds a plan must pin the clock and derive its dates.**
+`buildPlan` reads the real clock to anchor week 1 on the next Monday, so an
+unpinned fixture changes shape with the weekday CI happens to run on, and a
+date written as a literal drifts out of the plan as real weeks pass (red one
+day in seven, then every day). So: pin with `vi.setSystemTime`, and prefer
+`describe.each` over BOTH alignments (a Monday anchor, where the race falls in
+an extra n+1-th week, and a midweek one) wherever plan *shape* matters —
+`ANCHORS` in `coachValidation.test.ts` and `sessionDesc.test.ts` is the
+pattern. Derive every date from the anchor or read it off the generated plan;
+never hardcode one. Validate as of the same pinned day the plan was built on.
+A property test (`*.property.test.ts`, fast-check) generates the anchor
+instead and pins it inside the property, so a failure shrinks to one date.
+
+## Rules summarised in CLAUDE.md
+
+- Rebuilds re-stamp progress **by calendar date, never by session id**: ids name a grid slot, not a day.
+- A manual edit or a coach tool never touches an elapsed week (`isElapsedWeek` is the one definition); the past is read-only everywhere downstream.
+- Every `buildPlan` call site passes `style: settings.planStyle` (lint), and style ratios are never hardcoded (`_shared/coach/styles.mjs`).
+- Where the runner stands is `planPhase` (derived on every read, never stored); the goal is `settings.goalSec`, never `plan.goalSec`.

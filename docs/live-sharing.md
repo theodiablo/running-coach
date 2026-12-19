@@ -772,7 +772,7 @@ catches iPadOS behind its Mac user agent); desktop gets both.
 - **Next: a finish recap and race context.** The ended state gains a recap and
   a platform-dependent plan CTA (Android: the app; iPhone and desktop: the web),
   counted through `/get`, and a race-day runner's page names the race. Design
-  (recap built, race context not yet): `docs/watch-cta.md`.
+  (finish recap built; race context not built): `docs/watch-cta.md`.
 - **No app Escape dispatcher here.** `RunningCoach` owns it and never mounts, so
   the page installs its own `dismissTop` listener for the About sheet.
 
