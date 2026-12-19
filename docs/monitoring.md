@@ -24,6 +24,8 @@ hours, and on the free plan that is all Supabase keeps.
 All thresholds live in `scripts/log-scan.sql` and `scripts/log-scan-errors.sql`,
 which return only anomaly rows. They run as two queries, so one failing (a
 logs-API timeout, 5xx) never blinds the other; the log names which failed.
+A failed query is tried once more first: the logs backend drops a heavy query
+now and then (`Backend error! Retry your query.`) with nothing wrong on our side.
 Each sits well above a normal day (baselines from November 2026: ~400
 successful API calls, ~70 coach calls from a couple of addresses, 1 signup, 1
 password reset, no 5xx, no 429s, no failed sign-ins).
