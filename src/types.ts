@@ -364,8 +364,8 @@ export type Participation = Record<string, unknown> & {
   distanceKm?: number;
   status?: ParticipationStatus;
   inPlan?: boolean;
-  timeSec?: number | null;
-  runId?: string | null;
+  timeSec?: number | null | undefined;
+  runId?: string | null | undefined;
   source?: string | undefined;
   notes?: string;
   // The runner's goal finish time for this race; the training target's own goal stays settings.goalSec.

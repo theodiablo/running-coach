@@ -58,6 +58,14 @@ describe("detectRaceCompletion", () => {
     expect(out?.isMain).toBe(true);
   });
 
+  it("a run without a duration clears an old time left on the participation", () => {
+    const out = detect({ added: [ran({ durationSec: undefined })],
+      plan: planOf([raceSess("race", RACE_DAY, { editionId: "city-10k-2026" })]),
+      settings: settings({ targetEditionId: "city-10k-2026" }), races: races([wish({ timeSec: 3100 })]) });
+    expect(out?.nextRaces.participations[0]?.status).toBe("done");
+    expect(out?.nextRaces.participations[0]?.timeSec).toBeUndefined();
+  });
+
   it("finds the edition through settings.targetEditionId when the session was built without it", () => {
     const out = detect({ settings: settings({ targetEditionId: "city-10k-2026" }) });
     expect(out?.nextRaces.participations).toHaveLength(1);
