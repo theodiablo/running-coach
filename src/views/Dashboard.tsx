@@ -58,6 +58,7 @@ import { PacingPlanLink } from "../components/PacingPlanLink";
 import { RaceBriefingLink } from "../components/RaceBriefingLink";
 import { isCrossTraining } from "../types";
 import type { CoachSource, JoinedEdition, Plan, PlanSession, RacesState, Run, RunActivity, RunPatch, RunType, SettingsPage, SettingsState } from "../types";
+import { dayStart, useToday } from "../hooks/useToday";
 
 type DashboardSession = PlanSession & { wNum: number };
 type DashboardProps = {
@@ -151,15 +152,15 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   // so a locale switch must recompute even though runs/races are unchanged.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- computeBadges resolves labels via t()
   const nb = useMemo(() => nextBadge(computeBadges(runs, races?.participations || [], stretchLog)), [runs, races, stretchLog, i18n.language]);
-  const today    = new Date(); today.setHours(0,0,0,0);
+  const todayStr = useToday();
+  const today    = dayStart(todayStr);
   const raceD    = new Date(settings.raceDate + "T00:00:00");
   const hasRace = !!(settings.raceDate && settings.distanceKm);
   const daysLeft = Math.max(0, Math.ceil((raceD.getTime() - today.getTime()) / 86400000));
   // The soonest secondary race folded into the plan before the main race — a
   // checkpoint to flag under the main-race countdown.
-  const todayStr = ymd(today);
   const stretch = !recorderOpen
-    ? stretchSuggestion({ runs, plan, log: stretchLog, now: new Date(), enabled: settings.stretchSuggest !== false, dismissedOn: settings.stretchDismissed })
+    ? stretchSuggestion({ runs, plan, log: stretchLog, now: today, enabled: settings.stretchSuggest !== false, dismissedOn: settings.stretchDismissed })
     : null;
   const nextRace = (races?.participations || [])
     .filter(p => p.status === "wishlist" && p.inPlan && p.raceDate && p.raceDate >= todayStr && (!settings.raceDate || p.raceDate < settings.raceDate))

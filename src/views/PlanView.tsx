@@ -25,19 +25,19 @@ import { track } from "../telemetry";
 import { styleMeta, isStyleId, recommendStyle, stylePacing, type StyleId } from "../utils/planStyles";
 import { sessionsFromSimple, clampDays, isBand, type AvailabilityMode, type DurationBand } from "../utils/availability";
 import type { CoachSessionContext, CoachSource, OpenTarget, Plan, PlanPrefill, PlanSession, PlanWeek, RacesState, Run, RunActivity, SettingsPage, SettingsState, ToastAction } from "../types";
-import { canRecordSession, carryProgress, isElapsedWeek, planSessionPrefill, sessionRecorderActivity, startOfToday, weekStart, type BuildPlanOptions, type PlanSessionInput } from "../utils/plan";
+import { canRecordSession, carryProgress, isElapsedWeek, planSessionPrefill, sessionRecorderActivity, weekStart, type BuildPlanOptions, type PlanSessionInput } from "../utils/plan";
 import { overdueByWeek } from "../utils/overdue";
 import { planPhase } from "../utils/planPhase";
 import { recentRace, goalKind } from "../utils/recovery";
 import { buildOpenPlan, openSettingsPatch } from "../utils/openPlan";
 import { OPEN_TARGETS } from "../utils/openBlocks";
 import { diffPlans } from "../utils/planDiff";
+import { dayStart, useToday } from "../hooks/useToday";
 
 // The plan list shows weeks still ahead first and pushes finished ones to the
 // bottom, so "now" is always at the top without having to scroll to it. A
 // rebuild keeps up to 8 elapsed weeks, so `past` is a real list, not a stub.
-const splitWeeks = (plan: Plan | null) => {
-  const today = startOfToday();
+const splitWeeks = (plan: Plan | null, today: Date) => {
   const weeks = plan?.weeks || [];
   return {
     upcoming: weeks.filter(w => !isElapsedWeek(w, today)),
@@ -51,8 +51,8 @@ const sameWeekGrid = (a: Plan | null, b: Plan | null) =>
 
 // The week we auto-expand and label "week n of m": the current one, else the
 // next one up (plan not started yet), else the last (race already run).
-const focusWeek = (plan: Plan | null): number | null => {
-  const { upcoming, past } = splitWeeks(plan);
+const focusWeek = (plan: Plan | null, today: Date): number | null => {
+  const { upcoming, past } = splitWeeks(plan, today);
   return upcoming[0]?.weekNumber ?? past[past.length - 1]?.weekNumber ?? null;
 };
 
@@ -113,6 +113,8 @@ type PendingBuild = { plan: Plan; settings: SettingsState };
 
 export function PlanView({plan, settings, runs, races, savePlan, restorePlan, saveSettings, buildPlan, toggleSess, skipSess, editSession, linkSess, openSettings, openCoach, openTracker, openIndoor, goLog, showToast, planPrefill, clearPlanPrefill, openEditNonce, openChangeNonce, isPremium = false, premiumOpen = false, openWhatsNext, updatePlanDays, updateTargetGoal, dismissHorizon, horizonNote}: PlanViewProps) {
   const { t } = useTranslation();
+  const todayStr = useToday();
+  const today = dayStart(todayStr);
 
   // Plan-card / edit-screen summary strings. Closures so they capture `t`
   // directly rather than threading i18next's overloaded TFunction through helpers.
@@ -133,7 +135,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       : sessions.slice().sort((a, b) => a.dayOffset - b.dayOffset).map(s => dayName(s.dayOffset) + " " + fmt.mins(s.minutes)).join(" · ");
   // Expanded week, by weekNumber — not by list position, which past-weeks-last
   // reordering makes meaningless.
-  const [exp,          setExp]         = useState<number | null>(() => focusWeek(plan));
+  const [exp,          setExp]         = useState<number | null>(() => focusWeek(plan, today));
   // Session card expanded to its coach-notes breakdown (one at a time).
   const [openSess,     setOpenSess]    = useState<string | null>(null);
   // A promote ("Set as target") opens the edit screen pre-filled.
@@ -190,7 +192,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const [prevPlan, setPrevPlan] = useState<Plan | null>(plan);
   if (plan !== prevPlan) {
     setPrevPlan(plan);
-    if (!sameWeekGrid(prevPlan, plan)) setExp(focusWeek(plan));
+    if (!sameWeekGrid(prevPlan, plan)) setExp(focusWeek(plan, today));
   }
 
   // A promote ("Set as target") prefills the edit screen with a catalogue edition.
@@ -249,7 +251,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const pickChange = (choice: ChangePlanChoice) => {
     track("plan_change_picked", { choice });
     if (choice === "coach") openCoach(null, "change_plan");
-    else if (choice === "session") { setExp(focusWeek(plan)); setSessionHint(n => n + 1); }
+    else if (choice === "session") { setExp(focusWeek(plan, today)); setSessionHint(n => n + 1); }
     else openEdit(choice);
   };
   useEffect(() => {
@@ -312,11 +314,11 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     } });
   };
 
-  const dateInPast = !!draftDate && draftDate <= ymd(new Date());
+  const dateInPast = !!draftDate && draftDate <= todayStr;
   const canBuild = draftKind === "improve" ? !!draftDist : !!draftDate && !dateInPast && !!draftDist;
 
   if (plan && pending) {
-    return <RebuildPreview diff={diffPlans(plan, pending.plan, startOfToday())} raceDate={String(pending.settings.raceDate)}
+    return <RebuildPreview diff={diffPlans(plan, pending.plan, today)} raceDate={String(pending.settings.raceDate)}
       onApply={() => commitBuild(pending)} onBack={() => setPending(null)}
       onKeep={() => { setPending(null); if (promoting) cancelPromote(); else setEditing(false); }}/>;
   }
@@ -467,12 +469,10 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const all  = plan.weeks.flatMap(w => w.sessions);
   const done = all.filter(s => s.done).length;
   const pct  = Math.round((done / all.length) * 100);
-  const today = startOfToday();
-  const todayStr = ymd(today);
   // Same definition of "overdue" the Dashboard card uses, so the two surfaces
   // can never disagree about what is still open (src/utils/overdue.ts).
   const overdueCounts = overdueByWeek(plan, today);
-  const { upcoming, past } = splitWeeks(plan);
+  const { upcoming, past } = splitWeeks(plan, today);
   const ps   = plan.planSessions || settings.planSessions || [];
   const sessInfo = ps.slice()
     .sort((a, b) => a.dayOffset - b.dayOffset)
@@ -489,7 +489,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const weeksTotal = raceWeekIdx >= 0 ? raceWeekIdx + 1 : plan.weeks.length;
   // Outside every week window: before the plan starts show week 1, after it
   // ends (race passed) show the final week — never "Week 1" of a finished plan.
-  const curWeekNum = Math.min(focusWeek(plan) ?? 1, weeksTotal);
+  const curWeekNum = Math.min(focusWeek(plan, today) ?? 1, weeksTotal);
   const raceMs = new Date(String(plan.raceDate || "") + "T00:00:00").getTime();
   const daysToRace = Number.isFinite(raceMs) ? Math.max(0, Math.round((raceMs - today.getTime()) / 86400000)) : 0;
 

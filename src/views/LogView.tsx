@@ -1,7 +1,7 @@
 import { useState, useRef, type ChangeEvent } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import { Check, Loader, Plus, Upload } from "lucide-react";
-import { fmt, ymd } from "../utils/format";
+import { fmt } from "../utils/format";
 import { track } from "../telemetry";
 import { RunFields } from "../components/RunFields";
 import { runFormComplete, runFormErrors, runFormHasDetail, runFormToPatch, secToDur, setRunField, type RunFormValues } from "../utils/runForm";
@@ -16,6 +16,7 @@ import { getSeenIds } from "../watch/import";
 import type { ImportedRun } from "../imports/types";
 import { isCrossTraining } from "../types";
 import type { Run } from "../types";
+import { useToday } from "../hooks/useToday";
 
 
 // The manual run form and, alone on its own screen, the file importer. Never a
@@ -41,8 +42,9 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
   const { t } = useTranslation();
   // A plan session prefills its distance, never a time: km x planned pace is a run nobody measured.
   const estSec = prefill?.durationSec ?? 0;
+  const today = useToday();
   const INIT: RunFormValues = {
-    date:   prefill?.date || ymd(new Date()),
+    date:   prefill?.date || today,
     type:   prefill?.type || "EASY",
     activity: prefill?.activity || "",
     km:     prefill?.km != null ? String(prefill.km) : "",

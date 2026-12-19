@@ -485,6 +485,9 @@ writes; the safety detectors read it, so reword it only with
   ui:snapshots -- --compare <baseline>`; a pure swap must be 0 px.
 - Dates are `YYYY-MM-DD` strings; use `ymd()` and `fmt.*`
   (`src/utils/format.ts`). Parse local dates as `new Date(s + "T00:00:00")`.
+  A component reads today through `useToday()` (`src/hooks/useToday.ts`: current
+  across midnight and app resumes), never `new Date()` in render, nor a helper
+  that reads the clock for it.
 - **UI flows** (`docs/ui-flows.md` holds the full rules):
   - Onboarding branches on `settings.intent` via `onboardingSteps`; the Health &
     safety step is the unskippable medical gate (Skip jumps to it, only the last

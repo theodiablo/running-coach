@@ -1,7 +1,7 @@
 // What a card draws for one run: shared by the builder and the finish screen's preview.
 import { useMemo } from "react";
 import { dayName } from "../i18n";
-import { fmt, ymd } from "../utils/format";
+import { fmt } from "../utils/format";
 import { planPhase } from "../utils/planPhase";
 import { catalogueRaceLabel } from "../utils/races";
 import { APP_STORE_URL } from "../constants";
@@ -14,6 +14,7 @@ import { ROUTE_BOX, ROUTE_STROKE } from "./drawCard";
 import type { CardView, TFn } from "./drawCard";
 import type { TrackPointOrGap } from "../utils/geo";
 import type { Participation, Plan, PlanSession, Run, SettingsState } from "../types";
+import { useToday } from "../hooks/useToday";
 
 export type CardSource = {
   run: Run;
@@ -32,7 +33,7 @@ export type CardToggles = { showRoute: boolean; showPace: boolean; showHr: boole
 export const DEFAULT_TOGGLES: CardToggles = { showRoute: true, showPace: true, showHr: false, showCheers: true };
 
 export function useCardInput({ run, runs, plan, settings, participations, points, session }: CardSource) {
-  const today = ymd(new Date());
+  const today = useToday();
   const indoor = isCrossTraining(run) || !(Number(run.km) > 0);
 
   const raceLabel = useMemo(() => {

@@ -5,8 +5,8 @@ import { Button } from "./ui/Button";
 import { PacingPlanSheet } from "../modals/PacingPlanSheet";
 import { pacingTarget } from "../utils/pacingPlan";
 import { predictRaceSec, roundGoal } from "../utils/raceGoal";
-import { ymd } from "../utils/format";
 import type { Run } from "../types";
+import { useToday } from "../hooks/useToday";
 
 type Props = {
   distanceKm: number;
@@ -22,7 +22,8 @@ type Props = {
 export function PacingPlanLink({ distanceKm, goalSec, runs, elevation, raceName, variant = "row" }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const predicted = Number(goalSec) > 0 ? null : predictRaceSec(runs, distanceKm, Number(elevation) || 0, ymd(new Date()));
+  const today = useToday();
+  const predicted = Number(goalSec) > 0 ? null : predictRaceSec(runs, distanceKm, Number(elevation) || 0, today);
   const target = pacingTarget(goalSec, predicted == null ? null : roundGoal(predicted));
   if (!target || !(distanceKm > 0)) return null;
   return (

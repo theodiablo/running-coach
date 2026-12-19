@@ -3,6 +3,7 @@ import { CoachText } from "../components/CoachText";
 import type { CoachLinkTarget } from "../utils/coachLinks";
 import { useTranslation, Trans } from "react-i18next";
 import { useDismissable } from "../hooks/useDismissable";
+import { useLatest } from "../hooks/useLatest";
 import { Loader, MessageSquarePlus, Send, X, Flag, History, ArrowLeft, MessageSquare } from "lucide-react";
 import { CoachAvatar } from "../components/CoachAvatar";
 import { coachPropose, coachCritique, coachConfirm, coachPing, coachUsage, coachReview, CoachServerError } from "../coach";
@@ -176,17 +177,16 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
 
   // Closing must not discard the conversation (following an in-app link closes this
-  // modal). Latest-ref pattern handed over by the unmount cleanup so EVERY exit is
+  // modal). Latest ref (useLatest) handed over by the unmount cleanup so EVERY exit is
   // covered. An untouched chat suspends as null so the next open greets normally.
-  const suspendRef = useRef<() => void>(() => {});
-  suspendRef.current = () => {
+  const suspendRef = useLatest(() => {
     const worth = msgs.length > 1 || trajectoryId !== null || viewingClosed !== null || input.trim() !== "";
     onSuspend(worth ? {
       msgs, trajectoryId, viewingClosed, applyBlocked, draft: input,
       flagged: [...flaggedKeys], plan, sessionKey: coachSessionKey(sessionContext), reviewing,
     } : null);
-  };
-  useEffect(() => () => suspendRef.current(), []);
+  });
+  useEffect(() => () => suspendRef.current(), [suspendRef]);
 
   const left = usage ? usageLeft(usage) : null;
   const allowanceUsedUp = allowance ? allowanceLeft(allowance) === 0 : false;
@@ -292,8 +292,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
   };
 
   // Opened for the weekly review: fetch it once and let the coach speak first.
-  const showReviewRef = useRef<(week: string) => () => void>(() => () => {});
-  showReviewRef.current = (week) => {
+  const showReviewRef = useLatest((week: string) => {
     let alive = true;
     coachReview(week)
       .then(res => { if (alive) { applyCoachResult(res); onReviewShown?.(week); } })
@@ -304,8 +303,8 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
       })
       .finally(() => { if (alive) setBusy(false); });
     return () => { alive = false; };
-  };
-  useEffect(() => (opensWithReview && reviewWeek ? showReviewRef.current(reviewWeek) : undefined), [opensWithReview, reviewWeek]);
+  });
+  useEffect(() => (opensWithReview && reviewWeek ? showReviewRef.current(reviewWeek) : undefined), [opensWithReview, reviewWeek, showReviewRef]);
 
   const send = async (preset?: string | unknown) => {
     // `preset` comes from an example chip; a bare click/keydown passes an event,

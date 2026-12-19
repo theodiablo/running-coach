@@ -5,6 +5,7 @@ import { HRZoneBar } from "../components/HRZoneBar";
 import { HrZonesInfo } from "../components/HrZonesInfo";
 import { deriveAge, tanakaMaxHR } from "../utils/hr";
 import type { SettingsState } from "../types";
+import { useToday } from "../hooks/useToday";
 
 type HRZonesProps = {
   settings: SettingsState;
@@ -16,7 +17,7 @@ type HRZonesProps = {
 // Progress → Stats (HRZonesCard).
 export function HRZones({settings, saveSettings}: HRZonesProps) {
   const { t } = useTranslation();
-  const thisYear = new Date().getFullYear();
+  const thisYear = Number(useToday().slice(0, 4));
   const [birthYear, setBirthYear] = useState(String(settings.birthYear || ""));
   const [maxHR,  setMaxHR]  = useState(String(settings.maxHR || ""));
   const [restHR, setRestHR] = useState(String(settings.restHR || 60));

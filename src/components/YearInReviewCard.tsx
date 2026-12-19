@@ -6,6 +6,7 @@ import { yearInReview, yearsWithRuns } from "../utils/yearInReview";
 import { currentLocaleTag } from "../i18n";
 import { fmt } from "../utils/format";
 import type { Run } from "../types";
+import { useToday } from "../hooks/useToday";
 
 const monthName = (m: number) => new Date(2000, m - 1, 15).toLocaleDateString(currentLocaleTag(), { month: "long" });
 
@@ -13,8 +14,9 @@ export function YearInReviewCard({ runs }: { runs: Run[] }) {
   const { t } = useTranslation();
   const years = yearsWithRuns(runs);
   const [picked, setPicked] = useState<number | null>(null);
+  const today = useToday();
   if (!years.length) return null;
-  const thisYear = new Date().getFullYear();
+  const thisYear = Number(today.slice(0, 4));
   const year = picked != null && years.includes(picked) ? picked : years.includes(thisYear) ? thisYear : years[0];
   const s = yearInReview(runs, year);
   const rows: [string, string | null][] = [

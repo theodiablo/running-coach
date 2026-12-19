@@ -3,8 +3,8 @@ import { AlertTriangle, CalendarX, Check, Mountain, Target } from "lucide-react"
 import { currentLocaleTag } from "../../i18n";
 import { fmtKm } from "../../hooks/useNearMeFilter";
 import { countryName } from "../../utils/country";
-import { ymd } from "../../utils/format";
 import type { CatalogueEdition, CatalogueRace } from "../../types";
+import { useToday } from "../../hooks/useToday";
 
 type Props = {
   race: CatalogueRace;
@@ -23,7 +23,7 @@ export function RaceRow({ race, editions, highlightKm, onList, isTarget, onOpen 
   const d = lead ? new Date(lead.date + "T12:00:00") : null;
   const kms = [...new Set((race.editions || []).map(e => e.distanceKm))].sort((a, b) => a - b);
   const more = editions.filter(e => e.date !== lead?.date).length;
-  const today = ymd(new Date());
+  const today = useToday();
   // Every edition behind us and none announced: the row must not read like an upcoming race.
   const noUpcoming = !(race.editions || editions).some(e => e.date >= today);
   return (
@@ -42,7 +42,7 @@ export function RaceRow({ race, editions, highlightKm, onList, isTarget, onOpen 
         <p className="font-semibold leading-snug line-clamp-2">{race.name}</p>
         <p className="text-xs text-fg-muted truncate">
           {[race.city, race.country ? countryName(String(race.country), i18n.language) || race.country : null].filter(Boolean).join(", ")}
-          {lead && lead.date.slice(0, 4) !== String(new Date().getFullYear()) ? " · " + lead.date.slice(0, 4) : ""}
+          {lead && lead.date.slice(0, 4) !== today.slice(0, 4) ? " · " + lead.date.slice(0, 4) : ""}
           {more > 0 ? " · " + t("races.row.moreDates", { count: more }) : ""}
         </p>
         <div className="flex flex-wrap items-center gap-1 mt-1.5">

@@ -5,6 +5,7 @@ import { Segmented } from "./ui/Segmented";
 import { compareForPreset, type Change, type MetricKey, type PeriodStats, type PresetId } from "../utils/periodCompare";
 import { fmt } from "../utils/format";
 import type { Run } from "../types";
+import { dayStart, useToday } from "../hooks/useToday";
 
 const PRESETS: PresetId[] = ["4w", "12w", "yoy"];
 
@@ -43,7 +44,8 @@ function ChangeCell({ parts: [abs, pct] }: { parts: [string, string] }) {
 export function PeriodCompareCard({ runs }: { runs: Run[] }) {
   const { t } = useTranslation();
   const [preset, setPreset] = useState<PresetId>("4w");
-  const cmp = compareForPreset(runs, preset, new Date());
+  const today = useToday();
+  const cmp = compareForPreset(runs, preset, dayStart(today));
   // Year over year covers the same dates on both sides, so only the year tells the columns apart.
   const label = (r: { from: string; to: string }) => preset === "yoy" ? r.from.slice(0, 4) : `${fmt.sht(r.from)} - ${fmt.sht(r.to)}`;
   const rows = ROWS.filter(k => show[k](cmp.current) || show[k](cmp.previous));

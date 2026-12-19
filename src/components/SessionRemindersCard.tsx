@@ -7,6 +7,7 @@ import { DEFAULT_REMINDER_PREFS, nextReminderPreview } from "../utils/sessionRem
 import { useSessionReminders } from "../hooks/useSessionReminders";
 import { SessionReminderDisclosure } from "../modals/SessionReminderDisclosure";
 import type { Plan, SettingsState } from "../types";
+import { useNow } from "../hooks/useNow";
 
 type SessionRemindersCardProps = {
   settings: SettingsState;
@@ -21,9 +22,10 @@ type SessionRemindersCardProps = {
 export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRemindersCardProps) {
   const { t } = useTranslation();
   const { prefs, on, denied, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "settings");
+  const now = useNow();
   if (!isNative) return null;
 
-  const preview = on ? nextReminderPreview(plan, prefs, new Date()) : null;
+  const preview = on ? nextReminderPreview(plan, prefs, new Date(now)) : null;
 
   return (
     <div className="bg-surface rounded-2xl p-4 space-y-3">

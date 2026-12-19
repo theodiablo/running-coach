@@ -8,7 +8,6 @@ import { useRaceSearch } from "../../hooks/useRaceSearch";
 import { useNearMeFilter } from "../../hooks/useNearMeFilter";
 import { listRaceCountries } from "../../races";
 import { countryName } from "../../utils/country";
-import { ymd } from "../../utils/format";
 import {
   ANY_DISTANCE, DEFAULT_FILTERS, MAX_COUNTRIES, RADII, WHEN_MONTHS, activeFilterCount, isAnyDistance, kmInRange,
   matchingEditions, nearestStop, rangeLabel, readFilters, searchParams,
@@ -18,6 +17,7 @@ import { DistanceRangeSlider } from "./DistanceRangeSlider";
 import { RaceRow } from "./RaceRow";
 import { AddRaceCard } from "../AddRaceCard";
 import type { CatalogueEdition, CatalogueRace, Participation } from "../../types";
+import { useToday } from "../../hooks/useToday";
 
 type Props = {
   byId: Record<string, Participation>;
@@ -49,7 +49,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
   const near = useNearMeFilter("find_near_me");
   const f: RaceFilters = { ...filters, near: near.nearMe, radius: near.radius };
   const search = useRaceSearch(searchParams(query, f, near.loc));
-  const todayStr = ymd(new Date());
+  const todayStr = useToday();
 
   const setFilters = (patch: Partial<RaceFilters>) => {
     const next = { ...filters, ...patch };

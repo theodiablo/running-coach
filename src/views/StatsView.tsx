@@ -25,6 +25,7 @@ import { yearInReviewWindow, yearReview } from "../utils/yearReview";
 import { Card } from "../components/ui/Card";
 import { RowButton } from "../components/ui/RowButton";
 import type { Plan, RacesState, Run, SettingsState } from "../types";
+import { useToday } from "../hooks/useToday";
 
 type StatsViewProps = {
   runs: Run[];
@@ -114,7 +115,7 @@ export function StatsView(props: StatsViewProps) {
 // Dec 1 to Jan 31 only: the story of the year just ended (or ending), for anyone with enough runs in it.
 function YearStoryRow({ runs, races, stretchLog, openYearStory }: StatsViewProps) {
   const { t, i18n } = useTranslation();
-  const today = ymd(new Date());
+  const today = useToday();
   const year = yearInReviewWindow(today);
   const ready = useMemo(() => year != null && !!yearReview({ runs, participations: races?.participations || [], stretch: stretchLog ?? null, year, today }),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
@@ -135,7 +136,8 @@ function Overview({runs, settings, stretchLog = [], plan, races, period}: Window
   // The user's goal pace, drawn on the pace trend so the reference line tracks
   // their actual target rather than a hardcoded 6:00. Dropped once the race is
   // behind them: a finished goal is not a line to chase.
-  const phase = plan ? planPhase({ plan, settings, participations: races?.participations, runs }, ymd(new Date())) : null;
+  const today = useToday();
+  const phase = plan ? planPhase({ plan, settings, participations: races?.participations, runs }, today) : null;
   const racePassed = phase?.phase === "debrief" || phase?.phase === "choosing" || phase?.phase === "recovery";
   const goalPace = !racePassed && settings && settings.goalSec && settings.distanceKm
     ? Number(settings.goalSec) / Number(settings.distanceKm) : 0;
@@ -352,7 +354,7 @@ function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
 
   // The runner's own upcoming races come first; the ladder below is the general
   // picture, always flat, and collapsed while there are real races to look at.
-  const today = ymd(new Date());
+  const today = useToday();
   const targets = raceTargets(races?.participations, settings, today,
     id => (findEdition(id)?.edition?.elevation ?? null) as number | null);
   const LADDER = [5, 10, 20];
