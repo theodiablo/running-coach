@@ -76,17 +76,19 @@ export default {
       "Declare a lazy view or modal in src/lazySurfaces.ts and mount it through LazyGate: React caches a rejected lazy(), so a bare one never retries after a failed chunk.",
       (report) => {
         const lazyNames = new Set();
+        const reactNames = new Set(["React"]);
         return {
           ImportDeclaration(node) {
             if (node.source.value !== "react") return;
             for (const s of node.specifiers) {
               if (s.type === "ImportSpecifier" && keyName(s.imported, false) === "lazy") lazyNames.add(s.local.name);
+              else if (s.type !== "ImportSpecifier") reactNames.add(s.local.name);
             }
           },
           CallExpression(node) {
             const c = node.callee;
             if ((c.type === "Identifier" && lazyNames.has(c.name))
-              || (c.type === "MemberExpression" && c.object.type === "Identifier" && c.object.name === "React" && propName(c) === "lazy")) report(node);
+              || (c.type === "MemberExpression" && c.object.type === "Identifier" && reactNames.has(c.object.name) && propName(c) === "lazy")) report(node);
           },
         };
       }),
@@ -95,7 +97,9 @@ export default {
       (report) => ({
         CallExpression(node) {
           const c = node.callee, a = node.arguments[0];
-          if (c.type === "MemberExpression" && propName(c) === "from" && a?.type === "Literal" && a.value === "app_state") report(node);
+          const table = a?.type === "Literal" ? a.value
+            : a?.type === "TemplateLiteral" && !a.expressions.length ? a.quasis[0].value.cooked : null;
+          if (c.type === "MemberExpression" && propName(c) === "from" && table === "app_state") report(node);
         },
       })),
     "no-regex-lookbehind": rule(

@@ -122,7 +122,7 @@ const SEND_RESULT: Record<FileReportResult, string> = {
 function ShellSection({ report, onRefresh }: { report: ShellDiagReport; onRefresh: () => void }) {
   const wipe = () => { clearShellLog(); onRefresh(); };
   const copy = () => {
-    try { void navigator.clipboard?.writeText(JSON.stringify(report, null, 2)); } catch { /* ignore */ }
+    void navigator.clipboard?.writeText(JSON.stringify(report, null, 2)).catch(() => {});
   };
   // Filing is deliberate: the panel is only open because something went wrong and the native
   // log survives it. Never auto-file on boot, foreground or a timer (an IPC round-trip per
@@ -189,7 +189,7 @@ export function TrackDiagLog({ onHide }: { onHide: () => void }) {
   useEffect(() => { let live = true; void readShellLog().then(r => { if (live) setShell(r); }); return () => { live = false; }; }, []);
   const refresh = () => { setEvents(getTrackLog()); refreshShell(); };
   const wipe = () => { clearTrackLog(); setEvents(getTrackLog()); };
-  const copy = () => { try { void navigator.clipboard?.writeText(JSON.stringify(events, null, 2)); } catch { /* ignore */ } };
+  const copy = () => { void navigator.clipboard?.writeText(JSON.stringify(events, null, 2)).catch(() => {}); };
   const hide = () => onHide();
 
   const s = summarize(events);

@@ -364,12 +364,16 @@ const noPluginProxyPromise = {
 };
 
 const LABEL_ATTRS = new Set(["aria-label", "aria-labelledby", "title"]);
+const BUTTONS = new Set(["button", "Button"]);
+const isEmptyString = (v) => v?.type === "Literal" && typeof v.value === "string" && !v.value.trim();
+const isBlank = (c) => (c.type === "JSXText" && !c.value.trim())
+  || (c.type === "JSXExpressionContainer" && c.expression.type === "Literal" && typeof c.expression.value === "string" && !c.expression.value.trim());
 const iconButtonLabel = {
   meta: {
     type: "problem",
     schema: [],
     messages: {
-      label: "Icon-only <button> needs an aria-label (aria-pressed too if it toggles): a screen reader announces it as just \"button\". CLAUDE.md, Conventions.",
+      label: "Icon-only button needs an aria-label (aria-pressed too if it toggles): a screen reader announces it as just \"button\". CLAUDE.md, Conventions.",
     },
   },
   create(context) {
@@ -383,10 +387,10 @@ const iconButtonLabel = {
       },
       JSXElement(node) {
         const open = node.openingElement;
-        if (open.name.type !== "JSXIdentifier" || open.name.name !== "button") return;
+        if (open.name.type !== "JSXIdentifier" || !BUTTONS.has(open.name.name)) return;
         if (open.attributes.some((a) => a.type === "JSXSpreadAttribute"
-          || (a.name.type === "JSXIdentifier" && LABEL_ATTRS.has(a.name.name)))) return;
-        const kids = node.children.filter((c) => !(c.type === "JSXText" && !c.value.trim()));
+          || (a.name.type === "JSXIdentifier" && LABEL_ATTRS.has(a.name.name) && !isEmptyString(a.value)))) return;
+        const kids = node.children.filter((c) => !isBlank(c));
         if (kids.length && kids.every(isIcon)) context.report({ node: open, messageId: "label" });
       },
     };

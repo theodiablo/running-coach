@@ -67,7 +67,7 @@ export function WatchSyncLog({ onHide }: { onHide: () => void }) {
   const [entries, setEntries] = useState<ScanLogEntry[]>(() => getScanLog());
   const refresh = () => setEntries(getScanLog());
   const wipe = () => { clearScanLog(); refresh(); };
-  const copy = () => { try { void navigator.clipboard?.writeText(JSON.stringify(entries, null, 2)); } catch { /* ignore */ } };
+  const copy = () => { void navigator.clipboard?.writeText(JSON.stringify(entries, null, 2)).catch(() => {}); };
   const hide = () => onHide();
 
   const rows = [...entries].reverse();

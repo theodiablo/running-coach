@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { RuleTester } from "oxlint/plugins-dev";
@@ -173,12 +173,16 @@ tester.run("seams/lazy-through-surfaces", seams.rules["lazy-through-surfaces"], 
     { code: 'import { lazy } from "react"; const C = lazy(() => import("./C"));', errors: [{ messageId: "seam" }] },
     { code: 'import { lazy as l } from "react"; const C = l(() => import("./C"));', errors: [{ messageId: "seam" }] },
     { code: 'import React from "react"; const C = React.lazy(() => import("./C"));', errors: [{ messageId: "seam" }] },
+    { code: 'import * as R from "react"; const C = R.lazy(() => import("./C"));', errors: [{ messageId: "seam" }] },
   ],
 });
 
 tester.run("seams/app-state-through-db", seams.rules["app-state-through-db"], {
   valid: ['supabase.from("profiles").select("id");', 'supabase.from(table).select("id");'],
-  invalid: [{ code: 'supabase.from("app_state").select("data");', errors: [{ messageId: "seam" }] }],
+  invalid: [
+    { code: 'supabase.from("app_state").select("data");', errors: [{ messageId: "seam" }] },
+    { code: "supabase.from(`app_state`).select(\"data\");", errors: [{ messageId: "seam" }] },
+  ],
 });
 
 tester.run("no-plugin-proxy-promise", rule("no-plugin-proxy-promise"), {
@@ -212,6 +216,9 @@ tester.run("icon-button-label", rule("icon-button-label"), {
   invalid: [
     { code: 'import { X } from "lucide-react"; const a = <button onClick={f}><X size={4}/></button>;', errors: [{ messageId: "label" }] },
     { code: 'import { X, Y } from "lucide-react"; const a = <button>\n  <X/>\n  <Y/>\n</button>;', errors: [{ messageId: "label" }] },
+    { code: 'import { X } from "lucide-react"; const a = <button>{" "}<X/></button>;', errors: [{ messageId: "label" }] },
+    { code: 'import { X } from "lucide-react"; const a = <button aria-label=""><X/></button>;', errors: [{ messageId: "label" }] },
+    { code: 'import { X } from "lucide-react"; const a = <Button variant="ghost"><X/></Button>;', errors: [{ messageId: "label" }] },
   ],
 });
 
@@ -221,7 +228,9 @@ describe(".oxlintrc.json seam rules", () => {
   const config = JSON.parse(readFileSync(".oxlintrc.json", "utf8"));
   config.jsPlugins = config.jsPlugins.map((p: string) => resolve(p));
   delete config.$schema;
+  config.ignorePatterns = [...config.ignorePatterns, "node_modules"];
   writeFileSync(join(root, ".oxlintrc.json"), JSON.stringify(config));
+  symlinkSync(resolve("node_modules"), join(root, "node_modules"), "dir");
   writeFileSync(join(root, "tsconfig.json"), JSON.stringify({
     compilerOptions: { strict: true, jsx: "react-jsx", module: "esnext", moduleResolution: "bundler", target: "es2022", noEmit: true, skipLibCheck: true },
     include: ["src"],
@@ -311,7 +320,7 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/db.ts", 'declare const s: { from(t: string): unknown }; export const r = s.from("app_state");'), "seams/app-state-through-db"],
     [probe("src/utils/url.test.ts", 'export const u = "javascript:alert(1)";'), "eslint/no-script-url"],
     [probe("src/utils/thrown.test.ts", 'export const f = () => { throw "x"; };'), "typescript/only-throw-error"],
-    [probe("src/utils/fc.test.ts", 'import fc from "fast-check"; fc.assert(fc.property(fc.nat(), () => true));'), "typescript/no-floating-promises"],
+    [probe("src/utils/fc.test.ts", 'import * as fc from "fast-check"; fc.assert(fc.property(fc.nat(), n => { if (n < 0) throw new Error("x"); }));'), "typescript/no-floating-promises"],
   ];
   const ui = probe("src/views/U.tsx", 'import { H } from "@pianissimoproject/capacitor-health-connect"; H.x();');
 
