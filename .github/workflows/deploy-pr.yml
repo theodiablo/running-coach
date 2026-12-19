@@ -66,6 +66,7 @@ jobs:
         github.event.pull_request.author_association == 'MEMBER' ||
         github.event.pull_request.author_association == 'COLLABORATOR'))
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Resolve PR (dispatch only)
         id: pr
@@ -145,6 +146,7 @@ jobs:
     name: Deploy preview
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       id-token: write       # OIDC: assume the AWS preview role (infra/preview_role.tf)
       contents: read
@@ -239,6 +241,7 @@ jobs:
        github.event.pull_request.author_association == 'MEMBER' ||
        github.event.pull_request.author_association == 'COLLABORATOR')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       id-token: write
       contents: read

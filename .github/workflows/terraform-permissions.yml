@@ -36,6 +36,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # A cancelled or skipped Terraform run changed nothing; a failed one may have
     # applied part of a policy change, which is exactly when this matters.
     if: >-

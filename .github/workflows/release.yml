@@ -65,6 +65,7 @@ jobs:
   # per-job `startsWith(github.ref, 'refs/tags/v')` checks.
   prepare:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Defensive trigger gate (inherited from the old android.yml): GitHub has
     # been observed starting tag-filtered workflows on ordinary branch pushes,
     # producing noisy failing 0.0.0 builds. Never run for those — and because
@@ -136,6 +137,7 @@ jobs:
 
   web-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: prepare
     steps:
       - name: Checkout
@@ -203,6 +205,7 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [prepare, web-build]
     # The `secrets` context can't be used in step-level `if:` conditions
     # (GitHub evaluates `if:` before the job reaches the runner). Hoist the
@@ -360,6 +363,7 @@ jobs:
 
   ios:
     runs-on: xcode-27  # only GitHub image with Xcode 27; still a preview label
+    timeout-minutes: 45
     needs: [prepare, web-build]
     env:
       ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
@@ -630,6 +634,7 @@ jobs:
   # path, so the dispatch release still runs exactly once.
   tag:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: [prepare, android, ios]
     if: >-
       ${{ always()
