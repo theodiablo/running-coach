@@ -7,15 +7,19 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const h = vi.hoisted(() => {
   // Typed so `upsert.mock.calls[0][0]` is the upserted row, not `never`.
-  const upsert = vi.fn<(row: { user_id: string; data: unknown }) => Promise<{ error: null }>>(
-    async () => ({ error: null }),
-  );
+  type Row = { user_id: string; data: unknown; updated_at?: string };
+  const upsert = vi.fn<(row: Row) => Promise<{ error: null }>>(async () => ({ error: null }));
   const state: { result: { data: unknown; error: unknown } | Error; sessionUid: string | null } = {
     result: { data: { data: { rc_runs: ["real run"] } }, error: null },
     sessionUid: "*", // "*": a live session for whichever user is asked for
   };
+  // A successful upsert becomes the row the next read returns.
+  const storeRow = async (row: Row) => {
+    state.result = { data: { data: row.data, updated_at: row.updated_at }, error: null };
+    return { error: null };
+  };
   const authHeaders: string[] = [];
-  return { upsert, state, authHeaders };
+  return { upsert, state, authHeaders, storeRow };
 });
 
 vi.mock("./supabase", () => ({
@@ -43,6 +47,22 @@ vi.mock("./supabase", () => ({
         },
       }),
       upsert: h.upsert,
+      // Conditional save: applies (through h.upsert) only while the row still carries the given stamp.
+      update: (row: { data: unknown; updated_at: string }) => {
+        const where: Record<string, string> = {};
+        const q = {
+          eq: (k: string, v: string) => { where[k] = v; return q; },
+          select: async () => {
+            const cur = await Promise.resolve(h.state.result); // a test may park a deferred read here
+            if (cur instanceof Error) throw cur;
+            const at = (cur.data as { updated_at?: string } | null)?.updated_at;
+            if (!at || Date.parse(at) !== Date.parse(where.updated_at ?? "")) return { data: [], error: null };
+            const { error } = await h.upsert({ user_id: where.user_id ?? "", ...row });
+            return error ? { data: null, error } : { data: [{ updated_at: row.updated_at }], error: null };
+          },
+        };
+        return q;
+      },
     }),
   },
 }));
@@ -66,7 +86,7 @@ describe("db store", () => {
     h.upsert.mockClear();
     h.state.sessionUid = "*";
     h.authHeaders.length = 0;
-    h.upsert.mockImplementation(async () => ({ error: null }));
+    h.upsert.mockImplementation(h.storeRow);
     vi.spyOn(console, "error").mockImplementation(() => {});
     clearStore();
   });
@@ -203,6 +223,98 @@ describe("db store", () => {
   });
 });
 
+// Two devices online at once: the one that loaded first must not overwrite what the other saved meanwhile.
+describe("db store — another device wrote meanwhile", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    h.upsert.mockClear();
+    h.state.sessionUid = "*";
+    h.authHeaders.length = 0;
+    h.upsert.mockImplementation(h.storeRow);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    clearStore();
+  });
+  afterEach(() => {
+    clearStore();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const run = (id: string, date: string) => ({ id, date, km: 5 });
+  const at = (ms: number) => new Date(ms).toISOString();
+
+  it("keeps runs imported elsewhere when a stale device saves", async () => {
+    loadOk({ rc_runs: [run("june", "2026-06-05")], rc_settings: { a: 1 } }, at(Date.now() - 60_000));
+    await initStore("u1");
+    const refreshed = vi.fn();
+    const unsub = subscribeStoreRefresh(refreshed);
+
+    // The web app imports older runs while this device sits open on the pre-import row.
+    loadOk({ rc_runs: [run("june", "2026-06-05"), run("march", "2026-03-21")], rc_settings: { a: 1 } }, at(Date.now() - 1000));
+    db.set("rc_settings", { a: 2 });
+    await settle();
+
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+    expect(h.upsert.mock.calls[0]![0].data).toEqual({
+      rc_runs: [run("june", "2026-06-05"), run("march", "2026-03-21")],
+      rc_settings: { a: 2 },
+    });
+    expect(refreshed).toHaveBeenCalledTimes(1);
+    unsub();
+  });
+
+  it("merges runs by id when both devices changed the log", async () => {
+    loadOk({ rc_runs: [run("b", "2026-06-02"), run("a", "2026-06-01")] }, at(Date.now() - 60_000));
+    await initStore("u1");
+    loadOk({ rc_runs: [run("b", "2026-06-02"), run("a", "2026-06-01"), run("old", "2026-03-01")] }, at(Date.now() - 1000));
+
+    db.set("rc_runs", [run("c", "2026-06-03"), run("b", "2026-06-02")]); // added c, deleted a
+    await settle();
+
+    expect(h.upsert.mock.calls[0]![0].data).toEqual({
+      rc_runs: [run("c", "2026-06-03"), run("b", "2026-06-02"), run("old", "2026-03-01")],
+    });
+  });
+
+  it("checks only the timestamp when nothing changed elsewhere, and writes over its own row freely", async () => {
+    loadOk({ rc_runs: [] }, at(Date.now() - 60_000));
+    await initStore("u1");
+    const refreshed = vi.fn();
+    const unsub = subscribeStoreRefresh(refreshed);
+    db.set("rc_runs", [run("a", "2026-06-01")]);
+    await settle();
+    db.set("rc_runs", [run("b", "2026-06-02"), run("a", "2026-06-01")]);
+    await settle();
+    expect(h.upsert).toHaveBeenCalledTimes(2);
+    expect(h.upsert.mock.calls[1]![0].data).toEqual({ rc_runs: [run("b", "2026-06-02"), run("a", "2026-06-01")] });
+    expect(refreshed).not.toHaveBeenCalled();
+    unsub();
+  });
+
+  it("a foreign write stamped by a slower clock still counts as a foreign write", async () => {
+    loadOk({ rc_runs: [] }, at(Date.now() - 1000));
+    await initStore("u1");
+    loadOk({ rc_runs: [run("x", "2026-01-01")] }, at(Date.now() - 3_600_000));
+    db.set("rc_notes", "n");
+    await settle();
+    expect(h.upsert.mock.calls[0]![0].data).toEqual({ rc_runs: [run("x", "2026-01-01")], rc_notes: "n" });
+  });
+
+  it("does not save when the pre-save check cannot reach the server, and retries", async () => {
+    loadOk({ rc_runs: [] }, at(Date.now() - 60_000));
+    await initStore("u1");
+    loadThrows();
+    db.set("rc_notes", "n");
+    await settle();
+    expect(h.upsert).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem(UNSYNCED_STATE_KEY)!).data).toEqual({ rc_runs: [], rc_notes: "n" });
+    loadOk({ rc_runs: [] }, at(Date.now() - 60_000));
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+  });
+});
+
 // A run saved offline used to live only in memory: the failed upsert was logged
 // and forgotten, so killing the app before reconnecting lost the run for good
 // (only its route trace survived, as an orphan). These pin the durability path:
@@ -214,7 +326,7 @@ describe("db store — offline durability", () => {
     h.upsert.mockClear();
     h.state.sessionUid = "*";
     h.authHeaders.length = 0;
-    h.upsert.mockImplementation(async () => ({ error: null }));
+    h.upsert.mockImplementation(h.storeRow);
     vi.spyOn(console, "error").mockImplementation(() => {});
     clearStore();
   });
@@ -306,7 +418,7 @@ describe("db store — offline boot", () => {
     h.upsert.mockClear();
     h.state.sessionUid = "*";
     h.authHeaders.length = 0;
-    h.upsert.mockImplementation(async () => ({ error: null }));
+    h.upsert.mockImplementation(h.storeRow);
     vi.spyOn(console, "error").mockImplementation(() => {});
     clearStore();
   });
@@ -398,21 +510,21 @@ describe("db store — offline boot", () => {
     unsub();
   });
 
-  it("drops offline edits older than a foreign server write (server wins)", async () => {
+  it("merges offline edits with a foreign server write instead of dropping either", async () => {
     expect(await bootOffline({ rc_runs: ["old"] }, Date.now() - 60_000)).toBe("offline");
-    db.set("rc_notes", "loses");
+    db.set("rc_notes", "kept");
     await settle();
 
-    // Another device wrote AFTER this device's offline edit.
     loadOk({ rc_runs: ["newer elsewhere"] }, iso(Date.now() + 60_000));
     const refreshed = vi.fn();
     const unsub = subscribeStoreRefresh(refreshed);
     await vi.advanceTimersByTimeAsync(31_000);
 
     expect(await db.get("rc_runs")).toEqual(["newer elsewhere"]);
-    expect(await db.get("rc_notes")).toBeNull();
+    expect(await db.get("rc_notes")).toBe("kept");
     expect(refreshed).toHaveBeenCalledTimes(1);
-    expect(h.upsert).not.toHaveBeenCalled();
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+    expect(h.upsert.mock.calls[0]![0]).toMatchObject({ data: { rc_runs: ["newer elsewhere"], rc_notes: "kept" } });
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
     unsub();
   });
@@ -521,7 +633,7 @@ describe("db store — weak network", () => {
     h.upsert.mockClear();
     h.state.sessionUid = "*";
     h.authHeaders.length = 0;
-    h.upsert.mockImplementation(async () => ({ error: null }));
+    h.upsert.mockImplementation(h.storeRow);
     vi.spyOn(console, "error").mockImplementation(() => {});
     clearStore();
   });
@@ -657,7 +769,7 @@ describe("db store — weak network", () => {
     expect(h.upsert.mock.calls.length).toBeLessThanOrEqual(6);
 
     // Back online: synced at once, and the backoff starts over.
-    h.upsert.mockImplementation(async () => ({ error: null }));
+    h.upsert.mockImplementation(h.storeRow);
     window.dispatchEvent(new Event("online"));
     await vi.advanceTimersByTimeAsync(10);
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
@@ -741,5 +853,99 @@ describe("db store — weak network", () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(reconciled).toHaveBeenCalledTimes(1);
     unsub();
+  });
+});
+
+describe("db store — merges that the UI has not seen", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    h.upsert.mockClear();
+    h.state.sessionUid = "*";
+    h.authHeaders.length = 0;
+    h.upsert.mockImplementation(h.storeRow);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    clearStore();
+  });
+  afterEach(() => {
+    clearStore();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const run = (id: string, date: string) => ({ id, date, km: 5 });
+  const at = (ms: number) => new Date(ms).toISOString();
+  const serverRuns = () => ((h.state.result as { data: { data: { rc_runs: unknown[] } } }).data.data.rc_runs);
+
+  it("a recorder that blocks the remount cannot delete the merged-in runs with its stale list", async () => {
+    const mine = run("june", "2026-06-05");
+    loadOk({ rc_runs: [mine] }, at(Date.now() - 60_000));
+    await initStore("u1");
+    const unsub = subscribeStoreRefresh(() => false); // recording in progress: no remount
+
+    loadOk({ rc_runs: [mine, run("march", "2026-03-21")] }, at(Date.now() - 1000));
+    db.set("rc_notes", "a");
+    await settle();
+    expect(serverRuns()).toEqual([mine, run("march", "2026-03-21")]);
+
+    // The recorder finishes and saves the run list its stale state holds, plus the new run.
+    db.set("rc_runs", [run("new", "2026-12-19"), mine]);
+    await settle();
+    expect(serverRuns()).toEqual([run("new", "2026-12-19"), mine, run("march", "2026-03-21")]);
+    unsub();
+  });
+
+  it("restores a snapshot by merging from its own ancestor, even when the other device's clock is behind", async () => {
+    const t0 = Date.now();
+    loadOk({ rc_runs: [run("a", "2026-06-01")] }, at(t0 - 60_000));
+    await initStore("u1");
+    h.upsert.mockImplementation(async () => ({ error: { message: "offline" } as never }));
+    db.set("rc_runs", [run("mine", "2026-06-02"), run("a", "2026-06-01")]);
+    await settle();
+    clearStore();
+
+    // Another device wrote meanwhile, stamping a time older than this device's edit.
+    loadOk({ rc_runs: [run("a", "2026-06-01"), run("theirs", "2026-05-01")] }, at(t0 - 30_000));
+    h.upsert.mockImplementation(h.storeRow);
+    expect(await initStore("u1")).toBe("loaded");
+    await settle();
+    expect(serverRuns()).toEqual([run("mine", "2026-06-02"), run("a", "2026-06-01"), run("theirs", "2026-05-01")]);
+  });
+
+  it.each(["online", "offline"] as const)("a snapshot saved from a stale UI still merges on the next %s boot", async mode => {
+    const mine = run("june", "2026-06-05");
+    loadOk({ rc_runs: [mine] }, at(Date.now() - 60_000));
+    await initStore("u1");
+    const unsub = subscribeStoreRefresh(() => false);
+    loadOk({ rc_runs: [mine, run("march", "2026-03-21")] }, at(Date.now() - 1000));
+    db.set("rc_notes", "a");
+    await settle(); // merged and saved; the UI never remounted
+    const row = h.state.result;
+    h.state.result = new Promise(() => {}) as never; // the app is frozen mid-read (pagehide)
+    db.set("rc_runs", [run("new", "2026-12-19"), mine]); // stale list, snapshotted before the read
+    await settle();
+    unsub();
+    clearStore();
+    h.state.result = row;
+    if (mode === "offline") {
+      loadThrows();
+      expect(await initStore("u1")).toBe("offline");
+      h.state.result = row as never;
+      window.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(10);
+    } else {
+      expect(await initStore("u1")).toBe("loaded");
+    }
+    await settle();
+    expect(serverRuns()).toEqual([run("new", "2026-12-19"), mine, run("march", "2026-03-21")]);
+  });
+
+  it("never merges into a row that vanished: nothing is written", async () => {
+    loadOk({ rc_runs: [run("a", "2026-06-01")] }, at(Date.now() - 60_000));
+    await initStore("u1");
+    h.state.result = { data: null, error: null };
+    db.set("rc_notes", "x");
+    await settle();
+    expect(h.upsert).not.toHaveBeenCalled();
   });
 });
