@@ -13,6 +13,8 @@ const b = batch as {
   parseBatchBody: (text: unknown) => Entry[] | null;
   validTokens: (entries: Entry[]) => string[];
   pickHead: (row: unknown) => unknown;
+  activeOwners: (claims: { token: string; user_id: string | null; revoked_at: string | null }[]) => Map<string, string>;
+  answerBatch: (entries: Entry[], owners: Map<string, string>, byUser: Map<string, unknown>, fullByUser: Map<string, unknown>, gate: unknown) => unknown[];
   answerEntry: (entry: Entry, row: unknown, fullRow: unknown, gate: unknown) => unknown;
   validViewer: (v: unknown) => string | null;
   parseBatchViewer: (text: string) => string | null;
@@ -21,7 +23,7 @@ const b = batch as {
 const T = "a".repeat(22);
 const NOW = Date.parse("2026-10-28T10:00:00Z");
 const UPDATED = "2026-10-28T09:59:30.123456+00:00";
-const gate = { now: NOW, maxAgeMs: 6 * 3600 * 1000, requireShare: true };
+const gate = { now: NOW, maxAgeMs: 6 * 3600 * 1000 };
 const row = (over: Record<string, unknown> = {}) => ({
   user_id: "u1", share_public: true, status: "live", started_at: "2026-10-28T09:00:00Z",
   updated_at: UPDATED, stats: { km: 5 }, h1: null, h2: [43.3, -1.9, 1, 10], h3: [43.2, -1.9, 0, 10], ...over,
@@ -100,9 +102,36 @@ describe("answerEntry", () => {
     expect(b.answerEntry(entry({ full: true }), row(), undefined, gate)).toEqual({ live: false });
   });
 
-  it("lets a legacy row through without the per-run flag it never had", () => {
-    const legacy = { ...row(), share_public: undefined };
-    expect(b.answerEntry(entry(), legacy, undefined, { ...gate, requireShare: false })).toMatchObject({ live: true });
+  it("hides a row that lacks the per-run flag", () => {
+    expect(b.answerEntry(entry(), row({ share_public: undefined }), undefined, gate)).toEqual({ live: false });
+  });
+});
+
+describe("the ledger is the only authority over a token", () => {
+  const OTHER = "b".repeat(22);
+  const RETIRED = "c".repeat(22);
+  const owners = b.activeOwners([
+    { token: T, user_id: "u1", revoked_at: null },
+    { token: RETIRED, user_id: "u2", revoked_at: "2026-10-01T00:00:00Z" },
+    { token: "d".repeat(22), user_id: null, revoked_at: null },
+  ]);
+
+  it("resolves only active, owned ledger tokens", () => {
+    expect([...owners]).toEqual([[T, "u1"]]);
+  });
+
+  it("answers a token known only as live_runs.share_token exactly like an unknown, retired or orphaned one", () => {
+    // OTHER is a live run's legacy share_token: it is in no ledger row, so it has no owner and the run row is never reached.
+    const byUser = new Map([["u1", row()], ["u2", row({ user_id: "u2" })]]);
+    const ents = [entry({ t: OTHER }), entry({ t: "z".repeat(22) }), entry({ t: RETIRED }), entry({ t: "d".repeat(22) }), entry({ t: "short" })];
+    const out = b.answerBatch(ents, owners, byUser, new Map(), gate);
+    expect(out).toEqual(ents.map(() => ({ live: false })));
+    expect(b.answerBatch([entry()], owners, byUser, new Map(), gate)).toMatchObject([{ live: true }]);
+  });
+
+  it("never lets a batch answer name the account", () => {
+    const [a] = b.answerBatch([entry({ full: true })], owners, new Map([["u1", row()]]), new Map([["u1", fullRow()]]), gate) as { run: object }[];
+    expect(JSON.stringify(a)).not.toMatch(/user_id|u1|share_token|share_public/);
   });
 });
 
@@ -122,7 +151,7 @@ describe("viewer id", () => {
 });
 
 describe("accepts_cheers", () => {
-  const gate2 = { now: NOW, maxAgeMs: 6 * 3600 * 1000, requireShare: true };
+  const gate2 = { now: NOW, maxAgeMs: 6 * 3600 * 1000 };
   type Answer = { run?: Record<string, unknown>; unchanged?: boolean };
   it("passes the whitelist on a summary and on a full entry, and nothing else new does", () => {
     const s = b.answerEntry(entry(), row({ accepts_cheers: true, cheers: 7, user_id: "u1" }), undefined, gate2) as Answer;
@@ -133,7 +162,7 @@ describe("accepts_cheers", () => {
     expect(f.run).toHaveProperty("accepts_cheers", true);
     expect(f.run).not.toHaveProperty("cheers");
   });
-  it("is absent when the row has none (column not migrated, legacy row)", () => {
+  it("is absent when the row has none (column not migrated)", () => {
     expect((b.answerEntry(entry(), row(), undefined, gate2) as Answer).run).not.toHaveProperty("accepts_cheers");
   });
   it("carries no flag on `unchanged`", () => {
