@@ -68,7 +68,7 @@ describe("SharedCardsPage (settings)", () => {
     const onCount = vi.fn();
     render(<SharedCardsPage onCount={onCount} />);
     expect(await screen.findAllByRole("button", { name: "Remove" })).toHaveLength(2);
-    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Stop sharing" }));
     await waitFor(() => expect(pub.removeCard).toHaveBeenCalledWith(T1));
     await waitFor(() => expect(onCount).toHaveBeenLastCalledWith(1));
@@ -94,7 +94,7 @@ describe("SharedCardsPage (settings)", () => {
     vi.mocked(pub.removeCard).mockResolvedValue(false);
     const showToast = vi.fn();
     render(<SharedCardsPage showToast={showToast} />);
-    fireEvent.click((await screen.findAllByRole("button", { name: "Remove" }))[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Remove" }))[0]!);
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Stop sharing" }));
     await waitFor(() => expect(showToast).toHaveBeenCalledWith("Couldn't remove the card. Try again.", "err"));
     expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(2);

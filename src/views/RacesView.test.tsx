@@ -60,7 +60,7 @@ describe("RacesView · results", () => {
   it("logs the race run without inventing an effort", () => {
     const props = renderRaces([part()]);
     logTime("50");
-    const [runs, opts] = props.addRuns.mock.calls[0];
+    const [runs, opts] = props.addRuns.mock.calls[0]!;
     expect(runs[0]).toMatchObject({ type: "RACE", km: 10, durationSec: 3000, effort: null });
     expect(opts).toEqual({ skipDetect: true });
   });
@@ -69,13 +69,13 @@ describe("RacesView · results", () => {
     const props = renderRaces([part()]);
     logTime("50");
     expect(props.settleRace).not.toHaveBeenCalled();
-    expect(props.saveRaces.mock.calls[0][0].participations[0]).toMatchObject({ status: "done", timeSec: 3000 });
+    expect(props.saveRaces.mock.calls[0]![0].participations[0]).toMatchObject({ status: "done", timeSec: 3000 });
   });
 
   it("hands the plan's main race to the hub, which ticks its RACE session as well", () => {
     const props = renderRaces([part()], { plan: planWithRace("ed-1") });
     logTime("50");
-    const runId = props.addRuns.mock.calls[0][0][0].id;
+    const runId = props.addRuns.mock.calls[0]![0][0].id;
     expect(props.settleRace).toHaveBeenCalledWith(runId, 3000, { notes: expect.any(String), quiet: true });
     expect(props.saveRaces).not.toHaveBeenCalled();
   });
@@ -183,7 +183,7 @@ describe("RacesView · find", () => {
     expect(await screen.findByText("21 races coming up")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Load 1 more" }));
     expect(await screen.findByText("Last Race")).toBeInTheDocument();
-    expect(vi.mocked(searchRaces).mock.calls[1][1]).toEqual({ key: 30, slug: "race-19" });
+    expect(vi.mocked(searchRaces).mock.calls[1]![1]).toEqual({ key: 30, slug: "race-19" });
     fireEvent.click(screen.getByText("Last Race"));
     expect(screen.getByRole("dialog", { name: "Last Race" })).toBeInTheDocument();
   });

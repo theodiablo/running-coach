@@ -121,7 +121,7 @@ describe("stretch log", () => {
     let log: StretchLogEntry[] = [];
     for (let i = 0; i < STRETCH_LOG_CAP + 5; i++) log = appendStretchLog(log, { ...logAt(NOW), at: i });
     expect(log).toHaveLength(STRETCH_LOG_CAP);
-    expect(log[0].at).toBe(5);
+    expect(log[0]!.at).toBe(5);
   });
 });
 
@@ -132,8 +132,8 @@ describe("stretchWeeks", () => {
   it("groups Monday to Sunday, newest week and newest session first, skipping empty weeks", () => {
     const weeks = stretchWeeks([e("2026-09-14", 8), e("2026-10-05", 9), e("2026-10-11", 18, 60), e("2026-10-05", 19)]);
     expect(weeks.map(w => w.start)).toEqual(["2026-10-05", "2026-09-14"]);
-    expect(weeks[0].entries.map(x => [x.date, new Date(x.at).getHours()])).toEqual([["2026-10-11", 18], ["2026-10-05", 19], ["2026-10-05", 9]]);
-    expect(weeks[0].sec).toBe(900);
+    expect(weeks[0]!.entries.map(x => [x.date, new Date(x.at).getHours()])).toEqual([["2026-10-11", 18], ["2026-10-05", 19], ["2026-10-05", 9]]);
+    expect(weeks[0]!.sec).toBe(900);
   });
 
   it("is empty for an empty log", () => {

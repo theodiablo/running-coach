@@ -46,10 +46,10 @@ const headers = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_A
 const endpoint = () => `${SUPABASE_URL}/functions/v1/c`;
 
 // `open` only on the first read: it is what the weekly opens counter counts.
-export async function fetchCard(token: string, { open = false, signal }: { open?: boolean; signal?: AbortSignal } = {}): Promise<CardResult> {
+export async function fetchCard(token: string, { open = false, signal }: { open?: boolean; signal?: AbortSignal | undefined } = {}): Promise<CardResult> {
   let res: Response;
   try {
-    res = await fetch(endpoint(), { method: "POST", signal, headers, body: JSON.stringify({ t: token, ...(open ? { open: true } : {}) }) });
+    res = await fetch(endpoint(), { method: "POST", ...(signal && { signal }), headers, body: JSON.stringify({ t: token, ...(open ? { open: true } : {}) }) });
   } catch {
     return { kind: "error" };
   }

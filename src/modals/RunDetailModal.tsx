@@ -29,10 +29,10 @@ import { fetchRunCheers, shouldReadCheers } from "../live/runCheers";
 type Props = {
   run: Run; settings: SettingsState; runs?: Run[]; onClose: () => void; onEdit?: () => void;
   // For the share card only.
-  plan?: Plan | null; participations?: Participation[]; showToast?: (msg: string, type?: string) => void;
+  plan?: Plan | null; participations?: Participation[]; showToast?: ((msg: string, type?: string) => void) | undefined;
   // A fresher count read on open; the hub writes it to the run.
-  onCheers?: (runId: string, cheers: number) => void;
-  onOpenSharedCards?: () => void;
+  onCheers?: ((runId: string, cheers: number) => void) | undefined;
+  onOpenSharedCards?: (() => void) | undefined;
 };
 
 function Tile({ label, value }: { label: string; value: string }) {
@@ -60,7 +60,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
   const [cheers, setCheers] = useState<number | undefined>(run.cheers);
   const runId = run.id, liveStartedAt = run.liveStartedAt, storedCheers = run.cheers;
   useEffect(() => {
-    if (!runId || !shouldReadCheers({ liveStartedAt, cheers: storedCheers })) return;
+    if (!runId || !shouldReadCheers({ ...(liveStartedAt !== undefined && { liveStartedAt }), ...(storedCheers !== undefined && { cheers: storedCheers }) })) return;
     let alive = true;
     void fetchRunCheers(liveStartedAt as string).then(n => {
       if (!alive || n == null) return;
@@ -121,7 +121,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
   // so a cursor left over from a prior run can't index out of range.
   const [cursor, setCursor] = useState<number | null>(null);
   const active = cursor != null && cursor >= 0 && cursor < flat.length ? cursor : null;
-  const highlight = active != null ? { lat: flat[active].lat, lng: flat[active].lng } : null;
+  const highlight = active != null ? { lat: flat[active]!.lat, lng: flat[active]!.lng } : null;
   const onCursor = useCallback((i: number | null) => setCursor(i), []);
   // Map tap → nearest flattened point (best-effort). Reads the memoised flat array.
   const onPick = useCallback((loc: { lat: number; lng: number }) => {
@@ -129,7 +129,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
     if (!fp.length) return;
     let best = 0, bestD = Infinity;
     for (let i = 0; i < fp.length; i++) {
-      const d = haversineM(loc, { lat: fp[i].lat, lng: fp[i].lng });
+      const d = haversineM(loc, { lat: fp[i]!.lat, lng: fp[i]!.lng });
       if (d < bestD) { bestD = d; best = i; }
     }
     setCursor(best);
@@ -234,7 +234,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
                   onToggle={() => setShow(s => ({ ...s, hr: !s.hr }))} />}
               </div>
               <RunChart series={series} show={show} hasElev={hasElev} hasHr={hasHr} onCursor={onCursor} />
-              <Readout row={active != null ? series[active] : null} hasHr={hasHr} hasElev={hasElev} />
+              <Readout row={active != null ? (series[active] ?? null) : null} hasHr={hasHr} hasElev={hasElev} />
             </div>
           </>
         )}
@@ -248,19 +248,19 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
             <p className="text-fg-muted text-sm font-medium mb-3">{t("progress.detail.zones.title")}</p>
             <div className="flex rounded-lg overflow-hidden h-4 mb-3">
               {zones.map(z => z.sec > 0 && (
-                <div key={z.zone} style={{ background: HR_ZONES[z.zone - 1].clr, width: (z.sec / zoneTotal * 100) + "%" }} />
+                <div key={z.zone} style={{ background: HR_ZONES[z.zone - 1]!.clr, width: (z.sec / zoneTotal * 100) + "%" }} />
               ))}
             </div>
             <div className="space-y-1">
               {zones.filter(z => z.sec > 0).map(z => (
                 <div key={z.zone} className="flex items-center justify-between text-xs">
                   <span className="flex items-center gap-2 text-fg-subtle">
-                    <span className="w-2.5 h-2.5 rounded-sm" style={{ background: HR_ZONES[z.zone - 1].clr }} />
+                    <span className="w-2.5 h-2.5 rounded-sm" style={{ background: HR_ZONES[z.zone - 1]!.clr }} />
                     {t("progress.detail.zones.zone", { n: z.zone })}
                   </span>
                   <span className="text-fg-muted tabular-nums">
                     {fmt.mins(Math.round(z.sec / 60))}
-                    <span className="inline-block w-10 text-right text-fg-faint">{zonePct[z.zone - 1] < 1 ? "<1%" : zonePct[z.zone - 1] + "%"}</span>
+                    <span className="inline-block w-10 text-right text-fg-faint">{zonePct[z.zone - 1]! < 1 ? "<1%" : zonePct[z.zone - 1] + "%"}</span>
                   </span>
                 </div>
               ))}

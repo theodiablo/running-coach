@@ -19,7 +19,7 @@ type FieldListSheetProps = {
   canChange: boolean;
   onChange: () => void;
   onClose: () => void;
-  showToast?: (msg: string, type?: string) => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
 };
 
 const initials = (name: string) => name.split(/\s+/).map(w => [...w][0] || "").join("").slice(0, 2).toUpperCase();

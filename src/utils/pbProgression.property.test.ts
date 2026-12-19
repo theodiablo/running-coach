@@ -19,11 +19,11 @@ describe("pbProgression properties", () => {
     fc.assert(fc.property(fc.array(runArb, { maxLength: 25 }), runs => {
       for (const d of pbProgression(runs)) {
         for (let i = 1; i < d.steps.length; i++) {
-          expect(d.steps[i].sec).toBeLessThan(d.steps[i - 1].sec);
-          expect(d.steps[i].date >= d.steps[i - 1].date).toBe(true);
+          expect(d.steps[i]!.sec).toBeLessThan(d.steps[i - 1]!.sec);
+          expect(d.steps[i]!.date >= d.steps[i - 1]!.date).toBe(true);
         }
         const all = runs.map(r => effortsFor(r)[d.key]).filter((v): v is number => v != null);
-        expect(d.steps[d.steps.length - 1].sec).toBe(Math.min(...all));
+        expect(d.steps[d.steps.length - 1]!.sec).toBe(Math.min(...all));
         expect(d.totalGainSec).toBe(d.firstSec - d.bestSec);
       }
     }));

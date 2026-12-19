@@ -24,7 +24,7 @@ function Throw(): ReactNode {
 
 const traceOf = () => {
   render(<ErrorBoundary><Throw /></ErrorBoundary>);
-  fireEvent.click(screen.getAllByRole("button")[0]);
+  fireEvent.click(screen.getAllByRole("button")![0]!);
   return document.querySelector("pre")?.textContent ?? "";
 };
 

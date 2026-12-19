@@ -53,9 +53,18 @@ describe("detectRaceCompletion", () => {
       settings: settings({ targetEditionId: "city-10k-2026" }), races: races([wish()]) });
     expect(out?.link).toEqual({ wNum: 4, sId: "race", runId: "r1" });
     expect(out?.nextRaces.participations[0]).toMatchObject({ status: "done", runId: "r1", timeSec: 2900, source: "auto" });
-    expect(out?.undoParts[0].status).toBe("wishlist");
+    expect(out?.undoParts[0]!.status).toBe("wishlist");
     expect(out?.label).toBe("City 10K 2026");
     expect(out?.isMain).toBe(true);
+  });
+
+  it("a run without a duration clears an old time left on the participation", () => {
+    const { durationSec: _d, ...noDuration } = ran();
+    const out = detect({ added: [noDuration],
+      plan: planOf([raceSess("race", RACE_DAY, { editionId: "city-10k-2026" })]),
+      settings: settings({ targetEditionId: "city-10k-2026" }), races: races([wish({ timeSec: 3100 })]) });
+    expect(out?.nextRaces.participations[0]?.status).toBe("done");
+    expect(out?.nextRaces.participations[0]?.timeSec).toBeUndefined();
   });
 
   it("finds the edition through settings.targetEditionId when the session was built without it", () => {
@@ -82,7 +91,7 @@ describe("detectRaceCompletion", () => {
   it("settles only the participation when the session was already ticked", () => {
     const out = detect({ plan: planOf([raceSess("race", RACE_DAY, { editionId: "city-10k-2026", done: true, runId: "r0" })]), races: races([wish()]) });
     expect(out?.link).toBeNull();
-    expect(out?.nextRaces.participations[0].status).toBe("done");
+    expect(out?.nextRaces.participations[0]!.status).toBe("done");
   });
 
   it("needs the right day and a near distance", () => {
@@ -94,14 +103,14 @@ describe("detectRaceCompletion", () => {
     const plan = planOf([raceSess("race-tune", TUNE_UP, { editionId: "tune-ed" }), raceSess("race", RACE_DAY)]);
     const out = detect({ plan, added: [ran({ date: TUNE_UP })], races: races([wish({ editionId: "tune-ed", raceDate: TUNE_UP })]) });
     expect(out?.link).toEqual({ wNum: 4, sId: "race-tune", runId: "r1" });
-    expect(out?.nextRaces.participations[0].editionId).toBe("tune-ed");
+    expect(out?.nextRaces.participations[0]!.editionId).toBe("tune-ed");
   });
 
   it("recognises a carried past race but has no session to tick", () => {
     const plan = planOf([raceSess("past-race", RACE_DAY, { editionId: "city-10k-2026" })]);
     const out = detect({ plan, settings: settings({ raceDate: "2027-01-01" }), races: races([wish()]) });
     expect(out?.link).toBeNull();
-    expect(out?.nextRaces.participations[0].status).toBe("done");
+    expect(out?.nextRaces.participations[0]!.status).toBe("done");
   });
 
   describe("race-day mode (no plan, the wishlist is the race list)", () => {

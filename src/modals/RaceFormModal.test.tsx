@@ -52,7 +52,7 @@ function setup({ onCreated, onUseExisting }: { onCreated?: (id: string, existing
 const kili: CatalogueRace = { id: "kilimanjaro-international-marathon", slug: "kilimanjaro-international-marathon", name: "Kilimanjaro Marathon",
   city: "Moshi", country: "TZ", verified: true, distances: [42.2],
   editions: [{ id: "kilimanjaro-international-marathon-2027-02-07", date: "2027-02-07", distanceKm: 42.2, elevation: 500 }] };
-const match = (strong: boolean, editionId: string | null = kili.editions[0].id) => ({ race: kili, strong, editionId });
+const match = (strong: boolean, editionId: string | null = kili.editions[0]!.id) => ({ race: kili, strong, editionId });
 
 const typeName = (v: string) => fireEvent.change(screen.getByPlaceholderText("e.g. Lyon Marathon"), { target: { value: v } });
 const countryField = (name: RegExp = /Country/) => screen.getByRole("combobox", { name }) as HTMLInputElement;
@@ -99,7 +99,7 @@ describe("RaceFormModal country", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     submit();
     await waitFor(() => expect(addRace).toHaveBeenCalledTimes(1));
-    expect(addRace.mock.calls[0][0]).toMatchObject({ name: "Hackney Half", country: "GB" });
+    expect(addRace.mock.calls[0]![0]).toMatchObject({ name: "Hackney Half", country: "GB" });
   });
 
   it("picks with the keyboard", async () => {
@@ -163,7 +163,7 @@ describe("RaceFormModal country", () => {
     fireEvent.click(await screen.findByText("Spartan Race Estérel"));
     submit();
     await waitFor(() => expect(addEdition).toHaveBeenCalledTimes(1));
-    expect(addEdition.mock.calls[0][0]).toMatchObject({ raceSlug: "spartan-race", date: "2027-05-08", distanceKm: 21 });
+    expect(addEdition.mock.calls[0]![0]).toMatchObject({ raceSlug: "spartan-race", date: "2027-05-08", distanceKm: 21 });
     expect(addRace).not.toHaveBeenCalled();
   });
 });
@@ -179,7 +179,7 @@ describe("RaceFormModal location first", () => {
     setup();
     const order = ["Set location on map", "Country", "City"].map(name =>
       name === "Set location on map" ? screen.getByRole("button", { name: /Set location on map/ }) : screen.getByLabelText(name));
-    for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition!(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("fills the country and city from the picked point", async () => {
@@ -322,7 +322,7 @@ describe("RaceFormModal duplicate on submit", () => {
     submit();
     fireEvent.click(await screen.findByRole("button", { name: "No, it's a different race" }));
     await waitFor(() => expect(addRace).toHaveBeenCalledTimes(1));
-    expect(addRace.mock.calls[0][0]).toMatchObject({ distinctFrom: [kili.slug] });
+    expect(addRace.mock.calls[0]![0]).toMatchObject({ distinctFrom: [kili.slug] });
     expect(screen.queryByText("Is this your race?")).not.toBeInTheDocument();
   });
 
@@ -338,7 +338,7 @@ describe("RaceFormModal duplicate on submit", () => {
     expect(addRace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "No, it's a different race" }));
     await waitFor(() => expect(addRace).toHaveBeenCalledTimes(1));
-    expect(addRace.mock.calls[0][0]).toMatchObject({ distinctFrom: [kili.slug, "kili-2"] });
+    expect(addRace.mock.calls[0]![0]).toMatchObject({ distinctFrom: [kili.slug, "kili-2"] });
   });
 
   it("hands back a listed race's own race day instead of trying to save it twice", async () => {
@@ -403,7 +403,7 @@ describe("RaceFormModal duplicate on submit", () => {
     expect(listKnownRaces).toHaveBeenCalledWith({ editionIds: ["kili-2-2027-02-07"] });
     fireEvent.click(screen.getByRole("button", { name: "No, it's a different race" }));
     await waitFor(() => expect(addRace).toHaveBeenCalledTimes(2));
-    expect(addRace.mock.calls[1][0]).toMatchObject({ distinctFrom: [kili.slug, "kili-2"] });
+    expect(addRace.mock.calls[1]![0]).toMatchObject({ distinctFrom: [kili.slug, "kili-2"] });
   });
 });
 

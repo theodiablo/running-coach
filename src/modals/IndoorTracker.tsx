@@ -28,23 +28,23 @@ type IndoorTrackerProps = {
   onFinish: (prefill: Partial<Run>) => void;
   onClose: () => void;
   // Same contract as LiveRunTracker's: hidden, never unmounted, while minimized.
-  minimized?: boolean;
-  onMinimize?: () => void;
-  onRestore?: () => void;
-  showToast?: (msg: string, type?: string) => void;
+  minimized?: boolean | undefined;
+  onMinimize?: (() => void) | undefined;
+  onRestore?: (() => void) | undefined;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
   settings: SettingsState;
-  onConfigureHr?: (page?: SettingsPage) => void;
-  onDeclineHr?: () => void;
-  onHrSetupAsked?: () => void;
+  onConfigureHr?: ((page?: SettingsPage) => void) | undefined;
+  onDeclineHr?: (() => void) | undefined;
+  onHrSetupAsked?: (() => void) | undefined;
   // The log before this session, for the finish celebration's comparisons.
-  runs?: Run[];
+  runs?: Run[] | undefined;
   // The plan session's own activity (a coach-scheduled bike day), over the remembered pick.
-  initialActivity?: RunActivity;
+  initialActivity?: RunActivity | undefined;
   // For the finish screen's share card only.
-  plan?: Plan | null;
-  participations?: Participation[];
+  plan?: Plan | null | undefined;
+  participations?: Participation[] | undefined;
   // The plan session the recorder was opened from, so the card can show it settled.
-  session?: PlanSession | null;
+  session?: PlanSession | null | undefined;
 };
 
 // Indoor / static cardio recorder (bike, elliptical): heart rate is the whole signal.
@@ -351,7 +351,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
 
       {hrNudge && (
         <HrNudgeSheet recorder="indoor" choice={hrNudge} onDismiss={dismissHrNudge}
-          onConfigure={() => onConfigureHr?.()} onDecline={onDeclineHr} />
+          onConfigure={() => onConfigureHr?.()} {...(onDeclineHr && { onDecline: onDeclineHr })} />
       )}
 
       {countdown.count !== null && (

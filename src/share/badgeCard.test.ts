@@ -58,14 +58,14 @@ const IDS = [
   "weeks-4", "weeks-12", "weeks-26", "race-wishlist", "race-done-1", "race-done-5", "gps-first", "elev-1000", "elev-5000",
   "stretch-first", "stretch-10", "stretch-weeks-4", "stretch-weeks-12", "stretch-all",
 ];
-const ICON_OF = (i: number) => ICONS[i % ICONS.length];
+const ICON_OF = (i: number) => ICONS[i % ICONS.length]!;
 
 // Real badge copy in the locale, so the longest labels and descriptions are exercised.
 function badgesFor(lng: string, total: number, unlocked: number): Badge[] {
   const dict = (lng === "fr" ? fr : lng === "es" ? es : en) as unknown as Record<string, Record<string, { label: string; desc: string }>>;
   return IDS.slice(0, total).map((id, i) => ({
     id, Icon: ICON_OF(i), unlocked: i < unlocked, progress: i < unlocked ? 1 : 0, hint: null,
-    label: dict.badges[id].label, desc: dict.badges[id].desc,
+    label: dict.badges![id]!.label, desc: dict.badges![id]!.desc,
   }));
 }
 
@@ -78,7 +78,7 @@ describe("lucide on canvas", () => {
       expect(() => drawLucide(ctx, name, 8, 8, 80, "#ffffff")).not.toThrow();
       const data = canvas.getContext("2d").getImageData(0, 0, 96, 96).data;
       let lit = 0;
-      for (let i = 3; i < data.length; i += 4) if (data[i] > 0) lit++;
+      for (let i = 3; i < data.length; i += 4) if (data[i]! > 0) lit++;
       expect({ name, lit: lit > 200 }).toEqual({ name, lit: true });
     }
   });
@@ -105,7 +105,7 @@ describe("badge models", () => {
 
 describe("momentCard for badges", () => {
   const t = tFor("en");
-  const [b] = badgesFor("en", 16, 3);
+  const b = badgesFor("en", 16, 3)[0]!;
   it("names the file, summary and prep key from the data", () => {
     const one = momentCard({ kind: "badge", badge: b, unlocked: 3, total: 16 }, t)!;
     expect(one.fileName).toBe("badge-dist-first-5k.png");
@@ -118,7 +118,7 @@ describe("momentCard for badges", () => {
     const k = (lng: string, u: number) => momentCard({ kind: "badges", badges: badgesFor(lng, 16, u) }, tFor(lng))!.prepKey;
     expect(k("en", 3)).not.toBe(k("fr", 3));
     expect(k("en", 3)).not.toBe(k("en", 4));
-    const one = (lng: string, n: number) => momentCard({ kind: "badge", badge: badgesFor(lng, 16, 3)[0], unlocked: n, total: 16 }, tFor(lng))!.prepKey;
+    const one = (lng: string, n: number) => momentCard({ kind: "badge", badge: badgesFor(lng, 16, 3)[0]!, unlocked: n, total: 16 }, tFor(lng))!.prepKey;
     expect(one("en", 3)).not.toBe(one("fr", 3));
     expect(one("en", 3)).not.toBe(one("en", 4));
   });
@@ -132,7 +132,7 @@ function cards(lng: string) {
   const all = (n: number, u: number) => badgesFor(lng, n, u);
   const widest = all(21, 21).reduce((a, b) => (b.label.length + b.desc.length > a.label.length + a.desc.length ? b : a));
   return [
-    { name: "badge", draw: (ctx: CanvasRenderingContext2D) => drawBadgeCard(ctx, badgeModel(all(21, 14)[2], 14, 21), t) },
+    { name: "badge", draw: (ctx: CanvasRenderingContext2D) => drawBadgeCard(ctx, badgeModel(all(21, 14)![2]!, 14, 21), t) },
     { name: "badge-long", draw: (ctx: CanvasRenderingContext2D) => drawBadgeCard(ctx, badgeModel(widest, 21, 21), t) },
     { name: "badges-16", draw: (ctx: CanvasRenderingContext2D) => drawBadgesCard(ctx, badgesModel(all(16, 9)), t) },
     { name: "badges-21", draw: (ctx: CanvasRenderingContext2D) => drawBadgesCard(ctx, badgesModel(all(21, 14)), t) },

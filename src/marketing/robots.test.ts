@@ -10,15 +10,15 @@ function allowed(agent: string, path: string): boolean {
   let open = false;
   for (const raw of robots.split("\n")) {
     const [key, ...rest] = raw.replace(/#.*/, "").split(":");
-    const k = key.trim().toLowerCase();
+    const k = key!.trim().toLowerCase();
     const v = rest.join(":").trim();
     if (k === "user-agent") {
       if (!open) groups.push({ agents: [], rules: [] });
-      groups[groups.length - 1].agents.push(v.toLowerCase());
+      groups[groups.length - 1]!.agents.push(v.toLowerCase());
       open = true;
     } else if (k === "allow" || k === "disallow") {
       open = false;
-      if (v) groups[groups.length - 1].rules.push({ allow: k === "allow", prefix: v });
+      if (v) groups[groups.length - 1]!.rules.push({ allow: k === "allow", prefix: v });
     }
   }
   const group = groups.find(g => g.agents.includes(agent.toLowerCase()))

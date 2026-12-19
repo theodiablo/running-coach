@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 const root = process.cwd();
 const sql = readFileSync(join(root, "scripts", "log-scan.sql"), "utf8");
 const lists = [...sql.matchAll(/has\(\[([^\]]*)\]/g)].map(
-  (m) => new Set([...m[1].matchAll(/'([a-z0-9_-]+)'/g)].map((q) => q[1])),
+  (m) => new Set([...m[1]!.matchAll(/'([a-z0-9_-]+)'/g)].map((q) => q[1]!)),
 );
 
 const functions = readdirSync(join(root, "supabase", "functions"), { withFileTypes: true })
@@ -18,7 +18,7 @@ const tables = new Set<string>();
 for (const f of readdirSync(join(root, "supabase", "migrations"))) {
   const text = readFileSync(join(root, "supabase", "migrations", f), "utf8");
   for (const m of text.matchAll(/create table (?:if not exists )?(?:public\.)?"?([a-z_]+)"?/gi)) {
-    tables.add(m[1].toLowerCase());
+    tables.add(m[1]!.toLowerCase());
   }
 }
 
@@ -41,7 +41,7 @@ describe("log-scan route labels", () => {
   });
 
   it("names every table in the gateway list", () => {
-    expect(missingFrom(tables, gateway[0])).toEqual([]);
+    expect(missingFrom(tables, gateway[0]!)).toEqual([]);
   });
 });
 

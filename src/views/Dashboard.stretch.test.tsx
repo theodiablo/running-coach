@@ -46,7 +46,7 @@ describe("Dashboard stretch banner", () => {
     fireEvent.click(screen.getByRole("button", { name: "Not today" }));
     expect(p.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ stretchDismissed: TODAY }));
     expect(p.showToast).toHaveBeenCalledWith(expect.stringContaining("Training profile"), "ok", expect.objectContaining({ label: "Settings" }));
-    (p.showToast as ReturnType<typeof vi.fn>).mock.calls[0][2].onClick();
+    (p.showToast as ReturnType<typeof vi.fn>).mock.calls[0]![2].onClick();
     expect(p.openSettings).toHaveBeenCalledWith("training");
   });
 

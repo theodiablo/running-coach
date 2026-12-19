@@ -2,17 +2,17 @@ import { useRef } from "react";
 import { canonicalDur, formatDur, normalizeDur } from "../utils/runForm";
 
 type Props = {
-  id?: string;
+  id?: string | undefined;
   value: string;
   onChange: (digits: string) => void;
-  onCommit?: (digits: string) => void;
-  className?: string;
-  placeholder?: string;
-  "aria-label"?: string;
-  "aria-invalid"?: boolean;
-  "aria-describedby"?: string;
+  onCommit?: ((digits: string) => void) | undefined;
+  className?: string | undefined;
+  placeholder?: string | undefined;
+  "aria-label"?: string | undefined;
+  "aria-invalid"?: boolean | undefined;
+  "aria-describedby"?: string | undefined;
   // For an always-prefilled field: the first digit replaces the value instead of appending to it.
-  selectOnFocus?: boolean;
+  selectOnFocus?: boolean | undefined;
 };
 
 // One masked duration field: digits fill from the right (4300 → 43:00), as a watch face reads.

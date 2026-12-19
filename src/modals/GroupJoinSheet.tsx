@@ -27,7 +27,7 @@ type GroupJoinSheetProps = {
   // The runner is in the group (new or already): list the race, read the group again.
   onJoined: () => void;
   onClose: () => void;
-  showToast?: (msg: string, type?: string) => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
 };
 
 type Read = { kind: "loading" } | { kind: "preview"; preview: InvitePreview } | { kind: "gone" } | { kind: "error" };

@@ -214,7 +214,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // from showTracker: the two screens share nothing but the tracker hook, and
   // an indoor session must never appear in the GPS recovery flow below.
   const [showIndoor, setShowIndoor] = useState(false);
-  const [indoorLink, setIndoorLink] = useState<{ wNum: number; sId: string; activity?: RunActivity } | null>(null);
+  const [indoorLink, setIndoorLink] = useState<{ wNum: number; sId: string; activity?: RunActivity | undefined } | null>(null);
   // A started recording can be minimized to browse the app: the recorder stays
   // mounted (hidden), so the run keeps recording, and a bar above the nav leads
   // back. Any way into a recorder while one is open returns to that one.
@@ -397,7 +397,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // failed fetch — the app renders regardless.
   const [catalogue,   setCatalogue]   = useState<CatalogueRace[]>([]);
   // Open with what to do when the runner picks an already-listed race over adding theirs.
-  const [raceForm,setRaceForm]= useState<{ onPicked?: (race: CatalogueRace, editionId: string | null) => void } | null>(null);
+  const [raceForm,setRaceForm]= useState<{ onPicked?: ((race: CatalogueRace, editionId: string | null) => void) | undefined } | null>(null);
   const showRaceForm = !!raceForm;
   const [detailRun,   setDetailRun]   = useState<Run | null>(null);
   const [editingDetail, setEditingDetail] = useState(false);
@@ -1030,11 +1030,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // Post-run reward: how the run that just landed ranks against the log. Only
     // for a SINGLE run — a CSV/watch batch would otherwise stack sheets over an
     // import the user is only skimming. Pure and local, so this costs nothing.
-    if (opts.fresh && added.length === 1 && !isCrossTraining(added[0]) && ranRecently(added[0].date)) review.armMoment();
+    if (opts.fresh && added.length === 1 && !isCrossTraining(added[0]!) && ranRecently(added[0]!.date)) review.armMoment();
     if (added.length === 1 && !opts.celebrated) {
-      const efforts = runAchievements(added[0], nextRuns);
+      const efforts = runAchievements(added[0]!, nextRuns);
       // One burst per save: race day already fires its own confetti.
-      if (efforts.length) setAchievement({ run: added[0], efforts, confetti: !det?.isMain && efforts.some(isPersonalBest) });
+      if (efforts.length) setAchievement({ run: added[0]!, efforts, confetti: !det?.isMain && efforts.some(isPersonalBest) });
     }
     // Return the runs as stored (with generated ids) so a caller can flag them.
     return added;
@@ -1208,7 +1208,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     setBackupRoutes(routes);
     setShowBackup(true);
   };
-  const handleRestore = (d: { runs?: Run[]; plan?: Plan | null; settings?: Partial<SettingsState>; races?: RacesState; userContext?: UserContextState; routes?: RouteBackup[]; stretchLog?: StretchLogEntry[] }) => {
+  const handleRestore = (d: { runs?: Run[] | undefined; plan?: Plan | null | undefined; settings?: Partial<SettingsState> | undefined; races?: RacesState | undefined; userContext?: UserContextState | undefined; routes?: RouteBackup[] | undefined; stretchLog?: StretchLogEntry[] | undefined }) => {
     if (d.runs)     { setRuns(d.runs);         db.set(STORAGE_KEYS.RUNS, d.runs); }
     if (d.plan)     { setPlan(d.plan);          db.set(STORAGE_KEYS.PLAN, d.plan); }
     if (d.settings) { const nextSettings = { ...settings, ...d.settings }; setSettings(nextSettings);  db.set(STORAGE_KEYS.SETTINGS, nextSettings);
@@ -1421,7 +1421,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (logPrefill?.source === "gps") offerStretchAfterRun(saved);
     // Premium only, and only a run saved through the finish/review flow, never a batch or an imported one
     // (the server refuses those too).
-    if (wantsDebrief(isPremium, logPrefill, saved)) requestDebrief(saved[0]);
+    if (wantsDebrief(isPremium, logPrefill, saved)) requestDebrief(saved[0]!);
     if (reviewingDraft) dropDraft();
   };
   const requestDebrief = (run: Run) => {
@@ -1472,7 +1472,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     openIndoor: (link?: unknown) => {
       if (recorderOpen) { setRecorderMinimized(false); return; }
       if (draftBlocksRecording()) return;
-      const l = link && typeof link === "object" && "sId" in link && "wNum" in link ? link as { wNum: number; sId: string; activity?: RunActivity } : null;
+      const l = link && typeof link === "object" && "sId" in link && "wNum" in link ? link as { wNum: number; sId: string; activity?: RunActivity | undefined } : null;
       setIndoorLink(l ? { wNum: l.wNum, sId: l.sId, activity: l.activity } : null);
       setShowIndoor(true);
     },

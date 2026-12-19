@@ -59,7 +59,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
   // A day already holding one editable session offers to trade places with it.
   const others = (weekOfDate(plan, date)?.sessions || []).filter(s => s.id !== orig?.id && !s.skipped && s.date === date);
   const swapCand = orig && date !== orig.date && others.length === 1 &&
-    isEditableSession(plan, others[0].id, today) && canPlaceOn(plan, orig.date, today) ? others[0] : null;
+    isEditableSession(plan, others[0]!.id, today) && canPlaceOn(plan, orig.date, today) ? others[0]! : null;
 
   const edit: SessionEdit = orig
     ? { kind: "update", sessionId: orig.id, date, type, km, swapWith: swapCand && swap ? swapCand.id : null }

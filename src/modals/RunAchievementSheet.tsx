@@ -17,13 +17,13 @@ type Props = {
   // Best-rank-first, guaranteed non-empty by the caller.
   efforts: EffortRank[];
   // Owned by the caller so a race-day celebration doesn't fire two bursts.
-  confetti?: boolean;
+  confetti?: boolean | undefined;
   onClose: () => void;
 };
 
 export function RunAchievementSheet({ run, efforts, confetti, onClose }: Props) {
   const { t } = useTranslation();
-  const top = efforts[0];
+  const top = efforts[0]!;
   const title = isPersonalBest(top) ? "titlePb" : isFirstEffort(top) ? "titleFirst" : "titleRank";
   const pace = run.km && run.durationSec ? run.durationSec / run.km : 0;
 

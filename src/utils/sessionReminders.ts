@@ -63,7 +63,7 @@ function parseTime(time: string): {hh: number; mm: number} {
 export function fireAt(date: string, prefs: ReminderPrefs): Date {
   const [y, m, d] = date.split("-").map(Number);
   const {hh, mm} = parseTime(prefs.time);
-  return new Date(y, (m || 1) - 1, (d || 1) - prefs.leadDays, hh, mm, 0, 0);
+  return new Date(y!, (m || 1) - 1, (d || 1) - prefs.leadDays, hh, mm, 0, 0);
 }
 
 // No pace suffix: describeSession already embeds it wherever it is meaningful,
@@ -104,7 +104,7 @@ export function reminderSchedule(
   if (until && plan.recovery?.race) {
     // The day after the last easy day, so "your recovery is over" is true when it fires.
     const [y, m, d] = until.split("-").map(Number);
-    const at = fireAt(ymd(new Date(y, (m || 1) - 1, (d || 1) + 1)), prefs);
+    const at = fireAt(ymd(new Date(y!, (m || 1) - 1, (d || 1) + 1)), prefs);
     const key = "whatsnext:" + plan.recovery.race;
     if (at.getTime() > now.getTime()) {
       const body = t("reminders.notif.whatsNextBody");

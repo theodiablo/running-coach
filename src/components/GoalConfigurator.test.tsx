@@ -10,7 +10,7 @@ describe("GoalConfigurator typed goal", () => {
   const setup = (goalSec: number) => {
     const onChange = vi.fn();
     render(<GoalConfigurator distanceKm={21.1} goalSec={goalSec} onChange={onChange}/>);
-    const [time, pace] = screen.getAllByRole("textbox") as HTMLInputElement[];
+    const [time, pace] = screen.getAllByRole("textbox") as [HTMLInputElement, HTMLInputElement];
     return { onChange, time, pace };
   };
   const goal = clampGoalSec(2 * 3600, 21.1);

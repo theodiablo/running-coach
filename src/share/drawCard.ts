@@ -158,7 +158,7 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
     else drawRouteLine(ctx, v.shape);
   }
   else {
-    const big = model.stats[0];
+    const big = model.stats[0]!;
     ctx.font = font(900, 84, DISPLAY);
     const figure = fitText(ctx, big.value, ROUTE_BOX.w, 900, 84, 40, DISPLAY);
     text(ctx, figure, CARD_W / 2, ROUTE_BOX.y + ROUTE_BOX.h / 2 + 20, ctx.font, LIGHT, "center");

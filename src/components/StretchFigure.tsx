@@ -13,7 +13,11 @@ const WALL = "#2a3a52";
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const d = (c: Chain) => "M" + c.map(([x, y]) => `${r1(x)} ${r1(y)}`).join(" L");
 // A near limb's outline starts part-way down its first segment, so the joint stays attached.
-const trimStart = (c: Chain): Chain => [[c[0][0] + (c[1][0] - c[0][0]) * 0.45, c[0][1] + (c[1][1] - c[0][1]) * 0.45], ...c.slice(1)];
+const trimStart = (c: Chain): Chain => {
+  const [x0, y0] = c[0]!;
+  const [x1, y1] = c[1]!;
+  return [[x0 + (x1 - x0) * 0.45, y0 + (y1 - y0) * 0.45], ...c.slice(1)];
+};
 
 function Body({ pose, bg }: { pose: Pose; bg: string }) {
   const line = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const;

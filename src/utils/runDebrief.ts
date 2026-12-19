@@ -6,6 +6,6 @@ import { isRecordedArrival, type RunPrefill } from "./runPrefill";
 // check keeps a typed run from asking: the server gates premium and imports, not typing.
 export function wantsDebrief(isPremium: boolean, prefill: RunPrefill | null | undefined, saved: readonly Run[]): boolean {
   if (!isPremium || !isRecordedArrival(prefill) || saved.length !== 1) return false;
-  const run = saved[0];
+  const run = saved[0]!;
   return !!run.id && !run.extId && !run.hcId;
 }

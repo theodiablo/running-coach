@@ -16,7 +16,7 @@ const { usePremiumState, FEATURE_REREAD_MIN_MS } = await import("./usePremiumSta
 beforeEach(() => { h.states = []; h.globals = []; vi.useRealTimers(); });
 
 const land = async (i: number, state: unknown, global: string[] = []) => {
-  await act(async () => { h.states[i].resolve(state); h.globals[i].resolve(global); });
+  await act(async () => { h.states[i]!.resolve(state); h.globals[i]!.resolve(global); });
 };
 
 describe("usePremiumState", () => {
@@ -46,7 +46,7 @@ describe("usePremiumState", () => {
     act(() => { p = result.current.refresh(); });
     rerender({ uid: "u2" });
     await land(2, { until: null, features: [] }); // u2's boot read
-    await act(async () => { h.states[1].resolve({ until: "2099-01-01T00:00:00Z", features: ["premium"] }); h.globals[1].resolve([]); await p; });
+    await act(async () => { h.states[1]!.resolve({ until: "2099-01-01T00:00:00Z", features: ["premium"] }); h.globals[1]!.resolve([]); await p; });
     expect(result.current.premiumUntil).toBeNull();
   });
 
@@ -61,7 +61,7 @@ describe("usePremiumState", () => {
     vi.setSystemTime(Date.now() + FEATURE_REREAD_MIN_MS);
     show();
     expect(h.states).toHaveLength(2);
-    expect(h.globals[1].fresh).toBe(true);
+    expect(h.globals[1]!.fresh).toBe(true);
     await land(1, null, ["premium"]); // failed per-user read
     expect(result.current.userFeatures).toEqual(["premium"]);
     show();

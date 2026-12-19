@@ -51,7 +51,7 @@ describe("MultiWatch", () => {
     render(<PublicWatch token={null} />);
 
     expect(await screen.findByText("2 following · 1 live")).toBeInTheDocument();
-    expect(fetchLiveWatchBatch.mock.calls[0][0]).toEqual([
+    expect(fetchLiveWatchBatch.mock.calls[0]![0]).toEqual([
       { token: A, full: false, since: null }, { token: B, full: false, since: null },
     ]);
     expect(screen.getByText("Not live")).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe("MultiWatch", () => {
     fetchLiveWatchBatch.mockResolvedValue({ kind: "ok", results: [full(), { kind: "none" }] });
     fireEvent.click(screen.getByRole("button", { name: /Marie/ }));
     await waitFor(() => expect(fetchLiveWatchBatch).toHaveBeenCalledTimes(2));
-    expect(fetchLiveWatchBatch.mock.calls[1][0][0]).toEqual({ token: A, full: true, since: null });
+    expect(fetchLiveWatchBatch.mock.calls[1]![0][0]).toEqual({ token: A, full: true, since: null });
     await waitFor(() => expect(mapProps.current?.track).toHaveLength(2));
     expect(screen.getByText("7.40")).toBeInTheDocument();
   });

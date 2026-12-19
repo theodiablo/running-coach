@@ -52,7 +52,7 @@ describe("OnboardingWizard: invited race", () => {
     await screen.findByText("Bilbao Half 2099");
     fireEvent.click(screen.getByRole("button", { name: /continue|next/i }));
     await waitFor(() => expect(onSaveProgress).toHaveBeenCalled());
-    expect(onSaveProgress.mock.calls[0][1]).toBe(4);
+    expect(onSaveProgress.mock.calls[0]![1]).toBe(4);
   });
 
   it("falls back to the normal picker, silently, when the edition no longer resolves", async () => {

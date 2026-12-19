@@ -10,7 +10,7 @@ export function scrubUrl(value: string): string {
     const u = new URL(value);
     return `${u.origin}${redact(u.pathname)}`;
   } catch {
-    return redact(value.split(/[?#]/)[0]);
+    return redact(value.split(/[?#]/)[0]!);
   }
 }
 

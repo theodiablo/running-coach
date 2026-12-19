@@ -43,21 +43,21 @@ export function idleBounds(points: TrackPointOrGap[]) {
 
   let d = -1;
   for (let i = 0, k = 0; i < n; i++) {
-    while (k < n && pts[k][2] < pts[i][2] + WINDOW_MS) k++;
+    while (k < n && pts[k]![2] < pts[i]![2] + WINDOW_MS) k++;
     if (k >= n) break;
-    if (moving(pts[i], pts[k])) { d = i; break; }
+    if (moving(pts[i]!, pts[k]!)) { d = i; break; }
   }
   if (d < 0) return null;
-  while (d + 1 < n && !moving(pts[d], pts[d + 1])) d++;
+  while (d + 1 < n && !moving(pts[d]!, pts[d + 1]!)) d++;
 
   let a = n;
   for (let j = n - 1, k = n - 1; j > d; j--) {
-    while (k >= 0 && pts[k][2] > pts[j][2] - WINDOW_MS) k--;
+    while (k >= 0 && pts[k]![2] > pts[j]![2] - WINDOW_MS) k--;
     if (k < 0) break;
-    if (moving(pts[k], pts[j])) { a = j; break; }
+    if (moving(pts[k]!, pts[j]!)) { a = j; break; }
   }
   if (a === n) a = n - 1;
-  while (a - 1 > d && !moving(pts[a - 1], pts[a])) a--;
+  while (a - 1 > d && !moving(pts[a - 1]!, pts[a]!)) a--;
 
   return { pts, depart: d, arrive: a };
 }
@@ -68,8 +68,8 @@ export function idleEdgesSec(points: TrackPointOrGap[], startedAt: number | null
   if (!b || !startedAt || !stoppedAt) return { leadSec: 0, tailSec: 0 };
   const { pts, depart: d, arrive: a } = b;
   return {
-    leadSec: d === 0 ? 0 : Math.max(0, (pts[d][2] - startedAt) / 1000),
-    tailSec: a === pts.length - 1 ? 0 : Math.max(0, (stoppedAt - pts[a][2]) / 1000),
+    leadSec: d === 0 ? 0 : Math.max(0, (pts[d]![2] - startedAt) / 1000),
+    tailSec: a === pts.length - 1 ? 0 : Math.max(0, (stoppedAt - pts[a]![2]) / 1000),
   };
 }
 

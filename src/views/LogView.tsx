@@ -115,7 +115,7 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
       const { runs: parsed, error } = fileProvider.parse!({
         name: file.name,
         text: isFit ? "" : String(result || ""),
-        bytes,
+        ...(bytes && { bytes }),
       });
       if (!parsed.length) {
         showMsg(error || t("log.import.noRuns"));

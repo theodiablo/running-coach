@@ -61,7 +61,7 @@ function racePlan(): Plan {
     if (i === 3) sessions.push({ id: "race", date: addDays(start, 6), type: "RACE", desc: "", km: 21.1, pace: 300 });
     return { weekNumber: i + 1, startDate: start, phase: ["BASE", "BUILD", "PEAK", "TAPER"][i], sessions };
   });
-  return { raceDate: weeks[3].sessions[2].date, weeks } as Plan;
+  return { raceDate: weeks[3]!.sessions[2]!.date, weeks } as Plan;
 }
 
 const blockSettings = { ...settings, raceDate: "", targetEditionId: null, planStyle: "balanced", trainingLevel: "occasional", distanceKm: 10,
@@ -123,7 +123,7 @@ type Case = typeof caseArb extends fc.Arbitrary<infer T> ? T : never;
 function build(c: Case) {
   const planKind = c.plan === "block" ? blockPlan() : racePlan();
   const set = c.plan === "block" ? blockSettings : settings;
-  const base = c.plan === "block" ? planKind.weeks[5].startDate! : MONDAY;
+  const base = c.plan === "block" ? planKind.weeks[5]!.startDate! : MONDAY;
   const date = addDays(base, c.run.dayOffset);
   const today = c.style === "week" ? addDays(base, Math.max(c.run.dayOffset, c.run.todayOffset)) : date;
   const run = { id: "r1", date, ...c.run, hr: c.run.hr, bestEfforts: c.run.bestEfforts } as Run;
@@ -157,11 +157,11 @@ function withoutRouteLayer(log: unknown[][]) {
   const clip = log.findIndex(o => o[0] === "clip");
   if (clip < 0) return { rest: log, layer: false };
   let s = clip;
-  while (log[s][0] !== "save") s--;
+  while (log[s]![0] !== "save") s--;
   let depth = 0, e = s;
   for (; e < log.length; e++) {
-    if (log[e][0] === "save") depth++;
-    if (log[e][0] === "restore" && --depth === 0) break;
+    if (log[e]![0] === "save") depth++;
+    if (log[e]![0] === "restore" && --depth === 0) break;
   }
   return { rest: [...log.slice(0, s), ...log.slice(e + 1)], layer: true };
 }
@@ -217,14 +217,14 @@ describe("a card and its stored round trip", () => {
       const near = (x: number, y: number) => {
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           const xx = x + dx, yy = y + dy;
-          if (xx >= 0 && xx < 360 && yy >= 0 && yy < 640 && builder[(yy * 360 + xx) * 4 + 3] > 0) return true;
+          if (xx >= 0 && xx < 360 && yy >= 0 && yy < 640 && builder[(yy * 360 + xx) * 4 + 3]! > 0) return true;
         }
         return false;
       };
       const strays: string[] = [];
       for (let i = 3; i < page.length; i += 4) {
         const x = ((i - 3) / 4) % 360, y = Math.floor((i - 3) / 4 / 360);
-        if (page[i] > 24 && !near(x, y)) strays.push(`${x},${y}:${page[i]}`);
+        if (page[i]! > 24 && !near(x, y)) strays.push(`${x},${y}:${page[i]}`);
       }
       expect(strays.slice(0, 5)).toEqual([]);
       compared++;

@@ -64,7 +64,7 @@ export function StorePrompts({ calm, update, runs, reviewChannel, reviewState, r
   // or not anything shows. Never while an update is pending or on a day Play's
   // dialog was offered, and only on the synced copy of the log.
   const reviewDue = isNative && reviewMoment && !!reviewChannel && !update && playRecord?.at !== today
-    && isStoreReconciled() && reviewCardDue({ runs, state: reviewState, today });
+    && isStoreReconciled() && reviewCardDue({ runs, ...(reviewState !== undefined && { state: reviewState }), today });
   const ask = nextReviewAsk(reviewState);
   useEffect(() => {
     if (!calm || !reviewMoment) return;

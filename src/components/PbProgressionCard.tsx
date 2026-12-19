@@ -12,7 +12,7 @@ export function PbProgressionCard({ runs }: { runs: Run[] }) {
   const [picked, setPicked] = useState<BestEffortKey | null>(null);
   const all = pbProgression(runs);
   if (!all.length) return null;
-  const cur = all.find(d => d.key === picked) ?? all[0];
+  const cur = all.find(d => d.key === picked) ?? all[0]!;
   const newestFirst = [...cur.steps].reverse();
   const est = (e: boolean) => e ? ` (${t("progress.pbProgression.estimate")})` : "";
 
@@ -23,7 +23,7 @@ export function PbProgressionCard({ runs }: { runs: Run[] }) {
         options={all.map(d => ({ value: d.key, label: t("bestEfforts.dist." + d.key) }))}/>
       {cur.steps.length === 1 ? (
         <p className="text-sm text-fg-soft">
-          {t("progress.pbProgression.firstOnly", { time: fmt.dur(cur.bestSec), date: fmt.date(cur.steps[0].date) })}{est(cur.steps[0].estimated)}
+          {t("progress.pbProgression.firstOnly", { time: fmt.dur(cur.bestSec), date: fmt.date(cur.steps[0]!.date) })}{est(cur.steps[0]!.estimated)}
         </p>
       ) : (
         <>

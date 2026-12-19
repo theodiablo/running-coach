@@ -62,8 +62,8 @@ describe("pushRunNotification on Android", () => {
       message: "5.23 km · 5:42/km · ♥ 152",
       live: { km: 5.234, elevM: 48, paceSecPerKm: 342, hr: 152, hrAtMs: 1_700_000_050_000, tracking: true },
     }));
-    expect(calls[0].hr).toBe(152);
-    expect(calls[0].hrAtMs).toBe(1_700_000_050_000);
+    expect(calls[0]!.hr).toBe(152);
+    expect(calls[0]!.hrAtMs).toBe(1_700_000_050_000);
   });
 
   it("marks a paused run so the service stops counting fixes into the notification", () => {
@@ -73,8 +73,8 @@ describe("pushRunNotification on Android", () => {
       chronometerStartMs: null,
       live: { km: 5.234, elevM: 48, paceSecPerKm: 342, hr: null, hrAtMs: null, tracking: false },
     }));
-    expect(calls[0].tracking).toBe(false);
-    expect(calls[0].chronometerStartMs).toBeUndefined();
+    expect(calls[0]!.tracking).toBe(false);
+    expect(calls[0]!.chronometerStartMs).toBeUndefined();
   });
 
   it("re-sends text-identical content with a live HR reading before the native 90s staleness window (keep-alive)", async () => {

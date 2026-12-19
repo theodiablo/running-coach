@@ -80,7 +80,7 @@ type ReportFormProps = { onSubmit: (reason: string, note: string) => void; onCan
 
 export function ReportForm({ onSubmit, onCancel }: ReportFormProps) {
   const { t } = useTranslation();
-  const [reason, setReason] = useState(REPORT_REASONS[0].value);
+  const [reason, setReason] = useState(REPORT_REASONS[0]!.value);
   const [note, setNote] = useState("");
   return (
     <div className="space-y-2">

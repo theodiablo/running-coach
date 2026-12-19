@@ -23,7 +23,7 @@ import { RemoveTargetConfirm } from "../components/races/RemoveTargetConfirm";
 import type { CatalogueRace, JoinedEdition, Participation, Plan, RacesState, Run, SettingsState } from "../types";
 import { dayStart, useToday } from "../hooks/useToday";
 
-const SEGMENTS = [["mine", "races.segments.mine"], ["find", "races.segments.find"]];
+const SEGMENTS = [["mine", "races.segments.mine"], ["find", "races.segments.find"]] as const;
 
 type Segment = "mine" | "find";
 type RacesViewProps = {
@@ -46,7 +46,7 @@ type RacesViewProps = {
   previewTargetGoal?: (goalSec: number) => Plan | null;
   updateTargetGoal?: (goalSec: number) => void;
   // undefined = not read yet (or the read failed).
-  publicName?: string | null;
+  publicName?: string | null | undefined;
   onPublicNameSaved: (name: string | null) => void;
   // An invite carried through sign-up: opens that race's page with the join sheet (docs/race-group.md).
   pendingGroupJoin?: { token: string; editionId: string } | null;
@@ -204,7 +204,7 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
       runId = "r" + Date.now();
       addRuns([{
         id: runId, date: ed.date, type: "RACE", km: ed.distanceKm, durationSec: timeSec,
-        hr: null, hrMax: null, elevation: ed.elevation || undefined, effort: null,
+        hr: null, hrMax: null, ...(ed.elevation ? { elevation: ed.elevation } : {}), effort: null,
         notes: notes || t("races.result.defaultNote", { label: editionLabel({ name: joined.name }, ed) }),
       }], { skipDetect: true });
     }

@@ -15,7 +15,7 @@ const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 // "iPhone", not "App Store": the button leads to TestFlight, and Apple reserves
 // its store name and badge for real listings. Swap in the badge once one exists.
 function StoreButton({ store, href, primary, compact }: {
-  store: "play" | "ios"; href: string; primary: boolean; compact?: boolean;
+  store: "play" | "ios"; href: string; primary: boolean; compact?: boolean | undefined;
 }) {
   const { t } = useTranslation();
   const ios = store === "ios";

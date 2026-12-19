@@ -11,7 +11,7 @@ RuleTester.describe = describe;
 RuleTester.it = it;
 
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "tsx" } } });
-const rule = (name: string) => local.rules[name];
+const rule = (name: string) => local.rules[name]!;
 
 tester.run("max-comment-lines", rule("max-comment-lines"), {
   valid: [
@@ -110,7 +110,7 @@ tester.run("no-arbitrary-design-values", rule("no-arbitrary-design-values"), {
   ],
 });
 
-tester.run("seams/no-iso-date-slice", seams.rules["no-iso-date-slice"], {
+tester.run("seams/no-iso-date-slice", seams.rules["no-iso-date-slice"]!, {
   valid: ["const d = ymd(new Date());", "const s = d.toISOString();", "const p = s.slice(0, 10);"],
   invalid: [
     { code: "const d = new Date().toISOString().slice(0, 10);", errors: [{ messageId: "seam" }] },
@@ -118,7 +118,7 @@ tester.run("seams/no-iso-date-slice", seams.rules["no-iso-date-slice"], {
   ],
 });
 
-tester.run("seams/css-only-animations", seams.rules["css-only-animations"], {
+tester.run("seams/css-only-animations", seams.rules["css-only-animations"]!, {
   valid: ['import x from "./motionHelpers";', 'import x from "motion-ish";'],
   invalid: [
     { code: 'import { motion } from "motion/react";', errors: [{ messageId: "seam" }] },
@@ -127,7 +127,7 @@ tester.run("seams/css-only-animations", seams.rules["css-only-animations"], {
   ],
 });
 
-tester.run("seams/gps-through-geo-source", seams.rules["gps-through-geo-source"], {
+tester.run("seams/gps-through-geo-source", seams.rules["gps-through-geo-source"]!, {
   valid: ["const g = geoSource.watch();", "const l = navigator.language;"],
   invalid: [
     { code: "navigator.geolocation.clearWatch(1);", errors: [{ messageId: "seam" }] },
@@ -138,7 +138,7 @@ tester.run("seams/gps-through-geo-source", seams.rules["gps-through-geo-source"]
   ],
 });
 
-tester.run("seams/best-efforts-through-helpers", seams.rules["best-efforts-through-helpers"], {
+tester.run("seams/best-efforts-through-helpers", seams.rules["best-efforts-through-helpers"]!, {
   valid: ["const e = effortsFor(run);", "const b = run[key];"],
   invalid: [
     { code: "const e = run.bestEfforts;", errors: [{ messageId: "seam" }] },
@@ -164,7 +164,7 @@ describe("translated copy has no em dash", () => {
   });
 });
 
-tester.run("seams/lazy-through-surfaces", seams.rules["lazy-through-surfaces"], {
+tester.run("seams/lazy-through-surfaces", seams.rules["lazy-through-surfaces"]!, {
   valid: [
     'import { lazy } from "./myLazy"; const C = lazy(() => import("./C"));',
     'import { Suspense } from "react"; const s = Suspense;',
@@ -177,7 +177,7 @@ tester.run("seams/lazy-through-surfaces", seams.rules["lazy-through-surfaces"], 
   ],
 });
 
-tester.run("seams/app-state-through-db", seams.rules["app-state-through-db"], {
+tester.run("seams/app-state-through-db", seams.rules["app-state-through-db"]!, {
   valid: ['supabase.from("profiles").select("id");', 'supabase.from(table).select("id");'],
   invalid: [
     { code: 'supabase.from("app_state").select("data");', errors: [{ messageId: "seam" }] },

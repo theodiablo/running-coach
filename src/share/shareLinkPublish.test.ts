@@ -74,7 +74,7 @@ describe("uploadCardImage", () => {
     await vi.advanceTimersByTimeAsync(1500);
     expect(await p).toBe(true);
     expect(h.invoke).toHaveBeenCalledTimes(2);
-    expect(h.invoke.mock.calls[0][1]).toMatchObject({ body: png, headers: { "x-card-token": TOKEN } });
+    expect(h.invoke.mock.calls[0]![1]).toMatchObject({ body: png, headers: { "x-card-token": TOKEN } });
     h.invoke.mockReset().mockResolvedValue({ data: { status: "limit", which: "global" }, error: null });
     expect(await uploadCardImage(TOKEN, png)).toBe(false);
     expect(h.invoke).toHaveBeenCalledTimes(1);

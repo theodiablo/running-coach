@@ -20,7 +20,7 @@ const raceSess = (date: string, extra: Record<string, unknown> = {}) =>
   ({ id: "race", date, type: "RACE", desc: "Race Day 10km", km: 10, pace: 300, editionId: null, ...extra });
 
 const planOf = (sessions: Record<string, unknown>[]) =>
-  ({ raceDate: String(sessions[0].date), weeks: [{ weekNumber: 1, startDate: "2026-03-09", phase: "RACE", sessions }] } as unknown as Plan);
+  ({ raceDate: String(sessions[0]!.date), weeks: [{ weekNumber: 1, startDate: "2026-03-09", phase: "RACE", sessions }] } as unknown as Plan);
 
 const settingsOf = (raceDate: string, extra: Record<string, unknown> = {}) =>
   ({ raceDate, distanceKm: 10, goalSec: 3000, targetEditionId: null, ...extra }) as unknown as SettingsState;

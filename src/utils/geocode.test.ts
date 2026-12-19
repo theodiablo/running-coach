@@ -60,7 +60,7 @@ describe("reverseGeocode", () => {
     vi.stubGlobal("AbortSignal", Object.assign(function () {}, { timeout: undefined }));
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(moshi))));
     await expect(reverseGeocode({ lat: -3.35, lng: 37.34 })).resolves.toEqual({ country: "TZ", city: "Moshi" });
-    expect(vi.mocked(fetch).mock.calls[0][0]).toContain("/geocoding/37.34,-3.35.json?key=test-key");
+    expect(vi.mocked(fetch).mock.calls[0]![0]).toContain("/geocoding/37.34,-3.35.json?key=test-key");
   });
 
   it("gives up after the timeout so the form is never held", async () => {

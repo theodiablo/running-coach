@@ -80,9 +80,9 @@ describe("watch-page CloudFront Function, viewer response on /c/*", () => {
     const out = respond("/c/AAAAAAAAAAAAAAAAAAAAAA", {
       "content-type": { value: "text/plain" }, "x-rc-html": { value: "1" }, "cache-control": { value: "public, s-maxage=60" },
     });
-    expect(out.headers["content-type"].value).toBe("text/html; charset=utf-8");
+    expect(out.headers["content-type"]!.value).toBe("text/html; charset=utf-8");
     expect(out.headers["x-rc-html"]).toBeUndefined();
-    expect(out.headers["cache-control"].value).toBe("public, s-maxage=60");
+    expect(out.headers["cache-control"]!.value).toBe("public, s-maxage=60");
   });
 
   it("leaves an unmarked response (the png, a gone answer) untouched", () => {
@@ -92,12 +92,12 @@ describe("watch-page CloudFront Function, viewer response on /c/*", () => {
 
   it("never rewrites a marked response outside /c/", () => {
     const out = respond("/get", { "content-type": { value: "text/plain" }, "x-rc-html": { value: "1" } });
-    expect(out.headers["content-type"].value).toBe("text/plain");
+    expect(out.headers["content-type"]!.value).toBe("text/plain");
   });
 });
 
 describe("watch-page CloudFront Function, request behaviour unchanged by the response branch", () => {
-  const req = (uri: string, ctx?: { eventType: string }) => handler({ request: { uri, cookies: { a: { value: "1" } } }, context: ctx });
+  const req = (uri: string, ctx?: { eventType: string }) => handler({ request: { uri, cookies: { a: { value: "1" } } }, ...(ctx && { context: ctx }) });
 
   it("keeps /watch/* rewritten with and without a viewer-request context", () => {
     for (const ctx of [undefined, { eventType: "viewer-request" }]) {

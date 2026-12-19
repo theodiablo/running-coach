@@ -62,8 +62,8 @@ export function activityToRun(
   const times = points.filter((p): p is TrackPointOrGap & readonly number[] => !!p && p[2] != null).map(p => p![2] as number);
   const gps = times.length > 0;
   if (!gps && !fallback) return { error: "No usable trackpoints found in that file." };
-  const startMs = gps ? times[0] : fallback!.startMs;
-  const endMs = gps ? times[times.length - 1] : fallback!.endMs;
+  const startMs = gps ? times[0]! : fallback!.startMs;
+  const endMs = gps ? times[times.length - 1]! : fallback!.endMs;
   // With GPS, derive distance from the trace (same geo math as live runs, so an
   // imported map and its stats agree); otherwise trust the file's distance.
   const km = gps ? Math.round(distanceKm(points) * 100) / 100 : Math.round(fallback!.km * 100) / 100;
@@ -131,7 +131,7 @@ function parseTcx(doc: Document): ActivityParseResult {
     if (bpm) hr.push({ bpm, t });
   }
   const fallback = times.length >= 2 && lastDistM > 0
-    ? { startMs: times[0], endMs: times[times.length - 1], km: lastDistM / 1000 }
+    ? { startMs: times[0]!, endMs: times[times.length - 1]!, km: lastDistM / 1000 }
     : null;
   return activityToRun(pts, hr, "TCX import", fallback);
 }

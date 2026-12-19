@@ -30,7 +30,7 @@ function regionOf(tag: string): string | null {
 
 // Where the device is: its time zone, else the region of its language ("fr-BE"). Never
 // stored or sent anywhere; it only preselects the add-race form's country.
-export function guessCountry(env?: { timeZone?: string; languages?: readonly string[] }): string | null {
+export function guessCountry(env?: { timeZone?: string | undefined; languages?: readonly string[] }): string | null {
   const timeZone = env ? env.timeZone : deviceTimeZone();
   const languages = env ? env.languages ?? [] : typeof navigator === "undefined" ? [] : navigator.languages ?? [navigator.language];
   const fromZone = countryForTimeZone(timeZone);

@@ -134,7 +134,7 @@ describe("no dangling t() keys", () => {
       const src = readFileSync(f, "utf8");
       const dict = f.includes("/marketing/") ? marketing : (en as Tree);
       for (const m of src.matchAll(re)) {
-        const key = m[1];
+        const key = m[1]!;
         if (key.endsWith(".")) continue; // dynamic prefix: t("a.b." + x)
         if (!resolves(dict, key)) missing.push(`${key}  (${f})`);
       }
@@ -232,7 +232,7 @@ describe("setLocale", () => {
 // ---- plain words (CLAUDE.md "Plain words, one name per thing") --------------
 describe("plain words", () => {
   const dicts = { en, es, fr } as unknown as Record<string, Tree>;
-  const at = (d: Tree, path: string) => path.split(".").reduce<unknown>((n, k) => (n as Tree)[k], d);
+  const at = (d: Tree | undefined, path: string) => path.split(".").reduce<unknown>((n, k) => (n as Tree)[k], d);
 
   it.each(Object.keys(dicts))("%s names session types and phases in sentence case, not capitals", lang => {
     for (const group of ["common.types", "common.phases"])

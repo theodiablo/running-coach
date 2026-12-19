@@ -6,18 +6,18 @@ import type { Run, RunType } from "../types";
 
 type RunRowProps = {
   run: Run;
-  dateFmt?: (date: string) => string;
-  showNotes?: boolean;
-  actions?: ReactNode;
+  dateFmt?: ((date: string) => string) | undefined;
+  showNotes?: boolean | undefined;
+  actions?: ReactNode | undefined;
   // When set, the row's main content area becomes a button that opens the run's
   // detail view. Attached to the left content region only, so the `actions` slot
   // (map/edit/delete in History) keeps its own independent click targets.
-  onClick?: () => void;
+  onClick?: (() => void) | undefined;
   // When set, the row gets an orange ring and shows `badgeLabel` as a small
   // pill — used to point out a run that just changed (async HR relink, watch
   // import) after navigating here from its toast.
-  highlight?: boolean;
-  badgeLabel?: string;
+  highlight?: boolean | undefined;
+  badgeLabel?: string | undefined;
 };
 
 const typeClass = (type: Run["type"]) => TCLR[(type as RunType) || "OTHER"] || TCLR.OTHER;

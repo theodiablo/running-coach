@@ -14,7 +14,8 @@ describe("watchConnectDue", () => {
   });
 
   it.each(["phone", "strap", "none", undefined] as const)("never shows for an answer of %s", runsWith => {
-    expect(watchConnectDue({ ...watcher, runsWith }, false)).toBe(false);
+    const { runsWith: _watch, ...noAnswer } = watcher;
+    expect(watchConnectDue(runsWith ? { ...noAnswer, runsWith } : noAnswer, false)).toBe(false);
   });
 
   it("needs the brand, because the copy names its path", () => {

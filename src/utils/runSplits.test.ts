@@ -23,11 +23,11 @@ describe("buildSplits", () => {
     // ~2.23 km run → 2 full kms + a partial third.
     const splits = buildSplits(equatorRun(0.02, 60, 600));
     expect(splits.length).toBe(3);
-    expect(splits[0].km).toBe(1);
-    expect(splits[0].distKm).toBeCloseTo(1, 2);
-    expect(splits[1].distKm).toBeCloseTo(1, 2);
-    expect(splits[2].distKm).toBeLessThan(1);      // partial tail
-    expect(splits[2].distKm).toBeGreaterThan(0);
+    expect(splits[0]!.km).toBe(1);
+    expect(splits[0]!.distKm).toBeCloseTo(1, 2);
+    expect(splits[1]!.distKm).toBeCloseTo(1, 2);
+    expect(splits[2]!.distKm).toBeLessThan(1);      // partial tail
+    expect(splits[2]!.distKm).toBeGreaterThan(0);
   });
 
   it("splits add up to distanceKm when the track has a GPS gap", () => {
@@ -75,8 +75,8 @@ describe("buildSplits", () => {
       { bpm: 170, t: T0 + 400_000 },   // within km2
     ];
     const splits = buildSplits(equatorRun(0.02, 60, 600), samples);
-    expect(splits[0].avgHr).toBe(140); // (130+150)/2
-    expect(splits[1].avgHr).toBe(170);
+    expect(splits[0]!.avgHr).toBe(140); // (130+150)/2
+    expect(splits[1]!.avgHr).toBe(170);
   });
 
   it("returns null avgHr when no HR samples", () => {
@@ -87,7 +87,7 @@ describe("buildSplits", () => {
   it("captures elevation gain per split", () => {
     // Climb 0→200 m linearly across the run; each km should show a chunk of gain.
     const splits = buildSplits(equatorRun(0.02, 60, 600, i => Math.round((i / 59) * 200)));
-    expect(splits[0].elevGainM).toBeGreaterThan(0);
+    expect(splits[0]!.elevGainM).toBeGreaterThan(0);
     const total = splits.reduce((s, x) => s + x.elevGainM, 0);
     expect(total).toBeGreaterThan(150); // most of the 200 m climb, minus hysteresis
   });
@@ -95,8 +95,8 @@ describe("buildSplits", () => {
   it("returns a single partial split for a sub-1km run", () => {
     const splits = buildSplits(equatorRun(0.005, 20, 200)); // ~0.56 km
     expect(splits.length).toBe(1);
-    expect(splits[0].distKm).toBeLessThan(1);
-    expect(splits[0].fastest).toBe(false); // <2 full kms → no flags
+    expect(splits[0]!.distKm).toBeLessThan(1);
+    expect(splits[0]!.fastest).toBe(false); // <2 full kms → no flags
   });
 
   it("charges neither the standing before the start nor after the finish to a split", () => {

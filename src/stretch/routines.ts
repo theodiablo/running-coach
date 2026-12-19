@@ -105,10 +105,10 @@ export const ROUTINE_VARIANTS: Record<RoutineId, Routine[]> = {
 
 /** Each routine's original version. */
 export const ROUTINES: Record<RoutineId, Routine> = {
-  cooldown: ROUTINE_VARIANTS.cooldown[0],
-  recovery: ROUTINE_VARIANTS.recovery[0],
-  warmup: ROUTINE_VARIANTS.warmup[0],
-  restday: ROUTINE_VARIANTS.restday[0],
+  cooldown: ROUTINE_VARIANTS.cooldown[0]!,
+  recovery: ROUTINE_VARIANTS.recovery[0]!,
+  warmup: ROUTINE_VARIANTS.warmup[0]!,
+  restday: ROUTINE_VARIANTS.restday[0]!,
 };
 
 export const ROUTINE_ORDER: RoutineId[] = ["cooldown", "recovery", "warmup", "restday"];
@@ -116,16 +116,16 @@ export const ROUTINE_ORDER: RoutineId[] = ["cooldown", "recovery", "warmup", "re
 /** One version of a routine; an unknown one (an old or hand-edited log) reads as the original. */
 export function routineVariant(id: RoutineId, variant?: string | null): Routine {
   const all = ROUTINE_VARIANTS[id];
-  return all.find(r => r.variant === variant) ?? all[0];
+  return all.find(r => r.variant === variant) ?? all[0]!;
 }
 
 /** The version after the last one logged for this routine, so each session differs from the one before. */
 export function nextVariant(id: RoutineId, log: readonly { routine: string; variant?: string; at: number }[]): VariantId {
   const all = ROUTINE_VARIANTS[id];
   const last = log.filter(e => e.routine === id).reduce<{ variant?: string; at: number } | null>((a, e) => (!a || e.at >= a.at ? e : a), null);
-  if (!last) return all[0].variant;
+  if (!last) return all[0]!.variant;
   const i = Math.max(0, all.findIndex(r => r.variant === last.variant));
-  return all[(i + 1) % all.length].variant;
+  return all[(i + 1) % all.length]!.variant;
 }
 
 /** Why a cool-down was tuned: the run it follows decides what gets more time. */

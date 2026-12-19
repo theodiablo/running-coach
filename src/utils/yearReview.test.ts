@@ -225,7 +225,7 @@ describe("yearReview: races", () => {
   });
   it("falls back to the distance when a race has no name", () => {
     const parts = [done(d(Y, "03-01"), "", { distanceKm: 10 })];
-    expect(page(base(), "races", { participations: parts })?.races[0].name).toBe("10 km");
+    expect(page(base(), "races", { participations: parts })?.races[0]!.name).toBe("10 km");
   });
   it("is dropped without a finished race in the year", () => {
     expect(page(base(), "races")).toBeUndefined();

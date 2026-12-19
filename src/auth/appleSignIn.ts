@@ -46,7 +46,7 @@ async function authorize(nonce?: string) {
     // Unused by the native sheet but required by the plugin's options type.
     redirectURI: AUTH_DEEP_LINK,
     scopes: "email name",
-    nonce,
+    ...(nonce !== undefined && { nonce }),
   });
   return res.response;
 }

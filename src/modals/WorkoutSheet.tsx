@@ -132,7 +132,7 @@ export function WorkoutSheet({ spec, fromPlan, edited, band, zoneBpm, onChange, 
       )}
       <Stepper name={t("tracker.setup.heartRate")} muted={!zone}
         value={zone ? `Z${zone[0]}${zone[1] !== zone[0] ? "-" + zone[1] : ""}${bpm ? ` · ${bpm.lo}-${bpm.hi}` : ""}` : t("tracker.setup.noTarget")}
-        onStep={dir => set({ hrZone: HR_ZONE_OPTIONS[Math.min(HR_ZONE_OPTIONS.length - 1, Math.max(0, zoneIdx + dir))] })} />
+        onStep={dir => set({ hrZone: HR_ZONE_OPTIONS[Math.min(HR_ZONE_OPTIONS.length - 1, Math.max(0, zoneIdx + dir))] ?? null })} />
       {zone && !bpm && <p className="text-xs text-warn-fg/90">{t("tracker.setup.noProfile")}</p>}
 
       {!isOpenSpec(spec) && <div className="pt-1"><WorkoutTimeline workout={preview} pace={spec.pace} /></div>}

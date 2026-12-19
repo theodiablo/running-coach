@@ -18,40 +18,40 @@ import type { User } from "@supabase/supabase-js";
 import type { Plan, SettingsPage, SettingsState, UserContextState } from "../types";
 
 type SettingsModalProps = {
-  canRate?: boolean;
-  onRate?: () => void;
+  canRate?: boolean | undefined;
+  onRate?: (() => void) | undefined;
   settings: SettingsState;
   saveSettings: (settings: SettingsState) => void;
   userContext: UserContextState;
   saveUserContext: (context: UserContextState) => void;
-  user?: User;
+  user?: User | undefined;
   onBackup: () => void;
   onRestore: () => void;
-  onSignOut?: () => void;
-  onDeleteAccount?: () => void;
-  onOpenCoach?: () => void;
-  onImportFile?: () => void;
+  onSignOut?: (() => void) | undefined;
+  onDeleteAccount?: (() => void) | undefined;
+  onOpenCoach?: (() => void) | undefined;
+  onImportFile?: (() => void) | undefined;
   onClose: () => void;
   /** Opens the beta feedback sheet. Settings is where people look for
    *  "how do I contact them", so it is the one door discoverable without
    *  ever having noticed the floating pill. */
   onFeedback: () => void;
-  showToast?: (msg: string, type?: string) => void;
-  scanImportsNow?: () => Promise<number>;
-  plan?: Plan | null;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
+  scanImportsNow?: (() => Promise<number>) | undefined;
+  plan?: Plan | null | undefined;
   // Open straight onto a sub-page. Every nudge that sends the user here is
   // about one specific setting (the tracker's HR prompt means Integrations,
   // the plan builder's means Training profile), and the hub menu is a dead end
   // for someone who was told to "set up" something in particular.
-  initialPage?: SettingsPage;
-  publicName?: string | null;
-  onPublicNameSaved?: (name: string | null) => void;
-  clearGroupNews?: (editionId?: string) => void;
-  isPremium?: boolean;
+  initialPage?: SettingsPage | undefined;
+  publicName?: string | null | undefined;
+  onPublicNameSaved?: ((name: string | null) => void) | undefined;
+  clearGroupNews?: ((editionId?: string) => void) | undefined;
+  isPremium?: boolean | undefined;
   // Premium affordances may show for this account (feature flag).
-  premiumOpen?: boolean;
-  premiumUntil?: string | null;
-  onRefreshPremium?: () => Promise<string | null>;
+  premiumOpen?: boolean | undefined;
+  premiumUntil?: string | null | undefined;
+  onRefreshPremium?: (() => Promise<string | null>) | undefined;
 };
 
 const TRACKED_PAGES = new Set(["account", "integrations", "training", "help"]);

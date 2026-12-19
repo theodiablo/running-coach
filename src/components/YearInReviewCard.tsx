@@ -17,7 +17,7 @@ export function YearInReviewCard({ runs }: { runs: Run[] }) {
   const today = useToday();
   if (!years.length) return null;
   const thisYear = Number(today.slice(0, 4));
-  const year = picked != null && years.includes(picked) ? picked : years.includes(thisYear) ? thisYear : years[0];
+  const year = picked != null && years.includes(picked) ? picked : years.includes(thisYear) ? thisYear : years[0]!;
   const s = yearInReview(runs, year);
   const rows: [string, string | null][] = [
     ["runs", String(s.runs)],

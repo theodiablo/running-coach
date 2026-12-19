@@ -112,9 +112,9 @@ export function MultiRunnerMap(
     if (!track) return;
     let prev: LatLngExpression | null = null;
     for (const seg of (segments(track) as LatLngExpression[][]).filter(s => s.length)) {
-      if (prev) linesRef.current.push(L.polyline([prev, seg[0]], { color, weight: 3, opacity: 0.5, dashArray: "4 8", interactive: false }).addTo(map));
+      if (prev) linesRef.current.push(L.polyline([prev, seg[0]!], { color, weight: 3, opacity: 0.5, dashArray: "4 8", interactive: false }).addTo(map));
       linesRef.current.push(L.polyline(seg, { color, weight: 5, opacity: 0.95, interactive: false }).addTo(map));
-      prev = seg[seg.length - 1];
+      prev = seg[seg.length - 1]!;
     }
   }, [track, color]);
 
@@ -136,11 +136,11 @@ export function MultiRunnerMap(
       const spreadKm = heads.length > 1
         ? haversineM({ lat: Math.min(...lats), lng: Math.min(...lngs) }, { lat: Math.max(...lats), lng: Math.max(...lngs) }) / 1000 : 0;
       // Runners in different cities: frame the first one instead of a continent.
-      pts = spreadKm > MAX_FIT_KM ? [heads[0]] : heads;
+      pts = spreadKm > MAX_FIT_KM ? [heads[0]!] : heads;
     }
     if (!pts.length) return;
     programmaticRef.current = true;
-    if (pts.length === 1) map.setView(pts[0], Math.max(map.getZoom(), 15), { animate: false });
+    if (pts.length === 1) map.setView(pts[0]!, Math.max(map.getZoom(), 15), { animate: false });
     else map.fitBounds(L.latLngBounds(pts).pad(0.2), { animate: false });
     programmaticRef.current = false;
     // oxlint-disable-next-line react-hooks/exhaustive-deps

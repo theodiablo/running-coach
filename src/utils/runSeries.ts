@@ -30,11 +30,11 @@ function avgBpmIn(samples: HrSample[], from: number, to: number): number | null 
   let lo = 0, hi = samples.length - 1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (samples[mid].t < from) lo = mid + 1;
+    if (samples[mid]!.t < from) lo = mid + 1;
     else hi = mid - 1;
   }
   let sum = 0, n = 0;
-  for (let i = lo; i < samples.length && samples[i].t <= to; i++) { sum += samples[i].bpm; n++; }
+  for (let i = lo; i < samples.length && samples[i]!.t <= to; i++) { sum += samples[i]!.bpm; n++; }
   return n ? Math.round(sum / n) : null;
 }
 
@@ -51,12 +51,12 @@ export function buildRunSeries(
 
   const flat = flattenTrack(points, jitterM);
   if (!flat.length) return [];
-  const t0 = flat[0].t;
+  const t0 = flat[0]!.t;
 
   const rows: RunSeriesRow[] = [];
   let segStartIdx = 0;
   for (let i = 0; i < flat.length; i++) {
-    const f = flat[i];
+    const f = flat[i]!;
     if (f.segStart) segStartIdx = i;
 
     // Smoothed pace over a rolling DISTANCE window, not a time window: stored points are
@@ -66,9 +66,9 @@ export function buildRunSeries(
     let pace: number | null = null;
     if (i > segStartIdx) {
       let w = i - 1;
-      while (w > segStartIdx && (f.cumKm - flat[w - 1].cumKm) * 1000 <= paceWindowM) w--;
-      const dt = (f.t - flat[w].t) / 1000;
-      const dkm = f.cumKm - flat[w].cumKm;
+      while (w > segStartIdx && (f.cumKm - flat[w - 1]!.cumKm) * 1000 <= paceWindowM) w--;
+      const dt = (f.t - flat[w]!.t) / 1000;
+      const dkm = f.cumKm - flat[w]!.cumKm;
       if (dt > 0 && dkm > 0) pace = dt / dkm;
     }
 
@@ -78,7 +78,7 @@ export function buildRunSeries(
     let hrBpm: number | null = null;
     if (hr) {
       const prev = i > segStartIdx ? flat[i - 1] : null;
-      const next = i + 1 < flat.length && !flat[i + 1].segStart ? flat[i + 1] : null;
+      const next = i + 1 < flat.length && !flat[i + 1]!.segStart ? flat[i + 1] : null;
       const back = Math.max(hrWindowMs, Math.min(prev ? (f.t - prev.t) / 2 : 0, hrSliceMaxMs));
       const fwd = Math.max(hrWindowMs, Math.min(next ? (next.t - f.t) / 2 : 0, hrSliceMaxMs));
       hrBpm = avgBpmIn(hr, f.t - back, f.t + fwd);

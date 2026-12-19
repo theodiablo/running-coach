@@ -32,7 +32,7 @@ describe("GroupInviteSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
     await waitFor(() => expect(props.onClose).toHaveBeenCalled());
     expect(h.getGroupLink).toHaveBeenCalledWith("e1", null);
-    const text = h.shareText.mock.calls[0][0].text as string;
+    const text = h.shareText.mock.calls[0]![0]!.text as string;
     expect(text).toContain("Bilbao Half");
     expect(text).toContain("/join/" + TOKEN);
     expect(props.onLinked).toHaveBeenCalled();
@@ -69,7 +69,7 @@ describe("GroupInviteSheet", () => {
     expect(screen.getByText(/\/join\/…$/)).toHaveClass("truncate");
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
     await screen.findByText(new RegExp("/join/" + TOKEN + "$"));
-    expect(h.shareText.mock.calls[0][0].text).toMatch(/^I'm running Bilbao Half on 11 Apr 2027\. Join me on Running Coach: https?:\/\/\S+\/join\/a{32}$/);
+    expect(h.shareText.mock.calls[0]![0]!.text).toMatch(/^I'm running Bilbao Half on 11 Apr 2027\. Join me on Running Coach: https?:\/\/\S+\/join\/a{32}$/);
   });
 
   it("keeps the link for a second tap when the browser refuses the share after the wait", async () => {

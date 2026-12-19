@@ -12,7 +12,7 @@ import type { User } from "@supabase/supabase-js";
 // the old address gets a notification. `user.new_email` marks it pending server-side. The link
 // opens in the NEW inbox, often another device, so re-read on mount (the cached `user` would
 // keep the note up forever). Google accounts work: the identity matches on provider `sub`.
-export function EmailSection({ user, showToast }: { user: User; showToast?: (msg: string, type?: string) => void }) {
+export function EmailSection({ user, showToast }: { user: User; showToast?: ((msg: string, type?: string) => void) | undefined }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");

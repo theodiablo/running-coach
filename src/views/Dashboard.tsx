@@ -66,7 +66,7 @@ type DashboardProps = {
   plan: Plan | null;
   settings: SettingsState;
   races: RacesState | null;
-  publicName?: string | null;
+  publicName?: string | null | undefined;
   onPublicNameSaved?: (name: string | null) => void;
   // Someone joined a group of the runner's (docs/race-group.md); spent by the card, never a setting.
   groupNews?: GroupHomeNews | null;
@@ -104,7 +104,7 @@ type DashboardProps = {
   // Both recorders take an optional {wNum, sId} link so a run saved from a plan
   // session ticks that session off (the shared bag's openTracker/openIndoor).
   openTracker?: (link?: { wNum: number; sId: string }) => void;
-  openIndoor?: (link?: { wNum: number; sId: string; activity?: RunActivity }) => void;
+  openIndoor?: (link?: { wNum: number; sId: string; activity?: RunActivity | undefined }) => void;
   // Store version newer than the installed one; null when current or unknown.
   availableUpdate?: AppUpdate | null;
   reviewCard?: { ask: number; onSeen: () => void; onAnswer: (a: ReviewAnswer) => void } | null;

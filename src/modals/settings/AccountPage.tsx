@@ -21,17 +21,17 @@ import type { SettingsState } from "../../types";
 type AccountPageProps = {
   settings: SettingsState;
   saveSettings: (settings: SettingsState) => void;
-  user?: User;
+  user?: User | undefined;
   onBackup: () => void;
   onRestore: () => void;
-  onDeleteAccount?: () => void;
-  showToast?: (msg: string, type?: string) => void;
+  onDeleteAccount?: (() => void) | undefined;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
   // The race field's public name (docs/race-field.md): its own sub-page.
-  publicName?: string | null;
-  onOpenPublicName?: () => void;
+  publicName?: string | null | undefined;
+  onOpenPublicName?: (() => void) | undefined;
   // Level B (docs/share-link.md): the public card pages; undefined hides the row.
-  onOpenSharedCards?: () => void;
-  sharedCount?: number | null;
+  onOpenSharedCards?: (() => void) | undefined;
+  sharedCount?: number | null | undefined;
 };
 
 export function AccountPage({ settings, saveSettings, user, onBackup, onRestore, onDeleteAccount, showToast, publicName, onOpenPublicName, onOpenSharedCards, sharedCount }: AccountPageProps) {

@@ -5,7 +5,7 @@ import type { TrackPointOrGap } from "./utils/geo";
 
 export type RoutePoint = TrackPointOrGap;
 export type RouteStats = Record<string, unknown>;
-export type RouteTrace = { points: RoutePoint[]; stats?: RouteStats };
+export type RouteTrace = { points: RoutePoint[]; stats?: RouteStats | undefined };
 type StoredRoute = RouteTrace & { id: string };
 type PendingRoute = RouteTrace & { tmpId: string };
 type BackupRoute = RouteBackup & { id?: unknown; points?: unknown; stats?: unknown };

@@ -16,7 +16,7 @@ describe("shareImage", () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.assign(nav, { share, canShare: () => true });
     expect(await shareImage({ blob: blob, fileName: "run.png" }, "Tracked with Running Coach: https://x")).toBe("shared");
-    const payload = share.mock.calls[0][0];
+    const payload = share.mock.calls[0]![0];
     expect(payload.files[0].name).toBe("run.png");
     expect(payload.text).toBe("Tracked with Running Coach: https://x");
   });

@@ -22,23 +22,23 @@ describe("route lengths", () => {
 
   it("is the great-circle distance between the two places", () => {
     for (const key of Object.keys(LADDERS)) for (const r of routesFor(key)) {
-      expect(r.km).toBeCloseTo(haversineM(PLACES[r.from], PLACES[r.to]) / 1000, 6);
+      expect(r.km).toBeCloseTo(haversineM(PLACES[r.from]!, PLACES[r.to]!) / 1000, 6);
     }
   });
 });
 
 describe("ladders", () => {
   it.each(Object.keys(LADDERS))("%s is declared shortest to longest, with no duplicate length", (key) => {
-    const declared = LADDERS[key].map(([a, b]) => haversineM(PLACES[a], PLACES[b]) / 1000);
-    declared.forEach((d, i) => { if (i) expect(d).toBeGreaterThan(declared[i - 1]); });
+    const declared = LADDERS[key]!.map(([a, b]) => haversineM(PLACES[a]!, PLACES[b]!) / 1000);
+    declared.forEach((d, i) => { if (i) expect(d).toBeGreaterThan(declared[i - 1]!); });
     expect(declared[0]).toBeLessThan(60);
     expect(declared[declared.length - 1]).toBeGreaterThan(3000);
-    expect(LADDERS[key].length).toBeGreaterThanOrEqual(12);
+    expect(LADDERS[key]!.length).toBeGreaterThanOrEqual(12);
   });
 
   it("starts every route in the region's own city, except the neutral list", () => {
     for (const key of Object.keys(LADDERS).filter(k => k !== "en")) {
-      expect(new Set(LADDERS[key].map(([a]) => a)).size).toBe(1);
+      expect(new Set(LADDERS[key]!.map(([a]) => a)).size).toBe(1);
     }
   });
 
@@ -78,7 +78,7 @@ describe("region lookup", () => {
 describe("journeyFor", () => {
   it("is null below the shortest route and for nonsense", () => {
     for (const key of Object.keys(LADDERS)) {
-      const shortest = routesFor(key)[0].km;
+      const shortest = routesFor(key)![0]!.km;
       expect(journeyFor(shortest - 0.01, key)).toBeNull();
       expect(journeyFor(shortest, key)).not.toBeNull();
     }
@@ -102,7 +102,7 @@ describe("journeyFor", () => {
 
   it("says a single trip while the runner is under twice the route, and counts after that", () => {
     const [short] = routesFor("es");
-    expect(journeyFor(short.km * 1.99, "es")).toMatchObject({ times: 1 });
+    expect(journeyFor(short!.km * 1.99, "es")).toMatchObject({ times: 1 });
     const madridBarcelona = routesFor("es").find(r => r.to === "barcelona")!;
     expect(journeyFor(madridBarcelona.km + 1, "es")).toMatchObject({ to: "barcelona", times: 1 });
     expect(journeyFor(60000, "es")).toMatchObject({ to: "newyork", times: Math.floor(60000 / routesFor("es").at(-1)!.km) });

@@ -39,7 +39,7 @@ type RunnerData = {
 };
 
 const headOf = (points: PublicLiveRun["points"]): WatchSummary["head"] => {
-  for (let i = points.length - 1; i >= 0; i--) if (points[i]) return points[i];
+  for (let i = points.length - 1; i >= 0; i--) { const p = points[i]; if (p) return p; }
   return null;
 };
 const headLatLng = (p: WatchSummary["head"]): [number, number] | null => {
@@ -83,7 +83,7 @@ function useFollowedRuns(list: FollowedRunner[], focus: string | null) {
     }
     setUnreachable(false);
     res.results.forEach((r, i) => {
-      const token = entries[i].token;
+      const token = entries[i]!.token;
       const prev = dataRef.current.get(token) ?? { run: null, full: null };
       let next: RunnerData = prev;
       if (r.kind === "full") next = { run: summaryOf(r.run), full: r.run };

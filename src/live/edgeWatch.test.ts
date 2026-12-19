@@ -31,7 +31,7 @@ describe("fetchLiveWatch on the web origin (edge cache)", () => {
     expect(firstLive).toContain(`v=${watchViewerId()}`);
     // Same-origin, no viewer id and no apikey headers: one shared cache entry per run.
     expect(cached).toBe(`/live-watch/${token}`);
-    expect(vi.mocked(fetch).mock.calls[2][1]).not.toHaveProperty("headers");
+    expect(vi.mocked(fetch).mock.calls[2]![1]).not.toHaveProperty("headers");
   });
 
   it("goes direct once more when the cache shows a new broadcast, so its view is counted", async () => {

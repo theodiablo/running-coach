@@ -28,7 +28,7 @@ type StoreBridgeNative = {
   startUpdate: (o: { immediate: boolean }) => Promise<{ outcome?: "accepted" | "declined" | "failed" }>;
   completeUpdate: () => Promise<void>;
   requestReview: () => Promise<void>;
-  openStorePage: (o: { appId?: string; review?: boolean }) => Promise<void>;
+  openStorePage: (o: { appId?: string | undefined; review?: boolean }) => Promise<void>;
   getInstallInfo: () => Promise<InstallInfo>;
   addListener: (event: "updateState", cb: (s: PlayInstallState) => void) => Promise<PluginListenerHandle>;
 };

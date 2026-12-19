@@ -102,8 +102,8 @@ describe("WhatsNextSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: /Fired up/ }));
     expect(screen.getByText("Races that fit")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Train for it" }));
-    expect(vi.mocked(searchRaces).mock.calls[0][0]).toMatchObject({ from: "2026-12-01", to: "2027-04-06", minKm: 7.5, maxKm: 12.5 });
-    expect(onAnswer.mock.calls[0][0]).toMatchObject({ choice: "race", edition: { name: "City 10K" } });
+    expect(vi.mocked(searchRaces).mock.calls[0]![0]).toMatchObject({ from: "2026-12-01", to: "2027-04-06", minKm: 7.5, maxKm: 12.5 });
+    expect(onAnswer.mock.calls[0]![0]).toMatchObject({ choice: "race", edition: { name: "City 10K" } });
   });
 
   it("'Not now' is an answer, and so is closing it with back", () => {

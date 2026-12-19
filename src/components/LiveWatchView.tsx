@@ -131,7 +131,7 @@ export function LiveWatchView(
 
   const [cursor, setCursor] = useState<number | null>(null);
   const active = cursor != null && cursor >= 0 && cursor < flat.length ? cursor : null;
-  const highlight = active != null ? { lat: flat[active].lat, lng: flat[active].lng } : null;
+  const highlight = active != null ? { lat: flat[active]!.lat, lng: flat[active]!.lng } : null;
   const onCursor = useCallback((i: number | null) => setCursor(i), []);
 
   // Report the derived state up so the caller's header can show the same dot
@@ -171,7 +171,7 @@ export function LiveWatchView(
             <div className="bg-surface rounded-2xl p-3 space-y-2">
               <RunChart series={series} show={{ elev: true, pace: true, hr: false }}
                 hasElev={hasElev} hasHr={false} onCursor={onCursor} />
-              <Readout row={active != null ? series[active] : null} hasHr={false} hasElev={hasElev} />
+              <Readout row={active != null ? series[active] ?? null : null} hasHr={false} hasElev={hasElev} />
             </div>
           )}
 

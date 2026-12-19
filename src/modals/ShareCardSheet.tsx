@@ -26,9 +26,9 @@ import type { CardSheetEvents, CardShareLink } from "./CardSheet";
 export type ShareCardProps = CardSource & {
   // Where the builder was opened from, for the share counter.
   entry: ShareEntry;
-  showToast?: (msg: string, type?: string) => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
   // Opens Settings on Shared run cards (the "too many links" notice offers it); absent where the hub can't.
-  onOpenSharedCards?: () => void;
+  onOpenSharedCards?: (() => void) | undefined;
   onClose: () => void;
 };
 

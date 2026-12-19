@@ -30,34 +30,34 @@ export type RouteGuide = {
   label?: string;  // when set, a permanent tooltip on the line (e.g. the selected route's stats)
 };
 type RouteMapProps = {
-  points?: (TrackPoint | null)[];
-  follow?: boolean;
-  interactive?: boolean;
-  location?: PreviewLocation | null;
-  className?: string;
-  style?: CSSProperties;
-  endpoints?: boolean;
-  highlight?: LatLng | null;
-  onPick?: (loc: LatLng) => void;
-  recenterSignal?: number;
-  onFollowingChange?: (following: boolean) => void;
+  points?: (TrackPoint | null)[] | undefined;
+  follow?: boolean | undefined;
+  interactive?: boolean | undefined;
+  location?: PreviewLocation | null | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+  endpoints?: boolean | undefined;
+  highlight?: LatLng | null | undefined;
+  onPick?: ((loc: LatLng) => void) | undefined;
+  recenterSignal?: number | undefined;
+  onFollowingChange?: ((following: boolean) => void) | undefined;
   // Single planned line (live tracker handoff): sky, dashed, camera untouched.
-  guidePoints?: GuidePoint[] | null;
+  guidePoints?: GuidePoint[] | null | undefined;
   // Multiple styled guide lines (route-finder candidates).
-  guides?: RouteGuide[];
+  guides?: RouteGuide[] | undefined;
   // Frame the guide lines when there is no recorded track yet (finder preview).
-  fitGuides?: boolean;
+  fitGuides?: boolean | undefined;
   // Report a tap on a guide line (by its RouteGuide.id) so the map itself can
   // select a candidate, not just the cards.
-  onGuidePick?: (id: string) => void;
+  onGuidePick?: ((id: string) => void) | undefined;
   // Offer the full-screen toggle (top-right of the map).
-  expandable?: boolean;
+  expandable?: boolean | undefined;
   // Told when the map enters/leaves full screen, so a caller that floats its own
   // control over the map (the tracker's recenter button) can follow it out.
-  onExpandedChange?: (expanded: boolean) => void;
+  onExpandedChange?: ((expanded: boolean) => void) | undefined;
   // False only on the public watch page, which stores nothing on a visitor's
   // device that they didn't ask for (docs/live-sharing.md).
-  cacheTiles?: boolean;
+  cacheTiles?: boolean | undefined;
 };
 
 const GUIDE_COLOR = "#38bdf8"; // sky — visually distinct from the orange record line
@@ -257,17 +257,17 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
     let prevEnd: LatLngExpression | null = null;
     segs.forEach(seg => {
       if (prevEnd) {
-        const coords = [prevEnd, seg[0]];
-        if (reuse) linesRef.current[li].setLatLngs(coords);
+        const coords = [prevEnd, seg[0]!];
+        if (reuse) linesRef.current[li]!.setLatLngs(coords);
         else linesRef.current.push(L.polyline(coords, {
           color: "#f97316", weight: 3, opacity: 0.5, dashArray: "4 8",
         }).addTo(map));
         li++;
       }
-      if (reuse) linesRef.current[li].setLatLngs(seg);
+      if (reuse) linesRef.current[li]!.setLatLngs(seg);
       else linesRef.current.push(L.polyline(seg, { color: "#f97316", weight: 4, opacity: 0.9 }).addTo(map));
       li++;
-      prevEnd = seg[seg.length - 1];
+      prevEnd = seg[seg.length - 1]!;
     });
 
     // Head of the track = current position (live) or the last recorded point.

@@ -106,7 +106,7 @@ describe("db store", () => {
     await settle();
 
     expect(h.upsert).toHaveBeenCalledTimes(1);
-    expect(h.upsert.mock.calls[0][0]).toMatchObject({
+    expect(h.upsert.mock.calls[0]![0]).toMatchObject({
       user_id: "u1",
       data: { rc_runs: ["real run"], rc_plan: { weeks: [] } },
     });
@@ -177,7 +177,7 @@ describe("db store", () => {
 
     db.set("rc_settings", { onboarded: true });
     await settle();
-    expect(h.upsert.mock.calls[0][0]).toMatchObject({
+    expect(h.upsert.mock.calls[0]![0]).toMatchObject({
       data: { rc_runs: ["real run"], rc_plan: { weeks: [1] }, rc_settings: { onboarded: true } },
     });
   });
@@ -219,7 +219,7 @@ describe("db store", () => {
 
     await flushNow();
     expect(h.upsert).toHaveBeenCalledTimes(1);
-    expect(h.upsert.mock.calls[0][0]).toMatchObject({ data: { rc_runs: ["pending"] } });
+    expect(h.upsert.mock.calls[0]![0]).toMatchObject({ data: { rc_runs: ["pending"] } });
   });
 });
 
@@ -349,7 +349,7 @@ describe("db store — offline durability", () => {
     window.dispatchEvent(new Event("online"));
     await vi.advanceTimersByTimeAsync(10);
     expect(h.upsert).toHaveBeenCalledTimes(2);
-    expect(h.upsert.mock.calls[1][0]).toMatchObject({ data: { rc_runs: ["saved offline"] } });
+    expect(h.upsert.mock.calls[1]![0]).toMatchObject({ data: { rc_runs: ["saved offline"] } });
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
   });
 
@@ -379,7 +379,7 @@ describe("db store — offline durability", () => {
 
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
-    expect(h.upsert.mock.calls[0][0]).toMatchObject({ data: { rc_runs: ["offline run"] } });
+    expect(h.upsert.mock.calls[0]![0]).toMatchObject({ data: { rc_runs: ["offline run"] } });
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
   });
 
@@ -488,7 +488,7 @@ describe("db store — offline boot", () => {
     loadOk({ rc_runs: ["mirrored run"] }, iso(serverAt));
     await vi.advanceTimersByTimeAsync(31_000); // retry timer
     expect(h.upsert).toHaveBeenCalledTimes(1);
-    expect(h.upsert.mock.calls[0][0]).toMatchObject({
+    expect(h.upsert.mock.calls[0]![0]).toMatchObject({
       user_id: "u1",
       data: { rc_runs: ["mirrored run"], rc_notes: "written offline" },
     });
@@ -605,7 +605,7 @@ describe("db store — offline boot", () => {
     loadOk({ rc_runs: ["server run"] }, iso(now - 60_000));
     await vi.advanceTimersByTimeAsync(31_000);
     expect(h.upsert).toHaveBeenCalled();
-    const lastCall = h.upsert.mock.calls[h.upsert.mock.calls.length - 1][0];
+    const lastCall = h.upsert.mock.calls[h.upsert.mock.calls.length - 1]![0];
     expect(lastCall).toMatchObject({ data: { rc_runs: ["offline run"] } });
   });
 
@@ -738,7 +738,7 @@ describe("db store — weak network", () => {
     h.state.result = { data: { data: { rc_runs: ["mirrored"] }, updated_at: iso(serverAt) }, error: null };
     await vi.advanceTimersByTimeAsync(700);
     expect(h.upsert).toHaveBeenCalledTimes(1);
-    expect(h.upsert.mock.calls[0][0]).toMatchObject({ data: { rc_runs: ["mirrored"], rc_notes: "at the start line" } });
+    expect(h.upsert.mock.calls[0]![0]).toMatchObject({ data: { rc_runs: ["mirrored"], rc_notes: "at the start line" } });
   });
 
   it("without a mirror, a slow read is waited for rather than failed", async () => {
@@ -792,7 +792,7 @@ describe("db store — weak network", () => {
     first.resolve({ error: null });
     await vi.advanceTimersByTimeAsync(10);
     expect(h.upsert).toHaveBeenCalledTimes(2);
-    expect(h.upsert.mock.calls[1][0]).toMatchObject({ data: { rc_runs: ["a", "b"] } });
+    expect(h.upsert.mock.calls[1]![0]).toMatchObject({ data: { rc_runs: ["a", "b"] } });
     expect(JSON.parse(localStorage.getItem(OFFLINE_STATE_KEY)!).data).toEqual({ rc_runs: ["a", "b"] });
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
   });

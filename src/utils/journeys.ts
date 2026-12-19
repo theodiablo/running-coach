@@ -308,14 +308,14 @@ export function ladderKey(tag: string): string {
   return [exact, l].find(k => k in LADDERS) ?? DEFAULT_REGION;
 }
 
-const kmBetween = (a: string, b: string) => haversineM(PLACES[a], PLACES[b]) / 1000;
+const kmBetween = (a: string, b: string) => haversineM(PLACES[a]!, PLACES[b]!) / 1000;
 
 const cache = new Map<string, Route[]>();
 export function routesFor(tag: string): Route[] {
   const key = ladderKey(tag);
   let routes = cache.get(key);
   if (!routes) {
-    routes = LADDERS[key].map(([from, to]) => ({ from, to, km: kmBetween(from, to) })).sort((a, b) => a.km - b.km);
+    routes = LADDERS[key]!.map(([from, to]) => ({ from, to, km: kmBetween(from, to) })).sort((a, b) => a.km - b.km);
     cache.set(key, routes);
   }
   return routes;

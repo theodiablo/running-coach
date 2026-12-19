@@ -95,7 +95,7 @@ describe("PlanView · Change my plan", () => {
     expect(screen.getByText("Tap Change on the session you want to move, shorten or swap.")).toBeInTheDocument();
     const changes = screen.getAllByRole("button", { name: "Change" });
     expect(changes.length).toBeGreaterThan(0);
-    fireEvent.click(changes[0]);
+    fireEvent.click(changes[0]!);
     expect(screen.queryByText(/^Tap Change on the session/)).toBeNull();
   });
 

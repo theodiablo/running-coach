@@ -31,20 +31,20 @@ export type CardSheetProps = {
   linkTag: string;
   // Read out by the preview's label.
   summary: string;
-  title?: string;
-  chips?: ReactNode;
-  note?: ReactNode;
-  toggles?: ReactNode;
+  title?: string | undefined;
+  chips?: ReactNode | undefined;
+  note?: ReactNode | undefined;
+  toggles?: ReactNode | undefined;
   // Notices above the Share button; `close` shuts the sheet as its own X does.
-  above?: (close: () => void) => ReactNode;
+  above?: ((close: () => void) => ReactNode) | undefined;
   // Runs at each Share tap, before anything is awaited.
-  onShareTap?: () => void;
+  onShareTap?: (() => void) | undefined;
   // Awaited between the export and the hand-off; its URL replaces the app address in the shared text.
-  shareUrl?: (image: PreparedImage) => Promise<CardShareLink>;
+  shareUrl?: ((image: PreparedImage) => Promise<CardShareLink>) | undefined;
   // Replaces the button's label while the caller works.
-  busyLabel?: string | null;
+  busyLabel?: string | null | undefined;
   events: CardSheetEvents;
-  showToast?: (msg: string, type?: string) => void;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
   onClose: () => void;
 };
 

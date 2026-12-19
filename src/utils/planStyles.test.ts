@@ -66,7 +66,7 @@ describe("recommendStyle", () => {
   });
 
   it("never auto-recommends runwalk for an unfit marathoner", () => {
-    expect(recommendStyle({ intent: "race", planSessions: [DAYS3[0]], distanceKm: 42.2, recentRuns: [] }))
+    expect(recommendStyle({ intent: "race", planSessions: [DAYS3[0]!], distanceKm: 42.2, recentRuns: [] }))
       .toBe("balanced");
   });
 
@@ -180,7 +180,7 @@ describe("recommendStyle for masters runners (age ≥ MASTERS_AGE)", () => {
   it("changes nothing when age is unknown", () => {
     expect(recommendStyle({ intent: "race", planSessions: DAYS5, distanceKm: 42.2, recentRuns: lotsOfRuns(40), age: null }))
       .toBe("hansons");
-    expect(recommendStyle({ intent: "race", planSessions: DAYS3, distanceKm: 21.1, age: undefined }))
+    expect(recommendStyle({ intent: "race", planSessions: DAYS3, distanceKm: 21.1 }))
       .toBe("balanced");
   });
 });
@@ -219,10 +219,10 @@ describe("suggestPlanSessions", () => {
 describe("buildPlan level floor", () => {
   it("starts a self-reported frequent runner's long run high, capped at the peak", () => {
     const plan = buildPlan(raceDateInDays(140), 14400, DAYS5, 42.2, 0, { level: "frequent" });
-    const firstLong = plan.weeks[0].sessions.find(s => s.type === "LONG")!;
+    const firstLong = plan.weeks[0]!.sessions.find(s => s.type === "LONG")!;
     expect(Number(firstLong.km)).toBeGreaterThanOrEqual(10);
     const short = buildPlan(raceDateInDays(120), 2700, DAYS5, 10, 0, { level: "frequent" });
-    expect(Number(short.weeks[0].sessions.find(s => s.type === "LONG")!.km))
+    expect(Number(short.weeks[0]!.sessions.find(s => s.type === "LONG")!.km))
       .toBeLessThanOrEqual(short.longRunPeakKm);
   });
 
@@ -336,7 +336,7 @@ describe("buildPlan styles", () => {
     it("includes cutback weeks in the long-run ramp", () => {
       const longs = trainingWeeks(plan)
         .flatMap(w => w.sessions).filter(s => s.type === "LONG").map(s => Number(s.km));
-      const dips = longs.filter((km, i) => i > 0 && i < longs.length - 1 && km < longs[i - 1]);
+      const dips = longs.filter((km, i) => i > 0 && i < longs.length - 1 && km < longs[i - 1]!);
       expect(dips.length).toBeGreaterThan(0);
     });
 
@@ -401,7 +401,7 @@ describe("buildPlan styles", () => {
         const vol = w.sessions.reduce((s, x) => s + Number(x.km), 0);
         return vol > best.vol ? { vol, w } : best;
       }, { vol: 0, w: trainingWeeks(plan)[0] });
-      const long = peakWeek.w.sessions.find(s => s.type === "LONG");
+      const long = peakWeek.w!.sessions.find(s => s.type === "LONG");
       expect(Number(long!.km) / peakWeek.vol).toBeLessThanOrEqual(0.35);
     });
 

@@ -92,7 +92,7 @@ export function parseSessionPrefix(report: string): SessionCardSource | null {
     /^\[The runner is asking about this planned session — week \d+, (\S+) on (\d{4}-\d{2}-\d{2}), ([\d.]+) km(?: @ (\d+:\d{2})\/km)?: "([^\]]*)"\]/,
   );
   if (!m) return null;
-  return { type: m[1], date: m[2], km: Number(m[3]), pace: m[4] ? parseDur(m[4]) : null, desc: m[5] };
+  return { type: m[1]!, date: m[2]!, km: Number(m[3]), pace: m[4] ? parseDur(m[4]) : null, desc: m[5]! };
 }
 
 // Rebuild the conversation like the live flow: a user bubble and a coach bubble per round,
@@ -110,7 +110,7 @@ export function reconstructTranscript(input: {
   const { trajectoryId, report, baseline, rounds, isOpen, currentPlan } = input;
   const ordered = [...rounds].sort((a, b) => a.round_index - b.round_index);
   const lastProposedIndex = (() => {
-    for (let i = ordered.length - 1; i >= 0; i--) if (ordered[i].outcome !== "invalid") return i;
+    for (let i = ordered.length - 1; i >= 0; i--) if (ordered[i]!.outcome !== "invalid") return i;
     return -1;
   })();
 

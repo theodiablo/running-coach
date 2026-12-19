@@ -22,7 +22,7 @@ describe("parseRunsCsv — Zepp", () => {
       "2026-05-01 08:00:00,5000,1500",
     ].join("\n");
     const {runs} = parseRunsCsv(csv);
-    expect(runs[0].startedAt).toBe(new Date("2026-05-01T08:00:00").toISOString());
+    expect(runs[0]!.startedAt).toBe(new Date("2026-05-01T08:00:00").toISOString());
   });
 
   it("skips rows below the distance/duration thresholds", () => {
@@ -33,7 +33,7 @@ describe("parseRunsCsv — Zepp", () => {
     ].join("\n");
     const {runs} = parseRunsCsv(csv);
     expect(runs).toHaveLength(1);
-    expect(runs[0].date).toBe("2026-05-02");
+    expect(runs[0]!.date).toBe("2026-05-02");
   });
 
   it("skips rows with non-numeric values", () => {
@@ -76,7 +76,7 @@ describe("parseRunsCsv — Zepp app SPORT export", () => {
 
   it("dates a run on the runner's local day, not the UTC one", () => {
     const csv = [HDR, "1,2026-06-11 23:30:00+0000,2869,4.3,0.2,7012.0,0.40,527.0"].join("\n");
-    const [run] = parseRunsCsv(csv).runs;
+    const run = parseRunsCsv(csv).runs[0]!;
     const local = new Date("2026-06-11T23:30:00Z");
     expect(run.date).toBe(
       `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, "0")}-${String(local.getDate()).padStart(2, "0")}`,
@@ -87,7 +87,7 @@ describe("parseRunsCsv — Zepp app SPORT export", () => {
 describe("parseRunsCsv — Strava", () => {
   it("keeps startedAt for a numeric date that ends in four digits", () => {
     const csv = ["Activity Date,Activity Type,Distance,Elapsed Time", "12-31-2026,Run,10,3600"].join("\n");
-    expect(parseRunsCsv(csv).runs[0].startedAt).toBe(new Date("12-31-2026").toISOString());
+    expect(parseRunsCsv(csv).runs[0]!.startedAt).toBe(new Date("12-31-2026").toISOString());
   });
 
   it("imports a Strava row (correctly routed despite the Activity Type column)", () => {
@@ -101,8 +101,8 @@ describe("parseRunsCsv — Strava", () => {
     expect(runs[0]).toMatchObject({
       km: 12.5, durationSec: 3600, hr: 145, hrMax: 165, elevation: 120, notes: "Strava import",
     });
-    expect(runs[0].date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(runs[0].startedAt).toBe(new Date("2026-05-02").toISOString());
+    expect(runs[0]!.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(runs[0]!.startedAt).toBe(new Date("2026-05-02").toISOString());
   });
 
   it("ignores non-run activity types", () => {
@@ -121,8 +121,8 @@ describe("parseRunsCsv — Strava", () => {
     ].join("\n");
     const {runs} = parseRunsCsv(csv);
     expect(runs).toHaveLength(1);
-    expect(runs[0].km).toBe(10);
-    expect(runs[0].durationSec).toBe(3000);
+    expect(runs[0]!.km).toBe(10);
+    expect(runs[0]!.durationSec).toBe(3000);
   });
 });
 

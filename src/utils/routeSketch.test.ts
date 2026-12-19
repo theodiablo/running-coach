@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { routeSketchPath } from "./routeSketch";
 
-const coords = (d: string) => [...d.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map(m => [Number(m[1]), Number(m[2])]);
+const coords = (d: string) => [...d.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map(m => [Number(m[1]), Number(m[2])] as [number, number]);
 
 describe("routeSketchPath", () => {
   it("fits a trace inside the box", () => {
@@ -12,7 +12,8 @@ describe("routeSketchPath", () => {
     }
   });
   it("draws north up", () => {
-    const [[, ySouth], [, yNorth]] = coords(routeSketchPath([[43.0, 1, 0, 0], [43.01, 1, 1, 0]], 100, 100));
+    const [south, north] = coords(routeSketchPath([[43.0, 1, 0, 0], [43.01, 1, 1, 0]], 100, 100)) as number[][];
+    const ySouth = south![1]!, yNorth = north![1]!;
     expect(yNorth).toBeLessThan(ySouth);
   });
   it("lifts the pen over a gap", () => {

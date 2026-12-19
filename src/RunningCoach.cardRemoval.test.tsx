@@ -52,7 +52,7 @@ describe("RunningCoach: deleting a run", () => {
     expect(invoke).toHaveBeenCalledWith("share-card-publish", expect.objectContaining({ body: { action: "remove_run", runId: "run-1" } }));
     expect((store[STORAGE_KEYS.RUNS] as unknown[]).length).toBe(0);
     expect(pub.sweep).toHaveBeenCalled();
-    expect([...pub.sweep.mock.calls[0][0]]).toEqual(["run-1"]);
+    expect([...pub.sweep.mock.calls[0]![0]]).toEqual(["run-1"]);
   });
 
   it("remembers the run when the removal fails, for the sweep to retry", async () => {

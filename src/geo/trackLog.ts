@@ -109,11 +109,11 @@ export function getTrackLog(): GeoDiagEvent[] {
   const out: GeoDiagEvent[] = [];
   let i = 0, j = 0;
   while (i < fixes.length && j < events.length) {
-    const a = fixes[i], b = events[j];
+    const a = fixes[i]!, b = events[j]!;
     const aFirst = a.seq != null && b.seq != null
       ? a.seq <= b.seq
       : (a.at || 0) <= (b.at || 0);
-    out.push(aFirst ? fixes[i++] : events[j++]);
+    out.push(aFirst ? fixes[i++]! : events[j++]!);
   }
   return out.concat(fixes.slice(i), events.slice(j));
 }

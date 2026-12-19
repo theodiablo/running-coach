@@ -218,9 +218,9 @@ export async function fetchGroupNews(uid: string, today = utcToday()): Promise<G
   const groups = await Promise.all(upcoming.map(u => fetchRaceGroup(u.edition.id)));
   for (let i = 0; i < upcoming.length; i++) {
     const group = groups[i];
-    const news = groupNewsFor(group);
+    const news = groupNewsFor(group ?? null);
     if (!news || !group || !group.in) continue;
-    const { race, edition } = upcoming[i];
+    const { race, edition } = upcoming[i]!;
     return {
       key: `${edition.id}:${news.name}:${news.count}`, editionId: edition.id,
       race: { name: race.name, date: edition.date }, label: editionLabel(race, edition),

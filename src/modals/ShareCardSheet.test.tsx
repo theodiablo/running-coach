@@ -248,7 +248,7 @@ describe("ShareCardSheet", () => {
       fireEvent.click(await shareButton());
       await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
       expect(toBlob).toHaveBeenCalledTimes(prepared);
-      const [image, , timings] = vi.mocked(shareImage).mock.calls[0];
+      const [image, , timings] = vi.mocked(shareImage).mock.calls[0]!;
       expect(image.fileName).toBe(`run-${ymd}.png`);
       expect(timings).toEqual(expect.objectContaining({ prepMs: expect.any(Number), waitMs: expect.any(Number) }));
       await waitFor(() => expect(shareHandedOff).toHaveBeenCalledWith("shared", "detail", "number", "number", true,

@@ -72,7 +72,7 @@ type OnboardingCompletePayload = {
     availTime: DurationBand;
     // "block" for the fitness branch: no race, no date, blocks of four weeks.
     goalKind: GoalKind;
-    openTarget?: OpenTarget;
+    openTarget?: OpenTarget | undefined;
   } | null;
   hr: Pick<SettingsState, "birthYear" | "maxHR" | "restHR"> | null;
   // Set only when a strap was paired here — pairing IS choosing it as the HR
@@ -206,7 +206,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const live = intent === "live";
   const [shareOn, setShareOn] = useState(true);
   const [linkSent, setLinkSent] = useState(false);
-  const nextAfter = (key: OnboardingStep) => seq[seq.indexOf(key) + 1];
+  const nextAfter = (key: OnboardingStep) => seq[seq.indexOf(key) + 1]!;
 
   const [screenApplies, setScreenApplies] = useState<boolean | null>(null); // null | false | true
   const [ackChecked, setAckChecked] = useState(false);
@@ -264,7 +264,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     setStepIdx(idx);
     onSaveProgress({...partial, intent: nextIntent}, Math.min(idx, ns.indexOf("health")));
   };
-  const back = () => { if (stepIdx > 0) go(seq[stepIdx - 1]); };
+  const back = () => { if (stepIdx > 0) go(seq[stepIdx - 1]!); };
   const skip = () => { dropAutoPick(); go("health"); };
   const answerSource = (s: SignupSource | null) => { setSource(s); go("intent"); };
 
@@ -633,7 +633,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               ) : (
                 <>
                   {raceDate && raceDate <= today && <p role="alert" className="text-warn-fg text-xs">{t("onboarding.race.dateInPast")}</p>}
-                  <button onClick={() => go("raceGoal", {raceDate, distanceKm, raceElevation: Number(raceElevation) || 0, targetEditionId})} disabled={!raceDate || raceDate <= today || !distanceKm}
+                  <button onClick={() => go("raceGoal", {raceDate, distanceKm, raceElevation: Number(raceElevation) || 0, targetEditionId: targetEditionId ?? null})} disabled={!raceDate || raceDate <= today || !distanceKm}
                     className="w-full bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                     {t("onboarding.continue")}
                   </button>
@@ -1012,7 +1012,7 @@ function LevelTiles({ value, onChange, missing = false }: { value: TrainingLevel
 type AvailabilityStepProps = {
   mode: AvailabilityMode; setMode: (m: AvailabilityMode) => void;
   days: number; band: DurationBand; sessions: PlanSessionInput[]; distanceKm: number | string;
-  trainingLevel?: unknown;
+  trainingLevel?: unknown | undefined;
   onDaysChange: (n: number) => void; onBandChange: (b: DurationBand) => void; onSessionsChange: (s: PlanSessionInput[]) => void;
 };
 

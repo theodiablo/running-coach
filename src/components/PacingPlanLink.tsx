@@ -34,7 +34,7 @@ export function PacingPlanLink({ distanceKm, goalSec, runs, elevation, raceName,
       </Button>
       {open && (
         <PacingPlanSheet distanceKm={distanceKm} targetSec={target.sec} projected={target.projected}
-          elevation={elevation} raceName={raceName} onClose={() => setOpen(false)}/>
+          {...(elevation !== undefined && { elevation })} {...(raceName !== undefined && { raceName })} onClose={() => setOpen(false)}/>
       )}
     </>
   );

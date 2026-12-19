@@ -69,8 +69,8 @@ describe.each(["2026-06-15", "2026-06-17"])("easy pace trend (plan built %s)", (
     vi.useRealTimers();
     lead = plan.weeks.filter(w => w.phase !== "TAPER" && w.phase !== "RACE" && w.phase !== "RECOVERY");
     taper = plan.weeks.filter(w => w.phase === "TAPER");
-    early = lead[0].startDate as string;
-    late = lead[lead.length - 1].startDate as string;
+    early = lead[0]!.startDate as string;
+    late = lead[lead.length - 1]!.startDate as string;
   });
   const today = day(2, raceDate);
   const HR_SETTINGS = { maxHR: 190, restHR: 50 };
@@ -97,7 +97,7 @@ describe.each(["2026-06-15", "2026-06-17"])("easy pace trend (plan built %s)", (
   });
 
   it("leaves out the taper and every run that is not easy", () => {
-    const quick = easyRuns(taper[0].startDate as string, 4, 300);
+    const quick = easyRuns(taper[0]!.startDate as string, 4, 300);
     const tempo = easyRuns(late, 4, 250, { type: "TEMPO" }, "t");
     const r = recap([...easyRuns(early, 3, 360), ...easyRuns(late, 3, 340), ...quick, ...tempo]);
     expect(r.easyPace).toEqual({ from: 360, to: 340, atHr: null });
@@ -145,12 +145,12 @@ describe("finishedBlock", () => {
   it("is the block whose checkpoint run is done, for a few days after it", () => {
     const plan = open();
     const [first] = checkpoints(plan);
-    expect(finishedBlock(plan, first.date)).toBeNull();
-    first.done = true;
+    expect(finishedBlock(plan, first!.date)).toBeNull();
+    first!.done = true;
     const start = plan.goal!.startDate as string;
-    expect(finishedBlock(plan, day(1, first.date))).toEqual({ block: 1, from: start, to: day(27, start) });
-    expect(finishedBlock(plan, day(BLOCK_DONE_DAYS, first.date))?.block).toBe(1);
-    expect(finishedBlock(plan, day(BLOCK_DONE_DAYS + 1, first.date))).toBeNull();
+    expect(finishedBlock(plan, day(1, first!.date))).toEqual({ block: 1, from: start, to: day(27, start) });
+    expect(finishedBlock(plan, day(BLOCK_DONE_DAYS, first!.date))?.block).toBe(1);
+    expect(finishedBlock(plan, day(BLOCK_DONE_DAYS + 1, first!.date))).toBeNull();
   });
 
   it("numbers a later block by the calendar", () => {

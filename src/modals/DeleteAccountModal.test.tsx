@@ -33,7 +33,7 @@ describe("DeleteAccountModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /delete/i }));
     await waitFor(() => expect(onSignOut).toHaveBeenCalled());
     expect(revokeAppleGrants).toHaveBeenCalledWith(session);
-    expect(revokeAppleGrants.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
+    expect(revokeAppleGrants.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]!);
     expect(rpc).toHaveBeenCalledWith("delete_my_account");
   });
 
@@ -51,6 +51,6 @@ describe("DeleteAccountModal", () => {
     render(<DeleteAccountModal onSignOut={onSignOut} onClose={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: /delete/i }));
     await waitFor(() => expect(onSignOut).toHaveBeenCalled());
-    expect(deregisterGarmin.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
+    expect(deregisterGarmin.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]!);
   });
 });

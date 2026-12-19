@@ -12,7 +12,7 @@ export type ChangePlanChoice = "goal" | "avail" | "style" | "session" | "coach";
 
 type ChangePlanSheetProps = {
   /** A plan with no race: the goal row reads "What I'm training for". */
-  openPlan?: boolean;
+  openPlan?: boolean | undefined;
   onPick: (choice: ChangePlanChoice) => void;
   onClose: () => void;
 };

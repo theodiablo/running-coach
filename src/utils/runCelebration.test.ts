@@ -24,7 +24,7 @@ const families = (over: Partial<CelebrationInput> = {}) => celebrationFacts(inpu
 function expectFilled(c: Celebration) {
   if (!c.fact) return;
   const text = c.fact.key.split(".").slice(1).reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], copy) as string;
-  for (const [, slot] of text.matchAll(/\{\{(\w+)\}\}/g)) expect(c.fact.vars, `${c.fact.key} needs ${slot}`).toHaveProperty(slot);
+  for (const [, slot] of text.matchAll(/\{\{(\w+)\}\}/g)) expect(c.fact.vars, `${c.fact.key} needs ${slot}`).toHaveProperty(slot!);
 }
 
 describe("buildCelebration", () => {

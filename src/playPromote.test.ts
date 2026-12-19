@@ -50,10 +50,10 @@ describe("promotedReleases", () => {
     const staged: Track = { track: "production", releases: [...production.releases, { ...rel, status: "inProgress", userFraction: 0.2 }] };
     const out = promotedReleases(rel, staged, { rolloutPercent: 50 });
     expect(out.map((r) => r.status)).toEqual(["completed", "inProgress"]);
-    expect(out[0].name).toBe("1.3.0");
+    expect(out[0]!.name).toBe("1.3.0");
   });
   it("draft and bad percentages", () => {
-    expect(promotedReleases(rel, production, { draft: true })[0].status).toBe("draft");
+    expect(promotedReleases(rel, production, { draft: true })[0]!.status).toBe("draft");
     expect(() => promotedReleases(rel, production, { rolloutPercent: 0 })).toThrow();
     expect(() => promotedReleases(rel, production, { rolloutPercent: "abc" })).toThrow();
   });

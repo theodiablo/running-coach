@@ -9,7 +9,7 @@ import type { StoredCard } from "../../share/shareLinkPublish";
 
 // Settings › Account › Shared run cards: every public card page the runner has made, each with a way to
 // stop it, and all at once (docs/share-link.md, "Stopping it").
-export function SharedCardsPage({ showToast, onCount }: { showToast?: (msg: string, type?: string) => void; onCount?: (n: number) => void }) {
+export function SharedCardsPage({ showToast, onCount }: { showToast?: ((msg: string, type?: string) => void) | undefined; onCount?: ((n: number) => void) | undefined }) {
   const { t } = useTranslation();
   // undefined = reading; null = the read failed (never shown as "nothing shared").
   const [cards, setCards] = useState<StoredCard[] | null | undefined>(undefined);

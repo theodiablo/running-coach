@@ -103,7 +103,7 @@ const cases = [
       expect(weekVol(after)).toBeLessThanOrEqual(weekVol(before));
       for (const s of after.sessions) {
         const original = before.sessions.find(x => x.id === s.id);
-        if (original) expect(hardness[s.type]).toBeLessThanOrEqual(hardness[original.type]);
+        if (original) expect(hardness[s.type]).toBeLessThanOrEqual(hardness[original.type]!);
       }
       expect(validatePlan(result.plan, { baseline: context.plan }).ok).toBe(true);
     },
@@ -345,7 +345,7 @@ const cases = [
         const close = buildPlan(weeksOut(4), 7800, SESSIONS, 21.1, 0, { level: "occasional" });
         expect(close.horizon?.start).toBe(true);
         expect(buildMessages({ ...base, plan: close }, [], null)[0].content).toContain("BUILD-UP");
-        expect(buildMessages({ ...base, plan: close, today: close.weeks[1].startDate }, [], null)[0].content).not.toContain("BUILD-UP");
+        expect(buildMessages({ ...base, plan: close, today: close.weeks[1]!.startDate }, [], null)[0].content).not.toContain("BUILD-UP");
       } finally { vi.useRealTimers(); }
     },
   },
@@ -422,7 +422,7 @@ const cases = [
     name: "get_run_detail digest reaches the model, is audited, and stays out of toolCalls",
     async check() {
       const context = makeContext("why was my heart rate so high on that hilly run?");
-      context.recentRuns = [{ id: "run-1", date: context.recentRuns[0].date, type: "EASY", km: 6, durationSec: 6 * 380, hasDetail: true }];
+      context.recentRuns = [{ id: "run-1", date: context.recentRuns[0]!.date, type: "EASY", km: 6, durationSec: 6 * 380, hasDetail: true }];
       const digest = { runId: "run-1", splits: [{ km: 1, paceSecPerKm: 372, elevGainM: 24, avgHr: 158 }], notes: [] };
       const fetched: string[] = [];
       const inner = scriptedModel([[{ name: "get_run_detail", input: { run_id: "run-1" } }], []]);
@@ -603,7 +603,7 @@ const cases = [
           { target: "healthy", distanceKm: 10 }, { runs: [] }) as unknown as TestPlan;
         const first = allSessions(plan).filter(s => s.type !== "RACE").sort((a, b) => a.date.localeCompare(b.date))[0];
         const taken = new Set(allSessions(plan).map(s => s.date));
-        const d = new Date(first.date + "T00:00:00");
+        const d = new Date(first!.date + "T00:00:00");
         do d.setDate(d.getDate() + 1); while (taken.has(ymd(d)));
         const date = ymd(d);
         const context = { ...makeContext("I can fit one more easy run this week"), plan, today: "2026-09-16",

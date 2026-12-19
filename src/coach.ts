@@ -18,10 +18,10 @@ import { sleep } from "./utils/sleep";
 // update even on a RATE_LIMIT rejection). `message` is already localized.
 export class CoachServerError extends Error {
   code?: string;
-  usage?: CoachUsage;
+  usage?: CoachUsage | undefined;
   // "weekly_allowance" tells the free allowance apart from the daily safety cap (both are RATE_LIMIT).
   reason?: string;
-  allowance?: CoachAllowance;
+  allowance?: CoachAllowance | undefined;
   constructor(message: string, code?: unknown, usage?: unknown, extra?: { reason?: unknown; allowance?: unknown }) {
     super(message);
     this.name = "CoachServerError";
