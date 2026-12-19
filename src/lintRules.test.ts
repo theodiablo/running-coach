@@ -132,6 +132,18 @@ tester.run("seams/gps-through-geo-source", seams.rules["gps-through-geo-source"]
   invalid: [
     { code: "navigator.geolocation.clearWatch(1);", errors: [{ messageId: "seam" }] },
     { code: "const { geolocation } = navigator;", errors: [{ messageId: "seam" }] },
+    { code: 'const { "geolocation": g } = navigator;', errors: [{ messageId: "seam" }] },
+    { code: "let g; ({ geolocation: g } = navigator);", errors: [{ messageId: "seam" }] },
+    { code: 'navigator["geolocation"].clearWatch(1);', errors: [{ messageId: "seam" }] },
+  ],
+});
+
+tester.run("seams/best-efforts-through-helpers", seams.rules["best-efforts-through-helpers"], {
+  valid: ["const e = effortsFor(run);", "const b = run[key];"],
+  invalid: [
+    { code: "const e = run.bestEfforts;", errors: [{ messageId: "seam" }] },
+    { code: 'const e = run["bestEfforts"];', errors: [{ messageId: "seam" }] },
+    { code: "class C { #bestEfforts = 1; get() { return this.#bestEfforts; } }", errors: [{ messageId: "seam" }] },
   ],
 });
 
@@ -200,6 +212,23 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/views/N.tsx", "export function N({ a }: { a: number }) { useEffect(() => { go(a); }, []); return null; }\nimport { useEffect } from \"react\";\ndeclare function go(n: number): void;"), "react-hooks/exhaustive-deps"],
     [probe("src/views/O.tsx", "export const O = () => { alert(1); return null; };"), "eslint/no-alert"],
     [probe("src/views/W.tsx", "export const W = () => <p>{new Date().getFullYear()}</p>;"), "react/purity"],
+    [probe("src/utils/plan2.ts", "declare function buildPlan(...a: unknown[]): void; buildPlan(1, 2, 3, 4, 5, {});"), "local/build-plan-style"],
+    [probe("src/modals/Sheet.tsx", "declare const ModalOverlay: (p: { children: string }) => null; export const S = () => <ModalOverlay>x</ModalOverlay>;"), "local/modal-dismissable"],
+    [probe("src/views/In.tsx", "declare const setV: (n: number) => void; export const I = () => <input onChange={e => setV(parseFloat(e.target.value) || 0)}/>;"), "local/no-parse-or-zero-in-onchange"],
+    [probe("src/utils/dist.ts", "declare function haversineM(a: number, b: number): number; export let t = 0; t += haversineM(1, 2);"), "local/no-summed-haversine"],
+    [probe("src/utils/hr.ts", "export const s = (route: { stats: { hrSamples: unknown } }) => route.stats.hrSamples;"), "local/hr-samples-through-expand"],
+    [probe("src/utils/db.ts", 'declare const admin: { from(t: string): { select(c: string): Promise<{ data: unknown; error: unknown }> } }; export async function f() { const { data } = await admin.from("t").select("id"); return data; }'), "local/supabase-check-error"],
+    [probe("supabase/functions/y/index.mjs", 'export async function f(admin) { const { data } = await admin.rpc("x", {}); return data; }'), "local/supabase-check-error"],
+    [probe("src/utils/warm.ts", 'import("./x");'), "local/dynamic-import-catch"],
+    [probe("src/utils/any.ts", "export const a = (x: any) => x;"), "typescript/no-explicit-any"],
+    [probe("src/utils/v.ts", "export function f() { var a = 1; return a; }"), "eslint/no-var"],
+    [probe("src/utils/c.ts", "export function f() { let a = 1; return a; }"), "eslint/prefer-const"],
+    [probe("src/utils/u.ts", "export function f(a: number, _b: number) { return a; }"), "eslint/no-unused-vars"],
+    [probe("src/health/ios/a.ts", "export const d = new Date().toISOString().slice(0, 10);"), "seams/no-iso-date-slice"],
+    [probe("vitest.config.ts", "export const a = (x: any) => x;"), "typescript/no-explicit-any"],
+    [probe("scripts/s.mjs", "export function f() { let a = 1; a = 2; return a; }"), "eslint/no-useless-assignment"],
+    [probe("scripts/u.mjs", "export function f(a, _b) { return a; }"), "eslint/no-unused-vars"],
+    [probe("scripts/n.mjs", "export const a = undefinedThing;"), "eslint/no-undef"],
   ];
   const clean: [string, string][] = [
     [probe("src/geo/web.ts", "navigator.geolocation.clearWatch(1);"), "seams/gps-through-geo-source"],
@@ -208,6 +237,8 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/utils/r.test.ts", 'import { motion } from "framer-motion"; motion();'), "seams/css-only-animations"],
     [probe("src/marketing/S.tsx", "export const S = () => <p className=\"text-[11px]\" />;"), "local/no-arbitrary-design-values"],
     [probe("src/utils/t.ts", "// oxlint-disable-next-line seams/no-iso-date-slice -- UTC on purpose\nexport const d = new Date().toISOString().slice(0, 10);"), "seams/no-iso-date-slice"],
+    [probe("supabase/functions/z/index.ts", "export const a = (x: any) => x;"), "typescript/no-explicit-any"],
+    [probe("src/utils/plan3.test.ts", "declare function buildPlan(...a: unknown[]): void; buildPlan(1, 2, 3, 4, 5, {});"), "local/build-plan-style"],
   ];
   const ui = probe("src/views/U.tsx", 'import { H } from "@pianissimoproject/capacitor-health-connect"; H.x();');
 

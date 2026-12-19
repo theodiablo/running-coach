@@ -1,14 +1,31 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": [],
-  "jsPlugins": ["./lint-rules/local.js", "./lint-rules/seams.js"],
-  "categories": { "correctness": "off" },
-  "env": { "builtin": true },
-  "ignorePatterns": ["dist", "android", "ios"],
+  "jsPlugins": [
+    "./lint-rules/local.js",
+    "./lint-rules/seams.js"
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "env": {
+    "builtin": true
+  },
+  "ignorePatterns": [
+    "/dist",
+    "/android",
+    "/ios"
+  ],
   "overrides": [
     {
-      "files": ["evals/**/*.{js,mjs}", "scripts/**/*.{js,mjs}", "lint-rules/**/*.js"],
-      "env": { "node": true },
+      "files": [
+        "evals/**/*.{js,mjs}",
+        "scripts/**/*.{js,mjs}",
+        "lint-rules/**/*.js"
+      ],
+      "env": {
+        "node": true
+      },
       "rules": {
         "constructor-super": "error",
         "for-direction": "error",
@@ -62,7 +79,16 @@
         "no-unsafe-optional-chaining": "error",
         "no-unused-labels": "error",
         "no-unused-private-class-members": "error",
-        "no-unused-vars": "error",
+        "no-unused-vars": [
+          "error",
+          {
+            "varsIgnorePattern": "^$",
+            "argsIgnorePattern": "^$",
+            "caughtErrorsIgnorePattern": "^$",
+            "destructuredArrayIgnorePattern": "^$"
+          }
+        ],
+        "no-useless-assignment": "error",
         "no-useless-backreference": "error",
         "no-useless-catch": "error",
         "no-useless-escape": "error",
@@ -74,14 +100,36 @@
       }
     },
     {
-      "files": ["src/**/*.{ts,tsx}", "vite.config.ts"],
-      "plugins": ["typescript", "react"],
-      "env": { "browser": true },
+      "files": [
+        "src/**/*.{ts,tsx}",
+        "*.config.ts",
+        "scripts/**/*.{ts,tsx}",
+        "lint-rules/**/*.ts"
+      ],
+      "plugins": [
+        "typescript",
+        "react"
+      ],
+      "env": {
+        "browser": true
+      },
       "rules": {
         "no-array-constructor": "error",
         "no-unused-expressions": "error",
-        "no-unused-vars": "error",
+        "no-unused-vars": [
+          "error",
+          {
+            "varsIgnorePattern": "^$",
+            "argsIgnorePattern": "^$",
+            "caughtErrorsIgnorePattern": "^$",
+            "destructuredArrayIgnorePattern": "^$"
+          }
+        ],
         "no-alert": "error",
+        "no-var": "error",
+        "prefer-const": "error",
+        "prefer-rest-params": "error",
+        "prefer-spread": "error",
         "typescript/ban-ts-comment": "error",
         "typescript/no-duplicate-enum-values": "error",
         "typescript/no-empty-object-type": "error",
@@ -113,14 +161,26 @@
         "react/purity": "error",
         "react/set-state-in-render": "error",
         "react/unsupported-syntax": "warn",
-        "react/only-export-components": ["error", { "allowConstantExport": true }],
-        "local/max-comment-lines": ["error", { "max": 4 }],
+        "react/only-export-components": [
+          "error",
+          {
+            "allowConstantExport": true
+          }
+        ],
+        "local/max-comment-lines": [
+          "error",
+          {
+            "max": 4
+          }
+        ],
         "local/supabase-check-error": "error",
         "local/dynamic-import-catch": "error"
       }
     },
     {
-      "files": ["src/**/*.{ts,tsx}"],
+      "files": [
+        "src/**/*.{ts,tsx}"
+      ],
       "rules": {
         "seams/no-iso-date-slice": "error",
         "seams/no-regex-lookbehind": "error",
@@ -140,11 +200,19 @@
       }
     },
     {
-      "files": ["src/views/**/*.tsx", "src/modals/**/*.tsx", "src/components/**/*.tsx"],
-      "rules": { "seams/no-native-in-ui": "error" }
+      "files": [
+        "src/views/**/*.tsx",
+        "src/modals/**/*.tsx",
+        "src/components/**/*.tsx"
+      ],
+      "rules": {
+        "seams/no-native-in-ui": "error"
+      }
     },
     {
-      "files": ["src/**/*.test.{ts,tsx}"],
+      "files": [
+        "src/**/*.test.{ts,tsx}"
+      ],
       "rules": {
         "seams/no-regex-lookbehind": "off",
         "seams/gps-through-geo-source": "off",
@@ -163,26 +231,102 @@
         "local/hr-samples-through-expand": "off"
       }
     },
-    { "files": ["src/geo/**"], "rules": { "seams/gps-through-geo-source": "off" } },
-    { "files": ["src/components/cachedTileLayer.ts"], "rules": { "seams/tiles-through-cache": "off" } },
-    { "files": ["src/telemetry/posthog.ts"], "rules": { "seams/telemetry-sdk": "off" } },
-    { "files": ["src/hooks/useKeepAwake.ts"], "rules": { "seams/keep-awake-hook": "off" } },
-    { "files": ["src/utils/plan.ts"], "rules": { "seams/goal-from-settings": "off" } },
-    { "files": ["src/utils/bestEfforts.ts", "src/bestEffortsBackfill.ts"], "rules": { "seams/best-efforts-through-helpers": "off" } },
-    { "files": ["src/utils/geo.ts"], "rules": { "local/no-summed-haversine": "off" } },
-    { "files": ["src/marketing/**"], "rules": { "local/no-arbitrary-design-values": "off" } },
     {
-      "files": ["src/**/*.{js,jsx}"],
-      "rules": { "local/forbid-file": ["error", "App source is TypeScript: rename to .ts, or .tsx if it contains JSX."] }
-    },
-    {
-      "files": ["scripts/ui-snapshots/**"],
-      "globals": { "document": "readonly", "Image": "readonly" }
-    },
-    {
-      "files": ["supabase/functions/**/*.{ts,mjs}"],
+      "files": [
+        "src/geo/**"
+      ],
       "rules": {
-        "local/max-comment-lines": ["error", { "max": 4 }],
+        "seams/gps-through-geo-source": "off"
+      }
+    },
+    {
+      "files": [
+        "src/components/cachedTileLayer.ts"
+      ],
+      "rules": {
+        "seams/tiles-through-cache": "off"
+      }
+    },
+    {
+      "files": [
+        "src/telemetry/posthog.ts"
+      ],
+      "rules": {
+        "seams/telemetry-sdk": "off"
+      }
+    },
+    {
+      "files": [
+        "src/hooks/useKeepAwake.ts"
+      ],
+      "rules": {
+        "seams/keep-awake-hook": "off"
+      }
+    },
+    {
+      "files": [
+        "src/utils/plan.ts"
+      ],
+      "rules": {
+        "seams/goal-from-settings": "off"
+      }
+    },
+    {
+      "files": [
+        "src/utils/bestEfforts.ts",
+        "src/bestEffortsBackfill.ts"
+      ],
+      "rules": {
+        "seams/best-efforts-through-helpers": "off"
+      }
+    },
+    {
+      "files": [
+        "src/utils/geo.ts"
+      ],
+      "rules": {
+        "local/no-summed-haversine": "off"
+      }
+    },
+    {
+      "files": [
+        "src/marketing/**"
+      ],
+      "rules": {
+        "local/no-arbitrary-design-values": "off"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.{js,jsx}"
+      ],
+      "rules": {
+        "local/forbid-file": [
+          "error",
+          "App source is TypeScript: rename to .ts, or .tsx if it contains JSX."
+        ]
+      }
+    },
+    {
+      "files": [
+        "scripts/ui-snapshots/**"
+      ],
+      "globals": {
+        "document": "readonly",
+        "Image": "readonly"
+      }
+    },
+    {
+      "files": [
+        "supabase/functions/**/*.{ts,mjs}"
+      ],
+      "rules": {
+        "local/max-comment-lines": [
+          "error",
+          {
+            "max": 4
+          }
+        ],
         "local/supabase-check-error": "error",
         "seams/npm-specifiers": "error"
       }

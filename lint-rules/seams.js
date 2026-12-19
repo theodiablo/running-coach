@@ -6,19 +6,28 @@ const rule = (message, create) => ({
   create: (context) => create((node) => context.report({ node, messageId: "seam" })),
 });
 
-const propName = (m) => (!m.computed && m.property.type === "Identifier" ? m.property.name : null);
+// The static name of a member or pattern key: `a.b`, `a["b"]`, `this.#b`.
+const keyName = (key, computed) =>
+  key.type === "Literal" && typeof key.value === "string" ? key.value
+    : !computed && (key.type === "Identifier" || key.type === "PrivateIdentifier") ? key.name
+      : null;
+const propName = (m) => keyName(m.property, m.computed);
 
-const restrictedProperty = (object, property, message) => rule(message, (report) => ({
-  MemberExpression(node) {
-    if (node.object.type === "Identifier" && node.object.name === object && propName(node) === property) report(node);
-  },
-  VariableDeclarator(node) {
-    if (node.id.type !== "ObjectPattern" || node.init?.type !== "Identifier" || node.init.name !== object) return;
-    for (const p of node.id.properties) {
-      if (p.type === "Property" && !p.computed && p.key.name === property) report(p);
+const restrictedProperty = (object, property, message) => rule(message, (report) => {
+  const destructured = (pattern, source) => {
+    if (pattern.type !== "ObjectPattern" || source?.type !== "Identifier" || source.name !== object) return;
+    for (const p of pattern.properties) {
+      if (p.type === "Property" && keyName(p.key, p.computed) === property) report(p);
     }
-  },
-}));
+  };
+  return {
+    MemberExpression(node) {
+      if (node.object.type === "Identifier" && node.object.name === object && propName(node) === property) report(node);
+    },
+    VariableDeclarator(node) { destructured(node.id, node.init); },
+    AssignmentExpression(node) { destructured(node.left, node.right); },
+  };
+});
 
 const restrictedImport = (re, message) => rule(message, (report) => {
   const check = (node) => {
