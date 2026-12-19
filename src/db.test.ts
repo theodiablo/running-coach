@@ -56,8 +56,8 @@ vi.mock("./supabase", () => ({
             const cur = await Promise.resolve(h.state.result); // a test may park a deferred read here
             if (cur instanceof Error) throw cur;
             const at = (cur.data as { updated_at?: string } | null)?.updated_at;
-            if (!at || Date.parse(at) !== Date.parse(where.updated_at)) return { data: [], error: null };
-            const { error } = await h.upsert({ user_id: where.user_id, ...row });
+            if (!at || Date.parse(at) !== Date.parse(where.updated_at ?? "")) return { data: [], error: null };
+            const { error } = await h.upsert({ user_id: where.user_id ?? "", ...row });
             return error ? { data: null, error } : { data: [{ updated_at: row.updated_at }], error: null };
           },
         };
@@ -256,7 +256,7 @@ describe("db store — another device wrote meanwhile", () => {
     await settle();
 
     expect(h.upsert).toHaveBeenCalledTimes(1);
-    expect(h.upsert.mock.calls[0][0].data).toEqual({
+    expect(h.upsert.mock.calls[0]![0].data).toEqual({
       rc_runs: [run("june", "2026-06-05"), run("march", "2026-03-21")],
       rc_settings: { a: 2 },
     });
@@ -272,7 +272,7 @@ describe("db store — another device wrote meanwhile", () => {
     db.set("rc_runs", [run("c", "2026-06-03"), run("b", "2026-06-02")]); // added c, deleted a
     await settle();
 
-    expect(h.upsert.mock.calls[0][0].data).toEqual({
+    expect(h.upsert.mock.calls[0]![0].data).toEqual({
       rc_runs: [run("c", "2026-06-03"), run("b", "2026-06-02"), run("old", "2026-03-01")],
     });
   });
@@ -287,7 +287,7 @@ describe("db store — another device wrote meanwhile", () => {
     db.set("rc_runs", [run("b", "2026-06-02"), run("a", "2026-06-01")]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(2);
-    expect(h.upsert.mock.calls[1][0].data).toEqual({ rc_runs: [run("b", "2026-06-02"), run("a", "2026-06-01")] });
+    expect(h.upsert.mock.calls[1]![0].data).toEqual({ rc_runs: [run("b", "2026-06-02"), run("a", "2026-06-01")] });
     expect(refreshed).not.toHaveBeenCalled();
     unsub();
   });
@@ -298,7 +298,7 @@ describe("db store — another device wrote meanwhile", () => {
     loadOk({ rc_runs: [run("x", "2026-01-01")] }, at(Date.now() - 3_600_000));
     db.set("rc_notes", "n");
     await settle();
-    expect(h.upsert.mock.calls[0][0].data).toEqual({ rc_runs: [run("x", "2026-01-01")], rc_notes: "n" });
+    expect(h.upsert.mock.calls[0]![0].data).toEqual({ rc_runs: [run("x", "2026-01-01")], rc_notes: "n" });
   });
 
   it("does not save when the pre-save check cannot reach the server, and retries", async () => {
@@ -524,7 +524,7 @@ describe("db store — offline boot", () => {
     expect(await db.get("rc_notes")).toBe("kept");
     expect(refreshed).toHaveBeenCalledTimes(1);
     expect(h.upsert).toHaveBeenCalledTimes(1);
-    expect(h.upsert.mock.calls[0][0]).toMatchObject({ data: { rc_runs: ["newer elsewhere"], rc_notes: "kept" } });
+    expect(h.upsert.mock.calls[0]![0]).toMatchObject({ data: { rc_runs: ["newer elsewhere"], rc_notes: "kept" } });
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
     unsub();
   });
@@ -910,6 +910,34 @@ describe("db store — merges that the UI has not seen", () => {
     expect(await initStore("u1")).toBe("loaded");
     await settle();
     expect(serverRuns()).toEqual([run("mine", "2026-06-02"), run("a", "2026-06-01"), run("theirs", "2026-05-01")]);
+  });
+
+  it.each(["online", "offline"] as const)("a snapshot saved from a stale UI still merges on the next %s boot", async mode => {
+    const mine = run("june", "2026-06-05");
+    loadOk({ rc_runs: [mine] }, at(Date.now() - 60_000));
+    await initStore("u1");
+    const unsub = subscribeStoreRefresh(() => false);
+    loadOk({ rc_runs: [mine, run("march", "2026-03-21")] }, at(Date.now() - 1000));
+    db.set("rc_notes", "a");
+    await settle(); // merged and saved; the UI never remounted
+    const row = h.state.result;
+    h.state.result = new Promise(() => {}) as never; // the app is frozen mid-read (pagehide)
+    db.set("rc_runs", [run("new", "2026-12-19"), mine]); // stale list, snapshotted before the read
+    await settle();
+    unsub();
+    clearStore();
+    h.state.result = row;
+    if (mode === "offline") {
+      loadThrows();
+      expect(await initStore("u1")).toBe("offline");
+      h.state.result = row as never;
+      window.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(10);
+    } else {
+      expect(await initStore("u1")).toBe("loaded");
+    }
+    await settle();
+    expect(serverRuns()).toEqual([run("new", "2026-12-19"), mine, run("march", "2026-03-21")]);
   });
 
   it("never merges into a row that vanished: nothing is written", async () => {

@@ -221,11 +221,8 @@ function tryOfflineBoot(uid: string): StoreInitResult {
   if (snap && snap.userId === uid && (snap.base || snap.savedAt > (mirror.serverUpdatedAt || 0))
     && snap.data && typeof snap.data === "object") {
     cache = snap.data as Record<string, unknown>;
-    if (snap.base) {
-      base = snap.base;
-      confirmedAt = snap.baseAt ?? 0;
-      confirmedIso = snap.baseIso ?? null;
-    }
+    // Its edits were made on snap.base, not on the mirror: the first save merges from there.
+    if (snap.base) staleBase = snap.base;
     lastLocalWriteAt = snap.savedAt;
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(() => void flush(), 600);
@@ -299,7 +296,7 @@ function restoreSnapshot(uid: string, serverUpdatedAt: string | null, server: Re
   if (snap.base && snap.data && typeof snap.data === "object") {
     // Unconfirmed edits with their ancestor: merge in whatever landed since, whoever's clock is ahead.
     const local = snap.data as Record<string, unknown>;
-    cache = (snap.baseAt ?? 0) === serverAt ? local : mergeBlobs(snap.base, local, server);
+    cache = serverUpdatedAt ? mergeBlobs(snap.base, local, server) : local;
     lastLocalWriteAt = snap.savedAt;
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(() => void flush(), 600);
@@ -313,8 +310,8 @@ function restoreSnapshot(uid: string, serverUpdatedAt: string | null, server: Re
   }
 }
 
-// `base`/`baseAt`/`baseIso`: the confirmed row the edits were made on (absent in older snapshots).
-type Snapshot = { userId: string; data: unknown; savedAt: number; base?: Record<string, unknown>; baseAt?: number; baseIso?: string | null };
+// `base`: the row the edits were made on, as the UI saw it (absent in older snapshots).
+type Snapshot = { userId: string; data: unknown; savedAt: number; base?: Record<string, unknown> };
 
 function readSnapshot(): Snapshot | null {
   try {
@@ -328,7 +325,7 @@ function writeSnapshot() {
   try {
     // The edit's own time, not now: a re-save must not make an old edit outrank a newer foreign write.
     localStorage.setItem(UNSYNCED_STATE_KEY, JSON.stringify({
-      userId, data: cache, savedAt: lastLocalWriteAt ?? Date.now(), base: staleBase ?? base, baseAt: confirmedAt, baseIso: confirmedIso,
+      userId, data: cache, savedAt: lastLocalWriteAt ?? Date.now(), base: staleBase ?? base,
     }));
   } catch { /* quota / storage unavailable — the upsert may still succeed */ }
 }

@@ -69,7 +69,7 @@ describe("mergeBlobs — real data shapes", () => {
     const local = { rc_runs: base.rc_runs, rc_plan: { ...plan(linked), note: 2 } };
     const out = mergeBlobs(base, local, server);
     expect(out.rc_runs).toEqual([{ id: "r0", date: "2026-05-01" }]);
-    expect((out.rc_plan as { weeks: { sessions: object[] }[] }).weeks[0].sessions[0]).toEqual({ id: "s1", done: false, runId: null });
+    expect((out.rc_plan as { weeks: { sessions: object[] }[] }).weeks[0]?.sessions[0]).toEqual({ id: "s1", done: false, runId: null });
   });
 
   it("unions stretch entries logged on both devices", () => {
