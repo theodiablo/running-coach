@@ -9,13 +9,14 @@ import { currentLocaleTag } from "../i18n";
 import { RUN_ACTIVITIES } from "../types";
 import type { Run } from "../types";
 import { carryPrefill } from "../utils/carryPrefill";
-import { fmt, ymd } from "../utils/format";
+import { fmt } from "../utils/format";
 import { routeSketchPath } from "../utils/routeSketch";
 import {
   EFFORT_UNSET, durToSec, paceWarning, runFormComplete, runFormErrors, runFormToPatch, secToDur, setRunField,
   type RunFormValues,
 } from "../utils/runForm";
 import type { RunPrefill } from "../utils/runPrefill";
+import { useToday } from "../hooks/useToday";
 
 const RUN_TYPES = ["EASY", "LONG", "TEMPO", "INTERVALS", "RACE", "WALK"];
 const SKETCH_W = 320, SKETCH_H = 112;
@@ -34,9 +35,10 @@ type RunReviewProps = {
 // of run, how hard it felt, anything to note. Typing a run in is LogView's job.
 export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunReviewProps) {
   const { t } = useTranslation();
+  const today = useToday();
   const indoor = prefill.source === "indoor";
   const recorded: RunFormValues = {
-    date: prefill.date || ymd(new Date()),
+    date: prefill.date || today,
     type: indoor ? "OTHER" : prefill.type || "EASY",
     activity: prefill.activity || "",
     km: indoor ? "" : prefill.km != null ? String(prefill.km) : "",

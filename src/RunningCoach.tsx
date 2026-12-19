@@ -124,6 +124,7 @@ type ProgressSub = "log" | "stats" | "badges";
 // native warms it at boot (isNative branch below) since the bundle is local.
 const CoachChat = lazy(() => import("./modals/CoachChat").then(m => ({ default: m.CoachChat })));
 import type { CoachChatSnapshot } from "./modals/CoachChat";
+import { dayStart, useToday } from "./hooks/useToday";
 // Lazy: the stretching sheet, player and figures load on first open.
 const StretchSheet = lazy(() => import("./modals/StretchSheet").then(m => ({ default: m.StretchSheet })));
 
@@ -868,8 +869,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
 
   const { previewTargetGoal, updateTargetGoal, updatePlanDays, horizonNote, dismissHorizon, setRaceInPlan, applyRaceDateChange, keepRaceDate } = usePlanActions({
     plan, settings, races, runs, uid, setPlan, savePlan, restorePlan, saveSettings, saveRaces, commitRaces, showToast });
+  const today = useToday();
   const dateChanges = raceDateChanges(races.participations, catalogue,
-    { editionId: settings.targetEditionId, raceDate: settings.raceDate }, races.dateAcks, ymd(new Date()));
+    { editionId: settings.targetEditionId, raceDate: settings.raceDate }, races.dateAcks, today);
 
   // Re-fetch + re-hydrate the catalogue (after a user contributes), so the new
   // entry shows immediately — contributions are instant + global.
@@ -1449,7 +1451,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // "What's next?": the post-race trigger is derived from where the runner
   // stands (and waits for anything else that is up); the race-first and manual
   // variants are opened by state. An answer of any kind spends the trigger.
-  const todayStr = ymd(new Date());
+  const todayStr = today;
   // A lazy surface whose chunk can't load closes itself and says so; the next open retries.
   const chunkFail = (s: { reset: () => void }, close: () => void) => () => { s.reset(); close(); showToast(t("coach.errors.transport.offline"), "err"); };
   const phaseInfo = planPhase({ plan, settings, participations: races.participations || [], runs }, todayStr);
@@ -1553,7 +1555,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         <ChunkLoadBoundary fallback={null}
           onError={() => { setStretchOpen(null); showToast(t("stretch.loadError"), "err"); }}>
           <Suspense fallback={<div className="fixed inset-0 bg-page z-50"/>}>
-            <StretchSheet target={stretchOpen.target} weekCount={stretchesThisWeek(stretchLog, new Date())} log={stretchLog}
+            <StretchSheet target={stretchOpen.target} weekCount={stretchesThisWeek(stretchLog, dayStart(today))} log={stretchLog}
               voice={settings.stretchVoice !== false} onVoiceChange={on => patchSettings({ stretchVoice: on })}
               onComplete={logStretch} onClose={() => setStretchOpen(null)}/>
           </Suspense>

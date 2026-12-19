@@ -47,9 +47,10 @@ import { DistanceRangeSlider } from "../components/races/DistanceRangeSlider";
 import { deriveAge, tanakaMaxHR } from "../utils/hr";
 import { buildPlan } from "../utils/plan";
 import type { PlanSessionInput } from "../utils/plan";
-import { ymd, fmt } from "../utils/format";
+import { addDays, ymd, fmt } from "../utils/format";
 import { OPEN_BLOCK_WEEKS } from "../utils/openBlocks";
 import type { CatalogueEdition, CatalogueRace, GoalKind, HealthAck, HrMethod, Intent, JoinedEdition, OpenTarget, RunsWith, SettingsState, WatchBrand } from "../types";
+import { useToday } from "../hooks/useToday";
 
 type OnboardingProgress = Partial<SettingsState>;
 type OnboardingCompletePayload = {
@@ -106,8 +107,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   // save so the choice survives a mid-flow refresh.
   const uiLang: LangId = isLangId(settings.language) ? settings.language : currentLang();
   const pickLang = (id: LangId) => { void setLocale(id); onSaveProgress({ language: id }, Math.min(stepIdx, seq.indexOf("health"))); };
-  const today = ymd(new Date());
-  const tomorrow = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); })();
+  const today = useToday();
+  const tomorrow = addDays(today, 1);
 
   // A group invite carried through sign-up is only peeked here; RunningCoach spends it after onboarding.
   const [invitedEdition] = useState(() => peekJoinIntent()?.editionId ?? null);
@@ -179,7 +180,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const [selKey,  setSelKey]  = useState("5");
 
   // Heart rate (optional). Birth year, not age, so it never goes stale.
-  const thisYear = new Date().getFullYear();
+  const thisYear = Number(today.slice(0, 4));
   const [birthYear, setBirthYear] = useState(String(settings.birthYear || ""));
   const [maxHR,  setMaxHR]  = useState(String(settings.maxHR || ""));
   const [restHR, setRestHR] = useState(String(settings.restHR || 60));

@@ -10,6 +10,7 @@ import {
 import type { AppUpdate } from "../utils/version";
 import type { ReviewPromptState, Run } from "../types";
 import { PLAY_UPDATE_PROMPT_KEY } from "../constants";
+import { useToday } from "../hooks/useToday";
 
 // Times the store prompts, only when Home is calm: never over a recorder, a modal
 // or another one-time sheet. Play's update dialog opens here; the review card is
@@ -43,7 +44,7 @@ export function StorePrompts({ calm, update, runs, reviewChannel, reviewState, r
   onMomentSpent: (ask: number | null) => void;
 }) {
   const playCode = update?.via === "play" && notStarted(update.status) ? update.versionCode : null;
-  const today = ymd(new Date());
+  const today = useToday();
   const playRecord = readPlayPrompt();
   const playDue = playCode != null && !promptedThisSession.has(playCode) && playPromptDue(playCode, playRecord, today);
 

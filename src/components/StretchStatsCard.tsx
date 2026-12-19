@@ -4,12 +4,14 @@ import { PersonStanding } from "lucide-react";
 import { StretchHistory } from "../modals/StretchHistory";
 import { stretchSummary } from "../utils/stretchSuggest";
 import type { StretchLogEntry } from "../utils/stretchSuggest";
+import { dayStart, useToday } from "../hooks/useToday";
 
 /** Stretching in Progress → Stats: its own card, never folded into the running totals (docs/stretching.md). */
 export function StretchStatsCard({ log, days }: { log: StretchLogEntry[]; days: number | null }) {
   const { t } = useTranslation();
   const [history, setHistory] = useState(false);
-  const { count, sec, weeks } = stretchSummary(log, new Date(), days);
+  const today = useToday();
+  const { count, sec, weeks } = stretchSummary(log, dayStart(today), days);
   const perWeek = Math.round((count / weeks) * 10) / 10;
   return (
     <div className="bg-surface rounded-2xl p-4 space-y-2">

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Star, Target, X, Check, Plus, Trophy, ChevronRight } from "lucide-react";
 import { t as tGlobal } from "../i18n";
 import { track } from "../telemetry";
-import { fmt, ymd } from "../utils/format";
+import { fmt } from "../utils/format";
 import { findEdition, editionLabel, isPersonalBest, knownRaces } from "../utils/races";
 import { listKnownRaces, reportRace } from "../races";
 import { syncFieldGoal } from "../raceField";
@@ -21,6 +21,7 @@ import type { JoinedRace } from "../components/races/RaceForms";
 import { RaceSheet } from "../modals/RaceSheet";
 import { RemoveTargetConfirm } from "../components/races/RemoveTargetConfirm";
 import type { CatalogueRace, JoinedEdition, Participation, Plan, RacesState, Run, SettingsState } from "../types";
+import { dayStart, useToday } from "../hooks/useToday";
 
 const SEGMENTS = [["mine", "races.segments.mine"], ["find", "races.segments.find"]];
 
@@ -135,8 +136,8 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
     return () => { alive = false; };
   }, [openEditionId]);
 
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const todayStr = ymd(today);
+  const todayStr = useToday();
+  const today = dayStart(todayStr);
   const parts = races?.participations || [];
   // Where a plan with no race ends: only a race inside it can be folded in.
   const openEnd = plan && goalKind(plan) !== "race" ? planEndYmd(plan) : null;

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle, ArrowRight, CalendarX, ChevronLeft, ExternalLink, Flag, Mountain, Navigation, Star, Target, Trash2 } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
 import { INPUT_CLS } from "../constants";
-import { fmt, ymd } from "../utils/format";
+import { fmt } from "../utils/format";
 import { durToSec, secToDur } from "../utils/runForm";
 import { goalSuggestions, isPlausibleGoal, paceChanges, predictRaceSec, roundGoal } from "../utils/raceGoal";
 import { countryName } from "../utils/country";
@@ -18,6 +18,7 @@ import { RaceFieldCard } from "../components/races/RaceFieldCard";
 import { RaceGroupCard } from "../components/races/RaceGroupCard";
 import type { JoinedRace } from "../components/races/RaceForms";
 import type { CatalogueEdition, CatalogueRace, Participation, Plan, Run, SettingsState } from "../types";
+import { useToday } from "../hooks/useToday";
 
 type Props = {
   // A catalogue race (all its editions), or a lone edition the catalogue no longer lists.
@@ -64,7 +65,7 @@ function editionsOf(race: CatalogueRace | JoinedRace): CatalogueEdition[] {
 export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWishlist, setGoal, removePart, promote, saveResult, report, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, groupJoin, onGroupJoinClosed, clearGroupNews, isPremium, showToast, onClose }: Props) {
   const { t, i18n } = useTranslation();
   useDismissable(true, onClose);
-  const today = ymd(new Date());
+  const today = useToday();
   const editions = editionsOf(race).slice().sort((a, b) => {
     const au = a.date >= today, bu = b.date >= today;
     return au !== bu ? (au ? -1 : 1) : au ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date);

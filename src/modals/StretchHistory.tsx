@@ -2,9 +2,10 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
 import { currentLocaleTag } from "../i18n";
-import { fmt, weekKey, ymd } from "../utils/format";
+import { addDays, fmt, weekKey, ymd } from "../utils/format";
 import { stretchWeeks } from "../utils/stretchSuggest";
 import type { StretchLogEntry } from "../utils/stretchSuggest";
+import { useToday } from "../hooks/useToday";
 
 type StretchHistoryProps = {
   log: StretchLogEntry[];
@@ -15,13 +16,13 @@ type StretchHistoryProps = {
 const minutes = (sec: number) => Math.max(1, Math.round(sec / 60));
 
 /** The stretch log week by week: a tally per week, never a streak (docs/stretching.md). */
-export function StretchHistory({ log, now = new Date(), onClose }: StretchHistoryProps) {
+export function StretchHistory({ log, now, onClose }: StretchHistoryProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
-  const thisWeek = weekKey(ymd(now));
-  const lastWeekDay = new Date(now);
-  lastWeekDay.setDate(lastWeekDay.getDate() - 7);
-  const lastWeek = weekKey(ymd(lastWeekDay));
+  const today = useToday();
+  const day0 = now ? ymd(now) : today;
+  const thisWeek = weekKey(day0);
+  const lastWeek = weekKey(addDays(day0, -7));
   const weekLabel = (start: string) => start === thisWeek ? t("stretch.history.thisWeek")
     : start === lastWeek ? t("stretch.history.lastWeek") : t("stretch.history.weekOf", { date: fmt.sht(start) });
   const day = (e: StretchLogEntry) => new Date(e.date + "T12:00:00").toLocaleDateString(currentLocaleTag(), { weekday: "short", day: "numeric", month: "short" });

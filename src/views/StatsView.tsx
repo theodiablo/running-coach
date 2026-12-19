@@ -25,6 +25,7 @@ import { yearInReviewWindow, yearReview } from "../utils/yearReview";
 import { Card } from "../components/ui/Card";
 import { RowButton } from "../components/ui/RowButton";
 import type { Plan, RacesState, Run, SettingsState } from "../types";
+import { dayStart, useToday } from "../hooks/useToday";
 
 type StatsViewProps = {
   runs: Run[];
@@ -42,9 +43,9 @@ type Period = "4w" | "12w" | "all";
 type Windowed = StatsViewProps & { period: Period };
 
 // Whole Mon-Sun weeks, this one included, so the oldest weekly bar is never a partial week.
-function periodRuns<T extends { date: string }>(items: T[], period: Period): T[] {
+function periodRuns<T extends { date: string }>(items: T[], period: Period, today: string): T[] {
   if (period === "all") return items;
-  const cut = weekStart(new Date());
+  const cut = weekStart(dayStart(today));
   cut.setDate(cut.getDate() - 7 * ((period === "4w" ? 4 : 12) - 1));
   const from = ymd(cut);
   return items.filter(r => r.date >= from);
@@ -114,7 +115,7 @@ export function StatsView(props: StatsViewProps) {
 // Dec 1 to Jan 31 only: the story of the year just ended (or ending), for anyone with enough runs in it.
 function YearStoryRow({ runs, races, stretchLog, openYearStory }: StatsViewProps) {
   const { t, i18n } = useTranslation();
-  const today = ymd(new Date());
+  const today = useToday();
   const year = yearInReviewWindow(today);
   const ready = useMemo(() => year != null && !!yearReview({ runs, participations: races?.participations || [], stretch: stretchLog ?? null, year, today }),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
@@ -135,12 +136,13 @@ function Overview({runs, settings, stretchLog = [], plan, races, period}: Window
   // The user's goal pace, drawn on the pace trend so the reference line tracks
   // their actual target rather than a hardcoded 6:00. Dropped once the race is
   // behind them: a finished goal is not a line to chase.
-  const phase = plan ? planPhase({ plan, settings, participations: races?.participations, runs }, ymd(new Date())) : null;
+  const today = useToday();
+  const phase = plan ? planPhase({ plan, settings, participations: races?.participations, runs }, today) : null;
   const racePassed = phase?.phase === "debrief" || phase?.phase === "choosing" || phase?.phase === "recovery";
   const goalPace = !racePassed && settings && settings.goalSec && settings.distanceKm
     ? Number(settings.goalSec) / Number(settings.distanceKm) : 0;
 
-  const fRuns = periodRuns(runs, period);
+  const fRuns = periodRuns(runs, period, today);
 
   // Everything here except total TIME is a running measure. Cross-training has no
   // comparable distance or pace, and its HR would read as a running-fitness change that
@@ -332,11 +334,12 @@ const gapLabel = (diffSec: number, t: TFunction) =>
 // Project finish times from logged runs.
 function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
   const { t } = useTranslation();
+  const today = useToday();
   const [showLadder, setShowLadder] = useState(false);
   const [showHow, setShowHow] = useState(false);
 
   // Same period filter the Overview uses, so both halves of Stats agree.
-  const fRuns = periodRuns(runs, period);
+  const fRuns = periodRuns(runs, period, today);
 
   // Effective max HR: explicit setting → Tanaka from age → highest HR observed.
   const effMax = effectiveMaxHR(settings)
@@ -352,7 +355,6 @@ function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
 
   // The runner's own upcoming races come first; the ladder below is the general
   // picture, always flat, and collapsed while there are real races to look at.
-  const today = ymd(new Date());
   const targets = raceTargets(races?.participations, settings, today,
     id => (findEdition(id)?.edition?.elevation ?? null) as number | null);
   const LADDER = [5, 10, 20];

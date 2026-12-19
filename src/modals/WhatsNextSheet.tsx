@@ -6,7 +6,7 @@ import { useNearMeFilter } from "../hooks/useNearMeFilter";
 import { track } from "../telemetry";
 import { findEdition, flattenRaces } from "../utils/races";
 import { useRaceSearch } from "../hooks/useRaceSearch";
-import { fmt, ymd } from "../utils/format";
+import { fmt } from "../utils/format";
 import { BlockRecap } from "../components/BlockRecap";
 import type { BlockRecap as Recap } from "../utils/blockRecap";
 import {
@@ -14,6 +14,7 @@ import {
   type Feeling, type GoalOption, type WhatsNextVariant,
 } from "../utils/whatsNext";
 import type { OpenTarget, Participation, Run } from "../types";
+import { useToday } from "../hooks/useToday";
 
 // "What's next?": a recap of the block, how the runner feels, then the goals in
 // the order that answer suggests. One screen, one job: it only collects an
@@ -55,7 +56,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
   const later = () => answer({ choice: "later" });
   useEffect(() => { track("whats_next_shown", { variant }); }, [variant]);
 
-  const today = ymd(new Date());
+  const today = useToday();
   const near = useNearMeFilter("whatsnext_near_me");
   const lead = wishlistLead(participations, today);
   const nearLoc = near.nearMe ? near.loc : null;

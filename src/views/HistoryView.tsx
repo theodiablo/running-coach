@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { History, Pencil, Trash2, Map as MapIcon } from "lucide-react";
 import { currentLocaleTag } from "../i18n";
-import { fmt, weekKey, ymd } from "../utils/format";
+import { addDays, fmt, weekKey, ymd } from "../utils/format";
 import { RunRow } from "../components/RunRow";
 import { RouteMap } from "../components/RouteMap";
 import { useRouteTrace } from "../hooks/useRouteTrace";
@@ -10,6 +10,7 @@ import { EditRunModal } from "../modals/EditRunModal";
 import type { ReactNode } from "react";
 import { isCrossTraining } from "../types";
 import type { Run, RunPatch, RunHighlight, SettingsPage } from "../types";
+import { useToday } from "../hooks/useToday";
 
 type RouteMapLoaderProps = { run: Run };
 type HistoryViewProps = {
@@ -51,6 +52,7 @@ function RouteMapLoader({run}: RouteMapLoaderProps) {
 // The full run log, newest first, grouped by Mon-Sun week.
 export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, highlight, navKey, openSettings}: HistoryViewProps) {
   const { t } = useTranslation();
+  const today = useToday();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [editRun,   setEditRun]   = useState<Run | null>(null);
   const [mapId,     setMapId]     = useState<string | null>(null);
@@ -93,15 +95,13 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
     g.items.push(r);
     g.km += runKm(r);
   });
-  const now = new Date();
-  const thisWeek = weekKey(ymd(now));
-  const prev = new Date(now); prev.setDate(prev.getDate() - 7);
-  const lastWeek = weekKey(ymd(prev));
+  const thisWeek = weekKey(today);
+  const lastWeek = weekKey(addDays(today, -7));
   const weekLabel = (mon: string) => {
     if (mon === thisWeek) return t("progress.history.thisWeek");
     if (mon === lastWeek) return t("progress.history.lastWeek");
     const sun = new Date(mon + "T12:00:00"); sun.setDate(sun.getDate() + 6);
-    const to = mon.slice(0, 4) === String(now.getFullYear()) ? fmt.sht(ymd(sun))
+    const to = mon.slice(0, 4) === today.slice(0, 4) ? fmt.sht(ymd(sun))
       : sun.toLocaleDateString(currentLocaleTag(), {day:"numeric", month:"short", year:"numeric"});
     return t("progress.history.weekRange", {from: fmt.sht(mon), to});
   };
