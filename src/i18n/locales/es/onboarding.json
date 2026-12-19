@@ -47,11 +47,8 @@
   "race": {
     "title": "Tu carrera",
     "subtitle": "Busca tu carrera en el catálogo.",
-    "pickedMeta": "{{date}} · {{km}} km",
-    "pickedMetaElev": "{{date}} · {{km}} km · +{{m}} m",
     "change": "Cambiar",
     "searchPlaceholder": "Busca carreras, ciudades…",
-    "resultMeta": "{{place}} · {{date}} · {{km}} km",
     "addSubtitle": "La añadiremos como tu carrera objetivo y ayudarás a que otras personas la encuentren.",
     "manualLink": "Introducirla solo para mí →",
     "dateLabel": "Fecha de la carrera",

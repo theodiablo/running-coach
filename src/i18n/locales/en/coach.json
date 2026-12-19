@@ -33,7 +33,6 @@
     "confirmNoPlan": "Coach confirmation did not include a plan.",
     "revalidateFailed": "The proposal no longer validates — nothing was applied.",
     "noResponseToFlag": "No coach response to flag.",
-    "noConversation": "No coach conversation is open.",
     "server": {
       "RATE_LIMIT": "You've reached today's coach limit — try again tomorrow.",
       "NO_PLAN": "There's no training plan to adjust yet — build one first.",

@@ -191,8 +191,6 @@
     "runLine": "{{date}} · {{km}} km",
     "avgHrLabel": "FC media: ",
     "bpmValue": "{{bpm}} ppm",
-    "restLabel": "{{bpm}} ppm (reposo)",
-    "maxLabel": "{{bpm}} ppm (máx)",
     "info": {
       "title": "Cómo funcionan tus zonas",
       "label": "¿Cómo se calculan?",

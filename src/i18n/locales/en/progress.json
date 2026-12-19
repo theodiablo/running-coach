@@ -191,8 +191,6 @@
     "runLine": "{{date}} · {{km}} km",
     "avgHrLabel": "Avg HR: ",
     "bpmValue": "{{bpm}} bpm",
-    "restLabel": "{{bpm}} bpm (rest)",
-    "maxLabel": "{{bpm}} bpm (max)",
     "info": {
       "title": "How heart-rate zones work",
       "label": "How are they calculated?",
