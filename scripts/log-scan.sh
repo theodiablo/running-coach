@@ -35,17 +35,24 @@ failed=()
 anomalies="[]"
 for q in log-scan log-scan-errors; do
   sql="$(grep -v '^[[:space:]]*--' "$here/$q.sql" | tr -s ' \n' ' ')"
-  if ! logs="$(get "$api/analytics/endpoints/logs" \
-    --data-urlencode "sql=$sql" \
-    --data-urlencode "iso_timestamp_start=$start" \
-    --data-urlencode "iso_timestamp_end=$end")"; then
-    # 401/403 above: the token (docs/monitoring.md, Setup 1). 5xx: the query or Supabase.
-    echo "::error::$q.sql: log query failed (HTTP status above)"
-    failed+=("$q")
-    continue
-  fi
-  if [ "$(jq -r '.error // empty | tostring' <<<"$logs")" != "" ]; then
-    echo "::error::$q.sql: log query error: $(jq -c '.error' <<<"$logs")"
+  # The logs backend drops a heavy query now and then and asks for a retry: one more try.
+  err=""
+  for attempt in 1 2; do
+    if logs="$(get "$api/analytics/endpoints/logs" \
+      --data-urlencode "sql=$sql" \
+      --data-urlencode "iso_timestamp_start=$start" \
+      --data-urlencode "iso_timestamp_end=$end")"; then
+      err="$(jq -c '.error // empty' <<<"$logs")"
+      [ -z "$err" ] && break
+      err="log query error: $err"
+    else
+      # 401/403 above: the token (docs/monitoring.md, Setup 1). 5xx: the query or Supabase.
+      err="log query failed (HTTP status above)"
+    fi
+    [ "$attempt" = 1 ] && sleep 10
+  done
+  if [ -n "$err" ]; then
+    echo "::error::$q.sql: $err"
     failed+=("$q")
     continue
   fi
