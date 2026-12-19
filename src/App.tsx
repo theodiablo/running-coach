@@ -7,7 +7,7 @@ import { supabase } from "./supabase";
 import { rememberAppleGrant } from "./auth/appleSignIn";
 import { isNative, isIos, isAndroid } from "./native";
 import { stashCloudReturn } from "./cloudOauthPreinit";
-import { classifyAuthUrl, emailChangeOutcome, type RecoveryTokens } from "./utils/authCallback";
+import { classifyAuthUrl, emailChangeOutcome } from "./utils/authCallback";
 import { emitAuthNotice } from "./utils/authNotice";
 import { versionStatus, resolveAppUpdate, reviewChannelFor, requiredUpdatePending, withInstallState, type AppUpdate } from "./utils/version";
 import { playUpdateInfo, onPlayInstallState, installInfo, type PlayInstallState, type ReviewChannel } from "./storeBridge";
@@ -53,18 +53,14 @@ const initialUrl = typeof window !== "undefined" ? window.location.href : "";
 const RECOVERY_SETTLE_MS = 8000;
 
 // Redeem a password-reset callback into a session for the account the link was
-// sent to: token_hash (verifyOtp), ?code=, or an implicit-fragment session. A link
-// yielding none must fail: the device may hold ANOTHER account and the
-// new-password screen would set its password. Resolves to that account's id, or null if rejected.
-async function redeemRecovery(cb: { tokenHash: string | null; code: string | null; tokens: RecoveryTokens | null }, exchangeCode: boolean): Promise<string | null> {
+// sent to: token_hash (verifyOtp) or ?code=. A link yielding neither must fail:
+// the device may hold ANOTHER account and the new-password screen would set its
+// password. Resolves to that account's id, or null if rejected.
+async function redeemRecovery(cb: { tokenHash: string | null; code: string | null }, exchangeCode: boolean): Promise<string | null> {
   try {
     let uid: string | undefined;
     if (cb.tokenHash) {
       const { data, error } = await supabase.auth.verifyOtp({ token_hash: cb.tokenHash, type: "recovery" });
-      if (error) throw error;
-      uid = data.user?.id;
-    } else if (cb.tokens) {
-      const { data, error } = await supabase.auth.setSession({ access_token: cb.tokens.accessToken, refresh_token: cb.tokens.refreshToken });
       if (error) throw error;
       uid = data.user?.id;
     } else if (cb.code && exchangeCode) {
@@ -412,10 +408,11 @@ export default function App() {
     // Only ours to clean up: a ?code= belongs to supabase-js, which reads it
     // asynchronously and strips it once spent. Stripping it here would race
     // that read and leave the link unredeemed.
-    if (cb.tokenHash || cb.tokens) {
-      const url = new URL(window.location.href);
+    const url = new URL(window.location.href);
+    const implicit = url.hash.includes("access_token=");
+    if (cb.tokenHash || implicit) {
       for (const k of ["token_hash", "type"]) url.searchParams.delete(k);
-      const hash = cb.tokens ? "" : url.hash; // a live session must not linger in the URL
+      const hash = implicit ? "" : url.hash; // an unredeemed session must not linger in the URL
       window.history.replaceState({}, "", `${url.pathname}${url.search}${hash}`);
     }
     redeemRecovery(cb, false).then(uid => { if (uid) setRecovering(uid); else setResetLinkFailed(true); });
