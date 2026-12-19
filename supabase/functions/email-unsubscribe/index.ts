@@ -2,7 +2,7 @@
 // it reaches its own row only). POST only, never GET, since mail scanners prefetch links. Two forms: the /unsubscribe/<t>
 // page's JSON, and a mail client's RFC 8058 one-click POST. Unknown tokens answer `{ state: "gone" }`. docs/email.md.
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { isUnsubToken, UNSUB_MAX_BODY, unsubRequest, unsubResponse } from "../_shared/emailPrefs.mjs";
 import { rateMax } from "../_shared/raceGroup.mjs";
 

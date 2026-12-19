@@ -2,7 +2,7 @@
 // Recovery for a late or lost webhook after a purchase or a restore. Same write as the webhook, never the
 // client's word: the caller only picks WHEN the read happens. docs/monetization.md ("The purchase flow").
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { syncEventId } from "../_shared/revenuecat.mjs";
 import { rcConfigured, syncUser } from "../_shared/revenuecatSync.ts";
 
