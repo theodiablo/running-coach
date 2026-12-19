@@ -199,6 +199,7 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("supabase/functions/x/index.ts", 'import { serve } from "https://deno.land/std/http/server.ts"; serve();'), "seams/npm-specifiers"],
     [probe("src/views/N.tsx", "export function N({ a }: { a: number }) { useEffect(() => { go(a); }, []); return null; }\nimport { useEffect } from \"react\";\ndeclare function go(n: number): void;"), "react-hooks/exhaustive-deps"],
     [probe("src/views/O.tsx", "export const O = () => { alert(1); return null; };"), "eslint/no-alert"],
+    [probe("src/views/W.tsx", "export const W = () => <p>{new Date().getFullYear()}</p>;"), "react/purity"],
   ];
   const clean: [string, string][] = [
     [probe("src/geo/web.ts", "navigator.geolocation.clearWatch(1);"), "seams/gps-through-geo-source"],
