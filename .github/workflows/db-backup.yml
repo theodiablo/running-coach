@@ -87,6 +87,7 @@ env:
 jobs:
   backup:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # The backup role trusts only this environment (infra/backup.tf).
     environment: backup
     steps:

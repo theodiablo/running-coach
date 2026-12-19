@@ -15,7 +15,6 @@ export const billingLogOut = () => provider.logOut();
 export const getPlans = (): Promise<BillingPlan[] | { error: BillingErrorKind }> => provider.getPlans();
 export const purchase = (plan: PlanId): Promise<PurchaseResult> => provider.purchase(plan);
 export const restore = (): Promise<RestoreResult> => provider.restore();
-export const manageUrl = () => provider.manageUrl();
 
 /** Opens the store's subscription page. Android must not use @capacitor/browser (Custom Tabs can kill the process): see UpdatePrompt. */
 export async function openManage(): Promise<boolean> {

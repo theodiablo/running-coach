@@ -33,7 +33,6 @@
     "confirmNoPlan": "La confirmation du coach ne contenait pas de plan.",
     "revalidateFailed": "La proposition n'est plus valide. Rien n'a été appliqué.",
     "noResponseToFlag": "Aucune réponse du coach à signaler.",
-    "noConversation": "Aucune conversation avec le coach n'est ouverte.",
     "server": {
       "RATE_LIMIT": "Tu as atteint la limite du coach pour aujourd'hui. Réessaie demain.",
       "NO_PLAN": "Il n'y a pas encore de plan d'entraînement à ajuster. Crée-en un d'abord.",

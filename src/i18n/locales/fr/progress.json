@@ -191,8 +191,6 @@
     "runLine": "{{date}} · {{km}} km",
     "avgHrLabel": "FC moy. : ",
     "bpmValue": "{{bpm}} bpm",
-    "restLabel": "{{bpm}} bpm (repos)",
-    "maxLabel": "{{bpm}} bpm (max)",
     "info": {
       "title": "Comment fonctionnent tes zones",
       "label": "Comment c'est calculé ?",

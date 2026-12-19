@@ -73,3 +73,13 @@ run, with splits adding up to 11 minutes more than the run's own time.
   pause can only make an effort slower, never invent one.
 - Runs saved before `stats.pauses` existed have no located pauses and read as
   before.
+
+## Rules summarised in CLAUDE.md
+
+**Which seconds of a run were walked is nowhere on the run** — the trace is the
+only record — so the running-only breakdown is derived at display time by
+`runWalkBreakdown` (`src/utils/runSegments.ts`), never stored, and split against
+the run's OWN pace distribution (no absolute walking threshold exists: a
+beginner runs at 9:00/km and a fit runner walks at 8:00/km). It returns null
+unless the run really reads as two modes, and the card says "estimate".
+Detail: `docs/run-analysis.md`.

@@ -9,7 +9,7 @@ import { LIVE_PUBLISHED_KEY, LIVE_PUBLISH_TOKEN_KEY, LIVE_RUN_KEY, LIVE_SHARE_KE
 
 const h = vi.hoisted(() => {
   // `message` matters as well as `code`: two different constraints both surface
-  // as 23505 here (the primary key, and the share_token unique index), and only
+  // as 23505 here (the primary key, and the publish_token unique index), and only
   // the message tells them apart.
   type DbError = { code?: string; message?: string };
   const insert = vi.fn<(row: Record<string, unknown>) => Promise<{ error: DbError | null }>>(
@@ -453,17 +453,6 @@ describe("public visibility (share_public)", () => {
     await publishLiveRun(pubArgs(true));
     expect(h.delEq).toHaveBeenCalledWith("user_id", "u1");
     expect(h.insert.mock.calls[1][0]).toMatchObject({ share_public: true });
-  });
-
-  it("never deletes its own row over ANOTHER device's legacy token conflict", async () => {
-    // An older bundle on another device of this account still writes
-    // share_token, so that index can still reject our insert. It is not our
-    // leftover row, and deleting one would take a live broadcast down.
-    h.insert.mockResolvedValue({
-      error: { code: "23505", message: 'duplicate key value violates unique constraint "live_runs_share_token_key"' },
-    });
-    await publishLiveRun(pubArgs(true));
-    expect(h.del).not.toHaveBeenCalled();
   });
 
   it("comes back at the visibility the runner left, across a publisher reset", async () => {

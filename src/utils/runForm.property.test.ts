@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { DUR_MAX_SEC, canonicalDur, durToSec, formatDur, normalizeDur, secToDur } from "./runForm";
 
 // Anything a keyboard, a paste or an autofill can put in the field, plus h/m/s

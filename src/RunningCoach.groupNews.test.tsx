@@ -41,7 +41,7 @@ describe("RunningCoach: Home's group news", () => {
     await boot();
     expect(screen.getByText("Marta G. is running it with you.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Races" }));
-    fireEvent.click(screen.getByText("seen on the race page"));
+    fireEvent.click(await screen.findByText("seen on the race page"));
     fireEvent.click(screen.getByTitle("Back to Home"));
     expect(screen.queryByText(/is running it with you/)).toBeNull();
   });

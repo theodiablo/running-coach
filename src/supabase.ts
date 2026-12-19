@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config";
 import { isNative } from "./native";
 import { webAuthRedirect } from "./utils/authCallback";
+import { sleep } from "./utils/sleep";
 
 // supabase-js requests have NO client-side timeout (auth-js `_handleRequest` just awaits fetch), and one
 // stalled request in the one-shot PKCE `initialize()` strands the app on the splash spinner. Wrapping fetch
@@ -16,7 +17,6 @@ const SKEW_RETRY_DELAYS_MS = [500, 1500, 3000, 5000];
 
 type TimeoutRequestInit = RequestInit & { timeoutMs?: number | null };
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Read from a CLONE so the caller still gets an untouched body: a 401 that is
 // not a PostgREST error (a wrong password from /auth/v1/token, say) must be

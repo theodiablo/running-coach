@@ -147,15 +147,12 @@ async function writeRow(user_id: string, args: PublishArgs): Promise<boolean> {
   const row = { status, points, stats };
   let share_public = sharePublicColumnMissing ? null : (args.sharePublic ?? false);
   let publish_token = publishTokenColumnMissing ? null : (args.publishToken ?? null);
-  // Two distinct 23505s. The legacy share_token index can be hit by an OLDER bundle on another
-  // device, so a conflict naming it is not our leftover row and must never make us delete one.
-  // A publish-token collision is bad luck: re-mint, retry, and tell the caller to re-seed the
-  // native uploader.
+  // Two distinct 23505s. A publish-token collision is bad luck: re-mint, retry, and tell the
+  // caller to re-seed the native uploader. Any other is our own leftover row. This client never
+  // writes the legacy share_token column, so its index cannot reject our insert.
   const conflictIndex = (err: WriteError) =>
     err?.code === "23505"
-      ? String(err.message || "").includes("live_runs_share_token_key") ? "share"
-        : String(err.message || "").includes("live_runs_publish_token_key") ? "publish"
-          : "row"
+      ? String(err.message || "").includes("live_runs_publish_token_key") ? "publish" : "row"
       : null;
   // PGRST204 names the column it couldn't find, which is the only thing that tells the pending
   // migrations apart. Latching share_public also has to reach the UI: a link offered over writes

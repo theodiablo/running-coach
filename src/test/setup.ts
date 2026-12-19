@@ -1,5 +1,9 @@
-import "@testing-library/jest-dom/vitest";
-import { initI18n } from "../i18n";
+import { vi } from "vitest";
+
+// Non-isolated workers share one module registry across files: start each file
+// on a fresh graph so a suite's vi.mock is not defeated by an earlier import.
+vi.resetModules();
+const { initI18n } = await import("../i18n");
 
 // English strings are the test fixture: init i18n once so every component and
 // t()-backed helper renders the same text the assertions were written against.
@@ -25,4 +29,11 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
       removeListener: () => {},
       dispatchEvent: () => false,
     }) as unknown as MediaQueryList;
+}
+
+// jsdom 31.1+ implements pointer capture and throws for a synthetic pointerdown with no live pointer.
+if (typeof Element !== "undefined") {
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+  Element.prototype.hasPointerCapture = () => false;
 }

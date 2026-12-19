@@ -2,7 +2,7 @@
 // mints its token, an `image/png` POST stores the card's 30-day preview, `remove*` tombstones. The service role
 // writes; the caller is identified by their JWT, and every row is filtered by that user.
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import {
   CAP_ERRCODES, CORS_HEADERS, MAX_BODY_BYTES, MAX_PNG_BYTES, cardHash, checkPng, embedded, imageDecision, imageExpiry,
   isCardToken, isStaleImage, mintCardToken, parsePublishRequest, publishLimit, readCappedBytes, sha256Hex, shareLinksAllowed, toByteaHex,

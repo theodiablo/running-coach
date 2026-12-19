@@ -35,6 +35,15 @@ const loop = Array.from({ length: 801 }, (_, i) => {
   return [48.85 + (i > 400 ? 0.004 : 0), 2.35 + x / 73300, i * 1000, null] as const;
 });
 
+// Taps a control with fake timers on so the sheet's prep debounce elapses without a real wait.
+async function tapAndSettle(name: string) {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    fireEvent.click(screen.getByRole("button", { name }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+  } finally { vi.useRealTimers(); }
+}
+
 describe("ShareCardSheet", () => {
   it("pre-selects Number for a personal best and says so in the preview's label", () => {
     const run: Run = { id: "r", date: ymd, type: "EASY", km: 10.4, durationSec: 3100, bestEfforts: { "10k": 2991 } };
@@ -270,8 +279,7 @@ describe("ShareCardSheet", () => {
       render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type: "EASY", km: 8, durationSec: 2800, source: "gps" }} runs={[]}
         plan={null} settings={settings} participations={[]} points={loop} onClose={vi.fn()} />);
       await waitFor(() => expect(calls).toBe(1));
-      fireEvent.click(screen.getByRole("button", { name: "Number" }));
-      await new Promise(r => setTimeout(r, 400));
+      await tapAndSettle("Number");
       fireEvent.click(screen.getByRole("button", { name: "Route" }));
       release();
       await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2));
@@ -291,10 +299,8 @@ describe("ShareCardSheet", () => {
         plan={null} settings={settings} participations={[]} points={loop} onClose={vi.fn()} />);
       await waitFor(() => expect(calls).toBe(1));
       // Two more preparations queue behind the slow first one; only the last still matches the card.
-      fireEvent.click(screen.getByRole("button", { name: "Number" }));
-      await new Promise(r => setTimeout(r, 400));
-      fireEvent.click(screen.getByRole("button", { name: "Show pace" }));
-      await new Promise(r => setTimeout(r, 400));
+      await tapAndSettle("Number");
+      await tapAndSettle("Show pace");
       release();
       await waitFor(() => expect(calls).toBe(2));
       await new Promise(r => setTimeout(r, 50));

@@ -33,7 +33,6 @@
     "confirmNoPlan": "La confirmación del entrenador no incluía un plan.",
     "revalidateFailed": "La propuesta ya no es válida. No se aplicó ningún cambio.",
     "noResponseToFlag": "No hay ninguna respuesta del entrenador que señalar.",
-    "noConversation": "No hay ninguna conversación abierta con el entrenador.",
     "server": {
       "RATE_LIMIT": "Has alcanzado el límite del entrenador por hoy. Inténtalo de nuevo mañana.",
       "NO_PLAN": "Todavía no hay un plan de entrenamiento que ajustar. Crea uno primero.",

@@ -47,11 +47,8 @@
   "race": {
     "title": "Ta course",
     "subtitle": "Cherche ta course dans le catalogue.",
-    "pickedMeta": "{{date}} · {{km}} km",
-    "pickedMetaElev": "{{date}} · {{km}} km · +{{m}} m",
     "change": "Changer",
     "searchPlaceholder": "Recherche courses, villes…",
-    "resultMeta": "{{place}} · {{date}} · {{km}} km",
     "addSubtitle": "Cette course devient ton objectif et aide les autres à la trouver.",
     "manualLink": "La saisir juste pour moi →",
     "dateLabel": "Date de la course",

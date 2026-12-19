@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { pbProgression } from "./pbProgression";
 import { effortsFor } from "./bestEfforts";
 import type { Run } from "../types";

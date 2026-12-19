@@ -8,6 +8,7 @@ import { isNative } from "../native";
 import { readPending, writePending } from "./pendingRemovals";
 import { shareOrigin } from "../live/shareLink";
 import { fmt, ymd } from "../utils/format";
+import { sleep } from "../utils/sleep";
 import { validatePublicCard } from "./publicCard";
 import type { PublicCard } from "./publicCard";
 // @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
@@ -28,8 +29,6 @@ const RETRY_DELAY_MS = 1000;
 const TOKEN_RE = /^[A-Za-z0-9_-]{22}$/;
 
 export const cardUrl = (token: string, origin: string = shareOrigin()) => `${origin}/c/${token}`;
-
-const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
 type Reply = { status?: unknown; token?: unknown; which?: unknown };
 

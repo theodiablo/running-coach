@@ -3,6 +3,7 @@
 // A read-only comment on ONE saved run: one tool-less model call, never a plan change.
 
 import { addDays } from "./weeks.mjs";
+import { isCrossTraining } from "./runnerFacts.mjs";
 
 // Its own small cap, separate from the coach's daily rounds: a debrief never eats chat budget and chat never blocks it.
 export const DEBRIEF_DAILY_CAP = 10;
@@ -45,7 +46,8 @@ export function debriefDecision({ row, now = Date.now(), usedToday = 0, cap = DE
   return { action: "generate", replace: Boolean(row) };
 }
 
-export const isCrossTrainingRun = (run) => run?.type === "OTHER" || !pos(run?.km);
+// A debrief also treats a run with no distance as not-a-run (nothing to pace).
+const isCrossTrainingRun = (run) => isCrossTraining(run) || !pos(run?.km);
 const isWalk = (run) => run?.type === "WALK";
 
 const mmss = (s) => {

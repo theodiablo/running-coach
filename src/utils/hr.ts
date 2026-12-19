@@ -1,6 +1,8 @@
 // Heart-rate zone definitions and bpm calculations, shared by the HR Zones
 // settings screen and the per-session targets on the plan.
 import type { RunType, SettingsState } from "../types";
+// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
+import { runnerAge as sharedRunnerAge } from "../../supabase/functions/_shared/coach/runnerFacts.mjs";
 
 export const HR_ZONES = [
   {n:1,name:"Recovery",     lo:0.50,hi:0.60,clr:"#60a5fa",type:"Aerobic"},
@@ -40,18 +42,13 @@ export function deriveAge(birthYear: number | null | undefined, today: Date = ne
   return age >= 10 && age <= 90 ? age : null;
 }
 
-// Runner age from settings: birthYear wins; the legacy static `age` field
-// (written by older app versions and pre-birthYear blobs) is the fallback.
-// Null = unknown.
-export function runnerAge(s: Partial<Pick<SettingsState, "birthYear" | "age">>, today?: Date): number | null {
-  const fromYear = deriveAge(s.birthYear, today);
-  if (fromYear != null) return fromYear;
-  const legacy = Number(s.age) || 0;
-  return legacy >= 10 && legacy <= 90 ? legacy : null;
+// Runner age from settings.birthYear (shared with the coach); null = unknown.
+export function runnerAge(s: Partial<Pick<SettingsState, "birthYear">>, today?: Date): number | null {
+  return sharedRunnerAge(s, today) as number | null;
 }
 
 // Effective max HR for zone math: explicit maxHR → Tanaka from runnerAge → 0.
-export function effectiveMaxHR(s: Partial<Pick<SettingsState, "maxHR" | "birthYear" | "age">>, today?: Date): number {
+export function effectiveMaxHR(s: Partial<Pick<SettingsState, "maxHR" | "birthYear">>, today?: Date): number {
   if (s.maxHR) return s.maxHR;
   const age = runnerAge(s, today);
   return age != null ? tanakaMaxHR(age) : 0;

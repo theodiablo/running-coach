@@ -47,11 +47,8 @@
   "race": {
     "title": "Your race",
     "subtitle": "Search the catalogue for your race.",
-    "pickedMeta": "{{date}} · {{km}} km",
-    "pickedMetaElev": "{{date}} · {{km}} km · +{{m}}m",
     "change": "Change",
     "searchPlaceholder": "Search races, cities…",
-    "resultMeta": "{{place}} · {{date}} · {{km}} km",
     "addSubtitle": "Sets it as your race — and helps others find it.",
     "manualLink": "Just enter it for myself →",
     "dateLabel": "Race date",

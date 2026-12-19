@@ -57,6 +57,9 @@ export const parseDur = (str: string | null | undefined): number | null => {
   return parts.reduce((acc, p) => acc * 60 + Number(p), 0);
 };
 
+/** Whole seconds as m:ss. */
+export const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+
 // Local YYYY-MM-DD. Using toISOString() here would convert to UTC and shift the
 // calendar day for anyone east of GMT (e.g. a Monday at local midnight becomes
 // the Sunday before), so we read the date parts in local time instead.

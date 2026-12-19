@@ -28,6 +28,7 @@ concurrency:
 jobs:
   compile:
     runs-on: xcode-27  # only GitHub image with Xcode 27; still a preview label
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

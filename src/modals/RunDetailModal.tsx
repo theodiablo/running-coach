@@ -16,7 +16,7 @@ import { flattenTrack, haversineM } from "../utils/geo";
 import { fmt } from "../utils/format";
 import type { HrSample } from "../utils/runSeries";
 import type { TrackPointOrGap } from "../utils/geo";
-import type { Participation, Plan, Run, SettingsState } from "../types";
+import { isCrossTraining, type Participation, type Plan, type Run, type SettingsState } from "../types";
 import { ShareCardGate } from "./ShareCardGate";
 import { SharedAsLink } from "./SharedAsLink";
 import { canShareImage } from "../share/shareImage";
@@ -142,7 +142,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
   // and identically for a manual run with no trace to fetch.
   const efforts = useMemo(() => rankRunEfforts(run, runs || []), [run, runs]);
 
-  const kind = run.type === "OTHER" && run.activity
+  const kind = isCrossTraining(run) && run.activity
     ? t("common.activities." + run.activity, { defaultValue: "" })
     : t("common.types." + run.type, { defaultValue: "" });
   const header = (

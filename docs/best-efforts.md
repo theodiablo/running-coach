@@ -196,3 +196,15 @@ Both mount only when there is something to say. There is no consolation state.
 - Not wired yet, and reasonable next steps: a telemetry event on a PB (read
   `docs/telemetry.md` first), the coach knowing a run was a PB, and the premium
   PB-progression surface in Progress → Stats.
+
+## Rules summarised in CLAUDE.md
+
+**Best efforts** (fastest 1K/5K/10K/half/marathon in a run) are extracted
+**once at save time** from the trace and stored on the run as `bestEfforts`,
+so every PB comparison is an in-memory scan of `runs` — never refetch traces
+to rank a run. Read them through `effortsFor` / `rankRunEfforts`
+(`src/utils/bestEfforts.ts`), never off the raw field — that's where the
+whole-run estimate fills the distances a trace missed, and where walks and
+`OTHER` entries are kept out of the pool. No surface may claim more than the
+log supports (`isFirstEffort` vs `isPersonalBest`, and `EffortRank.estimated`
+per distance). Detail: `docs/best-efforts.md`.

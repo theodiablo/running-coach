@@ -39,7 +39,7 @@ type RecapInput = {
   race?: { date: string; runId?: string | null } | null;
   // An explicit window (a finished open block) instead of the plan's own.
   span?: { from: string; to: string } | null;
-  settings?: Partial<Pick<SettingsState, "maxHR" | "restHR" | "birthYear" | "age">>;
+  settings?: Partial<Pick<SettingsState, "maxHR" | "restHR" | "birthYear">>;
 };
 
 const daysBetween = (a: string, b: string) =>

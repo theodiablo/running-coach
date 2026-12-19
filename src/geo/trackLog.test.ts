@@ -141,13 +141,6 @@ describe("trackLog", () => {
     expect(localStorage.getItem(GEO_DEBUG_KEY)).toBeNull();
   });
 
-  it("clear empties the log", () => {
-    setGeoDebug(true);
-    logTrack("fix", {});
-    clearTrackLog();
-    expect(getTrackLog()).toEqual([]);
-  });
-
   it("tolerates corrupt storage", () => {
     localStorage.setItem(GEO_DIAG_LOG_KEY, "not json");
     expect(getTrackLog()).toEqual([]);

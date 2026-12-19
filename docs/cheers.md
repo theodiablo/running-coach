@@ -107,8 +107,6 @@ The same migration re-creates `admin_metrics()` with five keys in `'live'` (see 
   stays fully revoked: the runner learns cheers, not page loads.
 - No `updated_at` on purpose: the ledger keeps when the run started, never
   when a cheer arrived (but see "Threat model" for what Postgres keeps anyway).
-- Legacy (pre-v4) tokens have no ledger row, so `owner` is empty: only bundles
-  that never send `accepts_cheers` mint them.
 
 ## The write path: edge function `live-cheer`
 
@@ -154,9 +152,7 @@ The same migration re-creates `admin_metrics()` with five keys in `'live'` (see 
 ## `live-watch` returns the flag
 
 - `accepts_cheers` is named **only on the ledger path**: `serveRun`'s
-  `by userId` select, and `byUser` / `fullByUser` in `serveBatch`. Never on a
-  legacy `share_token` select, which must keep working through a deploy gap
-  exactly as it does today.
+  `by userId` select, and `byUser` / `fullByUser` in `serveBatch`.
 - **Column missing** (the function ahead of the migration, `42703`): retry the
   same select without it and answer with no flag, never `notLive()` and, on the
   batch path, never a 500. Remember it per isolate with a 60 s re-probe, like

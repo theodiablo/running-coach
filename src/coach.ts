@@ -10,6 +10,7 @@ import { t } from "./i18n";
 import { track } from "./telemetry";
 import type { Plan } from "./types";
 import { coerceAllowance, type CoachAllowance, type CoachUsage } from "./utils/coachUsage";
+import { sleep } from "./utils/sleep";
 
 // A server-carried application error (rate limit, closed trajectory, …). Unlike
 // a bare Error it preserves the stable `code` (so callers can react to
@@ -58,7 +59,6 @@ const RESULT_POLL_MAX_ATTEMPTS = 15;
 const RESULT_POLL_MAX_TRANSPORT_FAILURES = 3;
 const RESULT_POLL_TIMEOUT_MS = 10000;
 
-const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
 
 // Maps a functions.invoke() *transport* failure to a user-facing message.
 // App-level failures (rate limit, etc.) reply 200 with `data.error` instead —

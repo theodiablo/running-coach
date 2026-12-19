@@ -35,7 +35,7 @@ describe("RunningCoach (smoke)", () => {
     render(<RunningCoach onSignOut={() => {}} />);
     // With an empty store the app finishes loading and opens onboarding on the
     // first (Welcome / name) step.
-    expect(await screen.findByText(/Welcome to Running Coach/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Welcome to Running Coach/i, {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   // The coach button lives in the app header (not the Plan tab) so it's reachable

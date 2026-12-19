@@ -187,7 +187,7 @@ Browser (CoachChat) ──message──▶ Edge Function coach-agent ──▶ m
   docs/release.md — omitting it breaks the function at boot (as does
   `runDigest.mjs`, imported by the entrypoint).
   `buildMessages` also adds a `RUNNER AGE:` line (derived server-side in
-  `index.ts` from `settings.birthYear`, legacy `settings.age` fallback) so
+  `index.ts` from `settings.birthYear`) so
   advice can be age-aware; it is omitted when unknown, keeping ageless
   contexts — including all golden/eval fixtures — byte-identical. The same
   goes for `SELF-REPORTED LEVEL:` (onboarding's `settings.trainingLevel`,

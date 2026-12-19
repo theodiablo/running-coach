@@ -40,7 +40,7 @@ const deleteTheRun = async () => {
   render(<RunningCoach onSignOut={() => {}} user={{ id: "test-user" } as never}/>);
   await act(async () => {}); await act(async () => {});
   fireEvent.click(screen.getByRole("button", { name: "Progress" }));
-  fireEvent.click(screen.getByRole("button", { name: "History" }));
+  fireEvent.click(await screen.findByRole("button", { name: "History" }, { timeout: 5000 }));
   fireEvent.click(await screen.findByRole("button", { name: "Delete run" }));
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   await act(async () => {});

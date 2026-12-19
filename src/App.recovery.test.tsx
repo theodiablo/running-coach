@@ -56,6 +56,7 @@ vi.mock("./RunningCoach", () => ({ default: () => <div>The app</div> }));
 vi.mock("./marketing/MarketingGate", () => ({ default: () => <div>Marketing landing</div> }));
 
 import App from "./App";
+import { takeAuthNotice } from "./utils/authNotice";
 
 describe("password-reset callback", () => {
   beforeEach(() => {
@@ -97,6 +98,16 @@ describe("password-reset callback", () => {
     // Never the marketing page: the way to ask for a fresh link is behind a
     // CTA nobody would know to press.
     expect(screen.queryByText("Marketing landing")).not.toBeInTheDocument();
+  });
+
+  it("tells a signed-in user the link is dead, since the login screen never shows", async () => {
+    h.verifyOtp.mockResolvedValue({ data: { user: null }, error: Object.assign(new Error("Token has expired"), { code: "otp_expired" }) });
+    takeAuthNotice();
+
+    render(<App />);
+
+    await screen.findByText("The app");
+    await waitFor(() => expect(takeAuthNotice()).toEqual({ key: "app.toasts.resetLinkFailed", type: "err", vars: undefined }));
   });
 
   // The device may hold another account's session. The screen sets the password

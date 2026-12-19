@@ -109,3 +109,18 @@ always the *conditioning* of the fit, not the thresholds. Verify against a real
 log, not a synthetic straight line: fixtures with `resSd` 0 skip the shrinkage
 entirely and will tell you nothing. `src/utils/predictions.test.ts` carries a
 real base-building log as the case that must stay printable and sane.
+
+## Rules summarised in CLAUDE.md
+
+**Race predictions project to the runner's own upcoming races**, not a fixed
+distance ladder — `raceTargets` (`src/utils/raceTargets.ts`) is the one source
+of targets, and `elevationKnown` keeps "flat" and "we don't know" apart,
+because a trail race projected as flat reads absurdly optimistic.
+**The HR race prediction is a shrunk fit, not a least-squares one** — a real
+log is all easy runs in a 15-20 bpm window, so OLS there is noise and the model
+hides itself however many runs are logged. `predictions.ts` blends the fitted
+pace/HR slope with a physiological prior and trims slow-side outliers one-way
+(a run is never accidentally fast); a hidden model must name which gate it
+fails (`hrModelBlocker`), never "needs more data". Never tune the thresholds
+against a synthetic straight line — it skips the shrinkage.
+`docs/race-predictions.md`.

@@ -1,12 +1,12 @@
 // live-watch: public read side of live run sharing, callable WITHOUT a JWT (the share token IS the capability). Not a token-scoped
 // RLS policy: live_runs is keyed by user_id (an anon read would leak the account UUID) and RLS can't see a query parameter. Every
 // "not live" case answers an identical `{ live: false }`. Detail: docs/live-sharing.md.
-// The token is DURABLE (v4, `live_share_tokens`): a retired token is terminal and must never fall through to the legacy per-run column.
+// A token is valid only while claimed in `live_share_tokens` and not retired (terminal); `live_runs.share_token` is never read.
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { isValidShareToken } from "../_shared/liveShare.mjs";
 import {
-  answerEntry, BATCH_MAX_BODY, HEAD_COLUMNS, optionalColumn, parseBatchBody, parseBatchViewer, validTokens, validViewer, wantsFull,
+  activeOwners, answerBatch, BATCH_MAX_BODY, HEAD_COLUMNS, optionalColumn, parseBatchBody, parseBatchViewer, validTokens, validViewer, wantsFull,
 } from "../_shared/liveWatchBatch.mjs";
 
 // Mirrors RESUME_MAX_AGE_MS / useLiveRun's MAX_AGE_MS. Enforced HERE too: a row left by a phone that never reopens the app is
@@ -134,43 +134,29 @@ async function noteView(admin: Admin, userId: string, startedAt: unknown, viewer
 // The one place a row becomes a response. Note the select list: user_id is NOT
 // in it. Nothing that identifies the account may cross this boundary, and
 // `share_public` is read to decide and then dropped.
-async function serveRun(
-  admin: Admin,
-  by: { userId: string } | { legacyToken: string },
-  viewer: string | null,
-): Promise<Response> {
-  // `share_public` is asked for ONLY on the ledger path. The legacy path must
-  // not name it: in the deploy-before-migration window the column doesn't
-  // exist, and a select that names it fails for BOTH branches — taking down
-  // exactly the pre-v4 links this fallback exists to keep serving.
-  const columns = "status, started_at, updated_at, points, stats";
-  const { data, error } = await ("userId" in by
-    ? cheersColumn.select(`${columns}, share_public`, (cols: string) =>
-      admin.from("live_runs").select(cols).eq("user_id", by.userId).maybeSingle())
-    : admin.from("live_runs").select(columns).eq("share_token", by.legacyToken).maybeSingle()
-  );
+async function serveRun(admin: Admin, userId: string, viewer: string | null): Promise<Response> {
+  const { data, error } = await cheersColumn.select("status, started_at, updated_at, points, stats, share_public", (cols: string) =>
+    admin.from("live_runs").select(cols).eq("user_id", userId).maybeSingle());
 
-  // 42703 = undefined_column: share_public (on the ledger path) or share_token
-  // (on the legacy one) hasn't been migrated yet. Closed direction, as above.
+  // 42703 = undefined_column: share_public hasn't been migrated yet. Closed direction, as above.
   if (error?.code === "42703") {
-    console.error("live-watch: live_runs column missing — apply the pending live-sharing migration");
+    console.error("live-watch: live_runs.share_public missing — apply the pending live-sharing migration");
     return notLive();
   }
   if (error) throw error;
   if (!data) return notLive();
 
   const { share_public, ...run } = data as Record<string, unknown>;
-  // The per-run opt-in. A row opened by a pre-v4 client leaves it false, so an
+  // The per-run opt-in. A row opened by a pre-ledger client leaves it false, so an
   // older bundle's broadcast can never light up a link it knew nothing about.
-  // The legacy path carries its own opt-in: the token is ON that row.
-  if ("userId" in by && share_public !== true) return notLive();
+  if (share_public !== true) return notLive();
 
   // Server-side expiry. `updated_at` is trigger-stamped, so this is real
   // server time on both sides of the comparison.
   const updated = Date.parse(String(run.updated_at));
   if (!Number.isFinite(updated) || Date.now() - updated > MAX_AGE_MS) return notLive();
 
-  if ("userId" in by) await noteView(admin, by.userId, run.started_at, viewer);
+  await noteView(admin, userId, run.started_at, viewer);
 
   // An `ended` run IS returned, deliberately: someone watching the finish
   // should see "this run has ended" rather than the page blinking into
@@ -217,11 +203,7 @@ async function serveBatch(admin: Admin, entries: Entry[], viewer: string | null)
     return json({ runs: answers() });
   }
   if (claims.error) throw claims.error;
-  const claimed = new Map((claims.data ?? []).map(c => [String(c.token), c]));
-  // Ledger rows decide existence: retired or orphaned is terminal, never legacy.
-  const userOf = new Map<string, string>();
-  for (const [token, c] of claimed) if (!c.revoked_at && c.user_id) userOf.set(token, String(c.user_id));
-  const legacy = tokens.filter(t => !claimed.has(t));
+  const userOf = activeOwners(claims.data ?? []);
   const userIds = [...new Set(userOf.values())];
 
   // Widened to string: supabase-js's select parser can't read `->-1`.
@@ -234,46 +216,26 @@ async function serveBatch(admin: Admin, entries: Entry[], viewer: string | null)
     if (error) throw error;
     for (const r of rows(data)) byUser.set(String(r.user_id), r);
   }
-  // Legacy path never names share_public (see serveRun).
-  const byLegacy = new Map<string, Row>();
-  if (legacy.length) {
-    const { data, error } = await admin.from("live_runs").select(`share_token, ${summary}`).in("share_token", legacy);
-    if (error) throw error;
-    for (const r of rows(data)) byLegacy.set(String(r.share_token), r);
-  }
-  const rowFor = (t: string) => userOf.has(t) ? byUser.get(userOf.get(t)!) : byLegacy.get(t);
 
   // Second read, points only where an entry is owed a trace it doesn't have.
-  const fullUsers = new Set<string>(), fullLegacy = new Set<string>();
+  const fullUsers = new Set<string>();
   for (const e of entries) {
-    const row = rowFor(e.t);
-    if (!row || !wantsFull(e, row) || (e.since !== null && e.since === row.updated_at)) continue;
-    if (userOf.has(e.t)) fullUsers.add(userOf.get(e.t)!); else fullLegacy.add(e.t);
+    const userId = userOf.get(e.t);
+    const row = userId ? byUser.get(userId) : undefined;
+    if (!userId || !row || !wantsFull(e, row) || (e.since !== null && e.since === row.updated_at)) continue;
+    fullUsers.add(userId);
   }
   const full = "status, started_at, updated_at, stats, points";
-  const fullByUser = new Map<string, Row>(), fullByLegacy = new Map<string, Row>();
+  const fullByUser = new Map<string, Row>();
   if (fullUsers.size) {
     const { data, error } = await cheersColumn.select(`user_id, share_public, ${full}`, (cols: string) =>
       admin.from("live_runs").select(cols).in("user_id", [...fullUsers]));
     if (error) throw error;
     for (const r of rows(data)) fullByUser.set(String(r.user_id), r);
   }
-  if (fullLegacy.size) {
-    const { data, error } = await admin.from("live_runs").select(`share_token, ${full}`).in("share_token", [...fullLegacy]);
-    if (error) throw error;
-    for (const r of rows(data)) fullByLegacy.set(String(r.share_token), r);
-  }
 
-  const runs = entries.map(e => {
-    if (!isValidShareToken(e.t)) return { live: false };
-    const ledger = userOf.has(e.t);
-    if (!ledger && claimed.has(e.t)) return { live: false };
-    const row = rowFor(e.t);
-    const fullRow = ledger ? fullByUser.get(userOf.get(e.t)!) : fullByLegacy.get(e.t);
-    // share_public is read to decide and then dropped: answerEntry copies only
-    // whitelisted fields, never user_id or share_token.
-    return answerEntry(e, row, fullRow, { ...gate, requireShare: ledger });
-  });
+  // share_public is read to decide and then dropped: answerEntry copies only whitelisted fields, never user_id.
+  const runs = answerBatch(entries, userOf, byUser, fullByUser, gate);
   const seen = new Map<string, unknown>();
   entries.forEach((e, i) => {
     const userId = userOf.get(e.t);
@@ -346,15 +308,8 @@ async function serveSingle(token: string | null, viewer: string | null): Promise
   }
   if (claim.error) throw claim.error;
 
-  if (claim.data) {
-    // Retired, or an account since deleted: terminal. NOT a fall-through to
-    // the legacy column — see the header.
-    if (claim.data.revoked_at || !claim.data.user_id) return notLive();
-    return await serveRun(admin, { userId: String(claim.data.user_id) }, viewer);
-  }
-
-  // No ledger row at all: a link minted by a pre-v4 bundle, still within its
-  // own run. Retire this branch (and revoke the column's write) once
-  // min_supported_version clears the last bundle that mints one.
-  return await serveRun(admin, { legacyToken: token! }, null);
+  // Not claimed, retired, or an account since deleted: the uniform miss. A token known only to the old
+  // `live_runs.share_token` column never resolves, and a retired one is terminal.
+  if (!claim.data || claim.data.revoked_at || !claim.data.user_id) return notLive();
+  return await serveRun(admin, String(claim.data.user_id), viewer);
 }

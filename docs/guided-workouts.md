@@ -88,8 +88,7 @@ distance done, what's left), `freeOn`.
 **The audio hint** (`AudioHint`): one inline line between the workout card and
 the audio row on the idle recorder, for a plan session whose audio starts on
 (tempo, intervals and run/walk: `audioHintDue`, `specWantsAudio`), with no
-recovered run pending. It replaced the 2-step `GuidanceTour` overlay, which
-only reached tempo/intervals and said nothing to run/walk. Spent through
+recovered run pending. Spent through
 `useSeenOnScreen`, not on mount, by `settings.guidanceTourSeen` (name kept so
 runners who saw the tour don't see this); absent counts as unseen, unlike the
 seeded-false coach signposts, because it explains a behaviour change (guidance
@@ -233,7 +232,7 @@ Guided workouts were premium-first; they moved to free with audio guidance
   distance/time on resume — rep boundaries recompute, announcements don't
   replay.
 - The pace verdict reads the tracker's 30s `curPace` window; on short reps the
-  verdict lags ~15s into the rep (why `PACE_CUE_MIN_INTO_STEP_SEC` exists).
+  verdict lags ~15s into the rep (why `CALLOUT_MIN_INTO_STEP_SEC` exists).
 - Distance boundaries on Android/iOS background resolve on the next accepted
   fix (≥2s apart) — a rep can overshoot by a few metres. Time boundaries are
   exact (Handler / scheduled one-shot).
