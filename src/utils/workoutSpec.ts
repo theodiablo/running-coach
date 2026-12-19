@@ -106,7 +106,7 @@ export function specFromSession(s: SessionLike): WorkoutSpec {
 /** Bpm bounds for a zone span on this runner's profile, or null when unknown. */
 export function zoneBpm(
   zone: [number, number] | null,
-  profile: Partial<Pick<SettingsState, "maxHR" | "restHR" | "birthYear" | "age">>,
+  profile: Partial<Pick<SettingsState, "maxHR" | "restHR" | "birthYear">>,
 ): { lo: number; hi: number } | null {
   if (!zone) return null;
   const lo = HR_ZONES[zone[0] - 1], hi = HR_ZONES[zone[1] - 1];

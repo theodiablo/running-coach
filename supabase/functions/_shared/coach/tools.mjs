@@ -10,6 +10,7 @@
 
 import { HARD_TYPES } from "./validation.mjs";
 import { stylePacing } from "./styles.mjs";
+import { isCrossTraining } from "./runnerFacts.mjs";
 import { canHoldTraining, goalKind, inRecovery } from "./recovery.mjs";
 import { checkpointDesc, openGoalLine } from "./open.mjs";
 import { addDays, isElapsedWeek, todayYmd } from "./weeks.mjs";
@@ -598,7 +599,7 @@ export function assessGoalFeasibility(ctx) {
   // OTHER is cross-training: its distance is not a running distance, so it must
   // never reach weeklyKm / longest / bestPace — a logged bike ride would read as
   // a fast long run and talk the runner into a more ambitious goal.
-  const runs = recentRuns.filter(r => r && r.km > 0 && r.durationSec > 0 && r.type !== "WALK" && r.type !== "OTHER");
+  const runs = recentRuns.filter(r => r && r.km > 0 && r.durationSec > 0 && r.type !== "WALK" && !isCrossTraining(r));
   if (!runs.length)
     return "No recent runs with distance+time logged — cannot assess fitness; advise the runner to log a few runs first.";
   const weeks = 4;
@@ -643,7 +644,7 @@ export const RECENT_LONGEST_DAYS = 21;
 const LONG_STEP_TOLERANCE = 1.15;
 const SAFE_STEP = 1.1;
 
-const isRunning = (r) => r && r.km > 0 && r.type !== "WALK" && r.type !== "OTHER";
+const isRunning = (r) => r && r.km > 0 && r.type !== "WALK" && !isCrossTraining(r);
 const km1 = (n) => n.toFixed(1);
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : null);
 

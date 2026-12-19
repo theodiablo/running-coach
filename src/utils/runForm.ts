@@ -1,4 +1,4 @@
-import type { Run, RunActivity, RunPatch } from "../types";
+import { isCrossTraining, type Run, type RunActivity, type RunPatch } from "../types";
 
 // The manual run form, shared by Log a Run and Edit Run so the two can't drift
 // on fields, validation or the H/M/S arithmetic. Everything around it differs
@@ -114,7 +114,7 @@ export function setRunField(
 export type RunFormErrors = { km: boolean; duration: boolean };
 
 export const runFormErrors = (f: RunFormValues): RunFormErrors => ({
-  km: f.type !== "OTHER" && !f.km,
+  km: !isCrossTraining(f) && !f.km,
   // Any duration at all. The old rule demanded hours or minutes, so a run typed
   // into the seconds box failed with every box visibly filled in.
   duration: durToSec(f.dur) <= 0,
@@ -129,7 +129,7 @@ export type PaceWarning = { kind: "fast" | "slow"; pace: number };
 
 export const paceWarning = (f: Pick<RunFormValues, "type" | "km" | "dur">): PaceWarning | null => {
   const km = parseFloat(f.km), sec = durToSec(f.dur);
-  if (f.type === "OTHER" || !(km > 0) || !(sec > 0)) return null;
+  if (isCrossTraining(f) || !(km > 0) || !(sec > 0)) return null;
   const pace = sec / km;
   if (pace < PACE_FASTEST_SEC) return { kind: "fast", pace };
   // A hike or a slow walk can honestly be slower than this; only a run can't.

@@ -133,7 +133,7 @@ describe("runDigest.mjs parity with the TS originals", () => {
     const today = new Date("2026-07-18T00:00:00");
     expect(digest.effectiveMaxHR({ maxHR: 190 }, today)).toBe(effectiveMaxHR({ maxHR: 190 }, today));
     expect(digest.effectiveMaxHR({ birthYear: 1990 }, today)).toBe(effectiveMaxHR({ birthYear: 1990 }, today));
-    expect(digest.effectiveMaxHR({ age: 40 }, today)).toBe(effectiveMaxHR({ age: 40 }, today));
+    expect(digest.effectiveMaxHR({ age: 40 }, today)).toBe(0); // legacy age is ignored
     expect(digest.effectiveMaxHR({}, today)).toBe(effectiveMaxHR({}, today));
   });
 });

@@ -1,3 +1,4 @@
+import { ymd } from "./format";
 import { isCrossTraining, type ReviewPromptState, type Run } from "../types";
 
 // When Home may show the review card (docs/release.md, "Store prompts"). It is
@@ -30,8 +31,7 @@ export function reviewCardDue({ runs, state, today }: { runs: Run[]; state?: Rev
 
 /** A run dated today or yesterday: the runner just ran, rather than back-filling. */
 export function ranRecently(date: string, now = new Date()) {
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const ago = daysBetween(date, today);
+  const ago = daysBetween(date, ymd(now));
   return ago >= 0 && ago <= 1;
 }
 

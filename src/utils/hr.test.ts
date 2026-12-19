@@ -32,16 +32,13 @@ describe("deriveAge", () => {
 });
 
 describe("runnerAge", () => {
-  it("prefers birthYear over the legacy static age", () => {
-    expect(runnerAge({birthYear: 1985, age: 30}, TODAY)).toBe(41);
+  it("derives from birthYear", () => {
+    expect(runnerAge({birthYear: 1985}, TODAY)).toBe(41);
   });
-  it("falls back to a plausible legacy age (pre-birthYear blobs)", () => {
-    expect(runnerAge({age: 41}, TODAY)).toBe(41);
-  });
-  it("returns null when both are unset or implausible", () => {
+  it("returns null when unset or implausible, and ignores a legacy age key", () => {
     expect(runnerAge({}, TODAY)).toBeNull();
-    expect(runnerAge({age: 0}, TODAY)).toBeNull();
-    expect(runnerAge({age: 200}, TODAY)).toBeNull();
+    expect(runnerAge({birthYear: 1900}, TODAY)).toBeNull();
+    expect(runnerAge({age: 41} as never, TODAY)).toBeNull();
   });
 });
 
@@ -52,9 +49,6 @@ describe("effectiveMaxHR", () => {
   it("estimates via Tanaka from birthYear", () => {
     // age 41 → 208 − 0.7×41 = 179.3 → 179
     expect(effectiveMaxHR({maxHR: 0, birthYear: 1985}, TODAY)).toBe(179);
-  });
-  it("estimates via Tanaka from the legacy age", () => {
-    expect(effectiveMaxHR({maxHR: 0, age: 41}, TODAY)).toBe(179);
   });
   it("returns 0 with no usable profile", () => {
     expect(effectiveMaxHR({}, TODAY)).toBe(0);

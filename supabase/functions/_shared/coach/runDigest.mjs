@@ -1,7 +1,9 @@
 // Server-side run-detail digest for get_run_detail: collapses a run_routes row into a
 // ~1-2KB coordinate-free summary. Ports src/utils/{geo,pauses,runSeries,runSplits,hr}.ts; keep in
 // sync (runDigest.test.ts). flattenTrack never emits lat/lng, so a digest cannot leak
-// location. Plain ESM, no imports.
+// location. Plain ESM; imports only runnerFacts.mjs.
+
+import { runnerAge } from "./runnerFacts.mjs";
 
 const R = 6371000; // Earth's mean radius, metres
 const rad = (d) => (d * Math.PI) / 180;
@@ -318,14 +320,6 @@ export const tanakaMaxHR = (age) => Math.round(208 - 0.7 * age);
 
 // Ports of hr.ts deriveAge / runnerAge / effectiveMaxHR (`today` injectable for
 // deterministic tests).
-export function runnerAge(s, today = new Date()) {
-  if (s.birthYear) {
-    const age = today.getFullYear() - s.birthYear;
-    if (age >= 10 && age <= 90) return age;
-  }
-  const legacy = Number(s.age) || 0;
-  return legacy >= 10 && legacy <= 90 ? legacy : null;
-}
 
 export function effectiveMaxHR(s, today) {
   if (s.maxHR) return s.maxHR;

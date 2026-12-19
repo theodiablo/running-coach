@@ -60,6 +60,8 @@ export const parseDur = (str: string | null | undefined): number | null => {
 // Local YYYY-MM-DD. Using toISOString() here would convert to UTC and shift the
 // calendar day for anyone east of GMT (e.g. a Monday at local midnight becomes
 // the Sunday before), so we read the date parts in local time instead.
+/** Whole seconds as m:ss. */
+export const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 export const ymd = (d: Date) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
 
 // Calendar arithmetic on a YYYY-MM-DD string; UTC so a DST change can't move the day.
