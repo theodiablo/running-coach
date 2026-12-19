@@ -35,7 +35,10 @@ Always re-verify a finding before acting on it; agents report false positives.
 - `npm run dev` — Vite dev server.
 - `npm test` — Vitest (run mode); `npm run test:watch` for watch. Suite lives
   in `src/**/*.test.{ts,tsx}`. `.ts` suites run in the `node` environment,
-  `.tsx` in jsdom (booting jsdom was most of the suite's wall time); a `.ts`
+  `.tsx` in jsdom (booting jsdom was most of the suite's wall time). The node
+  project shares workers (`isolate: false`), so `src/test/setup.ts` resets the
+  module registry per file and a `.ts` suite must not leave global state
+  (timers, stubs, env) behind. A `.ts`
   suite that needs `window`/`localStorage` opts in with a first-line
   `// @vitest-environment jsdom` docblock.
   Invariants over generated inputs live in `*.property.test.ts` (fast-check);
@@ -77,7 +80,9 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   web gets the lazy marketing chunk (`src/marketing/MarketingGate.tsx`) wrapped
   in `ChunkLoadBoundary` (fallback: the static `LoginScreen`; swallows only
   chunk-load errors) — keep any future top-level `lazy()` gate behind this same
-  pattern. Web-only-and-heavy code goes behind the build-time
+  pattern. Inside the app, heavy views and modals are lazy too: declare one in
+  `src/lazySurfaces.ts` and mount it through `LazyGate` (Suspense +
+  `ChunkLoadBoundary`), never a bare `lazy()` in `RunningCoach.tsx`. Web-only-and-heavy code goes behind the build-time
   `import.meta.env.VITE_NATIVE_BUILD` flag (constant-folded out of native
   builds), not a bare `isNative` runtime check, which still ships the code in
   the APK. Marketing copy commitments, SEO, and the brand mark:
