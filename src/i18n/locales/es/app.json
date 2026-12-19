@@ -70,7 +70,8 @@
   "offline": {
     "usingLocal": "Estás sin conexión. Se muestran tus últimos datos sincronizados; los cambios nuevos se sincronizarán cuando vuelvas a tener conexión.",
     "slowLink": "Conexión débil. Se muestran tus últimos datos sincronizados; se actualizarán solos en cuanto la conexión lo permita.",
-    "refreshed": "De nuevo en línea. Tus datos se han actualizado desde la nube."
+    "refreshed": "De nuevo en línea. Tus datos se han actualizado desde la nube.",
+    "merged": "Se han añadido los cambios de tu otro dispositivo."
   },
   "storeError": {
     "title": "No se han podido cargar tus datos",

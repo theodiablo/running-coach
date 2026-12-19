@@ -561,12 +561,12 @@ export default function App() {
   // After an offline boot, a newer server row may appear on reconnect; db.ts adopts
   // it and this remounts the app over it with a notice. Parked, not emitted: a live
   // dispatch would be drained by the OUTGOING RunningCoach and die in its unmount.
-  useEffect(() => subscribeStoreRefresh(() => {
+  useEffect(() => subscribeStoreRefresh(reason => {
     // Never tear down a live recording or unresumed interrupted-run offer; skipping
     // the remount only leaves views stale until next boot. BOTH recorders count:
     // indoor keeps its buffer under its own key (docs/indoor-sessions.md).
     if (readRecoveryBuffer() || readRecoveryBuffer(INDOOR_RUN_KEY)) return;
-    parkAuthNotice("app.offline.refreshed");
+    parkAuthNotice(reason === "merged" ? "app.offline.merged" : "app.offline.refreshed");
     setStoreNonce(n => n + 1);
   }), []);
 

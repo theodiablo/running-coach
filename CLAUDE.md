@@ -112,7 +112,12 @@ function rules below).
   `src/constants.ts`). Every state change is mirrored to `db` in the same
   handler that calls `setState`. Writes debounce ~600ms into a single upsert
   and flush on page hide/unload, one at a time (overlapping upserts on a slow
-  link can land out of order). Every flush attempt first snapshots the cache
+  link can land out of order). **Two devices can be open at once, so a save never
+  overwrites a write it has not seen:** each flush first checks the row's
+  `updated_at` against the one it last read or wrote (equality, since each device
+  stamps it from its own clock) and three-way merges a foreign write in
+  (`mergeBlobs`, `src/utils/blobMerge.ts`: run lists by id) before upserting,
+  then remounts the app. Every flush attempt first snapshots the cache
   to localStorage (`UNSYNCED_STATE_KEY`); a failed upsert retries (online
   event, foreground, and a timer backing off 30s → 5min) and a snapshot newer
   than the server row is restored on the next boot — an offline save must survive the process being killed. Each
