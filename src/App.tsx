@@ -9,6 +9,7 @@ import { isNative, isIos, isAndroid } from "./native";
 import { stashCloudReturn } from "./cloudOauthPreinit";
 import { classifyAuthUrl, emailChangeOutcome } from "./utils/authCallback";
 import { emitAuthNotice } from "./utils/authNotice";
+import { useLatest } from "./hooks/useLatest";
 import { versionStatus, resolveAppUpdate, reviewChannelFor, requiredUpdatePending, withInstallState, type AppUpdate } from "./utils/version";
 import { playUpdateInfo, onPlayInstallState, installInfo, type PlayInstallState, type ReviewChannel } from "./storeBridge";
 import { APP_STORE_ID } from "./constants";
@@ -252,6 +253,7 @@ export default function App() {
   // registered once, so a captured `session` would be stuck at its first value.
   // eslint-disable-next-line react-hooks/refs
   sessionRef.current = session ?? null;
+  const sessionSettledRef = useLatest(session !== undefined);
 
   useEffect(() => {
     if (!isNative) return;
@@ -418,11 +420,13 @@ export default function App() {
     redeemRecovery(cb, false).then(async uid => {
       if (uid) return setRecovering(uid);
       // Signed in, the login screen's notice never renders: say it in a toast.
-      const held = await supabase.auth.getSession().then(r => r.data.session, () => null);
+      // App's own session first: it includes one adopted offline, which getSession never returns.
+      const held = sessionRef.current
+        ?? (sessionSettledRef.current ? null : await supabase.auth.getSession().then(r => r.data.session, () => null));
       if (held) emitAuthNotice("app.toasts.resetLinkFailed", "err");
       else setResetLinkFailed(true);
     });
-  }, []);
+  }, [sessionSettledRef]);
 
   // A reset link whose account never becomes the session must not strand the
   // user on the splash below. Signed in to another account, the login screen's
