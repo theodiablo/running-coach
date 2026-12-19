@@ -236,7 +236,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     distanceKm: effectiveDist,
     recentRuns: [],
     level,
-    age: deriveAge(parseInt(birthYear) || 0),
+    age: deriveAge(parseInt(birthYear, 10) || 0),
   });
   const effectiveStyle = planStyle ?? recommendedStyle;
   // The style arrives pre-picked, shown as its own card; the other four open on request.
@@ -246,7 +246,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const ratioMeta = { runWalkRunSec: ratio.runSec, runWalkWalkSec: ratio.walkSec };
 
   const trimmedName = name.trim();
-  const byN = parseInt(birthYear) || 0;
+  const byN = parseInt(birthYear, 10) || 0;
   const ageN = deriveAge(byN);
   const tanakaMax = ageN != null ? tanakaMaxHR(ageN) : null;
 
@@ -350,9 +350,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
         live: {editionId: targetEditionId || null, linkSent}});
       return;
     }
-    const mhrN = parseInt(maxHR) || 0;
+    const mhrN = parseInt(maxHR, 10) || 0;
     const hasHR = ageN != null || mhrN > 0;
-    const hr = hasHR ? {birthYear: byN, maxHR: mhrN || tanakaMax || 0, restHR: parseInt(restHR) || 60} : null;
+    const hr = hasHR ? {birthYear: byN, maxHR: mhrN || tanakaMax || 0, restHR: parseInt(restHR, 10) || 60} : null;
     const block = intent === "fitness";
     const plan = {raceDate, goalSec, distanceKm, raceElevation: Number(raceElevation) || 0, planSessions, targetEditionId: targetEditionId || null, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta,
       goalKind: block ? "block" as const : "race" as const, ...(block ? {openTarget: fitTarget} : {})};
@@ -608,7 +608,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                         <div>
                           <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.race.elevationLabel")}</label>
                           <input type="number" min="0" max="10000" step="10" value={raceElevation} placeholder="0"
-                            onChange={e => { const v = e.target.value; setElev(v === "" ? "" : Math.max(0, parseInt(v) || 0)); onManualEdit(); }}
+                            onChange={e => { const v = e.target.value; setElev(v === "" ? "" : Math.max(0, parseInt(v, 10) || 0)); onManualEdit(); }}
                             className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint"/>
                           <p className="text-fg-faint text-xs mt-1">{t("onboarding.race.elevationHint")}</p>
                         </div>
@@ -773,7 +773,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               </div>
 
               <div>
-                {!(parseInt(maxHR) || 0) && (
+                {!(parseInt(maxHR, 10) || 0) && (
                   <button type="button" onClick={estimateHR}
                     className="text-xs text-info-fg hover:text-sky-200 underline underline-offset-2 transition-colors">
                     {t("onboarding.hr.dontKnow")}

@@ -652,7 +652,7 @@ const cases = [
 let passed = 0;
 
 describe("coach-agent offline eval", () => {
-  it.each(cases)("$name", async ({ check }) => {
+  it.each(cases)("$name", async ({ check }: { check: () => void | Promise<void> }) => {
     await check();
     passed++;
   });

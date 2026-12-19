@@ -205,9 +205,9 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
   // alone can time out). Fire-and-forget; coachPing never throws. Also reads today's
   // usage for the ring, best-effort (null on old function / offline: no ring).
   useEffect(() => {
-    coachPing();
+    void coachPing();
     let alive = true;
-    coachUsage().then(u => { if (alive) { setUsage(u); setAllowance(u?.allowance ?? null); setUsageLoading(false); } });
+    void coachUsage().then(u => { if (alive) { setUsage(u); setAllowance(u?.allowance ?? null); setUsageLoading(false); } });
     return () => { alive = false; };
   }, []);
 
@@ -589,7 +589,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
               <input id="coach-message" name="coach-message" ref={inputRef} aria-label={t("coach.input.aria")} value={input} onChange={e => setInput(e.target.value)} maxLength={4000}
                 autoFocus={!!sessionContext}
                 disabled={exhausted}
-                onKeyDown={e => { if (e.key === "Enter") send(); }}
+                onKeyDown={e => { if (e.key === "Enter") void send(); }}
                 placeholder={trajectoryId ? t("coach.input.placeholderFollowUp") : t("coach.input.placeholder")}
                 className="flex-1 bg-surface border border-line rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint disabled:opacity-50"/>
               <button onClick={send} disabled={busy || !input.trim() || exhausted} aria-label={t("coach.send")}

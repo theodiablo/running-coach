@@ -172,7 +172,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     } catch { /* denied / unsupported — fine */ }
   }, []);
   const releaseWake = useCallback(() => {
-    try { wakeRef.current?.release?.(); } catch { /* ignore */ }
+    try { void wakeRef.current?.release?.(); } catch { /* ignore */ }
     wakeRef.current = null;
   }, []);
 
@@ -261,7 +261,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
 
   const stopHrWatch = useCallback(() => {
     const watching = hrWatchRef.current;
-    if (watching) watching.src.clearWatch(watching.handle);
+    if (watching) void watching.src.clearWatch(watching.handle);
     hrWatchRef.current = null;
     setHrStatus(null);
   }, []);
@@ -360,7 +360,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     // its own — but only with a live strap streaming, which is what makes its
     // connectedDevice type honest (src/indoor/session.ts).
     if (indoor && hrWatchRef.current) startIndoorSessionService(Date.now() - accRef.current * 1000);
-    acquireWake();
+    void acquireWake();
     persist();
   }, [startWatch, stopWatch, startHrWatch, acquireWake, persist, indoor, logPower]);
 
@@ -413,7 +413,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     // beats already on disk are the ones the crash would have cost us.
     if (hrWatchRef.current) armHrJournal();
     if (indoor && hrWatchRef.current) startIndoorSessionService(Date.now() - accRef.current * 1000);
-    acquireWake();
+    void acquireWake();
     persist();
   }, [startWatch, startHrWatch, acquireWake, persist, indoor]);
 
@@ -537,7 +537,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
         // so after resuming, time and distance (a still runner emits no fix) would sit frozen
         // and read as a dead app. computeMoving is wall-clock, so one call is a full correction.
         if (tracking) setMovingSec(computeMoving());
-        if (stateRef.current === "tracking") acquireWake();
+        if (stateRef.current === "tracking") void acquireWake();
       } else {
         // Anchored to backgrounding: that is when the regime starts to matter.
         if (tracking) { logTrack("hidden"); logPower(); }
@@ -563,7 +563,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     const buf = readRecoveryBuffer();
     if (!buf) return;
     let cancelled = false;
-    readNativeFixJournal().then(journal => {
+    void readNativeFixJournal().then(journal => {
       if (cancelled || !journal.length) return;
       setPending(prev => (prev ? normalizeRecovery(buf, journal) : prev));
     });

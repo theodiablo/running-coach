@@ -65,7 +65,7 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
   useDismissable(true, onClose);
 
   // Load the user's starred favourites once (best-effort; empty on failure).
-  useEffect(() => { listSavedRoutes().then(rows => { if (mountedRef.current) setSaved(rows); }); }, []);
+  useEffect(() => { void listSavedRoutes().then(rows => { if (mountedRef.current) setSaved(rows); }); }, []);
 
   // Any input that changes what a generation would RETURN invalidates the results
   // on screen, or the sticky "Run this route" bar hands the tracker a stale loop.
@@ -148,14 +148,14 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
     setSelectedId(routes[0].id);
   };
 
-  const onRegenerate = () => { seedBaseRef.current += 10; generate(seedBaseRef.current); };
+  const onRegenerate = () => { seedBaseRef.current += 10; void generate(seedBaseRef.current); };
   // With results already on screen for these inputs, re-requesting seed 0 would
   // spend another daily generation on identical ORS geometry, so a repeat tap asks
   // for DIFFERENT loops. Any input change clears results and rewinds the seed (resetResults).
   const onGenerate = () => {
     if (candidates?.length) { onRegenerate(); return; }
     seedBaseRef.current = 0;
-    generate(0);
+    void generate(0);
   };
 
   const selected = candidates?.find(c => c.id === selectedId) ?? null;
@@ -181,7 +181,7 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
   const onCommitSavedLabel = (id: string, label: string) => {
     const trimmed = label.trim();
     setSaved(list => list.map(r => (r.id === id ? { ...r, label: trimmed } : r)));
-    renameSavedRoute(id, trimmed);
+    void renameSavedRoute(id, trimmed);
   };
 
   // Map guides: the candidate lines (selected highlighted), or a chosen favourite.
@@ -341,8 +341,8 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
                       {c.character && <span className="text-fg-muted">{t("routeFinder.character." + c.character)}</span>}
                       <span className="ml-auto text-fg-faint hover:text-info-fg"
                         role="button" tabIndex={0} aria-label={t("routeFinder.save")}
-                        onClick={e => { e.stopPropagation(); onSave(c); }}
-                        onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); onSave(c); } }}>
+                        onClick={e => { e.stopPropagation(); void onSave(c); }}
+                        onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); void onSave(c); } }}>
                         <Star size={16} />
                       </span>
                     </div>

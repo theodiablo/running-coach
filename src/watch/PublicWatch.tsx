@@ -93,7 +93,7 @@ function useWatchedRun(token: string) {
       const wait = await load();
       if (stopped) return;
       if (wait == null) { done = true; return; }
-      timer = setTimeout(tick, wait);
+      timer = setTimeout(() => void tick(), wait);
     };
     const onVis = () => {
       if (document.visibilityState !== "visible") {

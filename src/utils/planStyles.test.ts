@@ -1,10 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { buildPlan } from "./plan";
 import {
   pickHardDays, recommendStyle, suggestPlanSessions, levelStartLongKm,
   STYLE_PACING, STYLE_IDS, stylePacing,
 } from "./planStyles";
 import { ymd } from "./format";
+
+// buildPlan anchors week 1 on the next Monday: pin a midweek day (docs/training-plan.md).
+beforeEach(() => { vi.setSystemTime(new Date("2026-09-16T09:00:00")); });
+afterAll(() => { vi.useRealTimers(); });
 
 const raceDateInDays = (days: number) => {
   const d = new Date();

@@ -25,8 +25,8 @@ const BASE = {
   11: { size: 2, invalid: 0x0000 },              // uint16z
   12: { size: 4, invalid: 0x00000000 },          // uint32z
   13: { size: 1, invalid: 0xff },                // byte
-  14: { size: 8, invalid: 0x7fffffffffffffff },  // sint64
-  15: { size: 8, invalid: 0xffffffffffffffff },  // uint64
+  14: { size: 8, invalid: 2 ** 63 },             // sint64: 0x7fff…ff rounds to 2^63 as a double
+  15: { size: 8, invalid: 2 ** 64 },             // uint64: 0xffff…ff rounds to 2^64
   16: { size: 8, invalid: 0x0000000000000000 },  // uint64z
 } as const;
 

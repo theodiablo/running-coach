@@ -39,6 +39,7 @@
         "npm:jsdom@^31.3.0",
         "npm:leaflet@^1.9.4",
         "npm:lucide-react@^1.94.0",
+        "npm:oxlint-tsgolint@^7.1.2000",
         "npm:oxlint@^1.98.0",
         "npm:patch-package@^8.0.1",
         "npm:posthog-js@^1.467.2",

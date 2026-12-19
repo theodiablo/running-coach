@@ -86,7 +86,7 @@ describe("db store", () => {
     expect(isStoreLoaded()).toBe(true);
     expect(await db.get("rc_runs")).toEqual(["real run"]);
 
-    await db.set("rc_plan", { weeks: [] });
+    db.set("rc_plan", { weeks: [] });
     await settle();
 
     expect(h.upsert).toHaveBeenCalledTimes(1);
@@ -113,7 +113,7 @@ describe("db store", () => {
     expect(await initStore("new-user")).toBe("loaded");
     expect(isStoreLoaded()).toBe(true);
 
-    await db.set("rc_settings", { onboarded: true });
+    db.set("rc_settings", { onboarded: true });
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
   });
@@ -126,7 +126,7 @@ describe("db store", () => {
     expect(await initStore("u1")).toBe("failed");
     expect(isStoreLoaded()).toBe(false);
 
-    await db.set("rc_settings", { onboarded: true });
+    db.set("rc_settings", { onboarded: true });
     await settle();
     await flushNow();
 
@@ -137,8 +137,8 @@ describe("db store", () => {
     loadThrows();
     expect(await initStore("u1")).toBe("failed");
 
-    await db.set("rc_runs", []);
-    await db.set("rc_plan", null);
+    db.set("rc_runs", []);
+    db.set("rc_plan", null);
     await settle();
     await flushNow();
 
@@ -148,7 +148,7 @@ describe("db store", () => {
   it("recovers on a successful retry and writes the real blob", async () => {
     loadThrows();
     expect(await initStore("u1")).toBe("failed");
-    await db.set("rc_settings", { onboarded: true });
+    db.set("rc_settings", { onboarded: true });
     await settle();
     expect(h.upsert).not.toHaveBeenCalled();
 
@@ -159,7 +159,7 @@ describe("db store", () => {
     expect(await db.get("rc_runs")).toEqual(["real run"]);
     expect(await db.get("rc_settings")).toBeNull();
 
-    await db.set("rc_settings", { onboarded: true });
+    db.set("rc_settings", { onboarded: true });
     await settle();
     expect(h.upsert.mock.calls[0][0]).toMatchObject({
       data: { rc_runs: ["real run"], rc_plan: { weeks: [1] }, rc_settings: { onboarded: true } },
@@ -177,7 +177,7 @@ describe("db store", () => {
     expect(currentUserId()).toBe("u2");
     expect(await db.get("rc_runs")).toBeNull();
 
-    await db.set("rc_settings", { onboarded: true });
+    db.set("rc_settings", { onboarded: true });
     await settle();
     await flushNow();
     expect(h.upsert).not.toHaveBeenCalled();
@@ -189,7 +189,7 @@ describe("db store", () => {
     clearStore();
     expect(isStoreLoaded()).toBe(false);
 
-    await db.set("rc_runs", ["written while signed out"]);
+    db.set("rc_runs", ["written while signed out"]);
     await settle();
     await flushNow();
     expect(h.upsert).not.toHaveBeenCalled();
@@ -198,7 +198,7 @@ describe("db store", () => {
   it("flushNow persists a pending write immediately", async () => {
     loadOk({});
     await initStore("u1");
-    await db.set("rc_runs", ["pending"]);
+    db.set("rc_runs", ["pending"]);
     expect(h.upsert).not.toHaveBeenCalled();
 
     await flushNow();
@@ -236,7 +236,7 @@ describe("db store — another device wrote meanwhile", () => {
 
     // The web app imports older runs while this device sits open on the pre-import row.
     loadOk({ rc_runs: [run("june", "2026-06-05"), run("march", "2026-03-21")], rc_settings: { a: 1 } }, at(Date.now() - 1000));
-    await db.set("rc_settings", { a: 2 });
+    db.set("rc_settings", { a: 2 });
     await settle();
 
     expect(h.upsert).toHaveBeenCalledTimes(1);
@@ -253,7 +253,7 @@ describe("db store — another device wrote meanwhile", () => {
     await initStore("u1");
     loadOk({ rc_runs: [run("b", "2026-06-02"), run("a", "2026-06-01"), run("old", "2026-03-01")] }, at(Date.now() - 1000));
 
-    await db.set("rc_runs", [run("c", "2026-06-03"), run("b", "2026-06-02")]); // added c, deleted a
+    db.set("rc_runs", [run("c", "2026-06-03"), run("b", "2026-06-02")]); // added c, deleted a
     await settle();
 
     expect(h.upsert.mock.calls[0][0].data).toEqual({
@@ -266,9 +266,9 @@ describe("db store — another device wrote meanwhile", () => {
     await initStore("u1");
     const refreshed = vi.fn();
     const unsub = subscribeStoreRefresh(refreshed);
-    await db.set("rc_runs", [run("a", "2026-06-01")]);
+    db.set("rc_runs", [run("a", "2026-06-01")]);
     await settle();
-    await db.set("rc_runs", [run("b", "2026-06-02"), run("a", "2026-06-01")]);
+    db.set("rc_runs", [run("b", "2026-06-02"), run("a", "2026-06-01")]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(2);
     expect(h.upsert.mock.calls[1][0].data).toEqual({ rc_runs: [run("b", "2026-06-02"), run("a", "2026-06-01")] });
@@ -280,7 +280,7 @@ describe("db store — another device wrote meanwhile", () => {
     loadOk({ rc_runs: [] }, at(Date.now() - 1000));
     await initStore("u1");
     loadOk({ rc_runs: [run("x", "2026-01-01")] }, at(Date.now() - 3_600_000));
-    await db.set("rc_notes", "n");
+    db.set("rc_notes", "n");
     await settle();
     expect(h.upsert.mock.calls[0][0].data).toEqual({ rc_runs: [run("x", "2026-01-01")], rc_notes: "n" });
   });
@@ -289,7 +289,7 @@ describe("db store — another device wrote meanwhile", () => {
     loadOk({ rc_runs: [] }, at(Date.now() - 60_000));
     await initStore("u1");
     loadThrows();
-    await db.set("rc_notes", "n");
+    db.set("rc_notes", "n");
     await settle();
     expect(h.upsert).not.toHaveBeenCalled();
     expect(JSON.parse(localStorage.getItem(UNSYNCED_STATE_KEY)!).data).toEqual({ rc_runs: [], rc_notes: "n" });
@@ -325,7 +325,7 @@ describe("db store — offline durability", () => {
     await initStore("u1");
     h.upsert.mockResolvedValueOnce({ error: { message: "offline" } as never });
 
-    await db.set("rc_runs", ["saved offline"]);
+    db.set("rc_runs", ["saved offline"]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy();
@@ -342,7 +342,7 @@ describe("db store — offline durability", () => {
     await initStore("u1");
     h.upsert.mockResolvedValueOnce({ error: { message: "offline" } as never });
 
-    await db.set("rc_runs", ["saved offline"]);
+    db.set("rc_runs", ["saved offline"]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
 
@@ -429,7 +429,7 @@ describe("db store — offline boot", () => {
 
     // A write while still offline: kept locally (snapshot), never upserted —
     // the row must be reconciled before it may be replaced.
-    await db.set("rc_notes", "written offline");
+    db.set("rc_notes", "written offline");
     await settle();
     expect(h.upsert).not.toHaveBeenCalled();
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy();
@@ -464,7 +464,7 @@ describe("db store — offline boot", () => {
   it("flushes offline writes after reconciling against an unchanged server row", async () => {
     const serverAt = Date.now() - 60_000;
     expect(await bootOffline({ rc_runs: ["mirrored run"] }, serverAt)).toBe("offline");
-    await db.set("rc_notes", "written offline");
+    db.set("rc_notes", "written offline");
     await settle();
     expect(h.upsert).not.toHaveBeenCalled();
 
@@ -496,7 +496,7 @@ describe("db store — offline boot", () => {
 
   it("merges offline edits with a foreign server write instead of dropping either", async () => {
     expect(await bootOffline({ rc_runs: ["old"] }, Date.now() - 60_000)).toBe("offline");
-    await db.set("rc_notes", "kept");
+    db.set("rc_notes", "kept");
     await settle();
 
     loadOk({ rc_runs: ["newer elsewhere"] }, iso(Date.now() + 60_000));
@@ -598,7 +598,7 @@ describe("db store — offline boot", () => {
   // dies with the process.
   it("snapshots an offline write before the reconcile read resolves", async () => {
     expect(await bootOffline({ rc_runs: ["mirrored"] }, Date.now() - 60_000)).toBe("offline");
-    await db.set("rc_notes", "written offline");
+    db.set("rc_notes", "written offline");
     // A reconcile read that never resolves (dead network, frozen WebView).
     h.state.result = new Promise(() => {}) as never;
     await vi.advanceTimersByTimeAsync(700);
@@ -717,7 +717,7 @@ describe("db store — weak network", () => {
     const booting = initStore("u1");
     await vi.advanceTimersByTimeAsync(BOOT_READ_BUDGET_MS);
     expect(await booting).toBe("slow");
-    await db.set("rc_notes", "at the start line");
+    db.set("rc_notes", "at the start line");
     late.resolve({ data: { data: { rc_runs: ["mirrored"] }, updated_at: iso(serverAt) }, error: null });
     h.state.result = { data: { data: { rc_runs: ["mirrored"] }, updated_at: iso(serverAt) }, error: null };
     await vi.advanceTimersByTimeAsync(700);
@@ -739,7 +739,7 @@ describe("db store — weak network", () => {
     loadOk({});
     await initStore("u1");
     h.upsert.mockImplementation(async () => ({ error: { message: "offline" } as never }));
-    await db.set("rc_runs", ["saved offline"]);
+    db.set("rc_runs", ["saved offline"]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(30_000);
@@ -764,11 +764,11 @@ describe("db store — weak network", () => {
     await initStore("u1");
     const first = deferred<{ error: null }>();
     h.upsert.mockImplementationOnce(() => first.promise);
-    await db.set("rc_runs", ["a"]);
+    db.set("rc_runs", ["a"]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
 
-    await db.set("rc_runs", ["a", "b"]);
+    db.set("rc_runs", ["a", "b"]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1); // still waiting on the first
     expect(JSON.parse(localStorage.getItem(UNSYNCED_STATE_KEY)!).data).toEqual({ rc_runs: ["a", "b"] });
@@ -805,7 +805,7 @@ describe("db store — weak network", () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(isStoreReconciled()).toBe(true);
     h.upsert.mockImplementation(async () => ({ error: { message: "offline" } as never }));
-    await db.set("rc_notes", "x");
+    db.set("rc_notes", "x");
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(30_000);
@@ -816,7 +816,7 @@ describe("db store — weak network", () => {
     loadOk({});
     await initStore("u1");
     h.upsert.mockImplementation(async () => ({ error: { message: "offline" } as never }));
-    await db.set("rc_notes", "edited");
+    db.set("rc_notes", "edited");
     const editedAt = Date.now();
     await settle();
     await vi.advanceTimersByTimeAsync(5 * 60_000); // retries re-save the snapshot

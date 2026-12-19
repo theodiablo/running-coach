@@ -38,7 +38,7 @@ class ProximityGrid {
   private cells = new Map<string, number[]>();
   private dLat: number;
   private dLng: number;
-  constructor(private points: PointLike[], cellM: number) {
+  constructor(points: PointLike[], cellM: number) {
     this.dLat = cellM / M_PER_DEG_LAT;
     // Longitude degrees shrink with latitude; size the cell at the set's own
     // latitude so cells stay >= cellM wide (never narrower, which would let a

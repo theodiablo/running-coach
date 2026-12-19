@@ -121,4 +121,4 @@ const render = () =>
 // English resolves synchronously (bundled); for a returning es/fr visitor we
 // await their chunk before the first paint so they never see English flash to
 // their language. A failed load falls back to English and still renders.
-initI18n(detectInitialLocale()).finally(render)
+void initI18n(detectInitialLocale()).finally(render)

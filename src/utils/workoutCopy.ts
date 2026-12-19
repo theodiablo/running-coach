@@ -13,6 +13,7 @@ export function workoutTitle(spec: WorkoutSpec, t: TFunction): string {
       return `${spec.reps} × ${spec.repUnit === "m" ? `${spec.repM} m` : mmss(spec.repSec)}${at}`;
     case "runwalk":
       return t("tracker.setup.title.runwalk", { run: mmss(spec.runSec), walk: mmss(spec.walkSec) });
+    case "regular":
     default:
       if (isOpenSpec(spec)) return t("tracker.setup.title.open");
       return (spec.goal === "km" ? `${spec.goalKm} km` : spec.goal === "time" ? fmt.mins(spec.goalMin) : t("tracker.setup.title.anyDistance")) + at;
