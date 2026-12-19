@@ -260,7 +260,7 @@ export function zonePercents(secs: number[]): number[] {
   const raw = secs.map(s => s / total * 100);
   const pct = raw.map(Math.floor);
   let left = 100 - pct.reduce((a, b) => a + b, 0);
-  const order = raw.map((r, i) => i).sort((a, b) => (raw[b] - pct[b]) - (raw[a] - pct[a]));
+  const order = raw.map((_, i) => i).sort((a, b) => (raw[b] - pct[b]) - (raw[a] - pct[a]));
   for (const i of order) { if (left <= 0) break; pct[i]++; left--; }
   return pct;
 }

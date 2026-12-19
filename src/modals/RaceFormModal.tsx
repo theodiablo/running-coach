@@ -77,7 +77,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
   const matches = useRaceDuplicates(dupQuery, liveOn).map(d => d.race);
   const urlPreview = f.url.trim() ? raceUrl(f.url) : null;
   const pinCountryOff = !!pinCountry && !!countryCode(f.country) && pinCountry !== countryCode(f.country);
-  const climbHigh = climbLooksHigh(distNum, parseInt(String(f.elevation)) || 0, selected?.terrain || terrain);
+  const climbHigh = climbLooksHigh(distNum, parseInt(String(f.elevation), 10) || 0, selected?.terrain || terrain);
   const dateBounds = raceDateBounds(today);
 
   // A pin fills the country, and the city unless the runner typed their own.
@@ -117,7 +117,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
     if (!target && f.url.trim() && !raceUrl(f.url)) errs.url = t("races.form.errors.url");
     setFieldErr(errs);
     if (Object.keys(errs).length) return;
-    const elevation = f.elevation ? parseInt(String(f.elevation)) : 0;
+    const elevation = f.elevation ? parseInt(String(f.elevation), 10) : 0;
     const lookup = { name, country, lat: loc?.lat ?? null, lng: loc?.lng ?? null, date: f.date, distanceKm: dist };
     setBusy(true);
     if (!target) {

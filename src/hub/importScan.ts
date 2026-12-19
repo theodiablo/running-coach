@@ -76,7 +76,7 @@ export function makeScanImports({ t, autoShown, lastScan, getRuns, getSettings, 
           const added = addRuns(found);
           // The runs are saved — cloud providers may now ack their pages
           // (a missed toast would instead re-serve them next scan).
-          commitCloudScans();
+          void commitCloudScans();
           // Jump to History and flag the freshly imported runs as "New".
           goVia(() => goToRuns(added.map(a => a.id).filter((id): id is string => !!id), t("progress.history.newBadge")));
         } });

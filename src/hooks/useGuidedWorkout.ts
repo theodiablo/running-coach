@@ -122,6 +122,7 @@ export function useGuidedWorkout({ workout, audioOn, prefs, state, stats, kind }
           : t("tracker.guided.speak.steadyTimeNoPace", { count: mins });
         return step.pace ? t("tracker.guided.speak.steadyTarget", { pace: spokenPace(step.pace) }) : t("tracker.guided.speak.steadyOpen");
       }
+      case "work":
       default: {
         if (step.rep != null) {
           const dist = step.m != null ? spokenDist(step.m) : t("tracker.guided.speak.seconds", { count: step.sec });

@@ -72,6 +72,36 @@ export default {
       (report) => ({
         MemberExpression(node) { if (propName(node) === "bestEfforts") report(node); },
       })),
+    "lazy-through-surfaces": rule(
+      "Declare a lazy view or modal in src/lazySurfaces.ts and mount it through LazyGate: React caches a rejected lazy(), so a bare one never retries after a failed chunk.",
+      (report) => {
+        const lazyNames = new Set();
+        const reactNames = new Set(["React"]);
+        return {
+          ImportDeclaration(node) {
+            if (node.source.value !== "react") return;
+            for (const s of node.specifiers) {
+              if (s.type === "ImportSpecifier" && keyName(s.imported, false) === "lazy") lazyNames.add(s.local.name);
+              else if (s.type !== "ImportSpecifier") reactNames.add(s.local.name);
+            }
+          },
+          CallExpression(node) {
+            const c = node.callee;
+            if ((c.type === "Identifier" && lazyNames.has(c.name))
+              || (c.type === "MemberExpression" && c.object.type === "Identifier" && reactNames.has(c.object.name) && propName(c) === "lazy")) report(node);
+          },
+        };
+      }),
+    "app-state-through-db": rule(
+      "Only src/db.ts touches app_state: it pins the session token on reads and serialises the whole-blob upserts.",
+      (report) => ({
+        CallExpression(node) {
+          const c = node.callee, a = node.arguments[0];
+          const table = a?.type === "Literal" ? a.value
+            : a?.type === "TemplateLiteral" && !a.expressions.length ? a.quasis[0].value.cooked : null;
+          if (c.type === "MemberExpression" && propName(c) === "from" && table === "app_state") report(node);
+        },
+      })),
     "no-regex-lookbehind": rule(
       "No regex lookbehind: JavaScriptCore before iOS 16.4 cannot parse the module, and iOS 15.4 is the floor.",
       (report) => ({

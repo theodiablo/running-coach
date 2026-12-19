@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect, lazy, Suspense } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { isNative } from "./native";
 import { App as CapApp } from "@capacitor/app";
@@ -55,11 +55,10 @@ import { cloudAuthCompleters, commitCloudScans } from "./imports/registry";
 import { setCloudStatus } from "./imports/cloudStatus";
 import { Toast } from "./components/Toast";
 import { Confetti } from "./components/Confetti";
-import { ChunkLoadBoundary } from "./components/ChunkLoadBoundary";
 import { LazyGate } from "./components/LazyGate";
 // Static: the medical gate must never depend on a chunk load.
 import { OnboardingWizard } from "./modals/OnboardingWizard";
-import { ProgressS, RacesS, RunDetailS, EditRunS, LiveWatchS, SettingsS, BackupS, RestoreS, DeleteAccountS, RaceFormS, TrackerS, IndoorS, WhatsNextS, preloadSurfaces } from "./lazySurfaces";
+import { ProgressS, RacesS, RunDetailS, EditRunS, LiveWatchS, SettingsS, BackupS, RestoreS, DeleteAccountS, RaceFormS, TrackerS, IndoorS, WhatsNextS, CoachS, StretchS, preloadSurfaces } from "./lazySurfaces";
 import { Coachmark } from "./components/Coachmark";
 import { FeedbackSheet, FeedbackButton } from "./modals/FeedbackSheet";
 import { feedbackSourceForTab, type FeedbackSource } from "./betaFeedback";
@@ -120,13 +119,8 @@ import type {
 
 type ProgressSub = "log" | "stats" | "badges";
 
-// Lazy: react-markdown + remark-gfm (~47 KB gz) only loads on first chat open on web;
-// native warms it at boot (isNative branch below) since the bundle is local.
-const CoachChat = lazy(() => import("./modals/CoachChat").then(m => ({ default: m.CoachChat })));
 import type { CoachChatSnapshot } from "./modals/CoachChat";
 import { dayStart, useToday } from "./hooks/useToday";
-// Lazy: the stretching sheet, player and figures load on first open.
-const StretchSheet = lazy(() => import("./modals/StretchSheet").then(m => ({ default: m.StretchSheet })));
 
 // Every catalogue edition the account refers to: its races, its target, and the plan's RACE sessions.
 function referencedEditionIds(parts: Participation[] = [], settings: Partial<SettingsState> | null, plan: Plan | null) {
@@ -296,7 +290,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Native only: warm the lazy CoachChat chunk after boot (web fetches on first open to keep
   // react-markdown off the initial load). Caught: an uncaught warm-up failure reaches
   // ErrorBoundary's `unhandledrejection` and crash-screens a working app.
-  useEffect(() => { if (isNative) import("./modals/CoachChat").catch(() => {}); }, []);
+  useEffect(() => { if (isNative) CoachS.load().catch(() => {}); }, []);
   useEffect(() => preloadSurfaces(), []);
   // Freshest runs, for the foreground Health Connect HR retry below (an effect
   // with [] deps must read current runs from a ref, not a stale closure).
@@ -506,7 +500,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   };
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       const r = await db.get(STORAGE_KEYS.RUNS) as Run[] | null;
       const p = await db.get(STORAGE_KEYS.PLAN) as Plan | null;
       const s = await db.get(STORAGE_KEYS.SETTINGS) as Partial<SettingsState> | null;
@@ -543,7 +537,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // Load the shared catalogue WITHOUT blocking the splash: a slow/down
       // Supabase must not delay the app. On resolve, publish it and thank the
       // user for any of their contributions that a maintainer has since verified.
-      loadCatalogue({ editionIds: referencedEditionIds(loaded.participations, s, p), userId: currentUserId() }).then(cat => {
+      void loadCatalogue({ editionIds: referencedEditionIds(loaded.participations, s, p), userId: currentUserId() }).then(cat => {
         setCatalogue(cat);
         // Merge onto the freshest races (racesRef), NOT the boot snapshot: the
         // user may have wishlisted/logged during the load, and that change must
@@ -559,7 +553,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       });
       // Retry any GPS traces that couldn't be uploaded on a previous (offline)
       // save, and relink each to its run once it lands.
-      flushPendingRoutes(relinkRouteRef.current);
+      void flushPendingRoutes(relinkRouteRef.current);
       // Sweep a live-sharing row left on the air by a killed app. Scoped to a broadcast THIS
       // device published and never confirmed torn down (the row is per-account; an unscoped sweep
       // would delete the run a watching session opened the app to follow). No-op while a
@@ -580,7 +574,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // The iOS sibling runs alongside — each flusher only resolves (and only
       // clears) its own source's markers, so both are safe on either platform.
       // Notify once, after both settle, with a link to the filled-in runs.
-      Promise.all([
+      void Promise.all([
         flushPendingHr(bootRuns, patchBootRunHr, {
           enabled: s?.hrMethod === "healthconnect",
           allowNativeRead: hasHealthConnectAuthorization(),
@@ -636,7 +630,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // for the next app load, and a killed app never reaches it. The app_state blob
   // retries itself (src/db.ts owns that seam).
   useEffect(() => {
-    const onOnline = () => flushPendingRoutes(relinkRouteRef.current);
+    const onOnline = () => { void flushPendingRoutes(relinkRouteRef.current); };
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
   }, [relinkRouteRef]);
@@ -684,13 +678,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     let active = true;
     let handle: PluginListenerHandle | undefined;
     if (isNative) {
-      CapApp.addListener("backButton", () => { if (!goBack()) CapApp.exitApp(); })
-        .then(h => { if (active) handle = h; else h.remove?.(); });
+      void CapApp.addListener("backButton", () => { if (!goBack()) void CapApp.exitApp(); })
+        .then(h => { if (active) handle = h; else void h.remove?.(); });
     }
     return () => {
       active = false;
       window.removeEventListener("keydown", onKey);
-      handle?.remove?.();
+      void handle?.remove?.();
     };
   }, [tabRef, recorderMinimizedRef, leaveRacesRef]);
 
@@ -705,7 +699,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         patchRunHr(runId, patch);
         if (patch.hr != null) filled.push(runId);
       };
-      Promise.all([
+      void Promise.all([
         flushPendingHr(runsRef.current, collect, {
           enabled: settingsRef.current.hrMethod === "healthconnect",
           allowNativeRead: hasHealthConnectAuthorization(),
@@ -1167,8 +1161,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // HR-only sidecar under hrRouteId) or still waiting in the offline queue
       // (routeTmp), so a deleted run never leaks its route/HR to the cloud on a
       // later flush.
-      if (r?.routeId) deleteRoute(r.routeId);
-      if (r?.hrRouteId) deleteRoute(r.hrRouteId);
+      if (r?.routeId) void deleteRoute(r.routeId);
+      if (r?.hrRouteId) void deleteRoute(r.hrRouteId);
       if (r?.routeTmp) removePendingRoute(r.routeTmp);
       const next = prev.filter(x => x.id !== id);
       db.set(STORAGE_KEYS.RUNS, next);
@@ -1224,7 +1218,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (d.races)    { setRaces(d.races);         db.set(STORAGE_KEYS.RACES, d.races); }
     if (d.userContext) saveUserContext(d.userContext);
     if (Array.isArray(d.stretchLog)) { const sl = readStretchLog(d.stretchLog); setStretchLog(sl); db.set(STORAGE_KEYS.STRETCH_LOG, sl); }
-    if (d.routes)   { restoreRoutes(d.routes as Parameters<typeof restoreRoutes>[0]); }
+    if (d.routes)   { void restoreRoutes(d.routes as Parameters<typeof restoreRoutes>[0]); }
     showToast(t("app.toasts.restored", { n: d.runs ? d.runs.length : 0 }));
   };
 
@@ -1423,7 +1417,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         { label: t("common.undo"), onClick: () => unlinkSess(link.wNum, link.sId) });
     }
     // A saved single-run import review (prefill carries the provider extId) confirms the cloud page.
-    if (logPrefill?.extId) commitCloudScans();
+    if (logPrefill?.extId) void commitCloudScans();
     if (logPrefill?.source === "gps") offerStretchAfterRun(saved);
     // Premium only, and only a run saved through the finish/review flow, never a batch or an imported one
     // (the server refuses those too).
@@ -1552,14 +1546,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         onStretch={() => openStretch()}
         onClose={() => setShowRecordSheet(false)}/>}
       {stretchOpen && !(stretchOpen.afterRun && achievement) && (
-        <ChunkLoadBoundary fallback={null}
-          onError={() => { setStretchOpen(null); showToast(t("stretch.loadError"), "err"); }}>
-          <Suspense fallback={<div className="fixed inset-0 bg-page z-50"/>}>
-            <StretchSheet target={stretchOpen.target} weekCount={stretchesThisWeek(stretchLog, dayStart(today))} log={stretchLog}
-              voice={settings.stretchVoice !== false} onVoiceChange={on => patchSettings({ stretchVoice: on })}
-              onComplete={logStretch} onClose={() => setStretchOpen(null)}/>
-          </Suspense>
-        </ChunkLoadBoundary>
+        <LazyGate cover onError={() => { StretchS.reset(); setStretchOpen(null); showToast(t("stretch.loadError"), "err"); }}>
+          <StretchS.C target={stretchOpen.target} weekCount={stretchesThisWeek(stretchLog, dayStart(today))} log={stretchLog}
+            voice={settings.stretchVoice !== false} onVoiceChange={on => patchSettings({ stretchVoice: on })}
+            onComplete={logStretch} onClose={() => setStretchOpen(null)}/>
+        </LazyGate>
       )}
       {showTracker && <LazyGate cover onError={chunkFail(TrackerS, () => { setShowTracker(false); setRecorderMinimized(false); setTrackerLink(null); setTrackerFindKm(undefined); })}><TrackerS.C showToast={showToast} hrMethod={settings.hrMethod} hrOptOut={settings.hrOptOut}
         initialFindKm={trackerFindKm} session={trackerSession} runs={runs} plan={plan} participations={races.participations} isPremium={isPremium} premiumOpen={premiumOpen} onRefreshPremium={onRefreshPremium}
@@ -1591,7 +1582,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         publicName={publicName} onPublicNameSaved={setPublicName} clearGroupNews={clearGroupNews}
         isPremium={isPremium} premiumOpen={premiumOpen} premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium}
         canRate={!!reviewChannel?.link} onRate={review.rateFromSettings}
-        onBackup={()  => { leaveSettings(); exportData(); }}
+        onBackup={()  => { leaveSettings(); void exportData(); }}
         onRestore={() => { leaveSettings(); setShowRestore(true); }}
         onSignOut={signOutClearingReminders}
         onOpenCoach={plan ? () => { leaveSettings(); openCoach(null, "settings"); } : undefined}
@@ -1603,21 +1594,15 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         onSignOut={signOutClearingReminders}
         onClose={() => setShowDeleteAccount(false)}/></LazyGate>}
       {showCoach && plan && (
-        // A stale-chunk / transient network failure loading the lazy CoachChat
-        // module must not white-screen the app: close the modal and toast instead
-        // (unmounting resets the boundary so re-opening retries the import).
-        <ChunkLoadBoundary fallback={null}
-          onError={() => { setShowCoach(false); showToast(t("coach.errors.transport.offline"), "err"); }}>
-          <Suspense fallback={<div className="fixed inset-0 bg-page z-50"/>}>
-            <CoachChat plan={plan} garminData={garminData} onApplyPlan={applyCoachPlan} sessionContext={coachSession}
-              appendUserContext={appendUserContext} showToast={showToast}
-              onFeedback={() => openFeedback("coach")} onClose={() => setShowCoach(false)}
-              onNavigate={goCoachLink} resume={coachResume} onSuspend={setCoachResume}
-              reviewWeek={coachReviewWeek} initialDraft={coachDraft}
-              onOpenPremium={isPremium || premiumOpen ? () => { setShowCoach(false); openSettings("premium"); } : undefined}
-              onReviewShown={week => patchSettings({ weeklyReviewSeen: week })}/>
-          </Suspense>
-        </ChunkLoadBoundary>
+        <LazyGate cover onError={chunkFail(CoachS, () => setShowCoach(false))}>
+          <CoachS.C plan={plan} garminData={garminData} onApplyPlan={applyCoachPlan} sessionContext={coachSession}
+            appendUserContext={appendUserContext} showToast={showToast}
+            onFeedback={() => openFeedback("coach")} onClose={() => setShowCoach(false)}
+            onNavigate={goCoachLink} resume={coachResume} onSuspend={setCoachResume}
+            reviewWeek={coachReviewWeek} initialDraft={coachDraft}
+            onOpenPremium={isPremium || premiumOpen ? () => { setShowCoach(false); openSettings("premium"); } : undefined}
+            onReviewShown={week => patchSettings({ weeklyReviewSeen: week })}/>
+        </LazyGate>
       )}
       {showRaceForm && <LazyGate onError={chunkFail(RaceFormS, () => setRaceForm(null))}><RaceFormS.C
         addRace={addRace} addEdition={addEdition}

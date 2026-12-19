@@ -1,10 +1,9 @@
 // The maintainer's address lives in MAINTAINER_EMAIL / SUPPORT_EMAIL, never in tracked files (CLAUDE.md).
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync } from "node:fs";
 // @ts-expect-error — plain ESM script module.
 import { fillSupportEmail, run } from "../scripts/support-email.mjs";
-import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 

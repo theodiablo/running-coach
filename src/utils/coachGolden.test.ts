@@ -2,7 +2,7 @@
 // report) through the REAL proposal loop (engine.mjs) with MOCK_LLM scripts standing
 // in for the model, asserting the adaptation PROPERTY, not exact output.
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 // @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
 import { buildMessages, generateProposal, MAX_VALIDATOR_RETRIES, MAX_MODEL_CALLS, MAX_LENGTH_RETRIES, SYSTEM_PROMPT } from "../../supabase/functions/_shared/coach/engine.mjs";
 // @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
@@ -35,6 +35,10 @@ type ProposalResult = {
 };
 
 const generate = generateProposal as (input: Record<string, unknown>) => Promise<ProposalResult>;
+
+// buildPlan anchors week 1 on the next Monday: pin a midweek day (docs/training-plan.md).
+beforeEach(() => { vi.setSystemTime(new Date("2026-09-16T09:00:00")); });
+afterAll(() => { vi.useRealTimers(); });
 
 const weeksOut = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n * 7); return ymd(d); };
 

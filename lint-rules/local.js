@@ -266,6 +266,137 @@ const noArbitraryDesignValues = {
   },
 };
 
+const FUNCTION_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
+const enclosingFunctions = (node) => {
+  const out = [];
+  for (let n = node.parent; n; n = n.parent) if (FUNCTION_TYPES.has(n.type)) out.push(n);
+  return out;
+};
+
+const unwrapExpr = (e) => {
+  let n = e;
+  while (n && ["TSAsExpression", "TSNonNullExpression", "TSSatisfiesExpression", "ParenthesizedExpression"].includes(n.type)) n = n.expression;
+  return n;
+};
+const propName = (m) => (m.computed ? (m.property.type === "Literal" ? m.property.value : null) : m.property.name);
+
+const NATIVE_MODULE = /^(@capacitor|@[^/]+\/capacitor|capacitor)/;
+const isNativeImport = (node) => node?.type === "ImportExpression" && node.source.type === "Literal"
+  && typeof node.source.value === "string" && NATIVE_MODULE.test(node.source.value);
+const awaitedNativeImport = (node) => node?.type === "AwaitExpression" && isNativeImport(node.argument);
+const isPluginName = (name) => /^[A-Z]/.test(name) && name !== "Capacitor";
+
+const noPluginProxyPromise = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      proxy: "`{{name}}` is a Capacitor plugin proxy: it answers `then`, so a promise resolved with it calls Plugin.then() and never settles. Box it (`{ plugin }`). CLAUDE.md, Native platforms.",
+    },
+  },
+  create(context) {
+    const proxies = new Set();
+    const nativeModules = new Set();
+    const addPattern = (pattern) => {
+      if (pattern?.type === "Identifier") { nativeModules.add(pattern.name); return; }
+      if (pattern?.type !== "ObjectPattern") return;
+      for (const p of pattern.properties) {
+        if (p.type === "Property" && p.value.type === "Identifier" && isPluginName(p.value.name)) proxies.add(p.value.name);
+      }
+    };
+    const isRegisterPlugin = (n) => n?.type === "CallExpression" && calleeName(n) === "registerPlugin";
+    const proxyName = (expr) => {
+      const e = unwrapExpr(expr);
+      if (e?.type === "Identifier" && proxies.has(e.name)) return e.name;
+      if (e?.type === "MemberExpression" && e.object.type === "Identifier" && nativeModules.has(e.object.name)
+        && !e.computed && isPluginName(e.property.name)) return e.property.name;
+      if (isRegisterPlugin(e)) return "registerPlugin(…)";
+      return null;
+    };
+    const resolvesPromise = (fn) => {
+      if (fn.async) return true;
+      const call = fn.parent;
+      return call?.type === "CallExpression" && call.arguments[0] === fn && call.callee.type === "MemberExpression"
+        && !call.callee.computed && call.callee.property.name === "then";
+    };
+    const thenParam = (fn) => {
+      const call = fn.parent;
+      if (call?.type === "CallExpression" && call.callee.type === "MemberExpression" && isNativeImport(call.callee.object)
+        && fn.params[0]?.type === "Identifier") nativeModules.add(fn.params[0].name);
+    };
+    const check = (fn, expr, node) => {
+      const name = resolvesPromise(fn) && proxyName(expr);
+      if (name) context.report({ node, messageId: "proxy", data: { name } });
+    };
+    const fnEnter = (fn) => {
+      thenParam(fn);
+      if (fn.type === "ArrowFunctionExpression" && fn.expression) check(fn, fn.body, fn.body);
+    };
+    return {
+      ImportDeclaration(node) {
+        if (!NATIVE_MODULE.test(node.source.value)) return;
+        for (const s of node.specifiers) if (s.type === "ImportSpecifier" && isPluginName(s.local.name)) proxies.add(s.local.name);
+      },
+      VariableDeclarator(node) {
+        if (isRegisterPlugin(node.init) && node.id.type === "Identifier") proxies.add(node.id.name);
+        if (awaitedNativeImport(node.init)) addPattern(node.id);
+      },
+      AssignmentExpression(node) {
+        if (isRegisterPlugin(node.right) && node.left.type === "Identifier") proxies.add(node.left.name);
+      },
+      FunctionDeclaration: fnEnter,
+      FunctionExpression: fnEnter,
+      ArrowFunctionExpression: fnEnter,
+      ReturnStatement(node) {
+        const fn = enclosingFunctions(node)[0];
+        if (fn && node.argument) check(fn, node.argument, node);
+      },
+      CallExpression(node) {
+        const c = node.callee;
+        if (c.type === "MemberExpression" && c.object.type === "Identifier" && c.object.name === "Promise"
+          && propName(c) === "resolve") {
+          const name = proxyName(node.arguments[0]);
+          if (name) context.report({ node, messageId: "proxy", data: { name } });
+        }
+      },
+    };
+  },
+};
+
+const LABEL_ATTRS = new Set(["aria-label", "aria-labelledby", "title"]);
+const BUTTONS = new Set(["button", "Button"]);
+const isEmptyString = (v) => v?.type === "Literal" && typeof v.value === "string" && !v.value.trim();
+const isBlank = (c) => (c.type === "JSXText" && !c.value.trim())
+  || (c.type === "JSXExpressionContainer" && c.expression.type === "Literal" && typeof c.expression.value === "string" && !c.expression.value.trim());
+const iconButtonLabel = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      label: "Icon-only button needs an aria-label (aria-pressed too if it toggles): a screen reader announces it as just \"button\". CLAUDE.md, Conventions.",
+    },
+  },
+  create(context) {
+    const icons = new Set();
+    const isIcon = (child) => child.type === "JSXElement" && child.openingElement.name.type === "JSXIdentifier"
+      && icons.has(child.openingElement.name.name);
+    return {
+      ImportDeclaration(node) {
+        if (node.source.value !== "lucide-react") return;
+        for (const s of node.specifiers) if (s.type === "ImportSpecifier") icons.add(s.local.name);
+      },
+      JSXElement(node) {
+        const open = node.openingElement;
+        if (open.name.type !== "JSXIdentifier" || !BUTTONS.has(open.name.name)) return;
+        if (open.attributes.some((a) => a.type === "JSXSpreadAttribute"
+          || (a.name.type === "JSXIdentifier" && LABEL_ATTRS.has(a.name.name) && !isEmptyString(a.value)))) return;
+        const kids = node.children.filter((c) => !isBlank(c));
+        if (kids.length && kids.every(isIcon)) context.report({ node: open, messageId: "label" });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "local" },
   rules: {
@@ -279,5 +410,7 @@ export default {
     "hr-samples-through-expand": hrSamplesThroughExpand,
     "forbid-file": forbidFile,
     "no-arbitrary-design-values": noArbitraryDesignValues,
+    "no-plugin-proxy-promise": noPluginProxyPromise,
+    "icon-button-label": iconButtonLabel,
   },
 };

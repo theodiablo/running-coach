@@ -44,9 +44,11 @@ Always re-verify a finding before acting on it; agents report false positives.
   Invariants over generated inputs live in `*.property.test.ts` (fast-check);
   bias generators toward the edge you are guarding, since uniform random input
   rarely reaches a corner, and check a new property catches a planted bug.
-- `npm run lint` — Oxlint (`.oxlintrc.json`; no ESLint in the repo). Keep it
-  clean, unused disable directives included. `tsc` caches under
-  `node_modules/.cache`. A PostToolUse hook lints each file an agent edits.
+- `npm run lint` — Oxlint (`.oxlintrc.json`; no ESLint in the repo), type-aware
+  through `oxlint-tsgolint` (`--type-aware`, `src/**` only: floating promises,
+  exhaustive switches). Keep it clean, unused disable directives included.
+  `tsc` caches under `node_modules/.cache`. A PostToolUse hook lints each file
+  an agent edits.
 - `npm run typecheck` — app TS check; `npm run typecheck:supabase` — Deno check
   for edge functions; `npm run typecheck:all` — both (CI runs this).
 - `npm run build` — production build (runs `typecheck` first) → `dist` for
@@ -61,13 +63,16 @@ switch just that one off), and each error message says why; `src/lintRules.test.
 tests them and the config's scoping. An exception is a colocated
 `// oxlint-disable-next-line <rule> -- <reason>` using the name the diagnostic
 prints, never a config allowlist, and never a bulk baseline. Oxlint overrides
-have no `ignores`: carve a path out with a later override that turns rules off. A whole surface
+have no `ignores`: carve a path out with a later override that turns rules off,
+listing the rule's plugin in that override too (a built-in plugin's rule is
+otherwise left on); `import` sits in the top-level `plugins`, which
+`import/no-cycle` needs. A whole surface
 with its own design language may be scoped out of a style rule in config
 (`src/marketing/` from `no-arbitrary-design-values`); that is scope, not an
 exception. Turn a new
 mechanical rule into lint rather than prose; cross-file and non-JS checks (the
 locale JSON included) stay as tests (`src/migrationConventions.test.ts` pins the
-function rules below).
+function rules below, `src/repoConventions.test.ts` the repo-wide ones).
 
 ## TypeScript
 - App source and tests live in `src/**/*.{ts,tsx}` (lint rejects `.js`/`.jsx`
@@ -76,6 +81,10 @@ function rules below).
   package has no JavaScript API, so never add a tool that imports `typescript`
   as a library (why lint is Oxlint, not typescript-eslint). Vite and Vitest
   transpile on their own.
+- `tsconfig.json` goes past `strict`: `erasableSyntaxOnly` (no enums,
+  namespaces or constructor parameter properties), `verbatimModuleSyntax`
+  (type-only imports say `import type`), `noImplicitOverride`, unused
+  locals/parameters (prefix an unused one `_`) and every path returns.
 - Edge-function entrypoints are Deno TypeScript (`deno check` via
   `npm run typecheck:supabase`); they get only the `local`/`seams` rules, not
   the browser config.
@@ -87,7 +96,7 @@ function rules below).
   chunk-load errors) — keep any future top-level `lazy()` gate behind this same
   pattern. Inside the app, heavy views and modals are lazy too: declare one in
   `src/lazySurfaces.ts` and mount it through `LazyGate` (Suspense +
-  `ChunkLoadBoundary`), never a bare `lazy()` in `RunningCoach.tsx`; the
+  `ChunkLoadBoundary`), never a bare `lazy()` (lint); the
   onboarding wizard stays a static import (a failed chunk must not skip the
   medical gate). Web-only-and-heavy code goes behind the build-time
   `import.meta.env.VITE_NATIVE_BUILD` flag (constant-folded out of native
@@ -201,8 +210,8 @@ function rules below).
     `profiles` has no email column: read `user.email` from the session.
   - Never print a GoTrue error verbatim: `authErrorMessage`
     (`src/utils/authErrors.ts`) maps it to a copy key and a tone (a mailer
-    cooldown is amber `info`, never red), and a successful send leaves nothing
-    to press again.
+    cooldown is amber `info`, never red); only an unmapped one keeps the
+    server's message. A successful send leaves nothing to press again.
   - The login screen has one form and never asks the user to classify
     themselves: `invalid_credentials` is identical for "no account" and "wrong
     password", so telling them apart is an account-enumeration oracle; a
@@ -259,8 +268,8 @@ function rules below).
   matcher `sessionMatch.ts`, applied through `linkSess`/`unlinkSess`, and a
   `runId` never outlives its `done` or its run. Detail: `docs/training-plan.md`.
 - **A test that builds a plan must pin the clock and derive its dates**
-  (`vi.setSystemTime`; `describe.each` over a Monday and a midweek anchor where
-  shape matters; never a hardcoded date). Detail and pattern:
+  (`vi.setSystemTime`, which `src/repoConventions.test.ts` checks; `describe.each`
+  over a Monday and a midweek anchor where shape matters; never a hardcoded date). Detail and pattern:
   `docs/training-plan.md` ("Testing a plan: pin the clock").
 - **Distance has one definition**: `walkTrack` in `src/utils/geo.ts`, exposed as
   `distanceKm` and `flattenTrack`'s `cumKm` (gaps bridged by the straight line).
@@ -353,7 +362,7 @@ function rules below).
   it, `.then(m => m.Plugin)`): the proxy answers `then`, so the promise calls
   `Plugin.then()`, which rejects as unimplemented and never settles. Box it
   (`{ plugin }`, as `getHealthConnect` does), and mock plugins in tests as a
-  proxy, since a plain object hides it (`docs/release.md`, Sign in with Apple).
+  proxy, since a plain object hides it (lint; `docs/release.md`, Sign in with Apple).
 - Detail, including the hard-won permission/signing/build gotchas:
   `docs/live-tracking.md` (GPS, shells, R8, patches),
   `docs/health-integrations.md` (HR, watch/file/cloud imports),
@@ -463,7 +472,7 @@ writes; the safety detectors read it, so reword it only with
   workflows, function secret in edge functions); a contact address shown to
   users is `VITE_SUPPORT_EMAIL` (repo variable `SUPPORT_EMAIL`), filled into the
   static legal pages at build time by `scripts/support-email.mjs`.
-- **Icon-only buttons need an `aria-label`** (plus `aria-pressed` for
+- **Icon-only buttons need an `aria-label`** (lint; plus `aria-pressed` for
   toggles); buttons with adjacent visible text don't get double-labeled.
 - **An on/off control shows its state in colour, not only in its icon or label**:
   on = the feature's accent on a tinted fill, off = grey with no fill

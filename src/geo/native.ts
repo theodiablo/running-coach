@@ -137,7 +137,7 @@ export const nativeSource = {
     const handle: NativeWatchHandle = { id: null, removed: false, background };
 
     if (background) {
-      (async () => {
+      void (async () => {
         // Foreground/fine location first (guaranteed OS prompt), THEN addWatcher: its foreground service, started while the app
         // is visible, keeps fixes flowing screen-off under the "while using" grant (no ACCESS_BACKGROUND_LOCATION needed).
         let granted;

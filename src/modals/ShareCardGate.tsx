@@ -33,13 +33,13 @@ let ShareCardPreview = loadPreview();
 // The preview is decoration on the finish screen: whatever fails in it (the chunk, the card's
 // data, the drawing), it goes blank and the screen stays up. The Share button still opens the builder.
 class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error: unknown) {
+  override componentDidCatch(error: unknown) {
     ShareCardPreview = loadPreview();
     console.warn("share preview failed", error);
   }
-  render() { return this.state.failed ? null : this.props.children; }
+  override render() { return this.state.failed ? null : this.props.children; }
 }
 
 export function ShareCardPreviewGate(props: SharePreviewProps) {

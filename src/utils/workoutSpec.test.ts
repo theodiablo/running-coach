@@ -3,7 +3,7 @@ import { compileWorkout, type Workout } from "./workout";
 import { DEFAULT_SPEC, audioHintDue, compileSpec, isOpenSpec, readSpec, specFromSession, specWantsAudio, zoneBpm } from "./workoutSpec";
 
 // Drop the per-kind verdict bands: the spec path takes the runner's leeway instead.
-const shape = (w: Workout | null) => w && { ...w, steps: w.steps.map(({ band: _b, ...s }) => { void _b; return s; }) };
+const shape = (w: Workout | null) => w && { ...w, steps: w.steps.map(({ band: _b, ...s }) => s) };
 
 const SESSIONS = {
   intervals: { type: "INTERVALS", desc: "Intervals — 5x800m at 6:15/km + 90s recovery", km: 5.5, pace: 375,

@@ -175,7 +175,7 @@ function adoptLateRead(row: { data?: unknown; updated_at?: string | null } | nul
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
   retryDelay = RETRY_MS;
-  if (outcome === "flush" && !saveTimer) saveTimer = setTimeout(flush, 600);
+  if (outcome === "flush" && !saveTimer) saveTimer = setTimeout(() => void flush(), 600);
 }
 
 // The boot read failed: restore the last server-confirmed blob from the local mirror (a
@@ -201,7 +201,7 @@ function tryOfflineBoot(uid: string): StoreInitResult {
     cache = snap.data as Record<string, unknown>;
     lastLocalWriteAt = snap.savedAt;
     if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(flush, 600);
+    saveTimer = setTimeout(() => void flush(), 600);
   }
   // Poll for the server coming back even if no 'online' event ever fires
   // (flaky connectivity looks "online" to the browser throughout).
@@ -256,7 +256,7 @@ function restoreSnapshot(uid: string, serverUpdatedAt: string | null) {
     cache = snap.data as Record<string, unknown>;
     lastLocalWriteAt = snap.savedAt;
     if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(flush, 600);
+    saveTimer = setTimeout(() => void flush(), 600);
   } else {
     clearSnapshot();
   }
@@ -437,7 +437,7 @@ async function flushOnce(gen: number): Promise<boolean> {
 // the snapshot until an upsert is confirmed.
 function scheduleRetry() {
   if (retryTimer) return;
-  retryTimer = setTimeout(() => { retryTimer = null; flush(); }, retryDelay);
+  retryTimer = setTimeout(() => { retryTimer = null; void flush(); }, retryDelay);
   retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS);
 }
 
@@ -453,12 +453,12 @@ export async function flushNow() {
 // is the reliable signal on mobile/desktop; pagehide covers the rest.
 if (typeof window !== "undefined") {
   const persistOnExit = () => {
-    if (saveTimer) flush();
+    if (saveTimer) void flush();
   };
   window.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") persistOnExit();
     // Back in front with a sync still owed: try now rather than at the end of a long backoff.
-    else if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; flush(); }
+    else if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; void flush(); }
   });
   window.addEventListener("pagehide", persistOnExit);
   // Back online: sync a pending or previously-failed write straight away
@@ -468,7 +468,7 @@ if (typeof window !== "undefined") {
     if (!saveTimer && !retryTimer && !offlinePending) return;
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = null;
-    flush();
+    void flush();
   });
 }
 
@@ -485,7 +485,7 @@ export const db = {
   async get<T = unknown>(k: string): Promise<T | null> {
     return k in cache ? cache[k] as T : null;
   },
-  async set(k: string, v: unknown) {
+  set(k: string, v: unknown): void {
     cache[k] = v;
     // No successful load means no safe write target: keep the value in memory
     // for the current render, but never schedule a flush that would replace the
@@ -495,6 +495,6 @@ export const db = {
     lastLocalWriteAt = Date.now();
     writeSeq++;
     if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(flush, 600);
+    saveTimer = setTimeout(() => void flush(), 600);
   },
 };

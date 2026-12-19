@@ -19,7 +19,7 @@ async function settle(pending: Promise<Response>) {
   return pending;
 }
 
-let fetchMock: ReturnType<typeof vi.fn>;
+let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 
 beforeEach(() => {
   vi.useFakeTimers();

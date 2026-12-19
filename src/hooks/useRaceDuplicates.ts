@@ -13,7 +13,7 @@ export function useRaceDuplicates(query: RaceDuplicateQuery, enabled: boolean): 
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    const timer = setTimeout(async () => {
+    const run = async () => {
       try {
         const list = await findRaceDuplicates(JSON.parse(key) as RaceDuplicateQuery);
         if (!live) return;
@@ -23,7 +23,8 @@ export function useRaceDuplicates(query: RaceDuplicateQuery, enabled: boolean): 
         console.error("race duplicate lookup failed", err);
         if (live) setSettled({ key, list: [] });
       }
-    }, RACE_SEARCH_DEBOUNCE_MS);
+    };
+    const timer = setTimeout(() => void run(), RACE_SEARCH_DEBOUNCE_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [key, enabled]);
 

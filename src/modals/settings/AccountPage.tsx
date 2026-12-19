@@ -4,14 +4,13 @@ import { Download, Upload, Trash2, Shield, Link2, RefreshCw, Loader, Copy, Check
 import { Segmented } from "../../components/ui/Segmented";
 import { LANGS, setLocale, currentLang, isLangId, type LangId } from "../../i18n";
 import { INPUT_CLS, PRIVACY_URL, DISCLAIMER_URL } from "../../constants";
-import { getConsent, setConsent, getCrashConsent, setCrashConsent } from "../../telemetry";
+import { getConsent, setConsent, getCrashConsent, setCrashConsent, track } from "../../telemetry";
 import { ToggleSwitch } from "../../components/ToggleSwitch";
 import { ShareLinkConfirm } from "../../components/ShareLinkConfirm";
 import { watchUrl } from "../../live/shareLink";
 import { fetchShareLink, readCachedShareLink, rotateShareLink } from "../../live/shareLinkStore";
 import { currentUserId } from "../../db";
 import { emitLinkSent } from "../../live/linkSent";
-import { track } from "../../telemetry";
 import { EmailSection } from "./EmailSection";
 import { PasswordSection } from "./PasswordSection";
 import type { User } from "@supabase/supabase-js";
