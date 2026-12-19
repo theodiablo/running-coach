@@ -124,10 +124,8 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
       const seen = getSeenIds();
       const fresh: ImportedRun[] = [];
       for (const r of parsed) {
-        // fuzzy:false — a user-picked file must never silently drop a genuine
-        // run (e.g. an AM/PM double of similar distance). Re-imports still
-        // dedupe via ids and startedAt time overlap; anything else imports and
-        // stays visible/deletable.
+        // fuzzy:false keeps an AM/PM double of similar distance; ids, time overlap
+        // and same-day same-duration still skip, counted in the summary below.
         if (!isDuplicateRun(r, (runs || []).concat(fresh as Run[]), seen, { fuzzy: false })) fresh.push(r);
       }
       if (!fresh.length) {
