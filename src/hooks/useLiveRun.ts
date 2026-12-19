@@ -1,9 +1,10 @@
-// Live run sharing, the watcher half: follows the user's own `live_runs` row so another
-// session can watch. Mounted ONCE (RunningCoach). A Realtime channel is held only while
-// the page is visible AND the account has broadcast before or a run is live now; otherwise
-// one read on activation and on every return to the page. docs/live-sharing.md.
+// Live run sharing, the watcher half: follows the user's own `live_runs` row. Mounted ONCE
+// (RunningCoach). A private Broadcast channel is held only while visible AND the account has
+// broadcast before or a run is live now; otherwise one read on activation and on each return.
+// docs/live-sharing.md.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "../supabase";
 import { RESUME_MAX_AGE_MS } from "../constants";
 import type { LiveRunRow } from "../live/publisher";
@@ -28,7 +29,11 @@ export type LiveRun = {
   refresh: () => void;
 };
 
-let channelSeq = 0;
+// The owner's private Broadcast topic; the live_runs trigger pings it on every write.
+export const liveRunTopic = (uid: string) => `live_runs:${uid}`;
+
+// The previous channel's leave, which the next subscription waits for (module-wide: mounted once).
+let leaving: Promise<unknown> = Promise.resolve();
 
 export function useLiveRun(uid: string | null | undefined, sharesLive = true): LiveRun {
   const [fetched, setFetched] = useState<LiveRunRow | null>(null);
@@ -76,33 +81,52 @@ export function useLiveRun(uid: string | null | undefined, sharesLive = true): L
     if (uid) void fetchRow();
   }, [uid, fetchRow]);
 
-  // Realtime subscription plus its snapshot read. The read runs from the subscribe
-  // callback so an update between snapshot and subscription can't slip through; it also
-  // runs on a FAILED status so a blocked websocket still gets its initial read.
+  // Broadcast subscription plus its snapshot read. The read runs from the subscribe callback
+  // so a change between snapshot and subscription can't slip through; it also runs on a
+  // FAILED status so a blocked websocket (or a project without the topic policy yet) still
+  // gets its initial read before the fallback poll takes over.
   useEffect(() => {
-    if (!subscribe) return;
+    if (!subscribe || !uid) return;
     // A channel torn down on purpose reports CLOSED; that must not read as Realtime failing.
     let disposed = false;
-    // A unique topic: channel() hands back a same-topic channel still mid-leave, which drops our bindings.
-    const channel = supabase
-      .channel(`live_runs:${uid}:${++channelSeq}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "live_runs", filter: `user_id=eq.${uid}` },
-        payload => {
+    let channel: RealtimeChannel | null = null;
+    let failed = false;
+    const topic = liveRunTopic(uid);
+    // The topic is fixed (the database sends to it), so wait out the previous leave:
+    // channel() would otherwise hand back the same-topic channel still mid-leave.
+    const start = leaving.then(async () => {
+      if (disposed) return;
+      const stale = supabase.getChannels().find(c => c.topic === `realtime:${topic}`);
+      if (stale) await supabase.removeChannel(stale);
+      // Private channels authorise with the session's JWT.
+      await supabase.realtime.setAuth().catch(() => undefined);
+      if (disposed) return;
+      channel = supabase
+        .channel(topic, { config: { private: true } })
+        // The ping carries nothing: the row is read back through live_runs' own RLS.
+        .on("broadcast", { event: "changed" }, () => {
+          if (aliveRef.current && !disposed) void fetchRow();
+        })
+        .subscribe(status => {
           if (!aliveRef.current || disposed) return;
-          if (payload.eventType === "DELETE") setFetched(null);
-          else setFetched(payload.new as LiveRunRow);
-        },
-      )
-      .subscribe(status => {
-        if (!aliveRef.current || disposed) return;
-        if (status === "SUBSCRIBED") setRealtimeOk(true);
-        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") setRealtimeOk(false);
-        else return; // still connecting — nothing settled yet
-        void fetchRow();
-      });
-    return () => { disposed = true; void supabase.removeChannel(channel); };
+          if (status === "SUBSCRIBED") {
+            failed = false;
+            setRealtimeOk(true);
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            setRealtimeOk(false);
+            // The client keeps rejoining; read once per outage, then the poll owns the cadence.
+            if (failed) return;
+            failed = true;
+          } else return; // still connecting — nothing settled yet
+          void fetchRow();
+        });
+    });
+    return () => {
+      disposed = true;
+      leaving = start
+        .then(() => (channel ? supabase.removeChannel(channel) : undefined))
+        .catch(() => undefined);
+    };
   }, [subscribe, uid, fetchRow]);
 
   const active = isActive(row);

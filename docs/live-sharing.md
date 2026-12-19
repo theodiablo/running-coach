@@ -35,6 +35,7 @@ staleness model. Public links are **"Sharing with someone else"** below.
 | Link state + panel (recorder, onboarding, Home) | `src/hooks/useShareLink.ts`, `src/components/ShareLinkPanel.tsx` |
 | Race-day onboarding and Home | `src/utils/raceDay.ts`, `src/components/RaceDayCard.tsx`, `src/geo/readiness.ts` |
 | Watcher (subscribe/poll) | `src/hooks/useLiveRun.ts` |
+| Broadcast ping trigger, topic policy | `supabase/migrations/20261219090302_live_runs_broadcast.sql` |
 | Dashboard banner | `src/views/Dashboard.tsx` |
 | Watch display (shared by both surfaces) | `src/components/LiveWatchView.tsx` |
 | In-app watch screen | `src/modals/LiveWatchModal.tsx` |
@@ -68,6 +69,9 @@ decision buys three things:
 
 A 1h run simplified at ε=5m is comfortably under 50KB, which is what makes
 re-sending everything affordable at a 30s cadence.
+
+The Realtime broadcast that does exist (Transport, below) is only a "changed"
+ping; the row stays the record, read back through its own RLS.
 
 Live data must never go in the `app_state` blob — that is re-upserted whole on
 every state change, debounced for a completely different workload, and is
@@ -290,6 +294,41 @@ trace, and a delete that overtakes it is undone the moment it lands.
 
 In order of preference: one snapshot read → Realtime pushes → polling only as a
 fallback, and only while Realtime is down and the page is visible.
+
+### Transport: a Broadcast ping, not `postgres_changes`
+
+`postgres_changes` made Realtime poll the WAL (`realtime.list_changes`) every few
+seconds for as long as any client was subscribed: about 79% of all database time
+(Dec 2026). Broadcast from the database streams `realtime.messages` over one
+replication connection instead. So:
+
+- **Trigger** `live_runs_broadcast` (after insert/update/delete) calls
+  `realtime.send('{}', 'changed', 'live_runs:<user_id>', private => true)`.
+  Security definer (the runner has no insert on `realtime.messages`), empty
+  `search_path`, EXECUTE revoked from client roles, and every error swallowed:
+  a Realtime outage must never fail the run's write.
+- **Policy** on `realtime.messages`: an authenticated user may join (select) only
+  the topic `'live_runs:' || auth.uid()`, broadcast extension only. There is no
+  insert policy, so no client can send on any topic.
+- **The payload is empty** (plus `realtime.send`'s random `id`). The client
+  answers a ping with `fetchRow`, through `live_runs read own`, so even a wrong
+  topic policy would leak only the timing of a write, never a position. It costs
+  one read per publish, the same bytes `postgres_changes` used to push.
+- **Client**: `channel('live_runs:<uid>', { config: { private: true } })` after
+  `realtime.setAuth()`. The topic is fixed (the database names it), so a new
+  subscription waits for the previous channel's leave rather than adding a
+  unique suffix. A refused join (the migration not landed yet, a policy fault)
+  reads as Realtime down: one read, then the fallback poll below. Each rejoin
+  attempt does not re-read.
+
+**Stage 2, not shipped**: `alter publication supabase_realtime drop table
+public.live_runs` in a new migration. That is what stops the poller; until then
+builds from before stage 1 still subscribe with `postgres_changes` and keep it
+running. Ship it only once `app_config.min_supported_version` (both platforms) is
+at or above the first release containing stage 1 and the web build has carried
+it for a while: an older client would lose live pushes, and whether its join
+then fails into the fallback poll or sits subscribed to nothing is unverified.
+Then rewrite this paragraph as history.
 
 The poll is **not** gated on a run being live, tempting as that is: with Realtime
 down, "a run is live" can only ever become true through that same poll, so gating
