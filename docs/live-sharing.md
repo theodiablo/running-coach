@@ -485,8 +485,7 @@ feature. Two words in it are load-bearing, and each has an answer:
   tombstone kept forever, because a released token could be re-claimed by
   someone still holding the old link, which is the same spoof through a
   different door. `live-watch` therefore looks the token up *unfiltered*: a row
-  that exists but is revoked is a terminal "nothing live" and must never fall
-  through to the legacy column.
+  that exists but is revoked is a terminal "nothing live".
   Settings → Account also carries **Copy link** (clipboard only; the URL is
   toasted where the clipboard is refused), so the link can be handed out
   between runs without opening the recorder.
@@ -552,11 +551,10 @@ Accepted costs, so they are not rediscovered as bugs:
   response is uniform. Hopeless at 128 bits, and blind through that channel to
   whether a token is active or retired, since tombstones answer identically
   (the latency above is the one place that leaks).
-- **A timing difference, and it is the retired token that shows.** A claimed
-  token costs two lookups (ledger + row) and so does an unknown one (ledger +
-  the legacy column); a **retired** one returns after a single lookup. So the
-  measurable bit is "this token was rotated away" — not "this token exists",
-  which stays hidden. Narrow, unexploitable, and worth stating rather than
+- **A timing difference.** An active token costs two lookups (ledger + row);
+  an unknown or **retired** one returns after a single lookup, so those two are
+  indistinguishable and the measurable bit is "this token is active", which
+  only a correct guess at 128 bits could exploit. Narrow, unexploitable, and worth stating rather than
   leaving the neighbouring oracle bullet to imply the retired case is
   indistinguishable by every measure: through the *response* it is.
 
@@ -596,17 +594,13 @@ watch the squatter's run under an address they trust. With the claim held
 permanently in the ledger, first-come and unique, there is nothing to take —
 and `writeRow` loses the whole 23505-on-`share_token` branch with it.
 
-One piece of that ordering survives, though: a conflict naming
-`live_runs_share_token_key` must still never be read as "my own leftover row".
-An **older bundle on another device of the same account** still writes that
-column, so the index can still reject our insert, and treating it as a leftover
-would delete a perfectly good live row.
-
-Legacy retirement: `live-watch` still resolves a pre-v4 `share_token` when the
-ledger has no row for it at all, so links minted by an older bundle keep working
-for their own run. Retire that branch — and revoke the column's write — in a
-follow-up migration once `min_supported_version` clears the last bundle that
-mints one. Old APKs persist for weeks; a release count is the wrong trigger.
+Legacy column: `live_runs.share_token` is **write-only legacy**. `live-watch`
+resolves a token only through the ledger, so a build older than the ledger
+(2026-09-13) can no longer share publicly: its `/watch` link shows "nothing
+live". The current client never writes the column, so its unique index cannot
+reject our insert. Drop the column and its index in a migration once
+`min_supported_version` is at or above the first ledger release; until then old
+builds still write it and dropping it would break their publish.
 
 ### The public page
 
@@ -857,7 +851,7 @@ course, since unfocused runners are drawn as labelled heads.
   three. The trace is a second statement, only for entries that need it, and
   re-gated, since the run may have been hidden in between.
 - Three to five statements per batch however many tokens (`in(...)` on the
-  ledger, the rows, the legacy column, then the traces). Any failure fails the
+  ledger, the rows, then the traces). Any failure fails the
   whole batch: one runner's error must never read as "not live".
 - Bounds: at most `BATCH_MAX` (10) entries and a 4 KB body, refused as a 400
   (a shape error, never a token answer), the body counted as it streams (a
