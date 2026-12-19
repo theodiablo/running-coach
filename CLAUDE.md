@@ -72,8 +72,10 @@ function rules below).
 ## TypeScript
 - App source and tests live in `src/**/*.{ts,tsx}` (lint rejects `.js`/`.jsx`
   there). Use `.tsx` only for files containing JSX.
-- **Stay on TypeScript 6.x** until the dedicated TS 7 migration: don't bump
-  `typescript` past 6.x in a routine dependency update.
+- **TypeScript 7** (the native compiler, `tsc` = `npm run typecheck`): the
+  package has no JavaScript API, so never add a tool that imports `typescript`
+  as a library (why lint is Oxlint, not typescript-eslint). Vite and Vitest
+  transpile on their own.
 - Edge-function entrypoints are Deno TypeScript (`deno check` via
   `npm run typecheck:supabase`); they get only the `local`/`seams` rules, not
   the browser config.
