@@ -87,13 +87,13 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
   const joinEditionId = pendingGroupJoin?.editionId;
   const joinTokenIn = pendingGroupJoin?.token;
   const closeJoinRef = useRef(onGroupJoinClosed);
-  // eslint-disable-next-line react-hooks/refs
+  // oxlint-disable-next-line react/refs
   closeJoinRef.current = onGroupJoinClosed;
   const toastRef = useRef(showToast);
-  // eslint-disable-next-line react-hooks/refs
+  // oxlint-disable-next-line react/refs
   toastRef.current = showToast;
   const resolvedRef = useRef(onGroupJoinResolved);
-  // eslint-disable-next-line react-hooks/refs
+  // oxlint-disable-next-line react/refs
   resolvedRef.current = onGroupJoinResolved;
   useEffect(() => {
     if (!joinEditionId || !joinTokenIn) return;
@@ -121,7 +121,7 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
   }, [joinEditionId, joinTokenIn, retry]);
 
   const openedRef = useRef(onEditionOpened);
-  // eslint-disable-next-line react-hooks/refs
+  // oxlint-disable-next-line react/refs
   openedRef.current = onEditionOpened;
   useEffect(() => {
     if (!openEditionId) return;

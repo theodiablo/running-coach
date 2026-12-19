@@ -72,7 +72,7 @@ export function garminWorkoutToRun(w: GarminWorkout): ImportedRun | null {
   const device = w.manual ? "Garmin Connect" : w.device || "Garmin";
   const offsetMin = num(w.utcOffsetMin);
   // Calendar date on the WATCH's clock, so a run abroad near midnight still ticks the right plan day.
-  // eslint-disable-next-line seams/no-iso-date-slice -- shifted by the run's own UTC offset first
+  // oxlint-disable-next-line seams/no-iso-date-slice -- shifted by the run's own UTC offset first
   const date = new Date(w.startTime + (offsetMin ?? 0) * 60_000).toISOString().slice(0, 10);
   const base = {
     type: w.sport === "walk" ? "WALK" : "EASY",

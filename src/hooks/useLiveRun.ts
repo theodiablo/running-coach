@@ -88,7 +88,7 @@ export function useLiveRun(uid: string | null | undefined, sharesLive = true): L
 
   // The activation read, which a session holding no channel otherwise never makes.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetchRow sets state only after an awaited network read
+    // oxlint-disable-next-line react/set-state-in-effect -- fetchRow sets state only after an awaited network read
     if (uid) void fetchRow();
   }, [uid, fetchRow]);
 

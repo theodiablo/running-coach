@@ -1,5 +1,5 @@
-// Project rules that turn CLAUDE.md conventions into lint errors. Each rule's
-// message carries its reason, so the docs only point here.
+// Oxlint JS plugin: project rules that turn CLAUDE.md conventions into lint
+// errors. Each rule's message carries its reason, so the docs only point here.
 
 const DOCS = "see CLAUDE.md";
 
@@ -14,7 +14,7 @@ const calleeName = (call) =>
     : call.callee.type === "MemberExpression" && !call.callee.computed ? call.callee.property.name
       : null;
 
-const IGNORED_COMMENT = /^\s*(eslint-|@vitest-environment|@ts-|global\s|<reference|prettier-ignore)/;
+const IGNORED_COMMENT = /^\s*(oxlint-|eslint-|@vitest-environment|@ts-|global\s|<reference|prettier-ignore)/;
 
 const maxCommentLines = {
   meta: {
@@ -240,24 +240,6 @@ const forbidFile = {
   },
 };
 
-const noEmDashJson = {
-  meta: {
-    type: "problem",
-    language: "json",
-    schema: [],
-    messages: {
-      dash: "No em dashes (—) in French or Spanish copy: it is an English typographic habit. Use a comma, colon, parentheses or a new sentence.",
-    },
-  },
-  create(context) {
-    return {
-      String(node) {
-        if (node.value.includes("—")) context.report({ node, messageId: "dash" });
-      },
-    };
-  },
-};
-
 const ARBITRARY_SIZE = /(?:^|[\s:])!?(text-\[(?:length:)?\d+(?:\.\d+)?(?:px|rem)\])/;
 const ARBITRARY_COLOUR = /(?:^|[\s:])!?([a-z]+(?:-[a-z]+)*-\[(?:color:)?(?:#|rgba?\(|hsla?\(|oklch\()[^\]]*\])/;
 const noArbitraryDesignValues = {
@@ -296,7 +278,6 @@ export default {
     "no-summed-haversine": noSummedHaversine,
     "hr-samples-through-expand": hrSamplesThroughExpand,
     "forbid-file": forbidFile,
-    "no-em-dash-json": noEmDashJson,
     "no-arbitrary-design-values": noArbitraryDesignValues,
   },
 };

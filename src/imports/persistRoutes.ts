@@ -11,7 +11,7 @@ import type { Run } from "../types";
 export async function persistImportedRoute(r: ImportedRun): Promise<Partial<Run>> {
   // providerId names the source in the import toast and goes no further;
   // discarding it IS the point, so the binding is deliberately unused.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // oxlint-disable-next-line typescript/no-unused-vars
   const { points, hrSamples, providerId, ...run } = r;
   const hasRoute = !!points?.length;
   const hasHr = !!hrSamples?.length;

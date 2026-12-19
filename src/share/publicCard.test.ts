@@ -282,7 +282,7 @@ describe("planted attacks are refused", () => {
   const route = card("route") as Extract<PublicCard, { style: "route" }>;
   const number = card("number", { run: { bestEfforts: { "10k": 2900 } } }) as Extract<PublicCard, { style: "number" }>;
   const week = card("week") as Extract<PublicCard, { style: "week" }>;
-  const mutate = (base: unknown, f: (c: any) => void) => { const c = clone(base); f(c); return c; }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const mutate = (base: unknown, f: (c: any) => void) => { const c = clone(base); f(c); return c; }; // oxlint-disable-line typescript/no-explicit-any
 
   const attacks: [string, unknown][] = [
     ["an extra root field", mutate(route, c => { c.name = "Sam"; })],

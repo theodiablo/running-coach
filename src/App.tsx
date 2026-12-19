@@ -251,7 +251,7 @@ export default function App() {
 
   // Mirror of `session` for the long-lived deep-link listener below: it is
   // registered once, so a captured `session` would be stuck at its first value.
-  // eslint-disable-next-line react-hooks/refs
+  // oxlint-disable-next-line react/refs
   sessionRef.current = session ?? null;
   const sessionSettledRef = useLatest(session !== undefined);
 
@@ -506,7 +506,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- checkVersion sets state only after its awaits
+    // oxlint-disable-next-line react/set-state-in-effect -- checkVersion sets state only after its awaits
     void checkVersion(() => cancelled);
     return () => { cancelled = true; };
   }, [checkVersion]);

@@ -1,4 +1,3 @@
-/* global document */
 // Visual safety net: renders the main screens in headless Chromium. See package.json "ui:snapshots".
 process.env.TZ = "UTC";
 process.env.VITE_SUPABASE_URL = "https://snapshots.supabase.co";

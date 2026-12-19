@@ -1,4 +1,3 @@
-/* global document, Image */
 // PNG diff done in Chromium (canvas), so no image-library dependency is needed.
 import fs from "node:fs";
 import path from "node:path";

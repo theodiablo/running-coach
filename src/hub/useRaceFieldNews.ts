@@ -35,7 +35,7 @@ export function useRaceFieldNews({ uid, loading, racesRef, participations }: {
       document.removeEventListener("visibilitychange", onVisible);
       fieldReconciler.current = null;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- listedIds only reads racesRef
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- listedIds only reads racesRef
   }, [uid]);
   useCardSweep(uid, loading);
   // Read once the store is reconciled and on each foreground, never polled; a failed read is null and spends nothing.

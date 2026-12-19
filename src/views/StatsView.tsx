@@ -118,7 +118,7 @@ function YearStoryRow({ runs, races, stretchLog, openYearStory }: StatsViewProps
   const today = useToday();
   const year = yearInReviewWindow(today);
   const ready = useMemo(() => year != null && !!yearReview({ runs, participations: races?.participations || [], stretch: stretchLog ?? null, year, today }),
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
   [runs, races, stretchLog, year, today, i18n.language]);
   if (year == null || !ready || !openYearStory) return null;
   return (

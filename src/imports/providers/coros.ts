@@ -99,7 +99,7 @@ export function corosWorkoutToRun(w: CorosWorkout, fileB64: string | null): Impo
   // parser's date is phone-local, which disagrees near midnight when the run
   // happened in another timezone (and would then miss the plan auto-tick).
   const localDate = (utcMs: number) =>
-    // eslint-disable-next-line seams/no-iso-date-slice -- shifted by the run's own UTC offset first
+    // oxlint-disable-next-line seams/no-iso-date-slice -- shifted by the run's own UTC offset first
     new Date(utcMs + (offsetMin ?? 0) * 60_000).toISOString().slice(0, 10);
 
   if (fileB64) {

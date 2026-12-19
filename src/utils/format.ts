@@ -70,7 +70,7 @@ export const addDays = (date: string, n: number) => {
   const d = new Date(date + "T00:00:00Z");
   if (Number.isNaN(d.getTime())) return date; // garbage in stays garbage, never a RangeError
   d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10); // eslint-disable-line seams/no-iso-date-slice -- UTC in, UTC out
+  return d.toISOString().slice(0, 10); // oxlint-disable-line seams/no-iso-date-slice -- UTC in, UTC out
 };
 
 // Monday (local) of the week containing `d` — the app buckets weeks Mon-Sun.

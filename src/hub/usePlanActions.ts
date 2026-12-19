@@ -104,7 +104,7 @@ export function usePlanActions({ plan, settings, races, runs, uid, setPlan, save
   // Shown while the weeks ahead still break the ramp AND a rebuild today would too, which is where its fixes come from.
   const horizonNote = useMemo(() => {
     return liveHorizon(plan, () => rebuiltPlan(settings, races.participations || [])?.horizon);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuiltPlan reads exactly these
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- rebuiltPlan reads exactly these
   }, [plan, settings, races, runs]);
   // Not savePlan: dismissing a heads-up is not a new plan.
   const dismissHorizon = () => {
