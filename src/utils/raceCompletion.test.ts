@@ -59,7 +59,8 @@ describe("detectRaceCompletion", () => {
   });
 
   it("a run without a duration clears an old time left on the participation", () => {
-    const out = detect({ added: [ran({ durationSec: undefined })],
+    const { durationSec: _d, ...noDuration } = ran();
+    const out = detect({ added: [noDuration],
       plan: planOf([raceSess("race", RACE_DAY, { editionId: "city-10k-2026" })]),
       settings: settings({ targetEditionId: "city-10k-2026" }), races: races([wish({ timeSec: 3100 })]) });
     expect(out?.nextRaces.participations[0]?.status).toBe("done");
