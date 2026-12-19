@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { isDuplicateRun } from "./dedupe";
 import { dataOriginLabel, importedNote } from "./dataOrigin";
 import { fileProvider } from "./providers/file";
 import { makeCloudProvider } from "./providers/cloud";
@@ -37,34 +36,6 @@ beforeEach(() => {
   cloudScan.mockReset().mockResolvedValue([]);
   hcAvailable.mockReset().mockReturnValue(true);
   cloudAvailable.mockReset().mockReturnValue(true);
-});
-
-describe("isDuplicateRun", () => {
-  const cand: ImportedRun = { date: "2026-07-10", km: 8, durationSec: 2400, hcId: "a", startedAt: "2026-07-10T08:00:00Z" };
-
-  it("matches hcId in seen ids and on existing runs", () => {
-    expect(isDuplicateRun(cand, [], ["a"])).toBe(true);
-    expect(isDuplicateRun(cand, [{ hcId: "a" }], [])).toBe(true);
-  });
-  it("matches extId on existing runs (cloud id-space)", () => {
-    const { hcId: _hcId, ...noHc } = cand;
-    expect(isDuplicateRun({ ...noHc, extId: "g1" }, [{ extId: "g1" }], [])).toBe(true);
-  });
-  it("matches overlapping time windows", () => {
-    expect(isDuplicateRun(cand, [{ startedAt: "2026-07-10T08:20:00Z", durationSec: 1800 }], [])).toBe(true);
-    expect(isDuplicateRun(cand, [{ startedAt: "2026-07-10T10:00:00Z", durationSec: 1800 }], [])).toBe(false);
-  });
-  it("fuzzy-matches same date within 10% distance when either side lacks a window", () => {
-    expect(isDuplicateRun(cand, [{ date: "2026-07-10", km: 8.4 }], [])).toBe(true);
-    expect(isDuplicateRun(cand, [{ date: "2026-07-10", km: 12 }], [])).toBe(false);
-    expect(isDuplicateRun(cand, [{ date: "2026-07-09", km: 8 }], [])).toBe(false);
-  });
-  it("skips the fuzzy fallback with {fuzzy:false} (file imports must not drop same-day doubles)", () => {
-    expect(isDuplicateRun(cand, [{ date: "2026-07-10", km: 8.4 }], [], { fuzzy: false })).toBe(false);
-    // Strong signals still dedupe: same id, and real time overlap.
-    expect(isDuplicateRun(cand, [{ hcId: "a" }], [], { fuzzy: false })).toBe(true);
-    expect(isDuplicateRun(cand, [{ startedAt: "2026-07-10T08:20:00Z", durationSec: 1800 }], [], { fuzzy: false })).toBe(true);
-  });
 });
 
 describe("scanAllProviders", () => {

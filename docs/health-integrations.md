@@ -561,9 +561,19 @@ drifted before:
 2. `hcId`/`extId` id-spaces,
 3. `startedAt` time-overlap (GPS saves + timestamped CSV imports stamp
    `startedAt` too),
-4. fuzzy same-date-±10%-distance for runs without a time window — auto-scans
-   keep it (don't re-offer manually-logged runs), the file path disables it
-   (`{fuzzy:false}` — never silently drop a user-picked row).
+4. when either side lacks a time window (hand-logged runs have no
+   `startedAt`), same date AND distance within 10%, in two tiers:
+   - **same duration** — `|Δ durationSec| ≤ max(60s, 2%)` as well. Always on,
+     the file path included: a hand-typed copy of a watch run repeats its
+     duration to the second, while a genuine AM/PM double almost never does.
+   - **fuzzy** — distance alone. Auto-scans keep it (don't re-offer
+     manually-logged runs); the file path disables it (`{fuzzy:false}`) so a
+     same-day double of similar distance is never silently dropped.
+
+   A file import counts every skipped row in its summary ("N already
+   logged"), so nothing it drops is invisible. A GPS run stored without
+   `startedAt` falls to this rule too, and its moving time rarely matches the
+   watch's, so only rule 3 (both sides timestamped) catches that pair.
 
 **No sync cursor** — a rolling 7-day window rescanned each trigger handles a
 late watch sync (5-min auto-scan cooldown); manual 30-day scan in Settings.
