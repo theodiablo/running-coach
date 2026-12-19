@@ -44,7 +44,7 @@ const HISTORY_PREFIX = "past-";
 
 // Days since the epoch for a YYYY-MM-DD, by civil-calendar arithmetic.
 function dayNumber(ymd: string): number {
-  const [y0 = 0, m = 0, d = 0] = ymd.split("-").map(Number);
+  const [y0, m, d] = ymd.split("-").map(Number) as [number, number, number];
   const y = m <= 2 ? y0 - 1 : y0;
   const era = Math.floor(y / 400);
   const yoe = y - era * 400;

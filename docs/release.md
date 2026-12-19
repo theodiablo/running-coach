@@ -411,8 +411,10 @@ off disk (content must match current `git` state):
   `_shared/coach/styles.ts`, `_shared/coach/runDigest.ts`,
   `_shared/coach/mistral.ts`, `_shared/coach/weeks.ts`,
   `_shared/coach/recovery.ts`, `_shared/coach/open.ts`,
-  `_shared/coach/phase.ts`, `_shared/coach/runnerFacts.ts` (same relative names, read from
-  `supabase/functions/_shared/coach/`), and `_shared/premium.ts`.
+  `_shared/coach/phase.ts`, `_shared/coach/runnerFacts.ts`,
+  `_shared/coach/allowance.ts`, `_shared/coach/debrief.ts` (same relative names, read from
+  `supabase/functions/_shared/coach/`), `_shared/premium.ts` and `_shared/envInt.ts`.
+  `deno info supabase/functions/coach-agent/index.ts` prints the real graph; trust it over this list.
 
 Omitting `styles.ts` breaks the function at boot — `tools.ts` imports it;
 likewise `runDigest.ts`, `mistral.ts`, `phase.ts` and `premium.ts`, all
@@ -434,7 +436,7 @@ takes the default breaks share links (401) or silently stops screen-off
 uploads. The CLI reads this from the `[functions.*]` entries in
 `supabase/config.toml`; an MCP deploy has to be told explicitly. Each also
 needs its `_shared` contract alongside `source/index.ts` (same sibling layout
-as `coach-agent` above): `liveShare.ts` for `live-watch`, `livePublish.ts`
+as `coach-agent` above): `liveShare.ts` and `liveWatchBatch.ts` for `live-watch`, `livePublish.ts`
 (which itself imports `liveShare.ts` — upload both) for `live-publish`.
 `live-publish` additionally needs the `20260805062612_live_runs_publish_token`
 migration applied (it is) or it answers 500 by design. See
