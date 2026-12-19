@@ -19,7 +19,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8 # two queries, each tried twice at up to 60 s
     # Holds SUPABASE_LOGS_TOKEN; its branch rule must allow main only.
     environment: monitoring
     steps:
