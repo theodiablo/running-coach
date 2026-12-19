@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { pacingPlan, NEGATIVE_SPLIT } from "./pacingPlan";
 
 // Bias toward the edges: tiny partial km, whole-km distances, the standard race lengths.

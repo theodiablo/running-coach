@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { buildPlan } from "./plan";
 import { applySessionEdit, EDIT_TYPES } from "./planEdit";
 import { claimedRunIds, linkSession, releaseRun, skipSession, toggleSession, unlinkSession } from "./sessionMatch";
