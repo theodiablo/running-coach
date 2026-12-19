@@ -3,7 +3,7 @@
 // "not live" case answers an identical `{ live: false }`. Detail: docs/live-sharing.md.
 // A token is valid only while claimed in `live_share_tokens` and not retired (terminal); `live_runs.share_token` is never read.
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { isValidShareToken } from "../_shared/liveShare.mjs";
 import {
   activeOwners, answerBatch, BATCH_MAX_BODY, HEAD_COLUMNS, optionalColumn, parseBatchBody, parseBatchViewer, validTokens, validViewer, wantsFull,

@@ -1,6 +1,6 @@
 // Re-reads one user's entitlement from RevenueCat and writes profiles.premium_until whole.
 // Shared by revenuecat-webhook (an event is the trigger) and premium-sync (the runner is). docs/monetization.md.
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { entitlementFromSubscriber, premiumWrite } from "./revenuecat.mjs";
 
 const ENTITLEMENT_ID = Deno.env.get("REVENUECAT_ENTITLEMENT_ID") || "premium";

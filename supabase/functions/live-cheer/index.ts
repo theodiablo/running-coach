@@ -2,7 +2,7 @@
 // service-role-only live_cheer(): every token, live or dead, answers the same 202. POST only, the token in the body so it
 // never sits in a URL log. Detail: docs/cheers.md.
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { isValidShareToken } from "../_shared/liveShare.mjs";
 import { CHEER_MAX_BODY, cheerStatus, parseCheerBody, rateMax } from "../_shared/liveCheer.mjs";
 

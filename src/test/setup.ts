@@ -26,3 +26,10 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
       dispatchEvent: () => false,
     }) as unknown as MediaQueryList;
 }
+
+// jsdom 31.1+ implements pointer capture and throws for a synthetic pointerdown with no live pointer.
+if (typeof Element !== "undefined") {
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+  Element.prototype.hasPointerCapture = () => false;
+}

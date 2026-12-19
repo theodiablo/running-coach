@@ -2,8 +2,8 @@
 // tools, validated server-side before the user sees them; no auto-apply.
 // Architecture, trust boundary, actions, and deploy/secrets: docs/coach-agent.md.
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-import Anthropic from "npm:@anthropic-ai/sdk@1.20.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import Anthropic from "npm:@anthropic-ai/sdk@1.23.0";
 import { isMistralModel, makeMistralModel } from "../_shared/coach/mistral.mjs";
 import { generateProposal, SYSTEM_PROMPT, WEEKLY_REVIEW_LABEL, WEEKLY_REVIEW_REPORT } from "../_shared/coach/engine.mjs";
 import { reviewWeek } from "../_shared/coach/weeks.mjs";

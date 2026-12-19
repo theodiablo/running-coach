@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { buildPlan, carryProgress, nextMondayYmd, HISTORY_ID_PREFIX, LONG_RUN_MAX_SEC, type BuildPlanOptions } from "./plan";
 import { validatePlan, steepStart } from "./coachValidation";
 import { runWalkConfig } from "./runwalk";

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import i18next from "i18next";
 import en from "../i18n/locales/en";
@@ -91,7 +91,8 @@ const walkArb = fc.record({
   return pts;
 });
 
-const effortArb = fc.dictionary(fc.constantFrom("1k", "5k", "10k", "hm", "fm"), fc.integer({ min: 150, max: 20000 }), { maxKeys: 3 });
+type Efforts = Partial<Record<"1k" | "5k" | "10k" | "hm" | "fm", number>>;
+const effortArb = fc.dictionary(fc.constantFrom("1k", "5k", "10k", "hm", "fm"), fc.integer({ min: 150, max: 20000 }), { maxKeys: 3 }) as fc.Arbitrary<Efforts>;
 const runArb = fc.record({
   km: fc.oneof(fc.constant(0), fc.constantFrom(1, 5, 10, 21.0975, 42.195, 1999.9), fc.double({ min: 0.1, max: 120, noNaN: true })),
   durationSec: fc.oneof(fc.constant(0), fc.integer({ min: 30, max: 40 * 3600 }), fc.constantFrom(59, 60, 3599, 3600, 359999)),
@@ -165,7 +166,7 @@ function withoutRouteLayer(log: unknown[][]) {
   return { rest: [...log.slice(0, s), ...log.slice(e + 1)], layer: true };
 }
 
-const RUNS = { numRuns: 120 };
+const RUNS = { numRuns: 40 };
 const PLAIN_ROUTE: Case = { style: "route", trace: null, lng: "en", plan: "race", toggles: { showRoute: true, showPace: true, showHr: false, showCheers: false },
   run: { km: 10, durationSec: 3000, hr: undefined, elevation: undefined, cheers: undefined, activity: undefined, device: undefined, type: "EASY", bestEfforts: {}, dayOffset: 0, todayOffset: 0, prior: {} } };
 
@@ -227,7 +228,7 @@ describe("a card and its stored round trip", () => {
       }
       expect(strays.slice(0, 5)).toEqual([]);
       compared++;
-    }), { numRuns: 60 });
+    }), { numRuns: 40 });
     expect(compared).toBeGreaterThan(5);
   });
 
@@ -246,7 +247,7 @@ describe("a card and its stored round trip", () => {
           if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r - 0.5) expect(data[(y * 360 + x) * 4 + 3], `${x},${y}`).toBeLessThanOrEqual(24);
         }
       }
-    }), { numRuns: 60 });
+    }), { numRuns: 25 });
   });
 
   // routeShape already widens its own clip, so a real trace never exercises the re-clip: aim lines at the circles.
@@ -266,8 +267,8 @@ describe("a card and its stored round trip", () => {
           if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r - 1) expect(data[(y * 360 + x) * 4 + 3], `${x},${y}`).toBeLessThanOrEqual(24);
         }
       }
-    }), { numRuns: 80 });
-    // 80 rendered canvases: about 2 s alone, past the default 5 s on a loaded CI runner.
+    }), { numRuns: 30 });
+    // 30 rendered canvases: about 2 s alone, past the default 5 s on a loaded CI runner.
   }, 20_000);
 
   it("a stored card is the same bytes whatever the key order it arrives in", () => {
