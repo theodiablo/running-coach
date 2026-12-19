@@ -78,16 +78,16 @@ function checkInvariants(p: Plan, runs: Set<string>) {
 }
 
 describe("session progress writers (stateful properties)", () => {
-  it("hold their invariants over any sequence of ticks, links, skips, edits and run deletions", () => {
-    fc.assert(fc.property(fc.array(op, { maxLength: 40 }), ops => {
+  it("hold their invariants over any sequence of ticks, links, skips, edits and run deletions", async () => {
+    await fc.assert(fc.property(fc.array(op, { maxLength: 40 }), ops => {
       let p = plan0();
       const runs = new Set(RUN_IDS);
       for (const o of ops) { p = step(p, runs, o); checkInvariants(p, runs); }
     }), { numRuns: 200 });
   });
 
-  it("undoes a link exactly, wherever the plan stands", () => {
-    fc.assert(fc.property(fc.array(op, { maxLength: 20 }), fc.nat(), fc.integer({ min: -4, max: 4 }), (ops, at, shift) => {
+  it("undoes a link exactly, wherever the plan stands", async () => {
+    await fc.assert(fc.property(fc.array(op, { maxLength: 20 }), fc.nat(), fc.integer({ min: -4, max: 4 }), (ops, at, shift) => {
       let p = plan0();
       const runs = new Set(RUN_IDS);
       for (const o of ops) p = step(p, runs, o);
@@ -100,8 +100,8 @@ describe("session progress writers (stateful properties)", () => {
     }), { numRuns: 200 });
   });
 
-  it("refuses a run another session already claims", () => {
-    fc.assert(fc.property(fc.array(op, { maxLength: 30 }), fc.nat(), (ops, at) => {
+  it("refuses a run another session already claims", async () => {
+    await fc.assert(fc.property(fc.array(op, { maxLength: 30 }), fc.nat(), (ops, at) => {
       let p = plan0();
       const runs = new Set(RUN_IDS);
       for (const o of ops) p = step(p, runs, o);

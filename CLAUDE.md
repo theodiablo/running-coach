@@ -44,6 +44,8 @@ Always re-verify a finding before acting on it; agents report false positives.
   Invariants over generated inputs live in `*.property.test.ts` (fast-check);
   bias generators toward the edge you are guarding, since uniform random input
   rarely reaches a corner, and check a new property catches a planted bug.
+  `await fc.assert(...)`: fast-check 5 reports through a promise, and an
+  un-awaited failure reads as a passed test (`src/propertyTests.test.ts`).
 - `npm run lint` — Oxlint (`.oxlintrc.json`; no ESLint in the repo), type-aware
   through `oxlint-tsgolint` (`--type-aware`, `src/**` only: floating promises,
   exhaustive switches). Keep it clean, unused disable directives included.
@@ -607,4 +609,5 @@ writes; the safety detectors read it, so reword it only with
 - `docs/integrations-coros.md` — COROS cloud import (scaffold: dormant until COROS documents its API).
 - `docs/integrations-garmin.md` — Garmin Connect import: push-only webhook, tiers, attribution rules, activation steps.
 - `docs/monetization.md` — monetization direction, the premium seam, payments path.
+- `docs/engineering-backlog.md` — open engineering items with evidence and measured baselines (bundle, CI, DB, tests, dependency blockers); prune when done.
 - `infra/README.md` — Terraform-managed AWS resources, remote state, OIDC trust.

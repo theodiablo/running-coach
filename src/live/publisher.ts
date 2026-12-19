@@ -148,8 +148,7 @@ async function writeRow(user_id: string, args: PublishArgs): Promise<boolean> {
   let share_public = sharePublicColumnMissing ? null : (args.sharePublic ?? false);
   let publish_token = publishTokenColumnMissing ? null : (args.publishToken ?? null);
   // Two distinct 23505s. A publish-token collision is bad luck: re-mint, retry, and tell the
-  // caller to re-seed the native uploader. Any other is our own leftover row. This client never
-  // writes the legacy share_token column, so its index cannot reject our insert.
+  // caller to re-seed the native uploader. Any other is our own leftover row.
   const conflictIndex = (err: WriteError) =>
     err?.code === "23505"
       ? String(err.message || "").includes("live_runs_publish_token_key") ? "publish" : "row"

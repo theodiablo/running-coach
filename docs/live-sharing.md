@@ -27,7 +27,7 @@ staleness model. Public links are **"Sharing with someone else"** below.
 | Piece | File |
 |---|---|
 | Table, RLS | `supabase/migrations/20260727135028_live_runs.sql`, premium gate dropped in `20260818184235_live_runs_drop_premium_gate.sql` |
-| Share-token column (legacy, pre-v4) | `supabase/migrations/20260804190422_live_runs_share_token.sql` |
+| Share-token column (legacy, pre-v4; dropped) | `supabase/migrations/20260804190422_live_runs_share_token.sql`, `20261219221629_live_runs_retire_legacy.sql` |
 | Token ledger, `share_public`, `rotate_share_link` | `supabase/migrations/20260913100620_live_share_tokens.sql` |
 | Claiming / replacing / caching the link | `src/live/shareLinkStore.ts` |
 | Recorder (writes + cleanup) | `src/live/publisher.ts` |
@@ -321,14 +321,10 @@ replication connection instead. So:
   reads as Realtime down: one read, then the fallback poll below. Each rejoin
   attempt does not re-read.
 
-**Stage 2, not shipped**: `alter publication supabase_realtime drop table
-public.live_runs` in a new migration. That is what stops the poller; until then
-builds from before stage 1 still subscribe with `postgres_changes` and keep it
-running. Ship it only once `app_config.min_supported_version` (both platforms) is
-at or above the first release containing stage 1 and the web build has carried
-it for a while: an older client would lose live pushes, and whether its join
-then fails into the fallback poll or sits subscribed to nothing is unverified.
-Then rewrite this paragraph as history.
+`live_runs` left the `supabase_realtime` publication once the minimum supported
+version reached the first release with the Broadcast client (2.0.20,
+`20261219221629_live_runs_retire_legacy.sql`): that is what stopped the poller.
+Never add the table back or subscribe to it with `postgres_changes`.
 
 The poll is **not** gated on a run being live, tempting as that is: with Realtime
 down, "a run is live" can only ever become true through that same poll, so gating
@@ -472,10 +468,9 @@ decision answers both of the questions this feature raises:
   two experiences: the session authorizes nothing, so there is nothing to
   branch on. `PublicWatch` never imports `src/supabase.ts` at all.
 
-The shape is a security parameter, so it is pinned in four places that must
-agree: the minting client, the `live_share_tokens.token` CHECK constraint, the
-legacy `live_runs_share_token_shape` CHECK constraint, and the edge function's
-validation. All of them read `supabase/functions/_shared/liveShare.ts` or a
+The shape is a security parameter, so it is pinned in three places that must
+agree: the minting client, the `live_share_tokens.token` CHECK constraint and
+the edge function's validation. All of them read `supabase/functions/_shared/liveShare.ts` or a
 constraint that mirrors it — don't let them drift.
 
 ### One uniform response, and what it buys
@@ -623,7 +618,7 @@ later.
 
 The token itself no longer rides anything: it lives in the ledger, and nothing
 in the run row names it. That is what killed an entire class of failure the
-per-run design lived with — **the squat**. `live_runs.share_token` is
+per-run design lived with — **the squat**. `live_runs.share_token` was
 client-writable under a table-wide unique index, so anyone handed a link could
 claim that token on their own row at any moment the runner's row didn't exist,
 which is most of the day. For a token that died in an hour that cost a
@@ -633,13 +628,9 @@ watch the squatter's run under an address they trust. With the claim held
 permanently in the ledger, first-come and unique, there is nothing to take —
 and `writeRow` loses the whole 23505-on-`share_token` branch with it.
 
-Legacy column: `live_runs.share_token` is **write-only legacy**. `live-watch`
-resolves a token only through the ledger, so a build older than the ledger
-(2026-09-13) can no longer share publicly: its `/watch` link shows "nothing
-live". The current client never writes the column, so its unique index cannot
-reject our insert. Drop the column and its index in a migration once
-`min_supported_version` is at or above the first ledger release; until then old
-builds still write it and dropping it would break their publish.
+`live_runs.share_token` itself is gone (`20261219221629_live_runs_retire_legacy.sql`,
+once the minimum supported version passed the last build that wrote it), with
+its unique index, shape check and squat trigger.
 
 ### The public page
 

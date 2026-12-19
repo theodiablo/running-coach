@@ -15,8 +15,8 @@ const runArb: fc.Arbitrary<Run> = fc.record({
   ({ id: "r" + id, date: `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`, type: "EASY", km, durationSec: sec * km / 5 }) as unknown as Run);
 
 describe("pbProgression properties", () => {
-  it("steps strictly improve, gains add up, and the last step is the log's best", () => {
-    fc.assert(fc.property(fc.array(runArb, { maxLength: 25 }), runs => {
+  it("steps strictly improve, gains add up, and the last step is the log's best", async () => {
+    await fc.assert(fc.property(fc.array(runArb, { maxLength: 25 }), runs => {
       for (const d of pbProgression(runs)) {
         for (let i = 1; i < d.steps.length; i++) {
           expect(d.steps[i]!.sec).toBeLessThan(d.steps[i - 1]!.sec);
