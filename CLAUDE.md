@@ -847,7 +847,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 - `docs/background-location.md` — Android background-location policy.
 - `docs/cheers.md` — cheers from the public watch page, delivered to the runner after the run: the ledger counter, `live-cheer`, the finish-screen line, the share card pill.
 - `docs/live-sharing.md` — live run sharing: transport, cadence, staleness, cleanup, the standing `/watch/:token` link and its ledger, following several runners at `/watch/`.
-- `docs/watch-cta.md` — design for the public watch page's finish recap, web CTA and race context (not built until approved).
+- `docs/watch-cta.md` — the public watch page's finish recap and web CTA (built), and the race-context design (not built).
 - `docs/guided-workouts.md` — the recorder's "Today's run" + audio guidance (free): workout spec, compiler+engine, status callouts, cue seams, native step engines.
 - `docs/reminders.md` — retention loop: overdue sessions, scheduled session reminders.
 - `docs/social.md` — social features: what is decided (share card, watch-page CTA, race field), what is rejected and why (rankings, leaderboards).
@@ -866,7 +866,7 @@ safety detectors, so reword it only with `weeklyReview.test.ts` green.
 - `docs/coach-agent.md` — coach architecture, validator, evals, resiliency.
 - `docs/telemetry.md` — analytics/crash-reporting seam and consent.
 - `docs/email.md` — news email vs account mail, consent, the per-account unsubscribe link and one-click headers.
-- `docs/feedback.md` — the beta feedback button (and why voice input was removed).
+- `docs/feedback.md` — the beta feedback button.
 - `docs/design-system.md` — colour/type/radius tokens, the `ui/` primitives, the snapshot harness.
 - `docs/stretching.md` — stretching (free): the research and what copy may claim, routines, poses-as-data figures, Home suggestion rules, the player.
 - `docs/capacity.md` — recorded rate limits (Supabase Auth, SES, edge-function budgets) and what caps throughput.

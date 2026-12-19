@@ -92,7 +92,7 @@ Then re-run step 1's query on the slug and show the rows.
   keeps the old name) and plan keep the old values, so say so in the email.
 
 The app also toasts the contributor in-app on their next open
-(`reconcileVerifiedThanks`); the email is the part that reaches them now.
+(`computeVerifiedThanks`); the email is the part that reaches them now.
 
 ## 4. Email the contributor
 

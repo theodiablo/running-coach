@@ -362,10 +362,9 @@ or the last split. Mid-run stops stay counted,
 like an official race time; an end already moving at its first/last fix trims
 nothing, so GPS warm-up while running is never cut. Manual pauses aren't located
 in time, so their total is credited against the trim. Map basemap is MapTiler — needs `VITE_MAPTILER_KEY` (records fine without
-it, just no tiles). The style is a custom map (`MAP_STYLE_ID` in
-`src/constants.ts`) forked from `outdoor-v4` and decluttered for running;
-edited at cloud.maptiler.com and shared by every map surface via that one
-constant.
+it, just no tiles). The style is MapTiler's built-in `streets-v2`
+(`MAP_TILE_URL` in `src/constants.ts`), shared by every map surface: raster
+tiles for a custom style are a paid-plan feature.
 
 ## `RouteMap` — the ONE shared map
 

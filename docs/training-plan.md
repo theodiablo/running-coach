@@ -627,7 +627,7 @@ resolves to it), `polarized`, `runwalk`, `lowfreq`, `hansons`.
 **Pace multipliers live in `supabase/functions/_shared/coach/styles.mjs`**
 (single source shared with the coach agent's `tools.mjs`; app re-export
 `src/utils/planStyles.ts` — never hardcode the ratios elsewhere); plan shape
-(long-run peak/taper/cutbacks), `STYLE_META` blurbs and the pure
+(long-run peak/taper/cutbacks), `styleMeta()` blurbs and the pure
 `recommendStyle` profile heuristic are app-side in `planStyles.ts`. New styles
 must stay validator-clean **by construction** (space hard days via
 `pickHardDays`; buildPlan's adjacency sweep demotes stragglers to EASY —

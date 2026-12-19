@@ -415,7 +415,7 @@ retry `deploy_edge_function` verbatim; it's a transient reconnect. The remote
 sandbox's outbound proxy blocks arbitrary domains (`supabase.co` included), so
 a post-deploy `curl` smoke test isn't possible there — confirm via the deploy
 call's returned `status: "ACTIVE"` and, for request-level confirmation,
-`mcp__Supabase__get_logs` with `service: "edge-function"`.
+`mcp__Supabase__query_logs` (edge-function logs).
 
 ## Supabase Auth email (SES SMTP)
 
@@ -553,29 +553,6 @@ Test a change by running the real flow: **Forgot your password?** on the login
 screen, open the link on a *different* device from the one that asked (the
 common case, and the one where a PKCE `?code=` would be unexchangeable), set a
 new password, and confirm the notification arrives.
-
-### The password-reset pair
-
-| File | Dashboard template | Sent to |
-|---|---|---|
-| `recovery.html` | Reset Password | the account's address — the link that opens the new-password screen |
-| — (stock copy) | Password Changed Notification (needs its toggle **on**) | the account's address — after the fact, no link |
-
-`recovery.html` builds its own link rather than using `{{ .ConfirmationURL }}`:
-GoTrue's redirect through `/verify` can land as a bare `?code=`, which
-`classifyAuthUrl` would otherwise have to read as an ordinary sign-in — dropping
-the user into the app with no way to set the password they came to replace. The
-`?token_hash=&type=recovery` shape it sends instead is unambiguous on the web
-and on the native deep link alike. The app still recognises the stock shapes
-(`?code=&type=recovery`, and supabase-js's `PASSWORD_RECOVERY` event), so a
-dashboard still on the default template degrades rather than breaking — but it
-degrades to a shape whose classification depends on which flow GoTrue picked,
-so keep the two in sync.
-
-Test a change by running the real flow: **Forgot your password?** on the login
-screen, open the link on a *different* device from the one that asked (the
-common case, and the one where a PKCE `?code=` is unexchangeable), set a new
-password, and confirm the notification arrives.
 
 ## Sign in with Apple
 
