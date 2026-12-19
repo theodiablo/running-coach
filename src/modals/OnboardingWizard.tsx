@@ -44,7 +44,7 @@ import { useRaceSearch } from "../hooks/useRaceSearch";
 import { ANY_DISTANCE, DEFAULT_FILTERS, RADII, matchingEditions, searchParams } from "../utils/raceFilters";
 import type { DistanceRange, RaceFilters } from "../utils/raceFilters";
 import { DistanceRangeSlider } from "../components/races/DistanceRangeSlider";
-import { deriveAge, runnerAge, tanakaMaxHR } from "../utils/hr";
+import { deriveAge, tanakaMaxHR } from "../utils/hr";
 import { buildPlan } from "../utils/plan";
 import type { PlanSessionInput } from "../utils/plan";
 import { ymd, fmt } from "../utils/format";
@@ -73,7 +73,7 @@ type OnboardingCompletePayload = {
     goalKind: GoalKind;
     openTarget?: OpenTarget;
   } | null;
-  hr: Pick<SettingsState, "birthYear" | "age" | "maxHR" | "restHR"> | null;
+  hr: Pick<SettingsState, "birthYear" | "maxHR" | "restHR"> | null;
   // Set only when a strap was paired here — pairing IS choosing it as the HR
   // source, the same rule the Connections card follows.
   hrMethod: HrMethod | null;
@@ -178,12 +178,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const [fitDist, setFitDist] = useState(5);
   const [selKey,  setSelKey]  = useState("5");
 
-  // Heart rate (optional). Birth year, not age, so it never goes stale; a
-  // legacy-age resume seeds a derived year (±1 yr is fine for Tanaka).
+  // Heart rate (optional). Birth year, not age, so it never goes stale.
   const thisYear = new Date().getFullYear();
-  const legacyAge = runnerAge(settings);
-  const [birthYear, setBirthYear] = useState(
-    String(settings.birthYear || (legacyAge != null ? thisYear - legacyAge : "") || ""));
+  const [birthYear, setBirthYear] = useState(String(settings.birthYear || ""));
   const [maxHR,  setMaxHR]  = useState(String(settings.maxHR || ""));
   const [restHR, setRestHR] = useState(String(settings.restHR || 60));
   const [maxHRHint, setMaxHRHint] = useState("");
@@ -238,7 +235,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     distanceKm: effectiveDist,
     recentRuns: [],
     level,
-    age: deriveAge(parseInt(birthYear) || 0) ?? runnerAge(settings),
+    age: deriveAge(parseInt(birthYear) || 0),
   });
   const effectiveStyle = planStyle ?? recommendedStyle;
   // The style arrives pre-picked, shown as its own card; the other four open on request.
@@ -342,7 +339,6 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   };
 
   // Complete from the summary. HR is included only if the user entered any.
-  // The derived age rides along so old app versions keep a consistent `age`.
   const complete = () => {
     const healthAck = {v: DISCLAIMER_VERSION, at: new Date().toISOString()};
     if (sourceAsked && !counted.current) { counted.current = true; countSignupSource(source); }
@@ -355,7 +351,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     }
     const mhrN = parseInt(maxHR) || 0;
     const hasHR = ageN != null || mhrN > 0;
-    const hr = hasHR ? {birthYear: byN, age: ageN ?? 0, maxHR: mhrN || tanakaMax || 0, restHR: parseInt(restHR) || 60} : null;
+    const hr = hasHR ? {birthYear: byN, maxHR: mhrN || tanakaMax || 0, restHR: parseInt(restHR) || 60} : null;
     const block = intent === "fitness";
     const plan = {raceDate, goalSec, distanceKm, raceElevation: Number(raceElevation) || 0, planSessions, targetEditionId: targetEditionId || null, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta,
       goalKind: block ? "block" as const : "race" as const, ...(block ? {openTarget: fitTarget} : {})};

@@ -11,6 +11,7 @@ import { validatePlan, formatValidation } from "../_shared/coach/validation.mjs"
 import { createMockModel } from "../_shared/coach/mock.mjs";
 import { goalKind } from "../_shared/coach/recovery.mjs";
 import { raceStatus } from "../_shared/coach/phase.mjs";
+import { runnerAge as sharedRunnerAge } from "../_shared/coach/runnerFacts.mjs";
 import { buildRunDigest } from "../_shared/coach/runDigest.mjs";
 import { isPremiumActive } from "../_shared/premium.mjs";
 import {
@@ -598,15 +599,8 @@ async function handle(req: Request): Promise<any> {
     if (st) allowanceNow = allowanceView(st.used, ALLOWANCE_CONVERSATIONS, st.resetsAt);
   }
 
-  // Derived runner age for the model's context: birthYear wins, legacy static
-  // `age` is the fallback, implausible values (outside 10..90) read as unknown.
-  // Keep in sync with runnerAge in src/utils/hr.ts (Deno can't import it).
-  const yearNow = Number(today.slice(0, 4));
-  const birthYear = Number(settings.birthYear) || 0;
-  const byAge = yearNow - birthYear;
-  const legacyAge = Number(settings.age) || 0;
-  const runnerAge = birthYear && byAge >= 10 && byAge <= 90 ? byAge
-    : legacyAge >= 10 && legacyAge <= 90 ? legacyAge : null;
+  // Derived runner age for the model's context (shared with the app's hr.ts).
+  const runnerAge = sharedRunnerAge(settings, new Date(`${today}T00:00:00`));
 
   // Single goal shape for every consumer (buildMessages' prompt text AND
   // assessGoalFeasibility's tool result) — was previously duplicated at a

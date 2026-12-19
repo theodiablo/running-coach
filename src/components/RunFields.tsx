@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, ChevronDown, Plus } from "lucide-react";
 import { INPUT_CLS, LABEL_CLS } from "../constants";
-import { RUN_ACTIVITIES } from "../types";
+import { RUN_ACTIVITIES, isCrossTraining } from "../types";
 import { DurationInput } from "./DurationInput";
 import { fmt } from "../utils/format";
 import { EFFORT_UNSET, durToSec, paceWarning, type RunFormErrors, type RunFormValues } from "../utils/runForm";
@@ -33,7 +33,7 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
   const ph = phScope === "log.edit"
     ? { km: t("log.edit.kmPh"), avgHr: t("log.edit.avgHrPh"), maxHr: t("log.edit.maxHrPh"), elev: t("log.edit.elevPh") }
     : { km: t("log.fields.kmPh"), avgHr: t("log.fields.avgHrPh"), maxHr: t("log.fields.maxHrPh"), elev: t("log.fields.elevPh") };
-  const isCross = f.type === "OTHER";
+  const isCross = isCrossTraining(f);
   const optional = <span className="text-fg-faint">{t("log.fields.optional")}</span>;
   // Swap the border colour rather than appending one: two border-* utilities
   // have equal specificity, so the winner is whichever Tailwind emits last, not

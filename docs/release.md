@@ -373,13 +373,13 @@ off disk (content must match current `git` state):
   `_shared/coach/styles.mjs`, `_shared/coach/runDigest.mjs`,
   `_shared/coach/mistral.mjs`, `_shared/coach/weeks.mjs`,
   `_shared/coach/recovery.mjs`, `_shared/coach/open.mjs`,
-  `_shared/coach/phase.mjs` (same relative names, read from
+  `_shared/coach/phase.mjs`, `_shared/coach/runnerFacts.mjs` (same relative names, read from
   `supabase/functions/_shared/coach/`), and `_shared/premium.mjs`.
 
 Omitting `styles.mjs` breaks the function at boot — `tools.mjs` imports it;
 likewise `runDigest.mjs`, `mistral.mjs`, `phase.mjs` and `premium.mjs`, all
 imported by the entrypoint (`weeks`, `recovery` and `open` by the engine, tools
-and validator).
+and validator; `runnerFacts` by `tools`, `runDigest` and the entrypoint).
 This naming is load-bearing: the entrypoint's `../_shared/coach/*.mjs` imports
 only resolve because `_shared` sits as a sibling of `source/` in the upload,
 mirroring the real `supabase/functions/` layout. No `list_edge_functions` /

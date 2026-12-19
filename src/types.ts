@@ -1,3 +1,5 @@
+// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
+import * as sharedFacts from "../supabase/functions/_shared/coach/runnerFacts.mjs";
 import type { PlanSessionInput } from "./utils/plan";
 import type { HorizonCheck } from "./utils/horizon";
 
@@ -16,10 +18,9 @@ export const RUN_ACTIVITIES: RunActivity[] = ["bike", "elliptical", "rower", "ot
 
 // Cross-training: a logged session that isn't running. "OTHER" is the plan's
 // own cross-training type (buildPlan's optional bike/swim/elliptical day), and
-// the type an indoor session saves as. The one definition, so every
-// running-only aggregate draws the line in the same place.
-export const isCrossTraining = (run: { type?: string } | null | undefined) =>
-  String(run?.type ?? "").toUpperCase() === "OTHER";
+// the type an indoor session saves as. The one definition (shared with the
+// coach: _shared/coach/runnerFacts.mjs), so every aggregate draws the same line.
+export const isCrossTraining = sharedFacts.isCrossTraining as (run: { type?: string } | null | undefined) => boolean;
 
 export type ReviewPromptState = { asks?: string[]; done?: "review" | "never" };
 
@@ -35,9 +36,6 @@ export type SettingsState = Record<string, unknown> & {
   // gender). Age is derived at read time via runnerAge (src/utils/hr.ts) so it
   // never goes stale. Absent = unset.
   birthYear?: number;
-  // Legacy static age — superseded by birthYear but still written on HR edits
-  // so old app versions (which read/write only `age`) stay consistent. 0 = unset.
-  age: number;
   maxHR: number;
   restHR: number;
   onboarded: boolean;

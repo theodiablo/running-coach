@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { INPUT_CLS } from "../constants";
 import { HRZoneBar } from "../components/HRZoneBar";
 import { HrZonesInfo } from "../components/HrZonesInfo";
-import { deriveAge, runnerAge, tanakaMaxHR } from "../utils/hr";
+import { deriveAge, tanakaMaxHR } from "../utils/hr";
 import type { SettingsState } from "../types";
 
 type HRZonesProps = {
@@ -17,11 +17,7 @@ type HRZonesProps = {
 export function HRZones({settings, saveSettings}: HRZonesProps) {
   const { t } = useTranslation();
   const thisYear = new Date().getFullYear();
-  // Legacy-age blobs (no birthYear yet) seed a derived birth year so blurring
-  // any field lazily migrates them; ±1 yr imprecision is fine for Tanaka.
-  const legacyAge = runnerAge(settings);
-  const [birthYear, setBirthYear] = useState(
-    String(settings.birthYear || (legacyAge != null ? thisYear - legacyAge : "") || ""));
+  const [birthYear, setBirthYear] = useState(String(settings.birthYear || ""));
   const [maxHR,  setMaxHR]  = useState(String(settings.maxHR || ""));
   const [restHR, setRestHR] = useState(String(settings.restHR || 60));
   const [maxHRHint, setMaxHRHint] = useState("");
@@ -36,10 +32,8 @@ export function HRZones({settings, saveSettings}: HRZonesProps) {
 
   // Settings fields auto-save on blur (no Save button) — commit reads the
   // coalesced numbers; estimateHR persists explicitly since setState is async.
-  // The derived age is written alongside birthYear so old app versions (which
-  // read/write only `age`) stay consistent.
   const commit = () => {
-    saveSettings({...settings, birthYear:byN, age:ageN ?? 0, maxHR:mhrN||tanakaMax||0, restHR:rhrN});
+    saveSettings({...settings, birthYear:byN, maxHR:mhrN||tanakaMax||0, restHR:rhrN});
   };
 
   const estimateHR = () => {
@@ -47,7 +41,7 @@ export function HRZones({settings, saveSettings}: HRZonesProps) {
     setMaxHR(String(tanakaMax));
     setRestHR("60");
     setMaxHRHint(t("settings.hr.estimated", { max: tanakaMax }));
-    saveSettings({...settings, birthYear:byN, age:ageN ?? 0, maxHR:tanakaMax, restHR:60});
+    saveSettings({...settings, birthYear:byN, maxHR:tanakaMax, restHR:60});
   };
 
   return (
