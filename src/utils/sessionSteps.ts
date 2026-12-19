@@ -77,15 +77,13 @@ export const parseRatio = (desc: string): RunWalkRatio | null => {
   return runSec > 0 && walkSec > 0 ? { runSec, walkSec } : null;
 };
 
-// The Galloway ratio in seconds, from sd (seconds first, then the pre-seconds
-// whole-minute fields) else parsed from the English desc. The one reader — also
-// used by compileWorkout, so prose and guided schedule can't quote different
-// figures.
+// The Galloway ratio in seconds, from sd else parsed from the English desc.
+// The one reader — also used by compileWorkout, so prose and guided schedule
+// can't quote different figures.
 export const runwalkRatio = (s: SessionLike, desc: string): RunWalkRatio | null => {
   const sd = s.sd;
   if (sd?.kind === "runwalk" || sd?.kind === "checkpoint") {
     if (sd.runSec != null && sd.walkSec != null) return { runSec: sd.runSec, walkSec: sd.walkSec };
-    if (sd.runMin != null && sd.walkMin != null) return { runSec: sd.runMin * 60, walkSec: sd.walkMin * 60 };
   }
   return parseRatio(desc);
 };

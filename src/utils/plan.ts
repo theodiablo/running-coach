@@ -361,8 +361,7 @@ function composePlan(
           ? "run " + fmt.interval(s.sd.runSec) + " / walk " + fmt.interval(s.sd.walkSec) : undefined;
         s.desc = checkpointDesc(s.km, ratio);
         s.sd = { kind: "checkpoint", km: s.km, variant: rw ? "runwalk" : "easy",
-          ...(rw ? { ...(s.sd?.runSec !== undefined && { runSec: s.sd.runSec }), ...(s.sd?.walkSec !== undefined && { walkSec: s.sd.walkSec }),
-            ...(s.sd?.runMin !== undefined && { runMin: s.sd.runMin }), ...(s.sd?.walkMin !== undefined && { walkMin: s.sd.walkMin }) } : {}) };
+          ...(rw ? { ...(s.sd?.runSec !== undefined && { runSec: s.sd.runSec }), ...(s.sd?.walkSec !== undefined && { walkSec: s.sd.walkSec }) } : {}) };
         s.type = rw ? "WALK" : "EASY"; s.pace = rw ? walkP : easy;
       } else if (light && style !== "runwalk") {
         s.type = "EASY"; s.pace = easy;

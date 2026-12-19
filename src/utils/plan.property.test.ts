@@ -165,8 +165,7 @@ describe("buildPlan (properties)", () => {
     await fc.assert(fc.property(raceArb, ceiling, (r, runWalk) => {
       const plan = build({ ...r, style: "runwalk" }, { runWalk });
       for (const s of sessions(plan)) {
-        const sd = s.sd as { runSec?: number; runMin?: number } | undefined;
-        const runSec = sd?.runSec ?? (sd?.runMin != null ? sd.runMin * 60 : null);
+        const runSec = s.sd?.runSec;
         if (runSec != null) expect(runSec).toBeLessThanOrEqual(runWalkConfig(runWalk).runSec);
       }
     }), RUNS);

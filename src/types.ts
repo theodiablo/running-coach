@@ -164,13 +164,9 @@ export type SessionSd = {
   repM?: number;         // rep length in metres (400 | 600 | 800 | 1000 | 3000)
   recover?: "90s" | "90sJog" | "1kmJog" | "jogs";
   offsetSec?: number;    // Hansons strength: "goal pace minus 10s"
-  // Galloway ratio. Seconds are the live form (a ratio can be sub-minute);
-  // runMin/walkMin are the pre-seconds fields: never written, still read for plans
-  // built before runSec existed. Read through runwalkRatio (utils/sessionSteps.ts).
+  // Galloway ratio in seconds. Read through runwalkRatio (utils/sessionSteps.ts).
   runSec?: number;
   walkSec?: number;
-  runMin?: number;
-  walkMin?: number;
   minutes?: number;      // lowfreq cross-training day budget
   km?: number;           // race / raceday / checkpoint sentence figures
   elevM?: number;

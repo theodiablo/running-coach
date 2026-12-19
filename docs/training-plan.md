@@ -660,10 +660,10 @@ as `opts.runWalk` in its *settings* shape (`{runWalkRunSec, runWalkWalkSec}`), s
 a call site can pass the settings object straight through.
 
 **Ratios are seconds, and the sd fields are the source of truth.**
-`sd.runSec`/`walkSec` carry the ratio; the pre-seconds `runMin`/`walkMin` are
-no longer written, only read for plans stored before seconds existed.
+`sd.runSec`/`walkSec` carry the ratio (the pre-seconds minute fields are gone:
+stored plans were converted in place).
 `runwalkRatio(session, desc)` (`src/utils/sessionSteps.ts`) is the ONE reader —
-sd seconds, then sd minutes, then a parse of the canonical English desc — and
+sd seconds, then a parse of the canonical English desc — and
 both the prose (`sessionSteps`) and the guided schedule (`compileWorkout`) go
 through it, so they can never quote different figures. Sentence figures are
 composed by `fmt.interval` ("3 min", "1 min 30 s", "45 s" — language-neutral
