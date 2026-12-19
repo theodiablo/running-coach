@@ -38,7 +38,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return { error, decision: null };
   }
 
-  componentDidCatch(_error: Error, info: ErrorInfo) {
+  override componentDidCatch(_error: Error, info: ErrorInfo) {
     this.info = info;
     this.kind = "react";
     // Auto-report on web and native alike, consent permitting (state.error is
@@ -46,7 +46,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     this.maybeReport();
   }
 
-  componentDidMount() {
+  override componentDidMount() {
     if (!isNative) return;
     this.onWindowError = (e) => {
       this.info = null;
@@ -78,7 +78,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     this.setState({ decision: "sent" });
   }
 
-  componentWillUnmount() {
+  override componentWillUnmount() {
     if (!isNative) return;
     if (this.onWindowError) window.removeEventListener("error", this.onWindowError);
     if (this.onUnhandledRejection) window.removeEventListener("unhandledrejection", this.onUnhandledRejection);
@@ -137,7 +137,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   // Full reload — after a render crash the React tree is in an unknown state.
   reload = () => window.location.reload();
 
-  render() {
+  override render() {
     if (!this.state.error) return this.props.children;
 
     return (

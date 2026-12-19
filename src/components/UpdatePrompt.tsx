@@ -89,6 +89,7 @@ export function UpdateCard({ update, recorderOpen = false, onDismiss }: { update
     void startPlayUpdate(false).then((outcome) => {
       if (outcome === "declined") setAside();
       else if (!outcome) return openStore();
+      return undefined;
     }).finally(() => setBusy(false));
   };
 

@@ -10,11 +10,11 @@ function Throw({ error }: { error: Error }): ReactNode {
 // A trivial outer boundary so a re-thrown error doesn't fail the test as an
 // uncaught render exception — it stands in for the app-wide ErrorBoundary.
 class Catcher extends Component<{ children: ReactNode }, { caught: Error | null }> {
-  state = { caught: null as Error | null };
+  override state = { caught: null as Error | null };
   static getDerivedStateFromError(caught: Error) {
     return { caught };
   }
-  render() {
+  override render() {
     return this.state.caught ? <div>outer caught: {this.state.caught.message}</div> : this.props.children;
   }
 }

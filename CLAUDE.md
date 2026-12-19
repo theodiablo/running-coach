@@ -81,6 +81,10 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   package has no JavaScript API, so never add a tool that imports `typescript`
   as a library (why lint is Oxlint, not typescript-eslint). Vite and Vitest
   transpile on their own.
+- `tsconfig.json` goes past `strict`: `erasableSyntaxOnly` (no enums,
+  namespaces or constructor parameter properties), `verbatimModuleSyntax`
+  (type-only imports say `import type`), `noImplicitOverride`, unused
+  locals/parameters (prefix an unused one `_`) and every path returns.
 - Edge-function entrypoints are Deno TypeScript (`deno check` via
   `npm run typecheck:supabase`); they get only the `local`/`seams` rules, not
   the browser config.
