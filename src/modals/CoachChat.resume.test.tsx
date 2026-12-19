@@ -3,6 +3,8 @@ import { render, screen, cleanup, fireEvent, act } from "@testing-library/react"
 import { CoachChat, type CoachChatSnapshot } from "./CoachChat";
 import type { Plan } from "../types";
 
+const reviewCalls = vi.hoisted(() => vi.fn());
+
 vi.mock("../coach", () => ({
   coachPing: () => Promise.resolve(),
   coachUsage: () => Promise.resolve(null),
@@ -11,9 +13,10 @@ vi.mock("../coach", () => ({
   }),
   coachCritique: () => Promise.resolve({ rationale: "ok", trajectoryId: "traj-1", roundIndex: 1, changed: false }),
   coachConfirm: () => Promise.resolve({ plan: null }),
-  coachReview: (week: string) => Promise.resolve({
-    rationale: `review of ${week}`, trajectoryId: "traj-r", roundIndex: 0, changed: false,
-  }),
+  coachReview: (week: string) => {
+    reviewCalls(week);
+    return Promise.resolve({ rationale: `review of ${week}`, trajectoryId: "traj-r", roundIndex: 0, changed: false });
+  },
   CoachServerError: class extends Error {},
 }));
 
@@ -105,6 +108,17 @@ describe("CoachChat weekly review", () => {
     expect(screen.getByText("Your week in review")).toBeInTheDocument();
     expect(onReviewShown).toHaveBeenCalledWith("2026-01-05");
     expect(screen.getByLabelText("Message to coach").getAttribute("placeholder")).toBe("Suggest an edit…");
+  });
+
+  it("fetches the review once per open, however often the chat re-renders", async () => {
+    reviewCalls.mockClear();
+    const onReviewShown = vi.fn();
+    await act(async () => { render(<CoachChat {...props({ reviewWeek: "2026-01-05", onReviewShown })} />); });
+    for (const v of ["a", "ab", "abc"]) fireEvent.change(screen.getByLabelText("Message to coach"), { target: { value: v } });
+    await act(async () => {});
+    expect(reviewCalls).toHaveBeenCalledTimes(1);
+    expect(onReviewShown).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText("review of 2026-01-05")).toHaveLength(1);
   });
 
   it("is still a review when reopened: titled as one, with no starter prompts under it", async () => {

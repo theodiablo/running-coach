@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ChevronDown, Plus, SlidersHorizontal, X } from "lucide-react";
 import { dayName } from "../i18n";
-import { fmt, ymd } from "../utils/format";
+import { addDays, fmt, ymd } from "../utils/format";
 import { runnerAge } from "../utils/hr";
 import { editionLabel, findEdition, secondaryRaces } from "../utils/races";
 import { routeSuggestEnabled } from "../constants";
@@ -104,8 +104,7 @@ type PlanViewProps = {
 };
 
 // A race date already behind us is not a draft worth keeping: the editor opens empty.
-const futureDate = (d: string) => (d && d < ymd(new Date()) ? "" : d);
-const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); };
+const futureDate = (d: string, today: string) => (d && d < today ? "" : d);
 
 type PlanDraftValue = string | number;
 type EditSection = "goal" | "avail" | "style" | null;
@@ -154,7 +153,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
 
   // ── Edit drafts ─────────────────────────────────────────────────────────
   const [draft,        setDraft]       = useState<PlanSessionInput[]>(settings.planSessions || [{dayOffset:2,minutes:30},{dayOffset:6,minutes:60}]);
-  const [draftDate,    setDraftDate]   = useState<string>(planPrefill?.raceDate ?? futureDate(settings.raceDate));
+  const [draftDate,    setDraftDate]   = useState<string>(planPrefill?.raceDate ?? futureDate(settings.raceDate, todayStr));
   const [draftGoal,    setDraftGoal]   = useState<PlanDraftValue>(planPrefill ? planPrefill.goalSec || "" : settings.goalSec);
   const [draftDist,    setDraftDist]   = useState<PlanDraftValue>(planPrefill?.distanceKm ?? (settings.distanceKm || ""));
   const [draftElev,    setDraftElev]   = useState<PlanDraftValue>(planPrefill?.raceElevation ?? (settings.raceElevation || 0));
@@ -218,7 +217,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const openEdit = (section: EditSection) => {
     const ps = plan?.planSessions || settings.planSessions || [];
     setDraft(ps.slice());
-    setDraftDate(futureDate(settings.raceDate));
+    setDraftDate(futureDate(settings.raceDate, todayStr));
     setDraftGoal(settings.goalSec);
     setDraftDist(settings.distanceKm || "");
     setDraftElev(settings.raceElevation || 0);
@@ -230,7 +229,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     setDraftKind(openNow ? "improve" : "race");
     setDraftTarget(plan?.goal?.target ?? settings.openTarget ?? "healthy");
     setDraftLight(!!(plan?.goal?.light ?? settings.lightPlan));
-    const seededDate = futureDate(settings.raceDate);
+    const seededDate = futureDate(settings.raceDate, todayStr);
     setGoalForced(!openNow && !(seededDate > ymd(new Date()) && !!settings.distanceKm));
     setEditSection(section);
     setEditing(true);
@@ -403,7 +402,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
             <div className="space-y-4">
               <div>
                 <label className="text-xs text-fg-muted block mb-1.5">{t("plan.setup.raceDate")}</label>
-                <input type="date" value={draftDate || ""} min={tomorrow()} onChange={e => setDraftDate(e.target.value)}
+                <input type="date" value={draftDate || ""} min={addDays(todayStr, 1)} onChange={e => setDraftDate(e.target.value)}
                   aria-invalid={dateInPast || undefined}
                   className={"w-full bg-raised border rounded-xl p-2.5 text-fg text-sm focus:outline-none focus:border-accent-fg " + (dateInPast ? "border-warn/60" : "border-line-strong")}/>
                 {dateInPast && <p role="alert" className="text-warn-fg text-xs mt-1">{t("plan.setup.dateInPast")}</p>}
