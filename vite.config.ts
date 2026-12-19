@@ -23,8 +23,8 @@ export default defineConfig({
     globals: true,
     setupFiles: './src/test/setup.ts',
     projects: [
-      { extends: true, test: { name: 'unit', environment: 'node', include: ['src/**/*.{test,spec}.ts'] } },
-      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['src/**/*.{test,spec}.tsx'] } },
+      { extends: true, test: { name: 'unit', environment: 'node', isolate: false, include: ['src/**/*.{test,spec}.ts'] } },
+      { extends: true, test: { name: 'dom', environment: 'jsdom', setupFiles: ['./src/test/setup.ts', './src/test/setup.dom.ts'], include: ['src/**/*.{test,spec}.tsx'] } },
     ],
   },
 })
