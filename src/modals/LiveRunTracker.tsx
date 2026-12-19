@@ -347,7 +347,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   const [showBatteryNudge, setShowBatteryNudge] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    shouldNudgeBatteryOptimization().then(show => { if (!cancelled && show) setShowBatteryNudge(true); });
+    void shouldNudgeBatteryOptimization().then(show => { if (!cancelled && show) setShowBatteryNudge(true); });
     return () => { cancelled = true; };
   }, []);
   const dismissBatteryNudge = (openSettings: boolean) => {

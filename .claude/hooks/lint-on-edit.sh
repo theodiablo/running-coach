@@ -8,6 +8,6 @@ case "$file" in
   *) exit 0 ;;
 esac
 [ -f "$file" ] && [ -x node_modules/.bin/oxlint ] || exit 0
-out=$(node_modules/.bin/oxlint --no-error-on-unmatched-pattern "$file" 2>&1) && exit 0
+out=$(node_modules/.bin/oxlint --type-aware --no-error-on-unmatched-pattern "$file" 2>&1) && exit 0
 echo "$out" >&2
 exit 2

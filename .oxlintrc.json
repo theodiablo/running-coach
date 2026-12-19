@@ -1,6 +1,8 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [],
+  "plugins": [
+    "import"
+  ],
   "jsPlugins": [
     "./lint-rules/local.js",
     "./lint-rules/seams.js"
@@ -85,7 +87,8 @@
             "varsIgnorePattern": "^$",
             "argsIgnorePattern": "^$",
             "caughtErrorsIgnorePattern": "^$",
-            "destructuredArrayIgnorePattern": "^$"
+            "destructuredArrayIgnorePattern": "^$",
+            "ignoreRestSiblings": true
           }
         ],
         "no-useless-assignment": "error",
@@ -122,7 +125,8 @@
             "varsIgnorePattern": "^$",
             "argsIgnorePattern": "^$",
             "caughtErrorsIgnorePattern": "^$",
-            "destructuredArrayIgnorePattern": "^$"
+            "destructuredArrayIgnorePattern": "^$",
+            "ignoreRestSiblings": true
           }
         ],
         "no-alert": "error",
@@ -196,7 +200,145 @@
         "local/no-arbitrary-design-values": "error",
         "local/no-parse-or-zero-in-onchange": "error",
         "local/no-summed-haversine": "error",
-        "local/hr-samples-through-expand": "error"
+        "local/hr-samples-through-expand": "error",
+        "seams/lazy-through-surfaces": "error",
+        "seams/app-state-through-db": "error",
+        "local/no-plugin-proxy-promise": "error",
+        "local/icon-button-label": "error"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.{ts,tsx}"
+      ],
+      "plugins": [
+        "typescript",
+        "react",
+        "import",
+        "jsx-a11y",
+        "oxc",
+        "promise",
+        "unicorn"
+      ],
+      "rules": {
+        "import/no-cycle": "error",
+        "import/no-self-import": "error",
+        "import/no-duplicates": "error",
+        "no-eval": "error",
+        "no-implied-eval": "error",
+        "no-new-func": "error",
+        "no-script-url": "error",
+        "no-proto": "error",
+        "no-extend-native": "error",
+        "no-new-wrappers": "error",
+        "radix": "error",
+        "no-loss-of-precision": "error",
+        "promise/no-return-wrap": "error",
+        "unicorn/no-empty-file": "error",
+        "unicorn/no-thenable": "error",
+        "unicorn/error-message": "error",
+        "unicorn/throw-new-error": "error",
+        "unicorn/no-instanceof-array": "error",
+        "unicorn/prefer-type-error": "error",
+        "unicorn/no-document-cookie": "error",
+        "oxc/bad-comparison-sequence": "error",
+        "oxc/bad-min-max-func": "error",
+        "oxc/bad-char-at-comparison": "error",
+        "oxc/bad-replace-all-arg": "error",
+        "oxc/const-comparisons": "error",
+        "oxc/double-comparisons": "error",
+        "oxc/erasing-op": "error",
+        "oxc/misrefactored-assign-op": "error",
+        "oxc/missing-throw": "error",
+        "oxc/number-arg-out-of-range": "error",
+        "oxc/uninvoked-array-callback": "error",
+        "oxc/no-accumulating-spread": "error",
+        "oxc/no-const-enum": "error",
+        "jsx-a11y/alt-text": "error",
+        "jsx-a11y/aria-props": "error",
+        "jsx-a11y/aria-proptypes": "error",
+        "jsx-a11y/aria-role": "error",
+        "jsx-a11y/role-has-required-aria-props": "error",
+        "jsx-a11y/tabindex-no-positive": "error",
+        "jsx-a11y/no-access-key": "error",
+        "jsx-a11y/iframe-has-title": "error",
+        "jsx-a11y/heading-has-content": "error",
+        "jsx-a11y/media-has-caption": "error",
+        "jsx-a11y/img-redundant-alt": "error",
+        "jsx-a11y/no-aria-hidden-on-focusable": "error",
+        "jsx-a11y/no-distracting-elements": "error",
+        "jsx-a11y/anchor-is-valid": "error",
+        "react/jsx-no-target-blank": "error",
+        "react/jsx-no-duplicate-props": "error",
+        "react/jsx-no-undef": "error",
+        "react/no-children-prop": "error",
+        "react/no-danger": "error",
+        "react/void-dom-elements-no-children": "error",
+        "react/iframe-missing-sandbox": "error",
+        "react/jsx-no-script-url": "error",
+        "react/no-string-refs": "error",
+        "react/no-unknown-property": "error",
+        "typescript/consistent-type-imports": [
+          "error",
+          {
+            "disallowTypeAnnotations": false
+          }
+        ],
+        "typescript/no-floating-promises": [
+          "error",
+          {
+            "allowForKnownSafeCalls": [
+              {
+                "from": "package",
+                "package": "fast-check",
+                "name": "assert"
+              }
+            ]
+          }
+        ],
+        "typescript/switch-exhaustiveness-check": "error",
+        "typescript/only-throw-error": "error",
+        "typescript/await-thenable": "error",
+        "typescript/no-array-delete": "error",
+        "typescript/no-for-in-array": "error",
+        "typescript/no-meaningless-void-operator": "error",
+        "typescript/no-implied-eval": "error",
+        "typescript/no-misused-promises": [
+          "error",
+          {
+            "checksVoidReturn": {
+              "attributes": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/**/*.test.{ts,tsx}"
+      ],
+      "plugins": [
+        "typescript",
+        "unicorn",
+        "vitest"
+      ],
+      "rules": {
+        "vitest/no-focused-tests": "error",
+        "vitest/no-disabled-tests": "error",
+        "vitest/no-identical-title": "error",
+        "vitest/no-standalone-expect": "error",
+        "vitest/hoisted-apis-on-top": "error",
+        "vitest/no-mocks-import": "error",
+        "vitest/no-import-node-test": "error",
+        "vitest/no-conditional-tests": "error",
+        "vitest/valid-title": "error",
+        "no-script-url": "off",
+        "no-new-func": "off",
+        "no-implied-eval": "off",
+        "typescript/no-implied-eval": "off",
+        "unicorn/no-thenable": "off",
+        "typescript/only-throw-error": "off",
+        "no-loss-of-precision": "off"
       }
     },
     {
@@ -228,7 +370,11 @@
         "local/no-arbitrary-design-values": "off",
         "local/no-parse-or-zero-in-onchange": "off",
         "local/no-summed-haversine": "off",
-        "local/hr-samples-through-expand": "off"
+        "local/hr-samples-through-expand": "off",
+        "seams/lazy-through-surfaces": "off",
+        "seams/app-state-through-db": "off",
+        "local/no-plugin-proxy-promise": "off",
+        "local/icon-button-label": "off"
       }
     },
     {
@@ -294,6 +440,25 @@
       ],
       "rules": {
         "local/no-arbitrary-design-values": "off"
+      }
+    },
+    {
+      "files": [
+        "src/lazySurfaces.ts",
+        "src/App.tsx",
+        "src/main.tsx",
+        "src/modals/*Gate.tsx"
+      ],
+      "rules": {
+        "seams/lazy-through-surfaces": "off"
+      }
+    },
+    {
+      "files": [
+        "src/db.ts"
+      ],
+      "rules": {
+        "seams/app-state-through-db": "off"
       }
     },
     {

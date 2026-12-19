@@ -23,10 +23,10 @@ export function HRZones({settings, saveSettings}: HRZonesProps) {
   const [restHR, setRestHR] = useState(String(settings.restHR || 60));
   const [maxHRHint, setMaxHRHint] = useState("");
 
-  const byN   = parseInt(birthYear) || 0;
+  const byN   = parseInt(birthYear, 10) || 0;
   const ageN  = deriveAge(byN);
-  const mhrN  = parseInt(maxHR)  || 0;
-  const rhrN  = parseInt(restHR) || 60;
+  const mhrN  = parseInt(maxHR, 10)  || 0;
+  const rhrN  = parseInt(restHR, 10) || 60;
   const tanakaMax = ageN != null ? tanakaMaxHR(ageN) : null;
   const effMax = mhrN || tanakaMax || 0;
   const ready  = effMax > 0 && rhrN > 0 && effMax - rhrN > 0;

@@ -270,6 +270,7 @@ export async function addRace({ name, city, country, lat, lng, distances, url, t
     if (!isUniqueViolation(error)) { lastErr = error; break; }
     lastErr = error; // slug taken — try the next candidate
   }
+  // oxlint-disable-next-line typescript/only-throw-error -- callers read the PostgREST error's code and details (duplicateRefusal)
   throw lastErr || new Error("Could not add race");
 }
 

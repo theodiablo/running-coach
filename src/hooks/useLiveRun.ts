@@ -26,7 +26,7 @@ export type LiveRun = {
   row: LiveRunRow | null;
   // Whether a row is present, not ended, and fresh enough to be worth showing.
   active: boolean;
-  refresh: () => void;
+  refresh: () => Promise<void>;
 };
 
 // The owner's private Broadcast topic; the live_runs trigger pings it on every write.

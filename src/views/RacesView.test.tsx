@@ -2,8 +2,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { RacesView } from "./RacesView";
 import { searchRaces } from "../races";
-import type { CatalogueRace } from "../types";
-import type { Participation, Plan, RacesState, SettingsState } from "../types";
+import type { CatalogueRace, Participation, Plan, RacesState, SettingsState } from "../types";
 
 afterEach(cleanup);
 vi.mock("../telemetry", () => ({ track: vi.fn() }));

@@ -8,20 +8,18 @@ import { rememberAppleGrant } from "./auth/appleSignIn";
 import { isNative, isIos, isAndroid } from "./native";
 import { stashCloudReturn } from "./cloudOauthPreinit";
 import { classifyAuthUrl, emailChangeOutcome } from "./utils/authCallback";
-import { emitAuthNotice } from "./utils/authNotice";
+import { emitAuthNotice, parkAuthNotice } from "./utils/authNotice";
 import { useLatest } from "./hooks/useLatest";
 import { versionStatus, resolveAppUpdate, reviewChannelFor, requiredUpdatePending, withInstallState, type AppUpdate } from "./utils/version";
 import { playUpdateInfo, onPlayInstallState, installInfo, type PlayInstallState, type ReviewChannel } from "./storeBridge";
-import { APP_STORE_ID } from "./constants";
+import { APP_STORE_ID, INDOOR_RUN_KEY } from "./constants";
 import { UpdateRequired } from "./components/UpdatePrompt";
 import { initStore, clearStore, flushNow, subscribeStoreRefresh, clearOfflineMirror } from "./db";
 import { clearCloudStatus } from "./imports/cloudStatus";
 import { clearShareLinkCache } from "./live/shareLinkStore";
 import { clearPendingCardRemovals } from "./share/pendingRemovals";
 import { readOfflineSession } from "./utils/offlineSession";
-import { parkAuthNotice } from "./utils/authNotice";
 import { readRecoveryBuffer } from "./utils/runRecovery";
-import { INDOOR_RUN_KEY } from "./constants";
 import { hasFeature } from "./features";
 import { usePremiumState } from "./hooks/usePremiumState";
 import { identifyUser, resetUser } from "./telemetry";
@@ -307,7 +305,7 @@ export default function App() {
         // exchange. Stash it for the provider's completeAuth and wake RunningCoach (its
         // boot path re-reads the stash for cold starts).
         case "cloudOauth":
-          closeAuthBrowser(); // iOS: the OAuth SFSafariViewController is still up
+          void closeAuthBrowser(); // iOS: the OAuth SFSafariViewController is still up
           // A denial carries no code — stay silent (same choice as the web flow)
           // but still close the browser sheet above.
           if (cb.code && cb.state) stashCloudReturn(cb.provider, cb.code, cb.state);
@@ -318,7 +316,7 @@ export default function App() {
         // expired/used link does NOT mean the change failed, so let the server have the last word.
         case "error":
           if (!signedIn) trackAuthFailed(settleOAuth(), "provider", cb.code);
-          closeAuthBrowser();
+          void closeAuthBrowser();
           if (signedIn) await settleEmailChange(pendingBefore, { failure: cb.message });
           else {
             reportAuthError(cb.message);
@@ -328,7 +326,7 @@ export default function App() {
         // reason: exchanged as an ordinary sign-in it would drop the user into
         // the app with no way to set the password they came here to replace.
         case "recovery": {
-          closeAuthBrowser();
+          void closeAuthBrowser();
           const recoveredUid = await redeemRecovery(cb, true);
           if (recoveredUid) setRecovering(recoveredUid);
           else if (signedIn) emitAuthNotice("app.toasts.resetLinkFailed", "err");
@@ -339,7 +337,7 @@ export default function App() {
         // ?token_hash=&type=email_change shape — sent when the mail template
         // uses {{ .TokenHash }}; these need verifyOtp, not the PKCE exchange.
         case "otp":
-          closeAuthBrowser();
+          void closeAuthBrowser();
           try {
             await supabase.auth.verifyOtp({ token_hash: cb.tokenHash, type: cb.otpType });
           } catch (err) {
@@ -350,12 +348,12 @@ export default function App() {
         // GoTrue accepted the link but handed back nothing to exchange.
         // Nothing to do locally except re-read and say where the change stands.
         case "notice":
-          closeAuthBrowser();
+          void closeAuthBrowser();
           if (signedIn) await settleEmailChange(pendingBefore);
           return;
         case "code": {
           const method = signedIn ? null : settleOAuth();
-          closeAuthBrowser();
+          void closeAuthBrowser();
           try {
             // A failed exchange is returned, not thrown.
             const { data, error } = await supabase.auth.exchangeCodeForSession(cb.code);
@@ -383,20 +381,20 @@ export default function App() {
       }
     };
 
-    (async () => {
+    void (async () => {
       // Independent bridge calls — run them concurrently. getLaunchUrl covers the
       // cold start where the OS killed the app while the OAuth tab was open: that
       // callback intent relaunches MainActivity as the launch URL, not appUrlOpen.
       const [handle, launch] = await Promise.all([
-        CapApp.addListener("appUrlOpen", ({ url }) => processUrl(url)),
+        CapApp.addListener("appUrlOpen", ({ url }) => { void processUrl(url); }),
         CapApp.getLaunchUrl(),
       ]);
-      if (!mounted) { handle?.remove?.(); return; }
+      if (!mounted) { void handle?.remove?.(); return; }
       listenerHandle = handle;
-      if (launch?.url) processUrl(launch.url);
+      if (launch?.url) void processUrl(launch.url);
     })();
 
-    return () => { mounted = false; listenerHandle?.remove?.(); };
+    return () => { mounted = false; void listenerHandle?.remove?.(); };
   }, []);
 
   // Web twin of the recovery branch above. Runs signed out too — opening a
@@ -417,7 +415,7 @@ export default function App() {
       const hash = implicit ? "" : url.hash; // an unredeemed session must not linger in the URL
       window.history.replaceState({}, "", `${url.pathname}${url.search}${hash}`);
     }
-    redeemRecovery(cb, false).then(async uid => {
+    void redeemRecovery(cb, false).then(async uid => {
       if (uid) return setRecovering(uid);
       // Signed in, the login screen's notice never renders: say it in a toast.
       // App's own session first: it includes one adopted offline, which getSession never returns.
@@ -458,7 +456,7 @@ export default function App() {
     const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
     const cleanHash = hash.has("error") || hash.has("message") ? "" : url.hash;
     window.history.replaceState({}, "", `${url.pathname}${url.search}${cleanHash}`);
-    settleEmailChange(session.user.new_email ?? null, cb.kind === "error" ? { failure: cb.message } : {});
+    void settleEmailChange(session.user.new_email ?? null, cb.kind === "error" ? { failure: cb.message } : {});
   }, [session]);
 
   // Native-only version gate: compare the installed app version against the
@@ -528,7 +526,7 @@ export default function App() {
       // Tie telemetry to the Supabase user id (no-op without consent/provider).
       identifyUser(session.user.id);
       setStoreReady(false);
-      initStore(session.user.id).then((result) => {
+      void initStore(session.user.id).then((result) => {
         if (cancelled) return;
         if (result === "failed") {
           // Leave loadedUidRef unset so a retry re-runs this effect rather than
@@ -593,7 +591,7 @@ export default function App() {
   // (ticking a session, editing a run) would silently never reach the row.
   const signOutFlushed = useCallback(() => {
     clearLandingIntent();
-    flushNow().finally(() => { supabase.auth.signOut(); });
+    void flushNow().finally(() => { void supabase.auth.signOut(); });
   }, []);
 
   // Hard version gate blocks everything, even the login screen.

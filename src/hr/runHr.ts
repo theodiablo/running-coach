@@ -1,4 +1,4 @@
-import { getHrSource } from "./source";
+import type { getHrSource } from "./source";
 import { readHrJournal } from "./hrJournal";
 import { getPairedDevice } from "./device";
 import { hasHealthConnectAuthorization } from "./healthconnect";

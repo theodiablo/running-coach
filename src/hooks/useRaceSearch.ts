@@ -34,7 +34,7 @@ export function useRaceSearch(params: RaceSearchParams, enabled = true): RaceSea
   useEffect(() => {
     if (!enabled || peekRaceSearch(JSON.parse(query) as RaceSearchParams)) return;
     let live = true;
-    const timer = setTimeout(async () => {
+    const run = async () => {
       try {
         const page = await searchRaces(JSON.parse(query) as RaceSearchParams);
         if (!live) return;
@@ -44,7 +44,8 @@ export function useRaceSearch(params: RaceSearchParams, enabled = true): RaceSea
         console.error("race search failed", err);
         if (live) setSettled({ key, races: [], next: null, total: null, error: true });
       }
-    }, RACE_SEARCH_DEBOUNCE_MS);
+    };
+    const timer = setTimeout(() => void run(), RACE_SEARCH_DEBOUNCE_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [key, query, enabled]);
 

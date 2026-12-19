@@ -82,7 +82,7 @@ describe("db store", () => {
     expect(isStoreLoaded()).toBe(true);
     expect(await db.get("rc_runs")).toEqual(["real run"]);
 
-    await db.set("rc_plan", { weeks: [] });
+    db.set("rc_plan", { weeks: [] });
     await settle();
 
     expect(h.upsert).toHaveBeenCalledTimes(1);
@@ -109,7 +109,7 @@ describe("db store", () => {
     expect(await initStore("new-user")).toBe("loaded");
     expect(isStoreLoaded()).toBe(true);
 
-    await db.set("rc_settings", { onboarded: true });
+    db.set("rc_settings", { onboarded: true });
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
   });
@@ -122,7 +122,7 @@ describe("db store", () => {
     expect(await initStore("u1")).toBe("failed");
     expect(isStoreLoaded()).toBe(false);
 
-    await db.set("rc_settings", { onboarded: true });
+    db.set("rc_settings", { onboarded: true });
     await settle();
     await flushNow();
 
@@ -133,8 +133,8 @@ describe("db store", () => {
     loadThrows();
     expect(await initStore("u1")).toBe("failed");
 
-    await db.set("rc_runs", []);
-    await db.set("rc_plan", null);
+    db.set("rc_runs", []);
+    db.set("rc_plan", null);
     await settle();
     await flushNow();
 
@@ -144,7 +144,7 @@ describe("db store", () => {
   it("recovers on a successful retry and writes the real blob", async () => {
     loadThrows();
     expect(await initStore("u1")).toBe("failed");
-    await db.set("rc_settings", { onboarded: true });
+    db.set("rc_settings", { onboarded: true });
     await settle();
     expect(h.upsert).not.toHaveBeenCalled();
 
@@ -155,7 +155,7 @@ describe("db store", () => {
     expect(await db.get("rc_runs")).toEqual(["real run"]);
     expect(await db.get("rc_settings")).toBeNull();
 
-    await db.set("rc_settings", { onboarded: true });
+    db.set("rc_settings", { onboarded: true });
     await settle();
     expect(h.upsert.mock.calls[0][0]).toMatchObject({
       data: { rc_runs: ["real run"], rc_plan: { weeks: [1] }, rc_settings: { onboarded: true } },
@@ -173,7 +173,7 @@ describe("db store", () => {
     expect(currentUserId()).toBe("u2");
     expect(await db.get("rc_runs")).toBeNull();
 
-    await db.set("rc_settings", { onboarded: true });
+    db.set("rc_settings", { onboarded: true });
     await settle();
     await flushNow();
     expect(h.upsert).not.toHaveBeenCalled();
@@ -185,7 +185,7 @@ describe("db store", () => {
     clearStore();
     expect(isStoreLoaded()).toBe(false);
 
-    await db.set("rc_runs", ["written while signed out"]);
+    db.set("rc_runs", ["written while signed out"]);
     await settle();
     await flushNow();
     expect(h.upsert).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe("db store", () => {
   it("flushNow persists a pending write immediately", async () => {
     loadOk({});
     await initStore("u1");
-    await db.set("rc_runs", ["pending"]);
+    db.set("rc_runs", ["pending"]);
     expect(h.upsert).not.toHaveBeenCalled();
 
     await flushNow();
@@ -229,7 +229,7 @@ describe("db store — offline durability", () => {
     await initStore("u1");
     h.upsert.mockResolvedValueOnce({ error: { message: "offline" } as never });
 
-    await db.set("rc_runs", ["saved offline"]);
+    db.set("rc_runs", ["saved offline"]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy();
@@ -246,7 +246,7 @@ describe("db store — offline durability", () => {
     await initStore("u1");
     h.upsert.mockResolvedValueOnce({ error: { message: "offline" } as never });
 
-    await db.set("rc_runs", ["saved offline"]);
+    db.set("rc_runs", ["saved offline"]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
 
@@ -333,7 +333,7 @@ describe("db store — offline boot", () => {
 
     // A write while still offline: kept locally (snapshot), never upserted —
     // the row must be reconciled before it may be replaced.
-    await db.set("rc_notes", "written offline");
+    db.set("rc_notes", "written offline");
     await settle();
     expect(h.upsert).not.toHaveBeenCalled();
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy();
@@ -368,7 +368,7 @@ describe("db store — offline boot", () => {
   it("flushes offline writes after reconciling against an unchanged server row", async () => {
     const serverAt = Date.now() - 60_000;
     expect(await bootOffline({ rc_runs: ["mirrored run"] }, serverAt)).toBe("offline");
-    await db.set("rc_notes", "written offline");
+    db.set("rc_notes", "written offline");
     await settle();
     expect(h.upsert).not.toHaveBeenCalled();
 
@@ -400,7 +400,7 @@ describe("db store — offline boot", () => {
 
   it("drops offline edits older than a foreign server write (server wins)", async () => {
     expect(await bootOffline({ rc_runs: ["old"] }, Date.now() - 60_000)).toBe("offline");
-    await db.set("rc_notes", "loses");
+    db.set("rc_notes", "loses");
     await settle();
 
     // Another device wrote AFTER this device's offline edit.
@@ -502,7 +502,7 @@ describe("db store — offline boot", () => {
   // dies with the process.
   it("snapshots an offline write before the reconcile read resolves", async () => {
     expect(await bootOffline({ rc_runs: ["mirrored"] }, Date.now() - 60_000)).toBe("offline");
-    await db.set("rc_notes", "written offline");
+    db.set("rc_notes", "written offline");
     // A reconcile read that never resolves (dead network, frozen WebView).
     h.state.result = new Promise(() => {}) as never;
     await vi.advanceTimersByTimeAsync(700);
@@ -621,7 +621,7 @@ describe("db store — weak network", () => {
     const booting = initStore("u1");
     await vi.advanceTimersByTimeAsync(BOOT_READ_BUDGET_MS);
     expect(await booting).toBe("slow");
-    await db.set("rc_notes", "at the start line");
+    db.set("rc_notes", "at the start line");
     late.resolve({ data: { data: { rc_runs: ["mirrored"] }, updated_at: iso(serverAt) }, error: null });
     h.state.result = { data: { data: { rc_runs: ["mirrored"] }, updated_at: iso(serverAt) }, error: null };
     await vi.advanceTimersByTimeAsync(700);
@@ -643,7 +643,7 @@ describe("db store — weak network", () => {
     loadOk({});
     await initStore("u1");
     h.upsert.mockImplementation(async () => ({ error: { message: "offline" } as never }));
-    await db.set("rc_runs", ["saved offline"]);
+    db.set("rc_runs", ["saved offline"]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(30_000);
@@ -668,11 +668,11 @@ describe("db store — weak network", () => {
     await initStore("u1");
     const first = deferred<{ error: null }>();
     h.upsert.mockImplementationOnce(() => first.promise);
-    await db.set("rc_runs", ["a"]);
+    db.set("rc_runs", ["a"]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
 
-    await db.set("rc_runs", ["a", "b"]);
+    db.set("rc_runs", ["a", "b"]);
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1); // still waiting on the first
     expect(JSON.parse(localStorage.getItem(UNSYNCED_STATE_KEY)!).data).toEqual({ rc_runs: ["a", "b"] });
@@ -709,7 +709,7 @@ describe("db store — weak network", () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(isStoreReconciled()).toBe(true);
     h.upsert.mockImplementation(async () => ({ error: { message: "offline" } as never }));
-    await db.set("rc_notes", "x");
+    db.set("rc_notes", "x");
     await settle();
     expect(h.upsert).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(30_000);
@@ -720,7 +720,7 @@ describe("db store — weak network", () => {
     loadOk({});
     await initStore("u1");
     h.upsert.mockImplementation(async () => ({ error: { message: "offline" } as never }));
-    await db.set("rc_notes", "edited");
+    db.set("rc_notes", "edited");
     const editedAt = Date.now();
     await settle();
     await vi.advanceTimersByTimeAsync(5 * 60_000); // retries re-save the snapshot

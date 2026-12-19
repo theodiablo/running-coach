@@ -94,7 +94,7 @@ export function LocationPicker({ initial, geocodeQuery, onConfirm, onCancel }: L
   useEffect(() => {
     if (initial || !geocodeQuery?.trim()) return;
     let cancelled = false;
-    geocodePlace(geocodeQuery).then((center) => {
+    void geocodePlace(geocodeQuery).then((center) => {
       if (!cancelled && center && mapRef.current) {
         mapRef.current.setView([center.lat, center.lng], PICKED_ZOOM, { animate: false });
       }
@@ -110,7 +110,7 @@ export function LocationPicker({ initial, geocodeQuery, onConfirm, onCancel }: L
     const seq = ++searchSeqRef.current;
     const t = setTimeout(() => {
       setSearching(true);
-      geocodePlace(query).then((center) => {
+      void geocodePlace(query).then((center) => {
         if (searchSeqRef.current !== seq) return; // superseded by a newer search
         setSearching(false);
         if (center) {

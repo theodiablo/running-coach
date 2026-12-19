@@ -416,7 +416,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
               <div>
                 <label className="text-xs text-fg-muted block mb-1.5">{t("plan.setup.raceElevation")}</label>
                 <input type="number" min="0" max="10000" step="10" value={draftElev} placeholder="0"
-                  onChange={e => { const v = e.target.value; setDraftElev(v === "" ? "" : Math.max(0, parseInt(v) || 0)); }}
+                  onChange={e => { const v = e.target.value; setDraftElev(v === "" ? "" : Math.max(0, parseInt(v, 10) || 0)); }}
                   className="w-full bg-raised border border-line-strong rounded-xl p-2.5 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint"/>
                 <p className="text-fg-faint text-xs mt-1">{t("plan.setup.elevationHelp")}</p>
               </div>

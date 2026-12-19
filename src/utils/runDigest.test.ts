@@ -7,10 +7,9 @@ import * as digest from "../../supabase/functions/_shared/coach/runDigest.mjs";
 import { flattenTrack, elevGainM, distanceKm } from "./geo";
 import type { TrackPointOrGap } from "./geo";
 import { buildRunSeries } from "./runSeries";
-import { compactHrSamples, expandHrSamples } from "./hr";
+import { compactHrSamples, expandHrSamples, timeInZones, effectiveMaxHR } from "./hr";
 import { buildSplits } from "./runSplits";
 import { readPauses, samplesPausesRemoved, tracePausesRemoved } from "./pauses";
-import { timeInZones, effectiveMaxHR } from "./hr";
 
 const T0 = 1_700_000_000_000;
 const p = (lat: number, lng: number, sec: number, alt: number | null = null): TrackPointOrGap =>

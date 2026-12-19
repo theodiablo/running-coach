@@ -164,6 +164,57 @@ describe("translated copy has no em dash", () => {
   });
 });
 
+tester.run("seams/lazy-through-surfaces", seams.rules["lazy-through-surfaces"], {
+  valid: [
+    'import { lazy } from "./myLazy"; const C = lazy(() => import("./C"));',
+    'import { Suspense } from "react"; const s = Suspense;',
+  ],
+  invalid: [
+    { code: 'import { lazy } from "react"; const C = lazy(() => import("./C"));', errors: [{ messageId: "seam" }] },
+    { code: 'import { lazy as l } from "react"; const C = l(() => import("./C"));', errors: [{ messageId: "seam" }] },
+    { code: 'import React from "react"; const C = React.lazy(() => import("./C"));', errors: [{ messageId: "seam" }] },
+  ],
+});
+
+tester.run("seams/app-state-through-db", seams.rules["app-state-through-db"], {
+  valid: ['supabase.from("profiles").select("id");', 'supabase.from(table).select("id");'],
+  invalid: [{ code: 'supabase.from("app_state").select("data");', errors: [{ messageId: "seam" }] }],
+});
+
+tester.run("no-plugin-proxy-promise", rule("no-plugin-proxy-promise"), {
+  valid: [
+    'export const get = () => import("@capacitor/share").then(m => ({ plugin: m.Share }));',
+    'import { registerPlugin } from "@capacitor/core"; const P = registerPlugin("P"); export async function f() { await P.x(); return { plugin: P }; }',
+    'import { Capacitor } from "@capacitor/core"; export async function f() { return Capacitor.getPlatform(); }',
+    'export const get = () => import("./local").then(m => m.Thing);',
+    'import { registerPlugin } from "@capacitor/core"; const P = registerPlugin("P"); export function f() { return P; }',
+  ],
+  invalid: [
+    { code: 'export const get = () => import("@capacitor/share").then(m => m.Share);', errors: [{ messageId: "proxy" }] },
+    { code: 'export const get = () => import("@capacitor/share").then(m => { return m.Share; });', errors: [{ messageId: "proxy" }] },
+    { code: 'export async function f() { const { Share } = await import("@capacitor/share"); return Share; }', errors: [{ messageId: "proxy" }] },
+    { code: 'export async function f() { const m = await import("@capacitor/share"); return m.Share; }', errors: [{ messageId: "proxy" }] },
+    { code: 'import { registerPlugin } from "@capacitor/core"; const P = registerPlugin("P"); export async function f() { return P; }', errors: [{ messageId: "proxy" }] },
+    { code: 'import { registerPlugin } from "@capacitor/core"; let c; export async function f() { c ??= registerPlugin("P"); return c; }', errors: [{ messageId: "proxy" }] },
+    { code: 'import { Browser } from "@capacitor/browser"; export const f = async () => Browser;', errors: [{ messageId: "proxy" }] },
+    { code: 'import { registerPlugin } from "@capacitor/core"; export const f = () => Promise.resolve(registerPlugin("P"));', errors: [{ messageId: "proxy" }] },
+  ],
+});
+
+tester.run("icon-button-label", rule("icon-button-label"), {
+  valid: [
+    'import { X } from "lucide-react"; const a = <button aria-label="Close"><X/></button>;',
+    'import { X } from "lucide-react"; const a = <button><X/> Close</button>;',
+    'import { X } from "lucide-react"; const a = <button><X/>{label}</button>;',
+    'import { X } from "lucide-react"; const a = <button {...props}><X/></button>;',
+    'import { X } from "./icons"; const a = <button><X/></button>;',
+  ],
+  invalid: [
+    { code: 'import { X } from "lucide-react"; const a = <button onClick={f}><X size={4}/></button>;', errors: [{ messageId: "label" }] },
+    { code: 'import { X, Y } from "lucide-react"; const a = <button>\n  <X/>\n  <Y/>\n</button>;', errors: [{ messageId: "label" }] },
+  ],
+});
+
 describe(".oxlintrc.json seam rules", () => {
   const root = mkdtempSync(join(tmpdir(), "oxlint-seams-"));
   afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -171,6 +222,10 @@ describe(".oxlintrc.json seam rules", () => {
   config.jsPlugins = config.jsPlugins.map((p: string) => resolve(p));
   delete config.$schema;
   writeFileSync(join(root, ".oxlintrc.json"), JSON.stringify(config));
+  writeFileSync(join(root, "tsconfig.json"), JSON.stringify({
+    compilerOptions: { strict: true, jsx: "react-jsx", module: "esnext", moduleResolution: "bundler", target: "es2022", noEmit: true, skipLibCheck: true },
+    include: ["src"],
+  }));
 
   const cases: [string, string][] = [];
   const probe = (file: string, code: string) => { cases.push([file, code]); return file; };
@@ -180,7 +235,7 @@ describe(".oxlintrc.json seam rules", () => {
       for (const [f, code] of cases) { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), code); }
       let out: string;
       try {
-        out = execFileSync(resolve("node_modules/.bin/oxlint"), ["-f", "json", "."], { cwd: root, encoding: "utf8" });
+        out = execFileSync(resolve("node_modules/.bin/oxlint"), ["--type-aware", "-f", "json", "."], { cwd: root, encoding: "utf8" });
       } catch (e) {
         out = (e as { stdout: string }).stdout;
       }
@@ -229,6 +284,18 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("scripts/s.mjs", "export function f() { let a = 1; a = 2; return a; }"), "eslint/no-useless-assignment"],
     [probe("scripts/u.mjs", "export function f(a, _b) { return a; }"), "eslint/no-unused-vars"],
     [probe("scripts/n.mjs", "export const a = undefinedThing;"), "eslint/no-undef"],
+    [probe("src/RunningCoach.tsx", 'import { lazy } from "react"; export const C = lazy(() => import("./x"));'), "seams/lazy-through-surfaces"],
+    [probe("src/utils/as.ts", 'declare const s: { from(t: string): unknown }; export const r = s.from("app_state");'), "seams/app-state-through-db"],
+    [probe("src/utils/px.ts", 'export const g = () => import("@capacitor/share").then(m => m.Share);'), "local/no-plugin-proxy-promise"],
+    [probe("src/views/Ic.tsx", 'import { X } from "lucide-react"; export const I = () => <button><X/></button>;'), "local/icon-button-label"],
+    [probe("src/utils/fp.ts", "export async function a() {}\nexport function b() { a(); }"), "typescript/no-floating-promises"],
+    [probe("src/utils/sw.ts", 'export function f(k: "a" | "b") { switch (k) { case "a": return 1; default: return 2; } }'), "typescript/switch-exhaustiveness-check"],
+    [probe("src/utils/cyc1.ts", 'import { b } from "./cyc2"; export const a = () => b;'), "import/no-cycle"],
+    [probe("src/utils/cyc2.ts", 'import { a } from "./cyc1"; export const b = () => a;'), "import/no-cycle"],
+    [probe("src/utils/only.test.ts", 'import { it } from "vitest"; it.only("a", () => {});'), "vitest/no-focused-tests"],
+    [probe("src/utils/skip.test.ts", 'import { it } from "vitest"; it.skip("a", () => {});'), "vitest/no-disabled-tests"],
+    [probe("src/views/Img.tsx", 'export const I = () => <img src="x.png"/>;'), "jsx-a11y/alt-text"],
+    [probe("src/utils/rad.ts", 'export const n = parseInt("12");'), "eslint/radix"],
   ];
   const clean: [string, string][] = [
     [probe("src/geo/web.ts", "navigator.geolocation.clearWatch(1);"), "seams/gps-through-geo-source"],
@@ -239,6 +306,12 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/utils/t.ts", "// oxlint-disable-next-line seams/no-iso-date-slice -- UTC on purpose\nexport const d = new Date().toISOString().slice(0, 10);"), "seams/no-iso-date-slice"],
     [probe("supabase/functions/z/index.ts", "export const a = (x: any) => x;"), "typescript/no-explicit-any"],
     [probe("src/utils/plan3.test.ts", "declare function buildPlan(...a: unknown[]): void; buildPlan(1, 2, 3, 4, 5, {});"), "local/build-plan-style"],
+    [probe("src/lazySurfaces.ts", 'import { lazy } from "react"; export const C = lazy(() => import("./x"));'), "seams/lazy-through-surfaces"],
+    [probe("src/modals/FooGate.tsx", 'import { lazy } from "react"; export const C = lazy(() => import("./x"));'), "seams/lazy-through-surfaces"],
+    [probe("src/db.ts", 'declare const s: { from(t: string): unknown }; export const r = s.from("app_state");'), "seams/app-state-through-db"],
+    [probe("src/utils/url.test.ts", 'export const u = "javascript:alert(1)";'), "eslint/no-script-url"],
+    [probe("src/utils/thrown.test.ts", 'export const f = () => { throw "x"; };'), "typescript/only-throw-error"],
+    [probe("src/utils/fc.test.ts", 'import fc from "fast-check"; fc.assert(fc.property(fc.nat(), () => true));'), "typescript/no-floating-promises"],
   ];
   const ui = probe("src/views/U.tsx", 'import { H } from "@pianissimoproject/capacitor-health-connect"; H.x();');
 

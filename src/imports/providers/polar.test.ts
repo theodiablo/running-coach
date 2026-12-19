@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
-import { polarExerciseToRun } from "./polar";
+import { polarExerciseToRun, expectedPolarStates } from "./polar";
 
 // A tiny GPX with HR extensions (≈1.11 km north, 10 min), same shape as gpx.test.
 const GPX = `<?xml version="1.0" encoding="UTF-8"?>
@@ -83,7 +83,6 @@ describe("polarExerciseToRun", () => {
 });
 
 // ── Native deep-link OAuth plumbing (pure parts) ─────────────────────────────
-import { expectedPolarStates } from "./polar";
 import { buildAuthUrl } from "../cloudOauth";
 import { classifyCloudReturn, CLOUD_OAUTH, cloudOauthProviderIds } from "../../cloudOauthPreinit";
 

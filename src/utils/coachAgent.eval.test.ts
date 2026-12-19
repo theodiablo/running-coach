@@ -653,7 +653,7 @@ let passed = 0;
 
 describe("coach-agent offline eval", () => {
   it.each(cases)("$name", async ({ check }) => {
-    await check();
+    check();
     passed++;
   });
 

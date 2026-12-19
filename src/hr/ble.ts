@@ -356,7 +356,7 @@ const bleSourceImpl = {
       retryTimer = stallTimer = undefined;
     };
     attempting = true;
-    (async () => {
+    void (async () => {
       // Wait out any previous watch's teardown so its disconnect can't land on
       // (and kill) the connection this watch is about to open.
       await teardownChain.catch(() => { /* previous teardown failed — proceed */ });

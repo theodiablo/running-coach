@@ -9,7 +9,7 @@ type Surface<P> = {
   load: () => Promise<unknown>;
 };
 
-function surface<P, M>(load: () => Promise<M>, pick: (m: M) => ComponentType<P>): Surface<P> {
+export function surface<P, M>(load: () => Promise<M>, pick: (m: M) => ComponentType<P>): Surface<P> {
   const make = () => lazy(() => load().then(m => ({ default: pick(m) })));
   let C = make();
   return { get C() { return C; }, reset() { C = make(); }, load };
@@ -28,6 +28,9 @@ export const RaceFormS = surface(() => import("./modals/RaceFormModal"), m => m.
 export const TrackerS = surface(() => import("./modals/LiveRunTracker"), m => m.LiveRunTracker);
 export const IndoorS = surface(() => import("./modals/IndoorTracker"), m => m.IndoorTracker);
 export const WhatsNextS = surface(() => import("./modals/WhatsNextSheet"), m => m.WhatsNextSheet);
+// Not warmed on web: react-markdown and the stretch figures load on first open.
+export const CoachS = surface(() => import("./modals/CoachChat"), m => m.CoachChat);
+export const StretchS = surface(() => import("./modals/StretchSheet"), m => m.StretchSheet);
 
 // Most likely first. Skipped on a metered/slow web connection: those load on first open.
 const WARM_ORDER = [ProgressS, SettingsS, RunDetailS, EditRunS, TrackerS, RacesS, IndoorS, RaceFormS, WhatsNextS, LiveWatchS, BackupS, RestoreS, DeleteAccountS];
