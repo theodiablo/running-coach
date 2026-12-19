@@ -63,7 +63,7 @@ const openRaces = async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Races" }));
 };
 const removeButton = async (label: string) => {
-  const title = await screen.findByText(label);
+  const title = await screen.findByText(label, {}, { timeout: 5000 });
   const card = title.closest(".rounded-2xl") as HTMLElement;
   return within(card).getByRole("button", { name: "Remove" });
 };

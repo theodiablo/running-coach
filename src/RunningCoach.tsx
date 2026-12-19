@@ -50,41 +50,31 @@ import { persistImportedRoutes } from "./imports/persistRoutes";
 import { Toast } from "./components/Toast";
 import { Confetti } from "./components/Confetti";
 import { ChunkLoadBoundary } from "./components/ChunkLoadBoundary";
+import { LazyGate } from "./components/LazyGate";
+import { ProgressS, RacesS, RunDetailS, LiveWatchS, SettingsS, OnboardingS, BackupS, RestoreS, DeleteAccountS, RaceFormS, TrackerS, IndoorS, WhatsNextS, preloadSurfaces } from "./lazySurfaces";
 import { Coachmark } from "./components/Coachmark";
 import { FeedbackSheet, FeedbackButton } from "./modals/FeedbackSheet";
 import { feedbackSourceForTab, type FeedbackSource } from "./betaFeedback";
 import { usePresence } from "./hooks/usePresence";
-import { OnboardingWizard } from "./modals/OnboardingWizard";
 import { onboardedSettings, onboardingBuildsPlan } from "./utils/onboarding";
-import { BackupModal } from "./modals/BackupModal";
-import { RestoreModal } from "./modals/RestoreModal";
-import { SettingsModal } from "./modals/SettingsModal";
-import { DeleteAccountModal } from "./modals/DeleteAccountModal";
-import { RaceFormModal } from "./modals/RaceFormModal";
-import { LiveRunTracker } from "./modals/LiveRunTracker";
-import { IndoorTracker } from "./modals/IndoorTracker";
 import { RecordSheet } from "./modals/RecordSheet";
 import { appendStretchLog, readStretchLog, stretchSuggestion, stretchesThisWeek } from "./utils/stretchSuggest";
 import type { StretchLogEntry } from "./utils/stretchSuggest";
 import type { StretchTarget } from "./modals/StretchSheet";
 import type { RoutineId, VariantId } from "./stretch/routines";
-import { LiveWatchModal } from "./modals/LiveWatchModal";
-import { RunDetailModal } from "./modals/RunDetailModal";
 import { RunAchievementSheet } from "./modals/RunAchievementSheet";
 import { StorePrompts } from "./components/StorePrompts";
 import type { ReviewChannel } from "./storeBridge";
 import { ranRecently } from "./utils/storePrompts";
 import { useReviewPrompt } from "./hooks/useReviewPrompt";
 import type { AppUpdate } from "./utils/version";
-import { WhatsNextSheet, type Promotable, type WhatsNextAnswer } from "./modals/WhatsNextSheet";
+import type { Promotable, WhatsNextAnswer } from "./modals/WhatsNextSheet";
 import { RACE_DAY_SOURCE } from "./utils/raceDay";
 import { Dashboard } from "./views/Dashboard";
 import { PlanView } from "./views/PlanView";
 import { LogView } from "./views/LogView";
 import { RunReview } from "./views/RunReview";
 import { isRecordedArrival, type RunPrefill } from "./utils/runPrefill";
-import { RacesView } from "./views/RacesView";
-import { ProgressView } from "./views/ProgressView";
 import { BottomNav } from "./components/BottomNav";
 import { createFieldReconciler, leavePendingFields, noteListedEditions, syncFieldGoal } from "./raceField";
 import { fetchGroupNews, markGroupSeen, syncGroupGoal } from "./raceGroup";
@@ -292,6 +282,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // react-markdown off the initial load). Caught: an uncaught warm-up failure reaches
   // ErrorBoundary's `unhandledrejection` and crash-screens a working app.
   useEffect(() => { if (isNative) import("./modals/CoachChat").catch(() => {}); }, []);
+  useEffect(() => preloadSurfaces(), []);
   // Freshest runs, for the foreground Health Connect HR retry below (an effect
   // with [] deps must read current runs from a ref, not a stale closure).
   const runsRef = useRef(runs);
@@ -1586,6 +1577,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // stands (and waits for anything else that is up); the race-first and manual
   // variants are opened by state. An answer of any kind spends the trigger.
   const todayStr = ymd(new Date());
+  // A lazy surface whose chunk can't load closes itself and says so; the next open retries.
+  const chunkFail = (s: { reset: () => void }, close: () => void) => () => { s.reset(); close(); showToast(t("coach.errors.transport.offline"), "err"); };
   const phaseInfo = planPhase({ plan, settings, participations: races.participations || [], runs }, todayStr);
   const calm = tab === "dash" && !onboarding && !recorderOpen && !achievement && !showSettings && !showCoach && !showRecordSheet
     && !stretchOpen && !detailRun && !feedbackSource && !showRaceForm && !showLiveWatch && !showBackup && !showRestore && !showDeleteAccount
@@ -1637,7 +1630,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     <div className="bg-page text-fg min-h-screen" style={{fontFamily:"system-ui,-apple-system,sans-serif"}}>
       {toastP.rendered && <Toast key={toastP.rendered.id} {...toastP.rendered} closing={toastP.closing}/>}
       {celebrate   && <Confetti onDone={() => setCelebrate(false)}/>}
-      {onboarding  && <OnboardingWizard settings={settings}
+      {onboarding  && <LazyGate cover onError={chunkFail(OnboardingS, () => {})}><OnboardingS.C settings={settings}
         addRace={addRace} addEdition={addEdition}
         refreshCatalogue={refreshCatalogue} showToast={showToast}
         onSaveProgress={(partial, step) => saveSettings({...settings, ...partial, onboardStep: step})}
@@ -1667,7 +1660,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
           }
           setOnboarding(false);
           track("onboarding_completed", {intent: live ? "live" : settings.intent || "race"});
-        }}/>}
+        }}/></LazyGate>}
       {/* Unlinked opens: a run recorded from here is OFFERED whatever plan
           session it plausibly settles (offeredSession), to confirm on the save
           screen, rather than claiming one up front the way a plan row's
@@ -1688,29 +1681,29 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
           </Suspense>
         </ChunkLoadBoundary>
       )}
-      {showTracker && <LiveRunTracker showToast={showToast} hrMethod={settings.hrMethod} hrOptOut={settings.hrOptOut}
+      {showTracker && <LazyGate cover onError={chunkFail(TrackerS, () => { setShowTracker(false); setRecorderMinimized(false); setTrackerLink(null); setTrackerFindKm(undefined); })}><TrackerS.C showToast={showToast} hrMethod={settings.hrMethod} hrOptOut={settings.hrOptOut}
         initialFindKm={trackerFindKm} session={trackerSession} runs={runs} plan={plan} participations={races.participations} isPremium={isPremium} onRefreshPremium={onRefreshPremium}
         settings={settings} onSettingsPatch={patchSettings}
         minimized={recorderMinimized} onMinimize={() => setRecorderMinimized(true)} onRestore={() => setRecorderMinimized(false)}
         onConfigureHr={page => configureHrFrom("tracker", page)}
         onDeclineHr={() => patchSettings({ hrOptOut: true })} onHrSetupAsked={() => patchSettings({ hrSetupAsked: true })}
         onFinish={prefill => { setShowTracker(false); setRecorderMinimized(false); goLog({ ...prefill, ...chosenOrOffered(trackerLink, prefill) }); setTrackerLink(null); setTrackerFindKm(undefined); }}
-        onClose={() => { setShowTracker(false); setRecorderMinimized(false); setTrackerLink(null); setTrackerFindKm(undefined); }}/>}
-      {showIndoor && <IndoorTracker showToast={showToast} settings={settings} runs={runs} plan={plan} participations={races.participations} session={indoorSession} initialActivity={indoorLink?.activity}
+        onClose={() => { setShowTracker(false); setRecorderMinimized(false); setTrackerLink(null); setTrackerFindKm(undefined); }}/></LazyGate>}
+      {showIndoor && <LazyGate cover onError={chunkFail(IndoorS, () => { setShowIndoor(false); setRecorderMinimized(false); setIndoorLink(null); })}><IndoorS.C showToast={showToast} settings={settings} runs={runs} plan={plan} participations={races.participations} session={indoorSession} initialActivity={indoorLink?.activity}
         minimized={recorderMinimized} onMinimize={() => setRecorderMinimized(true)} onRestore={() => setRecorderMinimized(false)}
         onConfigureHr={page => configureHrFrom("indoor", page)}
         onDeclineHr={() => patchSettings({ hrOptOut: true })} onHrSetupAsked={() => patchSettings({ hrSetupAsked: true })}
         // An indoor save can only tick a cross-training day, never that day's
         // easy run — and the GPS tracker above is filtered the other way.
         onFinish={prefill => { setShowIndoor(false); setRecorderMinimized(false); goLog({ ...prefill, ...chosenOrOffered(indoorLink, prefill) }); setIndoorLink(null); }}
-        onClose={() => { setShowIndoor(false); setRecorderMinimized(false); setIndoorLink(null); }}/>}
-      {showLiveWatch && <LiveWatchModal row={liveRun.row} onClose={() => setShowLiveWatch(false)}/>}
-      {showBackup && <BackupModal
+        onClose={() => { setShowIndoor(false); setRecorderMinimized(false); setIndoorLink(null); }}/></LazyGate>}
+      {showLiveWatch && <LazyGate cover onError={chunkFail(LiveWatchS, () => setShowLiveWatch(false))}><LiveWatchS.C row={liveRun.row} onClose={() => setShowLiveWatch(false)}/></LazyGate>}
+      {showBackup && <LazyGate onError={chunkFail(BackupS, () => setShowBackup(false))}><BackupS.C
         data={{runs, plan, settings, races, userContext, ...(stretchLog.length ? {stretchLog} : {}), ...(backupRoutes.length ? {routes: backupRoutes} : {})}}
-        onClose={() => setShowBackup(false)}/>
+        onClose={() => setShowBackup(false)}/></LazyGate>
       }
-      {showRestore && <RestoreModal onRestore={handleRestore}     onClose={() => setShowRestore(false)}/>}
-      {showSettings && <SettingsModal
+      {showRestore && <LazyGate onError={chunkFail(RestoreS, () => setShowRestore(false))}><RestoreS.C onRestore={handleRestore}     onClose={() => setShowRestore(false)}/></LazyGate>}
+      {showSettings && <LazyGate cover onError={() => { SettingsS.reset(); closeSettings(); showToast(t("coach.errors.transport.offline"), "err"); }}><SettingsS.C
         settings={settings} saveSettings={saveSettings} userContext={userContext} saveUserContext={saveUserContext} showToast={showToast}
         scanImportsNow={shared.scanImportsNow} user={user} plan={plan} initialPage={settingsPage ?? undefined}
         publicName={publicName} onPublicNameSaved={setPublicName} clearGroupNews={clearGroupNews}
@@ -1722,10 +1715,10 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         onImportFile={() => { leaveSettings(); goImport(); }}
         onFeedback={() => openFeedback("settings")}
         onDeleteAccount={() => { leaveSettings(); setShowDeleteAccount(true); }}
-        onClose={closeSettings}/>}
-      {showDeleteAccount && <DeleteAccountModal
+        onClose={closeSettings}/></LazyGate>}
+      {showDeleteAccount && <LazyGate onError={chunkFail(DeleteAccountS, () => setShowDeleteAccount(false))}><DeleteAccountS.C
         onSignOut={signOutClearingReminders}
-        onClose={() => setShowDeleteAccount(false)}/>}
+        onClose={() => setShowDeleteAccount(false)}/></LazyGate>}
       {showCoach && plan && (
         // A stale-chunk / transient network failure loading the lazy CoachChat
         // module must not white-screen the app: close the modal and toast instead
@@ -1742,21 +1735,21 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
           </Suspense>
         </ChunkLoadBoundary>
       )}
-      {showRaceForm && <RaceFormModal
+      {showRaceForm && <LazyGate onError={chunkFail(RaceFormS, () => setRaceForm(null))}><RaceFormS.C
         addRace={addRace} addEdition={addEdition}
         onContributed={refreshCatalogue} showToast={showToast} onCreated={undefined}
-        onUseExisting={raceForm?.onPicked} onClose={() => setRaceForm(null)}/>}
-      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onClose={() => setDetailRun(null)}/>}
+        onUseExisting={raceForm?.onPicked} onClose={() => setRaceForm(null)}/></LazyGate>}
+      {detailRun && <LazyGate cover onError={chunkFail(RunDetailS, () => setDetailRun(null))}><RunDetailS.C run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onClose={() => setDetailRun(null)}/></LazyGate>}
       {achievement && <RunAchievementSheet {...achievement} onClose={() => setAchievement(null)}/>}
       <StorePrompts calm={calm && !nextSheet} update={availableUpdate} runs={runs}
         reviewChannel={reviewChannel} reviewState={settings.reviewPrompt} reviewMoment={review.moment} onMomentSpent={review.spendMoment}/>
       {/* After the achievement sheet, never stacked on it. Spent on any answer. */}
-      {nextSheet && !achievement && <WhatsNextSheet key={nextSheet.variant} variant={nextSheet.variant}
+      {nextSheet && !achievement && <LazyGate onError={chunkFail(WhatsNextS, () => setWhatsNext(null))}><WhatsNextS.C key={nextSheet.variant} variant={nextSheet.variant}
         label={"label" in nextSheet ? nextSheet.label : undefined} kmRef={nextSheetKm}
         recap={nextSheet.variant === "raceFirst" ? null : blockRecap({ plan, runs, today: todayStr, settings,
           race: phaseInfo?.race ? { date: phaseInfo.race.date, runId: phaseInfo.raceRunId } : null })}
         blockRunner={!!plan && goalKind(plan) !== "race"} participations={races.participations || []} runs={runs}
-        onAnswer={(a, f) => startNextGoal(a, f, nextSheet.variant, nextSheetKm)}/>}
+        onAnswer={(a, f) => startNextGoal(a, f, nextSheet.variant, nextSheetKm)}/></LazyGate>}
 
       {/* The one-time pointer at the header's Coach pill (seeded at onboarding
           completion). Home only, and gated on `plan` exactly like the pill it
@@ -1822,9 +1815,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         {tab === "log" && (isRecordedArrival(logPrefill)
           ? <RunReview addRuns={addRuns} key={prefillVer} prefill={logPrefill!} onSaved={onLogSaved} onDone={onLogDone}/>
           : <LogView {...shared} key={prefillVer} prefill={logPrefill} openImport={logImportOpen} onSaved={onLogSaved} onDone={onLogDone}/>)}
-        {tab === "races" && <RacesView {...shared} pendingGroupJoin={pendingGroupJoin} onGroupJoinClosed={endGroupJoin} onGroupJoinResolved={() => clearLandingIntent()}
-          openEditionId={openGroupEdition} onEditionOpened={() => setOpenGroupEdition(null)}/>}
-        {tab === "progress" && <ProgressView {...shared} initialSub={progressSub} navKey={progressNonce}/>}
+        {tab === "races" && <LazyGate onError={chunkFail(RacesS, () => setTab("dash"))}><RacesS.C {...shared} pendingGroupJoin={pendingGroupJoin} onGroupJoinClosed={endGroupJoin} onGroupJoinResolved={() => clearLandingIntent()}
+          openEditionId={openGroupEdition} onEditionOpened={() => setOpenGroupEdition(null)}/></LazyGate>}
+        {tab === "progress" && <LazyGate onError={chunkFail(ProgressS, () => setTab("dash"))}><ProgressS.C {...shared} initialSub={progressSub} navKey={progressNonce}/></LazyGate>}
       </div>
 
       {!onboarding && !showTracker && !showIndoor && (
