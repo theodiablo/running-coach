@@ -73,3 +73,12 @@ Small compute tier (`max_connections` 60). Client and edge functions reach
 Postgres through PostgREST's pool, so connections aren't a per-user ceiling.
 RLS policies call `(select auth.uid())`, never a bare `auth.uid()`, so it is
 evaluated once per statement (advisor lint 0003); keep new policies that way.
+
+Every JSONB column a signed-in client writes has a size ceiling (a `check` on
+`octet_length(col::text)`), set well above real rows so only abuse meets it:
+`app_state.data` 8 MB, `run_routes.points` 4 MB and `.stats` 16 MB,
+`saved_routes.points` 2 MB, `live_runs.points` 8 MB and `.stats` 1 MB,
+`shell_diagnostics.events` 1 MB. A write over the ceiling fails with `23514`;
+for `app_state` that is a save that never lands, so raise the ceiling in a new
+migration long before a real row approaches it (largest in December 2026:
+52 KB, and 532 KB for a route's `stats`).

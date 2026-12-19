@@ -12,6 +12,7 @@ const SUUNTO_SUBSCRIPTION_KEY = Deno.env.get("SUUNTO_SUBSCRIPTION_KEY");
 const hasSuuntoCreds = Boolean(SUUNTO_CLIENT_ID && SUUNTO_CLIENT_SECRET && SUUNTO_SUBSCRIPTION_KEY);
 
 const TOKEN_URL = "https://cloudapi-oauth.suunto.com/oauth/token";
+const DEAUTHORIZE_URL = "https://cloudapi-oauth.suunto.com/oauth/deauthorize";
 const API = "https://cloudapi.suunto.com";
 // Documented v3 listing. `since`/`until` filter on START time unless `filter-by-modification-time` is set, deliberately off:
 // `sync_cursor` holds start times, and switching clocks mid-flight would skip or replay history (docs/integrations-suunto.md).
@@ -57,7 +58,7 @@ type WorkoutSummary = Record<string, unknown>;
 
 // Error hygiene: token-endpoint failures surface only the HTTP status and the
 // OAuth `error` code — never the request, headers or full response body (the
-// catch-all at the bottom echoes `String(err)` to the client).
+// catch-all at the bottom returns a fixed string).
 async function tokenRequest(params: Record<string, string>) {
   const basic = btoa(`${SUUNTO_CLIENT_ID}:${SUUNTO_CLIENT_SECRET}`);
   let res: Response;
@@ -250,6 +251,18 @@ Deno.serve(async (req) => {
     }
 
     if (action === "disconnect") {
+      const row = await loadRow().catch(() => null);
+      if (row) {
+        try {
+          const fresh = await getFreshToken(admin, user.id, row);
+          if (fresh !== "reauth") {
+            const res = await fetch(`${DEAUTHORIZE_URL}?client_id=${encodeURIComponent(SUUNTO_CLIENT_ID!)}`, {
+              headers: { "Authorization": `Bearer ${fresh.token}`, "Ocp-Apim-Subscription-Key": SUUNTO_SUBSCRIPTION_KEY! },
+            });
+            console.log("suunto-import deregister", res.status);
+          }
+        } catch { /* the local disconnect still proceeds */ }
+      }
       await admin.from("integration_connections").delete()
         .eq("user_id", user.id).eq("provider", "suunto");
       await admin.from("integration_staged_workouts").delete()
@@ -471,6 +484,6 @@ Deno.serve(async (req) => {
     return json({ error: "unknown action" }, 400);
   } catch (err) {
     console.error("suunto-import error", (err as { message?: string } | null)?.message ?? String(err));
-    return json({ error: (err as { message?: string } | null)?.message ?? String(err) }, 200); // never hard-fail the caller's scan
+    return json({ error: "internal" }, 200); // never hard-fail the caller's scan; detail stays in the log
   }
 });

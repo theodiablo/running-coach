@@ -33,7 +33,7 @@ user's token — neither ever reaches the SPA bundle, mirroring `coach-agent`.
   along with the function's dual-read fallback.
 - **`polar-import` edge function** actions: `status`, `exchange` (code → token,
   register the user with AccessLink, store), `sync` (transaction pull → return
-  each exercise's summary + GPX **text**), `disconnect`. It never parses GPX —
+  each exercise's summary + GPX **text**), `disconnect` (also deregisters the user at Polar, `DELETE /v3/users/{id}`, as does account deletion: best effort, unverified against the live API; a reconnect then registers fresh instead of hitting the 409 path). It never parses GPX —
   it returns the raw GPX so the **client** parses it with the app's existing,
   tested `parseActivityFile`, so a Polar run gets the same map/pace/HR-series/
   time-in-zone detail a user-picked `.gpx` does.
