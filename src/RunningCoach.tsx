@@ -597,7 +597,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         if (backfillDone(user?.id)) return;
         return backfillBestEfforts(bootRuns, user?.id).then(patches => {
           if (!patches.length) return;
-          // eslint-disable-next-line seams/best-efforts-through-helpers -- a backfill patch, not a run read
+          // oxlint-disable-next-line seams/best-efforts-through-helpers -- a backfill patch, not a run read
           const byId = new Map(patches.map(p => [p.id, p.bestEfforts]));
           setRuns(prev => {
             const next = prev.map(x => (x.id && byId.has(x.id)) ? { ...x, bestEfforts: byId.get(x.id) } : x);
@@ -609,7 +609,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     })();
     // Boot-once load: `t` is stable and must not re-trigger the whole boot on a
     // language switch, so it is intentionally omitted from the deps.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
   }, []);
 
   // The ONE rescheduling seam for plan-session reminders: `plan` mutates from six places, so
@@ -629,7 +629,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // settings edit doesn't re-schedule the whole plan. The language is in the
     // key because the notification text is baked by t() at schedule time —
     // without it, pending reminders keep the language they were written in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
   }, [plan, reminderKey, loading]);
 
   // Back online: retry queued route uploads straight away — they otherwise wait
@@ -721,7 +721,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
     // patchRunHr only closes over stable setters — see the boot effect above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
   }, []);
 
   // First watch-import scan once the initial data load has finished (runs are
@@ -1000,7 +1000,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     savePlan(np); planRef.current = np;
     track("open_plan_autostarted", { hadRuns: due.hadRuns });
   };
-  // eslint-disable-next-line react-hooks/refs -- assigned in render so the once-run effects never call a stale planner
+  // oxlint-disable-next-line react/refs -- assigned in render so the once-run effects never call a stale planner
   planAutomationRef.current = runPlanAutomation;
 
   // `opts.skipDetect` is set when the run is created by the Races "log result"
@@ -1260,7 +1260,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // openImport as initial state even when already on the Log tab.
   const goImport = () => { setLogPrefill(null); setLogImportOpen(true); setTab("log"); setPrefillVer(v => v + 1); };
 
-  // eslint-disable-next-line react-hooks/refs -- assigned in render so the boot/foreground listeners never call a stale scanner
+  // oxlint-disable-next-line react/refs -- assigned in render so the boot/foreground listeners never call a stale scanner
   checkWatchRef.current = makeScanImports({ t, showToast,
     autoShown: { get: () => watchAutoShownRef.current, set: v => { watchAutoShownRef.current = v; } },
     lastScan: { get: () => watchLastScanRef.current, set: v => { watchLastScanRef.current = v; } },

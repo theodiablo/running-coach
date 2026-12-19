@@ -69,7 +69,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
     });
     return () => { alive = false; };
     // Once per opened run: the stored count changing under it must not re-read.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [runId]);
   const cheerCount = shownCheers(cheers);
 

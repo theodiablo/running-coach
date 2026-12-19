@@ -177,7 +177,7 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
       locCenteredRef.current = false;
     };
     // Tile caching is fixed for the map's life; a caller never flips it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Nav-follow: a manual pan or zoom suspends auto-follow so the map stays where
@@ -388,7 +388,7 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
     // Keyed on the signature (not the arrays) so live-run re-renders don't thrash
     // the guide layer; points.length is intentionally out of deps so the guide
     // isn't redrawn on every GPS fix.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [guideSig]);
 
   // Frame the guides — but ONLY when the guide GEOMETRY changes (a new candidate
@@ -404,7 +404,7 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
     programmaticRef.current = true;
     map.fitBounds(L.latLngBounds(allGuide).pad(0.2), { animate: false });
     programmaticRef.current = false;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [guideGeomSig, fitGuides]);
 
   // Externally-driven highlight (e.g. the run-detail chart hover). Keyed on the
@@ -430,7 +430,7 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
     }
     // Keyed on the primitive coords, not the `highlight` object, so an unchanged
     // point doesn't re-create the marker on every unrelated re-render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [highlight?.lat, highlight?.lng]);
 
   // Report map taps back to the caller (run-detail: map → chart cursor).

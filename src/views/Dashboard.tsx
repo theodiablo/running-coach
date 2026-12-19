@@ -150,7 +150,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const [showSteps, setShowSteps] = useState(false);
   // Keyed on the language too: computeBadges resolves its strings through t(),
   // so a locale switch must recompute even though runs/races are unchanged.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- computeBadges resolves labels via t()
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- computeBadges resolves labels via t()
   const nb = useMemo(() => nextBadge(computeBadges(runs, races?.participations || [], stretchLog)), [runs, races, stretchLog, i18n.language]);
   const todayStr = useToday();
   const today    = dayStart(todayStr);
@@ -312,7 +312,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const [yearGone, setYearGone] = useState(false);
   const yearReady = useMemo(() => yearAsk != null
     && !!yearReview({ runs, participations: races?.participations || [], stretch: stretchLog, year: yearAsk, today: todayStr }),
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
   [yearAsk, runs, races, stretchLog, todayStr, i18n.language]);
   const yearCard = yearReady && !yearGone ? yearAsk : null;
   const spendYear = () => {

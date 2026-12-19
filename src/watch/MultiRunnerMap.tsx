@@ -99,7 +99,7 @@ export function MultiRunnerMap(
       }
     }
     for (const [token, m] of markersRef.current) if (!live.has(token)) { m.remove(); markersRef.current.delete(token); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [sig, focus]);
 
   // The focused route, under the heads.
@@ -143,7 +143,7 @@ export function MultiRunnerMap(
     if (pts.length === 1) map.setView(pts[0], Math.max(map.getZoom(), 15), { animate: false });
     else map.fitBounds(L.latLngBounds(pts).pad(0.2), { animate: false });
     programmaticRef.current = false;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [sig, focus, track, refit]);
 
   // Leaflet only notices window resizes; the panel beside it can change too.

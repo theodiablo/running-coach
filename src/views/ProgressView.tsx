@@ -45,7 +45,7 @@ export function ProgressView(props: ProgressViewProps) {
   useEffect(() => { reportScreen(`progress_${sub}`); }, [sub]);
   const stretch = props.stretchLog ?? null;
   // Language is a dependency: computeBadges resolves its labels through t().
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- computeBadges resolves labels via t()
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- computeBadges resolves labels via t()
   const badges = useMemo(() => computeBadges(runs, races?.participations || [], stretch), [runs, races, stretch, i18n.language]);
   const unlocked = badges.filter(b => b.unlocked).length;
   const share = props.openShareMoment && canShareImage() ? props.openShareMoment : null;

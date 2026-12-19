@@ -44,9 +44,9 @@ Always re-verify a finding before acting on it; agents report false positives.
   Invariants over generated inputs live in `*.property.test.ts` (fast-check);
   bias generators toward the edge you are guarding, since uniform random input
   rarely reaches a corner, and check a new property catches a planted bug.
-- `npm run lint` — ESLint (flat config). Keep it clean. ESLint and `tsc` cache
-  under `node_modules/.cache`, so repeat runs are fast. A PostToolUse hook lints
-  each file an agent edits.
+- `npm run lint` — Oxlint (`.oxlintrc.json`; no ESLint in the repo). Keep it
+  clean, unused disable directives included. `tsc` caches under
+  `node_modules/.cache`. A PostToolUse hook lints each file an agent edits.
 - `npm run typecheck` — app TS check; `npm run typecheck:supabase` — Deno check
   for edge functions; `npm run typecheck:all` — both (CI runs this).
 - `npm run build` — production build (runs `typecheck` first) → `dist` for
@@ -55,25 +55,28 @@ Always re-verify a finding before acting on it; agents report false positives.
   (no AWS credentials needed); run it before pushing an `infra/` change.
 
 ## Lint rules
-Many conventions here are enforced by project rules (`eslint-rules/`, plus the
-`seams/*` aliases in `eslint.config.js`), and each error message says why. An
-exception is a colocated `// eslint-disable-next-line <rule> -- <reason>`, never
-a config allowlist, and never a bulk `--suppress-*` baseline. A whole surface
+Many conventions here are enforced by project rules, Oxlint JS plugins in
+`lint-rules/` (`local/*`, and `seams/*`: one rule per seam so its owning file can
+switch just that one off), and each error message says why; `src/lintRules.test.ts`
+tests them and the config's scoping. An exception is a colocated
+`// oxlint-disable-next-line <rule> -- <reason>` using the name the diagnostic
+prints, never a config allowlist, and never a bulk baseline. Oxlint overrides
+have no `ignores`: carve a path out with a later override that turns rules off. A whole surface
 with its own design language may be scoped out of a style rule in config
 (`src/marketing/` from `no-arbitrary-design-values`); that is scope, not an
 exception. Turn a new
-mechanical rule into lint rather than prose; cross-file and non-JS checks stay as
-tests (`src/migrationConventions.test.ts` pins the function rules below).
+mechanical rule into lint rather than prose; cross-file and non-JS checks (the
+locale JSON included) stay as tests (`src/migrationConventions.test.ts` pins the
+function rules below).
 
 ## TypeScript
 - App source and tests live in `src/**/*.{ts,tsx}` (lint rejects `.js`/`.jsx`
   there). Use `.tsx` only for files containing JSX.
-- **Stay on TypeScript 6.x**: `typescript-eslint` doesn't support the TS 7
-  native compiler yet. Don't bump `typescript` past 6.x in a routine dependency
-  update until it declares TS 7 support.
+- **Stay on TypeScript 6.x** until the dedicated TS 7 migration: don't bump
+  `typescript` past 6.x in a routine dependency update.
 - Edge-function entrypoints are Deno TypeScript (`deno check` via
-  `npm run typecheck:supabase`); keep Deno-specific code out of the browser
-  ESLint config.
+  `npm run typecheck:supabase`); they get only the `local`/`seams` rules, not
+  the browser config.
 
 ## Architecture
 - **Entry gate (`src/App.tsx`):** one branch on the auth session. Signed-out
@@ -421,7 +424,7 @@ writes; the safety detectors read it, so reword it only with
   first page to the app (never `vous`). Spanish stays informal (`tú`, never
   `usted`) and region-neutral throughout.
   Reserve `course` / `carrera` for organized races, `sortie` / `entrenamiento`
-  for logged runs. No em dashes (`—`) in either locale (lint);
+  for logged runs. No em dashes (`—`) in either locale (`src/lintRules.test.ts`);
   `src/i18n/i18n.test.ts` enforces `tu`; the register and
   vocabulary rules are on you to keep.
 - **Plain words, one name per thing.** Every screen is read by beginners: plain

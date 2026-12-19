@@ -85,7 +85,7 @@ export function LocationPicker({ initial, geocodeQuery, onConfirm, onCancel }: L
       markerRef.current = null;
     };
     // Map is created once; initial only seeds the opening view/pin.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Recenter (but don't place a pin) once the city/country the contributor
@@ -100,7 +100,7 @@ export function LocationPicker({ initial, geocodeQuery, onConfirm, onCancel }: L
       }
     });
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Debounced forward geocode; a hit recenters AND places the pin. `searchSeqRef` drops stale responses.

@@ -101,7 +101,7 @@ export function suuntoWorkoutToRun(w: SyncWorkout, fitB64: string | null): Impor
   // Calendar date in the WATCH-local clock, consistent across both branches —
   // the parser's date is phone-local, which disagrees near midnight when the
   // run happened in another timezone (and would miss plan auto-tick).
-  // eslint-disable-next-line seams/no-iso-date-slice -- shifted by the run's own UTC offset first
+  // oxlint-disable-next-line seams/no-iso-date-slice -- shifted by the run's own UTC offset first
   const localDate = (utcMs: number) => new Date(utcMs + (offsetMin ?? 0) * 60_000).toISOString().slice(0, 10);
 
   if (fitB64) {
