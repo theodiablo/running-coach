@@ -539,6 +539,15 @@ The function mints its own 5-minute client secrets from the same key, so it has
 no 6-month expiry of its own. Its errors are generic (400 when Apple refused the
 grant, 502 otherwise); the detail is in the function logs only.
 
+## Web deploy: cache headers and old chunks
+
+`deploy.yml` syncs `dist/assets/` (content-hashed) as `immutable` for a year and
+everything else as `no-cache`, so a browser never runs a stale `index.html`.
+Assets are synced first and never `--delete`d: a tab still open on the previous
+build lazy-loads its own chunks, so the workflow prunes only assets older than
+30 days that the current build does not ship. `aws s3 sync` sets headers only on
+objects it uploads, so an asset unchanged since before this rule keeps none.
+
 ## CI caching & budget
 
 - **All workflows use Node 22** (Capacitor 8 CLI floor) — keep new workflows on

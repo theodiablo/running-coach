@@ -96,10 +96,28 @@ jobs:
         env:
           S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
         run: |
-          # --delete prunes bucket keys absent from dist/. Exclude the PR-preview
-          # prefix (deploy-pr.yml syncs previews to s3://<bucket>/pr/<n>/) so a
-          # production deploy never wipes open PRs' previews.
-          aws s3 sync dist/ "s3://$S3_BUCKET_NAME" --delete --exclude "pr/*"
+          # Hashed assets first, so index.html never points at a chunk that is
+          # not there yet. They are immutable; an open tab on the previous build
+          # still lazy-loads its own chunks, so old ones are pruned by age below
+          # rather than with --delete.
+          aws s3 sync dist/assets/ "s3://$S3_BUCKET_NAME/assets/" \
+            --cache-control "public, max-age=31536000, immutable"
+          # Everything else is revalidated on every load. --delete prunes keys
+          # absent from dist/, except PR previews (deploy-pr.yml owns pr/<n>/).
+          aws s3 sync dist/ "s3://$S3_BUCKET_NAME" --delete \
+            --exclude "pr/*" --exclude "assets/*" --cache-control "no-cache"
+
+      - name: Prune assets no build has used for 30 days
+        env:
+          S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
+        run: |
+          cutoff=$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%S)
+          aws s3api list-objects-v2 --bucket "$S3_BUCKET_NAME" --prefix assets/ \
+            --query "Contents[?LastModified<'$cutoff'].Key" --output text \
+            | tr '\t' '\n' | while read -r key; do
+              if [ -z "$key" ] || [ "$key" = "None" ] || [ -e "dist/$key" ]; then continue; fi
+              aws s3 rm "s3://$S3_BUCKET_NAME/$key"
+            done
 
       - name: Invalidate CloudFront cache
         env:
