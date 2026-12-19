@@ -120,7 +120,7 @@ by it and stays within `ROUTE_SUGGEST_LIMIT_PER_DAY`.
   provider spends one of the 2, whether or not it drew a loop, so looping barren
   requests drains the runner's own taste, never the shared provider quota. Only a
   provider fault on every seed (thrown fetch, 5xx, 429) or a refused request is
-  refunded (`refundEmpty`, `routeTaste.mjs`). Premium is unchanged: a response with
+  refunded (`refundEmpty`, `routeTaste.ts`). Premium is unchanged: a response with
   no drawable loop is refunded and costs nothing.
 - **Counter**: the existing `route_suggest_usage` day rows, summed over the
   month (no migration). The unit is charged first, then the month is read and
@@ -210,7 +210,7 @@ confirm, editor never author). Most pressing first:
    quiet "Ask your coach to rebalance the plan" line inside it.
 2. **A steep ramp in what was logged**: running km (cross-training, walks excluded) in the last 7 days beyond
    the coach's own ceiling (`RAMP_FACTOR` 1.3 x the busier of the two weeks before + `RAMP_SLACK_KM` 3,
-   exported from `_shared/coach/validation.mjs`), off a base of at least 10 km, and not in a week holding a
+   exported from `_shared/coach/validation.ts`), off a base of at least 10 km, and not in a week holding a
    race.
 3. **Heart rate drifting up at the same easy pace**: median `hr` of EASY runs of 3 km or more in the last 21
    days against the previous 63 days, both sides restricted to runs within 6% of the recent median pace; at
@@ -504,7 +504,7 @@ When purchases ship, the privacy policy needs a payments-processor entry.
 Client: RevenueCat SDK; `logIn(<supabase auth user id>)` so the RevenueCat app
 user id is the auth user id (client half owns this). Server:
 `supabase/functions/revenuecat-webhook` (`verify_jwt = false` in
-`supabase/config.toml`), pure logic in `_shared/revenuecat.mjs` (tests:
+`supabase/config.toml`), pure logic in `_shared/revenuecat.ts` (tests:
 `src/utils/revenuecat.test.ts`).
 
 1. **Auth:** the `Authorization` header must equal `REVENUECAT_WEBHOOK_AUTH`

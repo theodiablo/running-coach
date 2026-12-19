@@ -6,19 +6,40 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Concrete stand-in for "no expiry" (never 'infinity': see isPremiumActive).
 export const FAR_FUTURE_MS = Date.UTC(2100, 0, 1);
 
-const str = (v) => (typeof v === "string" && v ? v : null);
+const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 // Beyond what a Date can hold is not a timestamp (toISOString would throw).
 const MAX_DATE_MS = 8.64e15;
-const ms = (v) => {
+const ms = (v: unknown): number | null => {
   const n = typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && /^\d+$/.test(v) ? Number(v) : null;
   return n !== null && Math.abs(n) <= MAX_DATE_MS ? n : null;
 };
-const uuids = (v) => (Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && UUID.test(x)).map((x) => x.toLowerCase());
-const upper = (v) => (str(v) ? str(v).toUpperCase() : null);
+const uuids = (v: unknown): string[] =>
+  (Array.isArray(v) ? v : []).filter((x): x is string => typeof x === "string" && UUID.test(x)).map((x) => x.toLowerCase());
+const upper = (v: unknown): string | null => str(v)?.toUpperCase() ?? null;
 
-export function parseEvent(body) {
+export type RevenueCatEvent = {
+  eventId: string;
+  type: string;
+  appUserId: string | null;
+  candidateUserIds: string[];
+  productId: string | null;
+  store: string | null;
+  periodType: string | null;
+  environment: string | null;
+  eventAtMs: number;
+  expirationAtMs: number | null;
+  gracePeriodExpirationAtMs: number | null;
+  entitlementIds: string[] | null;
+  cancelReason: string | null;
+  transferredFrom: string[];
+  transferredTo: string[];
+  affectedIds: string[];
+};
+
+export function parseEvent(body: unknown): RevenueCatEvent | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  const e = body.event && typeof body.event === "object" ? body.event : body;
+  const b = body as { event?: unknown };
+  const e = (b.event && typeof b.event === "object" ? b.event : body) as Record<string, unknown>;
   const eventId = str(e.id);
   const type = upper(e.type);
   if (!eventId || !type) return null;
@@ -49,7 +70,7 @@ export function parseEvent(body) {
   };
 }
 
-const dateMs = (v) => {
+const dateMs = (v: unknown): number => {
   if (typeof v !== "string" || !v) return NaN;
   return Date.parse(v);
 };
@@ -58,21 +79,32 @@ const dateMs = (v) => {
 // Shape: {subscriber:{entitlements:{<id>:{expires_date, grace_period_expires_date, product_identifier}}, subscriptions:{<product>:{is_sandbox}}}}.
 // Expired entitlements are listed too; null expiry = lifetime. A sandbox-backed entitlement reads "absent" unless allowSandbox.
 // -> {status:"present", untilMs, lifetime, active} | {status:"absent"} | {status:"malformed"}; callers never write on "malformed".
-export function entitlementFromSubscriber(json, entitlementId = "premium", nowMs = Date.now(), allowSandbox = false) {
-  const sub = json && typeof json === "object" ? json.subscriber : null;
+export type EntitlementState =
+  | { status: "present"; untilMs: number; lifetime: boolean; active: boolean }
+  | { status: "absent" }
+  | { status: "malformed" };
+
+export function entitlementFromSubscriber(
+  json: unknown,
+  entitlementId: string = "premium",
+  nowMs: number = Date.now(),
+  allowSandbox: boolean = false,
+): EntitlementState {
+  const sub = (json && typeof json === "object" ? (json as { subscriber?: unknown }).subscriber : null) as Record<string, unknown> | null;
   if (!sub || typeof sub !== "object" || Array.isArray(sub)) return { status: "malformed" };
-  const ents = sub.entitlements;
+  const ents = sub.entitlements as Record<string, unknown> | null | undefined;
   if (!ents || typeof ents !== "object" || Array.isArray(ents)) return { status: "malformed" };
   if (!Object.prototype.hasOwnProperty.call(ents, entitlementId)) return { status: "absent" };
-  const ent = ents[entitlementId];
-  if (!ent || typeof ent !== "object" || Array.isArray(ent)) return { status: "malformed" };
+  const entRaw = ents[entitlementId];
+  if (!entRaw || typeof entRaw !== "object" || Array.isArray(entRaw)) return { status: "malformed" };
+  const ent = entRaw as Record<string, unknown>;
   if (!allowSandbox) {
-    const subs = sub.subscriptions;
+    const subs = sub.subscriptions as Record<string, unknown> | null | undefined;
     const pid = typeof ent.product_identifier === "string" ? ent.product_identifier : null;
     // Play ids can carry a ":baseplan" suffix the subscriptions keys omit.
-    const own = (k) => (k && subs && typeof subs === "object" && Object.prototype.hasOwnProperty.call(subs, k) ? subs[k] : null);
-    const backing = own(pid) ?? own(pid ? pid.split(":")[0] : null);
-    if (backing && typeof backing === "object" && backing.is_sandbox === true) return { status: "absent" };
+    const own = (k: string | null): unknown => (k && subs && typeof subs === "object" && Object.prototype.hasOwnProperty.call(subs, k) ? subs[k] : null);
+    const backing = own(pid) ?? own(pid ? pid.split(":")[0]! : null);
+    if (backing && typeof backing === "object" && (backing as { is_sandbox?: unknown }).is_sandbox === true) return { status: "absent" };
   }
   const exp = ent.expires_date;
   const grace = ent.grace_period_expires_date;
@@ -93,12 +125,16 @@ export function entitlementFromSubscriber(json, entitlementId = "premium", nowMs
 
 // profile: {premiumUntilMs: number|null, premiumSince: string|null}; state: entitlementFromSubscriber result.
 // -> {premiumUntilMs, setSince} | null (null = nothing to write). premium_since is only ever set, never moved or cleared.
-export function premiumWrite(profile, state, nowMs = Date.now()) {
+export function premiumWrite(
+  profile: { premiumUntilMs?: unknown; premiumSince?: unknown } | null | undefined,
+  state: EntitlementState | { status: string } | null | undefined,
+  nowMs: number = Date.now(),
+): { premiumUntilMs: number; setSince: boolean } | null {
   if (!state || (state.status !== "present" && state.status !== "absent")) return null;
   const cur = profile && typeof profile.premiumUntilMs === "number" && Number.isFinite(profile.premiumUntilMs) ? profile.premiumUntilMs : null;
   const hasSince = !!(profile && profile.premiumSince);
-  let until;
-  if (state.status === "present") until = state.untilMs;
+  let until: number;
+  if (state.status === "present") until = (state as { untilMs: number }).untilMs;
   else if (cur !== null && cur > nowMs) until = nowMs;
   else return null;
   const setSince = until > nowMs && !hasSince;
@@ -107,7 +143,7 @@ export function premiumWrite(profile, state, nowMs = Date.now()) {
 }
 
 // A webhook event acts on live data: PRODUCTION, SANDBOX when allowed, and a TRANSFER that omits its environment.
-export function isLiveEvent(ev, applySandbox = false) {
+export function isLiveEvent(ev: Pick<RevenueCatEvent, "type" | "environment"> | null | undefined, applySandbox: unknown = false): boolean {
   if (!ev || ev.type === "TEST") return false;
   if (ev.environment === "PRODUCTION") return true;
   if (ev.environment === "SANDBOX") return !!applySandbox;
@@ -116,4 +152,4 @@ export function isLiveEvent(ev, applySandbox = false) {
 
 // One client-requested sync per user per window: the ledger's unique event_id is the rate limit.
 export const SYNC_WINDOW_MS = 15_000;
-export const syncEventId = (userId, nowMs = Date.now()) => `sync:${userId}:${Math.floor(nowMs / SYNC_WINDOW_MS)}`;
+export const syncEventId = (userId: string, nowMs: number = Date.now()): string => `sync:${userId}:${Math.floor(nowMs / SYNC_WINDOW_MS)}`;

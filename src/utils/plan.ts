@@ -10,8 +10,7 @@ import { FIRST_WEEK_BACK_KM, recoveryRule } from "./recovery";
 import { OPEN_BLOCK_WEEKS, checkpointDesc } from "./openBlocks";
 import { resolveOpenPace } from "./openPace";
 import { assessHorizon, type HorizonCheck } from "./horizon";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.mjs";
+import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.ts";
 import { steepStart } from "./coachValidation";
 import { isCrossTraining } from "../types";
 import type { OpenTarget, PaceSource, Plan, PlanGoal, PlanProgress, RecoveryWindow, RunActivity, SessionSd } from "../types";
@@ -966,7 +965,7 @@ export function findOpenPlanSession(
 type WeekWindow = { startDate?: string };
 
 // Named type rather than the untyped import binding: a bare `@ts-expect-error`
-// import lands as `any`, so a signature change in weeks.mjs would compile clean
+// import lands as `any`, so a signature change in weeks.ts would compile clean
 // here and silently mis-split past from upcoming. Same pattern as planStyles.ts.
 const weeks = sharedWeeks as { isElapsedWeek: (w: WeekWindow, today?: string) => boolean };
 

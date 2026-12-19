@@ -1,15 +1,25 @@
 // Shared training-plan validator: the ONE validator for buildPlan and the coach
-// agent. Dependency-free ESM, imported by Deno and re-exported for Vite/Vitest.
+// agent. Dependency-free TS, imported by Deno and re-exported for Vite/Vitest.
 // `errors` block a proposal, `warnings` surface; validatePlan(plan, { baseline })
 // waives errors identical in the baseline. Rules: docs/coach-agent.md.
 
-import { isElapsedWeek, todayYmd } from "./weeks.mjs";
-import { canHoldTraining, goalKind, inRecovery } from "./recovery.mjs";
+import { isElapsedWeek, todayYmd } from "./weeks.ts";
+import { canHoldTraining, goalKind, inRecovery } from "./recovery.ts";
+import type { CoachPlan, CoachWeek } from "./recovery.ts";
 
-export const SESSION_TYPES = ["EASY", "TEMPO", "INTERVALS", "LONG", "RACE", "WALK", "OTHER"];
-export const PHASES = ["BASE", "BUILD", "PEAK", "TAPER", "RACE", "RECOVERY"];
+export type IssueSeverity = "error" | "warn";
+export type PlanIssue = {
+  code: string; severity: IssueSeverity; message: string; weekNumber?: number | undefined; sessionId?: string | undefined;
+  previousSessionId?: string; previousSessionType?: string; previousSessionDate?: string;
+  sessionType?: string; sessionDate?: string; preexisting?: boolean;
+};
+export type ValidationResult = { ok: boolean; errors: PlanIssue[]; warnings: PlanIssue[] };
+type IssueExtra = Pick<PlanIssue, "weekNumber" | "sessionId">;
+
+export const SESSION_TYPES: string[] = ["EASY", "TEMPO", "INTERVALS", "LONG", "RACE", "WALK", "OTHER"];
+export const PHASES: string[] = ["BASE", "BUILD", "PEAK", "TAPER", "RACE", "RECOVERY"];
 // Sessions that count as "hard" for spacing/taper rules.
-export const HARD_TYPES = ["TEMPO", "INTERVALS", "LONG", "RACE"];
+export const HARD_TYPES: string[] = ["TEMPO", "INTERVALS", "LONG", "RACE"];
 
 // Week-over-week volume ramp: next ≤ ref × RAMP_FACTOR + RAMP_SLACK_KM, where
 // ref looks back two weeks so a recovery week doesn't forbid resuming volume.
@@ -18,9 +28,9 @@ export const RAMP_SLACK_KM = 3;
 
 // Week 1 has no earlier week to ramp from, so its long run is held to the same factor against
 // plan.startLongKm: the long run buildPlan would start this runner on. Quiet once that run is done or the week lived.
-export function steepStart(plan, today = todayYmd()) {
+export function steepStart(plan: CoachPlan | null | undefined, today: string = todayYmd()): boolean {
   const start = Number(plan && plan.startLongKm);
-  if (!(start > 0) || !Array.isArray(plan.weeks)) return false;
+  if (!(start > 0) || !plan || !Array.isArray(plan.weeks)) return false;
   const first = plan.weeks.find(w => w && w.phase !== "RECOVERY" && !w.leadIn && Array.isArray(w.sessions)
     && (w.sessions.length > 0 || String(w.startDate) > today) && !w.sessions.some(s => String(s && s.id).startsWith("past-")));
   if (!first || first.phase === "RACE" || isElapsedWeek(first, today)) return false;
@@ -39,15 +49,15 @@ const NO_TEMPO_DAYS = 7;
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const dayMs = 86400000;
-const toDate = (s) => new Date(s + "T00:00:00");
-const daysBetween = (a, b) => Math.round((toDate(b) - toDate(a)) / dayMs);
+const toDate = (s: string): Date => new Date(s + "T00:00:00");
+const daysBetween = (a: string, b: string): number => Math.round((toDate(b).getTime() - toDate(a).getTime()) / dayMs);
 
 // Collect raw issues (no baseline waiver). Each issue:
 // { code, severity: "error"|"warn", message, weekNumber?, sessionId? }
-function collectIssues(plan, today) {
-  const issues = [];
-  const err = (code, message, extra) => issues.push({ code, severity: "error", message, ...extra });
-  const warn = (code, message, extra) => issues.push({ code, severity: "warn", message, ...extra });
+function collectIssues(plan: CoachPlan, today: string): PlanIssue[] {
+  const issues: PlanIssue[] = [];
+  const err = (code: string, message: string, extra?: IssueExtra) => issues.push({ code, severity: "error", message, ...extra });
+  const warn = (code: string, message: string, extra?: IssueExtra) => issues.push({ code, severity: "warn", message, ...extra });
 
   // ── structure (a malformed plan is unsafe by definition) ──────────────────
   if (!plan || typeof plan !== "object" || !Array.isArray(plan.weeks) || !plan.weeks.length) {
@@ -61,7 +71,7 @@ function collectIssues(plan, today) {
   }
   const raceDate = YMD.test(plan.raceDate || "") ? plan.raceDate : null;
 
-  const seenIds = new Set();
+  const seenIds = new Set<string>();
   for (const w of plan.weeks) {
     const wk = { weekNumber: w && w.weekNumber };
     if (!w || typeof w.weekNumber !== "number" || !YMD.test(w.startDate || "") ||
@@ -100,31 +110,32 @@ function collectIssues(plan, today) {
     // ahead (the coach can't touch the past), but the REFERENCE a rule measures against
     // spans the whole plan, or the ramp forgets past volume and the taper peak collapses.
   const weeks = plan.weeks;
-  const isLive = (w) => !isElapsedWeek(w, today);
-  const isRaceWeek = (w) => w.sessions.some(s => s.type === "RACE");
-  const total = (w) => w.sessions.reduce((t, s) => t + (s.type === "RACE" || s.skipped ? 0 : s.km), 0);
+  const isLive = (w: CoachWeek) => !isElapsedWeek(w, today);
+  const isRaceWeek = (w: CoachWeek) => w.sessions.some(s => s.type === "RACE");
+  const total = (w: CoachWeek) => w.sessions.reduce((t, s) => t + (s.type === "RACE" || s.skipped ? 0 : s.km), 0);
   const totals = weeks.map(total);
 
     // ── safety: weekly volume ramp ──
     // The reference looks back two full weeks so a recovery week doesn't lower the
     // ceiling; an empty (all-skipped) window walks back to the last week with real load
     // instead of disabling the check. Recovery and race weeks are skipped in that walk.
-  const refKm = (i) => {
-    const prior = [];
+  const refKm = (i: number) => {
+    const prior: number[] = [];
     // A part-week (leadIn) is not a week's volume to ramp from.
-    for (let k = i - 1; k >= 0; k--) if (weeks[k].phase !== "RECOVERY" && weeks[k].phase !== "RACE" && !weeks[k].leadIn) prior.push(totals[k]);
+    for (let k = i - 1; k >= 0; k--) if (weeks[k]!.phase !== "RECOVERY" && weeks[k]!.phase !== "RACE" && !weeks[k]!.leadIn) prior.push(totals[k]!);
     let ref = Math.max(prior[0] ?? 0, prior[1] ?? 0);
-    for (let k = 2; ref === 0 && k < prior.length; k++) ref = prior[k];
+    for (let k = 2; ref === 0 && k < prior.length; k++) ref = prior[k]!;
     return ref;
   };
   for (let i = 1; i < weeks.length; i++) {
-    const w = weeks[i];
+    const w = weeks[i]!;
     if (!isLive(w)) continue;
-    if (w.phase === "TAPER" || w.phase === "RACE" || w.phase === "RECOVERY" || isRaceWeek(weeks[i - 1])) continue;
+    if (w.phase === "TAPER" || w.phase === "RACE" || w.phase === "RECOVERY" || isRaceWeek(weeks[i - 1]!)) continue;
     const ref = refKm(i);
-    if (ref > 0 && totals[i] > ref * RAMP_FACTOR + RAMP_SLACK_KM) {
+    const weekKm = totals[i]!;
+    if (ref > 0 && weekKm > ref * RAMP_FACTOR + RAMP_SLACK_KM) {
       issues.push({ code: "RAMP_EXCEEDED", severity: "error", weekNumber: w.weekNumber,
-        message: `Week ${w.weekNumber} volume (${totals[i].toFixed(1)} km) jumps too far above the previous weeks (~${ref.toFixed(1)} km). Never "make up" missed volume.` });
+        message: `Week ${w.weekNumber} volume (${weekKm.toFixed(1)} km) jumps too far above the previous weeks (~${ref.toFixed(1)} km). Never "make up" missed volume.` });
     }
   }
 
@@ -135,7 +146,7 @@ function collectIssues(plan, today) {
     .filter(s => !s.skipped)
     .sort((a, b) => a.date.localeCompare(b.date));
   for (let i = 1; i < all.length; i++) {
-    const a = all[i - 1], b = all[i];
+    const a = all[i - 1]!, b = all[i]!;
     if (!b.live) continue;
     if (!HARD_TYPES.includes(a.type) || !HARD_TYPES.includes(b.type)) continue;
     if (daysBetween(a.date, b.date) !== 1) continue;
@@ -150,8 +161,9 @@ function collectIssues(plan, today) {
     }
   }
   for (let i = 1; i < all.length; i++) {
-    if (all[i].live && all[i].date === all[i - 1].date && all[i].type !== "RACE" && all[i - 1].type !== "RACE")
-      warn("SAME_DAY", `Two training sessions share ${all[i].date}.`, { sessionId: all[i].id });
+    const cur = all[i]!, prev = all[i - 1]!;
+    if (cur.live && cur.date === prev.date && cur.type !== "RACE" && prev.type !== "RACE")
+      warn("SAME_DAY", `Two training sessions share ${cur.date}.`, { sessionId: cur.id });
   }
 
   // ── safety: recovery is easy-only ──────────────────────────────────────────
@@ -188,7 +200,7 @@ function collectIssues(plan, today) {
   return issues;
 }
 
-const issueKey = (i) => {
+const issueKey = (i: PlanIssue): string => {
   const base = `${i.code}|${i.weekNumber ?? ""}|${i.sessionId ?? ""}`;
   if (i.code === "HARD_BACK_TO_BACK") {
     return `${base}|${i.previousSessionId ?? ""}|${i.previousSessionType ?? ""}|${i.previousSessionDate ?? ""}|${i.sessionType ?? ""}|${i.sessionDate ?? ""}`;
@@ -200,13 +212,14 @@ const issueKey = (i) => {
 // weekNumber?, sessionId? }). opts.baseline: errors identical in the baseline are waived
 // (warnings tagged preexisting). opts.today (YYYY-MM-DD): which weeks count as lived;
 // defaults to the real date.
-export function validatePlan(plan, opts = {}) {
+export function validatePlan(plan: CoachPlan, opts: { baseline?: CoachPlan | null | undefined; today?: string } = {}): ValidationResult {
   const today = opts.today || todayYmd();
   let issues = collectIssues(plan, today);
-  if (opts.baseline) {
-    const baselineKeys = new Set(collectIssues(opts.baseline, today).map(issueKey));
+  const baseline = opts.baseline;
+  if (baseline) {
+    const baselineKeys = new Set(collectIssues(baseline, today).map(issueKey));
     // Weekly totals per weekNumber, for the RAMP not-worse waiver below.
-    const weekTotal = (p, n) => p.weeks?.find(w => w.weekNumber === n)
+    const weekTotal = (p: CoachPlan, n: number | undefined) => p.weeks?.find(w => w.weekNumber === n)
       ?.sessions.reduce((t, s) => t + (s.type === "RACE" || s.skipped ? 0 : s.km), 0);
     issues = issues.map(i => {
       if (i.severity !== "error") return i;
@@ -215,7 +228,7 @@ export function validatePlan(plan, opts = {}) {
       // false positive (e.g. the preceding week was just cut to a recovery
       // week) — "making up volume" requires the week to actually get bigger.
       if (i.code === "RAMP_EXCEEDED") {
-        const before = weekTotal(opts.baseline, i.weekNumber);
+        const before = weekTotal(baseline, i.weekNumber);
         const after = weekTotal(plan, i.weekNumber);
         if (before != null && after != null && after <= before + 0.01)
           return { ...i, severity: "warn", preexisting: true };
@@ -229,9 +242,9 @@ export function validatePlan(plan, opts = {}) {
 }
 
 // Compact human/model-readable rendering of a validation result.
-export function formatValidation(result) {
-  const line = (i) => `- [${i.code}] ${i.message}`;
-  const parts = [];
+export function formatValidation(result: { errors: PlanIssue[]; warnings: PlanIssue[] }): string {
+  const line = (i: PlanIssue) => `- [${i.code}] ${i.message}`;
+  const parts: string[] = [];
   if (result.errors.length) parts.push("ERRORS:\n" + result.errors.map(line).join("\n"));
   if (result.warnings.length) parts.push("Warnings:\n" + result.warnings.map(line).join("\n"));
   return parts.join("\n") || "Plan is valid.";

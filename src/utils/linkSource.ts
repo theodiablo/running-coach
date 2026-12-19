@@ -4,8 +4,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { supabase } from "../supabase";
 import { isAndroid, isNative } from "../native";
 import { peekJoinIntent, peekPlanIntent } from "./landingIntent";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import { linkTypeForSrc } from "../../supabase/functions/_shared/storeRedirect.mjs";
+import { linkTypeForSrc } from "../../supabase/functions/_shared/storeRedirect.ts";
 
 // A new link type is a migration: the table's check lists these.
 export const LINK_TYPES = ["invite", "live", "share_card", "flyer", "other", "none"] as const;

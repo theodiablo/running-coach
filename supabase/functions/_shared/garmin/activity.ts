@@ -1,26 +1,26 @@
 // The one place that knows Garmin's Activity API vocabulary (push payloads, field
-// names, units). Plain ESM so Vitest covers it (src/imports/garminActivity.test.ts);
+// names, units). Vitest covers it (src/imports/garminActivity.test.ts);
 // garmin-webhook stages what normalizeActivity returns. docs/integrations-garmin.md.
 
-const num = (v) => {
+const num = (v: unknown): number | null => {
   if (v == null || v === "") return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
-const round = (v, dp) => Math.round(v * 10 ** dp) / 10 ** dp;
+const round = (v: number, dp: number): number => Math.round(v * 10 ** dp) / 10 ** dp;
 
 // Push caps: ~14 h of 1 Hz samples per activity, and a generous batch per push.
 export const MAX_SAMPLES = 50_000;
 export const MAX_RECORDS = 500;
 // Postgres refuses NUL in text and jsonb: one such string would fail the whole push's write, on every redelivery.
 // deno-lint-ignore no-control-regex
-const clean = (v) => String(v).replace(/[\u0000-\u001f\u007f\ud800-\udfff]/g, "");
+const clean = (v: unknown): string => String(v).replace(/[\u0000-\u001f\u007f\ud800-\udfff]/g, "");
 // A Garmin user id is an opaque token; anything else is skipped rather than sent into a query that would fail.
-const garminId = (v) => (v != null && /^[A-Za-z0-9_-]{1,128}$/.test(String(v)) ? String(v) : "");
+const garminId = (v: unknown): string => (v != null && /^[A-Za-z0-9_-]{1,128}$/.test(String(v)) ? String(v) : "");
 
 // activityType is an open enum (RUNNING, TRAIL_RUNNING, TREADMILL_RUNNING,
 // ULTRA_RUN, WALKING, HIKING, …), so match families rather than a closed list.
-export function garminSport(activityType) {
+export function garminSport(activityType: unknown): "walk" | "run" | null {
   const t = String(activityType ?? "").toUpperCase();
   if (!t) return null;
   if (/WALK|HIKING/.test(t)) return "walk";
@@ -28,12 +28,12 @@ export function garminSport(activityType) {
   return null;
 }
 
-export const isIndoorType = (activityType) =>
+export const isIndoorType = (activityType: unknown): boolean =>
   /TREADMILL|INDOOR|VIRTUAL/.test(String(activityType ?? "").toUpperCase());
 
 // Brand guidelines require "Garmin [device model]" wherever the data shows.
 // deviceName arrives as a slug ("forerunner965"); "Garmin" alone when unknown.
-export function deviceLabel(deviceName) {
+export function deviceLabel(deviceName: unknown): string {
   const s = String(deviceName ?? "").trim();
   if (!s || /^unknown/i.test(s)) return "Garmin";
   const pretty = s
@@ -49,9 +49,30 @@ export function deviceLabel(deviceName) {
 // One activity summary or activity-details record → our staged shape, or null
 // when it is not an importable run/walk. A details record nests the summary
 // under `summary` and adds `samples`; a summary record is flat.
-export function normalizeActivity(item) {
-  if (!item || typeof item !== "object") return null;
-  const s = item.summary && typeof item.summary === "object" ? item.summary : item;
+export type GarminWorkout = {
+  key: string;
+  startTime: number;
+  utcOffsetMin: number | null;
+  sport: "walk" | "run";
+  indoor: boolean;
+  manual: boolean;
+  device: string;
+  distanceM: number | null;
+  durationSec: number | null;
+  hrAvg: number | null;
+  hrMax: number | null;
+  elevationGainM: number | null;
+  detail: boolean;
+  points: [number, number, number, number | null][];
+  hr: [number, number][];
+};
+
+type Json = Record<string, unknown>;
+
+export function normalizeActivity(input: unknown): GarminWorkout | null {
+  if (!input || typeof input !== "object") return null;
+  const item = input as Json;
+  const s = (item.summary && typeof item.summary === "object" ? item.summary : item) as Json;
   const sport = garminSport(s.activityType);
   if (!sport) return null;
   const rawId = item.activityId ?? s.activityId
@@ -63,11 +84,12 @@ export function normalizeActivity(item) {
   const offsetSec = num(s.startTimeOffsetInSeconds);
 
   // An oversized series is kept as a summary rather than parsed.
-  const samples = Array.isArray(item.samples) && item.samples.length <= MAX_SAMPLES ? item.samples : null;
-  const points = [];
-  const hr = [];
-  for (const p of samples || []) {
-    if (!p || typeof p !== "object") continue;
+  const samples: unknown[] | null = Array.isArray(item.samples) && item.samples.length <= MAX_SAMPLES ? item.samples : null;
+  const points: GarminWorkout["points"] = [];
+  const hr: GarminWorkout["hr"] = [];
+  for (const raw of samples || []) {
+    if (!raw || typeof raw !== "object") continue;
+    const p = raw as Json;
     let t = num(p.startTimeInSeconds);
     if (t == null) continue;
     // CALIBRATE: documented as epoch seconds; a small value is read as an offset.
@@ -105,16 +127,26 @@ export function normalizeActivity(item) {
 }
 
 // Payload keys a push notification can carry, by whether the record has samples.
-const ACTIVITY_FEEDS = [["activityDetails", true], ["activities", false], ["manuallyUpdatedActivities", false]];
+const ACTIVITY_FEEDS: [string, boolean][] = [["activityDetails", true], ["activities", false], ["manuallyUpdatedActivities", false]];
 
 // Sort one push body into what garmin-webhook acts on. `pings` counts records
 // carrying a callbackURL (Ping/Pull mode, Enterprise only) — not handled yet.
-export function readNotification(body) {
-  const out = { workouts: [], deregistered: [], permissions: [], skipped: 0, pings: 0 };
-  if (!body || typeof body !== "object") return out;
+export type GarminNotification = {
+  workouts: { userId: string; workout: GarminWorkout }[];
+  deregistered: string[];
+  permissions: { userId: string; permissions: string[] }[];
+  skipped: number;
+  pings: number;
+};
+
+export function readNotification(input: unknown): GarminNotification {
+  const out: GarminNotification = { workouts: [], deregistered: [], permissions: [], skipped: 0, pings: 0 };
+  if (!input || typeof input !== "object") return out;
+  const body = input as Json;
   let seen = 0;
   for (const [feed] of ACTIVITY_FEEDS) {
-    const list = Array.isArray(body[feed]) ? body[feed] : [];
+    const feedList = body[feed];
+    const list: Json[] = Array.isArray(feedList) ? feedList : [];
     for (const item of list) {
       if (++seen > MAX_RECORDS) { out.skipped++; continue; }
       const userId = garminId(item?.userId);
@@ -125,10 +157,10 @@ export function readNotification(body) {
       else out.skipped++;
     }
   }
-  for (const item of (Array.isArray(body.deregistrations) ? body.deregistrations : []).slice(0, MAX_RECORDS)) {
+  for (const item of (Array.isArray(body.deregistrations) ? body.deregistrations as Json[] : []).slice(0, MAX_RECORDS)) {
     if (garminId(item?.userId)) out.deregistered.push(garminId(item.userId));
   }
-  for (const item of (Array.isArray(body.userPermissionsChange) ? body.userPermissionsChange : []).slice(0, MAX_RECORDS)) {
+  for (const item of (Array.isArray(body.userPermissionsChange) ? body.userPermissionsChange as Json[] : []).slice(0, MAX_RECORDS)) {
     if (!garminId(item?.userId)) continue;
     const permissions = Array.isArray(item.permissions) ? item.permissions.map(String) : [];
     out.permissions.push({ userId: garminId(item.userId), permissions });
@@ -136,5 +168,5 @@ export function readNotification(body) {
   return out;
 }
 
-export const canExportActivities = (permissions) =>
+export const canExportActivities = (permissions: unknown): boolean =>
   Array.isArray(permissions) && permissions.includes("ACTIVITY_EXPORT");

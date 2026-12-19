@@ -2,8 +2,7 @@
 // src/raceGroupInvite.ts: no src/supabase.ts and no session; a plain POST with the anon key, the token in the body.
 
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as shared from "../../supabase/functions/_shared/emailPrefs.mjs";
+import * as shared from "../../supabase/functions/_shared/emailPrefs.ts";
 
 export const isUnsubToken = (shared as { isUnsubToken: (v: unknown) => boolean }).isUnsubToken;
 

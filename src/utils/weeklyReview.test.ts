@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { weeklyReviewDue, isReviewReport, WEEKLY_REVIEW_MARK } from "./weeklyReview";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { reviewWeek, mondayOf } from "../../supabase/functions/_shared/coach/weeks.mjs";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { WEEKLY_REVIEW_REPORT, WEEKLY_REVIEW_LABEL, buildMessages, generateProposal } from "../../supabase/functions/_shared/coach/engine.mjs";
+import { reviewWeek, mondayOf } from "../../supabase/functions/_shared/coach/weeks.ts";
+import { WEEKLY_REVIEW_REPORT, WEEKLY_REVIEW_LABEL, buildMessages as buildMessagesTyped, generateProposal as generateProposalTyped } from "../../supabase/functions/_shared/coach/engine.ts";
 import type { Plan } from "../types";
+
+// Fixtures are deliberately looser than the engine's context and plan types.
+const buildMessages = buildMessagesTyped as unknown as (context: unknown, history: unknown[], message: string | null) => { content: string }[];
+const generateProposal = generateProposalTyped as unknown as (input: Record<string, unknown>) => Promise<{ status: string; changed?: boolean }>;
 
 const at = (day: string) => new Date(day + "T09:00:00");
 // 2026-12-14 is a Monday.
@@ -68,7 +70,7 @@ describe("the review's opening report", () => {
   it("is marked, and reaches the model as the app's request", () => {
     expect(isReviewReport(WEEKLY_REVIEW_REPORT)).toBe(true);
     expect(isReviewReport("how was my week?")).toBe(false);
-    const first = buildMessages(context, [], null)[0].content as string;
+    const first = buildMessages(context, [], null)[0]!.content;
     expect(first).toContain(`${WEEKLY_REVIEW_LABEL}: ${WEEKLY_REVIEW_MARK}`);
     expect(first).not.toContain("RUNNER SAYS");
   });

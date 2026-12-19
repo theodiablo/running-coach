@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { raceStatus, raceStatusLine } from "../../supabase/functions/_shared/coach/phase.mjs";
+import { raceStatus, raceStatusLine } from "../../supabase/functions/_shared/coach/phase.ts";
 import { buildPlan } from "./plan";
 import { buildOpenPlan } from "./openPlan";
 import { ymd } from "./format";

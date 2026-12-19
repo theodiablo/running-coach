@@ -4,7 +4,7 @@
 // (also the uploader's stop signal). Contract: docs/live-sharing.md.
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { isValidPublishToken, isValidPointBatch, sanitizeStats } from "../_shared/livePublish.mjs";
+import { isValidPublishToken, isValidPointBatch, sanitizeStats } from "../_shared/livePublish.ts";
 
 // Stricter than live-watch's read budget: one uploader per run writes every
 // 30s, so even a phone with two runs' uploaders wedged on retries stays far

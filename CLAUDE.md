@@ -248,7 +248,7 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   never in the blob. Widening any is a design change with its own security
   review: `docs/race-field.md`, `docs/race-group.md`.
 - **Plan building:** `buildPlan` (`src/utils/plan.ts`) is the one plan author;
-  style ratios live in `_shared/coach/styles.mjs`, never hardcoded, and every
+  style ratios live in `_shared/coach/styles.ts`, never hardcoded, and every
   call site passes `style: settings.planStyle` (lint). Week 1 always starts on
   the next Monday, so a rebuild goes through `carryProgress`, which re-stamps
   progress **by calendar date, never by session id** and keeps elapsed weeks
@@ -278,7 +278,7 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   `docs/training-plan.md` ("Testing a plan: pin the clock").
 - **Distance has one definition**: `walkTrack` in `src/utils/geo.ts`, exposed as
   `distanceKm` and `flattenTrack`'s `cumKm` (gaps bridged by the straight line).
-  Never sum `haversineM` legs anywhere else; ports (`runDigest.mjs`) mirror it.
+  Never sum `haversineM` legs anywhere else; ports (`runDigest.ts`) mirror it.
 - **Derived data has one definition each** (`docs/` file in brackets):
   best efforts are extracted once at save time and read through
   `effortsFor` / `rankRunEfforts`, never the raw field, and no surface claims
@@ -287,7 +287,7 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   stored (`run-analysis.md`); indoor cardio is `type:"OTHER"` with `km:0` and
   its own recorder, and `isCrossTraining` is the one running/not-running line
   (`indoor-sessions.md`); HR zones are `HR_ZONES` + `hrZoneBpm`, ported by
-  `runDigest.mjs` (`hr-zones.md`); race predictions project to the runner's own
+  `runDigest.ts` (`hr-zones.md`); race predictions project to the runner's own
   `raceTargets`, and the HR model is a shrunk fit, never least-squares
   (`race-predictions.md`).
 - `raceDate`, `distanceKm`, `goalSec` start **empty** (`""`) — no seeded race
@@ -379,10 +379,12 @@ Propose-and-confirm plan **editor, never author** — `buildPlan` stays the
 author. Model keys, validator, tools, rate limit, and audit log live server-side
 in `supabase/functions/coach-agent`; the provider follows the `COACH_MODEL` name
 (default `claude-sonnet-5-5`; Mistral routes through an adapter,
-`docs/coach-agent.md`). Shared logic is plain ESM in
-`supabase/functions/_shared/coach/*.mjs`, imported by both Deno and Vitest.
+`docs/coach-agent.md`). Shared logic is TypeScript in
+`supabase/functions/_shared/coach/*.ts`, imported by Deno, Vitest and Node
+scripts (type stripping: erasable syntax only, imports keep the `.ts`
+extension, never an import from `src/`).
 `confirm` makes no model call and no server write — the client applies the
-returned plan via `applyCoachPlan`. `runDigest.mjs` ports
+returned plan via `applyCoachPlan`. `runDigest.ts` ports
 `src/utils/{geo,runSeries,runSplits,hr}.ts` — keep both ends in sync
 (parity-tested by `src/utils/runDigest.test.ts`); digests stay coordinate-free.
 **Read `docs/coach-agent.md` before touching prompts, tools, validator rules,

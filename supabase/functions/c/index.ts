@@ -8,8 +8,8 @@ import {
   CARD_API_MAX_BODY, CARD_PAGE_HEADERS, CORS_HEADERS, READ_RATE_DEFAULT, REPORT_RATE_DEFAULT, REPORT_REASON, SITE_ORIGIN,
   cardImageHeaders, cardOpenOutcome, cardPageHtml, countsCardOpen, editionLabel, embedded, fromByteaHex, hasLiveImage, isStaleImage, readCappedBytes,
   makeRateLimiter, parseCardPost, parseCardRoute, rateMax, servedCard, shareLinksAllowed, utcDayStart,
-} from "../_shared/shareCard.mjs";
-import { isBot } from "../_shared/storeRedirect.mjs";
+} from "../_shared/shareCard.ts";
+import { isBot } from "../_shared/storeRedirect.ts";
 
 const limitedRead = makeRateLimiter(rateMax(Deno.env.get("SHARE_CARD_READ_RATE_MAX"), READ_RATE_DEFAULT));
 const limitedReport = makeRateLimiter(rateMax(Deno.env.get("SHARE_CARD_REPORT_RATE_MAX"), REPORT_RATE_DEFAULT));

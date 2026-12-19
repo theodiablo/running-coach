@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { breaksRamp, liveHorizon, seenHorizon, withMoreDays, type HorizonCheck } from "./horizon";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import { addDays } from "../../supabase/functions/_shared/coach/weeks.mjs";
+import { addDays } from "../../supabase/functions/_shared/coach/weeks.ts";
 import { carryProgress } from "./plan";
 import type { Plan } from "../types";
 

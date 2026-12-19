@@ -6,8 +6,7 @@ import type { TFunction } from "i18next";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config";
 import { shareOrigin } from "./live/shareLink";
 import { fmt } from "./utils/format";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedRaceGroup from "../supabase/functions/_shared/raceGroup.mjs";
+import * as sharedRaceGroup from "../supabase/functions/_shared/raceGroup.ts";
 
 export const isGroupToken = (sharedRaceGroup as { isGroupToken: (v: unknown) => boolean }).isGroupToken;
 

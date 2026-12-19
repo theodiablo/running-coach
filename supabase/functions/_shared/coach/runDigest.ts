@@ -1,16 +1,76 @@
 // Server-side run-detail digest for get_run_detail: collapses a run_routes row into a
 // ~1-2KB coordinate-free summary. Ports src/utils/{geo,pauses,runSeries,runSplits,hr}.ts; keep in
 // sync (runDigest.test.ts). flattenTrack never emits lat/lng, so a digest cannot leak
-// location. Plain ESM; imports only runnerFacts.mjs.
+// location. Imports only runnerFacts.ts.
 
-import { runnerAge } from "./runnerFacts.mjs";
+import { runnerAge } from "./runnerFacts.ts";
+
+export type TrackPoint = readonly (number | null | undefined)[];
+export type TrackPointOrGap = TrackPoint | null;
+export type HrSample = { bpm: number; t: number };
+type Pause = [number, number];
+export type PauseWindow = readonly [number, number];
+export type FlatRow = { t: number; alt: number | null; cumKm: number; segStart: boolean };
+export type AltRow = { alt: number | null; segStart?: boolean };
+export type SeriesRow = {
+  distKm: number;
+  tSec: number;
+  elevM: number | null;
+  paceSecPerKm: number | null;
+  hr: number | null;
+};
+export type SplitRow = {
+  km: number;
+  distKm: number;
+  durationSec: number;
+  paceSecPerKm: number;
+  elevGainM: number;
+  avgHr: number | null;
+};
+export type DownsampledRow = {
+  distKm?: number;
+  tSec?: number;
+  paceSecPerKm: number | null;
+  elevM: number | null;
+  hr: number | null;
+};
+export type DigestSplit = { k: number; p: number; e: number; h: number | null; d?: number };
+export type DigestSeriesPoint = { d: number; p: number | null; e: number | null; h: number | null };
+export type DigestHrSeriesPoint = { t: number; h: number | null };
+export type DigestHrZone = { zone: string; label: string; sec: number; pctTime: number };
+export type RunDigest = {
+  runId: unknown;
+  date: unknown;
+  type: unknown;
+  distKm: number | null;
+  durationSec: number | null;
+  avgHr: number | null;
+  maxHr: number | null;
+  effort: number | null;
+  notes: string[];
+  elevGainM?: number;
+  splits?: DigestSplit[];
+  series?: (DigestSeriesPoint | DigestHrSeriesPoint)[];
+  hrZones?: DigestHrZone[];
+};
+export type HrSettings = { maxHR?: number | null; restHR?: number | null; birthYear?: number | null; [k: string]: unknown };
+export type DigestRun = {
+  id?: unknown;
+  date?: unknown;
+  type?: unknown;
+  km?: number | null;
+  durationSec?: number | null;
+  hr?: number | null;
+  hrMax?: number | null;
+  effort?: number | null;
+};
 
 const R = 6371000; // Earth's mean radius, metres
-const rad = (d) => (d * Math.PI) / 180;
+const rad = (d: number) => (d * Math.PI) / 180;
 
 // Great-circle (haversine) distance between two stored points, in metres.
 // Port of geo.ts haversineM, array-tuple form only.
-export function haversineM(a, b) {
+export function haversineM(a: TrackPoint, b: TrackPoint): number {
   const dLat = rad(Number(b[0]) - Number(a[0])), dLng = rad(Number(b[1]) - Number(a[1]));
   const s = Math.sin(dLat / 2) ** 2 +
     Math.cos(rad(Number(a[0]))) * Math.cos(rad(Number(b[0]))) * Math.sin(dLng / 2) ** 2;
@@ -22,8 +82,8 @@ export function haversineM(a, b) {
 const ALT_MAX_RATE_MPS = 1;
 const ALT_SLACK_M = 15;
 function altitudeGate() {
-  let lastAlt = null, lastT = 0;
-  return (alt, t) => {
+  let lastAlt: number | null = null, lastT = 0;
+  return (alt: number, t: number): boolean => {
     if (lastAlt != null && Number.isFinite(t) &&
         Math.abs(alt - lastAlt) > ALT_SLACK_M + ALT_MAX_RATE_MPS * Math.max(0, t - lastT) / 1000) return false;
     lastAlt = alt; lastT = t;
@@ -33,13 +93,13 @@ function altitudeGate() {
 
 // Port of pauses.ts (readPauses, pausedMsBefore, tracePausesRemoved, samplesPausesRemoved):
 // analysis runs on the moving clock, a pause between two fixes becoming a gap marker.
-export function readPauses(raw) {
+export function readPauses(raw: unknown): Pause[] {
   if (!Array.isArray(raw)) return [];
   const sorted = raw
-    .filter((w) => Array.isArray(w) && w.length >= 2 && Number.isFinite(w[0]) && Number.isFinite(w[1]) && w[1] > w[0])
-    .map((w) => [Number(w[0]), Number(w[1])])
+    .filter((w: unknown) => Array.isArray(w) && w.length >= 2 && Number.isFinite(w[0]) && Number.isFinite(w[1]) && w[1] > w[0])
+    .map((w): Pause => [Number(w[0]), Number(w[1])])
     .sort((a, b) => a[0] - b[0]);
-  const merged = [];
+  const merged: Pause[] = [];
   for (const w of sorted) {
     const last = merged[merged.length - 1];
     if (last && w[0] <= last[1]) last[1] = Math.max(last[1], w[1]);
@@ -48,7 +108,7 @@ export function readPauses(raw) {
   return merged;
 }
 
-function pausedMsBefore(pauses, t) {
+function pausedMsBefore(pauses: readonly PauseWindow[], t: number): number {
   let ms = 0;
   for (const [a, b] of pauses) {
     if (a >= t) break;
@@ -57,31 +117,32 @@ function pausedMsBefore(pauses, t) {
   return ms;
 }
 
-export function tracePausesRemoved(points, pauses) {
+export function tracePausesRemoved(points: TrackPointOrGap[], pauses: readonly PauseWindow[]): TrackPointOrGap[] {
   if (!pauses.length) return points;
-  const out = [];
-  let prevT = null;
+  const out: TrackPointOrGap[] = [];
+  let prevT: number | null = null;
   for (const p of points) {
     if (!p) { if (out.length && out[out.length - 1] != null) out.push(null); continue; }
     const t = Number(p[2]);
-    if (prevT != null && out[out.length - 1] != null && pauses.some(([a, b]) => a < t && b > prevT)) out.push(null);
+    const before = prevT;
+    if (before != null && out[out.length - 1] != null && pauses.some(([a, b]) => a < t && b > before)) out.push(null);
     out.push([p[0], p[1], t - pausedMsBefore(pauses, t), p[3] ?? null]);
     prevT = t;
   }
   return out;
 }
 
-export function samplesPausesRemoved(samples, pauses) {
+export function samplesPausesRemoved<S extends { t: number }>(samples: S[], pauses: readonly PauseWindow[]): S[] {
   if (!pauses.length) return samples;
   return samples.map((s) => ({ ...s, t: s.t - pausedMsBefore(pauses, s.t) }));
 }
 
 // Port of geo.ts flattenTrack (walkTrack: jitter-gated, gaps bridged by the
 // straight line) minus the coordinates: rows are { t, alt, cumKm, segStart }.
-export function flattenTrack(points, jitterM = 3) {
-  const out = [];
+export function flattenTrack(points: TrackPointOrGap[], jitterM = 3): FlatRow[] {
+  const out: FlatRow[] = [];
   const altOk = altitudeGate();
-  let cumM = 0, prev = null, newSeg = true;
+  let cumM = 0, prev: TrackPoint | null = null, newSeg = true;
   for (const p of points) {
     if (!p) { newSeg = true; continue; } // gap: new segment, distance bridged
     if (prev) { const d = haversineM(prev, p); if (d >= jitterM) cumM += d; }
@@ -96,8 +157,8 @@ export function flattenTrack(points, jitterM = 3) {
 // altitudes skipped). geo.ts resets the band at `null` gap markers; flattenTrack drops
 // those, so a row with segStart resets instead. Rows without segStart (per-split slices)
 // never reset, matching buildSplits.
-export function elevGainM(rows, minM = 5) {
-  let gain = 0, prev = null;
+export function elevGainM(rows: readonly (AltRow | null)[], minM = 5): number {
+  let gain = 0, prev: number | null = null;
   for (const r of rows) {
     if (!r || r.segStart) prev = null;
     if (!r) continue;
@@ -117,26 +178,26 @@ export function elevGainM(rows, minM = 5) {
 
 // Nearest sample bpm to time `t` within ±windowMs (samples time-sorted).
 // Port of runSeries.ts avgBpmIn.
-function avgBpmIn(samples, from, to) {
+function avgBpmIn(samples: readonly HrSample[], from: number, to: number): number | null {
   let lo = 0, hi = samples.length - 1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (samples[mid].t < from) lo = mid + 1;
+    if (samples[mid]!.t < from) lo = mid + 1;
     else hi = mid - 1;
   }
   let sum = 0, n = 0;
-  for (let i = lo; i < samples.length && samples[i].t <= to; i++) { sum += samples[i].bpm; n++; }
+  for (let i = lo; i < samples.length && samples[i]!.t <= to; i++) { sum += samples[i]!.bpm; n++; }
   return n ? Math.round(sum / n) : null;
 }
 
 // Port of hr.ts expandHrSamples: refill a stored (change-point + keep-alive)
 // stream to 1Hz; gaps past the keep-alive stay dropouts.
 const HR_KEEPALIVE_MS = 5000;
-export function expandHrSamples(samples, stepMs = 1000) {
+export function expandHrSamples(samples: HrSample[] | null | undefined, stepMs = 1000): HrSample[] {
   if (!samples || samples.length < 2) return samples ? samples.slice() : [];
-  const out = [];
+  const out: HrSample[] = [];
   for (let i = 0; i < samples.length; i++) {
-    const a = samples[i], b = samples[i + 1];
+    const a = samples[i]!, b = samples[i + 1];
     out.push(a);
     if (!b || b.t - a.t > HR_KEEPALIVE_MS) continue;
     for (let t = a.t + stepMs; t < b.t - stepMs / 2; t += stepMs) out.push({ bpm: a.bpm, t });
@@ -147,7 +208,11 @@ export function expandHrSamples(samples, stepMs = 1000) {
 // Port of runSeries.ts buildRunSeries: one row per real point with cumulative
 // distance, rolling ~200m distance-window pace, altitude, and HR averaged over
 // the point's own time slice. Rows are { distKm, tSec, elevM, paceSecPerKm, hr }.
-export function buildSeriesRows(points, hrSamples, opts) {
+export function buildSeriesRows(
+  points: TrackPointOrGap[],
+  hrSamples?: readonly HrSample[] | null,
+  opts?: { paceWindowM?: number; jitterM?: number; hrWindowMs?: number; hrSliceMaxMs?: number },
+): SeriesRow[] {
   const paceWindowM = opts?.paceWindowM ?? 200;
   const jitterM = opts?.jitterM ?? 3;
   const hrWindowMs = opts?.hrWindowMs ?? 4000;
@@ -156,30 +221,30 @@ export function buildSeriesRows(points, hrSamples, opts) {
 
   const flat = flattenTrack(points, jitterM);
   if (!flat.length) return [];
-  const t0 = flat[0].t;
+  const t0 = flat[0]!.t;
 
-  const rows = [];
+  const rows: SeriesRow[] = [];
   let segStartIdx = 0;
   for (let i = 0; i < flat.length; i++) {
-    const f = flat[i];
+    const f = flat[i]!;
     if (f.segStart) segStartIdx = i;
     // Rolling DISTANCE window (not time) — stored points are Douglas-Peucker
     // thinned, so a time window leaves pace null on straight sparse stretches.
-    let pace = null;
+    let pace: number | null = null;
     if (i > segStartIdx) {
       let w = i - 1;
-      while (w > segStartIdx && (f.cumKm - flat[w - 1].cumKm) * 1000 <= paceWindowM) w--;
-      const dt = (f.t - flat[w].t) / 1000;
-      const dkm = f.cumKm - flat[w].cumKm;
+      while (w > segStartIdx && (f.cumKm - flat[w - 1]!.cumKm) * 1000 <= paceWindowM) w--;
+      const dt = (f.t - flat[w]!.t) / 1000;
+      const dkm = f.cumKm - flat[w]!.cumKm;
       if (dt > 0 && dkm > 0) pace = dt / dkm;
     }
     // The point's own slice: halfway to each neighbour, never across a gap,
     // floored so dense points still catch a sample and capped so a sparse
     // stretch stays local.
-    let hrBpm = null;
+    let hrBpm: number | null = null;
     if (hr) {
-      const prev = i > segStartIdx ? flat[i - 1] : null;
-      const next = i + 1 < flat.length && !flat[i + 1].segStart ? flat[i + 1] : null;
+      const prev = i > segStartIdx ? flat[i - 1]! : null;
+      const next = i + 1 < flat.length && !flat[i + 1]!.segStart ? flat[i + 1]! : null;
       const back = Math.max(hrWindowMs, Math.min(prev ? (f.t - prev.t) / 2 : 0, hrSliceMaxMs));
       const fwd = Math.max(hrWindowMs, Math.min(next ? (next.t - f.t) / 2 : 0, hrSliceMaxMs));
       hrBpm = avgBpmIn(hr, f.t - back, f.t + fwd);
@@ -198,27 +263,27 @@ export function buildSeriesRows(points, hrSamples, opts) {
 
 // Linear-interpolated time (epoch ms) at a cumulative-km mark. Port of
 // runSplits.ts timeAtKm.
-function timeAtKm(pts, km) {
+function timeAtKm(pts: readonly FlatRow[], km: number): number {
   if (!pts.length) return 0;
-  if (km <= pts[0].cumKm) return pts[0].t;
+  if (km <= pts[0]!.cumKm) return pts[0]!.t;
   for (let i = 1; i < pts.length; i++) {
-    if (pts[i].cumKm >= km) {
-      const a = pts[i - 1], b = pts[i];
+    if (pts[i]!.cumKm >= km) {
+      const a = pts[i - 1]!, b = pts[i]!;
       const span = b.cumKm - a.cumKm;
       if (span <= 0) return b.t;
       return a.t + ((km - a.cumKm) / span) * (b.t - a.t);
     }
   }
-  return pts[pts.length - 1].t;
+  return pts[pts.length - 1]!.t;
 }
 
 // Port of idleEdges.ts idleBounds: indices (into the real fixes) of the fix the
 // runner set off from and the one they stopped at for good; null if never moved.
 const IDLE_WINDOW_MS = 60_000, IDLE_MOVING_MPS = 0.5, IDLE_OWN_PACE_SHARE = 0.4;
-const legMps = (a, b) => haversineM(a, b) / ((Number(b[2]) - Number(a[2])) / 1000);
-function heldMps(points) {
-  const legs = [];
-  let prev = null, total = 0;
+const legMps = (a: TrackPoint, b: TrackPoint) => haversineM(a, b) / ((Number(b[2]) - Number(a[2])) / 1000);
+function heldMps(points: TrackPointOrGap[]): number {
+  const legs: { v: number; dt: number }[] = [];
+  let prev: TrackPointOrGap = null, total = 0;
   for (const p of points) {
     if (prev && p && Number(p[2]) > Number(prev[2])) {
       const dt = Number(p[2]) - Number(prev[2]);
@@ -232,13 +297,13 @@ function heldMps(points) {
   for (const l of legs) if ((acc += l.dt) >= total / 4) return l.v;
   return 0;
 }
-export function idleBounds(points) {
-  const pts = points.filter((p) => !!p);
+export function idleBounds(points: TrackPointOrGap[]): { depart: number; arrive: number } | null {
+  const pts = points.filter((p): p is TrackPoint => !!p);
   const n = pts.length;
   if (n < 2) return null;
   const minMps = Math.max(IDLE_MOVING_MPS, IDLE_OWN_PACE_SHARE * heldMps(points));
-  const t = (i) => Number(pts[i][2]);
-  const moving = (i, j) => t(j) > t(i) && legMps(pts[i], pts[j]) >= minMps;
+  const t = (i: number) => Number(pts[i]![2]);
+  const moving = (i: number, j: number) => t(j) > t(i) && legMps(pts[i]!, pts[j]!) >= minMps;
 
   let d = -1;
   for (let i = 0, k = 0; i < n; i++) {
@@ -263,25 +328,25 @@ export function idleBounds(points) {
 // Port of runSplits.ts buildSplits, minus the fastest/slowest flags (the model
 // can read them off the numbers). Rows are { km, distKm, durationSec,
 // paceSecPerKm, elevGainM, avgHr }.
-export function buildSplitRows(points, hrSamples, opts) {
+export function buildSplitRows(points: TrackPointOrGap[], hrSamples?: readonly HrSample[] | null, opts?: { jitterM?: number }): SplitRow[] {
   const hr = hrSamples && hrSamples.length ? hrSamples : null;
   const pts = flattenTrack(points, opts?.jitterM ?? 3);
-  const totalKm = pts.length ? pts[pts.length - 1].cumKm : 0;
+  const totalKm = pts.length ? pts[pts.length - 1]!.cumKm : 0;
   if (pts.length < 2 || totalKm <= 0) return [];
   const edges = idleBounds(points);
-  const from = edges ? pts[edges.depart] : pts[0], to = edges ? pts[edges.arrive] : pts[pts.length - 1];
-  const movingT = (t) => Math.min(Math.max(t, from.t), to.t);
+  const from = (edges ? pts[edges.depart] : pts[0])!, to = (edges ? pts[edges.arrive] : pts[pts.length - 1])!;
+  const movingT = (t: number) => Math.min(Math.max(t, from.t), to.t);
 
-  const avgHrBetween = (t0, t1) => {
+  const avgHrBetween = (t0: number, t1: number): number | null => {
     if (!hr) return null;
     let lo = 0, hi = hr.length - 1;
-    while (lo <= hi) { const m = (lo + hi) >> 1; if (hr[m].t < t0) lo = m + 1; else hi = m - 1; }
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (hr[m]!.t < t0) lo = m + 1; else hi = m - 1; }
     let sum = 0, n = 0;
-    for (let i = lo; i < hr.length && hr[i].t <= t1; i++) { sum += hr[i].bpm; n++; }
+    for (let i = lo; i < hr.length && hr[i]!.t <= t1; i++) { sum += hr[i]!.bpm; n++; }
     return n ? Math.round(sum / n) : null;
   };
 
-  const splits = [];
+  const splits: SplitRow[] = [];
   const nFull = Math.floor(totalKm);
   for (let k = 0; k < nFull || (k === nFull && totalKm - nFull > 0.001); k++) {
     const startKm = k;
@@ -316,23 +381,23 @@ export const HR_ZONES = [
   { n: 5, name: "VO2 Max", lo: 0.90, hi: 1.00 },
 ];
 
-export const tanakaMaxHR = (age) => Math.round(208 - 0.7 * age);
+export const tanakaMaxHR = (age: number) => Math.round(208 - 0.7 * age);
 
 // Port of hr.ts effectiveMaxHR (`today` injectable for deterministic tests).
-export function effectiveMaxHR(s, today) {
+export function effectiveMaxHR(s: HrSettings, today?: Date): number {
   if (s.maxHR) return s.maxHR;
   const age = runnerAge(s, today);
   return age != null ? tanakaMaxHR(age) : 0;
 }
 
-function hrZoneBpm(loPct, hiPct, maxHR, restHR) {
+function hrZoneBpm(loPct: number, hiPct: number, maxHR: number, restHR: number): { lo: number; hi: number } | null {
   if (!maxHR) return null;
   const hrr = maxHR - restHR;
   if (hrr <= 0) return null;
   return { lo: Math.round(hrr * loPct + restHR), hi: Math.round(hrr * hiPct + restHR) };
 }
 
-export function runZoneIndex(hr, maxHR, restHR) {
+export function runZoneIndex(hr: number | null | undefined, maxHR: number, restHR: number): number | null {
   if (!hr || !maxHR) return null;
   const idx = HR_ZONES.findIndex((z, i) => {
     const r = hrZoneBpm(z.lo, z.hi, maxHR, restHR);
@@ -344,15 +409,20 @@ export function runZoneIndex(hr, maxHR, restHR) {
 
 // Port of hr.ts timeInZones — per-zone seconds from a raw { bpm, t } stream,
 // inter-sample gaps capped (default 10s) so pauses can't inflate a zone.
-export function timeInZones(samples, maxHR, restHR, opts) {
+export function timeInZones(
+  samples: readonly HrSample[] | null | undefined,
+  maxHR: number,
+  restHR: number,
+  opts?: { capSec?: number },
+): { zone: number; sec: number }[] {
   if (!maxHR || !samples || samples.length < 2) return [];
   const capMs = (opts?.capSec ?? 10) * 1000;
   const sec = [0, 0, 0, 0, 0];
   let any = false;
   for (let i = 1; i < samples.length; i++) {
-    const dt = Math.min(Math.max(0, samples[i].t - samples[i - 1].t), capMs);
-    const z = runZoneIndex(samples[i - 1].bpm, maxHR, restHR);
-    if (z) { sec[z - 1] += dt / 1000; any = true; }
+    const dt = Math.min(Math.max(0, samples[i]!.t - samples[i - 1]!.t), capMs);
+    const z = runZoneIndex(samples[i - 1]!.bpm, maxHR, restHR);
+    if (z) { sec[z - 1]! += dt / 1000; any = true; }
   }
   return any ? sec.map((s, i) => ({ zone: i + 1, sec: s })) : [];
 }
@@ -360,27 +430,27 @@ export function timeInZones(samples, maxHR, restHR, opts) {
 // Downsample series rows into ~n even buckets along `key` ("distKm" or "tSec"):
 // median pace, mean HR, and last elevation per bucket — enough shape for the
 // model to spot fades/spikes without hundreds of rows.
-export function downsampleSeries(rows, n = 60, key = "distKm") {
+export function downsampleSeries(rows: DownsampledRow[], n = 60, key: "distKm" | "tSec" = "distKm"): DownsampledRow[] {
   if (!rows.length) return [];
-  const span = rows[rows.length - 1][key] - rows[0][key];
-  if (span <= 0) return [rows[rows.length - 1]];
-  const start = rows[0][key];
-  const buckets = Array.from({ length: n }, () => []);
+  const span = rows[rows.length - 1]![key]! - rows[0]![key]!;
+  if (span <= 0) return [rows[rows.length - 1]!];
+  const start = rows[0]![key]!;
+  const buckets: DownsampledRow[][] = Array.from({ length: n }, () => []);
   for (const r of rows) {
-    const i = Math.min(n - 1, Math.floor(((r[key] - start) / span) * n));
-    buckets[i].push(r);
+    const i = Math.min(n - 1, Math.floor(((r[key]! - start) / span) * n));
+    buckets[i]!.push(r);
   }
-  const median = (xs) => {
+  const median = (xs: number[]): number | null => {
     if (!xs.length) return null;
     const s = [...xs].sort((a, b) => a - b);
-    return s[s.length >> 1];
+    return s[s.length >> 1]!;
   };
-  const out = [];
+  const out: DownsampledRow[] = [];
   for (const b of buckets) {
     if (!b.length) continue;
-    const last = b[b.length - 1];
-    const paces = b.map((r) => r.paceSecPerKm).filter((p) => p != null);
-    const hrs = b.map((r) => r.hr).filter((h) => h != null);
+    const last = b[b.length - 1]!;
+    const paces = b.map((r) => r.paceSecPerKm).filter((p): p is number => p != null);
+    const hrs = b.map((r) => r.hr).filter((h): h is number => h != null);
     out.push({
       [key]: last[key],
       paceSecPerKm: median(paces),
@@ -391,21 +461,27 @@ export function downsampleSeries(rows, n = 60, key = "distKm") {
   return out;
 }
 
-const round2 = (x) => Math.round(x * 100) / 100;
+const round2 = (x: number) => Math.round(x * 100) / 100;
 
 // Compose the digest the model sees. `run` is the rc_runs entry, `points` /
 // `stats` the run_routes row, `settings` the rc_settings blob (for HR zones).
 // Degenerate inputs produce a header + explanatory `notes`, never a throw.
 // `today` is optional (tests inject it for a deterministic Tanaka estimate).
-export function buildRunDigest({ run, points, stats, settings, today = undefined }) {
+export function buildRunDigest({ run, points, stats, settings, today = undefined }: {
+  run: DigestRun;
+  points: unknown;
+  stats?: { pauses?: unknown; hrSamples?: unknown } | null;
+  settings?: HrSettings | null;
+  today?: Date | undefined;
+}): RunDigest {
   const pauses = readPauses(stats?.pauses);
   const pts = tracePausesRemoved(Array.isArray(points) ? points : [], pauses);
   const hrSamples = samplesPausesRemoved(expandHrSamples(Array.isArray(stats?.hrSamples) ? stats.hrSamples : []), pauses);
   const maxHR = effectiveMaxHR(settings ?? {}, today);
   const restHR = (settings?.restHR) || 60; // match every other zone call site's fallback
 
-  const notes = [];
-  const digest = {
+  const notes: string[] = [];
+  const digest: RunDigest = {
     runId: run.id,
     date: run.date,
     type: run.type,
@@ -433,7 +509,7 @@ export function buildRunDigest({ run, points, stats, settings, today = undefined
     const seriesRows = buildSeriesRows(pts, hrSamples);
     const allSplits = buildSplitRows(pts, hrSamples);
     digest.splits = allSplits.slice(0, 45).map((s) => {
-      const row = { k: s.km, p: Math.round(s.paceSecPerKm), e: s.elevGainM, h: s.avgHr };
+      const row: DigestSplit = { k: s.km, p: Math.round(s.paceSecPerKm), e: s.elevGainM, h: s.avgHr };
       if (s.distKm < 0.995) row.d = round2(s.distKm);
       return row;
     });
@@ -441,7 +517,7 @@ export function buildRunDigest({ run, points, stats, settings, today = undefined
       notes.push(`splits truncated to the first 45 of ${allSplits.length} km — the downsampled series still covers the whole run`);
     }
     digest.series = downsampleSeries(seriesRows, 50, "distKm").map((r) => ({
-      d: round2(r.distKm),
+      d: round2(r.distKm!),
       p: r.paceSecPerKm == null ? null : Math.round(r.paceSecPerKm),
       e: r.elevM == null ? null : Math.round(r.elevM),
       h: r.hr == null ? null : Math.round(r.hr),
@@ -450,9 +526,9 @@ export function buildRunDigest({ run, points, stats, settings, today = undefined
   } else {
     // HR-only route (e.g. a watch import without GPS): time-indexed HR series.
     notes.push("GPS was not recorded for this run — heart-rate detail only");
-    const rows = hrSamples.map((s) => ({ tSec: (s.t - hrSamples[0].t) / 1000, hr: s.bpm, paceSecPerKm: null, elevM: null }));
+    const rows = hrSamples.map((s) => ({ tSec: (s.t - hrSamples[0]!.t) / 1000, hr: s.bpm, paceSecPerKm: null, elevM: null }));
     digest.series = downsampleSeries(rows, 50, "tSec").map((r) => ({
-      t: Math.round(r.tSec),
+      t: Math.round(r.tSec!),
       h: r.hr == null ? null : Math.round(r.hr),
     }));
   }
@@ -463,7 +539,7 @@ export function buildRunDigest({ run, points, stats, settings, today = undefined
       const total = zones.reduce((a, z) => a + z.sec, 0) || 1;
       digest.hrZones = zones.map((z) => ({
         zone: `Z${z.zone}`,
-        label: HR_ZONES[z.zone - 1].name,
+        label: HR_ZONES[z.zone - 1]!.name,
         sec: Math.round(z.sec),
         pctTime: Math.round((z.sec / total) * 100),
       }));

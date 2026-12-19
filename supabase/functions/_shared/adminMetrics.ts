@@ -1,14 +1,82 @@
 // admin-metrics, pure half: who may read the metrics, what the coach cost, and
-// the weekly digest's text. Plain ESM so Vitest covers it
+// the weekly digest's text. Vitest covers it
 // (src/utils/adminMetrics.test.ts). docs/product-metrics.md.
 
-import { jwtClaims } from "./appleAuth.mjs";
-import { formatCrashSection } from "./crashes.mjs";
+import { jwtClaims } from "./appleAuth.ts";
+import { formatCrashSection, type CrashRow } from "./crashes.ts";
+
+type Counts = Record<string, number>;
+type SignupsWeek = { onboarded: number; planned: number; ran: number; by_provider?: Counts };
+type LiveMetrics = {
+  runs_7d: number; runners_7d: number; runs_prev7d: number; public_7d: number; watched_7d: number;
+  watched_prev7d: number; page_loads_7d: number; runners_with_link: number;
+  cheered_7d?: number | null; cheers_7d?: number | null; cheered_prev7d?: number | null; cheers_prev7d?: number | null;
+};
+type QrMetrics = { "7d": number; prev7d: number; by_platform_7d?: Counts; by_src_7d?: Counts | null | undefined };
+type ShareKept = { shared: number; closed: number };
+type ShareCardMetrics = {
+  "7d": {
+    opened: { finish: number; detail: number };
+    opened_by_platform?: Counts;
+    shared: number;
+    saved: number;
+    kept: ShareKept;
+    changed: ShareKept;
+    handoffs?: Counts;
+  };
+};
+type MomentCounts = { opened?: number; shared?: number; saved?: number };
+type ShareMomentsMetrics = { "7d"?: Record<string, MomentCounts | undefined>; total?: Record<string, MomentCounts | undefined> };
+type SignupSourceMetrics = { month?: Counts; prev_month?: Counts; total?: Counts; since?: string | null };
+type SignupLinkMetrics = SignupSourceMetrics;
+type RaceGroupMetrics = {
+  opens_last_week?: { ok?: number; full?: number; gone?: number };
+  created_7d: number; joins_7d: number; new_runner_joins_7d: number; active: number;
+};
+type SharePageMetrics = {
+  created_7d?: { route?: number; number?: number; week?: number } & Counts;
+  opens_last_week?: { ok?: number; gone?: number };
+  live: number; removed: number; live_images: number;
+};
+
+// The admin_metrics() RPC's JSON, as far as the digest reads it; later sections are absent before their migration.
+export type Metrics = {
+  generated_at: string;
+  users: {
+    total: number; new_7d: number; new_prev7d: number; onboarded: number; premium: number;
+    new_30d?: number; signups_7d?: SignupsWeek | null;
+  };
+  active: { "7d": number; prev7d: number; "30d": number };
+  runs: {
+    "7d": number; prev7d: number; runners_7d: number; gps_7d: number; cross_training_7d: number; km_7d: number;
+    total?: number;
+  };
+  plans: { total: number; upcoming_race: number; by_style: Counts };
+  coach: {
+    conversations_7d: number; conversations_prev7d: number; users_7d: number; accepted_7d: number;
+    conversations_total?: number;
+    tokens?: Record<string, TokensByModel | undefined>;
+  };
+  feedback: { beta_7d: number; coach_flags_7d: number; beta_total?: number; coach_flags_total?: number };
+  integrations: Counts;
+  signup_source?: SignupSourceMetrics | null;
+  signup_link?: SignupLinkMetrics | null;
+  race_groups?: RaceGroupMetrics | null;
+  share_page?: SharePageMetrics | null;
+  qr?: QrMetrics | null;
+  share_card?: ShareCardMetrics | null;
+  share_moments?: ShareMomentsMetrics | null;
+  live?: LiveMetrics | null;
+};
 
 // USD per million tokens, Anthropic list price. Ignores prompt caching, so the
 // figure is an estimate; a model missing here is reported as unpriced, never
 // guessed.
-export const MODEL_PRICES = {
+export type ModelPrice = { input: number; output: number };
+export type ModelTokens = { input?: number; output?: number; rounds?: number };
+export type TokensByModel = Record<string, ModelTokens>;
+
+export const MODEL_PRICES: Record<string, ModelPrice> = {
   "claude-opus-5-5": { input: 4, output: 20 },
   "claude-opus-5": { input: 5, output: 25 },
   "claude-sonnet-5-5": { input: 2, output: 10 },
@@ -18,10 +86,10 @@ export const MODEL_PRICES = {
   "claude-haiku-4-5": { input: 1, output: 5 },
 };
 
-export function estimateCost(byModel) {
+export function estimateCost(byModel: unknown): { usd: number; unpriced: string[] } {
   let usd = 0;
-  const unpriced = [];
-  for (const [model, t] of Object.entries(byModel ?? {})) {
+  const unpriced: string[] = [];
+  for (const [model, t] of Object.entries((byModel ?? {}) as TokensByModel)) {
     const price = MODEL_PRICES[model];
     if (!price) {
       unpriced.push(model);
@@ -33,7 +101,7 @@ export function estimateCost(byModel) {
 }
 
 // Constant-time over the longer input, so neither content nor length leaks.
-export function safeEqual(a, b) {
+export function safeEqual(a: unknown, b: unknown): boolean {
   const x = new TextEncoder().encode(String(a ?? ""));
   const y = new TextEncoder().encode(String(b ?? ""));
   let diff = x.length ^ y.length;
@@ -43,30 +111,30 @@ export function safeEqual(a, b) {
 
 // `jwt` must already be verified (auth.getUser succeeded on it): this only
 // reads its claims. A password alone is not enough to read company metrics.
-export function isAdminCaller({ userId, jwt }, adminUserId) {
+export function isAdminCaller({ userId, jwt }: { userId?: string | null | undefined; jwt: unknown }, adminUserId: string | null | undefined): boolean {
   if (!adminUserId || userId !== adminUserId) return false;
   return jwtClaims(jwt)?.aal === "aal2";
 }
 
-const usd = (n) => `$${n.toFixed(2)}`;
-const prev = (n) => `(prev ${n})`;
-const tally = (obj) =>
+const usd = (n: number): string => `$${n.toFixed(2)}`;
+const prev = (n: unknown): string => `(prev ${n})`;
+const tally = (obj: Record<string, number> | null | undefined): string =>
   Object.entries(obj ?? {})
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([k, n]) => `${k} ${n}`)
     .join(", ") || "none";
-const row = (label, value) => `  ${label.padEnd(18)}${value}`;
+const row = (label: string, value: unknown): string => `  ${label.padEnd(18)}${value}`;
 
 // Says which window an unpriced model touched.
-function unpricedNote(tokens, model) {
+function unpricedNote(tokens: Metrics["coach"]["tokens"], model: string): string {
   const w = tokens?.["7d"]?.[model] ? "7d" : "30d";
   return `${model}, ${tokens?.[w]?.[model]?.rounds ?? 0} turns ${w === "7d" ? "this week" : "in the last 30 days"}`;
 }
 
-const signupsLine = (s) => `${s.onboarded} onboarded, ${s.planned} built a plan, ${s.ran} logged a run`;
+const signupsLine = (s: SignupsWeek): string => `${s.onboarded} onboarded, ${s.planned} built a plan, ${s.ran} logged a run`;
 
 // "Watched" = at least one public watch-page load saw the run live; page loads are not people.
-function liveSection(l) {
+function liveSection(l: LiveMetrics): string[] {
   return [
     "",
     "Live sharing (by run start)",
@@ -80,7 +148,7 @@ function liveSection(l) {
 }
 
 // `src` is the printed slug: flyers, social profiles, and share-<style> from share cards.
-function storeLinkSection(q) {
+function storeLinkSection(q: QrMetrics): string[] {
   return [
     "",
     "Store link scans (/get)",
@@ -90,13 +158,13 @@ function storeLinkSection(q) {
 }
 
 // Share rate per visit: first hand-offs / (first hand-offs + visits closed unshared).
-const shareRate = (g) => {
+const shareRate = (g: ShareKept): string => {
   const visits = g.shared + g.closed;
   return visits ? `${Math.round((100 * g.shared) / visits)}% of ${visits}` : "no visits";
 };
 
 // Approximate: inserts are best-effort, and any signed-in client can add rows.
-function shareCardSection(s) {
+function shareCardSection(s: ShareCardMetrics): string[] {
   const week = s["7d"];
   return [
     "",
@@ -110,10 +178,10 @@ function shareCardSection(s) {
 }
 
 // The cards that are not a run's, one line per style with any activity; absent before the migration.
-const MOMENT_STYLES = [["badge", "badge"], ["badges", "badges progress"], ["stats", "stats"], ["year", "year in review"]];
+const MOMENT_STYLES: [string, string][] = [["badge", "badge"], ["badges", "badges progress"], ["stats", "stats"], ["year", "year in review"]];
 
-function shareMomentsSection(s) {
-  const week = s["7d"] ?? {};
+function shareMomentsSection(s: ShareMomentsMetrics): string[] {
+  const week: Record<string, MomentCounts | undefined> = s["7d"] ?? {};
   const lines = MOMENT_STYLES.flatMap(([key, label]) => {
     const m = week[key];
     if (!m || !(m.opened || m.shared || m.saved)) return [];
@@ -124,12 +192,12 @@ function shareMomentsSection(s) {
 
 // The onboarding question, counted per calendar month for runners who were shown it and
 // finished onboarding. A skipped question is `unanswered`.
-const sourceLine = ({ unanswered = 0, ...answers }) => {
+const sourceLine = ({ unanswered = 0, ...answers }: Record<string, number>): string => {
   const answered = Object.values(answers).reduce((a, n) => a + n, 0);
   return answered + unanswered ? `${answered} of ${answered + unanswered} answered: ${tally(answers)}` : "nobody asked yet";
 };
 
-function signupSourceSection(s) {
+function signupSourceSection(s: SignupSourceMetrics): string[] {
   return [
     "",
     "How new runners found the app (calendar months, approximate)",
@@ -141,11 +209,11 @@ function signupSourceSection(s) {
 
 // Which kind of link brought each new runner, Android and web only (iPhone is unmeasured), so it is not
 // comparable row by row with the question above: different denominators. Fixed order, zeros kept.
-const LINK_ORDER = [["share_card", "share card"], ["live", "live"], ["invite", "invite"], ["flyer", "flyer"], ["other", "other"], ["none", "none"]];
-const linkLine = (w) =>
+const LINK_ORDER: [string, string][] = [["share_card", "share card"], ["live", "live"], ["invite", "invite"], ["flyer", "flyer"], ["other", "other"], ["none", "none"]];
+const linkLine = (w: Record<string, number>): string =>
   LINK_ORDER.some(([k]) => w[k]) ? LINK_ORDER.map(([k, label]) => `${label} ${w[k] ?? 0}`).join(" \u00b7 ") : "none measured yet";
 
-function signupLinkSection(s) {
+function signupLinkSection(s: SignupLinkMetrics): string[] {
   return [
     "",
     "Which link brought new runners (Android and web, calendar months, approximate)",
@@ -156,7 +224,7 @@ function signupLinkSection(s) {
 }
 
 // Counted from member rows; opens are last full week's invite-page totals (an anonymous weekly counter).
-function raceGroupsSection(g) {
+function raceGroupsSection(g: RaceGroupMetrics): string[] {
   const o = g.opens_last_week ?? {};
   const opened = (o.ok ?? 0) + (o.full ?? 0) + (o.gone ?? 0);
   const odd = [o.full ? `${o.full} full` : null, o.gone ? `${o.gone} dead links` : null].filter(Boolean).join(", ");
@@ -170,7 +238,7 @@ function raceGroupsSection(g) {
 }
 
 // Counted from share_cards rows; opens are last full week's page totals (an anonymous weekly counter).
-function sharePageSection(p) {
+function sharePageSection(p: SharePageMetrics): string[] {
   const created = p.created_7d ?? {};
   const o = p.opens_last_week ?? {};
   const total = (created.route ?? 0) + (created.number ?? 0) + (created.week ?? 0);
@@ -183,9 +251,12 @@ function sharePageSection(p) {
   ];
 }
 
-export function formatDigest(m, { crashes = null } = {}) {
+export function formatDigest(
+  m: Metrics,
+  { crashes = null }: { crashes?: CrashRow[] | Error | null } = {},
+): { subject: string; text: string } {
   const day = String(m.generated_at).slice(0, 10);
-  const cost = Object.fromEntries(["7d", "30d"].map((w) => [w, estimateCost(m.coach.tokens?.[w])]));
+  const cost = Object.fromEntries(["7d", "30d"].map((w) => [w, estimateCost(m.coach.tokens?.[w])])) as Record<"7d" | "30d", ReturnType<typeof estimateCost>>;
   // Only models used lately: an old provider's all-time turns aren't news every week.
   const unpriced = [...new Set(Object.values(cost).flatMap((c) => c.unpriced))].sort();
   const signups = m.users.signups_7d;

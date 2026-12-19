@@ -3,9 +3,11 @@ import { buildPlan } from "./plan";
 import { STYLE_IDS } from "./planStyles";
 import { renderSd } from "./sessionDesc";
 import { cleanDesc, ymd } from "./format";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { applyToolCall } from "../../supabase/functions/_shared/coach/tools.mjs";
+import { applyToolCall as applyToolCallRaw } from "../../supabase/functions/_shared/coach/tools.ts";
 import type { PlanSessionInput } from "./plan";
+
+type Built = ReturnType<typeof buildPlan>;
+const applyToolCall = applyToolCallRaw as unknown as (plan: Built, name: string, input: Record<string, unknown>) => Built;
 
 const dayAfter = (from: string, days: number) => { const d = new Date(from + "T00:00:00"); d.setDate(d.getDate() + days); return ymd(d); };
 

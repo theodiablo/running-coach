@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations.
-import { envInt } from "../supabase/functions/_shared/envInt.mjs";
+import { envInt } from "../supabase/functions/_shared/envInt.ts";
 
 describe("envInt", () => {
   it("parses a non-negative integer", () => {

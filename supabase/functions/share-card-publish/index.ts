@@ -7,7 +7,7 @@ import {
   CAP_ERRCODES, CORS_HEADERS, MAX_BODY_BYTES, MAX_PNG_BYTES, cardHash, checkPng, embedded, imageDecision, imageExpiry,
   isCardToken, isStaleImage, mintCardToken, parsePublishRequest, publishLimit, readCappedBytes, sha256Hex, shareLinksAllowed, toByteaHex,
   validatePublicCard, withVerifiedEdition,
-} from "../_shared/shareCard.mjs";
+} from "../_shared/shareCard.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 

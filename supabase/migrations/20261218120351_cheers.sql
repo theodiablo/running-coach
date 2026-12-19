@@ -4,7 +4,7 @@
 alter table public.live_runs
   add column if not exists accepts_cheers boolean not null default false;
 
--- One count per broadcast, on the ledger row that already outlives the live row. 500 = CHEERS_MAX (_shared/liveCheer.mjs).
+-- One count per broadcast, on the ledger row that already outlives the live row. 500 = CHEERS_MAX (_shared/liveCheer.ts).
 alter table public.live_broadcasts
   add column if not exists accepts_cheers boolean not null default false,
   add column if not exists cheers integer not null default 0 check (cheers between 0 and 500);

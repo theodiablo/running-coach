@@ -4,7 +4,7 @@
 // IP or user agent. Public by design, so no JWT. docs/store-redirect.md.
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { routeScan } from "../_shared/storeRedirect.mjs";
+import { routeScan } from "../_shared/storeRedirect.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 

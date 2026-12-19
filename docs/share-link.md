@@ -128,7 +128,7 @@ type PublicCard = { v: 1; locale: "en" | "fr" | "es"; source: string | null; che
 
 ### Validation, server-side
 
-`supabase/functions/_shared/shareCard.mjs` (plain ESM for Deno and Vitest):
+`supabase/functions/_shared/shareCard.ts` (shared by Deno and Vitest):
 `validatePublicCard(json)` **rebuilds** the card field by field (input is never
 passed through) or answers `invalid`. The client runs it before sending.
 
@@ -554,7 +554,7 @@ turn the page into "no longer shared".
 
 ### Work packages (one PR; each leaves lint, typecheck and tests green)
 
-1. **Core and serializer**: create `supabase/functions/_shared/shareCard.mjs`
+1. **Core and serializer**: create `supabase/functions/_shared/shareCard.ts`
    (token, allowlist, per-field rules, brand list, `validatePublicCard`, PNG
    chunk check, `cardPageHtml`, edition-label port, rate helpers),
    `src/share/publicCard.ts` (re-clip, normalisation), `drawRoutePaths` in

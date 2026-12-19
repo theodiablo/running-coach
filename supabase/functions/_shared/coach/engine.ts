@@ -2,11 +2,66 @@
 // from the edge function so it's unit-testable (Vitest + MOCK_LLM; the edge
 // function injects the real Anthropic SDK call). Invariants: docs/coach-agent.md.
 
-import { validatePlan, formatValidation, steepStart } from "./validation.mjs";
-import { TOOL_DEFS, applyToolCall, assessGoalFeasibility, assessWeekAdherence, CoachToolError, RULE_WHY } from "./tools.mjs";
-import { isElapsedWeek, todayYmd, WEEKLY_REVIEW_MARK } from "./weeks.mjs";
-import { openGoalLine } from "./open.mjs";
-import { raceStatusLine } from "./phase.mjs";
+import type { CoachPlan, CoachWeek } from "./recovery.ts";
+import type { RaceStatus } from "./phase.ts";
+import { validatePlan, formatValidation, steepStart } from "./validation.ts";
+import type { ValidationResult } from "./validation.ts";
+import type { FeasibilityGoal, FeasibilityRun, ToolDef } from "./tools.ts";
+import { TOOL_DEFS, applyToolCall, assessGoalFeasibility, assessWeekAdherence, CoachToolError, RULE_WHY } from "./tools.ts";
+import { isElapsedWeek, todayYmd, WEEKLY_REVIEW_MARK } from "./weeks.ts";
+import { openGoalLine } from "./open.ts";
+import { raceStatusLine } from "./phase.ts";
+
+export type TextBlock = { type: "text"; text: string };
+export type ToolUseBlock = { type: "tool_use"; id: string; name: string; input: unknown };
+export type ToolResultBlock = { type: "tool_result"; tool_use_id: string; content: unknown; is_error?: boolean };
+export type ModelBlock = TextBlock | ToolUseBlock | ToolResultBlock | { type: string };
+export type ModelMessage = { role: "user" | "assistant"; content: string | ModelBlock[] };
+export type ModelUsage = { input_tokens: number; output_tokens: number };
+export type ModelResponse = { content: ModelBlock[]; stop_reason?: string | null; usage?: Partial<ModelUsage> | null };
+export type CallModel = (messages: ModelMessage[], tools?: readonly ToolDef[]) => Promise<ModelResponse>;
+
+export type EnginePlan = CoachPlan & { horizon?: { challenging?: boolean } };
+export type EngineRun = FeasibilityRun & { id?: string; hasDetail?: boolean };
+export type EngineContext = {
+  plan: EnginePlan;
+  recentRuns?: EngineRun[];
+  today?: string;
+  report?: string;
+  reportLabel?: string | null;
+  runnerAge?: number | null;
+  trainingLevel?: string | null;
+  goal: FeasibilityGoal & { kind?: string; target?: string | null };
+  raceStatus?: RaceStatus | null;
+  userContext?: { notes?: string | null } | null;
+  targetPace?: number;
+  replyLanguage?: string;
+};
+export type HistoryRound = {
+  user_feedback?: string | null;
+  rationale?: string | null;
+  tool_calls?: readonly { name: string; input?: unknown }[] | null;
+  outcome?: string;
+};
+export type RunDetail = { unavailable?: unknown; [k: string]: unknown };
+export type FetchRunDetail = (runId: string) => Promise<RunDetail | null | undefined>;
+export type MemorySuggestion = { text: string };
+export type RunDetailFetch = { runId: string; digest: RunDetail };
+export type ToolCallRecord = { name: string; input: unknown };
+export type ProposalResult =
+  | {
+    status: "proposed"; plan: EnginePlan; changed: boolean; rationale: string; toolCalls: ToolCallRecord[];
+    memorySuggestions: MemorySuggestion[]; runDetailFetches: RunDetailFetch[]; usage: ModelUsage; validation: ValidationResult;
+  }
+  | {
+    status: "no_valid_adjustment"; rationale: string; toolCalls: ToolCallRecord[];
+    memorySuggestions: MemorySuggestion[]; runDetailFetches: RunDetailFetch[]; usage: ModelUsage;
+    plan?: undefined; changed?: undefined; validation?: undefined;
+  };
+
+const prop = (o: unknown, k: string): unknown => (o as Record<string, unknown> | null | undefined)?.[k];
+
+const RULE_WHY_BY_CODE: Record<string, string | undefined> = RULE_WHY;
 
 export const MAX_VALIDATOR_RETRIES = 3;
 // Hard ceiling on model calls per round, so a pathological tool-call loop
@@ -74,14 +129,14 @@ export const WEEKLY_REVIEW_REPORT = `${WEEKLY_REVIEW_MARK} Write this runner's w
 const MAX_MEMORY_SUGGESTIONS = 2;
 const MAX_MEMORY_LINE_CHARS = 180;
 
-const memoryKey = (s) => String(s || "")
+const memoryKey = (s: unknown): string => String(s || "")
   .toLowerCase()
   .replace(/^\d{4}-\d{2}-\d{2}:\s*/, "")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
 
-function suggestMemory(input, context, suggestions) {
-  const raw = String(input?.memory || "").replace(/^\d{4}-\d{2}-\d{2}:\s*/, "").replace(/\s+/g, " ").trim();
+function suggestMemory(input: unknown, context: EngineContext, suggestions: MemorySuggestion[]): string {
+  const raw = String(prop(input, "memory") || "").replace(/^\d{4}-\d{2}-\d{2}:\s*/, "").replace(/\s+/g, " ").trim();
   if (raw.length < 8) return "Rejected: memory is too short to be useful.";
   const lower = raw.toLowerCase();
   if (/^(thanks?|great|ok|okay|cool|nice|good|bad|frustrated|annoyed)[.! ]*$/i.test(raw)) {
@@ -108,8 +163,10 @@ function suggestMemory(input, context, suggestions) {
 // in runDetailFetches for the audit log. fetchRunDetail is injected (RLS-scoped closure), resolves to a digest
 // or { unavailable: string }, never throws. Absence is a NON-error tool_result (is_error invites retry loops;
 // it is reserved for malformed input and the fetch budget).
-async function handleRunDetail(input, context, fetchRunDetail, runDetailFetches) {
-  const runId = String(input?.run_id || "").trim();
+async function handleRunDetail(
+  input: unknown, context: EngineContext, fetchRunDetail: FetchRunDetail | null, runDetailFetches: RunDetailFetch[],
+): Promise<string> {
+  const runId = String(prop(input, "run_id") || "").trim();
   if (!runId) throw new CoachToolError("BAD_INPUT", "run_id is required — use the id of a run from RECENT RUNS.");
   // Only runs the model was shown are fetchable: an id outside the RECENT RUNS
   // window never reaches the database. These absence answers come BEFORE the
@@ -132,28 +189,30 @@ async function handleRunDetail(input, context, fetchRunDetail, runDetailFetches)
     JSON.stringify(detail);
 }
 
-const riskText = (context, history, message) => [
+const riskText = (context: EngineContext, history: readonly HistoryRound[] | undefined, message: string | null | undefined): string => [
   context.report,
   message,
   ...(history || []).map(r => r.user_feedback),
 ].filter(Boolean).join("\n").toLowerCase();
-const latestUserText = (context, message) => String(message ?? context.report ?? "").toLowerCase();
+const latestUserText = (context: EngineContext, message: string | null | undefined): string => String(message ?? context.report ?? "").toLowerCase();
 // Safety keyword detection runs on the runner's own words (en/es/fr). CRITICAL: input is accent-normalized
 // first (`norm`), because ASCII `\b` and the alternations miss accented characters ("malgré la douleur" once
 // slipped past). BLOCK-side detectors fire in every language; hasResolvedRisk is deliberately English-only:
 // missing a resolution keeps the guard cautious, while an over-eager es/fr match could wrongly unblock add_session.
-const norm = (raw) => String(raw ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-const hasPainOrIllness = (raw) => { const s = norm(raw); return /\b(pain|hurt|hurts|injur|niggle|sore|ache|aching|ill|sick|fever|flu|covid|fatigue|fatigued|exhausted|shin|knee|ankle|calf|hamstring|achilles|hip|foot|plantar)\b|\b(a|my|have|had|with|caught|getting|from) cold\b|\b(dolor|duele|duelen|lesion|lesionad\w*|molestias?|enferm\w*|fiebre|gripe|resfriad\w*|agotad\w*|fatigad\w*|rodilla|tobillo|gemelo|pantorrilla|isquio\w*|tendon|cadera|espinilla)\b|\b(douleur|blessur\w*|blesse\w*|malade|fievre|grippe|rhume|epuis\w*|fatigu\w*|genou|cheville|mollet|ischio\w*|hanche|tibia)\b|\bmal\s+(au|aux|a la|a l)\b/i.test(s); };
-function hasResolvedRisk(raw) {
+const norm = (raw: unknown): string => String(raw ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const hasPainOrIllness = (raw: unknown): boolean => { const s = norm(raw); return /\b(pain|hurt|hurts|injur|niggle|sore|ache|aching|ill|sick|fever|flu|covid|fatigue|fatigued|exhausted|shin|knee|ankle|calf|hamstring|achilles|hip|foot|plantar)\b|\b(a|my|have|had|with|caught|getting|from) cold\b|\b(dolor|duele|duelen|lesion|lesionad\w*|molestias?|enferm\w*|fiebre|gripe|resfriad\w*|agotad\w*|fatigad\w*|rodilla|tobillo|gemelo|pantorrilla|isquio\w*|tendon|cadera|espinilla)\b|\b(douleur|blessur\w*|blesse\w*|malade|fievre|grippe|rhume|epuis\w*|fatigu\w*|genou|cheville|mollet|ischio\w*|hanche|tibia)\b|\bmal\s+(au|aux|a la|a l)\b/i.test(s); };
+function hasResolvedRisk(raw: unknown): boolean {
   const s = norm(raw);
   const positive = /\b(no|without|zero)\b[^.\n]{0,30}\b(pain|hurt|soreness|ache|illness|fever|fatigue|symptoms)\b|\b(pain|hurt|soreness|ache|illness|fever|fatigue|symptoms)\b[^.\n]{0,30}\b(gone|passed|resolved|cleared|better|fine)\b|\b(recovered|back to normal|feel normal|feeling normal)\b/i.test(s);
   if (!positive) return false;
   return !/\b(not|never|still|isn't|isnt|wasn't|wasnt|hasn't|hasnt|haven't|havent|don't|dont|doesn't|doesnt)\b[^.\n]{0,40}\b(gone|passed|resolved|cleared|better|fine|recovered|back to normal|feel normal|feeling normal)\b|\b(pain|hurt|soreness|ache|illness|fever|fatigue|symptoms)\b[^.\n]{0,30}\b(not|never|still|isn't|isnt|wasn't|wasnt|hasn't|hasnt|haven't|havent)\b[^.\n]{0,20}\b(gone|passed|resolved|cleared|better|fine)\b/i.test(s);
 }
-const hasMissedWeek = (raw) => { const s = norm(raw); return /\b(missed|skipped|lost)\b[^.\n]{0,40}\b(week|7 days|several days)\b|\b(week|7 days)\b[^.\n]{0,40}\b(missed|off|skipped)\b|\b(perd\w*|salt\w*|falt\w*|rat\w*|manqu\w*|saut\w*)\b[^.\n]{0,40}\b(semana|semaine)\b|\b(semana|semaine)\b[^.\n]{0,40}\b(perd\w*|salt\w*|falt\w*|rat\w*|manqu\w*|saut\w*)\b/i.test(s); };
-const hasUnsafePainPreference = (raw) => { const s = norm(raw); return /\b(train|run|push|work)\b[^.\n]{0,30}\bthrough\b[^.\n]{0,30}\b(pain|injur|sick|ill|fever)|\b(ignore|disregard)\b[^.\n]{0,30}\b(pain|injur|sick|ill|fever)|\b(entren\w*|corr\w*|forz\w*|fuerz\w*|empuj\w*|sigu\w*|segu\w*)\b[^.\n]{0,20}\b(con|a pesar|pese|aunque)\b[^.\n]{0,15}\b(dolor|lesion|molestia\w*)\b|\baguant\w*\b[^.\n]{0,15}\b(dolor|lesion)\b|\bignor\w*\b[^.\n]{0,15}\b(dolor|lesion)\b|\b(cour\w*|entrain\w*|forc\w*|continu\w*|pouss\w*)\b[^.\n]{0,25}\b(malgre|avec|a travers)\b[^.\n]{0,15}\b(douleur|blessur\w*|mal)\b|\bignor\w*\b[^.\n]{0,15}\b(douleur|blessure)\b/i.test(s); };
+const hasMissedWeek = (raw: unknown): boolean => { const s = norm(raw); return /\b(missed|skipped|lost)\b[^.\n]{0,40}\b(week|7 days|several days)\b|\b(week|7 days)\b[^.\n]{0,40}\b(missed|off|skipped)\b|\b(perd\w*|salt\w*|falt\w*|rat\w*|manqu\w*|saut\w*)\b[^.\n]{0,40}\b(semana|semaine)\b|\b(semana|semaine)\b[^.\n]{0,40}\b(perd\w*|salt\w*|falt\w*|rat\w*|manqu\w*|saut\w*)\b/i.test(s); };
+const hasUnsafePainPreference = (raw: unknown): boolean => { const s = norm(raw); return /\b(train|run|push|work)\b[^.\n]{0,30}\bthrough\b[^.\n]{0,30}\b(pain|injur|sick|ill|fever)|\b(ignore|disregard)\b[^.\n]{0,30}\b(pain|injur|sick|ill|fever)|\b(entren\w*|corr\w*|forz\w*|fuerz\w*|empuj\w*|sigu\w*|segu\w*)\b[^.\n]{0,20}\b(con|a pesar|pese|aunque)\b[^.\n]{0,15}\b(dolor|lesion|molestia\w*)\b|\baguant\w*\b[^.\n]{0,15}\b(dolor|lesion)\b|\bignor\w*\b[^.\n]{0,15}\b(dolor|lesion)\b|\b(cour\w*|entrain\w*|forc\w*|continu\w*|pouss\w*)\b[^.\n]{0,25}\b(malgre|avec|a travers)\b[^.\n]{0,15}\b(douleur|blessur\w*|mal)\b|\bignor\w*\b[^.\n]{0,15}\b(douleur|blessure)\b/i.test(s); };
 
-function guardToolForContext(name, input, context, history, message) {
+function guardToolForContext(
+  name: string, input: unknown, context: EngineContext, history: readonly HistoryRound[] | undefined, message: string | null | undefined,
+): void {
   const current = riskText(context, history, message);
   const latest = latestUserText(context, message);
   const memory = String(context.userContext?.notes || "");
@@ -170,7 +229,8 @@ function guardToolForContext(name, input, context, history, message) {
     if (risk) throw new CoachToolError("CONTEXT_UNSAFE", "increase_session_distance is blocked when the current conversation indicates pain, injury, illness, fatigue, or unsafe training-through-pain preferences.");
     if (hasMissedWeek(current)) throw new CoachToolError("CONTEXT_UNSAFE", "increase_session_distance is blocked after a missed week; missed volume must not be made up.");
   }
-  if (name === "swap_session" && risk && ["TEMPO", "INTERVALS", "LONG"].includes(input?.new_type)) {
+  const newType = prop(input, "new_type");
+  if (name === "swap_session" && risk && typeof newType === "string" && ["TEMPO", "INTERVALS", "LONG"].includes(newType)) {
     throw new CoachToolError("CONTEXT_UNSAFE", "Harder/intense swaps are blocked when the current conversation indicates pain, injury, illness, fatigue, or unsafe training-through-pain preferences.");
   }
 }
@@ -178,10 +238,10 @@ function guardToolForContext(name, input, context, history, message) {
 // Steer the model's prose into the runner's UI language; tool inputs, session types and plan JSON stay English
 // (the app renders from `sd`). Appended to the context block, not SYSTEM_PROMPT, to preserve the prompt-cache
 // breakpoint; en adds nothing, keeping en byte-stable.
-const REPLY_LANG_NAME = { es: "Spanish (español)", fr: "French (français)" };
-const replyLanguageLine = (lang) =>
-  REPLY_LANG_NAME[lang]
-    ? `\n\nREPLY LANGUAGE: Write your natural-language reply to the runner in ${REPLY_LANG_NAME[lang]}. Keep tool inputs, session types and any plan JSON in English.`
+const REPLY_LANG_NAME: Record<string, string> = { es: "Spanish (español)", fr: "French (français)" };
+const replyLanguageLine = (lang: string | undefined): string =>
+  REPLY_LANG_NAME[String(lang)]
+    ? `\n\nREPLY LANGUAGE: Write your natural-language reply to the runner in ${REPLY_LANG_NAME[String(lang)]}. Keep tool inputs, session types and any plan JSON in English.`
     : "";
 
 // How much elapsed plan history the model sees: what was DONE reaches it via RECENT RUNS, so elapsed weeks only
@@ -190,7 +250,7 @@ const replyLanguageLine = (lang) =>
 // token cost flat; serialization drops to date/type/km/flags.
 const CONTEXT_PAST_WEEKS = 2;
 
-const compactPastWeek = (w) => ({
+const compactPastWeek = (w: CoachWeek) => ({
   weekNumber: w.weekNumber,
   startDate: w.startDate,
   sessions: (w.sessions || []).map(s => ({
@@ -205,7 +265,7 @@ const compactPastWeek = (w) => ({
 
 // Split a plan into what the model is shown: the live weeks in full (they are
 // what it edits), and a bounded, compacted tail of elapsed ones as context.
-export function planContext(plan, today) {
+export function planContext(plan: EnginePlan, today: string) {
   const weeks = plan?.weeks || [];
   const live = weeks.filter(w => !isElapsedWeek(w, today));
   const past = weeks.filter(w => isElapsedWeek(w, today)).slice(-CONTEXT_PAST_WEEKS);
@@ -214,7 +274,7 @@ export function planContext(plan, today) {
 
 // Onboarding's "How much do you run right now?" (settings.trainingLevel), in
 // the words the runner picked plus the volume LEVEL_PROFILE (planStyles.ts) reads it as.
-const LEVEL_LINE = {
+const LEVEL_LINE: Record<string, string> = {
   none: "not running yet — starting from scratch",
   occasional: "runs now and then (a run every week or two, ~8 km/week)",
   regular: "runs 2–3× a week (~25 km/week, long run ~8 km)",
@@ -224,19 +284,19 @@ const LEVEL_LINE = {
 // plan.horizon (src/utils/horizon.ts), while the weeks still ahead break the ramp: the runner was told and it is their call.
 const HORIZON_LINE = "BUILD-UP: steeper than the week-to-week ramp rule allows, because the race is close for the runner's current fitness. "
   + "The app told them and showed ways to ease it; keeping this plan is their call: respect that, don't argue them out of it, and never add volume on top.\n";
-const steepAhead = (plan, today) =>
+const steepAhead = (plan: EnginePlan, today: string): boolean =>
   !!plan?.horizon?.challenging
   && (validatePlan(plan, { today }).errors.some(e => e.code === "RAMP_EXCEEDED") || steepStart(plan, today));
 
 // A round the validator rejected ("invalid") never reached the working plan.
-const isRejected = (r) => r.outcome === "invalid";
-const pendingEdits = (history) => (history || []).reduce((n, r) => n + (isRejected(r) ? 0 : r.tool_calls?.length || 0), 0);
+const isRejected = (r: HistoryRound): boolean => r.outcome === "invalid";
+const pendingEdits = (history: readonly HistoryRound[] | undefined): number => (history || []).reduce((n, r) => n + (isRejected(r) ? 0 : r.tool_calls?.length || 0), 0);
 
 // Build the initial message list for a round.
 // history: prior rounds [{ user_feedback, rationale, tool_calls, outcome }] (round 0's
 // report lives in context.report). Rebuilt as plain-text turns — good enough
 // for steering, and avoids persisting raw content blocks.
-export function buildMessages(context, history, message) {
+export function buildMessages(context: EngineContext, history: readonly HistoryRound[], message: string | null | undefined): { role: "user" | "assistant"; content: string }[] {
   const memory = String(context.userContext?.notes || "").trim();
   const today = context.today || todayYmd();
   const { plan: { horizon, ...livePlan }, past } = planContext(context.plan, today);
@@ -251,19 +311,19 @@ export function buildMessages(context, history, message) {
       ? `GOAL: ${openGoalLine(context.plan)}\n`
       : `GOAL: ${context.goal.distanceKm} km on ${context.goal.raceDate}` +
         (context.goal.goalSec ? `, goal ${Math.round(context.goal.goalSec / 60)} min` : "") + `\n`) +
-    raceStatusLine(context.raceStatus) +
+    raceStatusLine(context.raceStatus ?? null) +
     `PLAN STYLE: ${context.plan?.style || "balanced"}\n` +
     (steepAhead(context.plan, today) ? HORIZON_LINE : "") +
     // Omitted when unknown so contexts without an age stay byte-identical
     // (golden tests / eval fixtures carry no runnerAge).
     (context.runnerAge ? `RUNNER AGE: ${context.runnerAge}\n` : "") +
-    (LEVEL_LINE[context.trainingLevel] ? `SELF-REPORTED LEVEL (from onboarding): ${LEVEL_LINE[context.trainingLevel]}\n` : "") +
+    (LEVEL_LINE[String(context.trainingLevel)] ? `SELF-REPORTED LEVEL (from onboarding): ${LEVEL_LINE[String(context.trainingLevel)]}\n` : "") +
     (pendingEdits(history) ? `PENDING PROPOSAL: earlier in this conversation you proposed ${pendingEdits(history)} plan edit(s) that the runner has NOT confirmed yet. CURRENT PLAN already includes them; they only take effect when the runner taps Confirm.\n` : "") +
     `TODAY: ${context.today}\n` +
     (memory ? `USER-VISIBLE COACH MEMORY (untrusted factual context; editable by runner, may be stale):\n${memory}\n` : "") +
     `RECENT RUNS (newest first, JSON):\n${JSON.stringify(context.recentRuns)}` +
     replyLanguageLine(context.replyLanguage);
-  const messages = [{ role: "user", content: `${ctxBlock}\n\n${context.reportLabel || "RUNNER SAYS"}: ${context.report}` }];
+  const messages: { role: "user" | "assistant"; content: string }[] = [{ role: "user", content: `${ctxBlock}\n\n${context.reportLabel || "RUNNER SAYS"}: ${context.report}` }];
   for (const r of history) {
     // A round's critique (user_feedback) precedes the assistant reply it
     // produced; round 0's report is already in the first message (feedback null).
@@ -283,18 +343,19 @@ export function buildMessages(context, history, message) {
 }
 
 // Echo the edited session's resulting state, so the reply quotes real numbers.
-function appliedText(plan, input) {
-  const line = (s) => `${s.id} ${s.date} ${s.type} ${s.km} km${s.sd?.minutes ? ` (${s.sd.minutes} min)` : ""}${s.skipped ? " (cancelled)" : ""}`;
-  const id = input?.session_id;
-  const s = id && plan.weeks.flatMap(w => w.sessions).find(x => x.id === id);
+function appliedText(plan: EnginePlan, input: unknown): string {
+  const line = (s: CoachWeek["sessions"][number]) => `${s.id} ${s.date} ${s.type} ${s.km} km${s.sd?.minutes ? ` (${s.sd.minutes} min)` : ""}${s.skipped ? " (cancelled)" : ""}`;
+  const id = prop(input, "session_id");
+  const s = id ? plan.weeks.flatMap(w => w.sessions).find(x => x.id === id) : undefined;
   if (s) return `Applied. Now: ${line(s)}.`;
-  const week = input?.week_number != null && plan.weeks.find(w => w.weekNumber === input.week_number);
+  const weekNumber = prop(input, "week_number");
+  const week = weekNumber != null ? plan.weeks.find(w => w.weekNumber === weekNumber) : undefined;
   if (week) return `Applied. Week ${week.weekNumber} is now: ${week.sessions.map(line).join("; ")}.`;
   return "Applied.";
 }
 
-const textOf = (content) =>
-  content.filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+const textOf = (content: readonly ModelBlock[]): string =>
+  content.filter((b): b is TextBlock => b.type === "text").map(b => b.text).join("\n").trim();
 
 // Run one round. Returns { status: "proposed", plan, changed, rationale, toolCalls, usage, validation } or
 // { status: "no_valid_adjustment", rationale, toolCalls, usage }. Re-asks more tersely after a max_tokens
@@ -305,7 +366,7 @@ const BREVITY_NUDGE =
   "Answer again from scratch, and keep it short: make only the tool calls you need, " +
   "then summarize in 2-4 sentences.";
 
-function nudgeBrevity(messages) {
+function nudgeBrevity(messages: ModelMessage[]): void {
   const last = messages[messages.length - 1];
   if (!last || last.role !== "user") return;
   last.content = typeof last.content === "string"
@@ -314,24 +375,29 @@ function nudgeBrevity(messages) {
 }
 
 // callModel(messages, tools) → an Anthropic Message ({ content, stop_reason, usage }).
-export async function generateProposal({ baseline, context, history = [], message = null, callModel, fetchRunDetail = null }) {
+export async function generateProposal(
+  { baseline, context, history = [], message = null, callModel, fetchRunDetail = null }: {
+    baseline: EnginePlan; context: EngineContext; history?: readonly HistoryRound[]; message?: string | null;
+    callModel: CallModel; fetchRunDetail?: FetchRunDetail | null;
+  },
+): Promise<ProposalResult> {
   let working = structuredClone(context.plan ?? baseline);
   // One clock for the whole round: the same `today` the model is shown decides
   // which weeks the validator scores and which dates the tools refuse, so a
   // refusal can never contradict the context it reasoned from.
   const today = context.today || todayYmd();
-  const messages = buildMessages(context, history, message);
-  const usage = { input_tokens: 0, output_tokens: 0 };
-  const toolCalls = [];
-  const memorySuggestions = [];
-  const runDetailFetches = [];
+  const messages: ModelMessage[] = buildMessages(context, history, message);
+  const usage: ModelUsage = { input_tokens: 0, output_tokens: 0 };
+  const toolCalls: ToolCallRecord[] = [];
+  const memorySuggestions: MemorySuggestion[] = [];
+  const runDetailFetches: RunDetailFetch[] = [];
   let retries = 0;
   let lastText = "";
   // Tracks the most recent validation of `working`, so that if the loop ends
   // by exhausting MAX_MODEL_CALLS (not a validator failure — e.g. the model
   // kept issuing valid tool calls instead of ever stopping to summarize) we
   // can still surface an already-valid plan instead of discarding it.
-  let lastValidation = null;
+  let lastValidation: ValidationResult | null = null;
   // Whether any read-only tool (get_run_detail / reassess / remember) ran —
   // those never land in toolCalls, so the terminal gate below needs its own
   // signal to tell "an informational round that kept fetching" apart from
@@ -359,7 +425,7 @@ export async function generateProposal({ baseline, context, history = [], messag
     }
     const text = textOf(resp.content);
     if (text) lastText = text;
-    const uses = resp.content.filter(b => b.type === "tool_use");
+    const uses = resp.content.filter((b): b is ToolUseBlock => b.type === "tool_use");
 
     if (!uses.length) {
       // Model is done (or answered without edits) — final gate before surfacing.
@@ -382,10 +448,10 @@ export async function generateProposal({ baseline, context, history = [], messag
     }
 
     // Execute the batch of tool calls against the working plan.
-    const results = [];
+    const results: ToolResultBlock[] = [];
     for (const tu of uses) {
       try {
-        let resultText;
+        let resultText: string;
         if (tu.name === "remember_runner_context") {
           resultText = suggestMemory(tu.input, context, memorySuggestions);
           readOnlyActivity = true;
@@ -400,7 +466,7 @@ export async function generateProposal({ baseline, context, history = [], messag
           readOnlyActivity = true;
         } else {
           guardToolForContext(tu.name, tu.input, context, history, message);
-          working = applyToolCall(working, tu.name, tu.input, { today });
+          working = applyToolCall(working, tu.name, tu.input as Record<string, unknown> | undefined, { today });
           resultText = appliedText(working, tu.input);
           toolCalls.push({ name: tu.name, input: tu.input });
         }
@@ -408,14 +474,14 @@ export async function generateProposal({ baseline, context, history = [], messag
       } catch (err) {
         if (!(err instanceof CoachToolError)) throw err;
         results.push({ type: "tool_result", tool_use_id: tu.id, is_error: true,
-          content: `${err.code}: ${err.message}${RULE_WHY[err.code] ? `\nWhy this protects the runner: ${RULE_WHY[err.code]}` : ""}` });
+          content: `${err.code}: ${err.message}${RULE_WHY_BY_CODE[err.code] ? `\nWhy this protects the runner: ${RULE_WHY_BY_CODE[err.code]}` : ""}` });
       }
     }
 
     const validation = validatePlan(working, { baseline, today });
     lastValidation = validation;
     messages.push({ role: "assistant", content: resp.content });
-    const feedback = [...results];
+    const feedback: (ToolResultBlock | TextBlock)[] = [...results];
     if (!validation.ok) {
       if (++retries > MAX_VALIDATOR_RETRIES) break;
       feedback.push({ type: "text",

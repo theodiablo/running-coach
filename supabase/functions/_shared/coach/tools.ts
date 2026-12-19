@@ -1,28 +1,28 @@
 // The coach agent's bounded tool vocabulary: plan transforms over the buildPlan JSON plus one
 // memory-suggestion tool. The model is an EDITOR, never an author; no free-form edit tool.
 // Every transform returns a NEW plan, refuses done sessions, never moves a RACE; types match
-// the app (cross-training = WALK). Plain ESM: imported by Deno and Vitest.
+// the app (cross-training = WALK). Plain TS: imported by Deno and Vitest.
 
 // The load-increasing tools are the bounded ones: add_session (capped at the longest
 // training session) and increase_session_distance (that cap +10%), both closed in the final
 // 7 days, limited in the final 14, and gated by the ramp validator and the engine's
 // pain/illness/missed-week gates.
 
-import { HARD_TYPES } from "./validation.mjs";
-import { stylePacing } from "./styles.mjs";
-import { isCrossTraining } from "./runnerFacts.mjs";
-import { canHoldTraining, goalKind, inRecovery } from "./recovery.mjs";
-import { checkpointDesc, openGoalLine } from "./open.mjs";
-import { addDays, isElapsedWeek, todayYmd } from "./weeks.mjs";
+import { stylePacing } from "./styles.ts";
+import { isCrossTraining } from "./runnerFacts.ts";
+import { canHoldTraining, goalKind, inRecovery } from "./recovery.ts";
+import type { CoachPlan, CoachSd, CoachSession, CoachWeek } from "./recovery.ts";
+import { checkpointDesc, openGoalLine } from "./open.ts";
+import { addDays, isElapsedWeek, todayYmd } from "./weeks.ts";
 
-const SWAP_TYPES = ["EASY", "TEMPO", "INTERVALS", "LONG", "WALK"];
-const CROSS_ACTIVITIES = ["walk", "bike", "elliptical", "swim", "rower"];
+const SWAP_TYPES: string[] = ["EASY", "TEMPO", "INTERVALS", "LONG", "WALK"];
+const CROSS_ACTIVITIES: string[] = ["walk", "bike", "elliptical", "swim", "rower"];
 // English activity nouns for the cross-training sentence; the app localizes via sd.
-const CROSS_NOUN = { bike: "bike ride", elliptical: "elliptical session", swim: "swim", rower: "rowing session" };
+const CROSS_NOUN: Record<string, string> = { bike: "bike ride", elliptical: "elliptical session", swim: "swim", rower: "rowing session" };
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const dayMs = 86400000;
-const toDate = (s) => new Date(s + "T00:00:00");
-const daysBetween = (a, b) => Math.round((toDate(b) - toDate(a)) / dayMs);
+const toDate = (s: string): Date => new Date(s + "T00:00:00");
+const daysBetween = (a: string, b: string): number => Math.round((toDate(b).getTime() - toDate(a).getTime()) / dayMs);
 
 // A rebuild keeps elapsed weeks in the plan, so every mutating tool refuses them: past
 // training is the record. One day of slack, because `today` is UTC while a session date is
@@ -40,9 +40,9 @@ const TAPER_GROWABLE = ["EASY", "LONG", "WALK", "OTHER"];
 const RECOVERY_TYPES = ["EASY", "WALK"];
 const RECOVERY_HARD_TYPES = ["TEMPO", "INTERVALS", "LONG"];
 const RECOVERY_FALLBACK_KM = 8;
-const recoveryCapKm = (p) => Math.max(0, ...p.weeks.flatMap(w => w.sessions)
+const recoveryCapKm = (p: CoachPlan): number => Math.max(0, ...p.weeks.flatMap(w => w.sessions)
   .filter(s => s.type !== "RACE" && !s.skipped && inRecovery(p, s.date)).map(s => s.km)) || RECOVERY_FALLBACK_KM;
-const isPastDate = (date, today) => daysBetween(date, today) > PAST_EDIT_GRACE_DAYS;
+const isPastDate = (date: string, today: string): boolean => daysBetween(date, today) > PAST_EDIT_GRACE_DAYS;
 
 // Tools that never touch the plan: the engine dispatches them and applyToolCall
 // refuses them as unknown. Named here so the engine's dispatch and the tests'
@@ -65,7 +65,8 @@ export const RULE_WHY = {
 };
 
 export class CoachToolError extends Error {
-  constructor(code, message) {
+  code: string;
+  constructor(code: string, message: string) {
     super(message);
     this.name = "CoachToolError";
     this.code = code;
@@ -74,7 +75,13 @@ export class CoachToolError extends Error {
 
 // Anthropic tool definitions (Messages API `tools` array). Descriptions are
 // prescriptive about WHEN to use each tool, not just what it does.
-export const TOOL_DEFS = [
+export type ToolDef = {
+  name: string;
+  description: string;
+  input_schema: { type: "object"; properties: Record<string, unknown>; required?: string[] };
+};
+
+export const TOOL_DEFS: ToolDef[] = [
   {
     name: "shift_workout",
     description:
@@ -225,7 +232,7 @@ export const TOOL_DEFS = [
   },
 ];
 
-function findSession(plan, id) {
+function findSession(plan: CoachPlan, id: string | undefined): { week: CoachWeek; session: CoachSession } {
   for (const w of plan.weeks) {
     const s = w.sessions.find(x => x.id === id);
     if (s) return { week: w, session: s };
@@ -237,9 +244,9 @@ function findSession(plan, id) {
 // sessions and RACE sessions (fixed real-world events). Used both by the
 // single-session guard below and by the bulk (whole-week) tools so the rule
 // can't drift between the two call shapes.
-const isFixed = (session) => session.type === "RACE" || session.done;
+const isFixed = (session: CoachSession) => session.type === "RACE" || session.done;
 
-function guardEditable(session, verb, today) {
+function guardEditable(session: CoachSession, verb: string, today: string): void {
   if (session.done)
     throw new CoachToolError("DONE", `Session ${session.id} is already completed — refusing to ${verb} it.`);
   if (session.type === "RACE")
@@ -250,33 +257,33 @@ function guardEditable(session, verb, today) {
 
 const TAPER_CLOSED_DAYS = 7;
 // A tune-up race is real load; only the goal race (on race day) is not training.
-const isTuneUp = (s, p) => s.type === "RACE" && s.date < p.raceDate;
-const loadKm = (w, p) => w.sessions.reduce((t, s) =>
+const isTuneUp = (s: CoachSession, p: CoachPlan): boolean => s.type === "RACE" && s.date < p.raceDate;
+const loadKm = (w: CoachWeek, p: CoachPlan): number => w.sessions.reduce((t, s) =>
   t + (s.skipped || (s.type === "RACE" && !isTuneUp(s, p)) ? 0 : s.km), 0);
 
 // Load added near the race keeps the taper's shape: a week never outgrows the
 // one before it (or, with none, the plan's peak pre-taper week), and the final
 // week takes no added load at all. A week holding a tune-up race is lightened
 // around it, so it never lowers the bar below the week before.
-function guardTaperGrowth(p, week, date, addedKm) {
+function guardTaperGrowth(p: CoachPlan, week: CoachWeek, date: string, addedKm: number): void {
   if (daysBetween(date, p.raceDate) <= TAPER_CLOSED_DAYS)
     throw new CoachToolError("TAPER", `Nothing is lengthened or added in the final ${TAPER_CLOSED_DAYS} days before the race — race week only absorbs the training already done.`);
-  const load = (w) => loadKm(w, p);
+  const load = (w: CoachWeek) => loadKm(w, p);
   const idx = p.weeks.indexOf(week);
   const prevWeek = idx > 0 ? p.weeks[idx - 1] : null;
   // A fully skipped week before carries no load, so it can't be the reference.
-  let refWeek = prevWeek && load(prevWeek) > 0 ? prevWeek : null;
-  const beforeRace = refWeek?.sessions.some(s => isTuneUp(s, p)) && idx > 1 ? p.weeks[idx - 2] : null;
-  if (beforeRace && load(beforeRace) > load(refWeek)) refWeek = beforeRace;
+  let refWeek: CoachWeek | null = prevWeek && load(prevWeek) > 0 ? prevWeek : null;
+  const beforeRace = refWeek && refWeek.sessions.some(s => isTuneUp(s, p)) && idx > 1 ? p.weeks[idx - 2] : null;
+  if (beforeRace && refWeek && load(beforeRace) > load(refWeek)) refWeek = beforeRace;
   const ref = refWeek ? load(refWeek) : Math.max(0, ...p.weeks.filter(w => w !== week && w.phase !== "TAPER" &&
     w.phase !== "RACE" && daysBetween(w.startDate, p.raceDate) > 14).map(load));
   const after = load(week) + addedKm;
   if (ref > 0 && after > ref)
-    throw new CoachToolError("TAPER", `That would put week ${week.weekNumber} at ${after.toFixed(1)} km, above ${refWeek ? `week ${refWeek.weekNumber}` : "the plan's peak week"} (${ref.toFixed(1)} km) — near the race each week stays at or below the one before${refWeek && refWeek !== prevWeek ? ` (week ${prevWeek.weekNumber} was lightened around its race, so week ${refWeek.weekNumber} is the reference)` : ""}.`);
+    throw new CoachToolError("TAPER", `That would put week ${week.weekNumber} at ${after.toFixed(1)} km, above ${refWeek ? `week ${refWeek.weekNumber}` : "the plan's peak week"} (${ref.toFixed(1)} km) — near the race each week stays at or below the one before${refWeek && refWeek !== prevWeek ? ` (week ${prevWeek?.weekNumber} was lightened around its race, so week ${refWeek.weekNumber} is the reference)` : ""}.`);
 }
 
 // A cross-training day's minutes follow its effort-equivalent km.
-function refreshCross(session, plan) {
+function refreshCross(session: CoachSession, plan: CoachPlan | null | undefined): void {
   // A checkpoint run's sentence names its distance.
   if (session.sd?.kind === "checkpoint") {
     const ratio = session.desc.match(/run \d[^/]*\/ walk [^,]+/)?.[0];
@@ -288,13 +295,13 @@ function refreshCross(session, plan) {
   const easySec = (plan && paceFor(plan, "EASY")) || 390;
   const minutes = Math.min(120, Math.max(20, Math.round(session.km * easySec / 60 / 5) * 5));
   session.sd = { ...session.sd, minutes };
-  session.desc = `Cross-training — ${fmtMins(minutes)} easy ${CROSS_NOUN[session.sd.activity]}, no running`;
+  session.desc = `Cross-training — ${fmtMins(minutes)} easy ${CROSS_NOUN[session.sd.activity ?? ""]}, no running`;
 }
 
 // Pace/description derivation mirrors buildPlan's ratios off plan.targetPace, using the
-// shared per-style table (styles.mjs) keyed by plan.style, so coach edits prescribe the
+// shared per-style table (styles.ts) keyed by plan.style, so coach edits prescribe the
 // style's paces. A plan without a style resolves to balanced (the original 1.25/1.05/1.0).
-const paceFor = (plan, type) => {
+const paceFor = (plan: CoachPlan, type: string): number | null => {
   const tgt = plan.targetPace || 0;
   if (!tgt) return null;
   const pacing = stylePacing(plan.style);
@@ -308,14 +315,14 @@ const paceFor = (plan, type) => {
   if (type === "WALK") return pacing.walk ? Math.round(tgt * pacing.walk) : null;
   return null;
 };
-const fmtPace = (sec) => {
+const fmtPace = (sec: number | null | undefined): string => {
   if (!sec) return "--:--";
   const m = Math.floor(sec / 60), s = sec % 60;
   return m + ":" + String(s).padStart(2, "0");
 };
 // Mirrors fmt.mins (src/utils/format.ts) so the English desc matches renderSd.
-const fmtMins = (m) => m < 60 ? m + "min" : Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : "");
-const descFor = (type, pace, style) => {
+const fmtMins = (m: number): string => m < 60 ? m + "min" : Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : "");
+const descFor = (type: string, pace: number | null | undefined, style?: string): string => {
   if (style === "runwalk") {
     // Run/walk plans phrase everything as run/walk — no speedwork vocabulary.
     // A paced WALK is a real run/walk session (swap/add); an unpaced one is a
@@ -338,7 +345,7 @@ const descFor = (type, pace, style) => {
 // carries an `sd` for the UI language and never a STALE one from its previous type (the app
 // renders `sd` over `desc`). `renderSd` reproduces descFor's English byte-for-byte
 // (sessionDesc.test.ts); `*NoPace`/`coach*` templates cover the pace-less cases.
-const sdFor = (type, pace, style) => {
+const sdFor = (type: string, pace: number | null | undefined, style?: string): CoachSd => {
   const p = !!pace;
   if (style === "runwalk") {
     if (type === "LONG") return { kind: "runwalk", variant: "coachLong" };
@@ -358,7 +365,7 @@ const sdFor = (type, pace, style) => {
 
 // pace/desc/sd for a session retyped or added to `plan` — also the app's manual
 // session editor (src/utils/planEdit.ts), so both editors write the same shape.
-export function sessionShapeFor(plan, type) {
+export function sessionShapeFor(plan: CoachPlan, type: string): { pace: number | null; desc: string; sd: CoachSd } {
   const pace = paceFor(plan, type);
   return { pace, desc: descFor(type, pace, plan.style), sd: sdFor(type, pace, plan.style) };
 }
@@ -367,19 +374,25 @@ export function sessionShapeFor(plan, type) {
 // the model as an is_error tool_result). reassess_goal_feasibility is handled by the caller.
 // opts.today (YYYY-MM-DD) is what "already passed" is measured against: the same `today`
 // the model is shown, so a refusal never disagrees with its context.
-export function applyToolCall(plan, name, input = {}, opts = {}) {
+export type ToolInput = {
+  session_id?: string; new_date?: string; new_type?: string; week_number?: number; factor?: number;
+  activity?: string; date?: string; type?: string; km?: number;
+};
+
+export function applyToolCall(plan: CoachPlan, name: string, rawInput: Record<string, unknown> = {}, opts: { today?: string } = {}): CoachPlan {
+  const input = rawInput as ToolInput;
   const p = structuredClone(plan);
   const today = opts.today || todayYmd();
   // Whole-week tools take a week number, so they need their own past check —
   // guardEditable only sees one session at a time.
-  const guardWeekEditable = (week, verb) => {
+  const guardWeekEditable = (week: CoachWeek, verb: string) => {
     if (isElapsedWeek(week, today))
       throw new CoachToolError("IN_PAST", `Week ${week.weekNumber} ended on ${week.startDate} + 7 days and has already passed — it is the training record and cannot be ${verb}. Adjust a week that is still ahead.`);
   };
   switch (name) {
     case "shift_workout": {
       const { session_id, new_date } = input;
-      if (!YMD.test(new_date || ""))
+      if (!new_date || !YMD.test(new_date))
         throw new CoachToolError("BAD_INPUT", "new_date must be YYYY-MM-DD.");
       const { week, session } = findSession(p, session_id);
       guardEditable(session, "move", today);
@@ -390,7 +403,7 @@ export function applyToolCall(plan, name, input = {}, opts = {}) {
       if (RECOVERY_HARD_TYPES.includes(session.type) && inRecovery(p, new_date))
         throw new CoachToolError("RECOVERY", `${session.type} sessions are not moved into the recovery after a race — only easy running sits there.`);
       const target = p.weeks.find(w => {
-        const off = (toDate(new_date) - toDate(w.startDate)) / dayMs;
+        const off = (toDate(new_date).getTime() - toDate(w.startDate).getTime()) / dayMs;
         return off >= 0 && off < 7;
       });
       if (!target)
@@ -403,7 +416,7 @@ export function applyToolCall(plan, name, input = {}, opts = {}) {
     }
     case "swap_session": {
       const { session_id, new_type } = input;
-      if (!SWAP_TYPES.includes(new_type))
+      if (!new_type || !SWAP_TYPES.includes(new_type))
         throw new CoachToolError("BAD_INPUT", `new_type must be one of ${SWAP_TYPES.join(", ")}.`);
       const { session } = findSession(p, session_id);
       guardEditable(session, "swap", today);
@@ -509,9 +522,9 @@ export function applyToolCall(plan, name, input = {}, opts = {}) {
     }
     case "add_session": {
       const { date, type, km } = input;
-      if (!YMD.test(date || ""))
+      if (!date || !YMD.test(date))
         throw new CoachToolError("BAD_INPUT", "date must be YYYY-MM-DD.");
-      if (!SWAP_TYPES.includes(type))
+      if (!type || !SWAP_TYPES.includes(type))
         throw new CoachToolError("BAD_INPUT", `type must be one of ${SWAP_TYPES.join(", ")}.`);
       if (typeof km !== "number" || !(km > 0))
         throw new CoachToolError("BAD_INPUT", "km must be a positive number.");
@@ -584,9 +597,15 @@ export function applyToolCall(plan, name, input = {}, opts = {}) {
 // reassess_goal_feasibility executor: a deterministic assessment computed from
 // the request context (goal fields + recent-run window), returned to the model
 // as the tool result. Pure and unit-testable; no plan mutation.
-export function assessGoalFeasibility(ctx) {
+export type FeasibilityRun = { km: number; durationSec: number; type?: string; date: string };
+export type FeasibilityGoal = { goalSec?: number; distanceKm?: number; raceDate?: string };
+export type FeasibilityContext = {
+  goal?: FeasibilityGoal | null; targetPace?: number; recentRuns?: FeasibilityRun[]; plan?: CoachPlan | null;
+};
+
+export function assessGoalFeasibility(ctx: FeasibilityContext): string {
   const { goal, targetPace, recentRuns = [] } = ctx;
-  const { goalSec, distanceKm, raceDate } = goal || {};
+  const { goalSec, distanceKm, raceDate }: FeasibilityGoal = goal || {};
   // No race to be realistic about: the plan keeps improving in 4-week blocks.
   if (ctx.plan && goalKind(ctx.plan) !== "race")
     return `This plan has no race and no goal time to judge: it is "${openGoalLine(ctx.plan)}". Progress shows in the checkpoint runs (the last session of each 4-week block): compare how long the same effort took and how it felt block to block. If the runner wants a race to train for, send them to [choose what's next](app:next).`;
@@ -644,11 +663,14 @@ export const RECENT_LONGEST_DAYS = 21;
 const LONG_STEP_TOLERANCE = 1.15;
 const SAFE_STEP = 1.1;
 
-const isRunning = (r) => r && r.km > 0 && r.type !== "WALK" && !isCrossTraining(r);
-const km1 = (n) => n.toFixed(1);
-const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : null);
+export type AdherenceRun = { km: number; date: string; type?: string; durationSec?: number };
+export type AdherenceContext = { today?: string; plan?: CoachPlan | null; recentRuns?: AdherenceRun[] };
 
-export function assessWeekAdherence(ctx) {
+const isRunning = (r: AdherenceRun | null | undefined) => r && r.km > 0 && r.type !== "WALK" && !isCrossTraining(r);
+const km1 = (n: number): string => n.toFixed(1);
+const pct = (a: number, b: number): number | null => (b > 0 ? Math.round((a / b) * 100) : null);
+
+export function assessWeekAdherence(ctx: AdherenceContext): string {
   const today = ctx.today || todayYmd();
   const runs = (ctx.recentRuns || []).filter(r => r && YMD.test(r.date || ""));
   const weeks = ((ctx.plan && ctx.plan.weeks) || [])
@@ -658,7 +680,7 @@ export function assessWeekAdherence(ctx) {
 
   const lines = [];
   let prescribedTotal = 0, ranTotal = 0;
-  let lastLongMissed = null;
+  let lastLongMissed: { week: number; target: number } | null = null;
 
   for (const w of weeks) {
     const end = addDays(w.startDate, 7);

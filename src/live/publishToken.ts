@@ -5,8 +5,7 @@
 
 import { LIVE_PUBLISH_TOKEN_KEY } from "../constants";
 import { SHARE_TOKEN_BYTES, toBase64Url } from "./shareLink";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedLivePublish from "../../supabase/functions/_shared/livePublish.mjs";
+import * as sharedLivePublish from "../../supabase/functions/_shared/livePublish.ts";
 
 type LivePublishExports = {
   PUBLISH_TOKEN_RE: RegExp;

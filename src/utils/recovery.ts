@@ -1,8 +1,7 @@
-// Recovery after the race: typed re-export of _shared/coach/recovery.mjs (one date
+// Recovery after the race: typed re-export of _shared/coach/recovery.ts (one date
 // rule for the validator, plan edits and coach tools), plus the app-only piece:
 // noticing a race the runner just ran. docs/training-plan.md.
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedRecovery from "../../supabase/functions/_shared/coach/recovery.mjs";
+import * as sharedRecovery from "../../supabase/functions/_shared/coach/recovery.ts";
 import { planPhase } from "./planPhase";
 import type { Participation, Plan, Run, SettingsState } from "../types";
 import { addDays as shift } from "./format";

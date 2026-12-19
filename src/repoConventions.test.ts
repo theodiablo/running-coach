@@ -26,7 +26,7 @@ const NOT_IN_GIT = new Set([
   "ios/SourcePackages",
   "evals/coach/results/",
   "src/watch/raceProgress.ts",
-  "supabase/functions/_shared/liveRace.mjs",
+  "supabase/functions/_shared/liveRace.ts",
 ]);
 
 describe("docs stay current", () => {

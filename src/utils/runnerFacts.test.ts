@@ -1,8 +1,7 @@
 // The app and the coach read one definition of cross-training and runner age
-// (supabase/functions/_shared/coach/runnerFacts.mjs). Pin both sides to one table.
+// (supabase/functions/_shared/coach/runnerFacts.ts). Pin both sides to one table.
 import { describe, it, expect } from "vitest";
-// @ts-expect-error — plain ESM module shared with the Supabase edge function.
-import * as shared from "../../supabase/functions/_shared/coach/runnerFacts.mjs";
+import * as shared from "../../supabase/functions/_shared/coach/runnerFacts.ts";
 import { isCrossTraining } from "../types";
 import { runnerAge } from "./hr";
 
@@ -20,7 +19,7 @@ describe("isCrossTraining (app = shared)", () => {
   ];
   it.each(cases)("%j -> %s", (run, expected) => {
     expect(isCrossTraining(run as never)).toBe(expected);
-    expect(shared.isCrossTraining(run)).toBe(expected);
+    expect(shared.isCrossTraining(run as never)).toBe(expected);
   });
 });
 

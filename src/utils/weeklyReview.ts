@@ -1,6 +1,5 @@
 // When the weekly coach review is on offer (docs/coach-agent.md, "Weekly review").
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.mjs";
+import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.ts";
 import { ymd } from "./format";
 import type { Plan } from "../types";
 

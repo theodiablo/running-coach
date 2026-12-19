@@ -18,11 +18,10 @@ import { routeShape } from "./routeShape";
 import { fromPublicCard, toPublicCard, validatePublicCard } from "./publicCard";
 import type { PublicCard } from "./publicCard";
 import type { Plan, PlanSession, Run, SettingsState } from "../types";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedCard from "../../supabase/functions/_shared/shareCard.mjs";
+import * as sharedCard from "../../supabase/functions/_shared/shareCard.ts";
 
 const normalizeSource = (sharedCard as { normalizeSource: (s: unknown) => string | null }).normalizeSource;
-const servedCard = (sharedCard as { servedCard: (c: PublicCard, title: string | null) => PublicCard }).servedCard;
+const servedCard = (sharedCard as unknown as { servedCard: (c: PublicCard, title: string | null) => PublicCard }).servedCard;
 
 const LOCALES: LangId[] = ["en", "fr", "es"];
 const FONT_FILES: [string, string][] = [

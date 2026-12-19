@@ -2,10 +2,8 @@
 // the coach's tools these never refuse on training grounds — `editIssues` runs
 // the shared validator and the editor WARNS; only structural soundness is
 // enforced here. Detail: docs/training-plan.md ("Manual edits").
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedTools from "../../supabase/functions/_shared/coach/tools.mjs";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.mjs";
+import * as sharedTools from "../../supabase/functions/_shared/coach/tools.ts";
+import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.ts";
 import { validatePlan } from "./coachValidation";
 import { fmt } from "./format";
 import { canHoldTraining, inRecovery } from "./recovery";

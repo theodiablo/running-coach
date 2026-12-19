@@ -77,7 +77,7 @@ not connected. A later `userPermissionsChange` push flips the flag either way.
   `garmin_import` state prefixes and the
   `solutions.camboulive.run://garmin-callback` deep link with its
   AndroidManifest filter.
-- **`_shared/garmin/activity.mjs`** is the only place that knows Garmin's
+- **`_shared/garmin/activity.ts`** is the only place that knows Garmin's
   vocabulary. `normalizeActivity` turns a summary or details record into our
   staged shape: activity families sorted into run/walk, the compact trace
   `[lat,lng,tMs,alt]`, the HR series `[tMs,bpm]`, and the device label.

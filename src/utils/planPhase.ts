@@ -1,10 +1,9 @@
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedPhase from "../../supabase/functions/_shared/coach/phase.mjs";
+import * as sharedPhase from "../../supabase/functions/_shared/coach/phase.ts";
 import type { GoalKind, OpenTarget, Participation, Plan, PlanSession, Run, SettingsState } from "../types";
 
 // Where the runner stands relative to the plan's main race. Derived on every read, never
 // stored, so a rebuild, undo or restore can't leave a stale phase. The core is shared with the
-// coach (supabase/functions/_shared/coach/phase.mjs); this file types it. docs/training-plan.md.
+// coach (supabase/functions/_shared/coach/phase.ts); this file types it. docs/training-plan.md.
 export type PlanPhase = "active" | "raceWeek" | "debrief" | "choosing" | "recovery" | "open";
 
 export type MainRace = {

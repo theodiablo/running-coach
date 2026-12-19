@@ -1,9 +1,39 @@
 // Where the runner stands relative to the plan's main race: core of
 // src/utils/planPhase.ts, shared so the coach reads the phase the app shows.
-// Dependency-free ESM; dates are YYYY-MM-DD and the clock arrives as `today` (no Date,
+// Dependency-free TS; dates are YYYY-MM-DD and the clock arrives as `today` (no Date,
 // no i18n). Detail: docs/training-plan.md ("Where the runner stands").
 
-import { goalKind } from "./recovery.mjs";
+import { goalKind } from "./recovery.ts";
+import type { CoachPlan, CoachSession } from "./recovery.ts";
+
+export type PhaseSettings = { raceDate?: unknown; targetEditionId?: string | null };
+export type PhaseParticipation = { editionId?: string | null; status?: string; runId?: string | null; timeSec?: number | null };
+export type PhaseRun = { id?: string; durationSec?: number; effort?: number | null };
+export type PhaseInput = {
+  plan: CoachPlan | null | undefined;
+  settings?: PhaseSettings | null | undefined;
+  participations?: PhaseParticipation[] | null | undefined;
+  runs?: PhaseRun[] | null | undefined;
+};
+export type MainRace = {
+  wNum: number; sId: string; date: string; km: number; session: CoachSession; editionId: string | null;
+};
+export type RecoveryLeft = { until: string; daysLeft: number } | null;
+export type PlanPhaseInfo =
+  | {
+    phase: "open"; race: null; kind: "race" | "block" | "open"; target: string; light: boolean; block: number;
+    checkpoint: string | null; recovery: RecoveryLeft; settled?: undefined; resultSec?: undefined;
+  }
+  | {
+    phase: "choosing" | "raceWeek" | "active" | "debrief" | "recovery"; race: MainRace; catalogue: boolean;
+    daysSince: number; settled: "done" | "skipped" | null; resultSec: number | null; raceRunId: string | null;
+    recovery: RecoveryLeft; debrief?: "result" | "ask";
+  };
+export type RaceStatus = {
+  phase: PlanPhaseInfo["phase"]; race: { date: string; km: number } | null; settled: "done" | "skipped" | null;
+  resultSec: number | null; goalSec: number | null; recoveryUntil: string | null;
+  openedAfter: { race: string; km: number } | null;
+};
 
 export const RACE_WEEK_DAYS = 7;
 export const DEBRIEF_ASK_DAYS = 28;
@@ -13,8 +43,8 @@ export const DEBRIEF_RESULT_DAYS = 2;
 const HISTORY_PREFIX = "past-";
 
 // Days since the epoch for a YYYY-MM-DD, by civil-calendar arithmetic.
-function dayNumber(ymd) {
-  const [y0, m, d] = ymd.split("-").map(Number);
+function dayNumber(ymd: string): number {
+  const [y0 = 0, m = 0, d = 0] = ymd.split("-").map(Number);
   const y = m <= 2 ? y0 - 1 : y0;
   const era = Math.floor(y / 400);
   const yoe = y - era * 400;
@@ -23,19 +53,19 @@ function dayNumber(ymd) {
   return era * 146097 + doe;
 }
 
-const daysBetween = (from, to) => dayNumber(to) - dayNumber(from);
+const daysBetween = (from: string, to: string): number => dayNumber(to) - dayNumber(from);
 
 // The plan's own RACE session (buildPlan ids it "race"), else the RACE session
 // dated plan.raceDate for plans a coach edit reshaped. Onboarding builds without
 // mainEditionId, so the edition falls back to the settings' target when they
 // name the same date.
-export function mainRace(plan, settings) {
+export function mainRace(plan: CoachPlan | null | undefined, settings?: PhaseSettings | null): MainRace | null {
   const raceDate = String((plan && plan.raceDate) || "");
-  let byDate = null;
+  let byDate: MainRace | null = null;
   for (const w of (plan && plan.weeks) || []) {
     for (const s of w.sessions || []) {
       if (s.type !== "RACE" || s.id.startsWith(HISTORY_PREFIX)) continue;
-      const hit = { wNum: w.weekNumber, sId: s.id, date: s.date, km: Number(s.km) || 0, session: s,
+      const hit: MainRace = { wNum: w.weekNumber, sId: s.id, date: s.date, km: Number(s.km) || 0, session: s,
         editionId: s.editionId ?? (settings && settings.raceDate === s.date ? settings.targetEditionId ?? null : null) };
       if (s.id === "race") return hit;
       if (!byDate && raceDate && s.date === raceDate) byDate = hit;
@@ -44,13 +74,14 @@ export function mainRace(plan, settings) {
   return byDate;
 }
 
-const windowLeft = (w, today) =>
+const windowLeft = (w: { until?: unknown } | null | undefined, today: string): RecoveryLeft =>
   w && typeof w.until === "string" && w.until >= today ? { until: w.until, daysLeft: daysBetween(today, w.until) } : null;
 
-const openPhase = (plan, today) => {
+const openPhase = (plan: CoachPlan, today: string): PlanPhaseInfo => {
   const g = plan.goal;
   const weeks = g && g.startDate ? Math.floor(daysBetween(g.startDate, today) / 7) : 0;
-  const per = Number(g && g.blockWeeks) > 0 ? Number(g.blockWeeks) : 4;
+  const blockWeeks = Number(g && g.blockWeeks);
+  const per = blockWeeks > 0 ? blockWeeks : 4;
   const next = plan.weeks.flatMap(w => w.sessions)
     .filter(s => s.sd && s.sd.kind === "checkpoint" && !s.done && !s.skipped && s.date >= today)
     .map(s => s.date).sort()[0];
@@ -64,7 +95,7 @@ const openPhase = (plan, today) => {
 
 // input: { plan, settings, participations, runs }. settings only needs
 // raceDate and targetEditionId.
-export function planPhase({ plan, settings, participations, runs }, today) {
+export function planPhase({ plan, settings, participations, runs }: PhaseInput, today: string): PlanPhaseInfo | null {
   if (plan && goalKind(plan) !== "race") return openPhase(plan, today);
   const race = mainRace(plan, settings);
   if (!race) return null;
@@ -72,7 +103,7 @@ export function planPhase({ plan, settings, participations, runs }, today) {
   const daysSince = daysBetween(race.date, today);
   const s = race.session;
   // A participation settles it too: detection used to write only that.
-  const settled = s.done ? "done" : s.skipped ? "skipped"
+  const settled: "done" | "skipped" | null = s.done ? "done" : s.skipped ? "skipped"
     : part && part.status === "done" ? "done" : part && part.status === "skipped" ? "skipped" : null;
   const raceRunId = s.runId || (part && part.runId) || null;
   const run = raceRunId ? (runs || []).find(r => r.id === raceRunId) : undefined;
@@ -94,10 +125,10 @@ export function planPhase({ plan, settings, participations, runs }, today) {
     : { ...base, phase: "choosing", recovery: null };
 }
 
-const hms = (sec) => {
+const hms = (sec: number): string => {
   const s = Math.round(sec);
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-  const two = (n) => String(n).padStart(2, "0");
+  const two = (n: number): string => String(n).padStart(2, "0");
   return h ? `${h}:${two(m)}:${two(r)}` : `${m}:${two(r)}`;
 };
 
@@ -105,8 +136,8 @@ const hms = (sec) => {
 // it (nothing to say, so existing contexts stay byte-identical) unless a plan
 // opened behind an earlier race is still inside that race's recovery.
 // openedAfter on the plan carries the race's own km for the open-plan case.
-export function raceStatus(input, today, goalSec) {
-  let info = null;
+export function raceStatus(input: PhaseInput, today: string, goalSec?: unknown): RaceStatus | null {
+  let info: PlanPhaseInfo | null = null;
   try { info = planPhase(input, today); } catch { return null; } // a malformed plan must not cost the round
   if (!info) return null;
   const ahead = info.phase === "active" || info.phase === "raceWeek";
@@ -126,24 +157,25 @@ export function raceStatus(input, today, goalSec) {
 
 // The RACE STATUS context line ("" for null): passed / result against the goal /
 // not run, then the recovery still running and whether a next goal is chosen.
-export function raceStatusLine(st) {
+export function raceStatusLine(st: RaceStatus | null): string {
   if (!st) return "";
-  const parts = [];
+  const parts: string[] = [];
   if (st.phase === "open" || st.phase === "active" || st.phase === "raceWeek") {
     const o = st.openedAfter;
     parts.push(st.phase === "open"
       ? `open plan, no race${o ? ` (started after the ${o.km} km race on ${o.race})` : ""}`
       : `the plan opened after ${o ? `the ${o.km} km race on ${o.race}` : "a race"}`);
   } else {
-    const race = `${st.race.km} km race on ${st.race.date}`;
+    const race = st.race ? `${st.race.km} km race on ${st.race.date}` : "";
     if (st.settled === "skipped") parts.push(`not run (the ${race} was skipped)`);
     else if (st.settled !== "done") parts.push(`passed, no result logged yet (the ${race})`);
     else if (st.resultSec == null) parts.push(`passed, run (the ${race}), no time logged`);
     else {
-      const diff = st.goalSec ? Math.round(st.resultSec - st.goalSec) : null;
-      const vs = diff == null ? "no goal time set"
-        : diff === 0 ? `on the ${hms(st.goalSec)} goal`
-          : `${hms(Math.abs(diff))} ${diff < 0 ? "under" : "over"} the ${hms(st.goalSec)} goal`;
+      const goal = st.goalSec;
+      const diff = goal ? Math.round(st.resultSec - goal) : null;
+      const vs = !goal || diff == null ? "no goal time set"
+        : diff === 0 ? `on the ${hms(goal)} goal`
+          : `${hms(Math.abs(diff))} ${diff < 0 ? "under" : "over"} the ${hms(goal)} goal`;
       parts.push(`passed (the ${race}), result ${hms(st.resultSec)}, ${vs}`);
     }
   }

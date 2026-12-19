@@ -238,7 +238,7 @@ review, so "Publish app version" stays the separate step that flips the
 update prompt.
 
 **Both promote scripts refuse production when the build has crash reports**
-in PostHog from the last 30 days (`checkBuildCrashes`, `_shared/crashes.mjs`;
+in PostHog from the last 30 days (`checkBuildCrashes`, `_shared/crashes.ts`;
 matched on the build number and OS). `ignore_crashes` promotes anyway. The
 reports are opt-in, so a build nobody has opened yet always passes: the gate is
 worth most after a round on TestFlight or the internal track. Without
@@ -399,26 +399,26 @@ pinned to an exact version matching `package-lock.json`; bump both together.
 CLI.** The project is **`run-app`**; use the project ref from the repo variable
 `SUPABASE_PROJECT_REF` rather than hardcoding it. To redeploy `coach-agent`
 after editing `supabase/functions/coach-agent/index.ts` or any
-`supabase/functions/_shared/coach/*.mjs`, go straight to
+`supabase/functions/_shared/coach/*.ts`, go straight to
 `mcp__Supabase__deploy_edge_function` with that project id,
 `name: "coach-agent"`, `entrypoint_path: "source/index.ts"`,
 `verify_jwt: true`, and a `files` array of **exactly these**, read fresh
 off disk (content must match current `git` state):
 
 - `source/index.ts` ← `supabase/functions/coach-agent/index.ts`
-- `_shared/coach/engine.mjs`, `_shared/coach/validation.mjs`,
-  `_shared/coach/tools.mjs`, `_shared/coach/mock.mjs`,
-  `_shared/coach/styles.mjs`, `_shared/coach/runDigest.mjs`,
-  `_shared/coach/mistral.mjs`, `_shared/coach/weeks.mjs`,
-  `_shared/coach/recovery.mjs`, `_shared/coach/open.mjs`,
-  `_shared/coach/phase.mjs`, `_shared/coach/runnerFacts.mjs` (same relative names, read from
-  `supabase/functions/_shared/coach/`), and `_shared/premium.mjs`.
+- `_shared/coach/engine.ts`, `_shared/coach/validation.ts`,
+  `_shared/coach/tools.ts`, `_shared/coach/mock.ts`,
+  `_shared/coach/styles.ts`, `_shared/coach/runDigest.ts`,
+  `_shared/coach/mistral.ts`, `_shared/coach/weeks.ts`,
+  `_shared/coach/recovery.ts`, `_shared/coach/open.ts`,
+  `_shared/coach/phase.ts`, `_shared/coach/runnerFacts.ts` (same relative names, read from
+  `supabase/functions/_shared/coach/`), and `_shared/premium.ts`.
 
-Omitting `styles.mjs` breaks the function at boot — `tools.mjs` imports it;
-likewise `runDigest.mjs`, `mistral.mjs`, `phase.mjs` and `premium.mjs`, all
+Omitting `styles.ts` breaks the function at boot — `tools.ts` imports it;
+likewise `runDigest.ts`, `mistral.ts`, `phase.ts` and `premium.ts`, all
 imported by the entrypoint (`weeks`, `recovery` and `open` by the engine, tools
 and validator; `runnerFacts` by `tools`, `runDigest` and the entrypoint).
-This naming is load-bearing: the entrypoint's `../_shared/coach/*.mjs` imports
+This naming is load-bearing: the entrypoint's `../_shared/coach/*.ts` imports
 only resolve because `_shared` sits as a sibling of `source/` in the upload,
 mirroring the real `supabase/functions/` layout. No `list_edge_functions` /
 `get_edge_function` round-trip needed first — the recipe is confirmed working.
@@ -434,15 +434,15 @@ takes the default breaks share links (401) or silently stops screen-off
 uploads. The CLI reads this from the `[functions.*]` entries in
 `supabase/config.toml`; an MCP deploy has to be told explicitly. Each also
 needs its `_shared` contract alongside `source/index.ts` (same sibling layout
-as `coach-agent` above): `liveShare.mjs` for `live-watch`, `livePublish.mjs`
-(which itself imports `liveShare.mjs` — upload both) for `live-publish`.
+as `coach-agent` above): `liveShare.ts` for `live-watch`, `livePublish.ts`
+(which itself imports `liveShare.ts` — upload both) for `live-publish`.
 `live-publish` additionally needs the `20260805062612_live_runs_publish_token`
 migration applied (it is) or it answers 500 by design. See
 `docs/live-sharing.md` for the capability model.
 
 **`revenuecat-webhook` is another `verify_jwt: false` function** (RevenueCat calls
 with no Supabase JWT; the `Authorization` header is checked inside). It needs
-`_shared/revenuecat.mjs` and `_shared/revenuecatSync.ts` beside its entrypoint (`premium-sync`, JWT-verified, needs the same two), and its secrets
+`_shared/revenuecat.ts` and `_shared/revenuecatSync.ts` beside its entrypoint (`premium-sync`, JWT-verified, needs the same two), and its secrets
 (`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_API_KEY`, optional `REVENUECAT_ENTITLEMENT_ID`,
 `REVENUECAT_APPLY_SANDBOX`) are set with `supabase secrets set`; unset, it
 answers 503. Merge order with its migration is safe (42P01/PGRST205 answers

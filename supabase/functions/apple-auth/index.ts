@@ -2,7 +2,7 @@
 // Actions, flows and secrets: docs/release.md ("Sign in with Apple").
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { appleClientSecret, jwtClaims } from "../_shared/appleAuth.mjs";
+import { appleClientSecret, jwtClaims } from "../_shared/appleAuth.ts";
 
 const TEAM_ID = Deno.env.get("APPLE_TEAM_ID");
 const KEY_ID = Deno.env.get("APPLE_KEY_ID");

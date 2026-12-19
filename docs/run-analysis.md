@@ -60,7 +60,7 @@ run, with splits adding up to 11 minutes more than the run's own time.
   clock running are not pauses and are never inferred as such: a walking
   recovery is part of the session.
 - **One transform, applied where the trace is loaded**: `tracePausesRemoved` /
-  `samplesPausesRemoved` (`src/utils/pauses.ts`, ported in `runDigest.mjs`)
+  `samplesPausesRemoved` (`src/utils/pauses.ts`, ported in `runDigest.ts`)
   shift every fix and HR sample back by the time paused before it, and cut the
   track (a gap marker) where a pause fell between two fixes, so no pace is
   measured across one. Analysis code stays clock-agnostic; new trace analysis

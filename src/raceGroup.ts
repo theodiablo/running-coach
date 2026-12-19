@@ -1,8 +1,7 @@
 import { supabase } from "./supabase";
 import { listKnownRaces } from "./races";
 import { editionLabel } from "./utils/races";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedRaceGroup from "../supabase/functions/_shared/raceGroup.mjs";
+import * as sharedRaceGroup from "../supabase/functions/_shared/raceGroup.ts";
 
 // Running it together: a private group per race (docs/race-group.md). The only module that
 // touches race_group_members or the race_group* functions. Column grants hide group_id and

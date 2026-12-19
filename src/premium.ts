@@ -2,8 +2,7 @@
 // This reads the caller's own row (RLS "profiles read own") purely for UI and is NEVER the gate: every premium feature
 // is enforced server-side in its edge function. Never touches `db`/app_state, which is client-writable.
 
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedPremium from "../supabase/functions/_shared/premium.mjs";
+import * as sharedPremium from "../supabase/functions/_shared/premium.ts";
 import { featuresFrom } from "./features";
 import { supabase } from "./supabase";
 

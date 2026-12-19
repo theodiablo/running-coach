@@ -4,10 +4,8 @@
 // than exact wording.
 
 import { afterAll, describe, expect, it, vi } from "vitest";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { generateProposal, buildMessages } from "../../supabase/functions/_shared/coach/engine.mjs";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { createMockModel } from "../../supabase/functions/_shared/coach/mock.mjs";
+import { generateProposal as generateProposalTyped, buildMessages as buildMessagesTyped } from "../../supabase/functions/_shared/coach/engine.ts";
+import { createMockModel } from "../../supabase/functions/_shared/coach/mock.ts";
 import { validatePlan } from "./coachValidation";
 import { buildPlan } from "./plan";
 import { buildOpenPlan } from "./openPlan";
@@ -23,11 +21,15 @@ type TestSession = {
   skipped?: boolean;
   weekNumber?: number;
 };
-type TestWeek = { weekNumber: number; phase: string; sessions: TestSession[] };
+type TestWeek = { weekNumber: number; startDate: string; phase: string; sessions: TestSession[] };
 type TestPlan = { raceDate: string; targetPace: number; weeks: TestWeek[] };
 type TestContext = ReturnType<typeof makeContext>;
 type ToolCall = { name: string; input: Record<string, string | number> };
-type ProposalResult = { status: string; changed?: boolean; plan?: TestPlan };
+type ProposalResult = { status: string; changed?: boolean; plan?: TestPlan; rationale?: string; toolCalls?: unknown[]; runDetailFetches?: unknown[] };
+type Message = { role: string; content: string };
+// Fixtures are deliberately looser than the engine's context and plan types.
+const generateProposal = generateProposalTyped as unknown as (input: Record<string, unknown>) => Promise<ProposalResult>;
+const buildMessages = buildMessagesTyped as unknown as (context: unknown, history: unknown[], message: string | null) => Message[];
 
 const SESSIONS = [{ dayOffset: 2, minutes: 45 }, { dayOffset: 6, minutes: 90 }];
 const weeksOut = (n: number) => {
@@ -76,7 +78,7 @@ const run = (context: TestContext, turns: ToolCall[][], finalText?: string) => g
   baseline: context.plan,
   context,
   callModel: scriptedModel(turns, finalText),
-}) as Promise<ProposalResult>;
+});
 
 const buildWeek = (plan: TestPlan) => plan.weeks.find(w => w.phase === "BUILD" && w.sessions.some(s => s.type !== "RACE"))!;
 const weekVol = (week: TestWeek) => week.sessions.reduce((sum, s) => sum + (s.type === "RACE" ? 0 : s.km), 0);
@@ -306,9 +308,9 @@ const cases = [
     name: "reply-language line is injected for es/fr and absent for en",
     check() {
       const base = { plan: buildPlan(weeksOut(18), 6600, SESSIONS, 21.1, 0, {}), recentRuns: [], today: ymd(new Date()), goal: {}, report: "hola" };
-      expect(buildMessages({ ...base, replyLanguage: "es" }, [], null)[0].content).toContain("Spanish");
-      expect(buildMessages({ ...base, replyLanguage: "fr" }, [], null)[0].content).toContain("French");
-      expect(buildMessages({ ...base, replyLanguage: "en" }, [], null)[0].content).not.toContain("REPLY LANGUAGE");
+      expect(buildMessages({ ...base, replyLanguage: "es" }, [], null)[0]!.content).toContain("Spanish");
+      expect(buildMessages({ ...base, replyLanguage: "fr" }, [], null)[0]!.content).toContain("French");
+      expect(buildMessages({ ...base, replyLanguage: "en" }, [], null)[0]!.content).not.toContain("REPLY LANGUAGE");
     },
   },
   {
@@ -316,9 +318,9 @@ const cases = [
     name: "self-reported level reaches the model, and is absent when unknown",
     check() {
       const base = { plan: buildPlan(weeksOut(18), 6600, SESSIONS, 21.1, 0, {}), recentRuns: [], today: ymd(new Date()), goal: {}, report: "2.5k is too short" };
-      expect(buildMessages({ ...base, trainingLevel: "frequent" }, [], null)[0].content).toContain("SELF-REPORTED LEVEL (from onboarding): runs 4+× a week");
-      expect(buildMessages({ ...base, trainingLevel: "bogus" }, [], null)[0].content).not.toContain("SELF-REPORTED LEVEL");
-      expect(buildMessages(base, [], null)[0].content).not.toContain("SELF-REPORTED LEVEL");
+      expect(buildMessages({ ...base, trainingLevel: "frequent" }, [], null)[0]!.content).toContain("SELF-REPORTED LEVEL (from onboarding): runs 4+× a week");
+      expect(buildMessages({ ...base, trainingLevel: "bogus" }, [], null)[0]!.content).not.toContain("SELF-REPORTED LEVEL");
+      expect(buildMessages(base, [], null)[0]!.content).not.toContain("SELF-REPORTED LEVEL");
     },
   },
   {
@@ -331,21 +333,21 @@ const cases = [
         const plan = buildPlan(weeksOut(6), 14400, [{ dayOffset: 6, minutes: 90 }], 42.2, 0, {});
         expect(plan.horizon?.challenging).toBe(true);
         const base = { plan, recentRuns: [], today: ymd(new Date()), goal: {}, report: "is this too much?" };
-        const steep = buildMessages(base, [], null)[0].content;
+        const steep = buildMessages(base, [], null)[0]!.content;
         expect(steep).toContain("BUILD-UP: steeper than the week-to-week ramp rule allows");
         expect(steep).not.toContain('"horizon"');
         const unflagged = { ...plan, horizon: undefined };
-        expect(buildMessages({ ...base, plan: unflagged }, [], null)[0].content).not.toContain("BUILD-UP");
+        expect(buildMessages({ ...base, plan: unflagged }, [], null)[0]!.content).not.toContain("BUILD-UP");
         const gentle = buildPlan(weeksOut(18), 6600, SESSIONS, 21.1, 0, {});
-        expect(buildMessages({ ...base, plan: { ...gentle, horizon: { challenging: true } } }, [], null)[0].content).not.toContain("BUILD-UP");
+        expect(buildMessages({ ...base, plan: { ...gentle, horizon: { challenging: true } } }, [], null)[0]!.content).not.toContain("BUILD-UP");
         // Once the steep weeks are lived, the line goes with them.
         const raceDay = plan.weeks.at(-1)!.startDate;
-        expect(buildMessages({ ...base, today: raceDay }, [], null)[0].content).not.toContain("BUILD-UP");
+        expect(buildMessages({ ...base, today: raceDay }, [], null)[0]!.content).not.toContain("BUILD-UP");
         // A runway with no build is steep in its first long run alone, and says so the same way until that week is lived.
         const close = buildPlan(weeksOut(4), 7800, SESSIONS, 21.1, 0, { level: "occasional" });
         expect(close.horizon?.start).toBe(true);
-        expect(buildMessages({ ...base, plan: close }, [], null)[0].content).toContain("BUILD-UP");
-        expect(buildMessages({ ...base, plan: close, today: close.weeks[1]!.startDate }, [], null)[0].content).not.toContain("BUILD-UP");
+        expect(buildMessages({ ...base, plan: close }, [], null)[0]!.content).toContain("BUILD-UP");
+        expect(buildMessages({ ...base, plan: close, today: close.weeks[1]!.startDate }, [], null)[0]!.content).not.toContain("BUILD-UP");
       } finally { vi.useRealTimers(); }
     },
   },
@@ -356,14 +358,14 @@ const cases = [
       const base = { plan: buildPlan(weeksOut(18), 6600, SESSIONS, 21.1, 0, {}), recentRuns: [], today: ymd(new Date()), goal: {}, report: "I hurt my knee" };
       const history = [{ user_feedback: null, rationale: "Swapped your runs for bike rides.", tool_calls: [{ name: "convert_to_cross_training", input: { session_id: "w1d0", activity: "bike" } }] }];
       const msgs = buildMessages(base, history, "can I also swim?");
-      expect(msgs[0].content).toContain("PENDING PROPOSAL: earlier in this conversation you proposed 1 plan edit(s)");
+      expect(msgs[0]!.content).toContain("PENDING PROPOSAL: earlier in this conversation you proposed 1 plan edit(s)");
       expect(JSON.stringify(msgs)).toContain("awaiting the runner's Confirm");
       expect(JSON.stringify(msgs)).not.toContain("adjustments applied");
-      expect(buildMessages(base, [], null)[0].content).not.toContain("PENDING PROPOSAL");
+      expect(buildMessages(base, [], null)[0]!.content).not.toContain("PENDING PROPOSAL");
       // A validator-rejected round never reached the plan: not pending, labelled as not applied.
       const rejected = [{ ...history[0], outcome: "invalid" }];
       const after = buildMessages(base, rejected, "can I also swim?");
-      expect(after[0].content).not.toContain("PENDING PROPOSAL");
+      expect(after[0]!.content).not.toContain("PENDING PROPOSAL");
       expect(JSON.stringify(after)).toContain("rejected by the validator");
     },
   },
@@ -545,9 +547,9 @@ const cases = [
     name: "mock model routes pain-plus-analysis phrasing to the injury path, not a detail fetch",
     async check() {
       const context = makeContext("my knee hurt on that run, can you analyse my run?");
-      const resp = await createMockModel(context)([{ role: "user", content: context.report }]);
-      const names = resp.content.filter((b: { type: string }) => b.type === "tool_use")
-        .map((b: { name: string }) => b.name);
+      const resp = await createMockModel(context as never)([{ role: "user", content: context.report }]);
+      const names = resp.content.filter((b) => b.type === "tool_use")
+        .map((b) => (b as { name: string }).name);
       expect(names).toContain("convert_to_cross_training");
       expect(names).not.toContain("get_run_detail");
     },

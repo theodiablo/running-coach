@@ -56,7 +56,7 @@ user id or the address, so it can't be guessed from either. There is no
   **RFC 8058 one-click** POST that Gmail and Yahoo send from their own
   "Unsubscribe" button: form body `List-Unsubscribe=One-Click`, token in `?t=`.
   An unknown or malformed token answers `{state: "gone"}`. Repeating an opt-out
-  keeps its first timestamp. Parsing is `_shared/emailPrefs.mjs`; the write is
+  keeps its first timestamp. Parsing is `_shared/emailPrefs.ts`; the write is
   `email_news_preference()`.
 - **Accepted:** whoever holds a link (say, a forwarded email) can also
   resubscribe that one account. It reaches nothing else, and the account's owner
@@ -83,6 +83,6 @@ List-Unsubscribe: <https://<project-ref>.supabase.co/functions/v1/email-unsubscr
 List-Unsubscribe-Post: List-Unsubscribe=One-Click
 ```
 
-plus the page link (`unsubscribeUrl` in `_shared/emailPrefs.mjs`) visibly in
+plus the page link (`unsubscribeUrl` in `_shared/emailPrefs.ts`) visibly in
 the body. Both headers must be covered by the DKIM signature, which SES does
 for headers set at send time.

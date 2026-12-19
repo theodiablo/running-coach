@@ -1,17 +1,17 @@
 // Crash reports, pure half: the PostHog queries over opt-in `$exception` events,
 // and the text of the crash alert, the digest section and the release gate.
-// Plain ESM for Deno, Node scripts and Vitest (src/utils/crashes.test.ts).
+// For Deno, Node scripts and Vitest (src/utils/crashes.test.ts).
 // Opt-in reports undercount: zero crashes is not proof of none. docs/telemetry.md.
 
 export const POSTHOG_API_HOST = "https://eu.posthog.com";
 
 const BUILD_RE = /^\d{1,12}$/;
-const KINDS = { created: "New crash", reopened: "Crash is back", spiking: "Crash spiking" };
+const KINDS: Record<string, string> = { created: "New crash", reopened: "Crash is back", spiking: "Crash spiking" };
 
 // `$exception_values` arrives as a JSON array of strings; the first is the message.
-export function crashMessage(raw) {
+export function crashMessage(raw: unknown): string {
   try {
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(raw as string);
     if (Array.isArray(parsed) && parsed.length) return String(parsed[0]);
   } catch { /* not JSON: use as is */ }
   return String(raw ?? "").trim() || "(no message)";
@@ -21,7 +21,7 @@ const NOT_DEV = "ifNull(properties.environment, '') NOT IN ('preview', 'developm
 const APP_VERSION = "extract(toString(properties.trace), 'App: ([0-9.]+)')";
 
 // Crash types seen in the last `days`, each with its first sighting over a 90-day lookback.
-export function recentCrashesSql(days = 7) {
+export function recentCrashesSql(days: number = 7): string {
   const n = Number(days);
   if (!Number.isInteger(n) || n < 1 || n > 90) throw new Error(`days must be 1-90, got ${days}`);
   const inWindow = `timestamp >= now() - INTERVAL ${n} DAY`;
@@ -40,7 +40,7 @@ LIMIT 20`;
 }
 
 // Crashes reported by one native build ("App: x.y.z (<build>)") on one OS.
-export function buildCrashesSql({ build, os }) {
+export function buildCrashesSql({ build, os }: { build?: unknown; os?: unknown }): string {
   const b = String(build ?? "").trim();
   if (!BUILD_RE.test(b)) throw new Error(`Not a build number: '${build}'`);
   if (os !== "iOS" && os !== "Android") throw new Error(`os must be iOS or Android, got '${os}'`);
@@ -58,7 +58,13 @@ LIMIT 20`;
 }
 
 // Runs HogQL through PostHog's query API and returns rows as objects keyed by column.
-export async function queryPostHog({ apiKey, projectId, host = POSTHOG_API_HOST, sql }, fetchImpl = fetch) {
+export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+export type CrashRow = { message: string; events: number; people: number; versions?: string[]; is_new?: boolean | number };
+
+export async function queryPostHog(
+  { apiKey, projectId, host = POSTHOG_API_HOST, sql }: { apiKey: string; projectId: string; host?: string; sql: string },
+  fetchImpl: FetchLike = fetch,
+): Promise<CrashRow[]> {
   const res = await fetchImpl(`${host}/api/projects/${encodeURIComponent(projectId)}/query/`, {
     method: "POST",
     headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
@@ -67,18 +73,18 @@ export async function queryPostHog({ apiKey, projectId, host = POSTHOG_API_HOST,
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`PostHog query failed (${res.status}): ${text.slice(0, 300)}`);
-  const body = JSON.parse(text);
+  const body = JSON.parse(text) as { columns?: string[]; results?: unknown[][] };
   const cols = body.columns ?? [];
-  return (body.results ?? []).map((r) => Object.fromEntries(cols.map((c, i) => [c, r[i]])));
+  return (body.results ?? []).map((r) => Object.fromEntries(cols.map((c, i) => [c, r[i]])) as CrashRow);
 }
 
-const versionsLabel = (vs) => {
+const versionsLabel = (vs: string[] | null | undefined): string => {
   const list = (vs ?? []).map((v) => v || "web").filter((v, i, a) => a.indexOf(v) === i);
   return list.length ? list.join(", ") : "web";
 };
 
 // The digest's crash section: null rows = not configured (omit), an Error = say it failed.
-export function formatCrashSection(rows) {
+export function formatCrashSection(rows: CrashRow[] | Error | null | undefined): string[] {
   if (rows == null) return [];
   if (rows instanceof Error) return ["", "Crashes (opt-in reports)", "  Couldn't read PostHog this week."];
   if (!rows.length) return ["", "Crashes (opt-in reports)", "  None reported this week."];
@@ -91,12 +97,12 @@ export function formatCrashSection(rows) {
   ];
 }
 
-const clip = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const clip = (s: unknown, n: number): string => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
 // Email for one PostHog error-tracking alert. Only links back to PostHog itself.
-export function formatCrashAlert(body) {
+export function formatCrashAlert(body: Record<string, unknown> | null | undefined): { subject: string; text: string } {
   const raw = String(body?.kind ?? "").replace(/^\$error_tracking_issue_/, "");
-  const kind = KINDS[raw] ? raw : "created";
+  const kind: string = KINDS[raw] ? raw : "created";
   const name = clip(body?.name, 150) || "(unnamed crash)";
   const description = clip(body?.description, 1000);
   const url = String(body?.url ?? "");
@@ -108,11 +114,14 @@ export function formatCrashAlert(body) {
   }
   if (link) lines.push(`Open in PostHog: ${link}`, "");
   lines.push("Crash reports are opt-in, so this is a sample of what users hit, not a count.");
-  return { subject: `Running Coach - ${KINDS[kind].toLowerCase()}: ${clip(name, 80)}`, text: lines.join("\n") + "\n" };
+  return { subject: `Running Coach - ${KINDS[kind]!.toLowerCase()}: ${clip(name, 80)}`, text: lines.join("\n") + "\n" };
 }
 
 // Release gate result: what to print, and whether promotion may go ahead.
-export function crashGateVerdict(rows, { buildLabel, ignore }) {
+export function crashGateVerdict(
+  rows: CrashRow[],
+  { buildLabel, ignore }: { buildLabel: string; ignore?: boolean },
+): { ok: boolean; lines: string[] } {
   if (!rows.length) {
     return { ok: true, lines: [`No crash reports from build ${buildLabel} (reports are opt-in, so this is not proof).`] };
   }
@@ -125,18 +134,22 @@ export function crashGateVerdict(rows, { buildLabel, ignore }) {
 }
 
 // Shared by both promote scripts. Never blocks on PostHog being unreachable or unset.
-export async function checkBuildCrashes(env, { build, os, buildLabel }, fetchImpl = fetch) {
+export async function checkBuildCrashes(
+  env: Record<string, string | undefined>,
+  { build, os, buildLabel }: { build: unknown; os: string; buildLabel: string },
+  fetchImpl: FetchLike = fetch,
+): Promise<void> {
   const apiKey = env.POSTHOG_PERSONAL_API_KEY?.trim();
   const projectId = env.POSTHOG_PROJECT_ID?.trim();
   if (!apiKey || !projectId) {
     console.log("::warning::POSTHOG_PERSONAL_API_KEY / POSTHOG_PROJECT_ID not set: skipping the crash check.");
     return;
   }
-  let rows;
+  let rows: CrashRow[];
   try {
     rows = await queryPostHog({ apiKey, projectId, sql: buildCrashesSql({ build, os }) }, fetchImpl);
   } catch (err) {
-    console.log(`::warning::Crash check skipped: ${err.message}`);
+    console.log(`::warning::Crash check skipped: ${err instanceof Error ? err.message : String(err)}`);
     return;
   }
   const verdict = crashGateVerdict(rows, { buildLabel, ignore: env.IGNORE_CRASHES === "true" });

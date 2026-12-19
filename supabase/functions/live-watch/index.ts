@@ -4,10 +4,10 @@
 // A token is valid only while claimed in `live_share_tokens` and not retired (terminal); `live_runs.share_token` is never read.
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { isValidShareToken } from "../_shared/liveShare.mjs";
+import { isValidShareToken } from "../_shared/liveShare.ts";
 import {
   activeOwners, answerBatch, BATCH_MAX_BODY, HEAD_COLUMNS, optionalColumn, parseBatchBody, parseBatchViewer, validTokens, validViewer, wantsFull,
-} from "../_shared/liveWatchBatch.mjs";
+} from "../_shared/liveWatchBatch.ts";
 
 // Mirrors RESUME_MAX_AGE_MS / useLiveRun's MAX_AGE_MS. Enforced HERE too: a row left by a phone that never reopens the app is
 // swept by nothing (docs/live-sharing.md "Known limits"), so past this window the link goes dark on its own.

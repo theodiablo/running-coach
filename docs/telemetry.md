@@ -434,7 +434,7 @@ The digest and the gate query PostHog with a **personal API key** scoped to
 `query:read` only (`POSTHOG_PERSONAL_API_KEY`, with `POSTHOG_PROJECT_ID`), set
 as a function secret for the digest and as a repo secret / variable for the
 gate. Unset, both skip with a note rather than fail. The queries and texts are
-one module, `_shared/crashes.mjs`; a native report is tied to its build by the
+one module, `_shared/crashes.ts`; a native report is tied to its build by the
 `App: x.y.z (<build>)` line `ErrorBoundary` writes into `trace`.
 
 ## Non-personal server counters

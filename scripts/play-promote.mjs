@@ -19,7 +19,7 @@
 import crypto from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkBuildCrashes } from "../supabase/functions/_shared/crashes.mjs";
+import { checkBuildCrashes } from "../supabase/functions/_shared/crashes.ts";
 
 const API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications";
 const SCOPE = "https://www.googleapis.com/auth/androidpublisher";

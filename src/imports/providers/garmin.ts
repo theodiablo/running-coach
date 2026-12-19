@@ -27,7 +27,7 @@ const EXT_PREFIX = "garmin:";
 const MAX_PAGES_PER_SCAN = 10;
 const ANOMALY_MIN_FETCHED = 3;
 
-// The staged shape normalizeActivity (supabase/functions/_shared/garmin/activity.mjs) writes.
+// The staged shape normalizeActivity (supabase/functions/_shared/garmin/activity.ts) writes.
 export type GarminWorkout = {
   key: string;
   startTime: number;

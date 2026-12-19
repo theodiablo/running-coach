@@ -3,8 +3,8 @@
 // one `{ state: "gone" }`. POST only, so the token never sits in a URL log. Detail: docs/race-group.md.
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { countsOpen, isGroupToken, PREVIEW_MAX_BODY, previewBody, previewResponse, rateMax } from "../_shared/raceGroup.mjs";
-import { isBot } from "../_shared/storeRedirect.mjs";
+import { countsOpen, isGroupToken, PREVIEW_MAX_BODY, previewBody, previewResponse, rateMax } from "../_shared/raceGroup.ts";
+import { isBot } from "../_shared/storeRedirect.ts";
 
 // Courtesy limit per IP (the token's entropy is the control), as in live-watch.
 const RATE_WINDOW_MS = 60000;

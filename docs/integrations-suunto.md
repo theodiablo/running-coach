@@ -127,7 +127,7 @@ client's retry budget turned it into a *permanent* summary-only run after three
 scans. **Never infer one Suunto endpoint from another.**
 
 The export route is therefore taken from the partner docs, not inferred:
-`fitPath` in `_shared/suunto/fitExport.mjs`, pinned by
+`fitPath` in `_shared/suunto/fitExport.ts`, pinned by
 `src/imports/suuntoFitExport.test.ts`.
 
 It briefly shipped as a self-calibrating ladder of candidate paths and auth

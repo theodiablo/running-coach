@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { TOOL_DEFS, READ_ONLY_TOOLS, RULE_WHY, applyToolCall, assessGoalFeasibility, assessWeekAdherence, CoachToolError } from "../../supabase/functions/_shared/coach/tools.mjs";
+import { TOOL_DEFS, READ_ONLY_TOOLS, RULE_WHY, applyToolCall, assessGoalFeasibility, assessWeekAdherence, CoachToolError } from "../../supabase/functions/_shared/coach/tools.ts";
 import { validatePlan } from "./coachValidation";
 
 type TestSession = {
@@ -33,7 +32,7 @@ const toolDefs = TOOL_DEFS as ToolDef[];
 // have already passed, so every call carries a pinned `today` sitting at the
 // start of the plan. Past-date tests pass their own.
 const TODAY = "2026-01-05";
-const applyToolRaw = applyToolCall as (plan: TestPlan, name: string, input: ToolInput, opts?: { today?: string }) => TestPlan;
+const applyToolRaw = applyToolCall as unknown as (plan: TestPlan, name: string, input: ToolInput, opts?: { today?: string }) => TestPlan;
 const applyTool = (plan: TestPlan, name: string, input: ToolInput, today: string = TODAY) =>
   applyToolRaw(plan, name, input, { today });
 const assessGoal = assessGoalFeasibility as (input: {
@@ -491,7 +490,7 @@ describe("applyToolCall", () => {
 
 describe("assessGoalFeasibility", () => {
   const goal = { goal: { goalSec: 6600, distanceKm: 21.1, raceDate: "2026-05-01" }, targetPace: 313 };
-  // oxlint-disable-next-line seams/no-iso-date-slice -- the coach tools' own clock is UTC (weeks.mjs todayYmd)
+  // oxlint-disable-next-line seams/no-iso-date-slice -- the coach tools' own clock is UTC (weeks.ts todayYmd)
   const today = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
 
   it("asks for data when there are no runs", () => {

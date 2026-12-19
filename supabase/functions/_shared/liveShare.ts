@@ -1,4 +1,4 @@
-// Live-run share links: the one thing both ends must agree on. Plain ESM so Deno (live-watch
+// Live-run share links: the one thing both ends must agree on. Imported by Deno (live-watch
 // function) and Vitest/the browser (src/live/shareLink.ts re-exports it) both import it. The
 // token shape is a SECURITY parameter: the minting client, the CHECK constraint and the resolving
 // function must not drift apart.
@@ -14,14 +14,14 @@ export const SHARE_TOKEN_RE = /^[A-Za-z0-9_-]{22,64}$/;
 // on top of it is defence in depth, not the defence.
 export const SHARE_TOKEN_BYTES = 16;
 
-export function isValidShareToken(value) {
+export function isValidShareToken(value: unknown): boolean {
   return typeof value === "string" && SHARE_TOKEN_RE.test(value);
 }
 
 // Encode random bytes as base64url. Shared so the client's minting and any
 // server-side minting can never produce different alphabets — a token that
 // round-trips through a URL path segment must contain no +, / or =.
-export function toBase64Url(bytes) {
+export function toBase64Url(bytes: Iterable<number>): string {
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

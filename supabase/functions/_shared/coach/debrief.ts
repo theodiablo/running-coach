@@ -2,8 +2,24 @@
 // Vitest. Product and architecture: docs/coach-agent.md "Post-run debrief", docs/monetization.md.
 // A read-only comment on ONE saved run: one tool-less model call, never a plan change.
 
-import { addDays } from "./weeks.mjs";
-import { isCrossTraining } from "./runnerFacts.mjs";
+import { addDays } from "./weeks.ts";
+import { isCrossTraining } from "./runnerFacts.ts";
+
+type Loose = Record<string, unknown>;
+export type DebriefRun = Loose;
+export type DebriefDigest = {
+  splits?: readonly DigestSplit[];
+  hrZones?: readonly { zone: string; label: string; pctTime: number }[];
+  elevGainM?: unknown;
+};
+type DigestSplit = { k?: number; d?: number | null; p?: number | null };
+export type DebriefRow = { text: string | null; created_at: string };
+export type DebriefDecision =
+  | { action: "replay"; text: string | null }
+  | { action: "pending" }
+  | { action: "limit" }
+  | { action: "generate"; replace: boolean };
+export type DebriefEligibility = { ok: boolean; reason?: "not_found" | "imported" | "not_recent" | "too_short" };
 
 // Its own small cap, separate from the coach's daily rounds: a debrief never eats chat budget and chat never blocks it.
 export const DEBRIEF_DAILY_CAP = 10;
@@ -17,16 +33,16 @@ const RECENT_RUNS = 6;
 // The blob is user-writable: only a bounded slice of it is read, and the built facts have a size ceiling.
 const SCAN_RUNS = 30;
 export const DEBRIEF_CONTEXT_MAX_CHARS = 4000;
-const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
-const ymd = (v) => (typeof v === "string" && YMD.test(v) ? v : null);
+const str = (v: unknown, max: number): string => (typeof v === "string" ? v.slice(0, max) : "");
+const ymd = (v: unknown): string | null => (typeof v === "string" && YMD.test(v) ? v : null);
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
-const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const pos = (v) => (num(v) != null && v > 0 ? v : null);
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const pos = (v: unknown): number | null => { const n = num(v); return n != null && n > 0 ? n : null; };
 
 // Which runs may be debriefed. `imported` mirrors the client's `fresh` flag (no provider id): a bulk import
 // or a watch sync must never fan out into one model call per run.
-export function debriefEligibility(run, today) {
+export function debriefEligibility(run: DebriefRun | null | undefined, today: string): DebriefEligibility {
   if (!run || typeof run !== "object") return { ok: false, reason: "not_found" };
   if (run.extId || run.hcId) return { ok: false, reason: "imported" };
   const d = String(run.date ?? "");
@@ -39,7 +55,9 @@ export function debriefEligibility(run, today) {
 // One debrief per run: a stored row replays (no model call, not counted again); a fresh claim is being
 // written; a stale claim is a dead call and is replaced; otherwise the daily ceiling decides.
 // `row` = { text: string|null, created_at } or null. An empty text is a settled "nothing to say".
-export function debriefDecision({ row, now = Date.now(), usedToday = 0, cap = DEBRIEF_DAILY_CAP }) {
+export function debriefDecision(
+  { row, now = Date.now(), usedToday = 0, cap = DEBRIEF_DAILY_CAP }: { row: DebriefRow | null; now?: number; usedToday?: number; cap?: number },
+): DebriefDecision {
   if (row && typeof row.text === "string") return { action: "replay", text: row.text || null };
   if (row && now - Date.parse(row.created_at) < DEBRIEF_PENDING_MS) return { action: "pending" };
   if (usedToday >= cap) return { action: "limit" };
@@ -47,23 +65,26 @@ export function debriefDecision({ row, now = Date.now(), usedToday = 0, cap = DE
 }
 
 // A debrief also treats a run with no distance as not-a-run (nothing to pace).
-const isCrossTrainingRun = (run) => isCrossTraining(run) || !pos(run?.km);
-const isWalk = (run) => run?.type === "WALK";
+const isCrossTrainingRun = (run: DebriefRun | null | undefined): boolean => isCrossTraining(run) || !pos(run?.km);
+const isWalk = (run: DebriefRun | null | undefined): boolean => run?.type === "WALK";
 
-const mmss = (s) => {
+const mmss = (s: number): string => {
   const t = Math.round(s);
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 };
-export function fmtDur(sec) {
+export function fmtDur(sec: number): string {
   const s = Math.round(sec);
   const h = Math.floor(s / 3600);
   return h ? `${h}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : mmss(s);
 }
-const fmtPace = (secPerKm) => `${mmss(secPerKm)}/km`;
-const km1 = (km) => String(Math.round(km * 10) / 10);
+const fmtPace = (secPerKm: number) => `${mmss(secPerKm)}/km`;
+const km1 = (km: number) => String(Math.round(km * 10) / 10);
 
 // The plan session this run settled (its `runId` link), or null: never guessed by date.
-export function plannedSessionFor(plan, runId) {
+export function plannedSessionFor(
+  plan: { weeks?: readonly ({ sessions?: readonly ({ runId?: unknown } & Loose)[] } | null)[] } | null | undefined,
+  runId: string | null | undefined,
+): Loose | null {
   if (!runId) return null;
   for (const w of plan?.weeks ?? []) {
     for (const s of w?.sessions ?? []) if (s?.runId === runId) return s;
@@ -72,15 +93,15 @@ export function plannedSessionFor(plan, runId) {
 }
 
 // Whole-run shape from the run_routes digest, formatted here so the model quotes numbers rather than derives them.
-export function digestFacts(digest, { pace = true } = {}) {
+export function digestFacts(digest: DebriefDigest | null | undefined, { pace = true }: { pace?: boolean } = {}): string[] {
   if (!digest) return [];
-  const out = [];
-  const full = pace ? (digest.splits ?? []).filter((s) => s.d == null && num(s.p) != null) : [];
+  const out: string[] = [];
+  const full = pace ? (digest.splits ?? []).filter((s): s is DigestSplit & { p: number } => s.d == null && num(s.p) != null) : [];
   if (full.length >= 4) {
     const fast = full.reduce((a, b) => (b.p < a.p ? b : a));
     const slow = full.reduce((a, b) => (b.p > a.p ? b : a));
     const half = Math.floor(full.length / 2);
-    const avg = (xs) => xs.reduce((a, s) => a + s.p, 0) / xs.length;
+    const avg = (xs: { p: number }[]) => xs.reduce((a, s) => a + s.p, 0) / xs.length;
     const first = avg(full.slice(0, half)), second = avg(full.slice(full.length - half));
     out.push(`fastest full km: km ${fast.k} at ${fmtPace(fast.p)}; slowest: km ${slow.k} at ${fmtPace(slow.p)}`);
     const shape = second < first * 0.97 ? "the second half was faster than the first"
@@ -95,48 +116,51 @@ export function digestFacts(digest, { pace = true } = {}) {
   return out;
 }
 
-const LANG_NAME = { es: "Spanish (español)", fr: "French (français)" };
+const LANG_NAME: Record<string, string> = { es: "Spanish (español)", fr: "French (français)" };
 
 // The facts block the model sees: only what exists, already formatted. Run notes are the runner's free
 // text and never go in (nothing to inject through, nothing private to echo).
 // Returns null when the facts cannot be built within bounds (no valid run date, or over the size ceiling).
-export function buildDebriefContext({ run, planned = null, digest = null, runs = [], today, replyLanguage = "en" }) {
+export function buildDebriefContext(
+  { run, planned = null, digest = null, runs = [], today, replyLanguage = "en" }:
+  { run: DebriefRun; planned?: DebriefRun | null; digest?: DebriefDigest | null; runs?: readonly (DebriefRun | null)[]; today: string; replyLanguage?: string },
+): string | null {
   const runDate = ymd(run?.date);
   if (!runDate) return null;
   const cross = isCrossTrainingRun(run);
   const walk = isWalk(run);
-  const paceable = !cross && !walk && pos(run.durationSec);
+  const paceable = !!(!cross && !walk && pos(run.durationSec));
   const lines = [`TODAY: ${today}`, "", "THIS RUN (just saved):", `- date: ${runDate}`];
   lines.push(`- kind: ${cross ? `cross-training${run.activity ? ` (${str(run.activity, 20)})` : ""}, not a running session` : walk ? "walk" : (str(run.type, 16) || "run").toLowerCase()}`);
-  if (!cross) lines.push(`- distance: ${km1(run.km)} km`);
-  if (pos(run.durationSec)) lines.push(`- duration: ${fmtDur(run.durationSec)}`);
-  if (paceable) lines.push(`- average pace: ${fmtPace(run.durationSec / run.km)}`);
-  if (pos(run.hr)) lines.push(`- average heart rate: ${Math.round(run.hr)} bpm${pos(run.hrMax) ? `, max ${Math.round(run.hrMax)} bpm` : ""}`);
-  if (pos(run.elevation)) lines.push(`- elevation gain: ${Math.round(run.elevation)} m`);
-  if (pos(run.effort)) lines.push(`- effort the runner rated it: ${Math.round(run.effort)} out of 10`);
+  if (!cross) lines.push(`- distance: ${km1(Number(run.km))} km`);
+  if (pos(run.durationSec)) lines.push(`- duration: ${fmtDur(Number(run.durationSec))}`);
+  if (paceable) lines.push(`- average pace: ${fmtPace(Number(run.durationSec) / Number(run.km))}`);
+  if (pos(run.hr)) lines.push(`- average heart rate: ${Math.round(Number(run.hr))} bpm${pos(run.hrMax) ? `, max ${Math.round(Number(run.hrMax))} bpm` : ""}`);
+  if (pos(run.elevation)) lines.push(`- elevation gain: ${Math.round(Number(run.elevation))} m`);
+  if (pos(run.effort)) lines.push(`- effort the runner rated it: ${Math.round(Number(run.effort))} out of 10`);
 
   const s = planned && ymd(planned.date) ? planned : null;
   lines.push("", s
     ? `PLANNED SESSION THIS RUN SETTLED: ${s.date}, ${str(s.type, 16)}, ${num(Number(s.km)) ? `${km1(Number(s.km))} km planned` : "no distance"}` +
-      `${pos(s.pace) && !cross && !walk ? `, target pace ${fmtPace(s.pace)}` : ""}${s.desc ? `. Plan said: ${String(s.desc).slice(0, 200)}` : ""}`
+      `${pos(s.pace) && !cross && !walk ? `, target pace ${fmtPace(Number(s.pace))}` : ""}${s.desc ? `. Plan said: ${String(s.desc).slice(0, 200)}` : ""}`
     : "PLANNED SESSION: none was linked to this run (do not compare it with the plan).");
 
   const facts = digestFacts(digest, { pace: paceable });
   if (facts.length) lines.push("", "FROM THE RECORDING:", ...facts.map((f) => `- ${f}`));
 
   const prior = (Array.isArray(runs) ? runs.slice(0, SCAN_RUNS) : [])
-    .filter((r) => r && r.id !== run.id && ymd(r.date) && r.date <= runDate && pos(r.durationSec))
+    .filter((r): r is DebriefRun => !!(r && r.id !== run.id && ymd(r.date) && String(r.date) <= runDate && pos(r.durationSec)))
     .slice(0, RECENT_RUNS);
   if (prior.length) {
     lines.push("", "THE RUNNER'S PREVIOUS RUNS (newest first):");
     for (const r of prior) {
       const rc = isCrossTrainingRun(r) || isWalk(r);
-      lines.push(`- ${r.date}, ${rc ? (isWalk(r) ? "walk" : "cross-training") : `${km1(r.km)} km`}, ${fmtDur(r.durationSec)}` +
-        `${rc ? "" : `, ${fmtPace(r.durationSec / r.km)}`}${pos(r.hr) ? `, ${Math.round(r.hr)} bpm` : ""}`);
+      lines.push(`- ${r.date}, ${rc ? (isWalk(r) ? "walk" : "cross-training") : `${km1(Number(r.km))} km`}, ${fmtDur(Number(r.durationSec))}` +
+        `${rc ? "" : `, ${fmtPace(Number(r.durationSec) / Number(r.km))}`}${pos(r.hr) ? `, ${Math.round(Number(r.hr))} bpm` : ""}`);
     }
     const paced = prior.filter((r) => !isCrossTrainingRun(r) && !isWalk(r));
     if (paceable && paced.length >= 3) {
-      const t = paced.reduce((a, r) => a + r.durationSec, 0), k = paced.reduce((a, r) => a + r.km, 0);
+      const t = paced.reduce((a, r) => a + Number(r.durationSec), 0), k = paced.reduce((a, r) => a + Number(r.km), 0);
       lines.push(`- their average pace over those running sessions: ${fmtPace(t / k)}`);
     }
   } else {
@@ -171,7 +195,7 @@ Rules:
 - Write in the language named by REPLY LANGUAGE; with none named, English.`;
 
 const ISO_DATE = /\d{4}-\d{2}-\d{2}/g;
-const UNIT_CLASS = [
+const UNIT_CLASS: readonly (readonly [RegExp, string])[] = [
   [/^(?:min\/km|\/\s*km|(?:per|par|por)\s+km)$/i, "pace"],
   [/^(?:km|k|kilomet(?:er|re)s?|kilómetros?|kilomètres?)$/i, "km"],
   [/^bpm$/i, "bpm"],
@@ -188,22 +212,22 @@ const H_MIN = /\b(\d+)\s*(?:h|hours?|heures?|horas?)\s*(?:(?:and|et|y)\s*)?(\d{1
 const MIN_SEC = /\b(\d+)\s*(?:['′’]|(?:min(?:ute)?s?|minutos?)\s+)(\d{2})(?!\d)(?:\s*(?:s|secs?|seg|seconds?|secondes?|segundos?)(?![a-zA-Z\u00c0-\u017f]))?/gi;
 
 // "05:37" == "5:37", "8.0" == "8", "8,4" == "8.4".
-function norm(t) {
+function norm(t: string): string {
   const x = t.replace(/,/g, ".");
   return x.includes(":") ? x.split(":").map((p) => String(Number(p))).join(":") : String(Number(x));
 }
-const unitClass = (u) => (u ? UNIT_CLASS.find(([re]) => re.test(u))?.[1] ?? null : null);
-function tokens(text) {
-  return [...String(text).matchAll(TOKEN)].map((m) => ({ n: norm(m[1]), raw: m[1], cls: unitClass(m[2]) }));
+const unitClass = (u: string | undefined): string | null => (u ? UNIT_CLASS.find(([re]) => re.test(u))?.[1] ?? null : null);
+function tokens(text: string): { n: string; raw: string; cls: string | null }[] {
+  return [...String(text).matchAll(TOKEN)].map((m) => ({ n: norm(m[1]!), raw: m[1]!, cls: unitClass(m[2]) }));
 }
 
 // Numbers in the model's text that the facts never held (a hallucinated figure is the one failure a comment
 // on someone's own run cannot afford). A figure with a unit must match a fact of that unit; dates, the effort
 // rating, zones and a duration's parts are only accepted where the facts say so; bare counts 1 to 3 are free.
-export function unknownNumbers(text, context) {
+export function unknownNumbers(text: string, context: string): string[] {
   const facts = String(context);
   const factDates = new Set(facts.match(ISO_DATE) ?? []);
-  const general = new Set(), byClass = {}, minutes = new Set(), seconds = new Set(), hours = new Set(), hourMin = new Set();
+  const general = new Set<string>(), byClass: Record<string, Set<string>> = {}, minutes = new Set<string>(), seconds = new Set<string>(), hours = new Set<string>(), hourMin = new Set<string>();
   const body = facts.replace(ISO_DATE, " ").replace(/- effort the runner rated it: .*$/m, " ");
   for (const t of tokens(body)) {
     if (t.cls) (byClass[t.cls] ??= new Set()).add(t.n);
@@ -219,12 +243,12 @@ export function unknownNumbers(text, context) {
     if (parts.length === 2) minutes.add(String(parts[0]));
   }
   const effort = facts.match(/rated it: (\d+) out of 10/)?.[1];
-  const zones = new Set([...facts.matchAll(/\bZ([1-5])\b/g)].map((m) => m[1]));
-  const out = [];
+  const zones = new Set([...facts.matchAll(/\bZ([1-5])\b/g)].map((m) => m[1]!));
+  const out: string[] = [];
   let rest = String(text).replace(ISO_DATE, (d) => { if (!factDates.has(d)) out.push(d); return " "; });
-  rest = rest.replace(ZONE, (m, z) => { if (zones.size && !zones.has(z)) out.push(z); return " "; });
-  rest = rest.replace(EFFORT_OF, (m, a, b) => { const n = norm(a ?? b); if (n !== effort) out.push(n); return " "; });
-  rest = rest.replace(H_MIN, (m, h, mi) => { if (!hourMin.has(`${Number(h)}:${Number(mi)}`)) out.push(`${Number(h)}:${Number(mi)}`); return " "; });
+  rest = rest.replace(ZONE, (_m, z: string) => { if (zones.size && !zones.has(z)) out.push(z); return " "; });
+  rest = rest.replace(EFFORT_OF, (_m, a: string | undefined, b: string | undefined) => { const n = norm(a ?? b ?? ""); if (n !== effort) out.push(n); return " "; });
+  rest = rest.replace(H_MIN, (_m, h: string, mi: string) => { if (!hourMin.has(`${Number(h)}:${Number(mi)}`)) out.push(`${Number(h)}:${Number(mi)}`); return " "; });
   rest = rest.replace(MIN_SEC, "$1:$2");
   for (const t of tokens(rest)) {
     const ok = t.cls === "min" ? minutes.has(t.n) || byClass.min?.has(t.n)
@@ -238,7 +262,7 @@ export function unknownNumbers(text, context) {
 }
 
 // Model text -> what the app shows, or null (nothing worth showing). Never throws.
-export function cleanDebrief(raw) {
+export function cleanDebrief(raw: unknown): string | null {
   let t = String(raw ?? "")
     .replace(/[*_`#>]+/g, "")
     .replace(/\s*[—–]\s*/g, ", ")
@@ -257,9 +281,9 @@ export function cleanDebrief(raw) {
 }
 
 // Deterministic stand-in for MOCK_LLM (CI, local dev): quotes only numbers the facts hold.
-export function mockDebrief(run) {
+export function mockDebrief(run: DebriefRun): string {
   const cross = isCrossTrainingRun(run);
   return cross
-    ? `Good job getting that ${fmtDur(run.durationSec || 0)} session in. Easy effort like this keeps the legs fresh for your next run.`
-    : `Nice work on your ${km1(run.km)} km. Every steady run like this one builds the base you are training for.`;
+    ? `Good job getting that ${fmtDur(Number(run.durationSec || 0))} session in. Easy effort like this keeps the legs fresh for your next run.`
+    : `Nice work on your ${km1(Number(run.km))} km. Every steady run like this one builds the base you are training for.`;
 }

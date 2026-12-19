@@ -3,8 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 // @ts-expect-error Build script ESM has no TypeScript declaration file.
 import * as cardPage from "../../scripts/card-page.mjs";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as shared from "../../supabase/functions/_shared/shareCard.mjs";
+import * as shared from "../../supabase/functions/_shared/shareCard.ts";
 import copy from "./copy.json";
 
 const { cardPageHtml } = cardPage as { cardPageHtml: (html: string, c: typeof copy) => string };

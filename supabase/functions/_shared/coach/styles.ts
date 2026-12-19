@@ -1,16 +1,19 @@
 // Shared training-plan STYLE pacing table: the ONE source of pace multipliers for
-// buildPlan (via src/utils/planStyles.ts) and the coach (tools.mjs). Dependency-free ESM
+// buildPlan (via src/utils/planStyles.ts) and the coach (tools.ts). Dependency-free TS
 // for Deno AND Vite/Vitest. pace = round(plan.targetPace * multiplier). "balanced" MUST
 // keep 1.25 / 1.05 / 1.00 / 1.25: plans without a `style` field resolve to it.
 
-export const STYLE_IDS = ["balanced", "polarized", "runwalk", "lowfreq", "hansons"];
-export const DEFAULT_STYLE = "balanced";
+export type StyleId = "balanced" | "polarized" | "runwalk" | "lowfreq" | "hansons";
+export type StylePacing = { easy: number; tempo: number; intervals: number; long: number; walk: number | null };
+
+export const STYLE_IDS: StyleId[] = ["balanced", "polarized", "runwalk", "lowfreq", "hansons"];
+export const DEFAULT_STYLE: StyleId = "balanced";
 
 // `walk` paces WALK-typed sessions: null = WALK is unpaced cross-training
 // (the pre-styles meaning); a number = WALK is a real run/walk interval
 // session with a prescribed pace (runwalk style). Generator and coach must
 // read it from here so a coached WALK never disagrees with a generated one.
-export const STYLE_PACING = {
+export const STYLE_PACING: Record<StyleId, StylePacing> = {
   // The original plan: moderate easy days, threshold-ish tempo, race-pace reps.
   balanced: { easy: 1.25, tempo: 1.05, intervals: 1.0, long: 1.25, walk: null },
   // 80/20: easy genuinely easy, the one weekly hard session slightly harder.
@@ -26,10 +29,10 @@ export const STYLE_PACING = {
 
 // Absent/unknown style degrades to balanced — old plans without a `style`
 // field and any future style a stale deploy hasn't heard of stay safe.
-export const stylePacing = (style) => STYLE_PACING[style] || STYLE_PACING[DEFAULT_STYLE];
+export const stylePacing = (style?: unknown): StylePacing => STYLE_PACING[style as StyleId] || STYLE_PACING[DEFAULT_STYLE];
 
 // One-line description per style, for prompts and UI blurbs.
-export function styleNotes(style) {
+export function styleNotes(style?: unknown): string {
   switch (style) {
     case "polarized":
       return "Polarized 80/20 — one hard session a week, every other run genuinely easy.";

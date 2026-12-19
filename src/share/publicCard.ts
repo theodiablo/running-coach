@@ -9,8 +9,7 @@ import type { CardView, TFn } from "./drawCard";
 import type { CardInput, DayState, Line, NumberModel, RouteModel, WeekModel } from "./cardModel";
 import { clipOutsideCircles } from "./routeShape";
 import type { RouteShape, XY } from "./routeShape";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedCard from "../../supabase/functions/_shared/shareCard.mjs";
+import * as sharedCard from "../../supabase/functions/_shared/shareCard.ts";
 
 type Shared = {
   CARD_TYPES: string[];

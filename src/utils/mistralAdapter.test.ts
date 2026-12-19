@@ -1,10 +1,11 @@
-// Contract tests for the coach agent's Mistral adapter (_shared/coach/mistral.mjs).
+// Contract tests for the coach agent's Mistral adapter (_shared/coach/mistral.ts).
 // The engine speaks the Anthropic Messages shape; these pin the translation in both
 // directions on the turn shapes generateProposal produces, so API drift or an adapter
 // regression fails here instead of live.
 import { describe, it, expect, vi } from "vitest";
-// @ts-expect-error — plain ESM module shared with the Supabase edge function.
-import { isMistralModel, toMistralTools, toMistralMessages, fromMistralResponse, makeMistralModel } from "../../supabase/functions/_shared/coach/mistral.mjs";
+import { isMistralModel, toMistralTools, toMistralMessages, fromMistralResponse, makeMistralModel } from "../../supabase/functions/_shared/coach/mistral.ts";
+
+import type { ModelMessage } from "../../supabase/functions/_shared/coach/engine.ts";
 
 const SYSTEM = "You are the adjustment coach.";
 
@@ -31,7 +32,7 @@ describe("toMistralTools", () => {
 
 describe("toMistralMessages", () => {
   it("converts the engine's full round shape: context turn, assistant tool_use echo, tool results + validator text", () => {
-    const messages = [
+    const messages: ModelMessage[] = [
       { role: "user", content: "CURRENT PLAN...\n\nRUNNER SAYS: knee pain" },
       {
         role: "assistant",

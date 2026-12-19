@@ -6,7 +6,7 @@ Five zones as a share of heart-rate reserve (Karvonen):
 are the one definition; every consumer reads them: plan session targets
 (`SESSION_ZONES` → `sessionHR`), guided-workout HR targets (`zoneBpm`), the
 recorders' live readout (`LiveHrZone`), time-in-zone (`timeInZones`), Progress →
-Stats, and the coach's run digest (`runDigest.mjs` ports the bands; keep both
+Stats, and the coach's run digest (`runDigest.ts` ports the bands; keep both
 in sync).
 
 | Zone | % of reserve | Plan sessions |
@@ -42,5 +42,5 @@ prose (the Z2 ceiling, the "other apps" comparison) does not, so revisit it.
 
 **Heart-rate zones have one definition**: `HR_ZONES` + `hrZoneBpm`
 (`src/utils/hr.ts`, Karvonen % of heart-rate reserve), ported by
-`runDigest.mjs` and explained in-app by `HrZonesInfoBody` — change the bands
+`runDigest.ts` and explained in-app by `HrZonesInfoBody` — change the bands
 and you change all three. `docs/hr-zones.md`.

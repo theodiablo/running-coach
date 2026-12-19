@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as batch from "../../supabase/functions/_shared/liveWatchBatch.mjs";
+import * as batch from "../../supabase/functions/_shared/liveWatchBatch.ts";
 
 // The pure half of live-watch's batch read. Each entry must keep the single
 // read's anti-probing property: anything that isn't a visible run answers the

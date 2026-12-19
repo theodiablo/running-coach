@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-// @ts-expect-error — plain ESM module shared with the apple-auth edge function.
-import { appleClientSecret, jwtClaims } from "../../supabase/functions/_shared/appleAuth.mjs";
+import { appleClientSecret, jwtClaims } from "../../supabase/functions/_shared/appleAuth.ts";
 
 async function p8Key() {
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
@@ -17,7 +16,7 @@ describe("appleClientSecret", () => {
     const { pem, publicKey } = await p8Key();
     const now = Date.UTC(2026, 8, 28);
     const jwt = await appleClientSecret({ teamId: "TEAM123456", keyId: "KEY1234567", privateKeyPem: pem, clientId: "solutions.camboulive.run", now });
-    const [header, payload, sig] = jwt.split(".");
+    const [header, payload, sig] = jwt.split(".") as [string, string, string];
 
     expect(JSON.parse(new TextDecoder().decode(fromB64url(header)))).toEqual({ alg: "ES256", kid: "KEY1234567" });
     expect(jwtClaims(jwt)).toEqual({

@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parseCardToken } from "./cardToken";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as shared from "../../supabase/functions/_shared/shareCard.mjs";
+import * as shared from "../../supabase/functions/_shared/shareCard.ts";
 
 const T = "AbC123_-xAbC123_-xAbC1";
 

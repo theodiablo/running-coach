@@ -1,8 +1,7 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import {
   readNotification, normalizeActivity, garminSport, deviceLabel, canExportActivities, MAX_SAMPLES, MAX_RECORDS,
-  // @ts-expect-error — plain ESM module shared with the garmin-webhook edge function.
-} from "../../../supabase/functions/_shared/garmin/activity.mjs";
+} from "../../../supabase/functions/_shared/garmin/activity.ts";
 
 const { invokeMock, specs } = vi.hoisted(() => ({
   invokeMock: vi.fn(),
@@ -111,7 +110,7 @@ describe("garmin activity vocabulary", () => {
       userPermissionsChange: [{ userId: "", permissions: [] }],
     });
     expect(note.workouts.map((w: { userId: string }) => w.userId)).toEqual(["g-ok"]);
-    expect(note.workouts[0].workout.device).toBe("Garmin Fenix");
+    expect(note.workouts[0]!.workout.device).toBe("Garmin Fenix");
     expect(note.skipped).toBe(1);
     expect(note.deregistered).toEqual([]);
     expect(note.permissions).toEqual([]);
@@ -138,11 +137,11 @@ describe("garmin activity vocabulary", () => {
       userPermissionsChange: [{ userId: "g-user", permissions: ["WORKOUT_IMPORT"] }],
     });
     expect(note.workouts).toHaveLength(1);
-    expect(note.workouts[0].userId).toBe("g-user");
+    expect(note.workouts[0]!.userId).toBe("g-user");
     expect(note.skipped).toBe(1);
     expect(note.pings).toBe(1);
     expect(note.deregistered).toEqual(["g-gone"]);
-    expect(canExportActivities(note.permissions[0].permissions)).toBe(false);
+    expect(canExportActivities(note.permissions[0]!.permissions)).toBe(false);
     expect(readNotification(null).workouts).toEqual([]);
   });
 });
