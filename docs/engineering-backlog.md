@@ -35,7 +35,7 @@ Baselines (30 days to 2026-12-18, measured before #445's CI split and the test-c
 
 **Cold iOS cache** (code, optional): there is no main seed for iOS by design (`docs/release.md`), so a PR touching iOS after a week of quiet runs about 10 min instead of 4. A weekly seed would fix it; macOS minutes are x10 only if the repo goes private.
 
-**Smaller items** (code, low value): `security.yml:27` pins Semgrep by tag (`1.166.0`), not digest; `android-pr.yml:26` grants `pull-requests: write` workflow-wide, tighten to the commenting job (not re-verified beyond that line); `ubuntu-latest` floats on about 27 jobs; `deploy-pr.yml:182` syncs previews without `--cache-control` (previews only); no `.github/dependabot.yml` (Dependabot runs as security updates only, version bumps come from the maintainer's scheduled dependency check, which works).
+**Smaller items** (code, low value): `security.yml:27` pins Semgrep by tag (`1.166.0`), not digest; `android-pr.yml:26` grants `pull-requests: write` workflow-wide, tighten to the commenting job (not re-verified beyond that line); `ubuntu-latest` floats on about 27 jobs; `deploy-pr.yml:182` syncs previews without `--cache-control` (previews only); no Dependabot config file (Dependabot runs as security updates only, version bumps come from the maintainer's scheduled dependency check, which works).
 
 **Not worth doing** (decided in the audit): deduping the web build across CI, preview and deploy (about 40 s per push saved, high complexity, security surface); docs-only path gating (needs a `changes` job because skipped required checks stay pending, and some tests read `docs/`); shortening the 90-minute crawler timeout is optional.
 
@@ -71,7 +71,7 @@ One of two full runs on 2026-12-19 reported 2 failing tests in 1 file (not ident
 `src/geo/trackLog.ts:129-133` reads, pushes and re-serialises the whole buffer to localStorage on every `logTrack`, so filling the cap is O(n^2) (the cap tests cost about 2.7 s) and it is real work on a phone while recording with geo debug on. Batch the write or persist lazily; keep the "a run's worth of fixes never evicts the rows that explain it" tests.
 
 **Decide on the `plan.test.ts` whole-plan snapshots** (maintainer judgement).
-`src/utils/plan.test.ts:470,475` snapshot two frozen-clock plans in `src/utils/__snapshots__/plan.test.ts.snap` (1,477 lines), committed as a byte-for-byte pin of the balanced output before the multi-style refactor. Any intentional `buildPlan` change produces a very noisy diff, and `coachValidation` plus `plan.property.test.ts` cover the invariants. Keep them if the pin is wanted; otherwise replace with a few asserted structural facts. Gain: about 1,450 lines less to review, no wall time.
+`src/utils/plan.test.ts` (lines 470 and 475) snapshots two frozen-clock plans in `src/utils/__snapshots__/plan.test.ts.snap` (1,477 lines), committed as a byte-for-byte pin of the balanced output before the multi-style refactor. Any intentional `buildPlan` change produces a very noisy diff, and `coachValidation` plus `plan.property.test.ts` cover the invariants. Keep them if the pin is wanted; otherwise replace with a few asserted structural facts. Gain: about 1,450 lines less to review, no wall time.
 
 **Move `.tsx` suites that render nothing to `.ts`** (code, small; not re-verified): each saves about 0.3 to 0.5 s of CPU (jsdom boot). Candidates noted: `coachMarkdown.test.tsx`, `garminAttribution.test.tsx`. Per-file check needed.
 
@@ -100,10 +100,10 @@ State on 2026-12-19: `npm audit` 0 vulnerabilities; TypeScript 7.1, Oxlint, fast
 Lines 44-48 narrate a removed feature; two lines would do (dictation was removed; `input_mode` stays, always `"text"`; web speech streams to Google). Also `docs/coach-agent.md:318` cites `coachGolden` as if it were a symbol (it is the test file `coachGolden.test.ts`).
 
 **Name the reason on `oxlint-disable` directives** (code, mechanical).
-CLAUDE.md asks for `-- <reason>`; 15 of the 40 directives in `src` lack it, mostly `react-hooks/exhaustive-deps` (for example `src/components/RouteMap.tsx:180,391,407,433`, `src/components/LocationPicker.tsx:88`). Move the preceding comment onto the directive line, or add a lint rule that requires `--`.
+CLAUDE.md asks for `-- <reason>`; 15 of the 40 directives in `src` lack it, mostly `react-hooks/exhaustive-deps` (for example `src/components/RouteMap.tsx`, `src/components/LocationPicker.tsx:88`). Move the preceding comment onto the directive line, or add a lint rule that requires `--`.
 
 **Split the long single-feature files only if they hurt** (code, optional).
-`src/RunningCoach.tsx` is 1,717 lines (was 2,019; hooks already moved to `src/hub/`), `src/utils/plan.ts` 1,128 (per-style composers `composeBalanced`/`Polarized`/`Runwalk`/`Lowfreq`/`Hansons` could become `src/utils/plan/`), `src/App.tsx` 659 (auth deep-link handling into `src/auth/`). Heavily golden-tested, so low risk but a big diff. In docs, `watch-cta.md` is about half specification of the unbuilt race-context part.
+`src/RunningCoach.tsx` is 1,717 lines (was 2,019; hooks already moved to `src/hub/`), `src/utils/plan.ts` 1,128 (per-style composers `composeBalanced`/`Polarized`/`Runwalk`/`Lowfreq`/`Hansons` could become a `plan/` folder), `src/App.tsx` 659 (auth deep-link handling into `src/auth/`). Heavily golden-tested, so low risk but a big diff. In docs, `watch-cta.md` is about half specification of the unbuilt race-context part.
 
 **Server helper duplication** (code, optional): 15 edge functions define their own `CORS` constant or `json()` helper (grep `supabase/functions/*/index.ts`); a `_shared/http.ts` would remove them. `isCrossTraining`'s server twin `isCrossTrainingRun` in `_shared/coach/debrief.ts` differs on purpose (`|| !pos(km)`); keep that in mind before unifying.
 
