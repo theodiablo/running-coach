@@ -21,7 +21,8 @@ or fail — never fall through to whatever session the device already holds, whi
 is another account's. A session in the fragment (`#access_token=`, the implicit
 flow a dashboard-sent reset uses) is never adopted: anyone can craft one, and
 `setSession` on it would swap the device onto the sender's account. Send a reset
-from the app's own "Forgot your password?" instead. Add new callback shapes there, with a
+from the app's own "Forgot your password?" instead.
+A web `?code=&type=recovery` is redeemed only if this browser held a PKCE verifier at boot (`hadPkceVerifierAtBoot`, read before `createClient`); with none, `initialize()` exchanges nothing and `getSession()` would return the account already signed in, so it fails. Any `access_token=`/`refresh_token=` fragment is stripped from the address bar on web boot (auth-js never consumes it under PKCE). Add new callback shapes there, with a
 test, not as another branch in `App.tsx`. **Every branch must end in visible
 feedback**: a signed-in user never sees `LoginScreen`, so an auth failure
 reported there is invisible — emit `AUTH_NOTICE_EVENT` (toasted by

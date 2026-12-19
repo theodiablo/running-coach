@@ -3,7 +3,7 @@ import { Loader } from "lucide-react";
 import { App as CapApp } from "@capacitor/app";
 import type { PluginListenerHandle } from "@capacitor/core";
 import type { Session, User } from "@supabase/supabase-js";
-import { supabase } from "./supabase";
+import { supabase, hadPkceVerifierAtBoot } from "./supabase";
 import { rememberAppleGrant } from "./auth/appleSignIn";
 import { isNative, isIos, isAndroid } from "./native";
 import { stashCloudReturn } from "./cloudOauthPreinit";
@@ -67,6 +67,7 @@ async function redeemRecovery(cb: { tokenHash: string | null; code: string | nul
       if (error) throw error;
       uid = data.user?.id;
     } else if (cb.code) {
+      if (!hadPkceVerifierAtBoot) throw new Error("recovery code without a PKCE verifier"); // nothing to exchange: getSession would be the held account
       const { error } = await supabase.auth.initialize(); // settles supabase-js's own exchange
       if (error) throw error;
       uid = (await supabase.auth.getSession()).data.session?.user.id;
@@ -400,6 +401,13 @@ export default function App() {
   // Web twin of the recovery branch above. Runs signed out too — opening a
   // reset link is how a user with no usable password gets back in.
   const recoveryUrlRef = useRef(false);
+  useEffect(() => {
+    // Under PKCE auth-js never consumes an implicit fragment (GoTrueClient._getSessionFromURL), so tokens must not linger.
+    const frag = window.location.hash;
+    if (!isNative && (frag.includes("access_token=") || frag.includes("refresh_token="))) {
+      window.history.replaceState({}, "", `${window.location.pathname}${window.location.search}`);
+    }
+  }, []);
   useEffect(() => {
     if (isNative || recoveryUrlRef.current) return;
     const cb = classifyAuthUrl(initialUrl);
