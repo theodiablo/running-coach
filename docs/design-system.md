@@ -117,3 +117,19 @@ so a copy change in `src/i18n/locales/en` can skip a screen (logged as a
 warning). `--only 02-plan,30-ds-gallery` renders a subset (each group starts
 from its own entry point, so any screen can run alone); `--verbose` logs every
 mocked request and page error.
+
+## Motion and on/off controls (rules summarised in CLAUDE.md)
+
+**Animations are CSS-only** (no library): keyframes + `--animate-*` tokens in
+the one `@theme` block in `src/index.css` (Tailwind v4 CSS-first, no
+`tailwind.config`). Transform/opacity-only and short. A global
+`prefers-reduced-motion` block degrades everything; behavioural changes use
+`usePrefersReducedMotion`. Enter animations re-fire by remounting via a
+changing `key`; modals animate enter-only; only the Toast animates exit (via
+`usePresence`).
+
+**An on/off control shows its state in colour, not only in its icon or
+label**: on = the feature's own accent on a tinted fill (e.g. `text-orange-300
+bg-orange-500/10`; emerald for live sharing, sky for the route finder), off =
+grey with no fill. An icon swap alone (speaker ↔ crossed speaker) reads as
+decoration, and two toggles side by side must not show "on" two ways.

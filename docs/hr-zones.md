@@ -37,3 +37,10 @@ on the runner's own profile. It opens from the info link on Training profile's
 heart-rate section and on the Stats zones card, and is a Help & FAQ topic. It
 renders the bands from `HR_ZONES`, so a change to the bands updates it; its
 prose (the Z2 ceiling, the "other apps" comparison) does not, so revisit it.
+
+## Rules summarised in CLAUDE.md
+
+**Heart-rate zones have one definition**: `HR_ZONES` + `hrZoneBpm`
+(`src/utils/hr.ts`, Karvonen % of heart-rate reserve), ported by
+`runDigest.mjs` and explained in-app by `HrZonesInfoBody` — change the bands
+and you change all three. `docs/hr-zones.md`.
