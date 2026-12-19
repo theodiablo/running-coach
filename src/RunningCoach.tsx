@@ -11,12 +11,12 @@ import { BrandLogo } from "./components/BrandLogo";
 import { db, currentUserId, isCached, isStoreLoaded, isStoreReconciled, subscribeStoreReconciled } from "./db";
 import { isPremiumActive } from "./premium";
 import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from "./constants";
-import { clearLandingIntent, peekJoinIntent } from "./utils/landingIntent";
+import { clearLandingIntent } from "./utils/landingIntent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
-import { buildPlan, carryProgress, type PlanSessionInput } from "./utils/plan";
+import { buildPlan, carryProgress } from "./utils/plan";
 import { hasGarminData } from "./utils/attribution";
-import { liveHorizon, seenHorizon } from "./utils/horizon";
+import { seenHorizon } from "./utils/horizon";
 import { applySessionEdit, findSession, lightenRecovery, type SessionEdit } from "./utils/planEdit";
 import { recentRace, goalKind } from "./utils/recovery";
 import { autoStartDue, buildOpenPlan, extendedOpenPlan, extensionDue, openSettingsPatch, raceKey, type OpenChoice } from "./utils/openPlan";
@@ -29,24 +29,22 @@ import { detectRaceCompletion } from "./utils/raceCompletion";
 import type { SessionWithWeek } from "./utils/overdue";
 import { readRecoveryBuffer, type RecoveryBuffer } from "./utils/runRecovery";
 import { distanceKm } from "./utils/geo";
-import { ymd, fmt } from "./utils/format";
+import { ymd } from "./utils/format";
 import { computeBadges, unlockedIds } from "./utils/badges";
 import { runAchievements, isPersonalBest, type EffortRank } from "./utils/bestEfforts";
 import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
 import { syncSessionReminders, clearSessionReminders } from "./notify/sessionReminders";
 import { prefsFrom } from "./utils/sessionReminders";
 import { findEdition, editionLabel, loadCatalogue, raceDateChanges, secondaryRaces } from "./utils/races";
-import type { RaceDateChange } from "./utils/races";
 import { addRace, addEdition } from "./races";
 import { deleteRoute, removePendingRoute, getAllRoutes, restoreRoutes, flushPendingRoutes } from "./routes";
 import { clearStaleLiveRun } from "./live/publisher";
 import { useLiveRun } from "./hooks/useLiveRun";
 import { flushPendingHr, hasHealthConnectAuthorization } from "./hr/healthconnect";
 import { flushPendingHkHr } from "./hr/healthkit";
-import { markSeen, WATCH_MANUAL_SCAN_DAYS, WATCH_AUTO_SCAN_COOLDOWN_MS } from "./watch/import";
-import { scanAllProviders, providerEnabledInSettings, cloudAuthCompleters, commitCloudScans, cloudBackfillPending, scanSourceId } from "./imports/registry";
+import { markSeen, WATCH_MANUAL_SCAN_DAYS } from "./watch/import";
+import { cloudAuthCompleters, commitCloudScans } from "./imports/registry";
 import { setCloudStatus } from "./imports/cloudStatus";
-import { persistImportedRoutes } from "./imports/persistRoutes";
 import { Toast } from "./components/Toast";
 import { Confetti } from "./components/Confetti";
 import { ChunkLoadBoundary } from "./components/ChunkLoadBoundary";
@@ -76,10 +74,12 @@ import { LogView } from "./views/LogView";
 import { RunReview } from "./views/RunReview";
 import { isRecordedArrival, type RunPrefill } from "./utils/runPrefill";
 import { BottomNav } from "./components/BottomNav";
-import { createFieldReconciler, leavePendingFields, noteListedEditions, syncFieldGoal } from "./raceField";
-import { fetchGroupNews, markGroupSeen, syncGroupGoal } from "./raceGroup";
-import type { GroupHomeNews } from "./raceGroup";
 import { usePublicName } from "./hooks/usePublicName";
+import { useLatest } from "./hooks/useLatest";
+import { useGroupJoinClaim } from "./hub/useGroupJoinClaim";
+import { useRaceFieldNews } from "./hub/useRaceFieldNews";
+import { usePlanActions, withGoal } from "./hub/usePlanActions";
+import { makeScanImports } from "./hub/importScan";
 import { coachSessionKey, isCrossTraining } from "./types";
 import type {
   CatalogueRace,
@@ -112,12 +112,6 @@ const CoachChat = lazy(() => import("./modals/CoachChat").then(m => ({ default: 
 import type { CoachChatSnapshot } from "./modals/CoachChat";
 // Lazy: the stretching sheet, player and figures load on first open.
 const StretchSheet = lazy(() => import("./modals/StretchSheet").then(m => ({ default: m.StretchSheet })));
-
-// The participations with `editionId`'s goal set, or the same array when there's nothing to change.
-function withGoal(parts: Participation[], editionId: string | null | undefined, goalSec: number) {
-  if (!editionId || !goalSec || !parts.some(p => p.editionId === editionId && p.goalSec !== goalSec)) return parts;
-  return parts.map(p => p.editionId === editionId ? { ...p, goalSec } : p);
-}
 
 // Every catalogue edition the account refers to: its races, its target, and the plan's RACE sessions.
 function referencedEditionIds(parts: Participation[] = [], settings: Partial<SettingsState> | null, plan: Plan | null) {
@@ -276,8 +270,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // merge onto the latest state, not a stale snapshot captured before the user
   // could touch their races mid-load. Synced in an effect, and seeded by the boot
   // load itself.
-  const racesRef = useRef(races);
-  useEffect(() => { racesRef.current = races; }, [races]);
+  const racesRef = useLatest(races);
   // Native only: warm the lazy CoachChat chunk after boot (web fetches on first open to keep
   // react-markdown off the initial load). Caught: an uncaught warm-up failure reaches
   // ErrorBoundary's `unhandledrejection` and crash-screens a working app.
@@ -285,10 +278,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   useEffect(() => preloadSurfaces(), []);
   // Freshest runs, for the foreground Health Connect HR retry below (an effect
   // with [] deps must read current runs from a ref, not a stale closure).
-  const runsRef = useRef(runs);
-  useEffect(() => { runsRef.current = runs; }, [runs]);
-  const settingsRef = useRef(settings);
-  useEffect(() => { settingsRef.current = settings; }, [settings]);
+  const runsRef = useLatest(runs);
+  const settingsRef = useLatest(settings);
   const saveSettings = (s: SettingsState) => { setSettings(s); db.set(STORAGE_KEYS.SETTINGS, s); };
   // For long-lived screens (the recorder) whose captured `settings` can be a
   // few changes behind: merge into whatever is current, never a stale copy.
@@ -332,8 +323,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (next !== "races") leaveRacesIntent();
     setTabState(next);
   };
-  const planRef = useRef(plan);
-  useEffect(() => { planRef.current = plan; }, [plan]);
+  const planRef = useLatest(plan);
   // Latest watch-import scanner, refreshed each render so the long-lived boot /
   // foreground listeners always call a closure with current runs, plan and
   // addRuns/goLog (not a stale mount-time one).
@@ -344,13 +334,10 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // user chooses to ignore doesn't nag on every foreground (it re-surfaces on the
   // next launch, and the manual Settings scan is always available).
   const watchAutoShownRef = useRef(false);
-  // And rate-limit empty auto-scans: without this, every background/foreground
-  // flip re-runs the whole Health Connect round-trip (availability + permission
-  // + readRecords + per-session aggregates) until something is found. A watch
-  // takes minutes to sync anyway, so a cooldown loses nothing.
+  // Rate-limit empty auto-scans: a background/foreground flip would otherwise re-run the whole
+  // Health Connect round-trip until something is found; a watch takes minutes to sync anyway.
   const watchLastScanRef = useRef(0);
-  const userContextRef = useRef(userContext);
-  useEffect(() => { userContextRef.current = userContext; }, [userContext]);
+  const userContextRef = useLatest(userContext);
   // Shared race catalogue (fetched, NOT in the blob). [] until it loads / on a
   // failed fetch — the app renders regardless.
   const [catalogue,   setCatalogue]   = useState<CatalogueRace[]>([]);
@@ -392,17 +379,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // A group invite carried through sign-up, spent once the app is ready (docs/race-group.md).
   const [pendingGroupJoin, setPendingGroupJoin] = useState<{ token: string; editionId: string } | null>(null);
   // Walking away from the Races tab ends an invite still being resolved or answered there.
-  const pendingGroupJoinRef = useRef(pendingGroupJoin);
-  useEffect(() => { pendingGroupJoinRef.current = pendingGroupJoin; }, [pendingGroupJoin]);
+  const pendingGroupJoinRef = useLatest(pendingGroupJoin);
   const leaveRacesIntent = () => {
     if (pendingGroupJoinRef.current) clearLandingIntent();
     setPendingGroupJoin(null); setOpenGroupEdition(null);
   };
-  const leaveRacesRef = useRef(leaveRacesIntent);
-  // eslint-disable-next-line react-hooks/refs
-  leaveRacesRef.current = leaveRacesIntent;
-  // Home's "someone joined your group" card, and the race page "See the group" opens (docs/race-group.md).
-  const [groupNews, setGroupNews] = useState<GroupHomeNews | null>(null);
+  const leaveRacesRef = useLatest(leaveRacesIntent);
+  // The race page "See the group" opens (docs/race-group.md).
   const [openGroupEdition, setOpenGroupEdition] = useState<string | null>(null);
 
   // An optional `action` ({label, onClick}) turns the toast into an undoable one.
@@ -410,9 +393,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     setToast({id: toastIdRef.current++, msg, type, action});
   // Latest-ref so the once-registered window listeners below (auth notices)
   // don't have to re-subscribe on every render to reach this render's closure.
-  const showToastRef = useRef(showToast);
-  // eslint-disable-next-line react-hooks/refs
-  showToastRef.current = showToast;
+  const showToastRef = useLatest(showToast);
   const withLimitNotice = (ctx: UserContextState) => {
     const notes = ctx?.notes || "";
     if (notes.length < USER_CONTEXT_NOTICE_CHARS) return ctx;
@@ -565,7 +546,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     })();
     // Boot-once load: `t` is stable and must not re-trigger the whole boot on a
     // language switch, so it is intentionally omitted from the deps.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- boot-once, see above
   }, []);
 
   // The ONE rescheduling seam for plan-session reminders: `plan` mutates from six places, so
@@ -585,7 +566,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // settings edit doesn't re-schedule the whole plan. The language is in the
     // key because the notification text is baked by t() at schedule time —
     // without it, pending reminders keep the language they were written in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- settings read via reminderKey, see above
   }, [plan, reminderKey, loading]);
 
   // Back online: retry queued route uploads straight away — they otherwise wait
@@ -625,10 +606,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // returns to the home tab, and on Android a back press already home exits. Registered once;
   // the live tab is read through a ref. Onboarding deliberately does NOT register, so it
   // stays an unskippable gate.
-  const tabRef = useRef(tab);
-  useEffect(() => { tabRef.current = tab; }, [tab]);
-  const recorderMinimizedRef = useRef(recorderMinimized);
-  useEffect(() => { recorderMinimizedRef.current = recorderMinimized; }, [recorderMinimized]);
+  const tabRef = useLatest(tab);
+  const recorderMinimizedRef = useLatest(recorderMinimized);
   useEffect(() => {
     const goBack = (): boolean => {
       if (dismissTop()) return true;
@@ -655,7 +634,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       window.removeEventListener("keydown", onKey);
       handle?.remove?.();
     };
-  }, []);
+  }, [tabRef, recorderMinimizedRef, leaveRacesRef]);
 
   // Health Connect HR often lands minutes after a run finishes (once the watch
   // syncs), so retry the deferred relink whenever the app returns to the
@@ -684,7 +663,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
     // patchRunHr only closes over stable setters — see the boot effect above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- patchRunHr only closes over stable setters
   }, []);
 
   // First watch-import scan once the initial data load has finished (runs are
@@ -698,91 +677,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // A slow or offline boot reconciles after loading; the automation's once-per-boot turn is then.
   useEffect(() => subscribeStoreReconciled(() => planAutomationRef.current()), []);
 
-  // The one reader of the stashed invite: only a loaded, reconciled, onboarded app reads it, and
-  // it only opens the race page, where the join sheet waits for the runner's tap. The stash is
-  // spent once the race resolved (or is positively gone), never by a failed read.
-  const claimGroupJoinRef = useRef<() => void>(() => {});
-  // Once per app session: a later claim could pull the runner off a screen holding unsaved work.
-  const groupJoinClaimed = useRef(false);
-  const claimGroupJoin = () => {
-    if (groupJoinClaimed.current || loading || onboarding || recorderOpen || pendingGroupJoin || !isStoreLoaded() || !isStoreReconciled()) return;
-    const j = peekJoinIntent();
-    if (!j) return;
-    groupJoinClaimed.current = true;
-    setPendingGroupJoin({ token: j.token, editionId: j.editionId });
-    setTab("races");
-  };
-  const endGroupJoin = () => { clearLandingIntent(); setPendingGroupJoin(null); };
-  // eslint-disable-next-line react-hooks/refs
-  claimGroupJoinRef.current = claimGroupJoin;
-  useEffect(() => { claimGroupJoinRef.current(); }, [loading, onboarding, recorderOpen]);
-  useEffect(() => subscribeStoreReconciled(() => claimGroupJoinRef.current()), []);
+  const { endGroupJoin } = useGroupJoinClaim({ loading, onboarding, recorderOpen, pendingGroupJoin, setPendingGroupJoin, setTab });
 
   // Race field (docs/race-field.md). The public name lives on profiles, never in the blob;
   // undefined = not read (yet, or the read failed).
   const uid = user?.id ?? null;
   const { publicName, setPublicName, reloadPublicName } = usePublicName(uid);
-  // A race that leaves the list on this device owes its membership a delete, retried until
-  // it lands (docs/race-field.md). Never before the store is loaded and reconciled.
-  const listedIds = () => (racesRef.current.participations || []).map(p => p.editionId).filter((id): id is string => !!id);
-  const fieldReconciler = useRef<ReturnType<typeof createFieldReconciler> | null>(null);
-  useEffect(() => {
-    if (!uid) return;
-    const rec = createFieldReconciler(async () => {
-      if (!isStoreLoaded() || !isStoreReconciled()) return true;
-      return leavePendingFields(uid, listedIds);
-    });
-    fieldReconciler.current = rec;
-    const onVisible = () => { if (document.visibilityState === "visible") rec.run(); };
-    window.addEventListener("online", rec.run);
-    document.addEventListener("visibilitychange", onVisible);
-    const unsub = subscribeStoreReconciled(rec.run);
-    return () => {
-      rec.stop(); unsub();
-      window.removeEventListener("online", rec.run);
-      document.removeEventListener("visibilitychange", onVisible);
-      fieldReconciler.current = null;
-    };
-  }, [uid]);
-  // Read once the store is reconciled and on each foreground, never polled; a failed read is null and spends nothing.
-  const loadGroupNewsRef = useRef<() => void>(() => {});
-  const newsGen = useRef(0);
-  // News seen, or voided by leaving a group or clearing the name; a read already in flight is dropped.
-  const clearGroupNews = (editionId?: string) => {
-    newsGen.current++;
-    setGroupNews(prev => !editionId || prev?.editionId === editionId ? null : prev);
-  };
-  useEffect(() => {
-    if (!uid) return;
-    let alive = true;
-    loadGroupNewsRef.current = () => {
-      if (!isStoreLoaded() || !isStoreReconciled()) return;
-      const gen = newsGen.current;
-      void fetchGroupNews(uid).then(next => {
-        if (alive && gen === newsGen.current) setGroupNews(prev => prev?.key === next?.key ? prev : next);
-      });
-    };
-    const run = () => loadGroupNewsRef.current();
-    const onVisible = () => { if (document.visibilityState === "visible") run(); };
-    document.addEventListener("visibilitychange", onVisible);
-    const unsub = subscribeStoreReconciled(run);
-    run();
-    return () => { alive = false; unsub(); document.removeEventListener("visibilitychange", onVisible); };
-  }, [uid]);
-  const spendGroupNews = (editionId: string) => {
-    if (!uid) return;
-    void markGroupSeen(uid, [editionId]).then(ok => { if (ok) setGroupNews(prev => prev?.editionId === editionId ? null : prev); });
-  };
-  const listedEditions = (races.participations || []).map(p => p.editionId).filter(Boolean).sort().join(",");
-  const prevListed = useRef<string[] | null>(null);
-  useEffect(() => {
-    if (loading || !uid) return;
-    const now = listedEditions ? listedEditions.split(",") : [];
-    const prev = prevListed.current;
-    prevListed.current = now;
-    noteListedEditions(uid, prev ? prev.filter(id => !now.includes(id)) : [], now);
-    fieldReconciler.current?.run();
-  }, [listedEditions, loading, uid]);
+  const { groupNews, clearGroupNews, spendGroupNews } = useRaceFieldNews({ uid, loading, racesRef, participations: races.participations });
 
   const savePlan     = (p: Plan) => { setPlan(p); db.set(STORAGE_KEYS.PLAN, p); track("plan_generated", {}); };
   const restorePlan  = (p: Plan) => { setPlan(p); db.set(STORAGE_KEYS.PLAN, p); };
@@ -811,15 +712,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       checkWatchRef.current({ manual: true }).catch(() => {});
     }).catch(() => {});
   };
-  const finishCloudReturnRef = useRef(finishCloudReturn);
-  // Latest-ref pattern (same as checkWatchRef above): the long-lived deep-link
-  // listener below must call this render's closure, not a stale one.
-  // eslint-disable-next-line react-hooks/refs
-  finishCloudReturnRef.current = finishCloudReturn;
+  const finishCloudReturnRef = useLatest(finishCloudReturn);
   useEffect(() => {
     if (loading) return;
     for (const id of Object.keys(cloudAuthCompleters)) finishCloudReturnRef.current(id);
-  }, [loading]);
+  }, [loading, finishCloudReturnRef]);
   useEffect(() => {
     const onCloudReturn = (e: Event) => {
       const id = (e as CustomEvent).detail?.id;
@@ -827,7 +724,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     };
     window.addEventListener("rc-cloud-oauth-return", onCloudReturn);
     return () => window.removeEventListener("rc-cloud-oauth-return", onCloudReturn);
-  }, []);
+  }, [finishCloudReturnRef]);
 
   // App.tsx handles auth callbacks (deep link on native, URL params on web) but
   // has no toast of its own — it emits this instead. Today that's the
@@ -841,7 +738,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     drain(); // a deep link that cold-started the app was handled before this mounted
     window.addEventListener(AUTH_NOTICE_EVENT, drain);
     return () => window.removeEventListener(AUTH_NOTICE_EVENT, drain);
-  }, [t]);
+  }, [t, showToastRef]);
   const saveUserContext = (next: Partial<UserContextState>) => {
     const clean = withLimitNotice({ notes: String(next?.notes || "").slice(0, USER_CONTEXT_MAX_CHARS), lastLimitNoticeAt: next?.lastLimitNoticeAt || null });
     userContextRef.current = clean;
@@ -901,121 +798,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     db.set(STORAGE_KEYS.PLAN, merged);
   };
 
-  // Toggle whether a wishlisted race is folded into the current plan: persists the flag and,
-  // with an active plan, rebuilds it keeping done/skipped. False when there is no plan or race.
-  // The plan a rebuild with these settings would produce (progress carried), or null when none applies.
-  const rebuiltPlan = (s: SettingsState, parts: Participation[]): Plan | null => {
-    // A plan with no race folds the races in too: rebuilt from what it was built for.
-    if (plan && goalKind(plan) !== "race") {
-      const g = plan.goal;
-      const built = buildOpenPlan(s, {
-        kind: goalKind(plan) as "block" | "open", target: g?.target ?? "healthy", light: !!g?.light,
-        distanceKm: Number(g?.distanceKm) || Number(s.distanceKm) || 10, goalSec: g?.paceSource === "goal" ? s.goalSec : "",
-      }, { runs, races: secondaryRaces(parts, null), afterRace: recentRace({ plan, participations: parts, runs, settings: s }, ymd(new Date())) });
-      return carryProgress(plan, built, "rebuild");
-    }
-    // A race already run is not rebuilt: it would collapse the plan and drop its recovery.
-    if (!plan || !s.raceDate || !s.distanceKm || s.raceDate <= ymd(new Date())) return null;
-    const np = buildPlan(s.raceDate, s.goalSec, s.planSessions, s.distanceKm, s.raceElevation,
-      { recentRuns: runs, races: secondaryRaces(parts, s.targetEditionId), mainEditionId: s.targetEditionId ?? null,
-        style: s.planStyle, level: s.trainingLevel, runWalk: s, recovery: true,
-        afterRace: recentRace({ plan, participations: parts, runs, settings: s }, ymd(new Date())) });
-    return carryProgress(plan, np, "rebuild");
-  };
-  const rebuildPlanWith = (s: SettingsState, parts: Participation[]) => {
-    const next = rebuiltPlan(s, parts);
-    if (next) savePlan(next);
-    return !!next;
-  };
-
-  // The training target's goal drives the plan's paces: preview the rebuild, then apply it with an Undo.
-  const previewTargetGoal = (goalSec: number) =>
-    plan && goalKind(plan) === "race" ? rebuiltPlan({ ...settings, goalSec }, races.participations || []) : null;
-  const updateTargetGoal = (goalSec: number) => {
-    const prevSettings = settings, prevPlan = plan, prevRaces = races;
-    const next = { ...settings, goalSec };
-    saveSettings(next);
-    // The goal also rides on the race itself, so it is still there once another race is the target.
-    const parts = withGoal(races.participations || [], settings.targetEditionId, goalSec);
-    if (parts !== races.participations) commitRaces({ ...races, participations: parts });
-    const rebuilt = !!plan && goalKind(plan) === "race" && rebuildPlanWith(next, parts);
-    const fieldEdition = settings.targetEditionId;
-    if (uid && fieldEdition) { void syncFieldGoal(uid, fieldEdition, goalSec); void syncGroupGoal(uid, fieldEdition, goalSec); }
-    showToast(t(rebuilt ? "races.goal.planUpdated" : "races.goal.saved"), "ok", { label: t("common.undo"), onClick: () => {
-      if (uid && fieldEdition) {
-        const before = Number(prevSettings.goalSec) || null;
-        void syncFieldGoal(uid, fieldEdition, before);
-        void syncGroupGoal(uid, fieldEdition, before);
-      }
-      saveSettings(prevSettings);
-      commitRaces(prevRaces);
-      if (rebuilt && prevPlan) restorePlan(prevPlan);
-    } });
-  };
-
-  // The challenging-horizon note's "run N days a week" (src/utils/horizon.ts): the days become a custom layout.
-  const updatePlanDays = (planSessions: PlanSessionInput[]) => {
-    const prevSettings = settings, prevPlan = plan;
-    const next = { ...settings, planSessions, availabilityMode: "custom" as const, availDays: planSessions.length };
-    if (!prevPlan || !rebuildPlanWith(next, races.participations || [])) return;
-    saveSettings(next);
-    showToast(t("plan.horizon.toastDays"), "ok", { label: t("common.undo"), onClick: () => {
-      saveSettings(prevSettings);
-      restorePlan(prevPlan);
-      showToast(t("plan.toast.restored"));
-    } });
-  };
-  // Shown while the weeks ahead still break the ramp AND a rebuild today would too, which is where its fixes come from.
-  const horizonNote = useMemo(() => {
-    return liveHorizon(plan, () => rebuiltPlan(settings, races.participations || [])?.horizon);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuiltPlan reads exactly these
-  }, [plan, settings, races, runs]);
-  // Not savePlan: dismissing a heads-up is not a new plan.
-  const dismissHorizon = () => {
-    if (!plan?.horizon) return;
-    const next = { ...plan, horizon: { ...plan.horizon, dismissed: true } };
-    setPlan(next);
-    db.set(STORAGE_KEYS.PLAN, next);
-  };
-
-  const setRaceInPlan = (editionId: string, inPlan: boolean) => {
-    const prevRaces = races;
-    const parts = (races.participations || []).map(p => p.editionId === editionId ? { ...p, inPlan } : p);
-    saveRaces({ ...races, participations: parts });
-    if (inPlan) track("plan_race_added", {});
-    const prevPlan = plan;
-    if (prevPlan && rebuildPlanWith(settings, parts)) {
-      showToast(t(inPlan ? "plan.toast.raceAdded" : "plan.toast.raceRemoved"), "ok", { label: t("common.undo"), onClick: () => {
-        commitRaces(prevRaces);
-        restorePlan(prevPlan);
-        showToast(t("plan.toast.restored"));
-      } });
-    }
-  };
-
-  // A race's catalogue date moved after the user planned around it: adopt the
-  // new date on their list and, when the plan uses the race, rebuild around it.
-  const applyRaceDateChange = (c: RaceDateChange) => {
-    const prevRaces = races, prevSettings = settings, prevPlan = plan;
-    const joined = findEdition(c.editionId);
-    const label = joined ? editionLabel({ name: String(joined.name) }, joined.edition) : null;
-    const parts = (races.participations || []).map(p => p.editionId === c.editionId
-      ? { ...p, raceDate: c.newDate, ...(label ? { label } : {}) } : p);
-    saveRaces({ ...races, participations: parts });
-    // A target moved to a date already run can't be rebuilt, so the plan's race date stays put too.
-    const moveTarget = c.isTarget && c.newDate > ymd(new Date());
-    const nextSettings = moveTarget ? { ...settings, raceDate: c.newDate } : settings;
-    if (moveTarget) saveSettings(nextSettings);
-    const inPlan = c.isTarget ? moveTarget : parts.some(p => p.editionId === c.editionId && p.inPlan);
-    const rebuilt = inPlan && rebuildPlanWith(nextSettings, parts);
-    showToast(t(rebuilt ? "races.dateChange.planUpdated" : "races.dateChange.updated"), "ok", { label: t("common.undo"), onClick: () => {
-      commitRaces(prevRaces);
-      if (moveTarget) saveSettings(prevSettings);
-      if (rebuilt && prevPlan) restorePlan(prevPlan);
-    } });
-  };
-  const keepRaceDate = (c: RaceDateChange) =>
-    saveRaces({ ...races, dateAcks: { ...(races.dateAcks || {}), [c.editionId]: c.newDate } });
+  const { previewTargetGoal, updateTargetGoal, updatePlanDays, horizonNote, dismissHorizon, setRaceInPlan, applyRaceDateChange, keepRaceDate } = usePlanActions({
+    plan, settings, races, runs, uid, setPlan, savePlan, restorePlan, saveSettings, saveRaces, commitRaces, showToast });
   const dateChanges = raceDateChanges(races.participations, catalogue,
     { editionId: settings.targetEditionId, raceDate: settings.raceDate }, races.dateAcks, ymd(new Date()));
 
@@ -1146,7 +930,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     savePlan(np); planRef.current = np;
     track("open_plan_autostarted", { hadRuns: due.hadRuns });
   };
-  // eslint-disable-next-line react-hooks/refs
+  // eslint-disable-next-line react-hooks/refs -- assigned in render so the once-run effects never call a stale planner
   planAutomationRef.current = runPlanAutomation;
 
   // `opts.skipDetect` is set when the run is created by the Races "log result"
@@ -1394,72 +1178,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // openImport as initial state even when already on the Log tab.
   const goImport = () => { setLogPrefill(null); setLogImportOpen(true); setTab("log"); setPrefillVer(v => v + 1); };
 
-  // Scan every registered import integration (src/imports/registry.ts) for finished runs.
-  // Auto scans a 7-day window once per session; the Settings button passes manual + a wider
-  // window. One run goes through the LogView review, several land as a batch. Returns the
-  // count of new runs found.
-  const scanImports = async ({ days, manual = false }: { days?: number; manual?: boolean } = {}) => {
-    // The once-per-session gate exists to keep health-store round-trips quiet;
-    // a cloud backfill mid-flight (more history behind the page cap) is exempt
-    // so it can continue on later foreground scans. The cooldown still applies.
-    if (!manual && ((watchAutoShownRef.current && !cloudBackfillPending()) || Date.now() - watchLastScanRef.current < WATCH_AUTO_SCAN_COOLDOWN_MS)) return 0;
-    watchLastScanRef.current = Date.now();
-    const scanned = await scanAllProviders(runsRef.current, {
-      ...(days ? { days } : {}),
-      trigger: manual ? "manual" : "auto", // diagnostics label for the sync-log
-      // The synced preference gates the health-store providers (watchImport is
-      // shared by Health Connect and HealthKit); providers only check
-      // device-local state (grant markers) themselves.
-      enabled: p => providerEnabledInSettings(settingsRef.current, p.id) || !p.connect,
-    });
-    // Persist any route trace / raw HR series a provider returned and swap them
-    // for a routeId (GPS) or hrRouteId (HR-only) — the transient points/hrSamples
-    // never belong in the stored run (blob bloat). HealthKit imports Apple Watch
-    // routes + HR; Health Connect imports HR series (no routes exist there yet).
-    const found = scanned.length ? await persistImportedRoutes(scanned) : [];
-    if (!found.length) {
-      // Nothing survived dedupe → nothing for the user to confirm, but a cloud
-      // provider may still hold a deferred ack for pages whose candidates all
-      // collapsed as duplicates — commit it or those pages re-serve forever.
-      await commitCloudScans();
-      return 0;
-    }
-    if (!manual) watchAutoShownRef.current = true;
-    // Both toast actions navigate to a tab, and a manual scan is started from
-    // Settings — which stays open over the destination, so tapping the action
-    // looked like the sync button had done nothing. Close what's open through
-    // its own handler first, the same way the header's go-Home reset does.
-    const goVia = (nav: () => void) => { dismissAll(); nav(); };
-    // Name the integration that delivered these runs ("from Suunto"). Read off `scanned`: the
-    // stamp is transient and persistImportedRoutes already stripped it from `found`. A merged
-    // scan falls back to the generic name.
-    const source = t(`app.toasts.sources.${scanSourceId(scanned) ?? "generic"}`,
-      { defaultValue: t("app.toasts.sources.generic") });
-    if (found.length === 1) {
-      const r = found[0];
-      // The deferred cloud ack for this run rides LogView's onSaved (the
-      // prefill carries extId) — a dismissed review re-serves it next scan.
-      showToast(t("app.toasts.foundRun", { source, km: r.km, date: fmt.sht(r.date || "") }), "ok",
-        // Imports only ever map to running types (watch/mapping.ts), so this
-        // must not reach that day's cross-training session either.
-        { label: t("app.toasts.review"), onClick: () => goVia(() => goLog({ ...r, ...offeredSession(r) })) });
-    } else {
-      showToast(t("app.toasts.foundRuns", { source, n: found.length }), "ok",
-        { label: t("app.toasts.importAll"), onClick: () => {
-          const added = addRuns(found);
-          // The runs are saved — cloud providers may now ack their pages
-          // (a missed toast would instead re-serve them next scan).
-          commitCloudScans();
-          // Jump to History and flag the freshly imported runs as "New".
-          goVia(() => goToRuns(added.map(a => a.id).filter((id): id is string => !!id), t("progress.history.newBadge")));
-        } });
-    }
-    return found.length;
-  };
-  // Latest-ref pattern: keep the ref pointing at this render's scanner so the
-  // long-lived boot/foreground listeners always call one with fresh runs/plan.
-  // eslint-disable-next-line react-hooks/refs
-  checkWatchRef.current = scanImports;
+  // eslint-disable-next-line react-hooks/refs -- assigned in render so the boot/foreground listeners never call a stale scanner
+  checkWatchRef.current = makeScanImports({ t, showToast,
+    autoShown: { get: () => watchAutoShownRef.current, set: v => { watchAutoShownRef.current = v; } },
+    lastScan: { get: () => watchLastScanRef.current, set: v => { watchLastScanRef.current = v; } },
+    getRuns: () => runsRef.current, getSettings: () => settingsRef.current, goLog, offeredSession, addRuns, goToRuns });
   const goProgress = (sub?: string) => { setProgressSub(sub === "stats" || sub === "badges" ? sub : "log"); setProgressNonce(n => n + 1); setTab("progress"); };
   // Header brand mark's "back to Home": a full reset. Every overlay is dismissed through its
   // OWN close handler (a guarded one can refuse) and every pending navigation intent is dropped.
