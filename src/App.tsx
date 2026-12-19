@@ -415,7 +415,13 @@ export default function App() {
       const hash = implicit ? "" : url.hash; // an unredeemed session must not linger in the URL
       window.history.replaceState({}, "", `${url.pathname}${url.search}${hash}`);
     }
-    redeemRecovery(cb, false).then(uid => { if (uid) setRecovering(uid); else setResetLinkFailed(true); });
+    redeemRecovery(cb, false).then(async uid => {
+      if (uid) return setRecovering(uid);
+      // Signed in, the login screen's notice never renders: say it in a toast.
+      const held = await supabase.auth.getSession().then(r => r.data.session, () => null);
+      if (held) emitAuthNotice("app.toasts.resetLinkFailed", "err");
+      else setResetLinkFailed(true);
+    });
   }, []);
 
   // A reset link whose account never becomes the session must not strand the

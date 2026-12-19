@@ -42,7 +42,7 @@ contamination, the filters neutralise rows already saved.
 track: an absent field means "never measured" and invites the one-time backfill,
 `{}` means "measured, covers no standard distance" and closes it (`src/types.ts`).
 
-`isCrossTraining(run)` (`src/types.ts`) is the one definition of the
+`isCrossTraining(run)` (`src/types.ts`, delegating to `_shared/coach/runnerFacts.mjs`) is the one definition of the
 running/not-running line for aggregates. Note it is NOT the same line as
 `bestEfforts.ts`'s `NON_RUNNING_TYPES`, which also excludes `WALK` — walks have a
 real distance and pace and still count towards volume.
@@ -323,7 +323,7 @@ run can't keep claiming it was done on a bike.
 (already the plan's cross-training type and already out of the best-effort
 pool) + `activity` + **`km:0`, with no field to type one into** — a bike's
 distance is not a running distance, so letting it in would distort volume,
-pace, PBs and the predictor. `isCrossTraining` (`src/types.ts`) is the one
+pace, PBs and the predictor. `isCrossTraining` (`_shared/coach/runnerFacts.mjs`) is the one
 running/not-running line for aggregates; anything showing distance or pace must
 degrade when `km` is 0. The recorder is its own screen over
 `useRunTracker({indoor:true})` (no geo watch, own recovery key) — never a

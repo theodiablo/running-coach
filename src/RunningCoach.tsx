@@ -57,7 +57,9 @@ import { Toast } from "./components/Toast";
 import { Confetti } from "./components/Confetti";
 import { ChunkLoadBoundary } from "./components/ChunkLoadBoundary";
 import { LazyGate } from "./components/LazyGate";
-import { ProgressS, RacesS, RunDetailS, EditRunS, LiveWatchS, SettingsS, OnboardingS, BackupS, RestoreS, DeleteAccountS, RaceFormS, TrackerS, IndoorS, WhatsNextS, preloadSurfaces } from "./lazySurfaces";
+// Static: the medical gate must never depend on a chunk load.
+import { OnboardingWizard } from "./modals/OnboardingWizard";
+import { ProgressS, RacesS, RunDetailS, EditRunS, LiveWatchS, SettingsS, BackupS, RestoreS, DeleteAccountS, RaceFormS, TrackerS, IndoorS, WhatsNextS, preloadSurfaces } from "./lazySurfaces";
 import { Coachmark } from "./components/Coachmark";
 import { FeedbackSheet, FeedbackButton } from "./modals/FeedbackSheet";
 import { feedbackSourceForTab, type FeedbackSource } from "./betaFeedback";
@@ -1503,7 +1505,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     <div className="bg-page text-fg min-h-screen" style={{fontFamily:"system-ui,-apple-system,sans-serif"}}>
       {toastP.rendered && <Toast key={toastP.rendered.id} {...toastP.rendered} closing={toastP.closing}/>}
       {celebrate   && <Confetti onDone={() => setCelebrate(false)}/>}
-      {onboarding  && <LazyGate cover onError={chunkFail(OnboardingS, () => {})}><OnboardingS.C settings={settings}
+      {onboarding  && <OnboardingWizard settings={settings}
         addRace={addRace} addEdition={addEdition}
         refreshCatalogue={refreshCatalogue} showToast={showToast}
         onSaveProgress={(partial, step) => saveSettings({...settings, ...partial, onboardStep: step})}
@@ -1536,7 +1538,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
           }
           setOnboarding(false);
           track("onboarding_completed", {intent: live ? "live" : settings.intent || "race"});
-        }}/></LazyGate>}
+        }}/>}
       {/* Unlinked opens: a run recorded from here is OFFERED whatever plan
           session it plausibly settles (offeredSession), to confirm on the save
           screen, rather than claiming one up front the way a plan row's
@@ -1700,7 +1702,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
           ? <RunReview addRuns={addRuns} key={prefillVer} prefill={logPrefill!} onSaved={onLogSaved} onDone={onLogDone}
               {...(reviewingDraft ? { onDiscard: discardDraft } : {})}/>
           : <LogView {...shared} key={prefillVer} prefill={logPrefill} openImport={logImportOpen} onSaved={onLogSaved} onDone={onLogDone}/>)}
-        {tab === "races" && <LazyGate onError={chunkFail(RacesS, () => setTab("dash"))}><RacesS.C {...shared} pendingGroupJoin={pendingGroupJoin} onGroupJoinClosed={endGroupJoin} onGroupJoinResolved={() => clearLandingIntent()}
+        {tab === "races" && <LazyGate onError={chunkFail(RacesS, () => setTabState("dash"))}><RacesS.C {...shared} pendingGroupJoin={pendingGroupJoin} onGroupJoinClosed={endGroupJoin} onGroupJoinResolved={() => clearLandingIntent()}
           openEditionId={openGroupEdition} onEditionOpened={() => setOpenGroupEdition(null)}/></LazyGate>}
         {tab === "progress" && <LazyGate onError={chunkFail(ProgressS, () => setTab("dash"))}><ProgressS.C {...shared} initialSub={progressSub} navKey={progressNonce}/></LazyGate>}
       </div>

@@ -32,6 +32,14 @@ export type LiveRun = {
 // The owner's private Broadcast topic; the live_runs trigger pings it on every write.
 export const liveRunTopic = (uid: string) => `live_runs:${uid}`;
 
+// Never lets a stalled token read hold the subscription (and every one queued behind it).
+const AUTH_BUDGET_MS = 5000;
+const settled = (p: Promise<unknown>, ms: number) => new Promise<void>(resolve => {
+  const t = setTimeout(resolve, ms);
+  const done = () => { clearTimeout(t); resolve(); };
+  p.then(done, done);
+});
+
 // The previous channel's leave, which the next subscription waits for (module-wide: mounted once).
 let leaving: Promise<unknown> = Promise.resolve();
 
@@ -46,15 +54,18 @@ export function useLiveRun(uid: string | null | undefined, sharesLive = true): L
   const aliveRef = useRef(true);
   const [visible, setVisible] = useState(() => document.visibilityState === "visible");
 
+  // Pings overlap: only the newest read may land, or a slow one resurrects a deleted row.
+  const readSeq = useRef(0);
   const fetchRow = useCallback(async () => {
     if (!uid) return;
+    const seq = ++readSeq.current;
     try {
       const { data, error } = await supabase
         .from("live_runs")
         .select("user_id, status, started_at, updated_at, points, stats")
         .eq("user_id", uid)
         .maybeSingle();
-      if (error || !aliveRef.current) return;
+      if (error || !aliveRef.current || seq !== readSeq.current) return;
       setFetched((data as LiveRunRow) || null);
     } catch {
       /* offline — the next refresh picks it up */
@@ -99,7 +110,7 @@ export function useLiveRun(uid: string | null | undefined, sharesLive = true): L
       const stale = supabase.getChannels().find(c => c.topic === `realtime:${topic}`);
       if (stale) await supabase.removeChannel(stale);
       // Private channels authorise with the session's JWT.
-      await supabase.realtime.setAuth().catch(() => undefined);
+      await settled(supabase.realtime.setAuth(), AUTH_BUDGET_MS);
       if (disposed) return;
       channel = supabase
         .channel(topic, { config: { private: true } })
@@ -120,6 +131,11 @@ export function useLiveRun(uid: string | null | undefined, sharesLive = true): L
           } else return; // still connecting — nothing settled yet
           void fetchRow();
         });
+    }).catch(() => {
+      // A subscription that never started sends no status: hand over to the poll.
+      if (!aliveRef.current || disposed) return;
+      setRealtimeOk(false);
+      void fetchRow();
     });
     return () => {
       disposed = true;

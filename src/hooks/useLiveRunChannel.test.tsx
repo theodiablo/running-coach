@@ -13,13 +13,20 @@ const rt = vi.hoisted(() => ({
   // The live_runs trigger's ping: content-free, on the owner's topic.
   ping: null as unknown as (topic?: string) => void,
   failJoin: false,
+  throwOnChannel: false,
+  // Each read takes the next gate (if any) and answers with the row as it was when asked.
+  gates: [] as Promise<void>[],
 }));
 
 vi.mock("../supabase", () => {
   const query = {
     select: () => query,
     eq: () => query,
-    maybeSingle: () => { rt.reads++; return Promise.resolve({ data: rt.row, error: null }); },
+    maybeSingle: () => {
+      rt.reads++;
+      const data = rt.row;
+      return (rt.gates.shift() ?? Promise.resolve()).then(() => ({ data, error: null }));
+    },
   };
   // Modelled on realtime-js: channel(topic) hands back a same-topic channel until its leave is
   // acknowledged (removeChannel resolves then), a repeated binding is dropped, and subscribe()
@@ -31,6 +38,7 @@ vi.mock("../supabase", () => {
   const byTopic = new Map<string, Ch>();
   rt.ping = (topic = "live_runs:u1") => byTopic.forEach((ch, k) => { if (k === topic && !ch.leaving) ch.binding?.(); });
   const channel = (topic: string, opts?: { config?: { private?: boolean } }): Ch => {
+    if (rt.throwOnChannel) throw new Error("no realtime");
     const existing = byTopic.get(topic);
     if (existing) return existing;
     const ch: Ch = {
@@ -79,6 +87,7 @@ const liveRow = () => ({
 let hidden = false;
 beforeEach(() => {
   rt.row = null; rt.opened = 0; rt.removed = 0; rt.reads = 0; rt.topics = []; rt.failJoin = false; hidden = false;
+  rt.throwOnChannel = false; rt.gates = [];
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (hidden ? "hidden" : "visible") });
 });
 afterEach(async () => {
@@ -200,6 +209,36 @@ describe("useLiveRun channel", () => {
       // Live now: the poll follows the publisher's 30s.
       await act(async () => { vi.advanceTimersByTime(30000); });
       expect(rt.reads).toBe(before + 2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the newest read when an older one lands after it", async () => {
+    rt.row = liveRow();
+    const { result } = renderHook(() => useLiveRun("u1", true));
+    await waitFor(() => expect(result.current.active).toBe(true));
+    await waitFor(() => expect(rt.opened).toBe(1));
+    await act(async () => { await new Promise(r => setTimeout(r, 10)); });
+    let release = () => {};
+    rt.gates.push(new Promise<void>(r => { release = r; }));
+    act(() => rt.ping()); // slow read of the live row
+    rt.row = null;
+    act(() => rt.ping()); // the delete's read, answered first
+    await waitFor(() => expect(result.current.row).toBeNull());
+    await act(async () => { release(); await Promise.resolve(); });
+    expect(result.current.row).toBeNull();
+  });
+
+  it("falls back to polling when the subscription cannot even start", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      rt.throwOnChannel = true;
+      const { result } = renderHook(() => useLiveRun("u1", true));
+      await act(async () => { vi.advanceTimersByTime(10); });
+      rt.row = liveRow();
+      await act(async () => { vi.advanceTimersByTime(120000); });
+      expect(result.current.active).toBe(true);
     } finally {
       vi.useRealTimers();
     }

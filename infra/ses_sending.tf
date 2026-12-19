@@ -4,7 +4,7 @@
 # notifier, and which any future marketing sending would otherwise share.
 # An auth email that stops being delivered locks people out of the app, so it
 # gets the domain nobody else sends from. Setup and the Supabase side:
-# docs/release.md.
+# docs/auth.md.
 
 locals {
   ses_auth_domain    = "mail.${local.ses_domain}"

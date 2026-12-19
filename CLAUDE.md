@@ -82,7 +82,9 @@ tests (`src/migrationConventions.test.ts` pins the function rules below).
   chunk-load errors) — keep any future top-level `lazy()` gate behind this same
   pattern. Inside the app, heavy views and modals are lazy too: declare one in
   `src/lazySurfaces.ts` and mount it through `LazyGate` (Suspense +
-  `ChunkLoadBoundary`), never a bare `lazy()` in `RunningCoach.tsx`. Web-only-and-heavy code goes behind the build-time
+  `ChunkLoadBoundary`), never a bare `lazy()` in `RunningCoach.tsx`; the
+  onboarding wizard stays a static import (a failed chunk must not skip the
+  medical gate). Web-only-and-heavy code goes behind the build-time
   `import.meta.env.VITE_NATIVE_BUILD` flag (constant-folded out of native
   builds), not a bare `isNative` runtime check, which still ships the code in
   the APK. Marketing copy commitments, SEO, and the brand mark:
@@ -548,6 +550,7 @@ writes; the safety detectors read it, so reword it only with
 - `docs/share-moments.md` — sharing beyond one run: badge and stats cards, the year-in-review story, the builder shell they share.
 - `docs/share-link.md` — the address on every card and the public `/c/<token>` page: storage, `c`, `share-card-publish`, threat model.
 - `docs/races.md` — race catalogue (server-side search, filters, race page and goals), contributions, badges.
+- `docs/race-field.md` — the race field: who else is running your race, the 3-runner floor, the security model.
 - `docs/race-group.md` — running a race together: private groups by invite link, the invite page, Home's return card, the security model.
 - `docs/race-crawler.md` — the scheduled catalogue crawler: sources, curated policy, matching.
 - `docs/best-efforts.md` — best-effort extraction, PB ranking, post-run reward.
