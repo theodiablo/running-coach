@@ -118,8 +118,8 @@ export function answerEntry(
   };
 }
 
-// token -> owner for ledger rows that are still active. A token absent from it (unknown, retired, orphaned, or known only to
-// the old `live_runs.share_token` column) never resolves: the ledger is the sole authority.
+// token -> owner for ledger rows that are still active. A token absent from it (unknown, retired or
+// orphaned) never resolves: the ledger is the sole authority.
 export function activeOwners(claims: { token: unknown; revoked_at?: unknown; user_id?: unknown }[]): Map<string, string> {
   const owners = new Map<string, string>();
   for (const c of claims) if (!c.revoked_at && c.user_id) owners.set(String(c.token), String(c.user_id));

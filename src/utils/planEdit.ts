@@ -123,12 +123,11 @@ function shapeFor(p: Plan, type: string, week: PlanWeek, prior: PlanSession | nu
   const long = type === "LONG";
   const variant = long ? "long" : week.phase === "TAPER" ? "shortTaper" : "short";
   const ratio = "run " + fmt.interval(r.runSec) + " / walk " + fmt.interval(r.walkSec);
-  const whole = r.runSec % 60 === 0 && r.walkSec % 60 === 0;
   return {
     ...shape,
     desc: long ? "Long run/walk — " + ratio + ", conversational"
       : "Run/walk — " + ratio + ", " + (variant === "shortTaper" ? "short and relaxed" : "conversational"),
-    sd: { kind: "runwalk", variant, runSec: r.runSec, walkSec: r.walkSec, ...(whole ? { runMin: r.runSec / 60, walkMin: r.walkSec / 60 } : {}) },
+    sd: { kind: "runwalk", variant, runSec: r.runSec, walkSec: r.walkSec },
   };
 }
 

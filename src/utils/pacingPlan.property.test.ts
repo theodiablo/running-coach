@@ -13,8 +13,8 @@ const target = fc.integer({ min: 120, max: 40 * 3600 });
 const strategy = fc.constantFrom("even" as const, "negative" as const);
 
 describe("pacingPlan invariants", () => {
-  it("splits sum to the target, cumulative is monotonic, every pace positive", () => {
-    fc.assert(fc.property(distance, target, strategy, (km, sec, s) => {
+  it("splits sum to the target, cumulative is monotonic, every pace positive", async () => {
+    await fc.assert(fc.property(distance, target, strategy, (km, sec, s) => {
       const p = pacingPlan(km, sec, s)!;
       expect(p.splits.reduce((a, x) => a + x.sec, 0)).toBeCloseTo(sec, 6);
       expect(p.splits.reduce((a, x) => a + x.km, 0)).toBeCloseTo(km, 9);
@@ -31,8 +31,8 @@ describe("pacingPlan invariants", () => {
     }), { numRuns: 300 });
   });
 
-  it("every pace stays inside the strategy's band, so the forced finish hides no drift", () => {
-    fc.assert(fc.property(distance, target, strategy, (km, sec, s) => {
+  it("every pace stays inside the strategy's band, so the forced finish hides no drift", async () => {
+    await fc.assert(fc.property(distance, target, strategy, (km, sec, s) => {
       const p = pacingPlan(km, sec, s)!;
       const d = s === "negative" ? NEGATIVE_SPLIT : 0;
       for (const x of p.splits) {
@@ -42,8 +42,8 @@ describe("pacingPlan invariants", () => {
     }), { numRuns: 300 });
   });
 
-  it("a negative split never runs the second half slower than the first", () => {
-    fc.assert(fc.property(distance, target, (km, sec) => {
+  it("a negative split never runs the second half slower than the first", async () => {
+    await fc.assert(fc.property(distance, target, (km, sec) => {
       const p = pacingPlan(km, sec, "negative")!;
       const mid = km / 2;
       const firstHalfSec = p.splits.reduce((a, x) => a + (x.fromKm + x.km <= mid + 1e-9 ? x.sec : 0), 0);

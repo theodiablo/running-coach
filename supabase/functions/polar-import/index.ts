@@ -180,6 +180,16 @@ Deno.serve(async (req) => {
     }
 
     if (action === "disconnect") {
+      const row = await loadToken().catch(() => null);
+      if (row) {
+        try {
+          const res = await fetch(`${API}/v3/users/${encodeURIComponent(row.polar_user_id)}`, {
+            method: "DELETE", headers: { "Authorization": `Bearer ${row.access_token}` },
+            signal: AbortSignal.timeout(8000),
+          });
+          console.log("polar-import deregister", res.status);
+        } catch { /* the local disconnect still proceeds */ }
+      }
       await admin.from("integration_connections").delete()
         .eq("user_id", user.id).eq("provider", "polar");
       return json({ ok: true });
@@ -213,6 +223,6 @@ Deno.serve(async (req) => {
     return json({ error: "unknown action" }, 400);
   } catch (err) {
     console.error("polar-import error", err);
-    return json({ error: (err as { message?: string } | null)?.message ?? String(err) }, 200); // never hard-fail the caller's scan
+    return json({ error: "internal" }, 200); // never hard-fail the caller's scan; detail stays in the log
   }
 });

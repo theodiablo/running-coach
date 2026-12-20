@@ -50,9 +50,9 @@ function tFor(lng: string): TFn {
 
 const settings = { raceDate: "2026-12-06", goalSec: "", distanceKm: "", raceElevation: 0, name: "", targetEditionId: EDITION } as unknown as SettingsState;
 
-function racePlan(): Plan {
+function racePlan(monday = MONDAY): Plan {
   const weeks = Array.from({ length: 4 }, (_, i) => {
-    const start = addDays(MONDAY, (i - 1) * 7);
+    const start = addDays(monday, (i - 1) * 7);
     const sessions: PlanSession[] = [
       { id: `w${i}e`, date: addDays(start, 1), type: "EASY", desc: "", km: 6, pace: 360, done: i < 1 },
       { id: `w${i}l`, date: addDays(start, 5), type: "LONG", desc: "", km: 12, pace: 380 },
@@ -97,7 +97,7 @@ const runArb = fc.record({
   durationSec: fc.oneof(fc.constant(0), fc.integer({ min: 30, max: 40 * 3600 }), fc.constantFrom(59, 60, 3599, 3600, 359999)),
   hr: fc.option(fc.integer({ min: 40, max: 230 }), { nil: undefined }),
   elevation: fc.option(fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 9999 }), fc.constant(0.4)), { nil: undefined }),
-  cheers: fc.option(fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 499 }), fc.constantFrom(500, 501, 9999)), { nil: undefined }),
+  cheers: fc.option(fc.oneof(fc.integer({ min: 1, max: 499 }), fc.constantFrom<unknown>(0, 1, 499, 500, 501, 9999, -1, -0.5, 0.5, 1.5, 499.9, 500.5, 1e9, 1e308, Infinity, NaN, "7", null)), { nil: undefined }),
   activity: fc.option(fc.constantFrom("bike", "elliptical", "rower", "other", "swim", "evil.com"), { nil: undefined }),
   device: fc.option(fc.constantFrom("Garmin Forerunner 965", "Garmin", "Garmin Connect", "Garmin Forerunner 965 Solar Edition", "Garmin <b>x</b>", "Wahoo", "evil.COM", "Apple Watch Ultra 2", ""), { nil: undefined }),
   type: fc.constantFrom("EASY", "TEMPO", "INTERVALS", "LONG", "RACE", "WALK", "OTHER", "weird", ""),
@@ -170,8 +170,8 @@ const PLAIN_ROUTE: Case = { style: "route", trace: null, lng: "en", plan: "race"
   run: { km: 10, durationSec: 3000, hr: undefined, elevation: undefined, cheers: undefined, activity: undefined, device: undefined, type: "EASY", bestEfforts: {}, dayOffset: 0, todayOffset: 0, prior: {} } };
 
 describe("a card and its stored round trip", () => {
-  it("every generated view validates, survives JSON, and draws the same ops (bar the route layer)", () => {
-    fc.assert(fc.property(caseArb, (c) => {
+  it("every generated view validates, survives JSON, and draws the same ops (bar the route layer)", async () => {
+    await fc.assert(fc.property(caseArb, (c) => {
       const { view, input } = build(c);
       const stored = toPublicCard(view, input, c.lng);
       const json = JSON.parse(JSON.stringify(stored));
@@ -189,7 +189,8 @@ describe("a card and its stored round trip", () => {
       if (builder.style === "week") {
         builder.dayLabels = Array.from({ length: 7 }, (_, i) => dayNameIn(i, c.lng));
         const rd = builder.model.runDay;
-        if (rd.today) builder.model = { ...builder.model, runDay: { today: false, weekday: (stored as Extract<PublicCard, { style: "week" }>).model.runDay.weekday } };
+        // Both bases are Mondays, so the run's weekday is its offset: not read back from the stored card.
+        if (rd.today) builder.model = { ...builder.model, runDay: { today: false, weekday: c.run.dayOffset } };
       }
 
       const a = withoutRouteLayer(ops(builder)), b = withoutRouteLayer(ops(page));
@@ -198,9 +199,9 @@ describe("a card and its stored round trip", () => {
     }), RUNS);
   });
 
-  it("a stored route is a subset of the builder's pixels", () => {
+  it("a stored route is a subset of the builder's pixels", async () => {
     let compared = 0;
-    fc.assert(fc.property(caseArb, (c) => {
+    await fc.assert(fc.property(caseArb, (c) => {
       const { view, input, masked } = build({ ...c, style: "route", toggles: { ...c.toggles, showRoute: true } });
       const stored = toPublicCard(view, input, c.lng);
       if (stored.style !== "route" || !stored.shape || !masked) return;
@@ -231,8 +232,8 @@ describe("a card and its stored round trip", () => {
     expect(compared).toBeGreaterThan(5);
   });
 
-  it("a stored route never paints inside either circle", () => {
-    fc.assert(fc.property(caseArb, (c) => {
+  it("a stored route never paints inside either circle", async () => {
+    await fc.assert(fc.property(caseArb, (c) => {
       const { view, input, masked } = build({ ...c, style: "route", toggles: { ...c.toggles, showRoute: true } });
       const stored = toPublicCard(view, input, c.lng);
       if (stored.style !== "route" || !stored.shape || !masked) return;
@@ -250,9 +251,9 @@ describe("a card and its stored round trip", () => {
   });
 
   // routeShape already widens its own clip, so a real trace never exercises the re-clip: aim lines at the circles.
-  it("re-clips any path set a half stroke clear of the circles, however it was cut before", () => {
+  it("re-clips any path set a half stroke clear of the circles, however it was cut before", async () => {
     const pt = fc.tuple(fc.double({ min: ROUTE_BOX.x, max: ROUTE_BOX.x + ROUTE_BOX.w, noNaN: true }), fc.double({ min: ROUTE_BOX.y, max: ROUTE_BOX.y + ROUTE_BOX.h, noNaN: true }));
-    fc.assert(fc.property(fc.array(fc.array(pt, { minLength: 2, maxLength: 6 }), { minLength: 1, maxLength: 5 }), pt, pt, fc.integer({ min: 8, max: 60 }), (paths, start, finish, r) => {
+    await fc.assert(fc.property(fc.array(fc.array(pt, { minLength: 2, maxLength: 6 }), { minLength: 1, maxLength: 5 }), pt, pt, fc.integer({ min: 8, max: 60 }), (paths, start, finish, r) => {
       const { view, input } = build(PLAIN_ROUTE);
       const shape = { paths, start, finish, masked: true, maskRadiusPx: r, keptM: 1000, keptPoints: 10 };
       const stored = toPublicCard({ ...view, shape, showRoute: true } as CardView, input, "en");
@@ -270,13 +271,73 @@ describe("a card and its stored round trip", () => {
     // 30 rendered canvases: about 2 s alone, past the default 5 s on a loaded CI runner.
   }, 20_000);
 
-  it("a stored card is the same bytes whatever the key order it arrives in", () => {
-    fc.assert(fc.property(caseArb, (c) => {
+  it("a stored card is the same bytes whatever the key order it arrives in", async () => {
+    await fc.assert(fc.property(caseArb, (c) => {
       const { view, input } = build(c);
       const json = JSON.parse(JSON.stringify(toPublicCard(view, input, c.lng)));
       const reversed = JSON.parse(JSON.stringify(json, (_k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).reverse()) : v)));
       const a = validatePublicCard(json), b = validatePublicCard(reversed);
       expect(a.ok && b.ok && JSON.stringify(a.card) === JSON.stringify(b.card)).toBe(true);
     }), { numRuns: 40 });
+  });
+
+  // Mondays picked from a calendar, so the expected weekday is the offset itself, not derived from the code under test.
+  const EDGE_MONDAYS = ["1970-01-05", "2024-02-26", "2024-12-30", "2025-12-29", "2026-03-02", "2026-03-23", "2026-10-19", "2026-10-26",
+    "2026-12-28", "2027-03-01", "2027-12-27", "2028-02-28", "2032-12-27", "2099-12-28", "2100-12-27"];
+  const weekCase = fc.record({ monday: fc.constantFrom(...EDGE_MONDAYS), offset: fc.integer({ min: 0, max: 6 }), later: fc.integer({ min: 0, max: 3 }),
+    lng: fc.constantFrom(...LOCALES) });
+
+  it("a stored week card keeps the run's calendar weekday (0 = Monday) and marks only that day, today or not", async () => {
+    await fc.assert(fc.property(weekCase, ({ monday, offset, later, lng }) => {
+      const date = addDays(monday, offset);
+      expect(new Date(date + "T00:00:00Z").getUTCDay()).toBe((offset + 1) % 7);
+      const plan = racePlan(monday);
+      const set = { ...settings, raceDate: plan.raceDate } as SettingsState;
+      const run = { id: "r1", date, type: "EASY", km: 8, durationSec: 2800 } as Run;
+      for (const today of [date, addDays(monday, Math.min(6, offset + later + 1))]) {
+        const input: CardInput = { run, runs: [], plan, settings: set, participations: [], today, hasRoute: false, raceLabel: LABEL };
+        const view = cardView(input, "week", null, false, { showRoute: false, showPace: true, showHr: false, showCheers: false }, tFor(lng));
+        const stored = toPublicCard(view, input, lng);
+        const checked = validatePublicCard(JSON.parse(JSON.stringify(stored)));
+        if (stored.style !== "week" || !checked.ok || checked.card.style !== "week") throw new Error(checked.ok ? "not a week card" : checked.reason);
+        expect(stored.model.runDay.weekday).toBe(offset);
+        expect(checked.card.model.runDay.weekday).toBe(offset);
+        expect(checked.card.model.days.map(d => d.isRunDay)).toEqual(Array.from({ length: 7 }, (_, i) => i === offset));
+      }
+    }), { numRuns: 40 });
+  });
+
+  // What a runner surface shows for a stored count: whole, above zero, capped at 500 (docs/cheers.md).
+  const expectedPill = (n: unknown) => {
+    const k = typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), 500) : 0;
+    return k === 0 ? null : k === 500 ? { key: "shareCard.cheersMax" } : { key: "shareCard.cheers", vars: { count: k } };
+  };
+
+  it("a card carries a cheers pill only for a whole count in 1..500, and none when absent, junk or toggled off", async () => {
+    const seen = new Set<string>();
+    await fc.assert(fc.property(caseArb, (c) => {
+      const { view, input } = build(c);
+      const stored = toPublicCard(view, input, c.lng);
+      const want = c.toggles.showCheers ? expectedPill(c.run.cheers) : null;
+      seen.add(want ? want.key + ((want as { vars?: { count: number } }).vars?.count ?? "") : "none");
+      expect(stored.cheers).toEqual(want);
+      const checked = validatePublicCard(JSON.parse(JSON.stringify(stored)));
+      expect(checked.ok && checked.card.cheers).toEqual(want);
+    }), { numRuns: 60 });
+    expect(seen.size).toBeGreaterThan(3);
+  });
+
+  it("the server rejects any stored cheers count that is not a whole 1..500, and the cap line takes no count", async () => {
+    const count = fc.oneof(fc.integer({ min: -2, max: 502 }), fc.constantFrom<unknown>(-1, 0, 1, 499, 500, 501, 502, 0.5, 1.5, 499.5, 1e9, 1e308, Infinity, NaN, "5", null, undefined));
+    await fc.assert(fc.property(caseArb, count, (c, n) => {
+      const { view, input } = build({ ...c, toggles: { ...c.toggles, showCheers: false } });
+      const json = JSON.parse(JSON.stringify(toPublicCard(view, input, c.lng)));
+      const ok = typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 500;
+      const checked = validatePublicCard({ ...json, cheers: { key: "shareCard.cheers", vars: { count: n } } });
+      expect(checked.ok, `count ${String(n)}`).toBe(ok);
+      if (checked.ok) expect(checked.card.cheers).toEqual({ key: "shareCard.cheers", vars: { count: n } });
+      expect(validatePublicCard({ ...json, cheers: { key: "shareCard.cheersMax", vars: { count: 500 } } }).ok).toBe(false);
+      expect(validatePublicCard({ ...json, cheers: { key: "shareCard.cheersMax" } }).ok).toBe(true);
+    }), { numRuns: 60 });
   });
 });

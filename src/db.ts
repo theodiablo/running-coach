@@ -367,10 +367,16 @@ function writeMirror(serverUpdatedAtIso: string | null, data: Record<string, unk
 }
 // Real sign-out only (App.tsx, on the SIGNED_OUT auth event): the mirror holds
 // account data and must not linger for whoever uses the device next. The
-// unsynced snapshot is different — it may be the ONLY copy of a write and is
-// kept for its owner's next sign-in.
+// unsynced snapshot survives an involuntary sign-out (a dead refresh token): it
+// may be the ONLY copy of a write.
 export function clearOfflineMirror() {
   try { localStorage.removeItem(OFFLINE_STATE_KEY); } catch { /* ignore */ }
+}
+// The runner's own sign-out or account deletion: nothing of theirs stays on the device.
+// Armed before signOut and honoured in clearStore, once the sign-out really happened; `false` disarms a failed one.
+let forgetFor: string | null = null;
+export function forgetUnsyncedSnapshot(arm = true) {
+  forgetFor = arm ? userId : null;
 }
 
 // The signed-in user's id, for direct-table access modules (e.g. src/routes.ts)
@@ -404,6 +410,8 @@ export function clearStore() {
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
   retryDelay = RETRY_MS;
+  if (forgetFor && readSnapshot()?.userId === forgetFor) clearSnapshot();
+  forgetFor = null;
 }
 
 function flush(): Promise<void> {
@@ -530,10 +538,10 @@ function scheduleRetry() {
   retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS);
 }
 
-// Flush immediately if a debounced write is pending, and wait out one already on the wire.
-// Safe to call when nothing is pending (no-op).
+// Flush immediately if a write is pending (debounced, or failed and waiting to retry), and wait
+// out one already on the wire. Safe to call when nothing is pending (no-op).
 export async function flushNow() {
-  if (saveTimer) await flush();
+  if (saveTimer || retryTimer) await flush();
   else if (flushing) await flushing;
 }
 

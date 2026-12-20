@@ -511,6 +511,6 @@ Deno.serve(async (req) => {
     return json({ error: "unknown action" }, 400);
   } catch (err) {
     console.error("coros-import error", (err as { message?: string } | null)?.message ?? String(err));
-    return json({ error: (err as { message?: string } | null)?.message ?? String(err) }, 200); // never hard-fail the caller's scan
+    return json({ error: "internal" }, 200); // never hard-fail the caller's scan; detail stays in the log
   }
 });

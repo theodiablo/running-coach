@@ -272,10 +272,12 @@ counts as still processing, never as ready.
   External testers get no build until Apple has reviewed the app, and while
   that review is pending the Beta App Review submission is refused, typically
   `POST /betaAppReviewSubmissions failed (422): Submission limit has been
-  reached`. The "Promote iOS" run goes red for that reason alone. It is
-  expected: don't re-run it, don't re-dispatch it for older builds, and don't
-  count it as a release failure. The upload itself (the release run's iOS job)
-  must still be green, and builds reach the internal testers as usual.
+  reached`. The script treats that exact 422 (never another) as a named
+  outcome: it still adds the build to the groups, then exits green with a
+  `::warning::` and the job summary line "TestFlight: waiting on Apple's
+  review". Don't re-run it, don't re-dispatch it for older builds. Any other
+  Beta App Review refusal stays a red run. The upload itself (the release
+  run's iOS job) must be green, and builds reach the internal testers as usual.
 - **`production`**: reuses the App Store version matching the build's version
   string, renames the one editable version, or creates it (Apple allows one
   version in flight, so anything already in review refuses); attaches the
@@ -288,9 +290,14 @@ counts as still processing, never as ready.
   picks automatic or manual release after approval, `phased_release` turns
   the 7-day rollout on (never off: that is App Store Connect's), `draft`
   stops before submitting. A re-run resumes a submission that was never sent
-  and is a no-op once the build is in review.
+  and is a no-op once the build is in review. Before waiting for the build
+  to process it reads the app's versions and stops at once, changing nothing,
+  if another version is in flight (`WAITING_FOR_REVIEW`, `IN_REVIEW`, ...): the
+  message names it and says to release it or remove it from review in App
+  Store Connect; the same check runs again at submit time.
 
-`dry_run` resolves and prints every write without making it. Reads retry
+Every run writes a job summary (target, version/build, what was done, where it
+ended). `dry_run` resolves and prints every write without making it. Reads retry
 transient failures; writes never do. As on Android, promotion is not
 publication: run "Publish app version" once the release is live.
 

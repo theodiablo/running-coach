@@ -67,7 +67,7 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-import { db, isCached, initStore, clearStore, clearOfflineMirror, flushNow, isStoreLoaded, isStoreReconciled, currentUserId, subscribeStoreRefresh, subscribeStoreReconciled, OFFLINE_BOOT_MAX_AGE_MS, BOOT_READ_BUDGET_MS } from "./db";
+import { db, isCached, initStore, clearStore, clearOfflineMirror, forgetUnsyncedSnapshot, flushNow, isStoreLoaded, isStoreReconciled, currentUserId, subscribeStoreRefresh, subscribeStoreReconciled, OFFLINE_BOOT_MAX_AGE_MS, BOOT_READ_BUDGET_MS } from "./db";
 import { UNSYNCED_STATE_KEY, OFFLINE_STATE_KEY } from "./constants";
 
 const loadOk = (data: unknown, updatedAt?: string) => {
@@ -367,6 +367,19 @@ describe("db store — offline durability", () => {
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
   });
 
+  it("flushNow retries a failed save at once instead of waiting for the timer", async () => {
+    loadOk({});
+    await initStore("u1");
+    h.upsert.mockResolvedValueOnce({ error: { message: "offline" } as never });
+    db.set("rc_runs", ["saved offline"]);
+    await settle();
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+
+    await flushNow();
+    expect(h.upsert).toHaveBeenCalledTimes(2);
+    expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
+  });
+
   it("restores a newer snapshot over the server row on boot, then re-flushes it", async () => {
     const now = Date.now();
     localStorage.setItem(UNSYNCED_STATE_KEY, JSON.stringify({
@@ -406,6 +419,34 @@ describe("db store — offline durability", () => {
     expect(await initStore("u1")).toBe("loaded");
     expect(await db.get("rc_runs")).toEqual(["u1's run"]);
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy(); // kept for u2's next sign-in
+  });
+
+  it("drops the runner's own unsynced snapshot at their sign-out, never another account's", async () => {
+    loadOk({});
+    await initStore("u1");
+    h.upsert.mockResolvedValueOnce({ error: { message: "offline" } as never });
+    db.set("rc_runs", ["saved offline"]);
+    await settle();
+    expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy();
+
+    forgetUnsyncedSnapshot();
+    expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy(); // only once the sign-out lands
+    forgetUnsyncedSnapshot(false); // the sign-out failed: still signed in
+    clearStore();
+    expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy();
+
+    loadOk({});
+    await initStore("u1");
+    forgetUnsyncedSnapshot();
+    clearStore();
+    expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
+
+    loadOk({});
+    await initStore("u1");
+    localStorage.setItem(UNSYNCED_STATE_KEY, JSON.stringify({ userId: "u2", data: {}, savedAt: Date.now() }));
+    forgetUnsyncedSnapshot();
+    clearStore();
+    expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy();
   });
 });
 

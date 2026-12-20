@@ -33,6 +33,14 @@ describe("telemetry URL scrubbing", () => {
     expect(scrubUrl(url)).toMatch(/\/join\/:token/i);
   });
 
+  it.each([
+    "https://run.example/unsubscribe/AbC123_-xAbC123_-xAbC1",
+    "/UNSUBSCRIBE//AbC123_-xAbC123_-xAbC1/?x=1#frag",
+  ])("never sends a news-email unsubscribe token: %s", url => {
+    expect(scrubUrl(url)).not.toMatch(/AbC123/);
+    expect(scrubUrl(url)).toMatch(/\/unsubscribe\/:token/i);
+  });
+
   it("drops query strings and fragments, where auth callbacks carry their secrets", () => {
     expect(scrubUrl("https://run.example/?code=abc&state=x")).toBe("https://run.example/");
     expect(scrubUrl("https://run.example/#type=recovery&access_token=a&refresh_token=r")).toBe("https://run.example/");

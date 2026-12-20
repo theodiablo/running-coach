@@ -38,6 +38,7 @@ vi.mock("./db", () => ({
   subscribeStoreRefresh: () => () => {},
   subscribeStoreReconciled: () => () => {},
   clearOfflineMirror: vi.fn(),
+  forgetUnsyncedSnapshot: vi.fn(),
 }));
 
 vi.mock("./marketing/MarketingGate", () => ({ default: () => <div>Marketing landing</div> }));

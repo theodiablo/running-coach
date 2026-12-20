@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-const { rpc, signOut, getSession, revokeAppleGrants, deregisterGarmin } = vi.hoisted(() => ({
+const { rpc, forgetUnsyncedSnapshot, signOut, getSession, revokeAppleGrants, deregisterGarmin, deregisterPolar, deregisterSuunto, deregisterCoros } = vi.hoisted(() => ({
+  forgetUnsyncedSnapshot: vi.fn(),
+  deregisterPolar: vi.fn(),
+  deregisterSuunto: vi.fn(),
+  deregisterCoros: vi.fn(),
   deregisterGarmin: vi.fn(),
   rpc: vi.fn(),
   signOut: vi.fn(),
@@ -9,8 +13,12 @@ const { rpc, signOut, getSession, revokeAppleGrants, deregisterGarmin } = vi.hoi
   revokeAppleGrants: vi.fn(),
 }));
 vi.mock("../supabase", () => ({ supabase: { rpc, auth: { signOut, getSession } } }));
+vi.mock("../db", () => ({ forgetUnsyncedSnapshot }));
 vi.mock("../auth/appleSignIn", () => ({ revokeAppleGrants }));
 vi.mock("../imports/providers/garmin", () => ({ deregisterGarmin }));
+vi.mock("../imports/providers/polar", () => ({ deregisterPolar }));
+vi.mock("../imports/providers/suunto", () => ({ deregisterSuunto }));
+vi.mock("../imports/providers/coros", () => ({ deregisterCoros }));
 
 import { DeleteAccountModal } from "./DeleteAccountModal";
 import { LANDING_INTENT_KEY, captureJoinIntent } from "../utils/landingIntent";
@@ -24,6 +32,9 @@ beforeEach(() => {
   signOut.mockResolvedValue({});
   revokeAppleGrants.mockResolvedValue(undefined);
   deregisterGarmin.mockResolvedValue(undefined);
+  deregisterPolar.mockResolvedValue(undefined);
+  deregisterSuunto.mockResolvedValue(undefined);
+  deregisterCoros.mockResolvedValue(undefined);
 });
 
 describe("DeleteAccountModal", () => {
@@ -52,5 +63,29 @@ describe("DeleteAccountModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /delete/i }));
     await waitFor(() => expect(onSignOut).toHaveBeenCalled());
     expect(deregisterGarmin.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]!);
+  });
+
+  it("deregisters Polar, Suunto and COROS before the account is deleted", async () => {
+    const onSignOut = vi.fn();
+    render(<DeleteAccountModal onSignOut={onSignOut} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+    await waitFor(() => expect(onSignOut).toHaveBeenCalled());
+    for (const fn of [deregisterPolar, deregisterSuunto, deregisterCoros]) {
+      expect(fn.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]!);
+    }
+  });
+
+  it("forgets the unsynced local copy once the account is deleted, not when the delete fails", async () => {
+    rpc.mockResolvedValueOnce({ error: { message: "boom" } });
+    const onSignOut = vi.fn();
+    render(<DeleteAccountModal onSignOut={onSignOut} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: /delete/i })).toBeEnabled());
+    expect(forgetUnsyncedSnapshot).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+    await waitFor(() => expect(onSignOut).toHaveBeenCalled());
+    expect(forgetUnsyncedSnapshot).toHaveBeenCalled();
   });
 });

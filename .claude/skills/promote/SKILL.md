@@ -44,7 +44,10 @@ Dispatch `promote-ios.yml` on `main`: `target: production`, `version` named
 explicitly (blank means "newest build App Store Connect already lists", which
 right after a release is the previous one), `release_notes`,
 `release_type: after_approval`. The job waits for processing
-(`wait_minutes`, default 60). `testflight`, `phased_release`, `manual` or
+(`wait_minutes`, default 60), after first checking that no other App Store
+version is in review (if one is, the run stops at once, red, naming it and
+what clears it: release it or remove it from review in App Store Connect;
+nothing was changed). `testflight`, `phased_release`, `manual` or
 `draft` only when asked.
 
 ## 4. Watch the runs

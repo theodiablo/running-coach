@@ -29,6 +29,11 @@ const oauth = makeCloudOauth({
 export const corosEnabled = oauth.enabled;
 export const completeCorosAuth = oauth.completeAuth;
 
+// Account deletion cascades the stored grant away, so tell Coros first (best effort, never throws).
+export async function deregisterCoros(): Promise<void> {
+  if (corosEnabled) await oauth.invoke({ action: "disconnect" }).catch(() => null);
+}
+
 const EXT_PREFIX = "coros:";
 const MAX_PAGES_PER_SCAN = 10;
 // Calibration tripwire, the safeguard that matters most for a provider whose

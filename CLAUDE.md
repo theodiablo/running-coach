@@ -44,6 +44,8 @@ Always re-verify a finding before acting on it; agents report false positives.
   Invariants over generated inputs live in `*.property.test.ts` (fast-check);
   bias generators toward the edge you are guarding, since uniform random input
   rarely reaches a corner, and check a new property catches a planted bug.
+  `await fc.assert(...)`: fast-check 5 reports through a promise, and an
+  un-awaited failure reads as a passed test (`src/propertyTests.test.ts`).
 - `npm run lint` — Oxlint (`.oxlintrc.json`; no ESLint in the repo), type-aware
   through `oxlint-tsgolint` (`--type-aware`, `src/**` only: floating promises,
   exhaustive switches). Keep it clean, unused disable directives included.
@@ -139,7 +141,8 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   event, foreground, and a timer backing off 30s → 5min) and the snapshot is
   merged into the server row on the next boot — an offline save must survive the process being killed. Each
   successful load/flush also mirrors the confirmed blob to `OFFLINE_STATE_KEY`
-  for the offline boot below (cleared on sign-out — it's account data).
+  for the offline boot below (cleared on sign-out — it's account data; the
+  runner's own sign-out also drops the unsynced snapshot, a dead token does not).
 - **A failed load must never become a write.** The upsert replaces the whole
   `data` blob, so an unpopulated cache would erase the row. On a failed read `initStore`
   boots from the `OFFLINE_STATE_KEY` mirror when it has one for that user
@@ -607,4 +610,5 @@ writes; the safety detectors read it, so reword it only with
 - `docs/integrations-coros.md` — COROS cloud import (scaffold: dormant until COROS documents its API).
 - `docs/integrations-garmin.md` — Garmin Connect import: push-only webhook, tiers, attribution rules, activation steps.
 - `docs/monetization.md` — monetization direction, the premium seam, payments path.
+- `docs/engineering-backlog.md` — open engineering items with evidence and measured baselines (bundle, CI, DB, tests, dependency blockers); prune when done.
 - `infra/README.md` — Terraform-managed AWS resources, remote state, OIDC trust.

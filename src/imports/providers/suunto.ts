@@ -22,6 +22,11 @@ const oauth = makeCloudOauth({
 export const suuntoEnabled = oauth.enabled;
 export const completeSuuntoAuth = oauth.completeAuth;
 
+// Account deletion cascades the stored grant away, so tell Suunto first (best effort, never throws).
+export async function deregisterSuunto(): Promise<void> {
+  if (suuntoEnabled) await oauth.invoke({ action: "disconnect" }).catch(() => null);
+}
+
 const EXT_PREFIX = "suunto:";
 // While runs await a save the cursor can't move, so a scan stops at the first page
 // that makes no progress; the cap only fast-forwards quiet history (those pages ack
