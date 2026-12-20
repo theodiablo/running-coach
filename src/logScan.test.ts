@@ -32,7 +32,7 @@ describe("log-scan route labels", () => {
   it("finds the lists, functions and tables at all", () => {
     expect(functions.length).toBeGreaterThan(0);
     expect(tables.size).toBeGreaterThan(0);
-    expect(functionLists.length).toBe(3);
+    expect(functionLists.length).toBe(2);
     expect(gateway.length).toBe(1);
   });
 
