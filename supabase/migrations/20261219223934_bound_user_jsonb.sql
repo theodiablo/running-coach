@@ -15,4 +15,5 @@ alter table public.live_runs
   add constraint live_runs_stats_size check (octet_length(stats::text) <= 1048576);
 
 alter table public.shell_diagnostics
-  add constraint shell_diagnostics_events_size check (octet_length(events::text) <= 1048576);
+  add constraint shell_diagnostics_events_size check (octet_length(events::text) <= 1048576),
+  add constraint shell_diagnostics_track_size check (octet_length(track::text) <= 4194304);

@@ -538,10 +538,10 @@ function scheduleRetry() {
   retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS);
 }
 
-// Flush immediately if a debounced write is pending, and wait out one already on the wire.
-// Safe to call when nothing is pending (no-op).
+// Flush immediately if a write is pending (debounced, or failed and waiting to retry), and wait
+// out one already on the wire. Safe to call when nothing is pending (no-op).
 export async function flushNow() {
-  if (saveTimer) await flush();
+  if (saveTimer || retryTimer) await flush();
   else if (flushing) await flushing;
 }
 

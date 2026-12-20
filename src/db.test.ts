@@ -367,6 +367,19 @@ describe("db store — offline durability", () => {
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
   });
 
+  it("flushNow retries a failed save at once instead of waiting for the timer", async () => {
+    loadOk({});
+    await initStore("u1");
+    h.upsert.mockResolvedValueOnce({ error: { message: "offline" } as never });
+    db.set("rc_runs", ["saved offline"]);
+    await settle();
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+
+    await flushNow();
+    expect(h.upsert).toHaveBeenCalledTimes(2);
+    expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
+  });
+
   it("restores a newer snapshot over the server row on boot, then re-flushes it", async () => {
     const now = Date.now();
     localStorage.setItem(UNSYNCED_STATE_KEY, JSON.stringify({

@@ -155,3 +155,11 @@ describe.each(ANCHORS)("renderSd reproduces the English desc for coach-authored 
     });
   }
 });
+
+describe("a ratio carried only by the desc", () => {
+  it("still fills the run/walk sentence", () => {
+    const out = renderSd({ kind: "runwalk", variant: "long" }, { desc: "Run/walk — run 2 min / walk 1 min" });
+    expect(out).toContain("2 min");
+    expect(out).not.toContain("{{");
+  });
+});
