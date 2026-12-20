@@ -31,3 +31,7 @@
 # Play install referrer (docs/link-source.md): the library reaches Play's service through AIDL
 # stubs; a stripped one compiles and only fails at runtime, as a silent "failed" read.
 -keep class com.google.android.finsky.externalreferrer.** { *; }
+
+# Move every renamed class into one package (smaller DEX). Kept classes (plugins,
+# manifest components, anything looked up by name) keep their names and packages.
+-repackageclasses

@@ -813,11 +813,16 @@ which broke Capacitor's reflection-based permission machinery in production
 (NPE at `Bridge.getPermissionStates`, hit both by background-geolocation's
 lifecycle hooks — the `patches/` workaround — and by
 `Geolocation.checkPermissions()`/`watchPosition()` when the live tracker
-opens). Fix is two-layer: `android/app/proguard-rules.pro` keeps the Capacitor
-annotation classes + runtime-annotation attributes, and
-`android/gradle.properties` sets `android.enableR8.fullMode=false` as a safety
-net (removable only after the full tracker flow is verified on-device on a
-full-mode build). Add further narrow library-specific keep rules only when a
+opens). `android/app/proguard-rules.pro` keeps the Capacitor annotation classes
++ runtime-annotation attributes, and Capacitor 8's own consumer rules now carry
+the same keeps (`-keep @interface com.getcapacitor.annotation.**`), so R8 runs in
+its default full mode. The build also turns on
+`android.r8.optimizedResourceShrinking` and `-repackageclasses` for size (Play
+Console's "R8 configuration" panel lists all three). Classes Capacitor loads by
+name (`capacitor.plugins.json`) extend `Plugin` and are kept, so repackaging
+never renames them. If a release build crashes in reflection, add a narrow keep
+rule; reverting to `android.enableR8.fullMode=false` is the emergency switch.
+Add further narrow library-specific keep rules only when a
 release build or on-device test demonstrates a reflection requirement (checked:
 the ION geolocation AAR that @capacitor/geolocation 7+ wraps ships no consumer
 rules but does no reflection). Debug builds stay unminified; `android-pr.yml`
