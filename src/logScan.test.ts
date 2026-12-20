@@ -76,7 +76,7 @@ describe("log-scan error query", () => {
 });
 
 // The logs API refuses a query over ~10 KB encoded with "Backend error! Retry your query."
-// (docs/monitoring.md); measured as log-scan.sh sends it, every reserved byte escaped.
+// (docs/monitoring.md). Spaces count as %20, the unit those figures use (curl sends +).
 describe("log-scan query size", () => {
   const encoded = (f: string) =>
     encodeURIComponent(
