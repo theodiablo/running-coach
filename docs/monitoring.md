@@ -7,7 +7,7 @@ Two layers, both daily:
    advisors and stays **silent on a quiet day**: it fails (so GitHub emails
    you) only when something crosses a threshold.
 2. **The triage** (a Claude scheduled task, ~07:23 UTC, see **Daily triage**)
-   runs the same two SQL files through the Supabase connector, investigates
+   runs the same SQL files through the Supabase connector, investigates
    every row with the full log messages, and opens a fix PR for what it can
    fix. It reads the logs itself, so it still works when the scan's token has
    expired, and it says so when it has.
@@ -21,8 +21,10 @@ hours, and on the free plan that is all Supabase keeps.
 
 ## What it alerts on
 
-All thresholds live in `scripts/log-scan.sql` and `scripts/log-scan-errors.sql`,
-which return only anomaly rows. They run as two queries, so one failing (a
+All thresholds live in `scripts/log-scan.sql` (gateway and edge functions),
+`scripts/log-scan-health.sql` (function lifecycle, Postgres, realtime, abuse,
+silence) and `scripts/log-scan-errors.sql`, which return only anomaly rows. They
+run as three queries, so one failing (a
 logs-API timeout, 5xx) never blinds the other; the log names which failed.
 A failed query is tried once more first: the logs backend drops a heavy query
 now and then (`Backend error! Retry your query.`) with nothing wrong on our side.
@@ -83,7 +85,7 @@ functions, whose `getUser` gets GoTrue's `403 session_not_found` on
 `/auth/v1/user`. Only a validly signed token gets that answer, so it is never a
 probe: about 60 on a day with a few such devices.
 
-Tune by editing either SQL file (a threshold, or a SQLSTATE moved into the known list),
+Tune by editing the SQL files (a threshold, or a SQLSTATE moved into the known list),
 or `ACCEPTED_LINTS` once a finding is reviewed (its lint-0029 entries must
 match `CLIENT_CALLABLE_DEFINERS` in `src/migrationConventions.test.ts`, which
 `src/logScan.test.ts` enforces). Output is counts and codes only:
@@ -96,10 +98,12 @@ lists, which `src/logScan.test.ts` enforces. `log-scan.sh` also keeps only a saf
 charset in every cell. The query travels
 in a GET URL: the script strips comments and whitespace. The logs backend refused
 `log-scan.sql` at 11.3 KB encoded every time (`Backend error! Retry your query.`,
-retry included), and the largest that has passed is 9.9 KB; it is 9.7 KB now. Keep
-it under that (`src/logScan.test.ts` fails CI at 10 KB): a new branch reading
-`function_logs` goes in `log-scan-errors.sql`, and one branch per source rather
-than one per rule.
+retry included), then at 9.7 KB too, a size that had passed days before: the limit
+is not a fixed byte count (it seems to track how much the query does as well), so
+each file keeps a wide margin, about 5 KB (`src/logScan.test.ts` fails CI at
+6.5 KB). A new branch goes in the smaller file, or a fourth file; a new branch
+reading `function_logs` goes in `log-scan-errors.sql`, and one branch per source
+rather than one per rule.
 
 ## Shared cards
 
@@ -158,13 +162,13 @@ push notification) does what a person would do with a red scan:
   5xx it investigates.
 - A query that works through the connector does not clear a red scan: the
   connector accepts queries the scan's GET is refused for.
-- Runs `scripts/log-scan.sql` and `scripts/log-scan-errors.sql` over the last
+- Runs the three `scripts/log-scan*.sql` files over the last
   24 hours with `query_logs`, plus
   the security advisors, and digs into each row with full messages.
 - **Our bug or a third party's change** (an upstream API moved, a key
   revoked, a broken deploy): fixes it on a `claude/log-triage-*` branch
   following `CLAUDE.md`, and opens a PR. It never merges; `/ship` does.
-- **Noise:** tunes the threshold in `log-scan.sql` (and the table above) in a PR.
+- **Noise:** tunes the threshold in its SQL file (and the table above) in a PR.
 - **Abuse or a security finding:** reports only; it never changes auth, RLS
   or secrets on its own.
 - **Quiet day:** ends silently.

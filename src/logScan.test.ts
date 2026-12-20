@@ -75,7 +75,7 @@ describe("log-scan error query", () => {
   });
 });
 
-// The logs API refuses a query over ~10 KB encoded with "Backend error! Retry your query."
+// The logs API refused log-scan.sql at 9.7 KB encoded with "Backend error! Retry your query."
 // (docs/monitoring.md). Spaces count as %20, the unit those figures use (curl sends +).
 describe("log-scan query size", () => {
   const encoded = (f: string) =>
@@ -87,8 +87,8 @@ describe("log-scan query size", () => {
         .replace(/[ \n]+/g, " "),
     ).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`).length;
 
-  it.each(["log-scan.sql", "log-scan-errors.sql"])("%s stays under the logs API's limit", (f) => {
+  it.each(["log-scan.sql", "log-scan-health.sql", "log-scan-errors.sql"])("%s stays under the logs API's limit", (f) => {
     expect(encoded(f)).toBeGreaterThan(500);
-    expect(encoded(f)).toBeLessThan(10_000);
+    expect(encoded(f)).toBeLessThan(6_500);
   });
 });
