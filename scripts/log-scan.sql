@@ -10,14 +10,15 @@ select src, code, what, n from (
 
   -- Gateway: auth 5xx (users locked out), other 5xx, admin API writes (no edge
   -- function calls it: outside dashboard use, the service-role key is in use),
-  -- 429s, and 403/404/405 probing. 401 is the known signed-out-client noise.
+  -- 429s, and 403/404/405 probing. 401 is the known signed-out-client noise, as is a 403
+  -- from /auth/v1/user (a signed token whose session was revoked: can't be forged).
   select src, code, what, count() as n
   from (
     select log_attributes['request.path'] as p, log_attributes['request.method'] as m,
            toInt32OrZero(log_attributes['response.status_code']) as st, splitByChar('/', p) as s,
            multiIf(startsWith(p, '/auth/v1/admin/') and m not in ('GET', 'HEAD', 'OPTIONS'), 'auth-admin',
                    st >= 500 and startsWith(p, '/auth/v1/'), 'auth', st >= 500, 'api',
-                   st = 429, 'rate-limited', st in (403, 404, 405), 'probing', '') as src,
+                   st = 429, 'rate-limited', st in (404, 405) or (st = 403 and p != '/auth/v1/user'), 'probing', '') as src,
            multiIf(src = 'auth-admin', m, src = 'probing', '403/404/405', toString(st)) as code,
            if(s[3] = 'v1' and has(['auth', 'rest', 'functions', 'realtime', 'storage', 'graphql'], s[2]),
               concat('/', s[2], '/v1/', if(has([
@@ -48,15 +49,20 @@ select src, code, what, n from (
   group by code having n >= 1
 
   union all
-  -- Any 5xx from an edge function.
-  select 'function' as src, log_attributes['response.status_code'] as code,
-         if(has(['admin-metrics', 'apple-auth', 'c', 'coach-agent', 'crash-alert', 'coros-import', 'email-unsubscribe', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
-                 'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'share-card-publish', 'suunto-import',
-                 'suunto-webhook'], splitByChar('/', log_attributes['request.pathname'])[4]),
-            splitByChar('/', log_attributes['request.pathname'])[4], 'other') as what, count() as n
-  from logs
-  where source = 'function_edge_logs' and toInt32OrZero(log_attributes['response.status_code']) >= 500
-  group by code, what having n >= 1
+  -- Edge functions: any 5xx, or calls of 30 s or more (drifting toward the wall-clock limit).
+  select src, code, what, count() as n
+  from (
+    select toInt32OrZero(log_attributes['response.status_code']) as st,
+           splitByChar('/', log_attributes['request.pathname'])[4] as f,
+           if(st >= 500, 'function', 'function-slow') as src, if(st >= 500, toString(st), '>=30s') as code,
+           if(has(['admin-metrics', 'apple-auth', 'c', 'coach-agent', 'crash-alert', 'coros-import', 'email-unsubscribe', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
+                   'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'share-card-publish', 'suunto-import',
+                   'suunto-webhook'], f), f, 'other') as what
+    from logs
+    where source = 'function_edge_logs'
+      and (st >= 500 or toFloat64OrZero(log_attributes['execution_time_ms']) >= 30000)
+  )
+  group by src, code, what having n >= if(src = 'function', 1, 3)
 
   union all
   -- Lifecycle events other than Boot/Shutdown/Log: a boot failure or a crash.
@@ -65,34 +71,6 @@ select src, code, what, n from (
   from logs
   where source = 'function_logs' and log_attributes['event_type'] not in ('Boot', 'Shutdown', 'Log', '')
   group by code, what having n >= 1
-
-  union all
-  -- console.error inside functions: clients hanging up log a few a day.
-  select 'function-error-log' as src, 'error' as code, log_attributes['function_id'] as what, count() as n
-  from logs
-  where source = 'function_logs' and log_attributes['level'] = 'error'
-  group by what having n >= 10
-
-  union all
-  -- Share cards: a report filed (take it down or dismiss it, docs/monitoring.md), or an image
-  -- row more than a day past its 30-day expiry (the purge is not running). Counts only.
-  select 'share-card' as src, if(position(event_message, 'share_card_report') > 0, 'report', 'stale-image') as code,
-         'function log' as what, count() as n
-  from logs
-  where source = 'function_logs'
-    and (position(event_message, 'share_card_report') > 0 or position(event_message, 'share_card_images_stale') > 0)
-  group by code having n >= 1
-
-  union all
-  -- Calls of 30 s or more: a function drifting toward its wall-clock limit.
-  select 'function-slow' as src, '>=30s' as code,
-         if(has(['admin-metrics', 'apple-auth', 'c', 'coach-agent', 'crash-alert', 'coros-import', 'email-unsubscribe', 'garmin-import', 'garmin-webhook', 'get', 'group-invite', 'live-cheer', 'live-publish',
-                 'live-watch', 'notify-contribution', 'polar-import', 'premium-sync', 'revenuecat-webhook', 'route-suggest', 'share-card-publish', 'suunto-import',
-                 'suunto-webhook'], splitByChar('/', log_attributes['request.pathname'])[4]),
-            splitByChar('/', log_attributes['request.pathname'])[4], 'other') as what, count() as n
-  from logs
-  where source = 'function_edge_logs' and toFloat64OrZero(log_attributes['execution_time_ms']) >= 30000
-  group by what having n >= 3
 
   union all
   -- Postgres: FATAL/PANIC always; an ERROR state seen daily (signed-out clients

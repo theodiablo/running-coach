@@ -46,8 +46,8 @@ password reset, no 5xx, no 429s, no failed sign-ins).
 | Postgres `ERROR`, known SQLSTATE | 25 | `42501`, `P0001`, `23505` occur daily (below). |
 | Postgres errors from SQL run through the Supabase MCP connector | not counted | A typo in a hand-run query (the `review-race-crawl` skill, ad-hoc checks) is not an app error. Matched on `mgmt-api` plus the connector's `-- source: POST /mcp` trailer, so the dashboard's SQL editor and migrations still count. |
 | Realtime error lines | 3 | Live sharing rides on realtime. |
-| `share_card_report` log line (`c`) | 1 | A visitor reported a shared card (`/c/<token>`). Take it down or dismiss it: see **Shared cards**. |
-| `share_card_images_stale` log line (`c`, `share-card-publish`) | 1 | A preview image row is more than a day past its 30-day expiry: the `pg_cron` purge (`purge-share-card-images`, hourly) is not running. Check `select * from cron.job_run_details order by start_time desc limit 5;`. It reads logs only, so a day with no traffic can't raise it (nobody is served on such a day: `c` never serves an expired image). |
+| `share_card_report` log line (`c`, `log-scan-errors.sql`) | 1 | A visitor reported a shared card (`/c/<token>`). Take it down or dismiss it: see **Shared cards**. |
+| `share_card_images_stale` log line (`c`, `share-card-publish`, `log-scan-errors.sql`) | 1 | A preview image row is more than a day past its 30-day expiry: the `pg_cron` purge (`purge-share-card-images`, hourly) is not running. Check `select * from cron.job_run_details order by start_time desc limit 5;`. It reads logs only, so a day with no traffic can't raise it (nobody is served on such a day: `c` never serves an expired image). |
 
 **Abuse and attacks**
 
@@ -58,7 +58,7 @@ password reset, no 5xx, no 429s, no failed sign-ins).
 | Auth admin API writes (`/auth/v1/admin/*`, not GET) | 1 | No edge function calls it, so outside your own dashboard edits this means the service-role key is in someone's hands. |
 | Signups, or password-reset requests | 20 a day each | Throwaway accounts multiply coach budgets and catalogue caps; a reset burst can be someone mail-bombing an address. |
 | 429 responses | 10 per path | Rate limits being hit: mailer cooldown, coach daily limit, live-watch throttle (share-token guessing). |
-| 403/404/405 | 50 per route, the three counted together | Someone probing endpoints or RPCs (unknown paths pool under `other`). 401 is the known signed-out noise. |
+| 403/404/405 | 50 per route, the three counted together | Someone probing endpoints or RPCs (unknown paths pool under `other`). 401 is the known signed-out noise, and so is a 403 from `/auth/v1/user` (below), which is not counted. |
 | Coach calls | 400 a day | The model bill. |
 | Addresses with 150+ coach calls | 1 address | One client scripting the coach. |
 
@@ -77,6 +77,11 @@ calling `app_state`, `live_runs` and `run_routes` and opening a realtime
 subscription. Postgres refuses them (`42501 permission denied`; realtime's
 filter check raises `P0001 invalid column for filter user_id`), and the gateway
 returns 401. Correct refusals, but the app shouldn't be syncing without a session.
+Its twin: a device whose session was revoked elsewhere (a sign-out, which is
+global) keeps its access token for up to an hour and keeps calling the import
+functions, whose `getUser` gets GoTrue's `403 session_not_found` on
+`/auth/v1/user`. Only a validly signed token gets that answer, so it is never a
+probe: about 60 on a day with a few such devices.
 
 Tune by editing either SQL file (a threshold, or a SQLSTATE moved into the known list),
 or `ACCEPTED_LINTS` once a finding is reviewed (its lint-0029 entries must
@@ -89,8 +94,11 @@ label from fixed lists in the SQL (API, then table, auth endpoint or function),
 and anything else reads `other`. A new table or edge function goes on those
 lists, which `src/logScan.test.ts` enforces. `log-scan.sh` also keeps only a safe
 charset in every cell. The query travels
-in a GET URL: the script strips comments and whitespace (about 9.6 KB encoded for
-`log-scan.sql`), so keep new branches lean.
+in a GET URL: the script strips comments and whitespace. The logs backend refused
+`log-scan.sql` at 11.3 KB encoded every time (`Backend error! Retry your query.`,
+retry included), and the largest that has passed is 9.9 KB; it is 9.7 KB now. Keep
+it under that: a new branch reading `function_logs` goes in `log-scan-errors.sql`,
+and one branch per source rather than one per rule.
 
 ## Shared cards
 
