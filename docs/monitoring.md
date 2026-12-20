@@ -97,8 +97,9 @@ charset in every cell. The query travels
 in a GET URL: the script strips comments and whitespace. The logs backend refused
 `log-scan.sql` at 11.3 KB encoded every time (`Backend error! Retry your query.`,
 retry included), and the largest that has passed is 9.9 KB; it is 9.7 KB now. Keep
-it under that: a new branch reading `function_logs` goes in `log-scan-errors.sql`,
-and one branch per source rather than one per rule.
+it under that (`src/logScan.test.ts` fails CI at 10 KB): a new branch reading
+`function_logs` goes in `log-scan-errors.sql`, and one branch per source rather
+than one per rule.
 
 ## Shared cards
 
@@ -147,8 +148,16 @@ bash scripts/log-scan.sh`.
 A Claude scheduled task (fresh session each day, Supabase connector only,
 push notification) does what a person would do with a red scan:
 
-- Checks the latest scan run. A run that died on `Log query failed` means the
-  token expired: it tells you to rotate it (setup step 1), since only you can.
+- Checks the latest scan run, then `git log origin/main -- scripts/log-scan*`:
+  a fix merged after that run means the red run is handled, so it stays silent.
+  Otherwise it classifies the failed query by the HTTP status the log prints
+  above `log query failed`: 401/403 is an expired token, so it tells you to
+  rotate it (setup step 1), since only you can; `log query error: "Backend
+  error! Retry your query."` on both attempts is the query outgrowing the
+  logs API's size limit (below), so it shrinks or splits it in a PR; any other
+  5xx it investigates.
+- A query that works through the connector does not clear a red scan: the
+  connector accepts queries the scan's GET is refused for.
 - Runs `scripts/log-scan.sql` and `scripts/log-scan-errors.sql` over the last
   24 hours with `query_logs`, plus
   the security advisors, and digs into each row with full messages.
