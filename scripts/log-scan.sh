@@ -29,11 +29,11 @@ get() {
 
 end="$(date -u +%Y-%m-%dT%H:%M:00Z)"
 start="$(date -u -d "$end - 24 hours" +%Y-%m-%dT%H:%M:00Z)"
-# Each query travels in the URL of a GET, so comments and whitespace go. log-scan.sql is
-# the main scan; log-scan-errors.sql runs apart so a failure there can't blind it.
+# Each query travels in the URL of a GET, so comments and whitespace go. Three queries, so
+# one the logs API refuses can't blind the others (docs/monitoring.md).
 failed=()
 anomalies="[]"
-for q in log-scan log-scan-errors; do
+for q in log-scan log-scan-health log-scan-errors; do
   sql="$(grep -v '^[[:space:]]*--' "$here/$q.sql" | tr -s ' \n' ' ')"
   # The logs backend drops a heavy query now and then and asks for a retry: one more try.
   err=""
