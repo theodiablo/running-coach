@@ -185,6 +185,7 @@ Deno.serve(async (req) => {
         try {
           const res = await fetch(`${API}/v3/users/${encodeURIComponent(row.polar_user_id)}`, {
             method: "DELETE", headers: { "Authorization": `Bearer ${row.access_token}` },
+            signal: AbortSignal.timeout(8000),
           });
           console.log("polar-import deregister", res.status);
         } catch { /* the local disconnect still proceeds */ }

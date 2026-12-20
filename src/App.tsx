@@ -416,12 +416,10 @@ export default function App() {
     // Only ours to clean up: a ?code= belongs to supabase-js, which reads it
     // asynchronously and strips it once spent. Stripping it here would race
     // that read and leave the link unredeemed.
-    const url = new URL(window.location.href);
-    const implicit = url.hash.includes("access_token=");
-    if (cb.tokenHash || implicit) {
+    if (cb.tokenHash) {
+      const url = new URL(window.location.href);
       for (const k of ["token_hash", "type"]) url.searchParams.delete(k);
-      const hash = implicit ? "" : url.hash; // an unredeemed session must not linger in the URL
-      window.history.replaceState({}, "", `${url.pathname}${url.search}${hash}`);
+      window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     }
     void redeemRecovery(cb, false).then(async uid => {
       if (uid) return setRecovering(uid);
@@ -600,7 +598,12 @@ export default function App() {
   // (ticking a session, editing a run) would silently never reach the row.
   const signOutFlushed = useCallback(() => {
     clearLandingIntent();
-    void flushNow().finally(() => { forgetUnsyncedSnapshot(); void supabase.auth.signOut(); });
+    void flushNow().finally(async () => {
+      forgetUnsyncedSnapshot();
+      let failed = true;
+      try { failed = !!(await supabase.auth.signOut())?.error; } catch { /* still signed in */ }
+      if (failed) forgetUnsyncedSnapshot(false); // the snapshot may be the only copy
+    });
   }, []);
 
   // Hard version gate blocks everything, even the login screen.

@@ -417,10 +417,22 @@ describe("db store — offline durability", () => {
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy();
 
     forgetUnsyncedSnapshot();
+    expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy(); // only once the sign-out lands
+    forgetUnsyncedSnapshot(false); // the sign-out failed: still signed in
+    clearStore();
+    expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy();
+
+    loadOk({});
+    await initStore("u1");
+    forgetUnsyncedSnapshot();
+    clearStore();
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeNull();
 
+    loadOk({});
+    await initStore("u1");
     localStorage.setItem(UNSYNCED_STATE_KEY, JSON.stringify({ userId: "u2", data: {}, savedAt: Date.now() }));
     forgetUnsyncedSnapshot();
+    clearStore();
     expect(localStorage.getItem(UNSYNCED_STATE_KEY)).toBeTruthy();
   });
 });

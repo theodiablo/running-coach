@@ -17,6 +17,11 @@ export const OFFLINE_SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export const supabaseStorageKey = (url: string) =>
   `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
 
+// The one slot auth-js reads before exchanging a ?code= (its per-flow slots also end in -code-verifier and outlive the exchange).
+export function hasPkceVerifier(storage: Pick<Storage, "getItem"> | undefined, url: string): boolean {
+  try { return !!storage?.getItem(`${supabaseStorageKey(url)}-code-verifier`); } catch { return false; }
+}
+
 // Pure core, testable without storage: parse the persisted auth slot and
 // accept it only when it still identifies a user and was live recently enough.
 export function offlineSessionFromRaw(raw: string | null, now: number): Session | null {

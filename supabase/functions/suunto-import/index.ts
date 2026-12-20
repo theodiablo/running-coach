@@ -258,6 +258,7 @@ Deno.serve(async (req) => {
           if (fresh !== "reauth") {
             const res = await fetch(`${DEAUTHORIZE_URL}?client_id=${encodeURIComponent(SUUNTO_CLIENT_ID!)}`, {
               headers: { "Authorization": `Bearer ${fresh.token}` },
+              signal: AbortSignal.timeout(8000),
             });
             console.log("suunto-import deregister", res.status);
           }

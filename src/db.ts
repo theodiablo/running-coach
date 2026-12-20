@@ -373,8 +373,10 @@ export function clearOfflineMirror() {
   try { localStorage.removeItem(OFFLINE_STATE_KEY); } catch { /* ignore */ }
 }
 // The runner's own sign-out or account deletion: nothing of theirs stays on the device.
-export function forgetUnsyncedSnapshot() {
-  clearOwnSnapshot();
+// Armed before signOut and honoured in clearStore, once the sign-out really happened; `false` disarms a failed one.
+let forgetFor: string | null = null;
+export function forgetUnsyncedSnapshot(arm = true) {
+  forgetFor = arm ? userId : null;
 }
 
 // The signed-in user's id, for direct-table access modules (e.g. src/routes.ts)
@@ -408,6 +410,8 @@ export function clearStore() {
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
   retryDelay = RETRY_MS;
+  if (forgetFor && readSnapshot()?.userId === forgetFor) clearSnapshot();
+  forgetFor = null;
 }
 
 function flush(): Promise<void> {
