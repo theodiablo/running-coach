@@ -44,7 +44,7 @@ describe("supabaseStorageKey", () => {
 
 describe("hasPkceVerifier", () => {
   const url = "https://abcdefgh.supabase.co";
-  const store = (keys: Record<string, string>) => ({ getItem: (k: string) => keys[k] ?? null });
+  const store = (keys: Record<string, string>) => () => ({ getItem: (k: string) => keys[k] ?? null });
 
   it("is true only for the slot auth-js exchanges a ?code= against", () => {
     expect(hasPkceVerifier(store({ "sb-abcdefgh-auth-token-code-verifier": "v" }), url)).toBe(true);
@@ -58,7 +58,8 @@ describe("hasPkceVerifier", () => {
   });
 
   it("is false without storage or when storage throws", () => {
-    expect(hasPkceVerifier(undefined, url)).toBe(false);
-    expect(hasPkceVerifier({ getItem: () => { throw new Error("denied"); } }, url)).toBe(false);
+    expect(hasPkceVerifier(() => undefined, url)).toBe(false);
+    expect(hasPkceVerifier(() => { throw new Error("SecurityError"); }, url)).toBe(false);
+    expect(hasPkceVerifier(() => ({ getItem: () => { throw new Error("denied"); } }), url)).toBe(false);
   });
 });

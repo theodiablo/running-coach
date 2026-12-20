@@ -18,8 +18,8 @@ export const supabaseStorageKey = (url: string) =>
   `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
 
 // The one slot auth-js reads before exchanging a ?code= (its per-flow slots also end in -code-verifier and outlive the exchange).
-export function hasPkceVerifier(storage: Pick<Storage, "getItem"> | undefined, url: string): boolean {
-  try { return !!storage?.getItem(`${supabaseStorageKey(url)}-code-verifier`); } catch { return false; }
+export function hasPkceVerifier(storage: () => Pick<Storage, "getItem"> | undefined, url: string): boolean {
+  try { return !!storage()?.getItem(`${supabaseStorageKey(url)}-code-verifier`); } catch { return false; } // blocked storage throws on access
 }
 
 // Pure core, testable without storage: parse the persisted auth slot and

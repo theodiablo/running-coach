@@ -87,7 +87,7 @@ export async function fetchWithTimeout(input: RequestInfo | URL, init: TimeoutRe
 }
 
 // Read before createClient: supabase-js only exchanges a ?code= when a PKCE verifier was stored by this browser.
-export const hadPkceVerifierAtBoot: boolean = hasPkceVerifier(typeof localStorage === "undefined" ? undefined : localStorage, SUPABASE_URL);
+export const hadPkceVerifierAtBoot: boolean = hasPkceVerifier(() => localStorage, SUPABASE_URL);
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true },
