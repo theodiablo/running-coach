@@ -50,6 +50,7 @@ vi.mock("./db", () => ({
   subscribeStoreRefresh: () => () => {},
   subscribeStoreReconciled: () => () => {},
   clearOfflineMirror: vi.fn(),
+  forgetUnsyncedSnapshot: vi.fn(),
 }));
 
 vi.mock("./RunningCoach", () => ({ default: () => <div>The app</div> }));

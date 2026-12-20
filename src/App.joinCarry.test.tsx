@@ -41,6 +41,7 @@ vi.mock("./db", () => ({
   subscribeStoreRefresh: () => () => {},
   subscribeStoreReconciled: () => () => {},
   clearOfflineMirror: vi.fn(),
+  forgetUnsyncedSnapshot: vi.fn(),
 }));
 // The lazy chunk fails to load, as after a mid-session redeploy.
 vi.mock("./marketing/MarketingGate", () => ({

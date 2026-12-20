@@ -9,6 +9,7 @@ import { deregisterPolar } from "../imports/providers/polar";
 import { deregisterSuunto } from "../imports/providers/suunto";
 import { deregisterCoros } from "../imports/providers/coros";
 import { clearLandingIntent } from "../utils/landingIntent";
+import { forgetUnsyncedSnapshot } from "../db";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 
@@ -36,6 +37,7 @@ export function DeleteAccountModal({ onSignOut, onClose }: DeleteAccountModalPro
       return;
     }
     clearLandingIntent();
+    forgetUnsyncedSnapshot();
     await supabase.auth.signOut();
     onSignOut();
   };

@@ -12,6 +12,7 @@ const { rpc, signOut, getSession, revokeAppleGrants, deregisterGarmin, deregiste
   revokeAppleGrants: vi.fn(),
 }));
 vi.mock("../supabase", () => ({ supabase: { rpc, auth: { signOut, getSession } } }));
+vi.mock("../db", () => ({ forgetUnsyncedSnapshot: vi.fn() }));
 vi.mock("../auth/appleSignIn", () => ({ revokeAppleGrants }));
 vi.mock("../imports/providers/garmin", () => ({ deregisterGarmin }));
 vi.mock("../imports/providers/polar", () => ({ deregisterPolar }));

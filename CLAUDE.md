@@ -141,7 +141,8 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   event, foreground, and a timer backing off 30s → 5min) and the snapshot is
   merged into the server row on the next boot — an offline save must survive the process being killed. Each
   successful load/flush also mirrors the confirmed blob to `OFFLINE_STATE_KEY`
-  for the offline boot below (cleared on sign-out — it's account data).
+  for the offline boot below (cleared on sign-out — it's account data; the
+  runner's own sign-out also drops the unsynced snapshot, a dead token does not).
 - **A failed load must never become a write.** The upsert replaces the whole
   `data` blob, so an unpopulated cache would erase the row. On a failed read `initStore`
   boots from the `OFFLINE_STATE_KEY` mirror when it has one for that user

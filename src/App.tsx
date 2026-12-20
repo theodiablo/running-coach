@@ -14,7 +14,7 @@ import { versionStatus, resolveAppUpdate, reviewChannelFor, requiredUpdatePendin
 import { playUpdateInfo, onPlayInstallState, installInfo, type PlayInstallState, type ReviewChannel } from "./storeBridge";
 import { APP_STORE_ID, INDOOR_RUN_KEY } from "./constants";
 import { UpdateRequired } from "./components/UpdatePrompt";
-import { initStore, clearStore, flushNow, subscribeStoreRefresh, clearOfflineMirror } from "./db";
+import { initStore, clearStore, flushNow, subscribeStoreRefresh, clearOfflineMirror, forgetUnsyncedSnapshot } from "./db";
 import { clearCloudStatus } from "./imports/cloudStatus";
 import { clearShareLinkCache } from "./live/shareLinkStore";
 import { clearPendingCardRemovals } from "./share/pendingRemovals";
@@ -600,7 +600,7 @@ export default function App() {
   // (ticking a session, editing a run) would silently never reach the row.
   const signOutFlushed = useCallback(() => {
     clearLandingIntent();
-    void flushNow().finally(() => { void supabase.auth.signOut(); });
+    void flushNow().finally(() => { forgetUnsyncedSnapshot(); void supabase.auth.signOut(); });
   }, []);
 
   // Hard version gate blocks everything, even the login screen.

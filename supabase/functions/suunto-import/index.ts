@@ -257,7 +257,7 @@ Deno.serve(async (req) => {
           const fresh = await getFreshToken(admin, user.id, row);
           if (fresh !== "reauth") {
             const res = await fetch(`${DEAUTHORIZE_URL}?client_id=${encodeURIComponent(SUUNTO_CLIENT_ID!)}`, {
-              headers: { "Authorization": `Bearer ${fresh.token}`, "Ocp-Apim-Subscription-Key": SUUNTO_SUBSCRIPTION_KEY! },
+              headers: { "Authorization": `Bearer ${fresh.token}` },
             });
             console.log("suunto-import deregister", res.status);
           }
