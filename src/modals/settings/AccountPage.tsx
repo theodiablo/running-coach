@@ -189,12 +189,12 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
           </div>
           <p className="font-mono text-xs text-info-fg-pale break-all">{watchUrl(shareToken).replace(/^https?:\/\//, "")}</p>
           <p className="text-xs text-fg-muted leading-snug">{t("liveShare.link.settingsDesc")}</p>
-          <div className="flex gap-2">
-            <Button className="flex-1" onClick={() => { void copyLink(); }}>
+          <div className="flex flex-wrap gap-2">
+            <Button className="flex-[1_1_40%] whitespace-nowrap" onClick={() => { void copyLink(); }}>
               {copied ? <Check size={15}/> : <Copy size={15}/>}
               {t(copied ? "liveShare.link.copied" : "liveShare.link.copy")}
             </Button>
-            <Button variant="secondary" className="flex-1" onClick={() => setConfirmReplace(true)} disabled={replacing}>
+            <Button variant="secondary" className="flex-[1_1_40%] whitespace-nowrap" onClick={() => setConfirmReplace(true)} disabled={replacing}>
               {replacing ? <Loader size={15} className="animate-spin"/> : <RefreshCw size={15}/>}
               {t("liveShare.link.replace")}
             </Button>

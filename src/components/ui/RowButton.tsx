@@ -12,7 +12,7 @@ function RowContent({ icon, title, description }: RowContentProps) {
       {icon && <span className="w-5 flex justify-center shrink-0">{icon}</span>}
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-fg-soft">{title}</span>
-        {description && <span className="block text-xs text-fg-muted mt-0.5">{description}</span>}
+        {description && <span className="block text-xs text-fg-muted mt-0.5 break-words">{description}</span>}
       </span>
     </>
   );
