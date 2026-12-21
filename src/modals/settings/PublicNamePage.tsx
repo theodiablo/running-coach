@@ -106,10 +106,9 @@ export function PublicNamePage({ publicName, onSaved, clearGroupNews, showToast 
     return (
       <Card className="space-y-3">
         <p className="text-sm text-fg-subtle">{t("settings.publicName.loadError")}</p>
-        <button type="button" onClick={retry} disabled={retrying}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-raised hover:bg-raised-hover text-sm font-semibold disabled:opacity-60">
+        <Button variant="secondary" onClick={retry} disabled={retrying}>
           {retrying && <Loader size={14} className="animate-spin"/>}{t("settings.publicName.retry")}
-        </button>
+        </Button>
       </Card>
     );
   }
@@ -166,15 +165,13 @@ export function PublicNamePage({ publicName, onSaved, clearGroupNews, showToast 
       )}
 
       <div className="space-y-2">
-        <button type="button" onClick={() => write(name)} disabled={!name || !!issue || !changed || saving}
-          className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-3 rounded-xl text-sm font-bold transition-colors">
+        <Button size="lg" fullWidth onClick={() => write(name)} disabled={!name || !!issue || !changed || saving}>
           {saving && <Loader size={15} className="animate-spin"/>}{t("settings.publicName.save")}
-        </button>
+        </Button>
         {publicName && (
-          <button type="button" onClick={() => (groups.length || !groupsKnown ? setConfirmRemove(true) : write(null))} disabled={saving}
-            className="w-full py-2.5 text-sm font-semibold text-fg-muted hover:text-fg-soft disabled:opacity-40">
+          <Button variant="ghost" fullWidth onClick={() => (groups.length || !groupsKnown ? setConfirmRemove(true) : write(null))} disabled={saving}>
             {t("settings.publicName.remove")}
-          </button>
+          </Button>
         )}
         {publicName && <p className="text-xs text-fg-faint text-center">{t("settings.publicName.removeNote")}</p>}
       </div>

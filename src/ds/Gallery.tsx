@@ -127,6 +127,7 @@ export default function Gallery() {
             <RowButton icon={<Settings size={18} className="text-accent-fg" />} title="Account" description="Email, password, language" />
             <RowButton icon={<HeartPulse size={18} className="text-accent-fg" />} title="Training profile" description="Heart-rate zones, coach memory" />
           </Card>
+          <Card><RowButton variant="inset" icon={<Bell size={16} className="text-accent-fg" />} title="Public name" description="Off" /></Card>
           <RowButton variant="boxed" icon={<CalendarDays size={18} />} title="Change the days" description="Pick which days you train" />
           <div role="radiogroup" aria-label="Race field" className="space-y-2">
             <RadioRow checked={radio === "in"} onClick={() => setRadio("in")} title="Count me in" description="Others see that one more runner is going" />

@@ -18,22 +18,28 @@ function RowContent({ icon, title, description }: RowContentProps) {
   );
 }
 
+type RowVariant = "list" | "inset" | "boxed";
+const ROW: Record<RowVariant, string> = {
+  list: "p-4 hover:bg-raised/40",
+  inset: "px-3 py-2.5 rounded-xl bg-page/50 hover:bg-page",
+  boxed: "px-4 py-3 rounded-xl bg-raised/60 hover:bg-raised border border-line-strong",
+};
+
 type RowButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children" | "title"> & RowContentProps & {
-  /** `list`: a flush row inside a Card (menus). `boxed`: a standalone bordered choice (sheets). */
-  variant?: "list" | "boxed";
-  /** Trailing slot; `list` rows default to a chevron. Pass null for none. */
+  /** `list`: a flush row inside a Card (menus). `inset`: a well among a Card's other controls. `boxed`: a standalone bordered choice (sheets). */
+  variant?: RowVariant;
+  /** Trailing slot; `list` and `inset` rows default to a chevron. Pass null for none. */
   trailing?: ReactNode;
   className?: string;
 };
 
 /** A tappable row that leads somewhere or picks an action: icon, title, one line of description. */
 export function RowButton({ icon, title, description, variant = "list", trailing, className, type = "button", ...rest }: RowButtonProps) {
-  const end = trailing !== undefined ? trailing : variant === "list" ? <ChevronRight size={16} className="text-fg-faint shrink-0" /> : null;
+  const end = trailing !== undefined ? trailing : variant !== "boxed" ? <ChevronRight size={16} className="text-fg-faint shrink-0" /> : null;
   return (
     <button type={type} {...rest}
       className={cx("w-full flex items-center gap-3 text-left transition-colors disabled:opacity-50", FOCUS,
-        variant === "list" ? "p-4 hover:bg-raised/40" : "px-4 py-3 rounded-xl bg-raised/60 hover:bg-raised border border-line-strong",
-        className)}>
+        ROW[variant], className)}>
       <RowContent icon={icon} title={title} description={description} />
       {end}
     </button>

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Upload, Trash2, Shield, Link2, RefreshCw, Loader, Copy, Check, ChevronRight, Users } from "lucide-react";
+import { Download, Upload, Trash2, Shield, Link2, RefreshCw, Loader, Copy, Check, Users } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Field } from "../../components/ui/Field";
+import { RowButton } from "../../components/ui/RowButton";
 import { Segmented } from "../../components/ui/Segmented";
 import { LANGS, setLocale, currentLang, isLangId, type LangId } from "../../i18n";
 import { INPUT_CLS, LABEL_CLS, PRIVACY_URL, DISCLAIMER_URL } from "../../constants";
@@ -122,25 +123,12 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
             onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} className={INPUT_CLS}/>
         </Field>
         {onOpenPublicName && (
-          <button type="button" onClick={onOpenPublicName}
-            className="w-full flex items-center gap-3 rounded-xl bg-page/50 hover:bg-page px-3 py-2.5 text-left transition-colors">
-            <Users size={16} className="text-accent-fg shrink-0"/>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-fg-soft">{t("settings.publicName.title")}</span>
-              <span className="block text-xs text-fg-muted truncate">{publicName === undefined ? "" : publicName || t("settings.publicName.off")}</span>
-            </span>
-            <ChevronRight size={16} className="text-fg-faint shrink-0"/>
-          </button>
+          <RowButton variant="inset" onClick={onOpenPublicName} icon={<Users size={16} className="text-accent-fg"/>}
+            title={t("settings.publicName.title")} description={publicName === undefined ? undefined : publicName || t("settings.publicName.off")}/>
         )}
         {onOpenSharedCards && (
-          <button type="button" onClick={onOpenSharedCards}
-            className="w-full flex items-center gap-3 rounded-xl bg-page/50 hover:bg-page px-3 py-2.5 text-left transition-colors">
-            <Link2 size={16} className="text-accent-fg shrink-0"/>
-            <span className="min-w-0 flex-1 text-sm font-semibold text-fg-soft">
-              {sharedCount == null ? t("settings.sharedCards.title") : t("settings.sharedCards.row", { count: sharedCount })}
-            </span>
-            <ChevronRight size={16} className="text-fg-faint shrink-0"/>
-          </button>
+          <RowButton variant="inset" onClick={onOpenSharedCards} icon={<Link2 size={16} className="text-accent-fg"/>}
+            title={sharedCount == null ? t("settings.sharedCards.title") : t("settings.sharedCards.row", { count: sharedCount })}/>
         )}
         <div>
           <p className={LABEL_CLS} aria-hidden="true">{t("settings.language.label")}</p>
