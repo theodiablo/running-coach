@@ -1,4 +1,4 @@
-// Each screen: `run` navigates via real clicks, `after` returns the app to Home. `signedOut` screens use a session-less context.
+// Each screen: `run` navigates via real clicks, `after` returns the app to Home. `signedOut` screens use a session-less context; `tall` grows the viewport for pages that scroll inside themselves.
 const btn = (page, name, opts = {}) => page.getByRole("button", { name, ...opts });
 const tab = (page, name) => btn(page, name).last();
 const home = async ({ page, base }) => { await page.goto(base); await page.getByText("Up next", { exact: false }).first().waitFor({ timeout: 15000 }); };
@@ -20,13 +20,16 @@ const signedIn = [
   { name: "06-progress-badges", fullPage: true, run: async (c) => { await tab(c.page, "Progress").click(); await btn(c.page, "Badges").click(); await c.settle(); } },
   { name: "07-record-sheet", run: async (c) => { await btn(c.page, "Add a run").click(); await c.page.getByText("Enter it manually").waitFor(); } },
   { name: "08-log-manual", fullPage: true, run: async (c) => { await btn(c.page, "Add a run").click(); await c.page.getByText("Enter it manually").click(); await c.page.getByRole("button", { name: "Save run" }).waitFor(); } },
-  { name: "09-settings-hub", run: async (c) => { await btn(c.page, "Settings", { exact: true }).click(); await c.settle(); await c.page.getByText("Sign out").waitFor(); } },
-  { name: "10-settings-account", run: settingsPage("Account") },
-  { name: "11-settings-integrations", run: settingsPage("Integrations") },
+  { name: "09-settings-hub", run: async (c) => { await btn(c.page, "Settings", { exact: true }).click(); await c.page.getByRole("button", { name: "Sign out" }).waitFor(); } },
+  { name: "10-settings-account", tall: true, run: settingsPage("Account") },
+  { name: "11-settings-integrations", tall: true, run: settingsPage("Integrations") },
   { name: "12-plan-change-sheet", run: async (c) => { await tab(c.page, "Plan").click(); await c.settle(); await btn(c.page, "Change my plan").click(); await c.settle(); } },
   { name: "13-plan-did-it-sheet", run: async (c) => { await tab(c.page, "Plan").click(); await c.settle(); await btn(c.page, "I did it").first().click(); await c.settle(); } },
   { name: "14-run-edit", run: async (c) => { await tab(c.page, "Progress").click(); await btn(c.page, "History").click(); await c.settle(); await btn(c.page, "Edit run").first().click(); await c.settle(); } },
   { name: "15-stretch-cooldown", run: async (c) => { await btn(c.page, /^Stretching/).first().click(); await c.settle(); await btn(c.page, /^Cool-down/).click(); await c.page.getByRole("group", { name: "Versions" }).waitFor(); await c.settle(); } },
+  { name: "16-settings-training", tall: true, run: settingsPage("Training") },
+  { name: "17-settings-help", tall: true, run: settingsPage("Help") },
+  { name: "18-settings-public-name", tall: true, run: async (c) => { await settingsPage("Account")(c); await btn(c.page, /^Public name/).click(); await c.settle(); } },
 ].map((s) => ({ ...s, after: resetHome }));
 
 const signedOut = [
