@@ -60,7 +60,7 @@ Gain about 185 KB (about 25%) on a cold first load for the old chunk size, propo
 
 **Split en locale namespaces with their views** (code, medium risk): stretch, races, settings, tracker, shareCard are about 80 KB raw together; gain about 20 KB gzip, risk a missing-key flash. Also `supabase/functions/_shared/shareCard.ts` and `coach/tools.ts` sit in the main chunk (about 60 KB raw). Low priority.
 
-**Android baseline profile / R8 full mode**: skip unless startup becomes a problem; `android.enableR8.fullMode=false` is deliberate and a past annotation-stripping crash is documented in the rules file.
+**Android baseline profile**: skip unless startup becomes a problem.
 
 ## Tests
 

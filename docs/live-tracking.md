@@ -805,19 +805,25 @@ locked screen*.
 ## Android release builds & R8
 
 `android/app/build.gradle` keeps `minifyEnabled true`, `shrinkResources true`,
-and the optimized default ProGuard file for `release`. Capacitor's consumer
-rules preserve annotated plugin entrypoints (the classes), but **not the
-`com.getcapacitor` annotation classes themselves** — and AGP 8's default R8
-*full mode* strips runtime annotation data unless the annotation class is kept,
-which broke Capacitor's reflection-based permission machinery in production
-(NPE at `Bridge.getPermissionStates`, hit both by background-geolocation's
-lifecycle hooks — the `patches/` workaround — and by
+and the optimized default ProGuard file for `release`. R8 runs in its default
+*full mode*, which strips runtime annotation data unless the annotation class
+itself is kept. That once broke Capacitor's reflection-based permission
+machinery in production (NPE at `Bridge.getPermissionStates`, hit both by
+background-geolocation's lifecycle hooks — the `patches/` workaround — and by
 `Geolocation.checkPermissions()`/`watchPosition()` when the live tracker
-opens). Fix is two-layer: `android/app/proguard-rules.pro` keeps the Capacitor
-annotation classes + runtime-annotation attributes, and
-`android/gradle.properties` sets `android.enableR8.fullMode=false` as a safety
-net (removable only after the full tracker flow is verified on-device on a
-full-mode build). Add further narrow library-specific keep rules only when a
+opens). Capacitor 8's consumer rules now keep those annotation classes, and
+`android/app/proguard-rules.pro` restates the keeps plus the
+runtime-annotation attributes. The build also turns on
+`android.r8.optimizedResourceShrinking` and `-repackageclasses` for size (Play
+Console's "R8 configuration" panel lists all three). Classes Capacitor loads by
+name (`capacitor.plugins.json`) extend `Plugin` and are kept, so repackaging
+never renames them. **A resource looked up by name (`getIdentifier`) must be
+listed in `res/raw/keep.xml`**: the optimized shrinker does not match string
+constants in code, so an unlisted one silently disappears (the run
+notification's icon string did; `src/androidKeepResources.test.ts`). If a
+release build crashes in reflection, add a narrow keep rule; reverting to
+`android.enableR8.fullMode=false` is the emergency switch.
+Add further narrow library-specific keep rules only when a
 release build or on-device test demonstrates a reflection requirement (checked:
 the ION geolocation AAR that @capacitor/geolocation 7+ wraps ships no consumer
 rules but does no reflection). Debug builds stay unminified; `android-pr.yml`
