@@ -69,6 +69,7 @@ vi.mock("./db", () => ({
   subscribeStoreRefresh: () => () => {},
   subscribeStoreReconciled: () => () => {},
   clearOfflineMirror: vi.fn(),
+  forgetUnsyncedSnapshot: vi.fn(),
 }));
 
 // Force the web marketing gate to be a trivial component so we exercise the

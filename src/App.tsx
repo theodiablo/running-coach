@@ -3,7 +3,7 @@ import { Loader } from "lucide-react";
 import { App as CapApp } from "@capacitor/app";
 import type { PluginListenerHandle } from "@capacitor/core";
 import type { Session, User } from "@supabase/supabase-js";
-import { supabase } from "./supabase";
+import { supabase, hadPkceVerifierAtBoot } from "./supabase";
 import { rememberAppleGrant } from "./auth/appleSignIn";
 import { isNative, isIos, isAndroid } from "./native";
 import { stashCloudReturn } from "./cloudOauthPreinit";
@@ -14,7 +14,7 @@ import { versionStatus, resolveAppUpdate, reviewChannelFor, requiredUpdatePendin
 import { playUpdateInfo, onPlayInstallState, installInfo, type PlayInstallState, type ReviewChannel } from "./storeBridge";
 import { APP_STORE_ID, INDOOR_RUN_KEY } from "./constants";
 import { UpdateRequired } from "./components/UpdatePrompt";
-import { initStore, clearStore, flushNow, subscribeStoreRefresh, clearOfflineMirror } from "./db";
+import { initStore, clearStore, flushNow, subscribeStoreRefresh, clearOfflineMirror, forgetUnsyncedSnapshot } from "./db";
 import { clearCloudStatus } from "./imports/cloudStatus";
 import { clearShareLinkCache } from "./live/shareLinkStore";
 import { clearPendingCardRemovals } from "./share/pendingRemovals";
@@ -67,6 +67,7 @@ async function redeemRecovery(cb: { tokenHash: string | null; code: string | nul
       if (error) throw error;
       uid = data.user?.id;
     } else if (cb.code) {
+      if (!hadPkceVerifierAtBoot) throw new Error("recovery code without a PKCE verifier"); // nothing to exchange: getSession would be the held account
       const { error } = await supabase.auth.initialize(); // settles supabase-js's own exchange
       if (error) throw error;
       uid = (await supabase.auth.getSession()).data.session?.user.id;
@@ -401,6 +402,13 @@ export default function App() {
   // reset link is how a user with no usable password gets back in.
   const recoveryUrlRef = useRef(false);
   useEffect(() => {
+    // Under PKCE auth-js never consumes an implicit fragment (GoTrueClient._getSessionFromURL), so tokens must not linger.
+    const frag = window.location.hash;
+    if (!isNative && (frag.includes("access_token=") || frag.includes("refresh_token="))) {
+      window.history.replaceState({}, "", `${window.location.pathname}${window.location.search}`);
+    }
+  }, []);
+  useEffect(() => {
     if (isNative || recoveryUrlRef.current) return;
     const cb = classifyAuthUrl(initialUrl);
     if (cb.kind !== "recovery") return;
@@ -408,12 +416,10 @@ export default function App() {
     // Only ours to clean up: a ?code= belongs to supabase-js, which reads it
     // asynchronously and strips it once spent. Stripping it here would race
     // that read and leave the link unredeemed.
-    const url = new URL(window.location.href);
-    const implicit = url.hash.includes("access_token=");
-    if (cb.tokenHash || implicit) {
+    if (cb.tokenHash) {
+      const url = new URL(window.location.href);
       for (const k of ["token_hash", "type"]) url.searchParams.delete(k);
-      const hash = implicit ? "" : url.hash; // an unredeemed session must not linger in the URL
-      window.history.replaceState({}, "", `${url.pathname}${url.search}${hash}`);
+      window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     }
     void redeemRecovery(cb, false).then(async uid => {
       if (uid) return setRecovering(uid);
@@ -592,7 +598,12 @@ export default function App() {
   // (ticking a session, editing a run) would silently never reach the row.
   const signOutFlushed = useCallback(() => {
     clearLandingIntent();
-    void flushNow().finally(() => { void supabase.auth.signOut(); });
+    void flushNow().finally(async () => {
+      forgetUnsyncedSnapshot();
+      let failed = true;
+      try { failed = !!(await supabase.auth.signOut())?.error; } catch { /* still signed in */ }
+      if (failed) forgetUnsyncedSnapshot(false); // the snapshot may be the only copy
+    });
   }, []);
 
   // Hard version gate blocks everything, even the login screen.

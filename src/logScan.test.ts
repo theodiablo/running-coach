@@ -32,7 +32,7 @@ describe("log-scan route labels", () => {
   it("finds the lists, functions and tables at all", () => {
     expect(functions.length).toBeGreaterThan(0);
     expect(tables.size).toBeGreaterThan(0);
-    expect(functionLists.length).toBe(3);
+    expect(functionLists.length).toBe(2);
     expect(gateway.length).toBe(1);
   });
 
@@ -72,5 +72,23 @@ describe("log-scan error query", () => {
     const select = errors.replace(/--.*$/gm, "").split(/\bfrom logs\b/)[0];
     expect(select).toMatch(/as src\b[\s\S]*as code\b[\s\S]*as what\b[\s\S]*as n\b/);
     expect(select).not.toMatch(/,\s*event_message\s*(,|as|$)/);
+  });
+});
+
+// The logs API refused log-scan.sql at 9.7 KB encoded with "Backend error! Retry your query."
+// (docs/monitoring.md). Spaces count as %20, the unit those figures use (curl sends +).
+describe("log-scan query size", () => {
+  const encoded = (f: string) =>
+    encodeURIComponent(
+      readFileSync(join(root, "scripts", f), "utf8")
+        .split("\n")
+        .filter((l) => !/^\s*--/.test(l))
+        .join("\n")
+        .replace(/[ \n]+/g, " "),
+    ).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`).length;
+
+  it.each(["log-scan.sql", "log-scan-health.sql", "log-scan-errors.sql"])("%s stays under the logs API's limit", (f) => {
+    expect(encoded(f)).toBeGreaterThan(500);
+    expect(encoded(f)).toBeLessThan(6_500);
   });
 });

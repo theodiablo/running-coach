@@ -15,20 +15,20 @@ const typed = fc.oneof(
 const seconds = fc.integer({ min: 0, max: DUR_MAX_SEC });
 
 describe("duration digits (properties)", () => {
-  it("round-trips every duration the field can hold", () => {
-    fc.assert(fc.property(seconds, sec => { expect(durToSec(secToDur(sec))).toBe(sec); }));
+  it("round-trips every duration the field can hold", async () => {
+    await fc.assert(fc.property(seconds, sec => { expect(durToSec(secToDur(sec))).toBe(sec); }));
   });
 
-  it("parses anything typed to a whole number of seconds", () => {
-    fc.assert(fc.property(typed, raw => {
+  it("parses anything typed to a whole number of seconds", async () => {
+    await fc.assert(fc.property(typed, raw => {
       const sec = durToSec(raw);
       expect(Number.isInteger(sec)).toBe(true);
       expect(sec).toBeGreaterThanOrEqual(0);
     }));
   });
 
-  it("canonicalises to a value it then leaves alone", () => {
-    fc.assert(fc.property(typed, raw => {
+  it("canonicalises to a value it then leaves alone", async () => {
+    await fc.assert(fc.property(typed, raw => {
       const c = canonicalDur(raw);
       expect(canonicalDur(c)).toBe(c);
       expect(normalizeDur(c)).toBe(c);
@@ -36,14 +36,14 @@ describe("duration digits (properties)", () => {
   });
 
   // 99:60:00 used to wrap past 100 h to "" (0:00); the field must never shrink a long time to a short one.
-  it("never canonicalises a duration to a shorter one than it can hold", () => {
-    fc.assert(fc.property(typed, raw => {
+  it("never canonicalises a duration to a shorter one than it can hold", async () => {
+    await fc.assert(fc.property(typed, raw => {
       expect(durToSec(canonicalDur(raw))).toBe(Math.min(durToSec(raw), DUR_MAX_SEC));
     }));
   });
 
-  it("shows exactly the digits it stores", () => {
-    fc.assert(fc.property(typed, raw => {
+  it("shows exactly the digits it stores", async () => {
+    await fc.assert(fc.property(typed, raw => {
       const shown = formatDur(raw);
       expect(shown.replace(/\D/g, "").replace(/^0+(?=\d)/, "")).toBe(normalizeDur(raw));
       if (shown) expect(shown).toMatch(/^\d{1,2}(:\d{2}){1,2}$/);

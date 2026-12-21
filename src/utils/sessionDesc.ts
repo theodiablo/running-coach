@@ -19,7 +19,7 @@ const has = (key: string): boolean => i18n.exists(key);
 // (so the caller can fall back to the stored English `desc`).
 export function renderSd(
   sd: SessionSd | undefined,
-  s: { pace?: number | null } = {},
+  s: { pace?: number | null; desc?: string } = {},
 ): string | null {
   if (!sd) return null;
   const pace = fmt.pace(s.pace);
@@ -44,7 +44,7 @@ export function renderSd(
     case "runwalk": {
       const key = `plan.runwalk.${sd.variant}`;
       if (!has(key)) return null;
-      const r = runwalkRatio({ sd }, "");
+      const r = runwalkRatio({ sd }, s.desc ?? "");
       return t(key, r ? { run: fmt.interval(r.runSec), walk: fmt.interval(r.walkSec) } : {});
     }
     case "cross":
@@ -59,7 +59,7 @@ export function renderSd(
     case "recovery":
       return t("plan.recovery");
     case "checkpoint": {
-      const r = sd.variant === "runwalk" ? runwalkRatio({ sd }, "") : null;
+      const r = sd.variant === "runwalk" ? runwalkRatio({ sd }, s.desc ?? "") : null;
       return t(r ? "plan.checkpoint.runwalk" : "plan.checkpoint.easy",
         r ? { km: sd.km, run: fmt.interval(r.runSec), walk: fmt.interval(r.walkSec) } : { km: sd.km });
     }

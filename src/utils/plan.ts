@@ -361,8 +361,7 @@ function composePlan(
           ? "run " + fmt.interval(s.sd.runSec) + " / walk " + fmt.interval(s.sd.walkSec) : undefined;
         s.desc = checkpointDesc(s.km, ratio);
         s.sd = { kind: "checkpoint", km: s.km, variant: rw ? "runwalk" : "easy",
-          ...(rw ? { ...(s.sd?.runSec !== undefined && { runSec: s.sd.runSec }), ...(s.sd?.walkSec !== undefined && { walkSec: s.sd.walkSec }),
-            ...(s.sd?.runMin !== undefined && { runMin: s.sd.runMin }), ...(s.sd?.walkMin !== undefined && { walkMin: s.sd.walkMin }) } : {}) };
+          ...(rw ? { ...(s.sd?.runSec !== undefined && { runSec: s.sd.runSec }), ...(s.sd?.walkSec !== undefined && { walkSec: s.sd.walkSec }) } : {}) };
         s.type = rw ? "WALK" : "EASY"; s.pace = rw ? walkP : easy;
       } else if (light && style !== "runwalk") {
         s.type = "EASY"; s.pace = easy;
@@ -542,8 +541,7 @@ function composePlan(
       const walkSec = runWalk.walkSec;
       return { ...base, type: "WALK", km: kmFor(walkP), pace: walkP,
         desc: "Run/walk — run " + fmt.interval(recRunSec) + " / walk " + fmt.interval(walkSec) + ", short and relaxed",
-        sd: { kind: "runwalk", variant: "shortTaper", runSec: recRunSec, walkSec,
-          ...(recRunSec % 60 === 0 && walkSec % 60 === 0 ? { runMin: recRunSec / 60, walkMin: walkSec / 60 } : {}) } };
+        sd: { kind: "runwalk", variant: "shortTaper", runSec: recRunSec, walkSec } };
     }
     return { ...base, type: "EASY", km: kmFor(easy), pace: easy, sd: { kind: "recovery" },
       desc: "Recovery run — very easy effort, walk breaks welcome" };
@@ -742,12 +740,7 @@ function composeRunwalk(c: WeekCtx) {
   const runSec = runwalkRunSec(c.runWalk, phase);
   const walkSec = c.runWalk.walkSec;
   const ratio = "run " + fmt.interval(runSec) + " / walk " + fmt.interval(walkSec);
-  // Whole-minute ratios also carry the pre-seconds fields so a client built
-  // before runSec still renders the sentence (see SessionSd).
-  const sd = {
-    runSec, walkSec,
-    ...(runSec % 60 === 0 && walkSec % 60 === 0 ? { runMin: runSec / 60, walkMin: walkSec / 60 } : {}),
-  };
+  const sd = { runSec, walkSec };
   addS(c.longSess.dayOffset, "LONG", c.longKm,
     "Long run/walk — " + ratio + ", conversational", long,
     { kind: "runwalk", variant: "long", ...sd });

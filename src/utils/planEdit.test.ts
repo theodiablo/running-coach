@@ -204,7 +204,6 @@ describe.each(ANCHORS)("planEdit (%s)", (_label, anchor) => {
       const added = findSession(next, `user-add-${freeDay(p, 0)}`)!.session;
       expect(w!.phase).toBe("BASE");
       expect(ratio(added)).toEqual({ runSec: 30, walkSec: 45 });
-      expect(added.sd).not.toHaveProperty("runMin");
     });
   });
 });

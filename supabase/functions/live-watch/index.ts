@@ -1,7 +1,7 @@
 // live-watch: public read side of live run sharing, callable WITHOUT a JWT (the share token IS the capability). Not a token-scoped
 // RLS policy: live_runs is keyed by user_id (an anon read would leak the account UUID) and RLS can't see a query parameter. Every
 // "not live" case answers an identical `{ live: false }`. Detail: docs/live-sharing.md.
-// A token is valid only while claimed in `live_share_tokens` and not retired (terminal); `live_runs.share_token` is never read.
+// A token is valid only while claimed in `live_share_tokens` and not retired (terminal).
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { isValidShareToken } from "../_shared/liveShare.ts";
@@ -308,8 +308,7 @@ async function serveSingle(token: string | null, viewer: string | null): Promise
   }
   if (claim.error) throw claim.error;
 
-  // Not claimed, retired, or an account since deleted: the uniform miss. A token known only to the old
-  // `live_runs.share_token` column never resolves, and a retired one is terminal.
+  // Not claimed, retired, or an account since deleted: the uniform miss. A retired one is terminal.
   if (!claim.data || claim.data.revoked_at || !claim.data.user_id) return notLive();
   return await serveRun(admin, String(claim.data.user_id), viewer);
 }

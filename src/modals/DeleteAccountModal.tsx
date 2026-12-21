@@ -5,7 +5,11 @@ import { Trash2, AlertTriangle } from "lucide-react";
 import { supabase } from "../supabase";
 import { revokeAppleGrants } from "../auth/appleSignIn";
 import { deregisterGarmin } from "../imports/providers/garmin";
+import { deregisterPolar } from "../imports/providers/polar";
+import { deregisterSuunto } from "../imports/providers/suunto";
+import { deregisterCoros } from "../imports/providers/coros";
 import { clearLandingIntent } from "../utils/landingIntent";
+import { forgetUnsyncedSnapshot } from "../db";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 
@@ -25,7 +29,7 @@ export function DeleteAccountModal({ onSignOut, onClose }: DeleteAccountModalPro
     setError(null);
     // Before the delete: the stored grants cascade away with the user row.
     const session = (await supabase.auth.getSession()).data.session;
-    await Promise.all([revokeAppleGrants(session), deregisterGarmin()]);
+    await Promise.all([revokeAppleGrants(session), deregisterGarmin(), deregisterPolar(), deregisterSuunto(), deregisterCoros()]);
     const { error: rpcError } = await supabase.rpc("delete_my_account");
     if (rpcError) {
       setError(SUPPORT_EMAIL ? t("settings.deleteAccount.errorWithEmail", { email: SUPPORT_EMAIL }) : t("settings.deleteAccount.error"));
@@ -33,6 +37,7 @@ export function DeleteAccountModal({ onSignOut, onClose }: DeleteAccountModalPro
       return;
     }
     clearLandingIntent();
+    forgetUnsyncedSnapshot();
     await supabase.auth.signOut();
     onSignOut();
   };

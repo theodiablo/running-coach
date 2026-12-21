@@ -59,8 +59,8 @@ const shortDayArb = raceArb.map(r => ({ ...r, paceSec: 420 + (r.paceSec % 61), l
 const SLOW_SHORT_DAYS_TAPER: RaceInput = { ...SHORT_RACE_TAPER, distanceKm: 10, paceSec: 420 };
 
 describe("buildPlan (properties)", () => {
-  it("lays out contiguous Monday weeks from the next Monday, each holding only its own days", () => {
-    fc.assert(fc.property(raceArb, r => {
+  it("lays out contiguous Monday weeks from the next Monday, each holding only its own days", async () => {
+    await fc.assert(fc.property(raceArb, r => {
       const plan = build(r);
       expect(plan.weeks[0]!.startDate).toBe(nextMondayYmd(new Date(r.anchor + "T09:00:00")));
       plan.weeks.forEach((w, i) => {
@@ -79,8 +79,8 @@ describe("buildPlan (properties)", () => {
     }), RUNS);
   });
 
-  it("puts the race on race day, once", () => {
-    fc.assert(fc.property(raceArb, r => {
+  it("puts the race on race day, once", async () => {
+    await fc.assert(fc.property(raceArb, r => {
       const plan = build(r);
       const races = sessions(plan).filter(s => s.type === "RACE");
       expect(races.map(s => s.date)).toEqual([addDays(r.anchor, r.weeksOut * 7)]);
@@ -88,8 +88,8 @@ describe("buildPlan (properties)", () => {
   });
 
   // Balanced keeps a known back-to-back exposure on adjacent user days (waived by the validator's baseline).
-  it("is validator-clean by construction for every style, ramp aside", () => {
-    fc.assert(fc.property(fc.oneof(raceArb, shortDayArb), r => {
+  it("is validator-clean by construction for every style, ramp aside", async () => {
+    await fc.assert(fc.property(fc.oneof(raceArb, shortDayArb), r => {
       fc.pre(r.style !== "balanced" || !hasAdjacentDays(r.layout));
       const errors = validatePlan(build(r), { today: r.anchor }).errors as { code: string }[];
       expect(errors.filter(e => e.code !== "RAMP_EXCEEDED")).toEqual([]);
@@ -111,8 +111,8 @@ describe("buildPlan (properties)", () => {
   }).map(t => ({ ...r, ...t })));
 
   // The runner gets the plan they asked for; a build-up that breaks the ramp rule says so (src/utils/horizon.ts).
-  it("flags a challenging horizon exactly when the build-up breaks the ramp rule or week 1 starts too long", () => {
-    fc.assert(fc.property(fc.oneof(raceArb, tightArb, shortArb), r => {
+  it("flags a challenging horizon exactly when the build-up breaks the ramp rule or week 1 starts too long", async () => {
+    await fc.assert(fc.property(fc.oneof(raceArb, tightArb, shortArb), r => {
       const plan = build(r);
       const ramp = (validatePlan(plan, { today: r.anchor }).errors as { code: string }[]).some(e => e.code === "RAMP_EXCEEDED");
       const start = steepStart(plan, r.anchor);
@@ -122,8 +122,8 @@ describe("buildPlan (properties)", () => {
   });
 
   // The start check reads week 1's long run against the long run this runner would start on, nothing else.
-  it("calls a first long run steep only above the start the plan itself worked out", () => {
-    fc.assert(fc.property(shortArb, r => {
+  it("calls a first long run steep only above the start the plan itself worked out", async () => {
+    await fc.assert(fc.property(shortArb, r => {
       const plan = build(r);
       const w1 = plan.weeks[0];
       const long = Math.max(0, ...w1!.sessions.filter(s => s.type === "LONG").map(s => Number(s.km)));
@@ -134,8 +134,8 @@ describe("buildPlan (properties)", () => {
     }), RUNS);
   });
 
-  it("only suggests changes that clear the ramp rule", () => {
-    fc.assert(fc.property(tightArb, r => {
+  it("only suggests changes that clear the ramp rule", async () => {
+    await fc.assert(fc.property(tightArb, r => {
       const h = build(r).horizon;
       fc.pre(!!h && (!!h.planSessions || !!h.goalSec));
       const raceDate = addDays(r.anchor, r.weeksOut * 7);
@@ -153,20 +153,19 @@ describe("buildPlan (properties)", () => {
     }), RUNS);
   });
 
-  it("never runs a long run past three hours at its own pace", () => {
-    fc.assert(fc.property(raceArb, r => {
+  it("never runs a long run past three hours at its own pace", async () => {
+    await fc.assert(fc.property(raceArb, r => {
       for (const s of sessions(build(r)).filter(s => s.type === "LONG"))
         expect(Number(s.km) * Number(s.pace)).toBeLessThanOrEqual(LONG_RUN_MAX_SEC + 60);
     }), RUNS);
   });
 
-  it("never hands a run/walk runner an interval longer than their own ceiling", () => {
+  it("never hands a run/walk runner an interval longer than their own ceiling", async () => {
     const ceiling = fc.record({ runWalkRunSec: fc.integer({ min: 30, max: 600 }), runWalkWalkSec: fc.integer({ min: 30, max: 180 }) });
-    fc.assert(fc.property(raceArb, ceiling, (r, runWalk) => {
+    await fc.assert(fc.property(raceArb, ceiling, (r, runWalk) => {
       const plan = build({ ...r, style: "runwalk" }, { runWalk });
       for (const s of sessions(plan)) {
-        const sd = s.sd as { runSec?: number; runMin?: number } | undefined;
-        const runSec = sd?.runSec ?? (sd?.runMin != null ? sd.runMin * 60 : null);
+        const runSec = s.sd?.runSec;
         if (runSec != null) expect(runSec).toBeLessThanOrEqual(runWalkConfig(runWalk).runSec);
       }
     }), RUNS);
@@ -208,8 +207,8 @@ describe("carryProgress rebuild (properties)", () => {
     return { old, np, today, carried: carryProgress(old, np, "rebuild") };
   };
 
-  it("joins kept history onto the new plan as one contiguous, renumbered run of weeks", () => {
-    fc.assert(fc.property(rebuildArb, x => {
+  it("joins kept history onto the new plan as one contiguous, renumbered run of weeks", async () => {
+    await fc.assert(fc.property(rebuildArb, x => {
       const { carried, np } = rebuildAt(x);
       const history = carried.weeks.length - np.weeks.length;
       expect(history).toBeGreaterThanOrEqual(0);
@@ -228,8 +227,8 @@ describe("carryProgress rebuild (properties)", () => {
     }), RUNS);
   });
 
-  it("never leaves a runId without its done, nor a done weeks ahead of today", () => {
-    fc.assert(fc.property(rebuildArb, x => {
+  it("never leaves a runId without its done, nor a done weeks ahead of today", async () => {
+    await fc.assert(fc.property(rebuildArb, x => {
       const { carried, today } = rebuildAt(x);
       for (const s of sessions(carried)) {
         if (s.runId) expect(s.done).toBe(true);
@@ -239,8 +238,8 @@ describe("carryProgress rebuild (properties)", () => {
   });
 
   // Matching is by calendar date: a day that held one session before and holds one now keeps its progress.
-  it("carries progress by date onto the day it was made", () => {
-    fc.assert(fc.property(rebuildArb, x => {
+  it("carries progress by date onto the day it was made", async () => {
+    await fc.assert(fc.property(rebuildArb, x => {
       const { old, carried, today } = rebuildAt(x);
       const oneOn = (p: Plan, date: string) => sessions(p).filter(s => s.date === date && !s.id.startsWith(HISTORY_ID_PREFIX));
       for (const n of sessions(carried).filter(s => !s.id.startsWith(HISTORY_ID_PREFIX))) {
@@ -254,8 +253,8 @@ describe("carryProgress rebuild (properties)", () => {
     }), RUNS);
   });
 
-  it("keeps lived weeks verbatim, ids aside", () => {
-    fc.assert(fc.property(rebuildArb, x => {
+  it("keeps lived weeks verbatim, ids aside", async () => {
+    await fc.assert(fc.property(rebuildArb, x => {
       const { old, np, carried } = rebuildAt(x);
       const history = carried.weeks.slice(0, carried.weeks.length - np.weeks.length);
       const byStart = new Map(old.weeks.map(w => [w.startDate, w]));
@@ -266,8 +265,8 @@ describe("carryProgress rebuild (properties)", () => {
     }), RUNS);
   });
 
-  it("is idempotent: carrying the result again onto the same rebuild changes nothing", () => {
-    fc.assert(fc.property(rebuildArb, x => {
+  it("is idempotent: carrying the result again onto the same rebuild changes nothing", async () => {
+    await fc.assert(fc.property(rebuildArb, x => {
       const { np, carried } = rebuildAt(x);
       expect(carryProgress(carried, np, "rebuild")).toEqual(carried);
     }), RUNS);
