@@ -179,3 +179,30 @@ describe("the channel muted in Android's settings", () => {
     expect(saveSettings).not.toHaveBeenCalled();
   });
 });
+
+describe("the stretching row", () => {
+  it("is off until asked for, and turns suggestions back on with it", async () => {
+    localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
+    localStorage.setItem(SESSION_NOTIF_DISCLOSED_KEY, "1");
+    const saveSettings = renderCard({sessionReminders: true, stretchSuggest: false});
+    const toggle = screen.getByRole("checkbox", {name: /Stretching/i});
+    expect(toggle).not.toBeChecked();
+
+    fireEvent.click(toggle);
+    await act(async () => {});
+    expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({stretchReminders: true, stretchSuggest: true}));
+  });
+
+  it("turns off alone, leaving the training reminders on", () => {
+    localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
+    const saveSettings = renderCard({sessionReminders: true, stretchReminders: true});
+    fireEvent.click(screen.getByRole("checkbox", {name: /Stretching/i}));
+    expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({stretchReminders: false, sessionReminders: true}));
+  });
+
+  it("shows its own disclosure the first time on this device", () => {
+    renderCard({});
+    fireEvent.click(screen.getByRole("checkbox", {name: /Stretching/i}));
+    expect(screen.getByText(/the morning after a long run/i, {selector: "strong"})).toBeInTheDocument();
+  });
+});

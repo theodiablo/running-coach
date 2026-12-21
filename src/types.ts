@@ -94,6 +94,10 @@ export type SettingsState = Record<string, unknown> & {
   stretchSuggest?: boolean;
   stretchVoice?: boolean;
   stretchDismissed?: string;
+  // The morning-after-a-long-run notification (shells only). Absent = off; an explicit opt-in.
+  stretchReminders?: boolean;
+  // The sheet's "remind me tomorrow morning" offer was shown once; Settings keeps the switch.
+  stretchReminderOffered?: boolean;
   // The Home review card: days it was seen, and the answer that ended it. Synced,
   // so a second device doesn't ask again; utils/storePrompts.ts.
   reviewPrompt?: ReviewPromptState | undefined;

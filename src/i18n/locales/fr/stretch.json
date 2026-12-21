@@ -373,5 +373,17 @@
     "n7": "Le retour au calme, la séance de récupération et l'étirement du jour de repos existent chacun en plusieurs versions. À chaque fois, l'appli te propose la version qui suit celle que tu as faite la dernière fois, pour ne pas répéter les mêmes mouvements tous les jours. Chaque retour au calme couvre toujours les mollets, le devant de la cuisse, le devant de la hanche, l'arrière de la cuisse et les fessiers. Tu peux choisir une autre version avant de commencer.",
     "sources": "Sources : prise de position de l'ACSM (2011), Behm et al. (2016), Herbert et al. (2011, Cochrane), Afonso et al. (2021), Lauersen et al. (2014)."
   },
-  "loadError": "Impossible d'ouvrir les étirements. Vérifie ta connexion et réessaie."
+  "loadError": "Impossible d'ouvrir les étirements. Vérifie ta connexion et réessaie.",
+  "notif": {
+    "title": "Mobilité de récupération · {{min}} min",
+    "bodyLong": "Ta sortie longue d'hier est encore dans les jambes. Quelques mouvements doux font du bien.",
+    "bodyRace": "Ta course d'hier est encore dans les jambes. Quelques mouvements doux font du bien."
+  },
+  "remind": {
+    "toggle": "Étirements",
+    "toggleDesc": "Le lendemain matin d'une sortie longue ou d'une course.",
+    "offer": "Me le rappeler demain matin",
+    "offerDesc": "De la mobilité douce le lendemain d'une sortie longue. Tu peux couper ça à tout moment dans les réglages.",
+    "muted": "Les notifications d'étirements sont coupées dans les réglages de notifications de ton téléphone. Réactive-les là-bas."
+  }
 }

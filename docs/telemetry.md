@@ -393,7 +393,9 @@ choice either way.
   - `session_reminders_toggled` `{on, from:"settings"|"onboarding"}`
     (`useSessionReminders`: Settings' card, and the onboarding summary's row), when
     the switch actually takes effect (after the OS grant).
-  - `notification_opened` `{kind:"session"|"checkin", stage:"normal"|"small"|
+  - `stretch_reminders_toggled` `{on, from:"settings"|"sheet"}`
+    (`useStretchReminders`), same rule.
+  - `notification_opened` `{kind:"session"|"checkin"|"stretch", stage:"normal"|"small"|
     "drift"|"race"|"whatsNext"}` (`RunningCoach`, via `listenNotifTaps`): the
     runner tapped one of our scheduled notifications, and which rung of the
     reminder ladder it was written on (`docs/motivation.md`).

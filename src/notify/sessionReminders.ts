@@ -105,8 +105,8 @@ export function syncSessionReminders(plan: Plan | null, prefs: ReminderPrefs, ct
   return queue;
 }
 
-// Drop every pending reminder (opt-out, sign-out).
+// Sign-out: drop every notification of ours, whatever its kind. They carry the account's plan.
 export async function clearSessionReminders(): Promise<void> {
   if (!isNative) return;
-  await cancelOurs();
+  await cancelKinds([...OURS, "stretch"]);
 }

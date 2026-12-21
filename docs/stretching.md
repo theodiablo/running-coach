@@ -144,6 +144,31 @@ decides". Keep the two in step when a rule below changes.
 - Settings → Training profile holds the two synced switches (suggestions,
   voice), so a dismissed banner always has a visible way back on.
 
+## The morning-after notification (shells)
+
+Designed in `docs/motivation.md` (Part 3). Home's recovery suggestion only
+exists if the runner opens the app; this is the same suggestion as one
+notification.
+
+- **One rule.** `stretchReminderDue` (`src/utils/stretchReminder.ts`) asks
+  `stretchSuggestion` as of the next 08:30 (today's if still ahead, else
+  tomorrow's) and schedules only a `recovery` answer. So everything that hides
+  Home's suggestion (stretched, "Not today", a hard session that day,
+  suggestions off) drops the notification on the next sync, and it can never
+  fire the day of the run.
+- **Its own kind** (`stretch`, channel `stretching`, silent), synced by its own
+  effect in `RunningCoach` through `syncStretchReminder`; it never touches the
+  training reminders, and sign-out cancels it with them.
+- **Off until asked for** (`settings.stretchReminders`). Offered once
+  (`stretchReminderOffered`) on the cool-down sheet after a run that qualifies,
+  and always in Settings' Notifications card; turning it on turns suggestions
+  back on, since it follows them. The first notification switch a runner turns
+  on shows the disclosure, in its stretching wording.
+- **Tap** opens the stretch sheet on today's suggestion, or the routine list if
+  there is none any more.
+- Copy stays inside this doc's claims: "feels good", nothing about soreness,
+  recovery speed or injury.
+
 ## Gating
 
 - **Free for everyone, out of beta** (opened October 2026 after the test on

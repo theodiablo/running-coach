@@ -38,7 +38,8 @@
   },
   "kinds": {
     "session": "Training reminders",
-    "checkin": "Plan check-ins"
+    "checkin": "Plan check-ins",
+    "stretch": "Stretching"
   },
   "settings": {
     "title": "Notifications",
@@ -63,7 +64,9 @@
     "bullet2": "They follow your plan: complete or skip a session and its reminder disappears.",
     "bullet3": "You can turn them off at any time in Settings, or from your device's notification settings.",
     "accept": "Turn on reminders",
-    "cancel": "Not now"
+    "cancel": "Not now",
+    "introStretch": "Running Coach can send you a <bold>stretching reminder the morning after a long run</bold>.",
+    "bullet2Stretch": "It only comes after a long run or a race, and disappears if you have already stretched."
   },
   "onboarding": {
     "title": "Remind me before each session",

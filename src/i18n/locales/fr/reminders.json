@@ -38,7 +38,8 @@
   },
   "kinds": {
     "session": "Rappels d'entraînement",
-    "checkin": "Points sur le plan"
+    "checkin": "Points sur le plan",
+    "stretch": "Étirements"
   },
   "settings": {
     "title": "Notifications",
@@ -63,7 +64,9 @@
     "bullet2": "Ils suivent ton plan : termine ou passe une séance et son rappel disparaît.",
     "bullet3": "Tu peux les désactiver à tout moment dans les réglages, ou depuis les notifications de ton appareil.",
     "accept": "Activer les rappels",
-    "cancel": "Plus tard"
+    "cancel": "Plus tard",
+    "introStretch": "Running Coach peut t'envoyer un <bold>rappel d'étirements le lendemain matin d'une sortie longue</bold>.",
+    "bullet2Stretch": "Il n'arrive qu'après une sortie longue ou une course, et disparaît si tu t'es déjà étiré."
   },
   "onboarding": {
     "title": "Me rappeler avant chaque séance",
