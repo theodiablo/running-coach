@@ -99,13 +99,15 @@ function ladder(sessions: PlanSession[], lastRun: string): Map<string, Rung> {
   const rungs = new Map<string, Rung>();
   let streak = 0, start = "", crossed = false;
   for (const s of sessions) {
-    if (s.type === "RACE") continue;
+    // An untouched race is not a missed session; an answered one is activity like any other.
+    if (s.type === "RACE" && !s.done && !s.skipped) continue;
     if (s.done || s.skipped || s.id.startsWith(HISTORY_PREFIX) || s.date <= lastRun) {
       streak = 0; crossed = false;
       rungs.set(s.id, "normal");
       continue;
     }
-    const due = streak >= CHECKIN_AFTER || (streak >= SMALL_ASK_AFTER && daysBetween(start, s.date) >= CHECKIN_IDLE_DAYS);
+    // The idle-days rule waits for one smaller ask to have gone out first (a once-a-week plan).
+    const due = streak >= CHECKIN_AFTER || (streak > SMALL_ASK_AFTER && daysBetween(start, s.date) >= CHECKIN_IDLE_DAYS);
     rungs.set(s.id, crossed ? "quiet" : due ? "drift" : streak >= SMALL_ASK_AFTER ? "small" : "normal");
     if (due) crossed = true;
     if (!streak) start = s.date;
@@ -163,8 +165,10 @@ export function reminderSchedule(
   const sessions = plan.weeks.flatMap(w => w.sessions).filter(s => !!s.date).sort((a, b) => a.date.localeCompare(b.date));
   const lastRun = (ctx.runs ?? []).reduce((max, r) => (r.date && r.date > max ? r.date : max), "");
   const rungs = ladder(sessions, lastRun);
-  const named = (ctx.raceName ?? "").trim();
-  const race = named && named.length <= RACE_NAME_MAX ? named : t("reminders.notif.raceDay");
+  // Catalogue labels end in the edition's year ("Behobia 2027"), which a title has no room for.
+  const bare = (ctx.raceName ?? "").trim().replace(/\s+\d{4}$/, "");
+  const named = bare.length <= RACE_NAME_MAX ? bare : "";
+  const race = named || t("reminders.notif.raceDay");
   const ahead = (at: Date) => at.getTime() > now.getTime();
   const out: ScheduledReminder[] = [];
 
@@ -190,11 +194,12 @@ export function reminderSchedule(
     const at = dayAt(raceDate, prefs, -RACE_CHECKIN_DAYS);
     const day = ymd(at);
     const before = sessions.filter(s => s.type !== "RACE" && s.date < day).pop();
-    if (ahead(at) && before && rungs.get(before.id) === "quiet") {
+    const rung = before && rungs.get(before.id);
+    if (ahead(at) && (rung === "quiet" || rung === "drift")) {
       const key = "racecheck:" + raceDate;
       const body = t("reminders.notif.raceSoonBody");
       out.push({id: reminderId(key), kind: "checkin", target: "changePlan", stage: "race", at, sessionId: key,
-        title: named && named.length <= RACE_NAME_MAX ? t("reminders.notif.raceSoon", {race: named}) : t("reminders.notif.raceSoonGeneric"),
+        title: named ? t("reminders.notif.raceSoon", {race: named}) : t("reminders.notif.raceSoonGeneric"),
         body, largeBody: body});
     }
   }

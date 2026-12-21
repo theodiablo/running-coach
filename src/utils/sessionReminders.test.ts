@@ -252,9 +252,18 @@ describe("reminderSchedule · the ladder", () => {
     expect(stages(plan)).toEqual(["normal"]);
   });
 
-  it("sends the check-in early after two idle weeks", () => {
-    const plan = planOf([sess("p1", day(-21)), sess("p2", day(-14)), sess("p3", day(-7)), sess("a", day(2)), sess("b", day(9))]);
-    expect(stages(plan)).toEqual(["drift"]);
+  it("sends the check-in early after two idle weeks, once the smaller ask has gone out", () => {
+    // One session a week: the smaller ask still gets its turn before the check-in.
+    const plan = planOf([sess("p1", day(-21)), sess("p2", day(-14)), sess("p3", day(-7)), sess("a", day(2)), sess("b", day(9)), sess("c", day(16))]);
+    expect(stages(plan)).toEqual(["small", "drift"]);
+  });
+
+  it("starts over at a race the runner answered, and does not count one still ahead", () => {
+    const answered = planOf([sess("p1", day(-5)), sess("p2", day(-3)), sess("p3", day(-2)),
+      sess("race-x", day(-1), {type: "RACE", done: true}), sess("a", day(2))]);
+    expect(stages(answered)).toEqual(["normal"]);
+    const open = planOf([sess("p1", day(-5)), sess("p2", day(-3)), sess("race-x", day(-1), {type: "RACE"}), sess("a", day(2))]);
+    expect(stages(open)).toEqual(["normal"]);
   });
 
   it("stays quiet once the check-in has passed, without sending it again", () => {
@@ -282,6 +291,8 @@ describe("reminderSchedule · runs left before the race", () => {
   it("names the race when its name is short enough for a title", () => {
     const plan = planOf([sess("a", day(2)), sess("b", day(4)), race(day(8))]);
     expect(title(plan, {raceName: "Behobia"})).toBe("Run tomorrow · 2 runs to Behobia");
+    // The catalogue's label carries the edition's year; the title drops it.
+    expect(title(plan, {raceName: "Marathon de Paris 2027"})).toBe("Run tomorrow · 2 runs to Marathon de Paris");
     expect(title(plan, {raceName: "Marathon International de Paris 2026"})).toBe("Run tomorrow · 2 runs to race day");
   });
 
@@ -345,7 +356,16 @@ describe("reminderSchedule · two weeks before the race", () => {
   });
 
   it("says nothing to a runner who is training", () => {
-    expect(checks(planOf([...ahead, race]), {runs: [{date: day(-1)}]})).toEqual([]);
+    const plan = planOf([...gone, ...ahead, race]);
+    expect(checks(plan)).toHaveLength(1);
+    expect(checks(plan, {runs: [{date: day(-1)}]})).toEqual([]);
+  });
+
+  it("still fires when the drift check-in was the last session before that day", () => {
+    const plan = planOf([sess("p1", day(-6)), sess("p2", day(-4)), sess("p3", day(-2)), sess("a", day(5)), sess("b", day(24)), race]);
+    const got = reminderSchedule(plan, on, now);
+    expect(got.map(r => r.stage)).toEqual(["small", "drift", "race", "normal"]);
+    expect(got[1]!.sessionId).toBe("b");
   });
 
   it("is not sent once that day has passed", () => {

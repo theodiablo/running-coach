@@ -117,7 +117,7 @@ untouched (neither done nor skipped) with no run logged since.
 |---|---|---|
 | 0–2 | the normal reminder (2b–2d) | Training reminders |
 | 3–5 | **a smaller ask**: "Tomorrow: just 15 minutes. It still counts." plus "still time" (2c) and the runner's own reason (Part 4) | Training reminders |
-| 6, or 14 days without a run | **one check-in**, instead of that reminder: "Your plan has moved on without you. Two taps to fit it to where you are now." Opens `ChangePlanSheet` | Plan check-ins |
+| 6, or 14 days without a run once the smaller ask has gone out | **one check-in**, instead of that reminder: "Your plan has moved on without you. Two taps to fit it to where you are now." Opens `ChangePlanSheet` | Plan check-ins |
 | after the check-in | **quiet.** No more reminders until the runner does something: logs a run, marks a session, or changes the plan | none |
 
 - A session marked **skipped** is not untouched: the runner answered.

@@ -101,8 +101,9 @@ Designed in `docs/motivation.md` (Part 2); the rules live in
 - The effect's key carries the newest run's date and the race's name, so a
   logged run re-syncs the schedule.
 
-A runner who never starts therefore has at most seven notifications pending,
-not 32; `MAX_PENDING` still caps an active runner's long plan.
+A runner who never starts therefore has about seven session notifications
+pending (plus the race's own reminder and the check-ins), not 32; `MAX_PENDING`
+still caps an active runner's long plan.
 
 ### One non-session reminder: what's next
 
