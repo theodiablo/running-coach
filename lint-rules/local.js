@@ -266,6 +266,27 @@ const noArbitraryDesignValues = {
   },
 };
 
+const RAW_PALETTE = /(?:^|[\s:])!?(-?[a-z]+(?:-[a-z]+)*-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|[1-9]00|950)(?:\/[^\s]+)?)(?=$|[\s!])/g;
+const noRawPalette = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      raw: "`{{cls}}` is a raw palette colour: use a token from src/index.css @theme (bg-surface, text-fg-muted, ...), or add one. docs/design-system.md.",
+    },
+  },
+  create(context) {
+    const check = (node, text) => {
+      if (typeof text !== "string") return;
+      for (const m of text.matchAll(RAW_PALETTE)) context.report({ node, messageId: "raw", data: { cls: m[1] } });
+    };
+    return {
+      Literal(node) { check(node, node.value); },
+      TemplateElement(node) { check(node, node.value.cooked); },
+    };
+  },
+};
+
 const FUNCTION_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
 const enclosingFunctions = (node) => {
   const out = [];
@@ -410,6 +431,7 @@ export default {
     "hr-samples-through-expand": hrSamplesThroughExpand,
     "forbid-file": forbidFile,
     "no-arbitrary-design-values": noArbitraryDesignValues,
+    "no-raw-palette": noRawPalette,
     "no-plugin-proxy-promise": noPluginProxyPromise,
     "icon-button-label": iconButtonLabel,
   },

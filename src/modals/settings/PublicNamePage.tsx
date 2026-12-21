@@ -131,7 +131,7 @@ export function PublicNamePage({ publicName, onSaved, clearGroupNews, showToast 
       <div className="rounded-2xl bg-surface p-4 space-y-2">
         <p className="text-xs font-semibold text-fg-muted">{t("settings.publicName.preview")}</p>
         <div className="flex items-center gap-3">
-          <span className="w-10 h-10 rounded-full bg-accent-stronger text-orange-50 grid place-items-center text-sm font-extrabold">{initials(name)}</span>
+          <span className="w-10 h-10 rounded-full bg-accent-stronger text-fg grid place-items-center text-sm font-extrabold">{initials(name)}</span>
           <span className="font-bold text-fg-strong">{shown}</span>
         </div>
       </div>

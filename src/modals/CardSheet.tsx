@@ -224,7 +224,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
         {/* oxlint-disable-next-line react/refs -- `close` reads its refs on a tap, never in render */}
         {above?.(close)}
         <button type="button" onClick={() => void share()} disabled={busy || !fontsReady}
-          className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-slate-950 font-extrabold">
+          className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-on-accent font-extrabold">
           {busyLabel ?? (busy || !fontsReady ? t("shareCard.preparing") : t(opensShareSheet() ? "shareCard.share" : "shareCard.download"))}
         </button>
       </div>

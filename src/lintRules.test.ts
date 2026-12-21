@@ -110,6 +110,21 @@ tester.run("no-arbitrary-design-values", rule("no-arbitrary-design-values"), {
   ],
 });
 
+tester.run("no-raw-palette", rule("no-raw-palette"), {
+  valid: [
+    'const a = <p className="bg-surface text-fg-muted border-accent/25 hover:bg-ok-strong bg-white/20" />;',
+    'const a = "the slate-900 page";',
+    'const a = "/img/bg-red-500.png";',
+  ],
+  invalid: [
+    { code: 'const a = <p className="p-2 bg-slate-800" />;', errors: [{ messageId: "raw" }] },
+    { code: 'const a = <p className="hover:!text-sky-200 border-t-red-500/40" />;', errors: [{ messageId: "raw" }, { messageId: "raw" }] },
+    { code: 'const a = { row: "accent-orange-500 bg-amber-900/[0.4]" };', errors: [{ messageId: "raw" }, { messageId: "raw" }] },
+    { code: 'const a = `px-2 ${on ? "x" : "y"} text-orange-50`;', errors: [{ messageId: "raw" }] },
+    { code: 'const a = <p className="text-slate-950! shadow-slate-950/50" />;', errors: [{ messageId: "raw" }, { messageId: "raw" }] },
+  ],
+});
+
 tester.run("seams/no-iso-date-slice", seams.rules["no-iso-date-slice"]!, {
   valid: ["const d = ymd(new Date());", "const s = d.toISOString();", "const p = s.slice(0, 10);"],
   invalid: [
@@ -272,6 +287,7 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/utils/k.js", "export const a = 1;"), "local/forbid-file"],
     [probe("src/utils/l.ts", "export const a = (l: number[]) => { const p = [] as number[]; for (const x of l) p.push(x); };\n// 1\n// 2\n// 3\n// 4\n// 5\n"), "local/max-comment-lines"],
     [probe("src/views/M.tsx", "export const M = () => <p className=\"text-[11px]\" />;"), "local/no-arbitrary-design-values"],
+    [probe("src/views/Raw.tsx", "export const R = () => <p className=\"bg-slate-800\" />;"), "local/no-raw-palette"],
     [probe("supabase/functions/x/index.ts", 'import { serve } from "https://deno.land/std/http/server.ts"; serve();'), "seams/npm-specifiers"],
     [probe("src/views/N.tsx", "export function N({ a }: { a: number }) { useEffect(() => { go(a); }, []); return null; }\nimport { useEffect } from \"react\";\ndeclare function go(n: number): void;"), "react-hooks/exhaustive-deps"],
     [probe("src/views/O.tsx", "export const O = () => { alert(1); return null; };"), "eslint/no-alert"],
@@ -312,6 +328,7 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/views/Q.tsx", 'import { x } from "./capacitorish"; x();'), "seams/no-native-in-ui"],
     [probe("src/utils/r.test.ts", 'import { motion } from "framer-motion"; motion();'), "seams/css-only-animations"],
     [probe("src/marketing/S.tsx", "export const S = () => <p className=\"text-[11px]\" />;"), "local/no-arbitrary-design-values"],
+    [probe("src/marketing/Raw.tsx", "export const S = () => <p className=\"bg-slate-800\" />;"), "local/no-raw-palette"],
     [probe("src/utils/t.ts", "// oxlint-disable-next-line seams/no-iso-date-slice -- UTC on purpose\nexport const d = new Date().toISOString().slice(0, 10);"), "seams/no-iso-date-slice"],
     [probe("supabase/functions/z/index.ts", "export const a = (x: any) => x;"), "typescript/no-explicit-any"],
     [probe("src/utils/plan3.test.ts", "declare function buildPlan(...a: unknown[]): void; buildPlan(1, 2, 3, 4, 5, {});"), "local/build-plan-style"],

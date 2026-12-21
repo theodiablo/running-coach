@@ -260,7 +260,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
                   <button key={a} onClick={() => pickActivity(a)} aria-pressed={activity === a}
                     className={"py-2 rounded-xl text-xs font-semibold border transition-colors "
                       + (activity === a
-                        ? "bg-type-other-tint/20 border-type-other-tint/50 text-violet-200"
+                        ? "bg-type-other-tint/20 border-type-other-tint/50 text-fg"
                         : "bg-surface border-line text-fg-subtle hover:bg-raised")}>
                     {t("common.activities." + a)}
                   </button>

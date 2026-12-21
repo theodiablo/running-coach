@@ -836,7 +836,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input type="checkbox" checked={medConfirm} onChange={e => setMedConfirm(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded accent-accent shrink-0"/>
-                    <span className="text-xs text-red-100">{t("onboarding.health.doctorConfirm")}</span>
+                    <span className="text-xs text-danger-fg-pale">{t("onboarding.health.doctorConfirm")}</span>
                   </label>
                 </div>
               )}

@@ -266,7 +266,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
           })}
           {search.hasMore && (
             <button onClick={search.loadMore} disabled={search.loadingMore}
-              className="w-full mt-1 py-3 rounded-xl border border-dashed border-line-strong text-sm font-semibold text-fg-subtle hover:border-slate-400 disabled:opacity-60 flex items-center justify-center gap-2">
+              className="w-full mt-1 py-3 rounded-xl border border-dashed border-line-strong text-sm font-semibold text-fg-subtle hover:border-line-hover disabled:opacity-60 flex items-center justify-center gap-2">
               {search.loadingMore && <Loader size={14} className="animate-spin"/>}
               {search.total != null
                 ? t("races.find.loadMoreCount", { count: Math.min(20, search.total - rows.length) })

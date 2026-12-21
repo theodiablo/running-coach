@@ -210,7 +210,7 @@ function Overview({runs, settings, stretchLog = [], plan, races, period}: Window
   if (!runs.length) return (
     <div className="p-4 space-y-4">
       <div className="flex flex-col items-center justify-center pt-16 text-center gap-3">
-        <TrendingUp size={48} className="text-slate-700"/>
+        <TrendingUp size={48} className="text-fg-dim"/>
         <p className="text-fg-muted">{t("progress.stats.empty")}</p>
       </div>
       {stretchCard}

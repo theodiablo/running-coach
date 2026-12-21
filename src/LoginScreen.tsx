@@ -340,7 +340,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
                 type="button"
                 onClick={() => withOAuth("google")}
                 disabled={busy}
-                className="w-full flex items-center justify-center gap-2 bg-white hover:bg-fg-strong disabled:opacity-60 text-slate-800 font-medium py-2.5 rounded-lg transition"
+                className="w-full flex items-center justify-center gap-2 bg-white hover:bg-fg-strong disabled:opacity-60 text-on-accent font-medium py-2.5 rounded-lg transition"
               >
                 <GoogleIcon />
                 {t("login.continueWithGoogle")}

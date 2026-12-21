@@ -390,7 +390,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-accent/40 bg-accent/10 hover:bg-accent/15 transition-colors">
           <Play size={18} className="text-accent-fg flex-shrink-0"/>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-orange-100">{t("dashboard.recovery.title")}</p>
+            <p className="text-sm font-semibold text-accent-fg-pale">{t("dashboard.recovery.title")}</p>
             <p className="text-xs text-accent-fg-soft/80">
               {t("dashboard.recovery.subtitle", {
                 km: recovery.km.toFixed(1),
@@ -410,7 +410,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-ok-bright"/>
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-emerald-100">{t("liveShare.banner.title")}</p>
+            <p className="text-sm font-semibold text-ok-fg-pale">{t("liveShare.banner.title")}</p>
             <p className="text-xs text-ok-fg/80">{t("liveShare.banner.subtitle", {km: (liveRun.stats?.km ?? 0).toFixed(1)})}</p>
           </div>
           <span className="flex items-center gap-1 text-xs font-semibold text-ok-fg-pale flex-shrink-0">
@@ -658,7 +658,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           <div className="flex items-start gap-2.5">
             <CalendarClock size={18} className="text-warn-fg flex-shrink-0 mt-0.5"/>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-amber-100">{t("dashboard.overdue.title", {count: overdue.length})}</p>
+              <p className="text-sm font-semibold text-warn-fg-pale">{t("dashboard.overdue.title", {count: overdue.length})}</p>
               <p className="text-xs text-fg-muted mt-0.5 leading-snug">{t("dashboard.overdue.subtitle")}</p>
             </div>
           </div>
@@ -782,7 +782,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
 
       {!runs.length && (
         <div className="bg-surface rounded-xl p-6 text-center space-y-2">
-          <Activity size={32} className="mx-auto text-slate-700"/>
+          <Activity size={32} className="mx-auto text-fg-dim"/>
           <p className="text-sm text-fg-muted">{t("dashboard.empty.noRuns")}</p>
           <p className="text-xs text-fg-muted">{t("dashboard.empty.hint")}</p>
           <button onClick={() => openSettings("integrations")}

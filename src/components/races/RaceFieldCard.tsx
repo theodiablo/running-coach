@@ -95,7 +95,7 @@ export function RaceFieldCard({ editionId, listed, ask, publicName, goalSec, onA
           )}
           {canChange && (
             <button type="button" onClick={() => setSheet(true)}
-              className="min-h-[40px] px-3.5 rounded-xl border border-line-strong hover:border-slate-400 text-fg-soft text-xs font-bold transition-colors">
+              className="min-h-[40px] px-3.5 rounded-xl border border-line-strong hover:border-line-hover text-fg-soft text-xs font-bold transition-colors">
               {joined ? t("races.field.card.change") : t("races.field.card.join")}
             </button>
           )}

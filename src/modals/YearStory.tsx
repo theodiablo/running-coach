@@ -171,7 +171,7 @@ export function YearStory({ runs, participations, stretch, year, today, showToas
       {canShareImage() && (
         <div className="px-4 max-w-md w-full mx-auto">
           <button type="button" onClick={() => void share()} disabled={busy || !fontsReady}
-            className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-slate-950 font-extrabold">
+            className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-on-accent font-extrabold">
             {busy || !fontsReady ? t("shareCard.year.story.preparing") : t(opensShareSheet() ? "shareCard.year.story.share" : "shareCard.year.story.download")}
           </button>
         </div>

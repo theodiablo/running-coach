@@ -115,7 +115,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
       <p className="flex items-center gap-1.5 text-xs font-bold text-warn-fg">
         <AlertTriangle size={13}/>{t("plan.editor.headsUp")}
       </p>
-      {list.map((i, n) => <p key={n} className="text-xs text-amber-100/90 leading-snug">{issueText(i)}</p>)}
+      {list.map((i, n) => <p key={n} className="text-xs text-warn-fg-pale/90 leading-snug">{issueText(i)}</p>)}
       <p className="text-2xs text-fg-muted leading-snug">
         {t("plan.editor.yourCall")}{" "}
         <button onClick={onAskCoach} className="font-semibold text-accent-fg-soft underline underline-offset-2">{t("plan.editor.askCoach")}</button>

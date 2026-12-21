@@ -40,6 +40,7 @@ function StoreButton({ store, href, primary, compact }: {
         </span>
       </a>
       {ios && (
+        // oxlint-disable-next-line local/no-raw-palette -- a one-off sticker yellow, not a status
         <span aria-hidden className={`pointer-events-none absolute ${compact ? "-top-3.5" : "top-[5px]"} right-2 rotate-[4deg] rounded-full bg-yellow-300 ${NAVY}
           px-1.5 py-[3px] text-2xs font-extrabold uppercase tracking-wide whitespace-nowrap shadow-[0_2px_0_rgba(2,6,23,0.45)]`}>
           {t("liveShare.public.store.betaSticker")}

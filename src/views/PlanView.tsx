@@ -679,10 +679,10 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
 
       <div ref={weeksRef} className="space-y-2 scroll-mt-16">
         {sessionHint > 0 && (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2.5 text-xs text-orange-100">
+          <div role="status" className="flex items-start gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2.5 text-xs text-accent-fg-pale">
             <span className="flex-1 leading-snug">{t("plan.change.sessionHint")}</span>
             <button onClick={() => setSessionHint(0)} aria-label={t("common.close")}
-              className="text-accent-fg-soft hover:text-orange-100 flex-shrink-0"><X size={14}/></button>
+              className="text-accent-fg-soft hover:text-accent-fg-pale flex-shrink-0"><X size={14}/></button>
           </div>
         )}
         {upcoming.map(weekCard)}
