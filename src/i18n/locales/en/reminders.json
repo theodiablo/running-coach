@@ -5,10 +5,18 @@
     "whatsNext": "What's next?",
     "whatsNextBody": "Your recovery is over. Pick what to train for next, or just keep improving."
   },
+  "kinds": {
+    "session": "Training reminders",
+    "checkin": "Plan check-ins"
+  },
   "settings": {
-    "title": "Training reminders",
-    "subtitle": "A nudge before each planned session, so the plan does not quietly drift.",
-    "toggle": "Remind me about sessions",
+    "title": "Notifications",
+    "subtitle": "Choose what Running Coach may notify you about.",
+    "toggle": "Training reminders",
+    "toggleDesc": "A nudge before each planned session, so the plan does not quietly drift.",
+    "checkins": "Plan check-ins come with them: rare, only when your plan needs a decision.",
+    "checkinsAndroid": "You can mute each kind separately in your phone's notification settings.",
+    "muted": "Training reminders are muted in your phone's notification settings. Turn them back on there.",
     "time": "Remind me at",
     "lead": "When",
     "leadEveningBefore": "Evening before",

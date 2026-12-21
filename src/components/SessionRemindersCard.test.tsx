@@ -12,6 +12,9 @@ vi.mock("../notify/sessionReminders", () => ({
   requestReminderPermission: (...a: unknown[]) => requestReminderPermission(...a as []),
 }));
 
+const channelMuted = vi.fn(async () => false);
+vi.mock("../notify/kinds", () => ({ channelMuted: () => channelMuted() }));
+
 const { SessionRemindersCard } = await import("./SessionRemindersCard");
 
 afterEach(cleanup);
@@ -32,7 +35,7 @@ describe("turning reminders off", () => {
     localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
     const saveSettings = renderCard({sessionReminders: true});
 
-    const toggle = screen.getByRole("checkbox", {name: /Remind me about sessions/i});
+    const toggle = screen.getByRole("checkbox", {name: /Training reminders/i});
     expect(toggle).toBeChecked();
     fireEvent.click(toggle);
 
@@ -42,7 +45,7 @@ describe("turning reminders off", () => {
   it("does not re-prompt for permission on the way out", () => {
     localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
     renderCard({sessionReminders: true});
-    fireEvent.click(screen.getByRole("checkbox", {name: /Remind me about sessions/i}));
+    fireEvent.click(screen.getByRole("checkbox", {name: /Training reminders/i}));
     expect(requestReminderPermission).not.toHaveBeenCalled();
   });
 
@@ -55,7 +58,7 @@ describe("turning reminders off", () => {
 describe("turning reminders on", () => {
   it("shows the disclosure before any OS prompt, the first time", () => {
     const saveSettings = renderCard({sessionReminders: false});
-    fireEvent.click(screen.getByRole("checkbox", {name: /Remind me about sessions/i}));
+    fireEvent.click(screen.getByRole("checkbox", {name: /Training reminders/i}));
 
     expect(screen.getByText("Running Coach can send you a", {exact: false})).toBeInTheDocument();
     // Nothing enabled and nothing prompted until the runner accepts.
@@ -65,7 +68,7 @@ describe("turning reminders on", () => {
 
   it("declining the disclosure leaves reminders off", () => {
     const saveSettings = renderCard({sessionReminders: false});
-    fireEvent.click(screen.getByRole("checkbox", {name: /Remind me about sessions/i}));
+    fireEvent.click(screen.getByRole("checkbox", {name: /Training reminders/i}));
     fireEvent.click(screen.getByRole("button", {name: "Not now"}));
 
     expect(saveSettings).not.toHaveBeenCalled();
@@ -74,7 +77,7 @@ describe("turning reminders on", () => {
 
   it("enables only after the grant comes back", async () => {
     const saveSettings = renderCard({sessionReminders: false});
-    fireEvent.click(screen.getByRole("checkbox", {name: /Remind me about sessions/i}));
+    fireEvent.click(screen.getByRole("checkbox", {name: /Training reminders/i}));
     fireEvent.click(screen.getByRole("button", {name: "Turn on reminders"}));
 
     await vi.waitFor(() => expect(requestReminderPermission).toHaveBeenCalled());
@@ -85,7 +88,7 @@ describe("turning reminders on", () => {
   it("stays off and explains itself when the OS grant is refused", async () => {
     requestReminderPermission.mockResolvedValueOnce(false);
     const saveSettings = renderCard({sessionReminders: false});
-    fireEvent.click(screen.getByRole("checkbox", {name: /Remind me about sessions/i}));
+    fireEvent.click(screen.getByRole("checkbox", {name: /Training reminders/i}));
     fireEvent.click(screen.getByRole("button", {name: "Turn on reminders"}));
 
     await vi.waitFor(() => expect(screen.getByText(/Notifications are turned off/)).toBeInTheDocument());
@@ -100,7 +103,7 @@ describe("turning reminders on", () => {
 describe("a second device with the preference already synced on", () => {
   it("shows the toggle as off, because nothing is actually scheduled here", () => {
     renderCard({sessionReminders: true});
-    expect(screen.getByRole("checkbox", {name: /Remind me about sessions/i})).not.toBeChecked();
+    expect(screen.getByRole("checkbox", {name: /Training reminders/i})).not.toBeChecked();
   });
 
   it("does not claim a next reminder", () => {
@@ -111,7 +114,7 @@ describe("a second device with the preference already synced on", () => {
   it("can still reach the permission prompt", async () => {
     localStorage.setItem(SESSION_NOTIF_DISCLOSED_KEY, "1");
     renderCard({sessionReminders: true});
-    fireEvent.click(screen.getByRole("checkbox", {name: /Remind me about sessions/i}));
+    fireEvent.click(screen.getByRole("checkbox", {name: /Training reminders/i}));
     await vi.waitFor(() => expect(requestReminderPermission).toHaveBeenCalled());
   });
 
@@ -119,7 +122,7 @@ describe("a second device with the preference already synced on", () => {
     localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
     renderCard({sessionReminders: true});
     await vi.waitFor(() =>
-      expect(screen.getByRole("checkbox", {name: /Remind me about sessions/i})).toBeChecked());
+      expect(screen.getByRole("checkbox", {name: /Training reminders/i})).toBeChecked());
   });
 });
 
@@ -142,5 +145,24 @@ describe("timing controls", () => {
     const saveSettings = renderCard({sessionReminders: true});
     fireEvent.change(screen.getByLabelText("When"), {target: {value: "0"}});
     expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({reminderLeadDays: 0}));
+  });
+});
+
+describe("the channel muted in Android's settings", () => {
+  it("shows the toggle as off and says where to turn it back on", async () => {
+    localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
+    channelMuted.mockResolvedValueOnce(true);
+    renderCard({sessionReminders: true});
+
+    expect(await screen.findByText(/muted in your phone's notification settings/i)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", {name: /Training reminders/i})).not.toBeChecked();
+  });
+
+  it("says nothing while the preference itself is off", async () => {
+    localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
+    channelMuted.mockResolvedValueOnce(true);
+    renderCard({sessionReminders: false});
+    await Promise.resolve();
+    expect(screen.queryByText(/muted in your phone's notification settings/i)).toBeNull();
   });
 });

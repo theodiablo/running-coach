@@ -154,6 +154,35 @@ describe("what gets scheduled", () => {
   });
 });
 
+describe("the plan check-in rides its own kind", () => {
+  // A recovery that ended on the 12th: "what's next" is due the evening of the 12th.
+  const recovering = {...plan, recovery: {until: "2026-03-12", race: "2026-03-01"}} as unknown as Plan;
+  type Sent = {channelId: string; extra: {kind: string; target: string}};
+  const sent = () => (schedule.mock.calls[0]![0] as unknown as {notifications: Sent[]}).notifications;
+
+  beforeEach(() => localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1"));
+
+  it("goes out on the check-ins channel, so muting reminders leaves it alone", async () => {
+    await syncSessionReminders(recovering, ON);
+    const checkins = sent().filter(n => n.extra.kind === "plan-checkin");
+    expect(checkins).toHaveLength(1);
+    expect(checkins[0]).toMatchObject({channelId: "plan-checkins", extra: {target: "whatsNext"}});
+    expect(createChannel).toHaveBeenCalledWith(expect.objectContaining({id: "plan-checkins"}));
+    expect(sent().filter(n => n.extra.kind === "session-reminder").every(n => n.channelId === "session-reminders")).toBe(true);
+  });
+
+  it("creates no check-ins channel for a plan that sends none", async () => {
+    await syncSessionReminders(plan, ON);
+    expect(createChannel).not.toHaveBeenCalledWith(expect.objectContaining({id: "plan-checkins"}));
+  });
+
+  it("is cancelled with the reminders when they are turned off", async () => {
+    getPending.mockResolvedValue({ notifications: [...pendingMix, {id: 7, extra: {kind: "plan-checkin"}}] });
+    await syncSessionReminders(recovering, OFF);
+    expect(cancel).toHaveBeenCalledWith({notifications: [{id: 1}, {id: 2}, {id: 7}]});
+  });
+});
+
 describe("a revoked OS permission tears the schedule down", () => {
   it("cancels and stops scheduling once the OS says denied, even with the marker set", async () => {
     localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");

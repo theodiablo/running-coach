@@ -1,8 +1,9 @@
 # Motivation: notifications that help a runner start, and keep going
 
-**Status: design only, not built.** This doc is the shared understanding before
-any code. The open questions were decided by the maintainer on 2026-12-21;
-each is marked **Decided** where it sits.
+**Status: Part 1 is built (`docs/reminders.md` holds how); Parts 2 to 5 are
+design only.** This doc is the shared understanding before the code. The open
+questions were decided by the maintainer on 2026-12-21; each is marked
+**Decided** where it sits.
 
 ## Why
 
@@ -75,8 +76,8 @@ notifications on their own channels and are not part of this.
   "Stretching" in system settings silences it without opening the app. A row
   renders on only when the preference, the OS grant and (Android) the channel
   are all on, the same rule as today's toggle (`docs/reminders.md`, "Turning
-  them off"). **To verify:** that the plugin's `listChannels` reports a
-  user-blocked channel, so the row can show it.
+  them off"). The plugin's `listChannels` reads the live channel, so a
+  user-blocked one reports importance 0 (`channelMuted`).
 - **Preference synced, grant per device**, unchanged: `settings.sessionReminders`
   stays; new `settings.stretchReminders`. Plan check-ins have no separate
   preference in v1 (they exist only as part of the reminder ladder); the

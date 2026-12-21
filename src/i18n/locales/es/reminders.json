@@ -5,10 +5,18 @@
     "whatsNext": "¿Y ahora qué?",
     "whatsNextBody": "Tu recuperación ha terminado. Elige para qué entrenar ahora, o sigue mejorando sin más."
   },
+  "kinds": {
+    "session": "Recordatorios de entrenamiento",
+    "checkin": "Avisos del plan"
+  },
   "settings": {
-    "title": "Recordatorios de entrenamiento",
-    "subtitle": "Un aviso antes de cada sesión planificada, para que el plan no se desvíe en silencio.",
-    "toggle": "Recordarme las sesiones",
+    "title": "Notificaciones",
+    "subtitle": "Elige sobre qué puede avisarte Running Coach.",
+    "toggle": "Recordatorios de entrenamiento",
+    "toggleDesc": "Un aviso antes de cada sesión planificada, para que el plan no se desvíe en silencio.",
+    "checkins": "Los avisos sobre tu plan vienen incluidos: pocos, solo cuando tu plan necesita una decisión.",
+    "checkinsAndroid": "Puedes silenciar cada tipo por separado en los ajustes de notificaciones de tu teléfono.",
+    "muted": "Los recordatorios de entrenamiento están silenciados en los ajustes de notificaciones de tu teléfono. Vuelve a activarlos allí.",
     "time": "Recordarme a las",
     "lead": "Cuándo",
     "leadEveningBefore": "La noche anterior",
