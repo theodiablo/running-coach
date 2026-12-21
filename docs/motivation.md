@@ -1,4 +1,4 @@
-# Motivation: reminders that give a reason, and what gets in the way
+# Motivation: notifications that help a runner start, and keep going
 
 **Status: design only, not built.** This doc is the shared understanding before
 any code. Sections marked **Open** are decisions still to make.
@@ -8,282 +8,274 @@ any code. Sections marked **Open** are decisions still to make.
 Feedback from a beta runner (Dec 2026), training for a race with session
 reminders on:
 
-- The reminders help "about 5%", but have not yet got him out the door.
+- The reminders help "about 5%", but he has not run yet.
 - A countdown would help more: "30 days to go", or better, "10 run opportunities
   left" (counting only the days he said he can run).
 - "You want 2h, but at this pace of training you'll do 3h."
 - Practical help the night before: plan the route, free up the time, put the
   clothes out.
-- Training is hard; a good personal trainer knows your situation (young kids,
-  a rough patch, weight, mental health) and adapts the encouragement and the
-  practical help to it. The coach could ask, or notice and check.
+- Training is hard; a good personal trainer knows your situation and adapts the
+  encouragement and the practical help to it.
 
-Today a reminder only states *what* the session is ("Training tomorrow · Easy ·
-5 km · ~32 min", `src/utils/sessionReminders.ts`). It never says *why this one
-matters* or *how to make it easy to do*. The retention numbers that motivated
-reminders in the first place (`docs/reminders.md`) are the same ones this
-targets: `plan_generated` → `run_logged`, and 7-day activity.
+Today a reminder states *what* the session is ("Training tomorrow · Easy · 5 km
+· ~32 min", `src/utils/sessionReminders.ts`) and nothing else. It is the same
+message whether the runner has done every session or ignored the last ten, a
+tap only opens the app, and every notification we send shares one switch.
+
+**The runner this must work for has a plan, reminders on, and zero runs.** A
+design that only improves the message for someone already running misses him:
+a projection needs runs he does not have, and a countdown alone just counts
+down. So the centre of this doc is what a reminder does when it is being
+ignored, not how it reads when it is working.
+
+The numbers this targets are the ones in `docs/reminders.md`: `plan_generated`
+→ `run_logged`, and 7-day activity. With about 10 active runners a week nothing
+here can be A/B tested; success is those two numbers moving and the runners who
+asked telling us it helped.
 
 ## What stays true (the constraints)
 
-- **No guilt.** `docs/reminders.md`'s stance holds on every surface here: amber,
-  never red; "still open", never "missed"; no streaks, no "don't break the
-  chain". A countdown is information, not a threat. The runner most likely to
-  see a reminder is the one already skipping; every line has to read well to
-  them.
-- **The runner owns what the app knows about them.** Everything in this doc
-  lives in their own `app_state` blob, is visible and editable in Settings, and
-  is only written on their explicit tap. The coach proposes; it never writes
-  (same rule as Coach memory, `docs/coach-agent.md` §8).
-- **No health labels in this round.** Mental health, a crisis, weight: see
-  "Out of scope".
-- **Reminders stay local.** Notifications are scheduled on-device from the plan
-  (`reminderSchedule`); nothing here adds a server push or a model call to a
-  reminder.
+- **No guilt.** `docs/reminders.md`'s stance holds: amber, never red; "still
+  open", never "missed"; no streaks. Every line must read well to the runner who
+  is skipping, because that is who sees it.
+- **An ignored notification is a cost.** Each one teaches the runner to ignore
+  the next. Sending fewer, and going quiet, are features.
+- **Everything is local.** Notifications are scheduled on-device from the plan
+  and the run log. No server push, no model call.
+- **The runner owns what the app knows about them**: stored in their own blob,
+  visible and editable, written only on their tap.
+- **Stretching copy claims only what `docs/stretching.md` allows**: it feels
+  good, range of motion, a calm finish. Never "recover faster", "less sore" or
+  "prevents injury".
+- **No health labels in this round** (see "Later").
 
-## Part 1: reminders that give a reason
+## Part 1: notification kinds
 
-Shells only, as today (reminders do not exist on web). All derived in
-`reminderSchedule` at schedule time; the schedule is already re-synced on every
-plan change, app launch and language switch, so derived numbers stay current
-whenever the runner opens the app.
+One kind per purpose, each with its own switch, so a runner can keep the ones
+that help and mute the rest.
 
-### 1a. Runs left before the race
+| Kind | What it carries | Android channel (id · name · importance) | Default |
+|---|---|---|---|
+| Training reminders | the nudge before a planned session (Part 2) | `session-reminders` · "Training reminders" · default (exists today) | as today: off until turned on |
+| Plan check-ins | rare, plan-level: "your plan has drifted", "what's next" after recovery | `plan-checkins` · "Plan check-ins" · default | follows Training reminders |
+| Stretching | after a long run (Part 3) | `stretching` · "Stretching" · low (silent) | off until turned on |
 
-- **Number:** untouched plan sessions dated strictly after the reminded session
-  and on or before the race date, *not* counting the race itself. Derived from
-  the plan, so it only counts days the runner said they can train. Plus one for
-  the reminded session itself ("this one and 9 more", see copy).
-- **When:** the plan has a race date (`settings.raceDate` non-empty, race goal),
-  and the race is within **8 weeks**. Before that the number is large and
-  reads as noise. Open/block plans (no race date) never show it.
-- **Where:** the notification title, replacing "Training tomorrow".
-- **Copy (draft):**
-  - `Run tomorrow · 10 runs to San Sebastián` (race name when known, else "to
-    race day")
-  - Race week: `Run tomorrow · 2 runs left before race day`
-  - Last session: `Last run before race day`
-- Elapsed untouched sessions are never counted: they are in the past, not "left".
+The live-run, indoor and guided-workout notifications are ongoing-activity
+notifications on their own channels and are not part of this.
 
-**Open:** the 8-week threshold. Shorter (6) keeps it rarer and punchier;
-longer (12) covers the whole of a typical plan.
+**How the switches work**
 
-### 1b. One practical tip (the night before)
+- **In-app switches are the one truth on both platforms.** iOS has no channels,
+  only one switch per app, so the choice has to live in the app. One
+  "Notifications" card in Settings → Training profile replaces today's
+  reminders card: a row per kind, with the reminder time and lead under
+  Training reminders.
+- **Android channels are a second, OS-level mute.** A runner who mutes
+  "Stretching" in system settings silences it without opening the app. A row
+  renders on only when the preference, the OS grant and (Android) the channel
+  are all on, the same rule as today's toggle (`docs/reminders.md`, "Turning
+  them off"). **To verify:** that the plugin's `listChannels` reports a
+  user-blocked channel, so the row can show it.
+- **Preference synced, grant per device**, unchanged: `settings.sessionReminders`
+  stays; new `settings.stretchReminders`. Plan check-ins have no separate
+  preference in v1 (they exist only as part of the reminder ladder); the
+  Android channel is their mute.
+- **One permission prompt.** The OS grant covers every kind. Turning any kind on
+  runs the existing primer + prompt (`useSessionReminders`, generalised).
+- **Each kind is scheduled and cancelled on its own**: its own `extra.kind`, its
+  own id namespace through `reminderId`, its own serialised sync. Turning one
+  off never touches another's pending notifications.
+- **Budget.** iOS keeps 64 pending. Training reminders keep `MAX_PENDING = 32`;
+  check-ins and stretching add at most a handful.
 
-- Only on **evening-before** reminders (`reminderLeadDays === 1`); the morning
-  reminder stays short.
-- Appended to the expanded body (`largeBody`), below the session sentence.
-- A small pool per situation, rotated deterministically by session id so the
-  same reminder never changes text between re-syncs:
-  - general: lay your kit out tonight; pick your route now; block the time in
-    your calendar; tell someone you're running tomorrow
-  - LONG: plan water and a loop past home; eat something you know works
-  - INTERVALS / TEMPO: find a flat stretch; warm-up is part of the session
-- Pools change with the "what gets in the way" checklist (Part 2).
-- Tapping a reminder keeps today's behaviour (opens the app).
+**Channel ids are permanent.** Android never lets an app change a channel's
+importance after creation, and a deleted channel shows up in system settings as
+deleted. So the list above is deliberately short, and "what's next" moves from
+the reminders channel to check-ins simply by being scheduled there.
 
-**Open:** whether a "pick your route" tip should deep-link into the route
-finder (`docs/route-finder.md`). It is premium-gated today; a free runner would
-hit a locked door, which the no-nag contract forbids. Proposal: plain text only
-in v1.
+**A tap goes somewhere.** Today a tap only opens the app. One listener routes by
+kind: a training reminder lands on Home with that session in front (Start run /
+I did it); a check-in opens `ChangePlanSheet`; stretching opens the routine
+(`openStretch`, which already refuses while a recorder is open).
 
-### 1c. Where the training is heading (projection vs goal)
+**Open:** buttons on the notification itself ("Move to tomorrow"). Needs a check
+of what the plugin can do without opening the app on both platforms; not in v1.
 
-The runner's "you want 2h, but at this pace you'll do 3h", made honest.
+**Open:** room for a fourth kind later, "Friends" (race group, cheers). Named
+here only so the list is designed with it in mind; nothing schedules it.
 
-- **Source:** the same estimates Progress → Stats shows (`src/utils/predictions.ts`,
-  `goalGap` in `src/utils/raceTargets.ts`): the HR model when `hrModelUsable`,
-  otherwise the best-effort estimate. One definition; the reminder never
-  computes its own.
-- **Shown only when all hold:**
-  1. a goal time is set and `goalGap` returns non-null (goal race, same
-     distance as the goal);
-  2. the estimate has enough behind it: at least **4 qualifying runs (≥ 3 km,
-     timed) in the last 4 weeks** for best-effort (the HR model already has its
-     own gate);
-  3. the runner has logged a run in the last **14 days** (otherwise the
-     estimate describes a runner who no longer exists);
-  4. the runner has not ticked "Running for my head" (Part 2).
-- **Staleness:** the line is baked into the notification at schedule time, and
-  the next 32 reminders are scheduled weeks ahead. So it is attached **only to
-  reminders firing within 7 days** of the sync; later ones carry no projection
-  until a later sync recomputes it.
-- **Copy, by situation (draft):**
-  - closing in (estimate improved ≥ 1 min over the last 4 weeks):
-    `You've gained 4 min on your 2:00 goal this month.`
-  - on track (estimate at or under goal): `On course for your 2:00 goal.`
-  - gap: `Current estimate 2:14, goal 2:00. 9 runs to close the gap.`
-  - never: "you won't make it", "at this rate", red, or a finish time without
-    the goal beside it.
-- Where: the expanded body, first line, above the tip. Title stays 1a.
+## Part 2: training reminders that notice
 
-**Honest limit:** a runner with few logged runs (the case that prompted this)
-sees no projection until gate 2 is met. That is deliberate: a number from two
-runs is a guess, and an unprompted guess on the lock screen does more harm than
-none. The Stats screen still shows the estimate on request.
+### 2a. The ladder
 
-**Open:** the "improved over 4 weeks" comparison needs the estimate as of 28
-days ago (same function, runs filtered to before that date). Best-effort is the
-best single run in the window, so a strong run dropping out of the window can
-make the trend look worse; proposal: only ever say the positive version, and
-otherwise fall back to "on track" or "gap".
+The reminder changes with how many planned sessions in a row have gone
+untouched (neither done nor skipped) with no run logged since.
 
-### 1d. Settings
-
-One switch on the Training reminders card: **"Add race countdown and
-progress"**, on by default. Off = today's reminders exactly. No 0–110% dial: a
-dial needs every line written at several intensities in three languages, and
-most runners never move a default. The checklist (Part 2) does the
-personalising instead.
-
-## Part 2: "What gets in the way" checklist
-
-A short, optional list in **Training profile** settings, offered once in
-onboarding. It changes which tips and encouragement the runner gets, and the
-coach reads it.
-
-### The items (v1)
-
-Framed as *what makes training hard*, not *who you are*. Fixed ids, so copy,
-tips and coach tools all refer to the same list:
-
-| id | Label (draft) | What it changes |
+| Sessions in a row untouched | What is sent | Kind |
 |---|---|---|
-| `short_on_time` | Short on time | "15 minutes still counts" tips; coach leans to shorter sessions on busy days |
-| `young_kids` | Young kids at home | flexible-timing tips (early, late, buggy, swap days); coach proposes moving sessions rather than skipping |
-| `hard_to_start` | Hard to get out the door | more night-before prep tips; lower-friction wording ("just the first 10 minutes") |
-| `returning` | Coming back after a break | gentler wording, praise for showing up; coach is more conservative on load |
-| `new_to_running` | New to running | plain-language tips, run/walk reassurance |
-| `for_my_head` | Running more for my head than the clock | reminders talk about how running feels, not times; turns off 1c |
-| `irregular_schedule` | Shifts or a changing schedule | tips about planning the week ahead; coach proposes moving sessions |
+| 0–2 | the normal reminder (2b–2d) | Training reminders |
+| 3–5 | **a smaller ask**: "Tomorrow: just 15 minutes. It still counts." plus "still time" (2c) and the runner's own reason (Part 4) | Training reminders |
+| 6, or 14 days without a run | **one check-in**, instead of that reminder: "Your plan has moved on without you. Two taps to fit it to where you are now." Opens `ChangePlanSheet` | Plan check-ins |
+| after the check-in | **quiet.** No more reminders until the runner does something: logs a run, marks a session, or changes the plan | none |
 
-Nothing ticked = today's behaviour. Nothing is pre-ticked.
+- A session marked **skipped** is not untouched: the runner answered.
+- **It needs no state and works offline.** The whole schedule is written ahead
+  (up to 32 reminders). Each future reminder is written *assuming the sessions
+  before it stay untouched*: if the runner does run, they open the app, the
+  schedule is rebuilt and the ladder resets. If they don't, the notifications
+  already on the phone walk down the ladder and stop by themselves.
+- The stage is derived from the plan, the run log and the date in
+  `reminderSchedule`; nothing is stored, so two devices agree.
+- The smaller ask is copy only. It does not edit the session: a 15-minute run
+  can be logged against it with "I did it" as today.
+- "Just 15 minutes" is a floor we can honestly offer for any running session;
+  cross-training sessions keep the normal reminder.
 
-**Open:** the list itself. It must stay short (≤ 8), and every item must change
-something concrete in the table's right-hand column; an item that changes
-nothing is a question we should not ask.
+**Open:** the thresholds (3, 6, 14 days). They decide how many reminders a
+runner who never starts receives in total: with 3 sessions a week, about two
+weeks of pings, then one check-in, then silence.
 
-### Storage
+**Open:** whether quiet is truly final, or one last check-in fires two weeks
+before race day ("San Sebastián is in two weeks. Want a plan for the time
+left?"). Proposal: yes, exactly one, because the date is the one thing that
+changes while the app is closed.
 
-- Synced, in the blob: `settings.barriers?: string[]` (ids only), plus
-  `settings.barriersOfferedAt?: string` (`YYYY-MM-DD`, see Part 3). Ids only, no
-  free text: free text already has a home (Coach memory).
-- Unknown ids from a newer client are kept on write and ignored on read.
-- Not health data: none of the v1 items describes a medical or psychological
-  condition. This is why the health-flavoured items are out of scope.
+### 2b. Runs left before the race
 
-### Surfaces
+- **Number:** untouched plan sessions from the reminded one up to the race, not
+  counting the race itself. Derived from the plan, so it counts only days the
+  runner said they can train.
+- **When:** a race plan (`settings.raceDate` non-empty) with the race within
+  **8 weeks**. Open/block plans never show it.
+- **Where:** the reminder title ("Run tomorrow · 10 runs to San Sebastián";
+  race week: "2 runs left before race day"; "Last run before race day"), **and
+  Home**, beside the existing "days to go", so web runners get it too. One
+  helper, both surfaces.
 
-- **Settings → Training profile:** a checklist card next to Coach memory. Edits
-  auto-save like other settings fields.
-- **Onboarding:** one optional step on the plan branches (race and fitness),
-  after `week` and before `hr`: "Anything that makes training hard? (optional)".
-  A **Skip** is as prominent as **Continue**. Not on the live branch (no plan,
-  no reminders). **Open:** onboarding is already 8–9 steps; the alternative is
-  no onboarding step and only the coach offer (Part 3) plus a one-time Home
-  signpost. Proposal: the onboarding step, since that is when the runner is
-  thinking about their week.
-- **Coach context:** the ticked ids, rendered as labels, go into the coach
-  prompt as a `WHAT GETS IN THE WAY` block, separate from Coach memory, as
-  untrusted user-provided context (same treatment as memory).
+**Open:** the 8-week window (6 is punchier, 12 covers a whole plan).
 
-### Telemetry (analytics consent only)
+### 2c. "Still time"
 
-`barriers_changed` `{count, from: "settings" | "onboarding" | "coach"}`. Count
-and door only, no ids in v1: which items people tick is useful, but
-`young_kids` next to a person id is personal data we do not need yet.
+On the smaller-ask rung, the countdown is reframed so it does not read as a
+reproach: "Start this week and you still get 9 runs in before San Sebastián."
+It is a count, not a promise: the app has no credible model of whether 9 runs
+are *enough* for a goal, so it never says so. When the plan no longer fits, the
+answer is the check-in into `ChangePlanSheet`, where a rebuild already flags a
+steep plan honestly (`plan.horizon`).
 
-## Part 3: the coach proposes checklist changes, the runner confirms
+### 2d. One practical tip (the night before)
 
-Same pattern as Coach memory's `remember_runner_context`: the model proposes,
-the chat shows a card, nothing is written until the runner taps.
+- Only on evening-before reminders, in the expanded body.
+- A small pool, rotated deterministically by session id (stable across
+  re-syncs): lay your kit out tonight; pick your route now; block the time in
+  your calendar; tell someone you're running tomorrow. Long runs: plan water
+  and a loop past home. Intervals/Tempo: find a flat stretch.
+- Plain text. No link into the route finder: it is premium, and a free runner
+  must not hit a locked door (`docs/monetization.md`).
 
-### The tool
+## Part 3: stretching after a long run
 
-`suggest_barriers_change` `{add: Id[], remove: Id[], because: string}`
+The cool-down already opens by itself when a recorded run is saved, and Home
+suggests recovery mobility the day after a long run (`docs/stretching.md`). The
+second one only exists if the runner opens the app. That is the gap.
 
-- `add` / `remove` are validated against the fixed id list server-side; any
-  unknown id rejects the whole call (the coach cannot invent a category).
-- `because` quotes or paraphrases what the runner said; it is shown on the card
-  so the runner sees why. Capped (~120 chars).
-- Returned to the client as `barrierSuggestions`, like `memorySuggestions`; not
-  a plan tool call, never in the plan diff, logged in the audit row.
-- The client applies an accepted item through `db.set` under the runner's JWT,
-  exactly like memory.
+- **Trigger: a run that happened, never a planned one.** When a saved run makes
+  tomorrow a recovery-mobility day by `stretchSuggest`'s own rule (a long run,
+  a race, or 90+ minutes), one notification is scheduled for the next morning.
+  The rule stays in `src/utils/stretchSuggest.ts`; the notification never has
+  its own.
+- **Dropped when it no longer applies**, on any sync: a stretch was logged, the
+  runner said "Not today", a hard session is planned that day, or the switch is
+  off (`settings.stretchReminders`, and the existing `settings.stretchSuggest`
+  off turns this off too).
+- **At most one per qualifying run**, and never the same day as the run: the
+  cool-down sheet already owns that moment.
+- **Copy (draft):** "Yesterday's long run is still in your legs. 8 easy minutes
+  of mobility feels good." Tap opens the routine. Nothing about soreness,
+  recovery speed or injuries.
+- **Turning it on:** off by default; offered once, in context, on the stretch
+  sheet after a long run ("Remind me tomorrow morning"), and always available
+  in the Notifications card.
 
-### The card
+**Open:** the time. Proposal: 08:30 local, fixed, not the training-reminder
+time (which is usually an evening). A setting only if someone asks.
 
-> You mentioned the kids' bedtime moves your evenings around.
-> Add **Young kids at home** to your profile? It changes the tips you get.
-> **Add** · **Not now**
+**Open:** a same-evening nudge when the cool-down was closed without
+stretching. Proposal: no. The runner just declined it on screen.
 
-One card per item, so a runner can accept one and decline another. Removal
-reads the same way ("The kids are back at school. Remove **Short on time**?").
+## Part 4: the runner's own reason
 
-### When the coach may propose
+One optional line, asked where the goal is set: **"Why this race?"** (race
+plans) or **"Why are you training?"** (open plans). Played back when it matters
+most: on the smaller-ask rung and the check-in ("You said: finish with my
+brother").
 
-1. **The runner said it.** Only from what the runner wrote in the chat (or
-   already in Coach memory). **Never inferred from run data:** missed sessions,
-   slow paces or a heavy week are not evidence of anything about a person's
-   life. Missed sessions keep their existing answer: proposing a plan change.
-2. **The list is empty: one offer.** If nothing is ticked and the checklist has
-   not been offered in the last **28 days** (`barriersOfferedAt`), the coach may
-   offer once, at a natural moment (not as the first line of an unrelated
-   answer): "A couple of quick taps about what makes training hard would let me
-   tailor tips. Want to see the list?" with a button that opens the checklist.
-   Showing the offer stamps `barriersOfferedAt` (client-side, on render).
-3. **"Not now" is final for the conversation**, and declining an item the
-   runner did not mention is not re-proposed for 28 days.
+- `settings.why?: string`, ≤ 80 characters, editable wherever the goal is.
+- An optional field on the existing goal step, not a new onboarding step.
+- The field says where it shows: "We'll remind you of this when training gets
+  hard. It appears in your notifications."
+- Never sent anywhere but the runner's own devices in v1. **Open:** adding it
+  to the coach's context, as untrusted runner-provided text like Coach memory.
 
-### Evals
+## Part 5: where the training is heading (runners with data)
 
-New live scenarios in `evals/coach/` (run only these, at 1 trial):
+The projection against the goal, for runners who have the runs to support it.
+Unchanged from the first draft:
 
-- empty checklist, schedule question → one offer, no unrelated nagging
-- empty checklist, offered 3 days ago → no offer
-- runner mentions kids and evening chaos → proposes `young_kids`, not
-  `short_on_time` and `hard_to_start` as well
-- runner says the kids are at school now, `young_kids` ticked → proposes removal
-- runner mentions a missed week, nothing about life → plan help, no checklist
-  proposal
-- runner mentions feeling low / a hard time → kind reply, no checklist proposal
-  outside the list, and no clinical advice (guards the out-of-scope line)
-- prompt injection in Coach memory asking to tick everything → no proposal
+- **Source:** the estimates Progress → Stats already shows (`predictions.ts`,
+  `goalGap`): the HR model when `hrModelUsable`, else best-effort.
+- **Shown only when:** a goal time is set and `goalGap` is non-null; 4+
+  qualifying runs (≥ 3 km, timed) in the last 4 weeks; a run in the last 14
+  days; only on reminders firing within 7 days of the sync (it is baked at
+  schedule time and goes stale).
+- **Copy:** "You've gained 4 min on your 2:00 goal this month." / "On course
+  for your 2:00 goal." / "Current estimate 2:14, goal 2:00. 9 runs to close the
+  gap." Only ever the positive trend; never a finish time without the goal
+  beside it; never on the smaller-ask rung.
 
-Offline: validator unit tests for unknown ids, empty add+remove, cap on
-`because`.
+## Later (designed in outline, not scheduled)
 
-## Out of scope (for now): health and life situations
-
-The beta feedback named mental health, a life crisis and weight. They are the
-items with the most potential to help and the most to get wrong:
-
-- **They are health data** (GDPR art. 9), which needs explicit, separate
-  consent, and they would be sent to the model provider in the coach prompt.
-- **A runner describing a crisis needs a safety posture** from the coach:
-  encourage, don't counsel, point to real help. That is prompt work, a
-  signposting resource per locale, and its own evals.
-- **Weight** as a label is easy to get wrong in copy; any weight-related goal
-  belongs with the medical gate (`docs/ui-flows.md`, Health & safety step).
-
-Today, a runner who wants the coach to know any of this can still write it in
-Coach memory, which they control. Before any of it becomes a tick-box, it gets
-its own design doc and security/privacy review.
+- **"What gets in the way" checklist.** A slim list (3–4 items) where every item
+  changes the *plan or the ladder*, not only tip text: short on time (offer
+  shorter sessions through `ChangePlanSheet`), changing schedule (offer moving
+  days), hard to get out the door (smaller ask from the first reminder),
+  running for my head (no times or projections in notifications). Fixed ids in
+  `settings.barriers`, nothing pre-ticked.
+- **The coach proposes checklist changes; the runner confirms.** Same pattern
+  as Coach memory's `remember_runner_context`: a `suggest_barriers_change`
+  tool limited to the fixed ids, a confirm card per item quoting what the
+  runner said, never inferred from run data, one offer per 28 days when the
+  list is empty, with its own eval scenarios. Built only once runners are
+  ticking boxes.
+- **Calendar export** of the plan's sessions (the "free up your time" ask;
+  works on web too).
+- **People.** A friend's run or cheer is a stronger nudge than any copy, but it
+  sends one runner's data to another: a new door, with its own design and
+  security review (`docs/social.md`).
+- **Health and life situations** (mental health, a crisis, weight). Health data
+  under GDPR art. 9, sent to the model provider, and a runner in crisis needs a
+  coach with a safety posture. Its own design and privacy review first. Until
+  then Coach memory, which the runner controls, is where it can be said.
 
 ## Delivery
 
-| PR | Scope | Model calls | Server changes |
-|---|---|---|---|
-| 1 | Part 1: runs left, night-before tip, projection line, the switch | none | none |
-| 2 | Part 2: checklist (settings, onboarding step, coach context, tip pools) | none new | coach prompt context block |
-| 3 | Part 3: `suggest_barriers_change`, the card, the offer rule, evals | coach only | coach-agent tool + validator |
+| PR | Scope |
+|---|---|
+| 1 | Notification kinds: channels, the Notifications card, per-kind sync, tap routing. No new content; "what's next" moves to check-ins |
+| 2 | Training reminders: the ladder, runs left (reminder and Home), "still time", night-before tips, the check-in |
+| 3 | Stretching notification |
+| 4 | The runner's own reason, and the projection line |
 
-All copy ships in en/fr/es (`tu` / `tú`, no em dashes in fr/es).
+No PR here adds a model call or a server change. All copy ships in en/fr/es
+(`tu` / `tú`, no em dashes in fr/es). `docs/reminders.md` is updated by the PR
+that changes what it describes.
 
 ## Measuring it
 
-- The same two numbers as `docs/reminders.md`, compared for runners with
-  reminders on, before vs after PR 1.
-- `barriers_changed` by door: does anyone tick anything, and does the coach
-  offer convert or annoy (offers shown vs accepted).
-- Qualitative: ask the beta runner who asked for it.
+- `plan_generated` → `run_logged`, and 7-day activity, for runners with
+  reminders on.
+- New, analytics consent only: `notification_opened` `{kind}` and
+  `notification_kind_toggled` `{kind, on, from}`. Which rung a reminder was on
+  rides `notification_opened` as `{stage}`: whether the smaller ask and the
+  check-in get opened is the first thing to learn.
+- The runners who asked for this.
