@@ -195,7 +195,7 @@ function Overview({runs, settings, stretchLog = [], plan, races, period}: Window
 
   const stats = [
     {l:t("progress.stats.cards.totalDistance"), v:totKm.toFixed(1) + " km",    s:t("progress.stats.cards.runsCount", {n: runOnly.length}), c:"text-accent-fg"},
-    {l:t("progress.stats.cards.totalTime"),     v:(totTime/3600).toFixed(1) + " h", s:t("progress.stats.cards.movingTime"),     c:"text-violet-400"},
+    {l:t("progress.stats.cards.totalTime"),     v:(totTime/3600).toFixed(1) + " h", s:t("progress.stats.cards.movingTime"),     c:"text-type-other"},
     {l:t("progress.stats.cards.averagePace"),   v:fmt.pace(avgPace),             s:t("progress.stats.cards.minPerKm"),               c:"text-info-bright"},
     totElev > 0 && {l:t("progress.stats.cards.totalElevation"), v:Math.round(totElev).toLocaleString() + " m", s:t("progress.stats.cards.climbed"), c:"text-ok-bright"},
     bestPace && {l:t("progress.stats.cards.bestPace"),     v:fmt.pace(bestPace), s:t("progress.stats.cards.bestPaceSub"),            c:"text-warn-bright"},
@@ -210,7 +210,7 @@ function Overview({runs, settings, stretchLog = [], plan, races, period}: Window
   if (!runs.length) return (
     <div className="p-4 space-y-4">
       <div className="flex flex-col items-center justify-center pt-16 text-center gap-3">
-        <TrendingUp size={48} className="text-slate-700"/>
+        <TrendingUp size={48} className="text-fg-dim"/>
         <p className="text-fg-muted">{t("progress.stats.empty")}</p>
       </div>
       {stretchCard}

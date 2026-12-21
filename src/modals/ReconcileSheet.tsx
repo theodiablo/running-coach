@@ -65,7 +65,7 @@ export function ReconcileSheet({ session, runs, canMoveTo, onConfirm, onClose }:
                 + (on ? "border-accent bg-accent/10" : "border-line bg-page/40 hover:border-line-strong")}>
               <input type="radio" name="reconcile-run" value={r.id} checked={on}
                 onChange={() => setPicked(r.id)}
-                className="w-4 h-4 mt-0.5 accent-orange-500 flex-shrink-0"/>
+                className="w-4 h-4 mt-0.5 accent-accent flex-shrink-0"/>
               <span className="min-w-0">
                 <span className="block text-sm text-fg font-medium">
                   {fmt.sht(r.date) + (isCrossTraining(r) ? "" : " · " + r.km + " km")}
@@ -85,7 +85,7 @@ export function ReconcileSheet({ session, runs, canMoveTo, onConfirm, onClose }:
       {moves && (
         <label className="flex items-center gap-3 pt-3 border-t border-line cursor-pointer">
           <input type="checkbox" checked={move} onChange={e => setMove(e.target.checked)}
-            className="w-4 h-4 accent-orange-500 flex-shrink-0"/>
+            className="w-4 h-4 accent-accent flex-shrink-0"/>
           <span className="text-xs text-fg-subtle leading-snug">
             {t("dashboard.reconcile.move", { date: fmt.sht(run!.date) })}
           </span>

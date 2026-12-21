@@ -89,13 +89,13 @@ export function RaceFieldCard({ editionId, listed, ask, publicName, goalSec, onA
         <div className="flex flex-wrap gap-2">
           {canSeeList && (
             <button type="button" onClick={() => setList(true)}
-              className="min-h-[40px] px-3.5 rounded-xl bg-info/15 text-sky-200 hover:bg-info/25 text-xs font-bold transition-colors">
+              className="min-h-[40px] px-3.5 rounded-xl bg-info/15 text-info-fg-pale hover:bg-info/25 text-xs font-bold transition-colors">
               {t("races.field.card.seeList")}
             </button>
           )}
           {canChange && (
             <button type="button" onClick={() => setSheet(true)}
-              className="min-h-[40px] px-3.5 rounded-xl border border-line-strong hover:border-slate-400 text-fg-soft text-xs font-bold transition-colors">
+              className="min-h-[40px] px-3.5 rounded-xl border border-line-strong hover:border-line-hover text-fg-soft text-xs font-bold transition-colors">
               {joined ? t("races.field.card.change") : t("races.field.card.join")}
             </button>
           )}

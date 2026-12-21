@@ -37,7 +37,7 @@ export function GuidedWorkoutPanel({ display, live, hr }: GuidedWorkoutPanelProp
     return (
       <div className="bg-surface rounded-xl px-3 py-2.5 border border-ok/40 flex items-center gap-2.5">
         <Flag size={16} className="text-ok-bright shrink-0" />
-        <p className="flex-1 text-sm text-emerald-200">{t("tracker.guided.done")}</p>
+        <p className="flex-1 text-sm text-ok-fg-pale">{t("tracker.guided.done")}</p>
       </div>
     );
   }

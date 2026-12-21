@@ -81,7 +81,7 @@ export function RunCelebration({ celebration, run, onClose, cheers, share }: Pro
       {confetti && <Confetti />}
       <div role="dialog" aria-modal="true" aria-labelledby="run-celebration-title"
         onClick={() => { if (armed && !sharing && !badgeMoment) onClose(); }}
-        className="fixed inset-0 z-[2000] bg-slate-950/95 overflow-y-auto animate-overlay-fade">
+        className="fixed inset-0 z-[2000] bg-backdrop/95 overflow-y-auto animate-overlay-fade">
         <div className="min-h-full flex items-center justify-center px-6"
           style={{ paddingTop: "calc(1.5rem + var(--safe-top))", paddingBottom: "calc(1.5rem + var(--safe-bottom))" }}>
         <div className="max-w-sm w-full text-center space-y-4">

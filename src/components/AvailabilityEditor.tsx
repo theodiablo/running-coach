@@ -119,9 +119,9 @@ export function AvailabilityEditor({
           </span>
         </div>
         <div className="relative h-2 rounded-full overflow-hidden bg-surface">
-          <div className="absolute inset-y-0 left-0 bg-amber-900/40" style={{ width: loPct + "%" }}/>
-          <div className="absolute inset-y-0 bg-emerald-900/50" style={{ left: loPct + "%", width: (hiPct - loPct) + "%" }}/>
-          <div className="absolute inset-y-0 right-0 bg-amber-900/40" style={{ left: hiPct + "%" }}/>
+          <div className="absolute inset-y-0 left-0 bg-warn/20" style={{ width: loPct + "%" }}/>
+          <div className="absolute inset-y-0 bg-ok/20" style={{ left: loPct + "%", width: (hiPct - loPct) + "%" }}/>
+          <div className="absolute inset-y-0 right-0 bg-warn/20" style={{ left: hiPct + "%" }}/>
           <div className="absolute top-[-3px] h-[14px] w-[3px] rounded-full bg-white shadow transition-[left] duration-300"
             style={{ left: "calc(" + load.pct + "% - 1.5px)" }}/>
         </div>

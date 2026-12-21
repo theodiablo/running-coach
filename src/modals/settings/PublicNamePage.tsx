@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Card } from "../../components/ui/Card";
 import { Check, Loader, X } from "lucide-react";
 import { INPUT_CLS, LABEL_CLS } from "../../constants";
 import { Button } from "../../components/ui/Button";
@@ -103,13 +104,12 @@ export function PublicNamePage({ publicName, onSaved, clearGroupNews, showToast 
 
   if (publicName === undefined) {
     return (
-      <div className="rounded-2xl bg-surface p-4 space-y-3">
+      <Card className="space-y-3">
         <p className="text-sm text-fg-subtle">{t("settings.publicName.loadError")}</p>
-        <button type="button" onClick={retry} disabled={retrying}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-raised hover:bg-raised-hover text-sm font-semibold disabled:opacity-60">
+        <Button variant="secondary" onClick={retry} disabled={retrying}>
           {retrying && <Loader size={14} className="animate-spin"/>}{t("settings.publicName.retry")}
-        </button>
-      </div>
+        </Button>
+      </Card>
     );
   }
 
@@ -128,13 +128,13 @@ export function PublicNamePage({ publicName, onSaved, clearGroupNews, showToast 
         </p>
       </div>
 
-      <div className="rounded-2xl bg-surface p-4 space-y-2">
+      <Card className="space-y-2">
         <p className="text-xs font-semibold text-fg-muted">{t("settings.publicName.preview")}</p>
         <div className="flex items-center gap-3">
-          <span className="w-10 h-10 rounded-full bg-orange-700 text-orange-50 grid place-items-center text-sm font-extrabold">{initials(name)}</span>
+          <span className="w-10 h-10 rounded-full bg-accent-stronger text-fg grid place-items-center text-sm font-extrabold">{initials(name)}</span>
           <span className="font-bold text-fg-strong">{shown}</span>
         </div>
-      </div>
+      </Card>
 
       <div className="space-y-2.5">
         <p className="text-sm font-bold text-fg-subtle">{t("settings.publicName.whereTitle")}</p>
@@ -165,15 +165,13 @@ export function PublicNamePage({ publicName, onSaved, clearGroupNews, showToast 
       )}
 
       <div className="space-y-2">
-        <button type="button" onClick={() => write(name)} disabled={!name || !!issue || !changed || saving}
-          className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-3 rounded-xl text-sm font-bold transition-colors">
+        <Button size="lg" fullWidth onClick={() => write(name)} disabled={!name || !!issue || !changed || saving}>
           {saving && <Loader size={15} className="animate-spin"/>}{t("settings.publicName.save")}
-        </button>
+        </Button>
         {publicName && (
-          <button type="button" onClick={() => (groups.length || !groupsKnown ? setConfirmRemove(true) : write(null))} disabled={saving}
-            className="w-full py-2.5 text-sm font-semibold text-fg-muted hover:text-fg-soft disabled:opacity-40">
+          <Button variant="ghost" fullWidth onClick={() => (groups.length || !groupsKnown ? setConfirmRemove(true) : write(null))} disabled={saving}>
             {t("settings.publicName.remove")}
-          </button>
+          </Button>
         )}
         {publicName && <p className="text-xs text-fg-faint text-center">{t("settings.publicName.removeNote")}</p>}
       </div>

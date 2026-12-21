@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Field } from "../components/ui/Field";
 import { INPUT_CLS } from "../constants";
 import { HRZoneBar } from "../components/HRZoneBar";
 import { HrZonesInfo } from "../components/HrZonesInfo";
@@ -52,18 +53,18 @@ export function HRZones({settings, saveSettings}: HRZonesProps) {
         <HrZonesInfo settings={settings}/>
       </div>
       <div className="grid grid-cols-3 gap-3">
-        <div><label className="text-xs text-fg-muted block mb-1.5">{t("settings.hr.birthYear")}</label>
-          <input type="number" min={thisYear - 90} max={thisYear - 10} placeholder="1990" value={birthYear} onChange={e => setBirthYear(e.target.value)} onBlur={commit} className={INPUT_CLS}/></div>
-        <div><label className="text-xs text-fg-muted block mb-1.5">{t("settings.hr.maxHr")}</label>
-          <input type="number" min="100" max="230" placeholder={t("settings.hr.autoPlaceholder")} value={maxHR} onChange={e => setMaxHR(e.target.value)} onBlur={commit} className={INPUT_CLS}/></div>
-        <div><label className="text-xs text-fg-muted block mb-1.5">{t("settings.hr.restHr")}</label>
-          <input type="number" min="30" max="120" placeholder="60" value={restHR} onChange={e => setRestHR(e.target.value)} onBlur={commit} className={INPUT_CLS}/></div>
+        <Field id="hr-birth-year" label={t("settings.hr.birthYear")}>
+          <input id="hr-birth-year" type="number" min={thisYear - 90} max={thisYear - 10} placeholder="1990" value={birthYear} onChange={e => setBirthYear(e.target.value)} onBlur={commit} className={INPUT_CLS}/></Field>
+        <Field id="hr-max-hr" label={t("settings.hr.maxHr")}>
+          <input id="hr-max-hr" type="number" min="100" max="230" placeholder={t("settings.hr.autoPlaceholder")} value={maxHR} onChange={e => setMaxHR(e.target.value)} onBlur={commit} className={INPUT_CLS}/></Field>
+        <Field id="hr-rest-hr" label={t("settings.hr.restHr")}>
+          <input id="hr-rest-hr" type="number" min="30" max="120" placeholder="60" value={restHR} onChange={e => setRestHR(e.target.value)} onBlur={commit} className={INPUT_CLS}/></Field>
       </div>
 
       <div>
         {!mhrN && (
           <button type="button" onClick={estimateHR}
-            className="text-xs text-info-fg hover:text-sky-200 underline underline-offset-2 transition-colors">
+            className="text-xs text-info-fg hover:text-info-fg-pale underline underline-offset-2 transition-colors">
             {t("settings.hr.dontKnow")}
           </button>
         )}

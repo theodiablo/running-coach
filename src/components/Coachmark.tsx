@@ -31,9 +31,9 @@ export function Coachmark({ title, body, cta, onDismiss: spend, hint, anchor = "
           it stays out of the accessibility tree rather than announcing a second
           identical "Dismiss". */}
       <button aria-hidden tabIndex={-1} onClick={onDismiss}
-        className="fixed inset-0 z-10 w-full h-full bg-slate-950/60 cursor-default"/>
+        className="fixed inset-0 z-10 w-full h-full bg-backdrop/60 cursor-default"/>
       <div role="dialog" aria-label={title}
-        className="fixed right-3 z-40 w-60 bg-surface border border-accent/40 rounded-2xl p-3.5 shadow-xl shadow-slate-950/50 animate-pop"
+        className="fixed right-3 z-40 w-60 bg-surface border border-accent/40 rounded-2xl p-3.5 shadow-xl shadow-backdrop/50 animate-pop"
         style={anchor === "header"
           ? {top: "calc(52px + var(--safe-top))"}
           : {bottom: "calc(64px + var(--safe-bottom) + 56px)"}}>

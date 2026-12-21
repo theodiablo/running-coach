@@ -18,18 +18,19 @@ import { INPUT_CLS } from "../constants";
 const COLOURS: [string, string[]][] = [
   ["Surfaces", ["bg-page", "bg-surface", "bg-raised", "bg-raised-hover", "bg-ink", "bg-navy", "bg-navy-raised"]],
   ["Lines", ["bg-line-subtle", "bg-line", "bg-line-strong", "bg-line-hover"]],
-  ["Text", ["bg-fg", "bg-fg-strong", "bg-fg-soft", "bg-fg-subtle", "bg-fg-muted", "bg-fg-faint", "bg-fg-dim", "bg-on-accent", "bg-scrim"]],
-  ["Accent", ["bg-accent", "bg-accent-strong", "bg-accent-fg", "bg-accent-fg-soft", "bg-accent-fg-pale"]],
-  ["Status", ["bg-ok", "bg-ok-bright", "bg-ok-fg", "bg-warn", "bg-warn-bright", "bg-warn-fg", "bg-warn-fg-pale", "bg-danger", "bg-danger-strong", "bg-danger-stronger", "bg-danger-fg", "bg-danger-fg-soft", "bg-info", "bg-info-bright", "bg-info-fg"]],
+  ["Text", ["bg-fg", "bg-fg-strong", "bg-fg-soft", "bg-fg-subtle", "bg-fg-muted", "bg-fg-faint", "bg-fg-dim", "bg-on-accent", "bg-scrim", "bg-backdrop"]],
+  ["Accent", ["bg-accent", "bg-accent-strong", "bg-accent-stronger", "bg-accent-fg", "bg-accent-fg-soft", "bg-accent-fg-pale"]],
+  ["Status", ["bg-ok", "bg-ok-strong", "bg-ok-bright", "bg-ok-fg", "bg-ok-fg-pale", "bg-warn", "bg-warn-bright", "bg-warn-fg", "bg-warn-fg-pale", "bg-danger", "bg-danger-strong", "bg-danger-stronger", "bg-danger-fg", "bg-danger-fg-soft", "bg-danger-fg-pale", "bg-info", "bg-info-bright", "bg-info-fg", "bg-info-fg-pale"]],
   ["Stretching", ["bg-stretch", "bg-stretch-bright", "bg-stretch-fg", "bg-stretch-fg-pale"]],
   ["Session types", [
     "bg-type-easy", "bg-type-easy-tint", "bg-type-tempo", "bg-type-tempo-tint", "bg-type-intervals", "bg-type-intervals-tint",
     "bg-type-long", "bg-type-long-tint", "bg-type-race", "bg-type-race-tint", "bg-type-walk", "bg-type-walk-tint",
     "bg-type-other", "bg-type-other-tint",
   ]],
+  ["Plan phase", ["bg-phase-build", "bg-phase-build-tint"]],
 ];
 const SIZES = ["text-2xs", "text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl"];
-const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "danger", "success"];
+const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "danger", "quiet-danger", "success"];
 const BTN_SIZES: ButtonSize[] = ["sm", "md", "lg"];
 const TONES: NoticeTone[] = ["info", "accent", "warn", "error", "success"];
 
@@ -126,6 +127,7 @@ export default function Gallery() {
             <RowButton icon={<Settings size={18} className="text-accent-fg" />} title="Account" description="Email, password, language" />
             <RowButton icon={<HeartPulse size={18} className="text-accent-fg" />} title="Training profile" description="Heart-rate zones, coach memory" />
           </Card>
+          <Card><RowButton variant="inset" icon={<Bell size={16} className="text-accent-fg" />} title="Public name" description="Off" /></Card>
           <RowButton variant="boxed" icon={<CalendarDays size={18} />} title="Change the days" description="Pick which days you train" />
           <div role="radiogroup" aria-label="Race field" className="space-y-2">
             <RadioRow checked={radio === "in"} onClick={() => setRadio("in")} title="Count me in" description="Others see that one more runner is going" />
