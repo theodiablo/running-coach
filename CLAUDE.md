@@ -578,6 +578,7 @@ writes; the safety detectors read it, so reword it only with
 - `docs/watch-cta.md` — the public watch page's finish recap and web CTA (built); race context (design only, not built).
 - `docs/guided-workouts.md` — the recorder's "Today's run" + audio guidance: workout spec, compiler+engine, cue seams, native step engines.
 - `docs/reminders.md` — retention loop: overdue sessions, scheduled session reminders.
+- `docs/motivation.md` — reminders that give a reason (runs left, projection, tips) and the "what gets in the way" checklist the coach can propose changes to (design only, not built).
 - `docs/social.md` — social features: what is decided, what is rejected and why (rankings, leaderboards).
 - `docs/link-source.md` — which link brought a new runner: anonymous monthly count, Play install referrer, web stash.
 - `docs/share-card.md` — post-run share card: Canvas 2D rendering, pre-selection, route masking, web/native sharing, analytics.
