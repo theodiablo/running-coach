@@ -18,7 +18,14 @@
     "driftBody": "Two taps to fit it to where you are now.",
     "raceSoon": "{{race}} is in two weeks",
     "raceSoonGeneric": "Race day is in two weeks",
-    "raceSoonBody": "Want a plan for the time left?"
+    "raceSoonBody": "Want a plan for the time left?",
+    "youSaid": "You said: “{{why}}”.",
+    "gained_one": "You've gained {{count}} min on your {{goal}} goal this month.",
+    "gained_other": "You've gained {{count}} min on your {{goal}} goal this month.",
+    "onCourse": "On course for your {{goal}} goal.",
+    "estimate": "Current estimate {{est}}, goal {{goal}}.",
+    "closeGap_one": "{{count}} run to close the gap.",
+    "closeGap_other": "{{count}} runs to close the gap."
   },
   "tips": {
     "general": [
@@ -72,5 +79,11 @@
   "onboarding": {
     "title": "Remind me before each session",
     "body": "A short nudge before each planned run, so the plan does not quietly slip. You can turn it off any time."
+  },
+  "why": {
+    "labelRace": "Why this race? (optional)",
+    "labelOpen": "Why are you training? (optional)",
+    "placeholder": "Finish with my brother",
+    "hint": "We'll remind you of this when training gets hard. It appears in your notifications."
   }
 }

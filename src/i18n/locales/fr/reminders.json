@@ -18,7 +18,14 @@
     "driftBody": "Deux gestes pour l'ajuster à là où tu en es.",
     "raceSoon": "{{race}}, c'est dans deux semaines",
     "raceSoonGeneric": "La course, c'est dans deux semaines",
-    "raceSoonBody": "Tu veux un plan pour le temps qu'il reste ?"
+    "raceSoonBody": "Tu veux un plan pour le temps qu'il reste ?",
+    "youSaid": "Tu as dit : « {{why}} ».",
+    "gained_one": "Tu as gagné {{count}} min sur ton objectif de {{goal}} ce mois-ci.",
+    "gained_other": "Tu as gagné {{count}} min sur ton objectif de {{goal}} ce mois-ci.",
+    "onCourse": "Tu es dans les temps pour ton objectif de {{goal}}.",
+    "estimate": "Estimation actuelle {{est}}, objectif {{goal}}.",
+    "closeGap_one": "{{count}} séance pour combler l'écart.",
+    "closeGap_other": "{{count}} séances pour combler l'écart."
   },
   "tips": {
     "general": [
@@ -72,5 +79,11 @@
   "onboarding": {
     "title": "Me rappeler avant chaque séance",
     "body": "Un petit rappel avant chaque sortie prévue, pour que le plan ne glisse pas sans que tu t'en rendes compte. Tu peux le couper à tout moment."
+  },
+  "why": {
+    "labelRace": "Pourquoi cette course ? (facultatif)",
+    "labelOpen": "Pourquoi tu t'entraînes ? (facultatif)",
+    "placeholder": "Finir avec mon frère",
+    "hint": "On te le rappellera quand l'entraînement deviendra difficile. Ça apparaît dans tes notifications."
   }
 }

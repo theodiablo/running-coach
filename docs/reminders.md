@@ -105,6 +105,23 @@ A runner who never starts therefore has about seven session notifications
 pending (plus the race's own reminder and the check-ins), not 32; `MAX_PENDING`
 still caps an active runner's long plan.
 
+### The runner's reason and the projection
+
+Both arrive through `ReminderContext` and are optional (`docs/motivation.md`,
+Parts 4 and 5):
+
+- `why` (`settings.why`, asked beside the goal by `WhyField`) is quoted back
+  only where training has slipped: the smaller ask and the two check-ins.
+- `projection` (`goalProjection`, `src/utils/goalProjection.ts`) is one line in
+  the expanded text of a normal training-run reminder firing within
+  `PROJECTION_LEAD_DAYS` (it is baked at schedule time). It is the estimate
+  Stats shows for the goal race, gated on 4 timed runs in 4 weeks and one in
+  the last 2; a gap is always printed with the goal beside it, and never on the
+  smaller ask.
+
+A grant arriving on this device (`REMINDER_GRANT_EVENT`) re-runs both syncs:
+with the preference already on, nothing else would change.
+
 ### One non-session reminder: what's next
 
 `reminderSchedule` appends one entry, id `reminderId("whatsnext:" + race date)`,

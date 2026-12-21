@@ -373,3 +373,61 @@ describe("reminderSchedule · two weeks before the race", () => {
     expect(checks(planOf([...gone, sess("a", day(3)), late]))).toEqual([]);
   });
 });
+
+describe("reminderSchedule · the runner's own reason", () => {
+  const why = "finish with my brother";
+  const lapsed = [sess("p1", day(-5)), sess("p2", day(-3)), sess("p3", day(-1))];
+
+  it("is quoted on the smaller ask, in place of the generic line", () => {
+    const plan = planOf([...lapsed, sess("a", day(2)), sess("b", day(4)), sess("race", day(8), {type: "RACE"})]);
+    const r = reminderSchedule(plan, on, now, {why})[0]!;
+    expect(r.body).toBe("It still counts. You said: “finish with my brother”.");
+    expect(r.largeBody).toContain("you still get 2 runs in");
+    expect(r.largeBody).toContain("You said: “finish with my brother”.");
+  });
+
+  it("is quoted on the check-ins", () => {
+    const drift = reminderSchedule(planOf(Array.from({length: 10}, (_, i) => sess("s" + i, day(2 + i)))), on, now, {why}).at(-1)!;
+    expect(drift.stage).toBe("drift");
+    expect(drift.largeBody.split("\n")[1]).toBe("You said: “finish with my brother”.");
+  });
+
+  it("stays out of a reminder to a runner who is training", () => {
+    const r = reminderSchedule(planOf([sess("a", day(2))]), on, now, {why})[0]!;
+    expect(r.body + r.largeBody).not.toContain("You said");
+  });
+
+  it("adds nothing when the runner gave none", () => {
+    const r = reminderSchedule(planOf([...lapsed, sess("a", day(2))]), on, now, {why: "  "})[0]!;
+    expect(r.body).toBe("It still counts.");
+  });
+});
+
+describe("reminderSchedule · where the training is heading", () => {
+  const plan = planOf([sess("a", day(2)), sess("b", day(4)), sess("far", day(12)), sess("race", day(20), {type: "RACE"})]);
+  const line = (projection: object, p: Plan = plan, i = 0) =>
+    reminderSchedule(p, on, now, {projection: {goalSec: 7200, estSec: 8040, over: true, gainedSec: 0, ...projection}})[i]!.largeBody.split("\n")[2];
+
+  it("prints the estimate with the goal beside it, and the runs left to close it", () => {
+    expect(line({})).toBe("Current estimate 2:14, goal 2:00. 3 runs to close the gap.");
+  });
+
+  it("leads with a gain, then with being on course", () => {
+    expect(line({gainedSec: 250})).toBe("You've gained 4 min on your 2:00 goal this month.");
+    expect(line({estSec: 7100, over: false})).toBe("On course for your 2:00 goal.");
+  });
+
+  it("is only baked into reminders firing within a week", () => {
+    const far = reminderSchedule(plan, on, now, {projection: {goalSec: 7200, estSec: 8040, over: true, gainedSec: 0}})[2]!;
+    expect(far.sessionId).toBe("far");
+    expect(far.largeBody).not.toContain("estimate");
+  });
+
+  it("never rides the smaller ask, the race or cross-training", () => {
+    const lapsed = planOf([sess("p1", day(-5)), sess("p2", day(-3)), sess("p3", day(-1)), sess("a", day(2)),
+      sess("x", day(3), {type: "OTHER", km: 0}), sess("race", day(5), {type: "RACE"})]);
+    const got = reminderSchedule(lapsed, on, now, {projection: {goalSec: 7200, estSec: 8040, over: true, gainedSec: 0}});
+    expect(got).toHaveLength(3);
+    for (const r of got) expect(r.largeBody).not.toContain("estimate");
+  });
+});

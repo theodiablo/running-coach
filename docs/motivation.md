@@ -1,7 +1,7 @@
 # Motivation: notifications that help a runner start, and keep going
 
-**Status: Parts 1 to 3 are built (`docs/reminders.md` and `docs/stretching.md`
-hold how); Parts 4 and 5 are design only.** This doc is the shared understanding before the code. The open
+**Status: Parts 1 to 5 are built (`docs/reminders.md` and `docs/stretching.md`
+hold how); "Later" is design only.** This doc is the shared understanding before the code. The open
 questions were decided by the maintainer on 2026-12-21; each is marked
 **Decided** where it sits.
 

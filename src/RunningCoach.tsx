@@ -44,6 +44,7 @@ import { syncSessionReminders, clearSessionReminders, REMINDER_GRANT_EVENT } fro
 import { listenNotifTaps, type NotifTap } from "./notify/taps";
 import { syncStretchReminder } from "./notify/stretchReminder";
 import { stretchReminderDue, stretchRemindersOn } from "./utils/stretchReminder";
+import { goalProjection } from "./utils/goalProjection";
 import { StretchReminderRow } from "./components/StretchReminderRow";
 import { prefsFrom } from "./utils/sessionReminders";
 import { catalogueRaceLabel, findEdition, editionLabel, loadCatalogue, raceDateChanges, secondaryRaces } from "./utils/races";
@@ -628,10 +629,14 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     window.addEventListener(REMINDER_GRANT_EVENT, bump);
     return () => window.removeEventListener(REMINDER_GRANT_EVENT, bump);
   }, []);
-  const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace].join("|");
+  const today = useToday();
+  const reminderGoal = useMemo(() => goalProjection({ runs, settings, participations: races.participations, today,
+    elevationOf: id => (findEdition(id)?.edition?.elevation ?? null) as number | null }), [runs, settings, races.participations, today]);
+  const reminderWhy = settings.why ?? "";
+  const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace, reminderWhy, JSON.stringify(reminderGoal)].join("|");
   useEffect(() => {
     if (loading) return;
-    void syncSessionReminders(plan, prefsFrom(settings), { runs, raceName: reminderRace });
+    void syncSessionReminders(plan, prefsFrom(settings), { runs, raceName: reminderRace, why: reminderWhy, projection: reminderGoal });
     // `settings` is read through the serialized reminderKey so an unrelated
     // settings edit doesn't re-schedule the whole plan. The language is in the
     // key because the notification text is baked by t() at schedule time —
@@ -876,7 +881,6 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
 
   const { previewTargetGoal, updateTargetGoal, updatePlanDays, horizonNote, dismissHorizon, setRaceInPlan, applyRaceDateChange, keepRaceDate } = usePlanActions({
     plan, settings, races, runs, uid, setPlan, savePlan, restorePlan, saveSettings, saveRaces, commitRaces, showToast });
-  const today = useToday();
   // The stretching notification: the morning after a long run, by Home's own rule. Same `loading` guard.
   const stretchNotifOn = stretchRemindersOn(settings);
   // The text is baked by t() at schedule time, so a language switch re-syncs.

@@ -4,6 +4,7 @@ import { estMin, ymd } from "./format";
 import { mainRace } from "./planPhase";
 import { daysBetween } from "./raceTargets";
 import { isTrainingRun, runsLeft } from "./runsLeft";
+import { raceClock, type GoalProjection } from "./goalProjection";
 import type { Plan, PlanSession, SettingsState } from "../types";
 
 // Pure scheduling math for plan-session reminders. Device-free on purpose: the
@@ -21,7 +22,16 @@ export type ReminderPrefs = {
 export type ReminderStage = "normal" | "small" | "drift" | "race" | "whatsNext";
 
 // What the schedule reads besides the plan: the run log (activity resets the ladder) and the race's name.
-export type ReminderContext = { runs?: readonly { date?: string }[] | null; raceName?: string | null; max?: number };
+export type ReminderContext = {
+  runs?: readonly { date?: string }[] | null;
+  raceName?: string | null;
+  // The runner's own reason (settings.why), and where the training is heading (goalProjection).
+  why?: string | null | undefined;
+  projection?: GoalProjection | null | undefined;
+  max?: number;
+};
+// The projection is baked at schedule time, so only reminders firing soon may carry it.
+export const PROJECTION_LEAD_DAYS = 7;
 
 export type ScheduledReminder = {
   id: number;
@@ -129,13 +139,29 @@ const tipFor = (s: PlanSession): string => {
 // No pace suffix: describeSession already embeds it wherever it is meaningful,
 // and appending fmt.pace unconditionally rendered "· --:--/km" on WALK, OTHER
 // and any coach-authored session without one.
-function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, small: boolean, race: string) {
+const youSaid = (why: string) => (why ? t("reminders.notif.youSaid", {why}) : "");
+
+// One line on the goal. A gain first, then "on course"; a gap always has the goal beside the estimate.
+function projectionLine(p: GoalProjection, left: number | null): string {
+  const goal = raceClock(p.goalSec);
+  if (p.gainedSec) return t("reminders.notif.gained", {count: Math.round(p.gainedSec / 60), goal});
+  if (!p.over) return t("reminders.notif.onCourse", {goal});
+  const gap = t("reminders.notif.estimate", {est: raceClock(p.estSec), goal});
+  return left ? gap + " " + t("reminders.notif.closeGap", {count: left}) : gap;
+}
+
+type TextOpts = { small: boolean; race: string; why: string; projection: GoalProjection | null };
+
+function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, {small, race, why, projection}: TextOpts) {
   const eve = prefs.leadDays === 1;
   const left = isTrainingRun(s) ? runsLeft(plan, s.date) : null;
   const tip = eve && isTrainingRun(s) ? "\n" + tipFor(s) : "";
   if (small && isTrainingRun(s)) {
-    const body = [t("reminders.notif.smallBody"), left ? t("reminders.notif.stillTime", {count: left.count, race}) : ""].filter(Boolean).join(" ");
-    return {title: t(eve ? "reminders.notif.smallTomorrow" : "reminders.notif.smallToday"), body, largeBody: body + tip};
+    const still = left ? t("reminders.notif.stillTime", {count: left.count, race}) : "";
+    // The collapsed line has room for one reason: theirs, when they gave one.
+    const body = [t("reminders.notif.smallBody"), youSaid(why) || still].filter(Boolean).join(" ");
+    const large = [t("reminders.notif.smallBody"), still, youSaid(why)].filter(Boolean).join(" ");
+    return {title: t(eve ? "reminders.notif.smallTomorrow" : "reminders.notif.smallToday"), body, largeBody: large + tip};
   }
   const title = left
     ? t("reminders.notif.runsTo", {count: left.count, race, day: t(eve ? "reminders.notif.runTomorrow" : "reminders.notif.runToday")})
@@ -144,7 +170,8 @@ function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, small: boolea
   const km = Number(s.km) || 0;
   const est = estMin(km, Number(s.pace) || 0);
   const body = [type, km > 0 ? km + " km" : "", est ? "~" + est : ""].filter(Boolean).join(" · ");
-  return {title, body, largeBody: body + "\n" + describeSession(s) + tip};
+  const heading = projection && isTrainingRun(s) ? "\n" + projectionLine(projection, left?.count ?? null) : "";
+  return {title, body, largeBody: body + "\n" + describeSession(s) + heading + tip};
 }
 
 const dayAt = (date: string, prefs: ReminderPrefs, plusDays = 0): Date => {
@@ -170,6 +197,9 @@ export function reminderSchedule(
   const named = bare.length <= RACE_NAME_MAX ? bare : "";
   const race = named || t("reminders.notif.raceDay");
   const ahead = (at: Date) => at.getTime() > now.getTime();
+  const why = (ctx.why ?? "").trim();
+  const projection = ctx.projection ?? null;
+  const soon = now.getTime() + PROJECTION_LEAD_DAYS * 86400000;
   const out: ScheduledReminder[] = [];
 
   for (const s of sessions) {
@@ -180,12 +210,12 @@ export function reminderSchedule(
     if (rung === "drift") {
       const body = t("reminders.notif.driftBody");
       out.push({id: reminderId(s.id), kind: "checkin", target: "changePlan", stage: "drift", at, sessionId: s.id,
-        title: t("reminders.notif.drift"), body, largeBody: body});
+        title: t("reminders.notif.drift"), body, largeBody: [body, youSaid(why)].filter(Boolean).join("\n")});
       continue;
     }
     const small = rung === "small";
     out.push({id: reminderId(s.id), kind: "session", target: "session", stage: small && isTrainingRun(s) ? "small" : "normal",
-      at, sessionId: s.id, ...textFor(s, prefs, plan, small, race)});
+      at, sessionId: s.id, ...textFor(s, prefs, plan, {small, race, why, projection: at.getTime() <= soon ? projection : null})});
   }
 
   // Quiet has one exception: the date still moves while the app is closed.
@@ -198,9 +228,10 @@ export function reminderSchedule(
     if (ahead(at) && (rung === "quiet" || rung === "drift")) {
       const key = "racecheck:" + raceDate;
       const body = t("reminders.notif.raceSoonBody");
+      const largeBody = [body, youSaid(why)].filter(Boolean).join("\n");
       out.push({id: reminderId(key), kind: "checkin", target: "changePlan", stage: "race", at, sessionId: key,
         title: named ? t("reminders.notif.raceSoon", {race: named}) : t("reminders.notif.raceSoonGeneric"),
-        body, largeBody: body});
+        body, largeBody});
     }
   }
 

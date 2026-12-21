@@ -94,6 +94,8 @@ export type SettingsState = Record<string, unknown> & {
   stretchSuggest?: boolean;
   stretchVoice?: boolean;
   stretchDismissed?: string;
+  // The runner's own reason for training, in their words (≤ WHY_MAX); played back in notifications.
+  why?: string;
   // The morning-after-a-long-run notification (shells only). Absent = off; an explicit opt-in.
   stretchReminders?: boolean;
   // The sheet's "remind me tomorrow morning" offer was shown once; Settings keeps the switch.
