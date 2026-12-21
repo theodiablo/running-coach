@@ -1,7 +1,8 @@
 # Motivation: notifications that help a runner start, and keep going
 
 **Status: design only, not built.** This doc is the shared understanding before
-any code. Sections marked **Open** are decisions still to make.
+any code. The open questions were decided by the maintainer on 2026-12-21;
+each is marked **Decided** where it sits.
 
 ## Why
 
@@ -98,11 +99,11 @@ kind: a training reminder lands on Home with that session in front (Start run /
 I did it); a check-in opens `ChangePlanSheet`; stretching opens the routine
 (`openStretch`, which already refuses while a recorder is open).
 
-**Open:** buttons on the notification itself ("Move to tomorrow"). Needs a check
-of what the plugin can do without opening the app on both platforms; not in v1.
+**Not in v1:** buttons on the notification itself ("Move to tomorrow"). Needs a
+check of what the plugin can do without opening the app on both platforms.
 
-**Open:** room for a fourth kind later, "Friends" (race group, cheers). Named
-here only so the list is designed with it in mind; nothing schedules it.
+A fourth kind, "Friends" (race group, cheers), is likely later. Named here only
+so the list is designed with it in mind; nothing schedules it.
 
 ## Part 2: training reminders that notice
 
@@ -131,14 +132,14 @@ untouched (neither done nor skipped) with no run logged since.
 - "Just 15 minutes" is a floor we can honestly offer for any running session;
   cross-training sessions keep the normal reminder.
 
-**Open:** the thresholds (3, 6, 14 days). They decide how many reminders a
-runner who never starts receives in total: with 3 sessions a week, about two
-weeks of pings, then one check-in, then silence.
+**Decided:** the thresholds are 3 sessions, 6 sessions, 14 days. A runner who
+never starts, at 3 sessions a week, gets about two weeks of pings, then one
+check-in, then silence.
 
-**Open:** whether quiet is truly final, or one last check-in fires two weeks
-before race day ("San Sebastián is in two weeks. Want a plan for the time
-left?"). Proposal: yes, exactly one, because the date is the one thing that
-changes while the app is closed.
+**Decided:** quiet has one exception. A last check-in fires two weeks before
+race day ("San Sebastián is in two weeks. Want a plan for the time left?"),
+exactly once, because the date is the one thing that changes while the app is
+closed. Only when the quiet started before that day.
 
 ### 2b. Runs left before the race
 
@@ -152,7 +153,7 @@ changes while the app is closed.
   Home**, beside the existing "days to go", so web runners get it too. One
   helper, both surfaces.
 
-**Open:** the 8-week window (6 is punchier, 12 covers a whole plan).
+**Decided:** 8 weeks.
 
 ### 2c. "Still time"
 
@@ -197,11 +198,11 @@ second one only exists if the runner opens the app. That is the gap.
   sheet after a long run ("Remind me tomorrow morning"), and always available
   in the Notifications card.
 
-**Open:** the time. Proposal: 08:30 local, fixed, not the training-reminder
-time (which is usually an evening). A setting only if someone asks.
+**Decided:** 08:30 local, fixed, not the training-reminder time (which is
+usually an evening). A setting only if someone asks.
 
-**Open:** a same-evening nudge when the cool-down was closed without
-stretching. Proposal: no. The runner just declined it on screen.
+**Decided:** no same-evening nudge when the cool-down was closed without
+stretching. The runner just declined it on screen.
 
 ## Part 4: the runner's own reason
 
@@ -214,8 +215,9 @@ brother").
 - An optional field on the existing goal step, not a new onboarding step.
 - The field says where it shows: "We'll remind you of this when training gets
   hard. It appears in your notifications."
-- Never sent anywhere but the runner's own devices in v1. **Open:** adding it
-  to the coach's context, as untrusted runner-provided text like Coach memory.
+- **Decided:** it stays on the runner's own devices in v1. Adding it to the
+  coach's context (as untrusted runner-provided text, like Coach memory) is a
+  later call.
 
 ## Part 5: where the training is heading (runners with data)
 
