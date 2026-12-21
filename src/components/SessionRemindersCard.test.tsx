@@ -204,5 +204,6 @@ describe("the stretching row", () => {
     renderCard({});
     fireEvent.click(screen.getByRole("checkbox", {name: /Stretching/i}));
     expect(screen.getByText(/the morning after a long run/i, {selector: "strong"})).toBeInTheDocument();
+    expect(screen.getByRole("dialog", {name: "Stretching reminders"})).toBeInTheDocument();
   });
 });

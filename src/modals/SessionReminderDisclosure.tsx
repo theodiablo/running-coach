@@ -12,11 +12,12 @@ type SessionReminderDisclosureProps = { onAccept: () => void; onCancel: () => vo
 export function SessionReminderDisclosure({ onAccept, onCancel, kind = "session" }: SessionReminderDisclosureProps) {
   const { t } = useTranslation();
   const stretch = kind === "stretch";
+  const title = t(stretch ? "reminders.disclosure.titleStretch" : "reminders.disclosure.title");
   return (
-    <Modal onClose={onCancel} label={t("reminders.disclosure.title")} width="lg" padding="none" spacing="none">
+    <Modal onClose={onCancel} label={title} width="lg" padding="none" spacing="none">
       <div className="px-4 py-3 border-b border-line flex items-center gap-2">
         <BellRing size={16} className="text-accent-fg" />
-        <p className="font-semibold text-sm">{t("reminders.disclosure.title")}</p>
+        <p className="font-semibold text-sm">{title}</p>
       </div>
       <div className="p-4 space-y-3 text-sm text-fg-subtle">
         <p><Trans i18nKey={stretch ? "reminders.disclosure.introStretch" : "reminders.disclosure.intro"} components={{ bold: <strong /> }} /></p>

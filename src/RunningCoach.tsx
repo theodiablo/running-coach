@@ -40,7 +40,7 @@ import { MomentShareGate } from "./modals/MomentShareGate";
 import { YearStoryGate } from "./modals/YearStoryGate";
 import { runAchievements, isPersonalBest, type EffortRank } from "./utils/bestEfforts";
 import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
-import { syncSessionReminders, clearSessionReminders } from "./notify/sessionReminders";
+import { syncSessionReminders, clearSessionReminders, REMINDER_GRANT_EVENT } from "./notify/sessionReminders";
 import { listenNotifTaps, type NotifTap } from "./notify/taps";
 import { syncStretchReminder } from "./notify/stretchReminder";
 import { stretchReminderDue, stretchRemindersOn } from "./utils/stretchReminder";
@@ -621,6 +621,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // launch. Same rule as the store: an unpopulated state must never become a destructive write.
   // The newest run and the race's name are in the key: a logged run resets the reminder ladder.
   const reminderRace = catalogueRaceLabel(mainRace(plan, settings)?.editionId, races.participations, "");
+  // A grant given on this device after the preference was already on changes nothing else: re-sync on it.
+  const [grantNonce, setGrantNonce] = useState(0);
+  useEffect(() => {
+    const bump = () => setGrantNonce(n => n + 1);
+    window.addEventListener(REMINDER_GRANT_EVENT, bump);
+    return () => window.removeEventListener(REMINDER_GRANT_EVENT, bump);
+  }, []);
   const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace].join("|");
   useEffect(() => {
     if (loading) return;
@@ -630,7 +637,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // key because the notification text is baked by t() at schedule time —
     // without it, pending reminders keep the language they were written in.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
-  }, [plan, reminderKey, loading]);
+  }, [plan, reminderKey, grantNonce, loading]);
 
   // Back online: retry queued route uploads straight away — they otherwise wait
   // for the next app load, and a killed app never reaches it. The app_state blob
@@ -878,7 +885,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (loading) return;
     void syncStretchReminder(stretchNotifOn
       ? stretchReminderDue({ runs, plan, log: stretchLog, now: new Date(), dismissedOn: settings.stretchDismissed }) : null);
-  }, [runs, plan, stretchLog, stretchNotifOn, settings.stretchDismissed, notifLang, today, loading]);
+  }, [runs, plan, stretchLog, stretchNotifOn, settings.stretchDismissed, notifLang, today, grantNonce, loading]);
   const dateChanges = raceDateChanges(races.participations, catalogue,
     { editionId: settings.targetEditionId, raceDate: settings.raceDate }, races.dateAcks, today);
 

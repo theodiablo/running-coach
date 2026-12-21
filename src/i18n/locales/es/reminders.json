@@ -66,7 +66,8 @@
     "accept": "Activar recordatorios",
     "cancel": "Ahora no",
     "introStretch": "Running Coach puede enviarte un <bold>recordatorio de estiramientos la mañana siguiente a una tirada larga</bold>.",
-    "bullet2Stretch": "Solo llega después de una tirada larga o una carrera, y desaparece si ya has estirado."
+    "bullet2Stretch": "Solo llega después de una tirada larga o una carrera, y desaparece si ya has estirado.",
+    "titleStretch": "Recordatorios de estiramientos"
   },
   "onboarding": {
     "title": "Recuérdame antes de cada sesión",

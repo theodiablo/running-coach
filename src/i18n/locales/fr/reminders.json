@@ -66,7 +66,8 @@
     "accept": "Activer les rappels",
     "cancel": "Plus tard",
     "introStretch": "Running Coach peut t'envoyer un <bold>rappel d'étirements le lendemain matin d'une sortie longue</bold>.",
-    "bullet2Stretch": "Il n'arrive qu'après une sortie longue ou une course, et disparaît si tu t'es déjà étiré."
+    "bullet2Stretch": "Il n'arrive qu'après une sortie longue ou une course, et disparaît si tu t'es déjà étiré.",
+    "titleStretch": "Rappels d'étirements"
   },
   "onboarding": {
     "title": "Me rappeler avant chaque séance",

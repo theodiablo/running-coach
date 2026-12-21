@@ -66,7 +66,8 @@
     "accept": "Turn on reminders",
     "cancel": "Not now",
     "introStretch": "Running Coach can send you a <bold>stretching reminder the morning after a long run</bold>.",
-    "bullet2Stretch": "It only comes after a long run or a race, and disappears if you have already stretched."
+    "bullet2Stretch": "It only comes after a long run or a race, and disappears if you have already stretched.",
+    "titleStretch": "Stretching reminders"
   },
   "onboarding": {
     "title": "Remind me before each session",

@@ -17,11 +17,16 @@ const OURS: NotifKind[] = ["session", "checkin"];
 const readMarker = (key: string) => {
   try { return localStorage.getItem(key) === "1"; } catch { return false; }
 };
+// Fired when this install's OS grant appears: whatever was waiting on it can be scheduled now.
+export const REMINDER_GRANT_EVENT = "rc-reminder-grant";
+
 const writeMarker = (key: string, on: boolean) => {
+  const gained = on && key === SESSION_NOTIF_AUTH_KEY && !readMarker(key);
   try {
     if (on) localStorage.setItem(key, "1");
     else localStorage.removeItem(key);
   } catch { /* storage unavailable */ }
+  if (gained) window.dispatchEvent(new Event(REMINDER_GRANT_EVENT));
 };
 
 // Last known state of THIS install's OS grant (the synced preference says nothing about

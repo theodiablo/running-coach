@@ -65,3 +65,16 @@ describe("syncStretchReminder", () => {
     expect(sent.title + " " + sent.body).not.toMatch(/recover faster|sore|injur|prevent/i);
   });
 });
+
+describe("the grant arriving on this device", () => {
+  it("announces itself once, so a preference that was already on gets scheduled", async () => {
+    const { refreshReminderGrant, REMINDER_GRANT_EVENT } = await import("./sessionReminders");
+    localStorage.removeItem(SESSION_NOTIF_AUTH_KEY);
+    const heard = vi.fn();
+    window.addEventListener(REMINDER_GRANT_EVENT, heard);
+    await refreshReminderGrant();
+    await refreshReminderGrant();
+    window.removeEventListener(REMINDER_GRANT_EVENT, heard);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+});
