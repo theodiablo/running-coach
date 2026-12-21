@@ -13,18 +13,19 @@ type SessionRemindersCardProps = {
   settings: SettingsState;
   saveSettings: (settings: SettingsState) => void;
   plan: Plan | null;
+  lastRunDate?: string | undefined;
 };
 
 // The Notifications card: one row per kind (docs/motivation.md). Shells only: absent on
 // web, where there is nothing to turn on. The preference is synced; the OS grant is
 // per-device, so enabling on a second phone re-runs the disclosure and the prompt there.
-export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRemindersCardProps) {
+export function SessionRemindersCard({ settings, saveSettings, plan, lastRunDate }: SessionRemindersCardProps) {
   const { t } = useTranslation();
   const { prefs, on, denied, muted, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "settings");
   const now = useNow();
   if (!isNative) return null;
 
-  const preview = on ? nextReminderPreview(plan, prefs, new Date(now)) : null;
+  const preview = on ? nextReminderPreview(plan, prefs, new Date(now), { runs: lastRunDate ? [{ date: lastRunDate }] : [] }) : null;
 
   return (
     <div className="bg-surface rounded-2xl p-4 space-y-3">

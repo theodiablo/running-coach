@@ -3,7 +3,38 @@
     "today": "Séance aujourd'hui",
     "tomorrow": "Séance demain",
     "whatsNext": "Et maintenant ?",
-    "whatsNextBody": "Ta récupération est terminée. Choisis ton prochain objectif, ou continue simplement à progresser."
+    "whatsNextBody": "Ta récupération est terminée. Choisis ton prochain objectif, ou continue simplement à progresser.",
+    "runTomorrow": "Séance demain",
+    "runToday": "Séance aujourd'hui",
+    "runsTo_one": "{{day}} · la dernière avant {{race}}",
+    "runsTo_other": "{{day}} · {{count}} séances avant {{race}}",
+    "raceDay": "la course",
+    "smallTomorrow": "Demain : juste 15 minutes",
+    "smallToday": "Aujourd'hui : juste 15 minutes",
+    "smallBody": "Ça compte quand même.",
+    "stillTime_one": "Il reste encore une séance à caser avant {{race}}.",
+    "stillTime_other": "Commence maintenant et tu peux encore caser {{count}} séances avant {{race}}.",
+    "drift": "Ton plan a avancé sans toi",
+    "driftBody": "Deux gestes pour l'ajuster à là où tu en es.",
+    "raceSoon": "{{race}}, c'est dans deux semaines",
+    "raceSoonGeneric": "La course, c'est dans deux semaines",
+    "raceSoonBody": "Tu veux un plan pour le temps qu'il reste ?"
+  },
+  "tips": {
+    "general": [
+      "Prépare tes affaires ce soir.",
+      "Choisis ton parcours maintenant, demain il n'y aura plus qu'à partir.",
+      "Bloque le créneau dans ton agenda.",
+      "Dis à quelqu'un que tu cours demain."
+    ],
+    "long": [
+      "Prévois où tu trouveras de l'eau.",
+      "Choisis une boucle qui repasse par chez toi, pour pouvoir raccourcir."
+    ],
+    "hard": [
+      "Trouve une portion plate pour les parties rapides.",
+      "L'échauffement fait partie de la séance : pars doucement."
+    ]
   },
   "kinds": {
     "session": "Rappels d'entraînement",

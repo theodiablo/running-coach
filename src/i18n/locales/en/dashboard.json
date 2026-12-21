@@ -7,6 +7,8 @@
     "summary": "{{distance}} km · goal {{goal}} · {{pace}}/km",
     "summaryNoGoal": "{{distance}}km · no time goal set",
     "daysToGo": "days to go",
+    "runsLeft_one": "1 run left",
+    "runsLeft_other": "{{count}} runs left",
     "nextUp": "Next up: ",
     "daysShort": "{{days}}d",
     "setupLabel": "Your plan",

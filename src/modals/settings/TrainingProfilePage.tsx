@@ -16,9 +16,10 @@ type TrainingProfilePageProps = {
   saveUserContext: (context: UserContextState) => void;
   onOpenCoach?: (() => void) | undefined;
   plan?: Plan | null | undefined;
+  lastRunDate?: string | undefined;
 };
 
-export function TrainingProfilePage({ settings, saveSettings, userContext, saveUserContext, onOpenCoach, plan }: TrainingProfilePageProps) {
+export function TrainingProfilePage({ settings, saveSettings, userContext, saveUserContext, onOpenCoach, plan, lastRunDate }: TrainingProfilePageProps) {
   const { t } = useTranslation();
   const sourceMemory = userContext?.notes || "";
   const [memorySource, setMemorySource] = useState(sourceMemory);
@@ -39,7 +40,7 @@ export function TrainingProfilePage({ settings, saveSettings, userContext, saveU
         <HRZones settings={settings} saveSettings={saveSettings}/>
       </div>
 
-      <SessionRemindersCard settings={settings} saveSettings={saveSettings} plan={plan ?? null}/>
+      <SessionRemindersCard settings={settings} saveSettings={saveSettings} plan={plan ?? null} lastRunDate={lastRunDate}/>
 
       <div className="bg-surface rounded-2xl p-4 space-y-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-fg-soft">{t("stretch.settings.title")}</p>

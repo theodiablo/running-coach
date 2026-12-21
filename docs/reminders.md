@@ -73,6 +73,37 @@ Web gets nothing here, and the card is **absent** rather than disabled — there
 nothing a browser user could do with it. Native reach is roughly 10 of 25 users
 today; that limitation is understood and accepted for v1.
 
+### The ladder, runs left, tips and check-ins
+
+Designed in `docs/motivation.md` (Part 2); the rules live in
+`reminderSchedule`:
+
+- **The ladder.** Each session gets a rung from how many current-build
+  sessions before it went untouched with no run logged since: normal, then
+  (from `SMALL_ASK_AFTER`) "just 15 minutes", then one `drift` check-in (at
+  `CHECKIN_AFTER`, or two idle weeks) that opens `ChangePlanSheet`, then
+  nothing. The schedule is written assuming the future stays untouched: any
+  activity opens the app, which rebuilds it. The check-in belongs to the one
+  session where the threshold is first crossed, so once that moment has passed
+  it is never sent again and the runner is left alone.
+- **What resets it**, all derived, nothing stored: a done or skipped session, a
+  logged run on or after a session's date (`ctx.runs`), and a rebuild (carried
+  sessions are `past-` prefixed and do not count). A hand edit or a coach edit
+  does not.
+- **Quiet has one exception**: a `race` check-in `RACE_CHECKIN_DAYS` before the
+  main race, only if the reminders were already quiet by then.
+- **Runs left** (`src/utils/runsLeft.ts`, the one definition, also Home's race
+  card): untouched training runs up to the main race, shown from
+  `RUNS_LEFT_WINDOW_DAYS` out. The race's name is used only when short enough
+  not to truncate the title.
+- **The tip**: one line on evening-before reminders, picked by session id so a
+  re-sync never changes it.
+- The effect's key carries the newest run's date and the race's name, so a
+  logged run re-syncs the schedule.
+
+A runner who never starts therefore has at most seven notifications pending,
+not 32; `MAX_PENDING` still caps an active runner's long plan.
+
 ### One non-session reminder: what's next
 
 `reminderSchedule` appends one entry, id `reminderId("whatsnext:" + race date)`,

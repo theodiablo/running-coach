@@ -1,7 +1,7 @@
 # Motivation: notifications that help a runner start, and keep going
 
-**Status: Part 1 is built (`docs/reminders.md` holds how); Parts 2 to 5 are
-design only.** This doc is the shared understanding before the code. The open
+**Status: Parts 1 and 2 are built (`docs/reminders.md` holds how); Parts 3 to 5
+are design only.** This doc is the shared understanding before the code. The open
 questions were decided by the maintainer on 2026-12-21; each is marked
 **Decided** where it sits.
 
@@ -121,6 +121,11 @@ untouched (neither done nor skipped) with no run logged since.
 | after the check-in | **quiet.** No more reminders until the runner does something: logs a run, marks a session, or changes the plan | none |
 
 - A session marked **skipped** is not untouched: the runner answered.
+- "Changes the plan" means a rebuild (goal, availability, style): it is what the
+  check-in opens, and the only plan change the schedule can see without storing
+  anything. Moving one session by hand does not reset the ladder.
+- A runner who turns reminders on while already past the check-in gets none
+  until they act; the race check-in still applies.
 - **It needs no state and works offline.** The whole schedule is written ahead
   (up to 32 reminders). Each future reminder is written *assuming the sessions
   before it stay untouched*: if the runner does run, they open the app, the

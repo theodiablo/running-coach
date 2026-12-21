@@ -180,7 +180,7 @@ choice either way.
   `{hadRuns:boolean}` when it starts a plan for a runner who never answered
   (`src/RunningCoach.tsx`). Enums only, never a race or a time.
 - "Change my plan" (`docs/training-plan.md`): `plan_change_opened`
-  `{source:"plan"|"overdue"}` when the sheet is opened, and
+  `{source:"plan"|"overdue"|"notification"}` when the sheet is opened, and
   `plan_change_picked` `{choice:"goal"|"avail"|"style"|"session"|"coach"}`
   for the answer (`src/views/PlanView.tsx`, `src/RunningCoach.tsx`). Enums
   only. It answers whether runners now find how to change their plan, and
@@ -393,8 +393,10 @@ choice either way.
   - `session_reminders_toggled` `{on, from:"settings"|"onboarding"}`
     (`useSessionReminders`: Settings' card, and the onboarding summary's row), when
     the switch actually takes effect (after the OS grant).
-  - `notification_opened` `{kind:"session"|"checkin"}` (`RunningCoach`, via
-    `listenNotifTaps`): the runner tapped one of our scheduled notifications.
+  - `notification_opened` `{kind:"session"|"checkin", stage:"normal"|"small"|
+    "drift"|"race"|"whatsNext"}` (`RunningCoach`, via `listenNotifTaps`): the
+    runner tapped one of our scheduled notifications, and which rung of the
+    reminder ladder it was written on (`docs/motivation.md`).
   - `stretch_started` `{routine, variant}` (`StretchSheet`, same enums as
     `stretch_completed`): the denominator for completion.
 - Also firing, with their real props: `guided_workout_started`

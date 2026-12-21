@@ -7,6 +7,8 @@
     "summary": "{{distance}} km · objetivo {{goal}} · {{pace}}/km",
     "summaryNoGoal": "{{distance}} km · sin objetivo de tiempo",
     "daysToGo": "días restantes",
+    "runsLeft_one": "1 sesión restante",
+    "runsLeft_other": "{{count}} sesiones restantes",
     "nextUp": "Próxima: ",
     "daysShort": "{{days}} d",
     "setupLabel": "Tu plan",

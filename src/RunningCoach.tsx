@@ -43,7 +43,7 @@ import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
 import { syncSessionReminders, clearSessionReminders } from "./notify/sessionReminders";
 import { listenNotifTaps, type NotifTap } from "./notify/taps";
 import { prefsFrom } from "./utils/sessionReminders";
-import { findEdition, editionLabel, loadCatalogue, raceDateChanges, secondaryRaces } from "./utils/races";
+import { catalogueRaceLabel, findEdition, editionLabel, loadCatalogue, raceDateChanges, secondaryRaces } from "./utils/races";
 import { addRace, addEdition } from "./races";
 import { deleteRoute, removePendingRoute, getAllRoutes, restoreRoutes, flushPendingRoutes } from "./routes";
 import { clearStaleLiveRun } from "./live/publisher";
@@ -616,10 +616,12 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // `loading` is load-bearing: before hydration `plan` is null and `settings` is defaults, so
   // an unguarded run would take the disabled branch and cancel every pending reminder on ANY
   // launch. Same rule as the store: an unpopulated state must never become a destructive write.
-  const reminderKey = JSON.stringify(prefsFrom(settings)) + "|" + i18n.language;
+  // The newest run and the race's name are in the key: a logged run resets the reminder ladder.
+  const reminderRace = catalogueRaceLabel(mainRace(plan, settings)?.editionId, races.participations, "");
+  const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace].join("|");
   useEffect(() => {
     if (loading) return;
-    void syncSessionReminders(plan, prefsFrom(settings));
+    void syncSessionReminders(plan, prefsFrom(settings), { runs, raceName: reminderRace });
     // `settings` is read through the serialized reminderKey so an unrelated
     // settings edit doesn't re-schedule the whole plan. The language is in the
     // key because the notification text is baked by t() at schedule time —
@@ -1106,7 +1108,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Opens the Plan tab straight on its goal editor (the one-shot request is
   // cleared by setTab on the way out).
   const openPlanGoalEdit = () => { setPlanEditNonce(n => n + 1); setTab("plan"); };
-  const openChangePlan = (source: "overdue") => {
+  const openChangePlan = (source: "overdue" | "notification") => {
     track("plan_change_opened", { source });
     setPlanChangeNonce(n => n + 1); setTab("plan");
   };
@@ -1226,8 +1228,10 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // A tapped notification lands on Home, where the session (or the "what's next" sheet) is
   // waiting. A tab switch only, never goHome: dismissing an open sheet answers it for the runner.
   const onNotifTap = useEffectEvent((tap: NotifTap) => {
-    track("notification_opened", { kind: tap.kind });
-    if (!recorderOpen && !hasDismissable()) setTab("dash");
+    track("notification_opened", { kind: tap.kind, stage: tap.stage });
+    if (recorderOpen || hasDismissable()) return;
+    if (tap.target === "changePlan" && plan) openChangePlan("notification");
+    else setTab("dash");
   });
   useEffect(() => {
     if (loading) return;
@@ -1590,7 +1594,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       {showRestore && <LazyGate onError={chunkFail(RestoreS, () => setShowRestore(false))}><RestoreS.C onRestore={handleRestore}     onClose={() => setShowRestore(false)}/></LazyGate>}
       {showSettings && <LazyGate cover onError={() => { SettingsS.reset(); closeSettings(); showToast(t("coach.errors.transport.offline"), "err"); }}><SettingsS.C
         settings={settings} saveSettings={saveSettings} userContext={userContext} saveUserContext={saveUserContext} showToast={showToast}
-        scanImportsNow={shared.scanImportsNow} user={user} plan={plan} initialPage={settingsPage ?? undefined}
+        scanImportsNow={shared.scanImportsNow} user={user} plan={plan} lastRunDate={runs[0]?.date} initialPage={settingsPage ?? undefined}
         publicName={publicName} onPublicNameSaved={setPublicName} clearGroupNews={clearGroupNews}
         isPremium={isPremium} premiumOpen={premiumOpen} premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium}
         canRate={!!reviewChannel?.link} onRate={review.rateFromSettings}

@@ -1,6 +1,9 @@
 import { t } from "../i18n";
 import { describeSession } from "./sessionDesc";
 import { estMin, ymd } from "./format";
+import { mainRace } from "./planPhase";
+import { daysBetween } from "./raceTargets";
+import { isTrainingRun, runsLeft } from "./runsLeft";
 import type { Plan, PlanSession, SettingsState } from "../types";
 
 // Pure scheduling math for plan-session reminders. Device-free on purpose: the
@@ -15,11 +18,18 @@ export type ReminderPrefs = {
   leadDays: 0 | 1;
 };
 
+export type ReminderStage = "normal" | "small" | "drift" | "race" | "whatsNext";
+
+// What the schedule reads besides the plan: the run log (activity resets the ladder) and the race's name.
+export type ReminderContext = { runs?: readonly { date?: string }[] | null; raceName?: string | null; max?: number };
+
 export type ScheduledReminder = {
   id: number;
   // Which notification kind carries it (src/notify/kinds.ts), and where a tap on it leads.
   kind: "session" | "checkin";
-  target: "session" | "whatsNext";
+  target: "session" | "whatsNext" | "changePlan";
+  // The ladder rung it was written on (docs/motivation.md, "The ladder").
+  stage: ReminderStage;
   at: Date;
   sessionId: string;
   title: string;
@@ -69,56 +79,144 @@ export function fireAt(date: string, prefs: ReminderPrefs): Date {
   return new Date(y!, (m || 1) - 1, (d || 1) - prefs.leadDays, hh, mm, 0, 0);
 }
 
+// The ladder's thresholds, in consecutive untouched sessions (docs/motivation.md, "The ladder").
+export const SMALL_ASK_AFTER = 3;
+export const CHECKIN_AFTER = 6;
+export const CHECKIN_IDLE_DAYS = 14;
+// One last check-in this many days before the race, if the reminders had gone quiet by then.
+export const RACE_CHECKIN_DAYS = 14;
+// A race name longer than this would truncate the notification title.
+const RACE_NAME_MAX = 20;
+// Sessions a rebuild carried over (carryProgress) belong to the plan before it.
+const HISTORY_PREFIX = "past-";
+
+type Rung = "normal" | "small" | "drift" | "quiet";
+
+// Each session's rung, walking the plan in date order. A streak is consecutive untouched sessions
+// of the current build with no run logged since; it is written ASSUMING the future stays
+// untouched, since any activity opens the app and rebuilds the schedule.
+function ladder(sessions: PlanSession[], lastRun: string): Map<string, Rung> {
+  const rungs = new Map<string, Rung>();
+  let streak = 0, start = "", crossed = false;
+  for (const s of sessions) {
+    if (s.type === "RACE") continue;
+    if (s.done || s.skipped || s.id.startsWith(HISTORY_PREFIX) || s.date <= lastRun) {
+      streak = 0; crossed = false;
+      rungs.set(s.id, "normal");
+      continue;
+    }
+    const due = streak >= CHECKIN_AFTER || (streak >= SMALL_ASK_AFTER && daysBetween(start, s.date) >= CHECKIN_IDLE_DAYS);
+    rungs.set(s.id, crossed ? "quiet" : due ? "drift" : streak >= SMALL_ASK_AFTER ? "small" : "normal");
+    if (due) crossed = true;
+    if (!streak) start = s.date;
+    streak++;
+  }
+  return rungs;
+}
+
+const tipFor = (s: PlanSession): string => {
+  const pool = [
+    ...(t("reminders.tips.general", {returnObjects: true}) as string[]),
+    ...(s.type === "LONG" ? t("reminders.tips.long", {returnObjects: true}) as string[] : []),
+    ...(s.type === "TEMPO" || s.type === "INTERVALS" ? t("reminders.tips.hard", {returnObjects: true}) as string[] : []),
+  ];
+  // Rotated by session id, so a re-sync never changes a reminder's text.
+  return pool[reminderId(s.id) % pool.length] ?? "";
+};
+
 // No pace suffix: describeSession already embeds it wherever it is meaningful,
 // and appending fmt.pace unconditionally rendered "· --:--/km" on WALK, OTHER
 // and any coach-authored session without one.
-function textFor(s: PlanSession, prefs: ReminderPrefs) {
-  const title = prefs.leadDays === 1 ? t("reminders.notif.tomorrow") : t("reminders.notif.today");
+function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, small: boolean, race: string) {
+  const eve = prefs.leadDays === 1;
+  const left = isTrainingRun(s) ? runsLeft(plan, s.date) : null;
+  const tip = eve && isTrainingRun(s) ? "\n" + tipFor(s) : "";
+  if (small && isTrainingRun(s)) {
+    const body = [t("reminders.notif.smallBody"), left ? t("reminders.notif.stillTime", {count: left.count, race}) : ""].filter(Boolean).join(" ");
+    return {title: t(eve ? "reminders.notif.smallTomorrow" : "reminders.notif.smallToday"), body, largeBody: body + tip};
+  }
+  const title = left
+    ? t("reminders.notif.runsTo", {count: left.count, race, day: t(eve ? "reminders.notif.runTomorrow" : "reminders.notif.runToday")})
+    : eve ? t("reminders.notif.tomorrow") : t("reminders.notif.today");
   const type = t("common.types." + s.type, {defaultValue: String(s.type)});
   const km = Number(s.km) || 0;
   const est = estMin(km, Number(s.pace) || 0);
   const body = [type, km > 0 ? km + " km" : "", est ? "~" + est : ""].filter(Boolean).join(" · ");
-  return {title, body, largeBody: body + "\n" + describeSession(s)};
+  return {title, body, largeBody: body + "\n" + describeSession(s) + tip};
 }
 
-// Every reminder that should currently be pending, soonest first. Only future, untouched
-// sessions qualify (a done/skipped one must never ping), so it is recomputed from the plan
-// on every change rather than patched.
+const dayAt = (date: string, prefs: ReminderPrefs, plusDays = 0): Date => {
+  const [y, m, d] = date.split("-").map(Number);
+  return fireAt(ymd(new Date(y!, (m || 1) - 1, (d || 1) + plusDays + prefs.leadDays)), prefs);
+};
+
+// Every notification that should currently be pending, soonest first: the per-session reminders
+// on their ladder rung, and the rare plan check-ins. Only future, untouched sessions qualify (a
+// done/skipped one must never ping), so it is recomputed from the plan on every change.
 export function reminderSchedule(
   plan: Plan | null,
   prefs: ReminderPrefs,
   now: Date,
-  max: number = MAX_PENDING,
+  ctx: ReminderContext = {},
 ): ScheduledReminder[] {
   if (!prefs.enabled || !plan?.weeks?.length) return [];
+  const sessions = plan.weeks.flatMap(w => w.sessions).filter(s => !!s.date).sort((a, b) => a.date.localeCompare(b.date));
+  const lastRun = (ctx.runs ?? []).reduce((max, r) => (r.date && r.date > max ? r.date : max), "");
+  const rungs = ladder(sessions, lastRun);
+  const named = (ctx.raceName ?? "").trim();
+  const race = named && named.length <= RACE_NAME_MAX ? named : t("reminders.notif.raceDay");
+  const ahead = (at: Date) => at.getTime() > now.getTime();
   const out: ScheduledReminder[] = [];
-  for (const w of plan.weeks) {
-    for (const s of w.sessions) {
-      if (s.done || s.skipped || !s.date) continue;
-      const at = fireAt(s.date, prefs);
-      if (at.getTime() <= now.getTime()) continue;
-      const {title, body, largeBody} = textFor(s, prefs);
-      out.push({id: reminderId(s.id), kind: "session", target: "session", at, sessionId: s.id, title, body, largeBody});
+
+  for (const s of sessions) {
+    if (s.done || s.skipped) continue;
+    const at = fireAt(s.date, prefs);
+    const rung = rungs.get(s.id) ?? "normal";
+    if (!ahead(at) || rung === "quiet") continue;
+    if (rung === "drift") {
+      const body = t("reminders.notif.driftBody");
+      out.push({id: reminderId(s.id), kind: "checkin", target: "changePlan", stage: "drift", at, sessionId: s.id,
+        title: t("reminders.notif.drift"), body, largeBody: body});
+      continue;
+    }
+    const small = rung === "small";
+    out.push({id: reminderId(s.id), kind: "session", target: "session", stage: small && isTrainingRun(s) ? "small" : "normal",
+      at, sessionId: s.id, ...textFor(s, prefs, plan, small, race)});
+  }
+
+  // Quiet has one exception: the date still moves while the app is closed.
+  const raceDate = mainRace(plan)?.date;
+  if (raceDate) {
+    const at = dayAt(raceDate, prefs, -RACE_CHECKIN_DAYS);
+    const day = ymd(at);
+    const before = sessions.filter(s => s.type !== "RACE" && s.date < day).pop();
+    if (ahead(at) && before && rungs.get(before.id) === "quiet") {
+      const key = "racecheck:" + raceDate;
+      const body = t("reminders.notif.raceSoonBody");
+      out.push({id: reminderId(key), kind: "checkin", target: "changePlan", stage: "race", at, sessionId: key,
+        title: named && named.length <= RACE_NAME_MAX ? t("reminders.notif.raceSoon", {race: named}) : t("reminders.notif.raceSoonGeneric"),
+        body, largeBody: body});
     }
   }
-  // The one non-session reminder: the recovery after the race is over. It lives
-  // on the plan that carries the recovery, so a new plan (the answer to it) drops it.
+
+  // The recovery after the race is over. It lives on the plan that carries the recovery,
+  // so a new plan (the answer to it) drops it.
   const until = plan.recovery?.until;
   if (until && plan.recovery?.race) {
     // The day after the last easy day, so "your recovery is over" is true when it fires.
-    const [y, m, d] = until.split("-").map(Number);
-    const at = fireAt(ymd(new Date(y!, (m || 1) - 1, (d || 1) + 1)), prefs);
+    const at = dayAt(until, prefs, 1 - prefs.leadDays);
     const key = "whatsnext:" + plan.recovery.race;
-    if (at.getTime() > now.getTime()) {
+    if (ahead(at)) {
       const body = t("reminders.notif.whatsNextBody");
-      out.push({id: reminderId(key), kind: "checkin", target: "whatsNext", at, sessionId: key, title: t("reminders.notif.whatsNext"), body, largeBody: body});
+      out.push({id: reminderId(key), kind: "checkin", target: "whatsNext", stage: "whatsNext", at, sessionId: key,
+        title: t("reminders.notif.whatsNext"), body, largeBody: body});
     }
   }
-  return out.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, Math.max(0, max));
+  return out.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, Math.max(0, ctx.max ?? MAX_PENDING));
 }
 
 // Short "next up" line for the settings screen, so the toggle can say what the
 // user will actually receive. Null when nothing is scheduled.
-export function nextReminderPreview(plan: Plan | null, prefs: ReminderPrefs, now: Date): Date | null {
-  return reminderSchedule(plan, prefs, now, 1)[0]?.at ?? null;
+export function nextReminderPreview(plan: Plan | null, prefs: ReminderPrefs, now: Date, ctx: ReminderContext = {}): Date | null {
+  return reminderSchedule(plan, prefs, now, {...ctx, max: 1})[0]?.at ?? null;
 }

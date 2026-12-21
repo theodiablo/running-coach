@@ -20,15 +20,20 @@ beforeEach(() => { listener = null; vi.clearAllMocks(); });
 
 describe("notifTap", () => {
   it("routes a session reminder to its session", () => {
-    expect(notifTap({ kind: "session-reminder", target: "session", sessionId: "a" })).toEqual({ kind: "session", target: "session" });
+    expect(notifTap({ kind: "session-reminder", target: "session", sessionId: "a" })).toEqual({ kind: "session", target: "session", stage: "normal" });
   });
 
-  it("routes the check-in to what's next", () => {
-    expect(notifTap({ kind: "plan-checkin", target: "whatsNext" })).toEqual({ kind: "checkin", target: "whatsNext" });
+  it("routes the check-ins to what's next and to the plan change, with their rung", () => {
+    expect(notifTap({ kind: "plan-checkin", target: "whatsNext", stage: "whatsNext" })).toEqual({ kind: "checkin", target: "whatsNext", stage: "whatsNext" });
+    expect(notifTap({ kind: "plan-checkin", target: "changePlan", stage: "drift" })).toEqual({ kind: "checkin", target: "changePlan", stage: "drift" });
+  });
+
+  it("reads an unknown target or rung as the plain reminder", () => {
+    expect(notifTap({ kind: "session-reminder", target: "elsewhere", stage: "loud" })).toEqual({ kind: "session", target: "session", stage: "normal" });
   });
 
   it("falls back to the session for a reminder scheduled before targets existed", () => {
-    expect(notifTap({ kind: "session-reminder", sessionId: "a" })).toEqual({ kind: "session", target: "session" });
+    expect(notifTap({ kind: "session-reminder", sessionId: "a" })).toEqual({ kind: "session", target: "session", stage: "normal" });
   });
 
   it("ignores notifications that are not ours", () => {
@@ -44,7 +49,7 @@ describe("listenNotifTaps", () => {
     listenNotifTaps(onTap);
     await Promise.resolve();
     listener!({ actionId: "tap", notification: { extra: { kind: "session-reminder" } } });
-    expect(onTap).toHaveBeenCalledWith({ kind: "session", target: "session" });
+    expect(onTap).toHaveBeenCalledWith({ kind: "session", target: "session", stage: "normal" });
   });
 
   it("ignores a dismissal and a foreign notification", async () => {
