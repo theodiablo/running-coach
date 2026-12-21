@@ -30,7 +30,7 @@ const COLOURS: [string, string[]][] = [
   ["Plan phase", ["bg-phase-build", "bg-phase-build-tint"]],
 ];
 const SIZES = ["text-2xs", "text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl"];
-const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "danger", "success"];
+const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "danger", "quiet-danger", "success"];
 const BTN_SIZES: ButtonSize[] = ["sm", "md", "lg"];
 const TONES: NoticeTone[] = ["info", "accent", "warn", "error", "success"];
 

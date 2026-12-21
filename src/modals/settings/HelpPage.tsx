@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Card } from "../../components/ui/Card";
 import { Calendar, ChevronDown, HeartPulse, PersonStanding, TrendingUp } from "lucide-react";
 import { PlanInfoBody } from "../../components/PlanInfo";
 import { PredictionsInfoBody } from "../../components/PredictionsInfo";
@@ -30,7 +31,7 @@ export function HelpPage({ settings }: { settings?: SettingsState }) {
         {topics.map(({ id, Icon, title, body }) => {
           const expanded = open === id;
           return (
-            <div key={id} className="bg-surface rounded-2xl overflow-hidden">
+            <Card key={id} padding="none" className="overflow-hidden">
               <button type="button" onClick={() => { setOpen(expanded ? null : id); if (!expanded) track("explainer_opened", { topic: id, from: "help" }); }} aria-expanded={expanded}
                 className="w-full flex items-center gap-3 p-4 text-left hover:bg-raised/40 transition-colors">
                 <Icon size={18} className="text-accent-fg shrink-0"/>
@@ -38,7 +39,7 @@ export function HelpPage({ settings }: { settings?: SettingsState }) {
                 <ChevronDown size={16} className={"text-fg-faint shrink-0 transition-transform " + (expanded ? "rotate-180" : "")}/>
               </button>
               {expanded && <div className="px-4 pb-4 space-y-4 text-sm text-fg-subtle leading-relaxed">{body}</div>}
-            </div>
+            </Card>
           );
         })}
       </div>

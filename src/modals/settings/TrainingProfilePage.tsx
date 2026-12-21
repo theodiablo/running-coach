@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation, Trans } from "react-i18next";
+import { Card } from "../../components/ui/Card";
 import { INPUT_CLS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_WARN_CHARS, USER_CONTEXT_NOTICE_CHARS } from "../../constants";
 import { HRZones } from "../../views/HRZones";
 import { SessionRemindersCard } from "../../components/SessionRemindersCard";
@@ -35,13 +36,13 @@ export function TrainingProfilePage({ settings, saveSettings, userContext, saveU
 
   return (
     <>
-      <div className="bg-surface rounded-2xl p-4">
+      <Card>
         <HRZones settings={settings} saveSettings={saveSettings}/>
-      </div>
+      </Card>
 
       <SessionRemindersCard settings={settings} saveSettings={saveSettings} plan={plan ?? null}/>
 
-      <div className="bg-surface rounded-2xl p-4 space-y-3">
+      <Card className="space-y-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-fg-soft">{t("stretch.settings.title")}</p>
         {([["stretchSuggest", "suggest"], ["stretchVoice", "voice"]] as const).map(([key, copy]) => {
           const on = settings[key] !== false;
@@ -55,9 +56,9 @@ export function TrainingProfilePage({ settings, saveSettings, userContext, saveU
             </div>
           );
         })}
-      </div>
+      </Card>
 
-      <div className="bg-surface rounded-2xl p-4 space-y-3">
+      <Card className="space-y-3">
         <div>
           <p className="text-sm font-semibold text-fg-soft">{t("settings.memory.title")}</p>
           <p className="text-xs text-fg-muted mt-1">{t("settings.memory.desc")}</p>
@@ -79,7 +80,7 @@ export function TrainingProfilePage({ settings, saveSettings, userContext, saveU
             {memory.length} / {USER_CONTEXT_MAX_CHARS}
           </p>
         </div>
-      </div>
+      </Card>
     </>
   );
 }
