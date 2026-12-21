@@ -114,10 +114,12 @@ Parts 4 and 5):
   only where training has slipped: the smaller ask and the two check-ins.
 - `projection` (`goalProjection`, `src/utils/goalProjection.ts`) is one line in
   the expanded text of a normal training-run reminder firing within
-  `PROJECTION_LEAD_DAYS` (it is baked at schedule time). It is the estimate
-  Stats shows for the goal race, gated on 4 timed runs in 4 weeks and one in
+  `PROJECTION_LEAD_DAYS` (it is baked at schedule time). It uses
+  Stats' models for the goal race over its own fixed 12 weeks (so the two can
+  differ by a run at the window's edge), gated on 4 timed runs in 4 weeks and one in
   the last 2; a gap is always printed with the goal beside it, and never on the
-  smaller ask.
+  smaller ask or after the race. A gain compares the same model at both ends
+  and needs the earlier month to pass the same gate.
 
 A grant arriving on this device (`REMINDER_GRANT_EVENT`) re-runs both syncs:
 with the preference already on, nothing else would change.

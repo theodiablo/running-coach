@@ -221,6 +221,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     setDraft(ps.slice());
     setDraftDate(futureDate(settings.raceDate, todayStr));
     setDraftGoal(settings.goalSec);
+    setDraftWhy(settings.why ?? "");
     setDraftDist(settings.distanceKm || "");
     setDraftElev(settings.raceElevation || 0);
     setDraftStyle(isStyleId(settings.planStyle) ? settings.planStyle : null);

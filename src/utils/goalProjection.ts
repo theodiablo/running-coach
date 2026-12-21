@@ -7,7 +7,7 @@ import { bestEffortAnchor, hrModelAnchor, hrModelUsable, riegel } from "./predic
 import { goalGap, raceTargets } from "./raceTargets";
 
 // Where the training is heading against the goal, for a reminder (docs/motivation.md, Part 5).
-// The same estimate Progress → Stats shows; null unless the log supports saying anything.
+// The models Progress → Stats uses, over a fixed window; null unless the log supports saying anything.
 export const PROJECTION_WINDOW_DAYS = 84;
 export const PROJECTION_MIN_RUNS = 4;
 export const PROJECTION_RECENT_DAYS = 28;
@@ -27,30 +27,39 @@ type Args = {
 
 const timed = (r: Run) => !isCrossTraining(r) && (Number(r.km) || 0) >= 3 && (r.durationSec ?? 0) > 0;
 
-// The estimate for `dEq` flat-equivalent km from the runs of the window ending on `asOf`.
-function estimate(runs: readonly Run[], settings: SettingsState, asOf: string, dEq: number): number | null {
+// Enough recent evidence, as of `asOf`, to say anything about that moment.
+function supported(runs: readonly Run[], asOf: string): boolean {
+  const recent = runs.filter(r => timed(r) && r.date <= asOf);
+  return recent.filter(r => r.date > addDays(asOf, -PROJECTION_RECENT_DAYS)).length >= PROJECTION_MIN_RUNS
+    && recent.some(r => r.date > addDays(asOf, -PROJECTION_FRESH_DAYS));
+}
+
+// Both models' estimates for `dEq` flat-equivalent km from the window ending on `asOf` (hr null when unusable).
+function estimates(runs: readonly Run[], settings: SettingsState, asOf: string, dEq: number): { best: number; hr: number | null } | null {
   const from = addDays(asOf, -PROJECTION_WINDOW_DAYS);
-  const window = runs.filter(r => !isCrossTraining(r) && r.date > from && r.date <= asOf);
+  const all = runs.filter(r => r.date > from && r.date <= asOf);
+  const window = all.filter(r => !isCrossTraining(r));
   const best = bestEffortAnchor(window);
   if (!best) return null;
-  const effMax = effectiveMaxHR(settings) || window.reduce((m, r) => Math.max(m, r.hrMax || r.hr || 0), 0);
+  // Observed max HR counts every activity, as Stats does.
+  const effMax = effectiveMaxHR(settings) || all.reduce((m, r) => Math.max(m, r.hrMax || r.hr || 0), 0);
   const hr = hrModelAnchor(window, effMax, settings.restHR || 60, best);
-  return hrModelUsable(hr) ? riegel(hr.durationSec, hr.km, dEq) : riegel(best.durationSec, best.km, dEq);
+  return { best: riegel(best.durationSec, best.km, dEq), hr: hrModelUsable(hr) ? riegel(hr.durationSec, hr.km, dEq) : null };
 }
 
 export function goalProjection({ runs, settings, participations, today, elevationOf }: Args): GoalProjection | null {
   const target = raceTargets(participations, settings, today, elevationOf).find(t => t.isGoal);
-  if (!target) return null;
-  const recent = runs.filter(r => timed(r) && r.date <= today);
-  if (recent.filter(r => r.date > addDays(today, -PROJECTION_RECENT_DAYS)).length < PROJECTION_MIN_RUNS) return null;
-  if (!recent.some(r => r.date > addDays(today, -PROJECTION_FRESH_DAYS))) return null;
+  if (!target || !supported(runs, today)) return null;
   const dEq = target.distanceKm + VERT_COST * target.elevation / 1000;
-  const est = estimate(runs, settings, today, dEq);
+  const now = estimates(runs, settings, today, dEq);
+  const est = now ? now.hr ?? now.best : null;
   const gap = est ? goalGap(settings, target, est) : null;
-  if (!est || !gap) return null;
-  const before = estimate(runs, settings, addDays(today, -PROJECTION_RECENT_DAYS), dEq);
-  const gained = before ? Math.round(before - est) : 0;
-  return { goalSec: gap.goalSec, estSec: Math.round(est), over: gap.over, gainedSec: gained >= PROJECTION_MIN_GAIN_SEC ? gained : 0 };
+  if (!now || !est || !gap) return null;
+  // A gain compares like with like: the same model at both ends, and an earlier month that had the runs too.
+  const then = addDays(today, -PROJECTION_RECENT_DAYS);
+  const before = supported(runs, then) ? estimates(runs, settings, then, dEq) : null;
+  const gained = !before ? 0 : now.hr !== null && before.hr !== null ? before.hr - now.hr : before.best - now.best;
+  return { goalSec: gap.goalSec, estSec: Math.round(est), over: gap.over, gainedSec: gained >= PROJECTION_MIN_GAIN_SEC ? Math.round(gained) : 0 };
 }
 
 // A finish time as a runner says it: "2:14" from an hour up, "48:30" below.

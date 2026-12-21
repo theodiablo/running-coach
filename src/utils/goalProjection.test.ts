@@ -28,22 +28,29 @@ describe("goalProjection", () => {
   });
 
   it("measures what the last four weeks gained", () => {
-    const older = [run(-35, 10, 360), run(-40, 8, 365)];
+    const older = [run(-30, 10, 360), run(-35, 8, 365), run(-40, 8, 365), run(-45, 6, 370)];
     const got = project([...block(330), ...older])!;
     expect(got.gainedSec).toBeGreaterThan(60);
+    expect(got.gainedSec).toBeLessThan(900);
     // Nothing older to compare with: no gain is claimed.
     expect(project(block(330))!.gainedSec).toBe(0);
   });
 
   it("never reports a loss as a gain", () => {
-    expect(project([...block(360), run(-35, 10, 330)])!.gainedSec).toBe(0);
+    const faster = [run(-30, 10, 330), run(-35, 8, 335), run(-40, 8, 335), run(-45, 6, 340)];
+    expect(project([...block(360), ...faster])!.gainedSec).toBe(0);
+  });
+
+  it("claims no gain against a month that had too little to judge", () => {
+    // One slow jog before a break is not a baseline.
+    expect(project([...block(330), run(-40, 3, 480)])!.gainedSec).toBe(0);
   });
 
   it("needs four timed runs of 3 km in four weeks", () => {
     expect(block(330)).toHaveLength(PROJECTION_MIN_RUNS);
     expect(project(block(330).slice(1))).toBeNull();
     expect(project([...block(330).slice(1), run(-3, 2, 330)])).toBeNull();
-    expect(project([...block(330).slice(1), run(-3, 20, 0, { type: "OTHER", km: 0, durationSec: 3600 })])).toBeNull();
+    expect(project([...block(330).slice(1), run(-3, 20, 120, { type: "OTHER" })])).toBeNull();
   });
 
   it("needs a run in the last two weeks", () => {

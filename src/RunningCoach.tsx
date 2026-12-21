@@ -631,7 +631,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   }, []);
   const today = useToday();
   const reminderGoal = useMemo(() => goalProjection({ runs, settings, participations: races.participations, today,
-    elevationOf: id => (findEdition(id)?.edition?.elevation ?? null) as number | null }), [runs, settings, races.participations, today]);
+    elevationOf: id => (findEdition(id)?.edition?.elevation ?? null) as number | null }),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- findEdition reads the catalogue cache, which loads after boot
+    [runs, settings, races.participations, today, catalogue]);
   const reminderWhy = settings.why ?? "";
   const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace, reminderWhy, JSON.stringify(reminderGoal)].join("|");
   useEffect(() => {

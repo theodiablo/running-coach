@@ -417,6 +417,16 @@ describe("reminderSchedule · where the training is heading", () => {
     expect(line({estSec: 7100, over: false})).toBe("On course for your 2:00 goal.");
   });
 
+  it("calls a gap that rounds away on course", () => {
+    expect(line({goalSec: 8031, estSec: 8051})).toBe("On course for your 2:14 goal.");
+  });
+
+  it("stays off the recovery runs after the race", () => {
+    const p = planOf([sess("a", day(1)), sess("race", day(2), {type: "RACE"}), sess("rec", day(5))]);
+    const got = reminderSchedule(p, on, now, {projection: {goalSec: 7200, estSec: 8040, over: true, gainedSec: 0}});
+    expect(got.find(r => r.sessionId === "rec")!.largeBody).not.toContain("estimate");
+  });
+
   it("is only baked into reminders firing within a week", () => {
     const far = reminderSchedule(plan, on, now, {projection: {goalSec: 7200, estSec: 8040, over: true, gainedSec: 0}})[2]!;
     expect(far.sessionId).toBe("far");

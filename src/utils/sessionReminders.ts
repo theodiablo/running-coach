@@ -145,8 +145,10 @@ const youSaid = (why: string) => (why ? t("reminders.notif.youSaid", {why}) : ""
 function projectionLine(p: GoalProjection, left: number | null): string {
   const goal = raceClock(p.goalSec);
   if (p.gainedSec) return t("reminders.notif.gained", {count: Math.round(p.gainedSec / 60), goal});
-  if (!p.over) return t("reminders.notif.onCourse", {goal});
-  const gap = t("reminders.notif.estimate", {est: raceClock(p.estSec), goal});
+  // Level to the minute is on course: "estimate 2:14, goal 2:14" would contradict itself.
+  const est = raceClock(p.estSec);
+  if (!p.over || est === goal) return t("reminders.notif.onCourse", {goal});
+  const gap = t("reminders.notif.estimate", {est, goal});
   return left ? gap + " " + t("reminders.notif.closeGap", {count: left}) : gap;
 }
 
@@ -200,6 +202,8 @@ export function reminderSchedule(
   const why = (ctx.why ?? "").trim();
   const projection = ctx.projection ?? null;
   const soon = now.getTime() + PROJECTION_LEAD_DAYS * 86400000;
+  // The projection is about the race ahead: never on the recovery runs after it.
+  const goalDay = mainRace(plan)?.date ?? "";
   const out: ScheduledReminder[] = [];
 
   for (const s of sessions) {
@@ -215,7 +219,7 @@ export function reminderSchedule(
     }
     const small = rung === "small";
     out.push({id: reminderId(s.id), kind: "session", target: "session", stage: small && isTrainingRun(s) ? "small" : "normal",
-      at, sessionId: s.id, ...textFor(s, prefs, plan, {small, race, why, projection: at.getTime() <= soon ? projection : null})});
+      at, sessionId: s.id, ...textFor(s, prefs, plan, {small, race, why, projection: at.getTime() <= soon && s.date < goalDay ? projection : null})});
   }
 
   // Quiet has one exception: the date still moves while the app is closed.
