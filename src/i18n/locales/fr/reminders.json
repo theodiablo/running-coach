@@ -11,10 +11,10 @@
   },
   "settings": {
     "title": "Notifications",
-    "subtitle": "Choisis ce que Running Coach peut te notifier.",
+    "subtitle": "Choisis les notifications que Running Coach peut t'envoyer.",
     "toggle": "Rappels d'entraînement",
     "toggleDesc": "Un rappel avant chaque séance prévue, pour que le plan ne dérive pas en silence.",
-    "checkins": "Les points sur ton plan arrivent avec : rares, seulement quand ton plan demande une décision.",
+    "checkins": "Les points sur le plan arrivent avec : rares, seulement quand ton plan demande une décision.",
     "checkinsAndroid": "Tu peux couper chaque type séparément dans les réglages de notifications de ton téléphone.",
     "muted": "Les rappels d'entraînement sont coupés dans les réglages de notifications de ton téléphone. Réactive-les là-bas.",
     "time": "Me rappeler à",

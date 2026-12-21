@@ -22,9 +22,16 @@ export function useSessionReminders(settings: SettingsState, saveSettings: (sett
   const [granted, setGranted] = useState(hasReminderGrant);
   // Android: the runner muted the reminders channel in system settings, which the app cannot undo.
   const [muted, setMuted] = useState(false);
+  // Re-read on every return to the app: both can change in system settings while it is in the background.
   useEffect(() => {
-    void refreshReminderGrant().then(setGranted);
-    void channelMuted("session").then(setMuted);
+    const read = () => {
+      if (document.visibilityState !== "visible") return;
+      void refreshReminderGrant().then(setGranted);
+      void channelMuted("session").then(setMuted);
+    };
+    read();
+    document.addEventListener("visibilitychange", read);
+    return () => document.removeEventListener("visibilitychange", read);
   }, []);
 
   const prefs = prefsFrom(settings);
@@ -41,6 +48,8 @@ export function useSessionReminders(settings: SettingsState, saveSettings: (sett
   };
 
   const onToggle = () => {
+    // Muted in system settings: only the OS can turn it back on, so the tap has nothing to do.
+    if (prefs.enabled && granted && muted) return;
     if (on) { saveSettings({ ...settings, sessionReminders: false }); track("session_reminders_toggled", { on: false, from }); return; }
     if (!marker(SESSION_NOTIF_DISCLOSED_KEY)) { setShowDisclosure(true); return; }
     void enable();

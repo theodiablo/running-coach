@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, act } from "@testing-library/react";
 import { SESSION_NOTIF_AUTH_KEY, SESSION_NOTIF_DISCLOSED_KEY } from "../constants";
 import type { Plan, SettingsState } from "../types";
 
@@ -162,7 +162,20 @@ describe("the channel muted in Android's settings", () => {
     localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
     channelMuted.mockResolvedValueOnce(true);
     renderCard({sessionReminders: false});
-    await Promise.resolve();
+    await act(async () => {});
+    expect(channelMuted).toHaveBeenCalled();
     expect(screen.queryByText(/muted in your phone's notification settings/i)).toBeNull();
+    expect(screen.getByRole("checkbox", {name: /Training reminders/i})).toBeEnabled();
+  });
+
+  it("disables the toggle, since only the OS can unmute", async () => {
+    localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
+    channelMuted.mockResolvedValueOnce(true);
+    const saveSettings = renderCard({sessionReminders: true});
+    await screen.findByText(/muted in your phone's notification settings/i);
+    const toggle = screen.getByRole("checkbox", {name: /Training reminders/i});
+    expect(toggle).toBeDisabled();
+    fireEvent.click(toggle);
+    expect(saveSettings).not.toHaveBeenCalled();
   });
 });

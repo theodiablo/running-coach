@@ -41,7 +41,7 @@ export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRe
           <span className="block text-sm text-fg-soft">{t("reminders.settings.toggle")}</span>
           <span className="block text-xs text-fg-muted mt-0.5">{t("reminders.settings.toggleDesc")}</span>
         </span>
-        <input type="checkbox" checked={on} onChange={onToggle}
+        <input type="checkbox" checked={on} onChange={onToggle} disabled={muted}
           className="w-4 h-4 accent-orange-500 flex-shrink-0"/>
       </label>
 

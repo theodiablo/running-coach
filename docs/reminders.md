@@ -95,9 +95,11 @@ Copy: `reminders.notif.whatsNext*`.
   are `session`; the "what's next" entry is a `checkin`, so muting reminders in
   system settings leaves it alone. A channel is created only when something is
   scheduled on it. Channel ids are permanent: never rename or reuse one.
-- `src/notify/taps.ts` — a tap on one of ours (`notifTap`, pure) lands on Home
-  through `goHome`, where the session or the "what's next" sheet is waiting;
-  never over a recording. The plugin retains a cold-start tap until the listener
+- `src/notify/taps.ts` — a tap on one of ours (`notifTap`, pure) switches to
+  Home, where the session or the "what's next" sheet is waiting. A tab switch
+  only, never `goHome`: its `dismissAll` would close an open sheet, and closing
+  "what's next" answers it "later" for good. Nothing happens over a recording
+  or while any overlay is open (`hasDismissable`). The plugin retains a cold-start tap until the listener
   registers, which `RunningCoach` does only once the store has loaded.
 
 ### Contracts worth not breaking

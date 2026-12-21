@@ -4,7 +4,7 @@ import { isNative } from "./native";
 import { App as CapApp } from "@capacitor/app";
 import type { PluginListenerHandle } from "@capacitor/core";
 import type { User } from "@supabase/supabase-js";
-import { dismissAll, dismissTop } from "./utils/backDismiss";
+import { dismissAll, dismissTop, hasDismissable } from "./utils/backDismiss";
 import i18n, { isLangId, setLocale } from "./i18n";
 import { Loader, MessageCircle, Settings } from "lucide-react";
 import { BrandLogo } from "./components/BrandLogo";
@@ -1223,20 +1223,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     showToast(t("app.toasts.restored", { n: d.runs ? d.runs.length : 0 }));
   };
 
-  const goHome = () => {
-    resumeRecorderRef.current = null;
-    dismissAll();
-    setLogPrefill(null); setLogImportOpen(false); setPlanPrefill(null); setCoachResume(null);
-    setProgressSub("log"); setHighlight(null); setStretchOpen(null); setShareMoment(null); setYearStory(null);
-    setPendingGroupJoin(null); setOpenGroupEdition(null); clearLandingIntent();
-    setTab("dash"); setHomeNonce(n => n + 1);
-  };
-
   // A tapped notification lands on Home, where the session (or the "what's next" sheet) is
-  // waiting. Never over a recording, and only once the store is loaded.
+  // waiting. A tab switch only, never goHome: dismissing an open sheet answers it for the runner.
   const onNotifTap = useEffectEvent((tap: NotifTap) => {
     track("notification_opened", { kind: tap.kind });
-    if (!recorderOpen) goHome();
+    if (!recorderOpen && !hasDismissable()) setTab("dash");
   });
   useEffect(() => {
     if (loading) return;
@@ -1298,6 +1289,14 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     }
   };
 
+  const goHome = () => {
+    resumeRecorderRef.current = null;
+    dismissAll();
+    setLogPrefill(null); setLogImportOpen(false); setPlanPrefill(null); setCoachResume(null);
+    setProgressSub("log"); setHighlight(null); setStretchOpen(null); setShareMoment(null); setYearStory(null);
+    setPendingGroupJoin(null); setOpenGroupEdition(null); clearLandingIntent();
+    setTab("dash"); setHomeNonce(n => n + 1);
+  };
   // A page id deep-links onto that sub-page; a bare call (or an event from
   // onClick={openSettings}) opens the hub menu. Guard on value so a click event
   // never counts as a page, the same shape openTracker/openCoach use.

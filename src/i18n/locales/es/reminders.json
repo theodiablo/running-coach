@@ -11,10 +11,10 @@
   },
   "settings": {
     "title": "Notificaciones",
-    "subtitle": "Elige sobre qué puede avisarte Running Coach.",
+    "subtitle": "Elige qué notificaciones puede enviarte Running Coach.",
     "toggle": "Recordatorios de entrenamiento",
     "toggleDesc": "Un aviso antes de cada sesión planificada, para que el plan no se desvíe en silencio.",
-    "checkins": "Los avisos sobre tu plan vienen incluidos: pocos, solo cuando tu plan necesita una decisión.",
+    "checkins": "Los avisos del plan vienen incluidos: pocos, solo cuando tu plan necesita una decisión.",
     "checkinsAndroid": "Puedes silenciar cada tipo por separado en los ajustes de notificaciones de tu teléfono.",
     "muted": "Los recordatorios de entrenamiento están silenciados en los ajustes de notificaciones de tu teléfono. Vuelve a activarlos allí.",
     "time": "Recordarme a las",
