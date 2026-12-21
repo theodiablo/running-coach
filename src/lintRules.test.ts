@@ -125,6 +125,13 @@ tester.run("no-raw-palette", rule("no-raw-palette"), {
   ],
 });
 
+const PALETTES = [...readFileSync("node_modules/tailwindcss/theme.css", "utf8").matchAll(/--color-([a-z]+)-500:/g)].map(m => m[1]!);
+it("reads the installed Tailwind palettes", () => { expect(PALETTES.length).toBeGreaterThan(20); });
+tester.run("no-raw-palette, every installed palette", rule("no-raw-palette"), {
+  valid: [],
+  invalid: PALETTES.map(p => ({ code: `const a = <p className="bg-${p}-500" />;`, errors: [{ messageId: "raw" }] })),
+});
+
 tester.run("seams/no-iso-date-slice", seams.rules["no-iso-date-slice"]!, {
   valid: ["const d = ymd(new Date());", "const s = d.toISOString();", "const p = s.slice(0, 10);"],
   invalid: [

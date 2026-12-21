@@ -31,8 +31,8 @@ emphasised words; `-pale` is text inside a tinted notice. Missed-session copy is
 
 A raw palette class (`bg-slate-800`) fails lint (`local/no-raw-palette`). Use
 the nearest token; add one only for a role no token covers, and put it in the
-gallery. `src/marketing/` (its own palette) and the two developer logs
-(`TrackDiagLog`, `WatchSyncLog`) are out of scope. `white`/`black` utilities stay
+gallery. `src/marketing/` (its own palette) is out of scope, and the two developer logs
+(`TrackDiagLog`, `WatchSyncLog`) carry a file-level disable. `white`/`black` utilities stay
 allowed for switch thumbs, spinners and brand buttons. Merging two shades is a
 visible design change, so it gets a screenshot review.
 

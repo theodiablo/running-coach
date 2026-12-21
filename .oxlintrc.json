@@ -447,15 +447,6 @@
     },
     {
       "files": [
-        "src/views/TrackDiagLog.tsx",
-        "src/views/WatchSyncLog.tsx"
-      ],
-      "rules": {
-        "local/no-raw-palette": "off"
-      }
-    },
-    {
-      "files": [
         "src/lazySurfaces.ts",
         "src/App.tsx",
         "src/main.tsx",
