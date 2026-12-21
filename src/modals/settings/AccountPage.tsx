@@ -197,7 +197,7 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
             <Link2 size={15} className="text-accent-fg"/>
             <p className="text-sm font-semibold text-fg-soft">{t("liveShare.link.settingsTitle")}</p>
           </div>
-          <p className="font-mono text-xs text-sky-200 break-all">{watchUrl(shareToken).replace(/^https?:\/\//, "")}</p>
+          <p className="font-mono text-xs text-info-fg-pale break-all">{watchUrl(shareToken).replace(/^https?:\/\//, "")}</p>
           <p className="text-xs text-fg-muted leading-snug">{t("liveShare.link.settingsDesc")}</p>
           <div className="flex gap-2">
             <button onClick={() => { void copyLink(); }}

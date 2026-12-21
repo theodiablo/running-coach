@@ -212,7 +212,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
               <span className="block text-xs text-fg-muted">{t("races.filters.verifiedOnlyHint")}</span>
             </span>
             <input type="checkbox" checked={f.verifiedOnly} onChange={e => setFilters({ verifiedOnly: e.target.checked })}
-              className="w-5 h-5 accent-orange-500 shrink-0"/>
+              className="w-5 h-5 accent-accent shrink-0"/>
           </label>
         </div>
       )}

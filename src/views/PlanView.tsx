@@ -520,7 +520,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     if (phase === "TAPER") return "bg-ok/15 text-ok-bright";
     if (phase === "RECOVERY") return "bg-stretch/15 text-stretch-bright";
     if (phase === "PEAK" || phase === "RACE") return "bg-danger/15 text-danger-fg";
-    if (phase === "BUILD") return "bg-yellow-500/15 text-yellow-400";
+    if (phase === "BUILD") return "bg-phase-build-tint/15 text-phase-build";
     return "bg-info/15 text-info-bright";
   };
 

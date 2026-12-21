@@ -63,7 +63,7 @@ export function HRZones({settings, saveSettings}: HRZonesProps) {
       <div>
         {!mhrN && (
           <button type="button" onClick={estimateHR}
-            className="text-xs text-info-fg hover:text-sky-200 underline underline-offset-2 transition-colors">
+            className="text-xs text-info-fg hover:text-info-fg-pale underline underline-offset-2 transition-colors">
             {t("settings.hr.dontKnow")}
           </button>
         )}

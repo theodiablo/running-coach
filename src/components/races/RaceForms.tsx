@@ -54,7 +54,7 @@ export function ResultForm({ joined, onSave, onCancel }: ResultFormProps) {
       </div>
       <input value={notes} onChange={e => setNotes(e.target.value)} placeholder={t("races.result.notesPlaceholder")} className={INPUT_CLS}/>
       <label className="flex items-center gap-2 text-xs text-fg-subtle">
-        <input type="checkbox" checked={alsoLog} onChange={e => setAlsoLog(e.target.checked)} className="accent-orange-500"/>
+        <input type="checkbox" checked={alsoLog} onChange={e => setAlsoLog(e.target.checked)} className="accent-accent"/>
         {t("races.result.alsoLog")}
       </label>
       <div className="flex gap-2">

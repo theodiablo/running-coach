@@ -413,7 +413,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             <p className="text-sm font-semibold text-emerald-100">{t("liveShare.banner.title")}</p>
             <p className="text-xs text-ok-fg/80">{t("liveShare.banner.subtitle", {km: (liveRun.stats?.km ?? 0).toFixed(1)})}</p>
           </div>
-          <span className="flex items-center gap-1 text-xs font-semibold text-emerald-200 flex-shrink-0">
+          <span className="flex items-center gap-1 text-xs font-semibold text-ok-fg-pale flex-shrink-0">
             <Radio size={14}/>{t("liveShare.banner.action")}
           </span>
         </button>
@@ -519,7 +519,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             </div>
             <div className="flex justify-center mt-3">
               <button onClick={undoConfirmed}
-                className="flex items-center gap-1.5 text-xs font-semibold text-ok-fg hover:text-emerald-200 transition-colors">
+                className="flex items-center gap-1.5 text-xs font-semibold text-ok-fg hover:text-ok-fg-pale transition-colors">
                 <RotateCcw size={13}/>{t("common.undo")}
               </button>
             </div>

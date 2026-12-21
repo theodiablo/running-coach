@@ -142,7 +142,7 @@ export function YearStory({ runs, participations, stretch, year, today, showToas
   const position = t("shareCard.year.story.page", { n: at + 1, total: pages.length });
   return (
     <div role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}
-      className="fixed inset-0 z-[2050] bg-slate-950 flex flex-col animate-overlay-fade"
+      className="fixed inset-0 z-[2050] bg-backdrop flex flex-col animate-overlay-fade"
       style={{ paddingTop: "calc(0.75rem + var(--safe-top))", paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
       <div className="flex items-center gap-3 px-4 max-w-md w-full mx-auto">
         <div role="progressbar" aria-label={t("shareCard.year.story.pages")} aria-valuemin={1} aria-valuemax={pages.length}
@@ -159,7 +159,7 @@ export function YearStory({ runs, participations, stretch, year, today, showToas
 
       <div ref={stage} className="relative flex-1 min-h-0 w-full max-w-md mx-auto my-2 flex items-center justify-center">
         <div key={at} className="animate-scale-in" style={{ width, height }}>
-          <canvas ref={canvasRef} aria-hidden="true" className="block rounded-2xl shadow-2xl bg-slate-950" style={{ width, height }} />
+          <canvas ref={canvasRef} aria-hidden="true" className="block rounded-2xl shadow-2xl bg-backdrop" style={{ width, height }} />
         </div>
         <button type="button" aria-label={t("shareCard.year.story.previous")} disabled={at === 0} onClick={() => go(-1)}
           className="absolute inset-y-0 left-0 w-1/2 focus-visible:outline-2 focus-visible:outline-accent-fg" />

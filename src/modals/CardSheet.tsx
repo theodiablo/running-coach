@@ -214,7 +214,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
         </div>
 
         <canvas ref={canvasRef} role="img" aria-label={t("shareCard.preview", { summary })}
-          className="mx-auto block rounded-2xl shadow-2xl bg-slate-950"
+          className="mx-auto block rounded-2xl shadow-2xl bg-backdrop"
           style={{ width: PREVIEW_W, height: PREVIEW_H }} />
         {note}
         {chips}

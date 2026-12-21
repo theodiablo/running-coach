@@ -775,7 +775,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               <div>
                 {!(parseInt(maxHR, 10) || 0) && (
                   <button type="button" onClick={estimateHR}
-                    className="text-xs text-info-fg hover:text-sky-200 underline underline-offset-2 transition-colors">
+                    className="text-xs text-info-fg hover:text-info-fg-pale underline underline-offset-2 transition-colors">
                     {t("onboarding.hr.dontKnow")}
                   </button>
                 )}
@@ -829,13 +829,13 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   <div className="flex items-start gap-2">
                     <AlertTriangle size={18} className="text-danger-fg shrink-0 mt-0.5"/>
                     <div>
-                      <p className="text-sm font-semibold text-red-200">{t("onboarding.health.doctorTitle")}</p>
-                      <p className="text-xs text-red-200/80 mt-1">{t("onboarding.health.doctorBody")}</p>
+                      <p className="text-sm font-semibold text-danger-fg-pale">{t("onboarding.health.doctorTitle")}</p>
+                      <p className="text-xs text-danger-fg-pale/80 mt-1">{t("onboarding.health.doctorBody")}</p>
                     </div>
                   </div>
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input type="checkbox" checked={medConfirm} onChange={e => setMedConfirm(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded accent-orange-500 shrink-0"/>
+                      className="mt-0.5 w-4 h-4 rounded accent-accent shrink-0"/>
                     <span className="text-xs text-red-100">{t("onboarding.health.doctorConfirm")}</span>
                   </label>
                 </div>
@@ -852,7 +852,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 </a>
                 <label className="flex items-start gap-2.5 cursor-pointer">
                   <input type="checkbox" checked={ackChecked} onChange={e => setAckChecked(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded accent-orange-500 shrink-0"/>
+                    className="mt-0.5 w-4 h-4 rounded accent-accent shrink-0"/>
                   <span className="text-xs text-fg-soft">{t("onboarding.health.ack")}</span>
                 </label>
               </div>
@@ -961,7 +961,7 @@ function LiveLinkStep({ shareOn, onShareOn, onSent, showToast, onContinue }: {
         <p className="text-sm text-fg-muted mt-1">{t("onboarding.liveLink.subtitle")}</p>
       </div>
       <ShareLinkPanel link={link} active={shareOn} confirmCreate={false} onSent={onSent}/>
-      <div className="rounded-2xl border border-dashed border-line bg-slate-950/40 p-3 space-y-1">
+      <div className="rounded-2xl border border-dashed border-line bg-backdrop/40 p-3 space-y-1">
         <p className="text-2xs uppercase tracking-widest text-fg-faint">{t("onboarding.liveLink.previewLabel")}</p>
         <p className="text-sm font-semibold text-fg-soft">{t("onboarding.liveLink.previewTitle")}</p>
         <p className="text-xs text-fg-muted">{t("onboarding.liveLink.previewBody")}</p>

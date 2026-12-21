@@ -80,7 +80,7 @@ export function GoalConfigurator({distanceKm, goalSec, onChange}: GoalConfigurat
       <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.goal.label")}</label>
       <input type="range" min={tMin} max={tMax} step={10} value={eff}
         onChange={e => onChange(parseInt(e.target.value, 10))}
-        className="w-full accent-orange-500"/>
+        className="w-full accent-accent"/>
       <div className="flex justify-between text-xs text-fg-muted mt-1">
         <span>{fmt.dur(tMin)}</span><span>{fmt.dur(tMax)}</span>
       </div>

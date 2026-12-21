@@ -40,7 +40,7 @@ export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRe
       <label className="flex items-center justify-between gap-3 cursor-pointer">
         <span className="text-sm text-fg-subtle">{t("reminders.settings.toggle")}</span>
         <input type="checkbox" checked={on} onChange={onToggle}
-          className="w-4 h-4 accent-orange-500 flex-shrink-0"/>
+          className="w-4 h-4 accent-accent flex-shrink-0"/>
       </label>
 
       {denied && (
