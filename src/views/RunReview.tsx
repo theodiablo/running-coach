@@ -1,8 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Check, HeartPulse, Loader } from "lucide-react";
-import { INPUT_CLS, LABEL_CLS } from "../constants";
+import { INPUT_CLS, INPUT_ERR_CLS } from "../constants";
 import { DurationInput } from "../components/DurationInput";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Chip } from "../components/ui/Chip";
+import { Field } from "../components/ui/Field";
+import { Notice } from "../components/ui/Notice";
 import { DiscardConfirm } from "../components/RecorderChrome";
 import { useSessionLink } from "../hooks/useSessionLink";
 import { currentLocaleTag } from "../i18n";
@@ -96,9 +101,6 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
     setBusy(false); onSaved?.(saved || [], link); onDone();
   };
 
-  const chip = (on: boolean) => "px-3 py-1.5 rounded-full border text-sm transition-colors " + (on
-    ? "border-accent bg-accent/15 text-accent-fg-soft font-semibold"
-    : "border-line-strong text-fg-soft hover:border-line-hover");
   const stat = (value: string, label: string) => (
     <div className="min-w-0">
       <p className="text-2xl font-bold tabular-nums leading-tight whitespace-nowrap">{value}</p>
@@ -117,7 +119,7 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
       <h2 className={"text-xl font-bold " + (prefill.device ? "mb-1" : "mb-4")}>{indoor ? t("log.review.titleIndoor") : t("log.titleReview")}</h2>
       {prefill.device && <p className="text-xs font-semibold text-fg-faint mb-4">{prefill.device}</p>}
 
-      <section className="bg-surface border border-line rounded-2xl overflow-hidden mb-5">
+      <Card variant="bordered" padding="none" className="overflow-hidden mb-5">
         {sketch && (
           <svg viewBox={`0 0 ${SKETCH_W} ${SKETCH_H}`} className="block w-full h-28 bg-page/60" aria-hidden="true">
             <path d={sketch} fill="none" stroke="#f97316" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round"/>
@@ -151,35 +153,31 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
           <div id={fid("correct")} className="px-4 pb-4 pt-1 space-y-3 border-t border-line animate-expand">
             <div className="grid grid-cols-2 gap-3 pt-2">
               {!indoor && (
-                <div><label className={LABEL_CLS} htmlFor={fid("km")}>{t("log.fields.distanceKm")}</label>
+                <Field id={fid("km")} label={t("log.fields.distanceKm")} error={errors?.km && t("log.validation.km")}>
                   <input id={fid("km")} type="number" step="0.01" min="0" value={f.km} onChange={e => set("km", e.target.value)}
-                    aria-invalid={errors?.km || undefined}
-                    className={errors?.km ? INPUT_CLS.replace("border-line-strong", "border-danger-fg") : INPUT_CLS}/>
-                  {errors?.km && <p className="text-xs text-danger-fg-soft mt-1">{t("log.validation.km")}</p>}
-                  {recordedNote("km", recorded.km)}</div>
+                    aria-invalid={errors?.km || undefined} aria-describedby={errors?.km ? fid("km") + "-err" : undefined}
+                    className={errors?.km ? INPUT_ERR_CLS : INPUT_CLS}/>
+                  {recordedNote("km", recorded.km)}</Field>
               )}
-              <div><label className={LABEL_CLS} htmlFor={fid("dur")}>{t("log.fields.duration")}</label>
+              <Field id={fid("dur")} label={t("log.fields.duration")} error={errors?.duration && t("log.validation.duration")}>
                 <DurationInput id={fid("dur")} value={f.dur} onChange={v => set("dur", v)} placeholder={t("log.fields.durationPh")}
-                  aria-invalid={errors?.duration || undefined}
-                  className={(errors?.duration ? INPUT_CLS.replace("border-line-strong", "border-danger-fg") : INPUT_CLS) + " tabular-nums"}/>
-                {errors?.duration && <p className="text-xs text-danger-fg-soft mt-1">{t("log.validation.duration")}</p>}
-                {recordedNote("dur", fmt.dur(durToSec(recorded.dur)))}</div>
-              <div><label className={LABEL_CLS} htmlFor={fid("date")}>{t("log.fields.date")}</label>
+                  aria-invalid={errors?.duration || undefined} aria-describedby={errors?.duration ? fid("dur") + "-err" : undefined}
+                  className={(errors?.duration ? INPUT_ERR_CLS : INPUT_CLS) + " tabular-nums"}/>
+                {recordedNote("dur", fmt.dur(durToSec(recorded.dur)))}</Field>
+              <Field id={fid("date")} label={t("log.fields.date")}>
                 <input id={fid("date")} type="date" value={f.date} onChange={e => set("date", e.target.value)} className={INPUT_CLS}/>
-                {recordedNote("date", fmt.sht(recorded.date))}</div>
+                {recordedNote("date", fmt.sht(recorded.date))}</Field>
               {!indoor && (
-                <div><label className={LABEL_CLS} htmlFor={fid("elev")}>{t("log.fields.elevM")}</label>
-                  <input id={fid("elev")} type="number" value={f.elev} onChange={e => set("elev", e.target.value)} className={INPUT_CLS}/></div>
+                <Field id={fid("elev")} label={t("log.fields.elevM")}>
+                  <input id={fid("elev")} type="number" value={f.elev} onChange={e => set("elev", e.target.value)} className={INPUT_CLS}/></Field>
               )}
-              <div><label className={LABEL_CLS} htmlFor={fid("hr")}>{t("log.fields.avgHr")}</label>
-                <input id={fid("hr")} type="number" min="0" max="250" value={f.hr} onChange={e => set("hr", e.target.value)} className={INPUT_CLS}/></div>
-              <div><label className={LABEL_CLS} htmlFor={fid("hrMax")}>{t("log.fields.maxHr")}</label>
-                <input id={fid("hrMax")} type="number" min="0" max="250" value={f.hrMax} onChange={e => set("hrMax", e.target.value)} className={INPUT_CLS}/></div>
+              <Field id={fid("hr")} label={t("log.fields.avgHr")}>
+                <input id={fid("hr")} type="number" min="0" max="250" value={f.hr} onChange={e => set("hr", e.target.value)} className={INPUT_CLS}/></Field>
+              <Field id={fid("hrMax")} label={t("log.fields.maxHr")}>
+                <input id={fid("hrMax")} type="number" min="0" max="250" value={f.hrMax} onChange={e => set("hrMax", e.target.value)} className={INPUT_CLS}/></Field>
             </div>
             {warning && (
-              <div role="status" className="flex gap-2 text-xs text-warn-fg-pale bg-warn/10 border border-warn/30 rounded-xl px-3 py-2.5">
-                <AlertTriangle size={14} className="shrink-0 mt-0.5"/>
-                <div>
+              <Notice tone="warn" live icon={<AlertTriangle size={14}/>}>
                   <p>{t(warning.kind === "fast" ? "log.fields.paceFast" : "log.fields.paceSlow", { pace: fmt.pace(warning.pace) })}</p>
                   {edited && recordedFine && (
                     <button type="button" onClick={resetMeasured} className="mt-1 font-semibold underline underline-offset-2">
@@ -187,8 +185,7 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
                         ? `${recorded.km} km, ${fmt.dur(durToSec(recorded.dur))}` : fmt.dur(durToSec(recorded.dur)) })}
                     </button>
                   )}
-                </div>
-              </div>
+              </Notice>
             )}
             {edited && !warning && (
               <button type="button" onClick={resetMeasured} className="text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2">
@@ -197,7 +194,7 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
             )}
           </div>
         )}
-      </section>
+      </Card>
 
       {session && (
         <div className="flex gap-2.5 bg-accent/10 border border-accent/25 rounded-xl px-3.5 py-3 mb-5">
@@ -226,9 +223,7 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
         </button>
       )}
       {linked && !fits && (
-        <p className="text-xs text-warn-fg/90 bg-warn/10 border border-warn/25 rounded-xl px-4 py-2.5 mb-5">
-          {t("log.session.noLongerFits", { date: fmt.sht(linked.date) })}
-        </p>
+        <Notice tone="warn" className="mb-5">{t("log.session.noLongerFits", { date: fmt.sht(linked.date) })}</Notice>
       )}
 
       <div className="space-y-5">
@@ -237,11 +232,11 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
           <div className="flex flex-wrap gap-2">
             {indoor
               ? RUN_ACTIVITIES.map(a => (
-                <button key={a} type="button" aria-pressed={f.activity === a} className={chip(f.activity === a)}
-                  onClick={() => set("activity", f.activity === a ? "" : a)}>{t("common.activities." + a)}</button>))
+                <Chip key={a} size="md" on={f.activity === a}
+                  onClick={() => set("activity", f.activity === a ? "" : a)}>{t("common.activities." + a)}</Chip>))
               : RUN_TYPES.map(ty => (
-                <button key={ty} type="button" aria-pressed={f.type === ty} className={chip(f.type === ty)}
-                  onClick={() => set("type", ty)}>{t("common.types." + ty, { defaultValue: ty })}</button>))}
+                <Chip key={ty} size="md" on={f.type === ty}
+                  onClick={() => set("type", ty)}>{t("common.types." + ty, { defaultValue: ty })}</Chip>))}
           </div>
           {!indoor && (session && f.type === session.type
             ? <p className="text-xs text-fg-muted mt-2">{t("log.review.qTypeFromPlan")}</p>
@@ -286,13 +281,12 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
           </p>
         )}
 
-        <button type="button" onClick={submit} disabled={busy}
-          className="w-full bg-accent hover:bg-accent-strong disabled:opacity-50 text-fg py-3.5 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2">
+        <Button size="xl" fullWidth onClick={submit} disabled={busy}>
           {busy ? <Loader size={18} className="animate-spin"/> : session ? <Check size={18}/> : null}
           {session ? t("log.saveAndTick") : indoor ? t("log.review.saveSession") : t("log.saveRun")}
-        </button>
+        </Button>
         {attempted && !runFormComplete(f) && (
-          <p className="text-xs text-danger-fg-soft text-center -mt-2">{t("log.validation.fixAbove")}</p>
+          <p className="text-xs text-danger-fg text-center -mt-2">{t("log.validation.fixAbove")}</p>
         )}
         {onDiscard && (
           <button type="button" onClick={() => setDiscarding(true)}

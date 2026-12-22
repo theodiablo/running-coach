@@ -39,7 +39,7 @@ export function HrNudgeSheet({ choice, recorder, onDismiss, onConfigure, onDecli
         <BetaBadge label={t("tracker.hrNudge.newBeta")} />
       </div>
       <p className="text-sm text-fg-subtle">{copy.body}</p>
-      <p className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2 text-xs leading-snug text-amber-100">
+      <p className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2 text-xs leading-snug text-warn-fg-pale">
         {t("tracker.hrNudge.betaWarning")}
       </p>
       <ConfirmButtons cancelLabel={t("common.notNow")} acceptLabel={copy.acceptLabel}

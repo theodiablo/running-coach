@@ -1,3 +1,4 @@
+/* oxlint-disable local/no-raw-palette -- developer log: event kinds are a rainbow, not roles */
 import { useEffect, useState } from "react";
 import { RefreshCw, Trash2, Copy, EyeOff, Upload } from "lucide-react";
 import { getTrackLog, clearTrackLog, type GeoDiagEvent } from "../geo/trackLog";

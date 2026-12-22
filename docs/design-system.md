@@ -16,11 +16,12 @@ class for its token is pixel-neutral. Tints and borders use opacity modifiers
 |---|---|
 | Surfaces | `page` slate-900, `surface` slate-800 (cards, sheets), `raised` slate-700 (secondary buttons, wells), `raised-hover` slate-600 |
 | Lines | `line-subtle` slate-800, `line` slate-700, `line-strong` slate-600, `line-hover` slate-500 |
-| Text | `fg` white, `fg-strong` slate-100, `fg-soft` slate-200, `fg-subtle` slate-300, `fg-muted` slate-400, `fg-faint` slate-500, `fg-dim` slate-600 (placeholders, chevrons, the past); `on-accent` slate-900 (dark text on a bright fill); `scrim` black (overlays, with an opacity) |
-| Accent | `accent` orange-500 (fills), `accent-strong` orange-600 (hover), `accent-fg` orange-400 (text), `accent-fg-soft` orange-300, `accent-fg-pale` orange-200 |
-| Status | `ok`/`ok-bright`/`ok-fg` emerald 500/400/300, `warn`/`warn-bright`/`warn-fg`/`warn-fg-pale` amber 500/400/300/200, `danger`/`danger-fg`/`danger-fg-soft` red 500/400/300, `danger-strong`/`danger-stronger` red 600/700, `info`/`info-bright`/`info-fg` sky 500/400/300 |
+| Text | `fg` white, `fg-strong` slate-100, `fg-soft` slate-200, `fg-subtle` slate-300, `fg-muted` slate-400, `fg-faint` slate-500, `fg-dim` slate-600 (placeholders, chevrons, the past); `on-accent` slate-900 (dark text on a bright fill); `scrim` black (overlays, with an opacity); `backdrop` slate-950 (behind a card, story or celebration) |
+| Accent | `accent` orange-500 (fills), `accent-strong` orange-600 (hover), `accent-stronger` orange-700 (initials avatars), `accent-fg` orange-400 (text), `accent-fg-soft` orange-300, `accent-fg-pale` orange-200 |
+| Status | `ok`/`ok-bright`/`ok-fg`/`ok-fg-pale` emerald 500/400/300/200, `ok-strong` emerald-600, `warn`/`warn-bright`/`warn-fg`/`warn-fg-pale` amber 500/400/300/200, `danger`/`danger-fg`/`danger-fg-soft`/`danger-fg-pale` red 500/400/300/200, `danger-strong`/`danger-stronger` red 600/700, `info`/`info-bright`/`info-fg`/`info-fg-pale` sky 500/400/300/200 |
 | Stretching | `stretch`/`stretch-bright`/`stretch-fg`/`stretch-fg-pale` teal 500/400/300/200 |
 | Session types | `type-<easy\|tempo\|intervals\|long\|race\|walk\|other>` the 400 (text, dots, bars); `-tint` the 500 under a tinted card. Emerald, yellow, orange, sky, red, cyan, violet. Categorical, never status: a race is not `danger` |
+| Plan phase | `phase-build` yellow-400, `phase-build-tint` yellow-500. The other phases borrow status tokens |
 | Brand | `ink` #0b1220, `navy` #111c33, `navy-raised` #152238 (public watch pages, coach history) |
 
 The base status token (500) is for fills, tints and borders; the `-fg` token is
@@ -28,12 +29,12 @@ for text on the dark background; `-bright` (400) is for icons, dots and
 emphasised words; `-pale` is text inside a tinted notice. Missed-session copy is `warn`, never `danger`
 (the anti-streak stance in CLAUDE.md).
 
-New code uses tokens. Outside `src/marketing/`, the raw palette left in the app
-is a few dozen one-off shades with no token yet (`amber-100`, `sky-200`,
-`slate-950`, ...) and the developer diagnostics logs. Each one-off waits on its
-own design call: a new token, or a merge into an existing one. Merging two shades
-(e.g. amber-100 text into `warn-fg-pale`) is a visible design change, so it gets
-its own PR and a screenshot review.
+A raw palette class (`bg-slate-800`) fails lint (`local/no-raw-palette`). Use
+the nearest token; add one only for a role no token covers, and put it in the
+gallery. `src/marketing/` (its own palette) is out of scope, and the two developer logs
+(`TrackDiagLog`, `WatchSyncLog`) carry a file-level disable. `white`/`black` utilities stay
+allowed for switch thumbs, spinners and brand buttons. Merging two shades is a
+visible design change, so it gets a screenshot review.
 
 Tailwind orders utilities of the same property by name, so a rename can change
 which of two conflicting classes on one element wins. A swap PR checks that no
@@ -61,14 +62,15 @@ the scale.
 
 | Component | Use it for | Notes |
 |---|---|---|
-| `Button` | Any text or icon button | `variant` primary/secondary/outline/ghost/danger/success (success: a done state, e.g. "Copied"), `size` sm/md/lg, `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
+| `Button` | Any text or icon button | `variant` primary/secondary/outline/ghost/danger/quiet-danger/success (quiet-danger: a door to a destructive flow, e.g. "Delete account"; `danger` is the final confirm; success: a done state, e.g. "Copied"), `size` sm/md/lg/xl (xl: the one button that commits a whole form; a small inline form stays md), `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
 | `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/inset; `padding` none/sm/md/lg; `elevated` for one floating over the page. |
 | `Sheet` | Bottom action sheets | Registers `useDismissable` itself; pass the guarded close as `onClose`. Grab handle, safe-area padding and animations built in; `width`, `maxHeight`, `spacing` and `handle` cover the existing sheets' variations. A custom header goes in as children. |
+| `PanelSheet` | Forms, tools and explainers in a floating panel | Pinned title bar with a close button, scrolling body; registers `useDismissable` itself. `align` bottom (forms) / center (reading), `spacing` loose/roomy. |
 | `Notice` | Inline tinted boxes | `tone` info/accent/warn/error/success; `live` sets `role="alert"` (error) or `status`. An auth message's tone goes through `authNoticeTone` (its `info` is the amber cooldown, Notice `warn`). |
-| `Field` | Label + control + error | Error renders on the field with `id={id}-err` (never a banner, CLAUDE.md). Controls keep `INPUT_CLS`. |
+| `Field` | Label + control + error | Error renders on the field with `id={id}-err` (never a banner, CLAUDE.md), the hint as `{id}-hint`; point `aria-describedby` at them. Controls use `INPUT_CLS`, or `INPUT_ERR_CLS` while in error. |
 | `Chip` | Toggle and filter pills | `on` (required, sets `aria-pressed`, shows the state in colour); `variant` tint (filters) / solid (a picked value); `size` pill (rounded filter pill) / sm / md (44px tall, touch target). |
 | `Segmented` | One-of-N as equal cells (language, units) | A `radiogroup` with one tab stop: arrow keys move focus, Space/Enter picks (a pick can be costly, e.g. switching language); `label` names the group. |
-| `RowButton` | A row that opens something or picks an action | `variant` list (flush, inside a `Card padding="none"`, chevron by default) / boxed (a standalone choice in a sheet); `icon`, `title`, `description`, `trailing` (null for none). |
+| `RowButton` | A row that opens something or picks an action | `variant` list (flush, inside a `Card padding="none"`, chevron by default) / inset (a well among a card's other controls, chevron by default) / boxed (a standalone choice in a sheet); `icon`, `title`, `description`, `trailing` (null for none). |
 | `RadioRow` | One option of a radiogroup with a hint | Wrap the set in `role="radiogroup"` + `aria-label`. Each row is its own tab stop (no arrow keys yet). |
 | `Modal` | Centered dialogs: confirms, disclosures, announcements | Wraps `ModalOverlay`, registers `useDismissable`, sets `role="dialog"`; `onClose={null}` only for a gate that must be answered. `width` sm/lg (lg scrolls at 85vh), `padding` md/lg/none. |
 | `Page` | Full-screen surfaces with a back header | Registers `useDismissable(onBack)`, safe areas, width-capped scrolling body; `layer="over"` stacks above another page (settings sub-pages use it through `SubPage`). |
@@ -98,7 +100,8 @@ visual regression check for the primitives themselves.
 (`text-[13px]`) or colour (`bg-[#111c33]`, `hover:text-[rgb(...)]`) in any class
 string. Use a step or token, or add a token. `src/marketing/` is exempt: the
 landing page keeps its own palette (`docs/marketing.md`). Arbitrary shadows and
-sizes (`w-[34px]`) are still allowed.
+sizes (`w-[34px]`) are still allowed. `local/no-raw-palette` rejects a raw
+palette colour (`text-sky-200`, `hover:bg-red-500/40`), as above.
 
 ## Checking a visual change
 

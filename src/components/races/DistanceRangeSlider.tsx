@@ -17,7 +17,7 @@ export function DistanceRangeSlider({ value, onChange }: Props) {
       </div>
       <div className="range-dual relative h-7 mx-1 mt-1">
         <div className="absolute inset-x-0 top-3 h-1 rounded-full bg-raised"/>
-        <div className={"absolute top-3 h-1 rounded-full " + (any ? "bg-slate-500" : "bg-accent")}
+        <div className={"absolute top-3 h-1 rounded-full " + (any ? "bg-fg-faint" : "bg-accent")}
           style={{ left: pct(value.min) + "%", right: (100 - pct(value.max)) + "%" }}/>
         <input type="range" min={0} max={LAST_STOP} step={1} value={value.min}
           aria-label={t("races.filters.shortest")} aria-valuetext={stopLabel(t, value.min)}

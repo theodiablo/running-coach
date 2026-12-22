@@ -249,7 +249,7 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
             </div>
             <input type="range" min={DISTANCE_MIN} max={DISTANCE_MAX} step={1} value={sliderKm}
               onChange={e => changeDistance(e.target.value)}
-              className="w-full accent-orange-500" aria-label={t("routeFinder.distance.label")} />
+              className="w-full accent-accent" aria-label={t("routeFinder.distance.label")} />
             <div className="mt-2 flex flex-wrap gap-2">
               {DISTANCE_CHIPS.map(d => {
                 const on = sliderKm === d;
@@ -287,13 +287,13 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setSomewhereNew(v => !v)} aria-pressed={somewhereNew}
               className={"flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border " + (somewhereNew
-                ? "bg-info/20 border-info-bright text-sky-200"
+                ? "bg-info/20 border-info-bright text-info-fg-pale"
                 : "bg-surface border-line text-fg-subtle hover:border-line-hover")}>
               <Sparkles size={13} />{t("routeFinder.somewhereNew")}
             </button>
             <button onClick={() => setPickStart(v => !v)} aria-pressed={pickStart}
               className={"flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border " + (pickStart || customStart
-                ? "bg-info/20 border-info-bright text-sky-200"
+                ? "bg-info/20 border-info-bright text-info-fg-pale"
                 : "bg-surface border-line text-fg-subtle hover:border-line-hover")}>
               <MapPin size={13} />{t("routeFinder.pickStart")}
             </button>

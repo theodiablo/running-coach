@@ -141,7 +141,7 @@ export function LocationPicker({ initial, geocodeQuery, onConfirm, onCancel }: L
   };
 
   return (
-    <div className="fixed inset-0 bg-page z-[2000] flex flex-col animate-slide-up">
+    <div role="dialog" aria-modal="true" aria-label={t("races.picker.title")} className="fixed inset-0 bg-page z-[2000] flex flex-col animate-slide-up">
       <header className="flex items-center justify-between px-4 border-b border-line-subtle shrink-0"
         style={{ height: "calc(44px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         <p className="text-sm font-semibold">{t("races.picker.title")}</p>

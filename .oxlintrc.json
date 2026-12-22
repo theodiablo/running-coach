@@ -198,6 +198,7 @@
         "local/build-plan-style": "error",
         "local/modal-dismissable": "error",
         "local/no-arbitrary-design-values": "error",
+        "local/no-raw-palette": "error",
         "local/no-parse-or-zero-in-onchange": "error",
         "local/no-summed-haversine": "error",
         "local/hr-samples-through-expand": "error",
@@ -368,6 +369,7 @@
         "local/build-plan-style": "off",
         "local/modal-dismissable": "off",
         "local/no-arbitrary-design-values": "off",
+        "local/no-raw-palette": "off",
         "local/no-parse-or-zero-in-onchange": "off",
         "local/no-summed-haversine": "off",
         "local/hr-samples-through-expand": "off",
@@ -439,7 +441,8 @@
         "src/marketing/**"
       ],
       "rules": {
-        "local/no-arbitrary-design-values": "off"
+        "local/no-arbitrary-design-values": "off",
+        "local/no-raw-palette": "off"
       }
     },
     {

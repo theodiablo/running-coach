@@ -34,17 +34,17 @@ export function PlanInfoBody() {
         </p>
         <ul className="list-disc pl-4 space-y-0.5">
           <li><Trans i18nKey="progress.planInfo.s2Base" components={[<span className="text-info-bright font-medium"/>]}/></li>
-          <li><Trans i18nKey="progress.planInfo.s2Build" components={[<span className="text-yellow-400 font-medium"/>]}/></li>
+          <li><Trans i18nKey="progress.planInfo.s2Build" components={[<span className="text-phase-build font-medium"/>]}/></li>
           <li><Trans i18nKey="progress.planInfo.s2Peak" components={[<span className="text-danger-fg font-medium"/>]}/></li>
           <li><Trans i18nKey="progress.planInfo.s2Taper" components={[<span className="text-ok-bright font-medium"/>]}/></li>
         </ul>
       </InfoSection>
 
-      <InfoSection title={t("progress.planInfo.s3Title")} accent="text-violet-400">
+      <InfoSection title={t("progress.planInfo.s3Title")} accent="text-type-other">
         <p>
           <Trans i18nKey="progress.planInfo.s3Body" components={[
             <span className="text-info-bright"/>,
-            <span className="text-yellow-400"/>,
+            <span className="text-type-tempo"/>,
           ]}/>
         </p>
       </InfoSection>
