@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { RecorderSheet, SheetLabel, Stepper } from "../components/RecorderSheet";
 import { Notice } from "../components/ui/Notice";
@@ -20,6 +21,9 @@ const sameZone = (a: [number, number] | null, b: [number, number] | null) =>
   a === b || (!!a && !!b && a[0] === b[0] && a[1] === b[1]);
 
 const DEFAULT_PACE = 330;
+
+// "Course/marche" is wider than its cell on a small phone: let it wrap after the slash.
+const breakable = (label: string) => label.split("/").map((part, i) => <Fragment key={part}>{i > 0 && <>/<wbr/></>}{part}</Fragment>);
 
 function UnitSwitch<T extends string>({ value, options, onChange, label }: {
   value: T; options: [T, string][]; onChange: (v: T) => void; label: string;
@@ -71,7 +75,7 @@ export function WorkoutSheet({ spec, fromPlan, edited, band, zoneBpm, onChange, 
 
       <SheetLabel>{t("tracker.setup.typeLabel")}</SheetLabel>
       <Segmented variant="track-inset" size="sm" label={t("tracker.setup.typeLabel")} value={spec.type}
-        options={WORKOUT_TYPES.map(v => ({ value: v, label: t("tracker.setup.type." + v) }))}
+        options={WORKOUT_TYPES.map(v => ({ value: v, label: breakable(t("tracker.setup.type." + v)) }))}
         onChange={type => set({ type, ...(type === "tempo" || type === "intervals") && spec.pace == null ? { pace: DEFAULT_PACE } : {} })} />
       <p className="text-xs text-fg-muted">{t("tracker.setup.typeDesc." + spec.type)}</p>
 

@@ -25,7 +25,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
     <Sheet onClose={onClose} label={t("log.sheet.title")} title={t("log.sheet.title")}>
       <button onClick={pick("track", onTrack)}
         className="w-full flex items-center gap-3 bg-accent hover:bg-accent-strong text-fg px-4 py-3 rounded-xl text-left transition-colors">
-        <MapPin size={18} className="flex-shrink-0"/>
+        <span className="w-5 flex justify-center shrink-0"><MapPin size={18}/></span>
         <span>
           <span className="block text-sm font-semibold">{t("log.sheet.track")}</span>
           <span className="block text-xs text-fg/80">{t("log.sheet.trackSub")}</span>
@@ -47,7 +47,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
           </div>
           <button onClick={pick("stretch", onStretch)}
             className="w-full flex items-center gap-3 bg-raised/60 hover:bg-raised border border-stretch/40 text-fg-strong px-4 py-3 rounded-xl text-left transition-colors">
-            <PersonStanding size={18} className="text-stretch-bright flex-shrink-0"/>
+            <span className="w-5 flex justify-center shrink-0 text-stretch-bright"><PersonStanding size={18}/></span>
             <span>
               <span className="flex items-center gap-2 text-sm font-semibold">{t("stretch.record.row")}</span>
               <span className="block text-xs text-fg-muted">{t("stretch.record.rowSub")}</span>

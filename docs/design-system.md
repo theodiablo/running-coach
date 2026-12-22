@@ -85,8 +85,8 @@ between children). There is no class merging, so a colour, padding or radius
 passed in fights the variant's own classes in CSS order. Need a different look?
 Add a variant.
 
-Out of scope for primitives (bespoke for a reason): the recorders
-(`RecorderChrome`, `HoldCtrl`, their layout invariants), `BottomNav` and its FAB,
+Out of scope for primitives (bespoke for a reason): the recorders' live
+controls (`Ctrl`, `HoldCtrl`, the control rows, `RecorderSheet`'s shell), `BottomNav` and its FAB,
 map floaters, `OnboardingWizard`, the marketing page, the public watch pages'
 brand pieces (promo, store buttons, header pills; their forms and confirms use
 primitives).

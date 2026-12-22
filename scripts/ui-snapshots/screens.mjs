@@ -142,8 +142,7 @@ const onboarding = [
   ]),
 ];
 
-// The two recorders. The frozen clock keeps every timer at 0:00; 134-138 need a started run, which the dev
-// server refuses until LiveRunTracker's mountedRef survives StrictMode's double effect.
+// The two recorders. The frozen clock keeps every timer at 0:00.
 const clearRecorder = async ({ page, settle }) => {
   await page.context().clearPermissions();
   // Reload first: leaving a running recorder writes its recovery buffer once more.
@@ -172,8 +171,6 @@ const recovered = async ({ page, settle }, key, open) => {
 };
 const recorder = [
   { name: "130-rec-idle", run: openTracker },
-  { name: "131-rec-audio-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Audio guidance/).first().click(); const sw = c.page.getByRole("switch", { name: "Audio guidance" }); if (await sw.getAttribute("aria-checked") !== "true") await sw.click(); await c.settle(); } },
-  { name: "132-rec-workout-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Edit/).first().click(); await pick(c.page, "Intervals").click(); await c.settle(); } },
   { name: "133-rec-share-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Share/).first().click(); await c.settle(); } },
   { name: "134-rec-tracking", run: startRun },
   { name: "135-rec-paused", run: pauseRun },
@@ -185,7 +182,11 @@ const recorder = [
   { name: "141-indoor-tracking", run: startIndoor },
   { name: "142-indoor-stopped", run: async (c) => { await startIndoor(c); await btn(c.page, "Finish").click({ delay: 1700 }); await btn(c.page, "Continue", { exact: true }).waitFor(); } },
   { name: "143-indoor-recovery", run: (c) => recovered(c, "rc_indoor_run", openIndoor) },
-].map((s) => ({ ...s, group: "signedIn", after: clearRecorder }));
+  // These two save settings, so one runs last in its account and the other gets a fresh one.
+  { name: "131-rec-audio-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Audio guidance/).first().click(); const sw = c.page.getByRole("switch", { name: "Audio guidance" }); if (await sw.getAttribute("aria-checked") !== "true") await sw.click(); await c.settle(); } },
+].map((s) => ({ ...s, group: "signedIn", after: clearRecorder })).concat([
+  { group: "recEdit", name: "132-rec-workout-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Edit/).first().click(); await pick(c.page, "Intervals").click(); await c.settle(); } },
+]);
 
 const signedOut = [
   { name: "20-marketing-top", run: async ({ page, base }) => { await page.goto(base); await page.getByRole("button", { name: "Log in" }).waitFor({ timeout: 15000 }); } },
@@ -270,5 +271,5 @@ const ds = [
 
 // Each group's starting point, run before its first screen so `--only` can pick any one of them.
 const onbStart = async ({ page, base }) => { await page.goto(base); await page.getByText(/^Step \d/).waitFor({ timeout: 15000 }); };
-export const groupStart = { signedIn: home, racing: home, ...Object.fromEntries(states.filter((s) => s.group !== "signedIn").map((s) => [s.group, homeAny])), newRace: onbStart, newFit: onbStart, newLive: onbStart, signedOut: null };
+export const groupStart = { signedIn: home, recEdit: home, racing: home, ...Object.fromEntries(states.filter((s) => s.group !== "signedIn").map((s) => [s.group, homeAny])), newRace: onbStart, newFit: onbStart, newLive: onbStart, signedOut: null };
 export const screens = [...signedIn, ...racing, ...states, ...onboarding, ...recorder, ...signedOut, ...publicScreens, ...appScreens, ...ds];
