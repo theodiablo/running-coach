@@ -168,7 +168,10 @@ export async function homeStates(vite, base) {
   raceWeek.settings.raceDate = day(4);
   raceWeek.plan = settle(await builtAgo(70, day(4), GOAL_SEC, ps, 21.1, 120, { style: "balanced", recovery: true }));
 
-  return { watch, raceWeek, overdue, fresh, raceDay, debrief: await raced(2), result: await raced(1, { done: true }), recovering: await raced(4, { done: true, felt: true }), choosing: await raced(40, { done: true, felt: true }), open, steep };
+  // A brand-new account, and the two other branches resumed where they part from the race one.
+  const onboarding = (more = {}) => { const s = copy(); Object.assign(s, { plan: null, runs: [] }); s.settings = { language: "en", planSessions: [], onboarded: false, onboardStep: 0, coachIntroSeen: true, ...more }; return s; };
+
+  return { newRace: onboarding(), newFit: onboarding({ name: "Alex", intent: "fitness", onboardStep: 3 }), newLive: onboarding({ name: "Alex", intent: "live", onboardStep: 3 }), watch, raceWeek, overdue, fresh, raceDay, debrief: await raced(2), result: await raced(1, { done: true }), recovering: await raced(4, { done: true, felt: true }), choosing: await raced(40, { done: true, felt: true }), open, steep };
 }
 
 // A 6 km out-and-back-ish loop with hills and a heart-rate stream, so run details render the chart, zones and splits.

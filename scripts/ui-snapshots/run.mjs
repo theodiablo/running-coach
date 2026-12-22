@@ -145,7 +145,7 @@ async function main() {
     const { key, session, user } = fakeSession(SUPABASE_URL);
     const rows = (b) => ({ rc_runs: b.runs, rc_plan: b.plan, rc_settings: b.settings, rc_races: b.races, rc_stretch_log: b.stretch });
     const ctx = { key, session, user, blob: rows(blob) };
-    const states = Object.fromEntries(Object.entries(await homeStates(vite, blob)).map(([k, b]) => [k, { ...ctx, blob: rows(b) }]));
+    const states = Object.fromEntries(Object.entries(await homeStates(vite, blob)).map(([k, b]) => [k, { ...ctx, racing: k.startsWith("new"), blob: rows(b) }]));
     const contexts = { signedIn: ctx, racing: { ...ctx, racing: true, blob: rows(withRaces(blob)) }, ...states, signedOut: ctx };
 
     // Warm Vite's dep optimizer so a mid-run "optimized dependencies changed" reload can't hit a screenshot.
