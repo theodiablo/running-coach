@@ -116,8 +116,9 @@ const states = [
 ];
 
 // Coach, route finder, "What's next?" and stretching. Each mocks the functions it needs on the page.
-const reply = (route, body, status = 200) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
-const mock = (page, path, answer) => page.route(`**/${path}`, (route) => (route.request().method() === "OPTIONS" ? route.fallback() : reply(route, ...answer(route.request()))));
+const reply = (body, status = 200) => (route) => route.request().method() === "OPTIONS" ? route.fallback()
+  : route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
+const mock = (page, path, answer) => page.route(`**/${path}`, (route) => reply(...answer(route.request()))(route));
 const unmock = async ({ page, settle }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); await resetHome({ page, settle }); };
 const WEEK = { used: 3, limit: 3, resetsAt: "2026-10-19T00:00:00Z" };
 const TRAJ = "00000000-0000-4000-8000-0000000000c1";
@@ -291,8 +292,6 @@ const signedOut = [
 ].map((s) => ({ ...s, group: "signedOut" }));
 
 // Login and the public /watch pages. Each screen sets its own mocks on the page and drops them after.
-const reply = (body, status = 200) => (route) => route.request().method() === "OPTIONS" ? route.fallback()
-  : route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
 const unroute = async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); };
 const login = (cta = "Log in") => async ({ page, base, settle }) => {
   await page.goto(base); await btn(page, cta).first().click(); await page.getByRole("textbox").first().waitFor(); await settle();
