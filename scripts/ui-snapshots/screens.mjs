@@ -66,6 +66,53 @@ const racing = [
   } },
 ].map((s) => ({ ...s, group: "racing", after: resetHome }));
 
+// Home and Plan, one account per state (fixtures.mjs `homeStates`).
+const homeAny = async ({ page, base }) => { await page.goto(base); await page.getByText("This week", { exact: true }).waitFor({ timeout: 15000 }); };
+// The group start already opened Home: a second visit would find its one-time cards spent.
+const asOpened = async () => {};
+const plan = async (c) => { await tab(c.page, "Plan").click(); await c.settle(); };
+const change = (row) => async (c) => { await plan(c); await btn(c.page, "Change my plan").click(); await c.settle(); await btn(c.page, row).click(); await c.settle(); };
+const at = (group, list) => list.map((s) => ({ ...s, group, after: resetHome }));
+const states = [
+  ...at("signedIn", [
+    { name: "60-home-steps", fullPage: true, run: async (c) => { await btn(c.page, "How to run it").first().click(); } },
+    { name: "61-plan-row-open", fullPage: true, run: async (c) => { await plan(c); await c.page.getByText("How to run it").first().click(); await btn(c.page, "More actions").first().click(); } },
+    { name: "62-plan-past-week", fullPage: true, run: async (c) => { await plan(c); await btn(c.page, /^Week 2 /).click(); await c.settle(); } },
+    { name: "63-session-edit", tall: true, run: async (c) => { await plan(c); await btn(c.page, "Change", { exact: true }).first().click(); await c.settle(); await c.page.locator("#sess-km").fill("19"); await c.settle(); } },
+    { name: "64-session-delete", run: async (c) => { await plan(c); await btn(c.page, "Change", { exact: true }).first().click(); await c.settle(); await btn(c.page, /^Delete/).click(); await c.settle(); } },
+    { name: "65-plan-edit-goal", fullPage: true, run: change(/^My race or goal/) },
+    { name: "66-plan-edit-days", fullPage: true, run: change(/^The days I can run/) },
+    { name: "67-plan-preview", fullPage: true, run: async (c) => { await change(/^How hard it feels/)(c); await btn(c.page, /^Mostly easy/).click(); await btn(c.page, "Preview changes").click(); await c.settle(); } },
+  ]),
+  ...at("overdue", [
+    { name: "70-home-overdue", fullPage: true, run: asOpened },
+    { name: "71-home-which-run", run: async (c) => { await btn(c.page, "Link a run I already saved").first().click(); await c.settle(); } },
+    { name: "72-plan-overdue", fullPage: true, run: plan },
+  ]),
+  ...at("fresh", [
+    { name: "73-home-fresh", fullPage: true, run: asOpened },
+    { name: "74-plan-setup", fullPage: true, run: plan },
+  ]),
+  ...at("raceDay", [{ name: "75-home-race-day", fullPage: true, run: asOpened }]),
+  ...at("debrief", [{ name: "76-home-debrief", fullPage: true, run: asOpened }]),
+  ...at("result", [{ name: "77-home-result", fullPage: true, run: asOpened }]),
+  ...at("recovering", [
+    { name: "78-home-recovering", fullPage: true, run: asOpened },
+    { name: "79-sore-sheet", run: async (c) => { await btn(c.page, /^Sore/).click(); await c.settle(); } },
+  ]),
+  ...at("choosing", [
+    { name: "80-home-choosing", fullPage: true, run: asOpened },
+    { name: "81-plan-after-race", fullPage: true, run: plan },
+  ]),
+  ...at("open", [
+    { name: "82-home-open-plan", fullPage: true, run: asOpened },
+    { name: "83-plan-open", fullPage: true, run: plan },
+  ]),
+  ...at("watch", [{ name: "85-home-watch", fullPage: true, run: asOpened }]),
+  ...at("raceWeek", [{ name: "86-home-race-week", fullPage: true, run: asOpened }]),
+  ...at("steep", [{ name: "84-plan-steep", fullPage: true, run: plan }]),
+];
+
 const signedOut = [
   { name: "20-marketing-top", run: async ({ page, base }) => { await page.goto(base); await page.getByRole("button", { name: "Log in" }).waitFor({ timeout: 15000 }); } },
   { name: "21-login", run: async ({ page, settle }) => { await btn(page, "Log in").first().click(); await page.getByRole("textbox").first().waitFor(); await settle(); } },
@@ -83,5 +130,5 @@ const ds = [
 ].map((s) => ({ ...s, group: "signedOut" }));
 
 // Each group's starting point, run before its first screen so `--only` can pick any one of them.
-export const groupStart = { signedIn: home, racing: home, signedOut: null };
-export const screens = [...signedIn, ...racing, ...signedOut, ...ds];
+export const groupStart = { signedIn: home, racing: home, ...Object.fromEntries(states.filter((s) => s.group !== "signedIn").map((s) => [s.group, homeAny])), signedOut: null };
+export const screens = [...signedIn, ...racing, ...states, ...signedOut, ...ds];

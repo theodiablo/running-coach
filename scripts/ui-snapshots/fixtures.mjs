@@ -112,6 +112,65 @@ export function withRaces(state) {
   };
 }
 
+// The Home and Plan states one account cannot show at once. Each is the base runner with one thing changed.
+export async function homeStates(vite, base) {
+  const { buildPlan } = await vite.ssrLoadModule("/src/utils/plan.ts");
+  const today = ymd(new Date(FIXED_ISO));
+  const day = (off) => ymd(new Date(Date.parse(FIXED_ISO) + off * DAY));
+  const copy = () => structuredClone(base);
+  const builtAgo = (days, ...args) => atDate(new Date(Date.parse(FIXED_ISO) - days * DAY).toISOString(), () => buildPlan(...args));
+  const ps = base.settings.planSessions;
+  // Everything before today ticked off, bar the sessions `leave` names.
+  const settle = (plan, leave = () => false) => { for (const s of plan.weeks.flatMap((w) => w.sessions)) if (s.date < today && !leave(s)) s.done = true; return plan; };
+
+  // Three sessions never got to, one of them run a day off its date.
+  const overdue = copy();
+  overdue.plan.weeks.flatMap((w) => w.sessions).filter((s) => s.date < today && s.date >= day(-13)).slice(-4).forEach((s) => { delete s.done; delete s.skipped; delete s.runId; });
+  overdue.settings.coachOverdueIntroSeen = false;
+
+  const fresh = copy();
+  Object.assign(fresh, { plan: null, runs: [] });
+  Object.assign(fresh.settings, { raceDate: "", goalSec: "", distanceKm: "", raceElevation: "", maxHR: "" });
+
+  const raceDay = copy();
+  Object.assign(raceDay, { plan: null, runs: [], races: { seenBadges: [], participations: [{ editionId: null, raceId: null, label: "River Half Marathon", raceDate: day(9), distanceKm: 21.1, status: "wishlist", timeSec: null, runId: null, source: "raceDay", notes: "" }] } });
+  Object.assign(raceDay.settings, { raceDate: "", goalSec: "", distanceKm: "", liveFirst: true, liveLinkSent: false });
+
+  // The race was `ago` days back; `done` settles it with a run, which `felt` says how hard it was.
+  const raced = async (ago, { done, felt } = {}) => {
+    const s = copy(), date = day(-ago);
+    s.settings.raceDate = date;
+    s.plan = settle(await builtAgo(84, date, GOAL_SEC, ps, 21.1, 120, { style: "balanced", recovery: true }), (x) => x.type === "RACE");
+    if (done) {
+      const r = s.plan.weeks.flatMap((w) => w.sessions).find((x) => x.type === "RACE");
+      Object.assign(r, { done: true, runId: "snap-race" });
+      s.runs.unshift({ id: "snap-race", date, type: "RACE", km: 21.1, durationSec: GOAL_SEC + 95, hr: 168, hrMax: 182, elevation: 120, effort: felt ? 8 : null, notes: "" });
+      s.runs.sort((a, b) => (a.date < b.date ? 1 : -1));
+    }
+    s.settings.whatsNextFor = `@${date}`; s.settings.autoStartFor = `@${date}`;
+    return s;
+  };
+
+  const open = copy();
+  open.plan = settle(await builtAgo(35, "", "", ps, 10, 0, { goal: { kind: "open", target: "faster", light: false }, style: "balanced" }));
+  Object.assign(open.settings, { raceDate: "", goalSec: "", distanceKm: 10, goalKind: "open", openTarget: "faster" });
+
+  // Two days a week and a race that is close: the build-up is steep, and a third day would clear it.
+  const steep = copy(), two = [{ dayOffset: 2, minutes: 45 }, { dayOffset: 6, minutes: 90 }];
+  Object.assign(steep.settings, { planSessions: two, goalSec: 6000, raceDate: day(25) });
+  steep.plan = await builtAgo(0, day(25), 6000, two, 21.1, 120, { style: "balanced", recovery: true });
+  steep.runs = [];
+
+  // One-time cards that take Home's attention slot.
+  const watch = copy();
+  Object.assign(watch.settings, { watchBrand: "garmin", runsWith: "watch", watchConnectSeen: false });
+  const raceWeek = copy();
+  raceWeek.settings.raceDate = day(4);
+  raceWeek.plan = settle(await builtAgo(70, day(4), GOAL_SEC, ps, 21.1, 120, { style: "balanced", recovery: true }));
+
+  return { watch, raceWeek, overdue, fresh, raceDay, debrief: await raced(2), result: await raced(1, { done: true }), recovering: await raced(4, { done: true, felt: true }), choosing: await raced(40, { done: true, felt: true }), open, steep };
+}
+
 // A 6 km out-and-back-ish loop with hills and a heart-rate stream, so run details render the chart, zones and splits.
 export function buildRoute() {
   const points = [], hrSamples = [], n = 240, stepSec = 9;
