@@ -140,11 +140,9 @@ JWT. Both doors are checked in the function; anything else is 403.
   auth.users id>`, and enrol a TOTP factor on that account (Supabase Auth MFA)
   so it can reach `aal2`. Unset, the door is closed.
 
-## A dashboard page, later
+## The admin panel
 
-Host it apart from the app bundle (its own subdomain on S3 + CloudFront, via
-Terraform), so admin code never ships to every user. It signs in with Supabase
-Auth + MFA and calls the dashboard door; no new identity provider is needed
-while it only shows aggregates. If it ever shows per-user rows or gains write
-actions, isolate it behind its own identity (e.g. a Cognito pool with sign-up
-disabled) so a stolen app session can't reach it.
+The same numbers, for any dates, are on the Stats page of the admin panel
+(`docs/admin-panel.md`), which reads `admin_metrics_range(from, to)` through
+the `admin` function. The dashboard door above predates it and stays for
+scripts; `ADMIN_USER_ID` is shared by both and may hold several ids.

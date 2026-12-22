@@ -2,6 +2,7 @@
 // the weekly digest's text. Vitest covers it
 // (src/utils/adminMetrics.test.ts). docs/product-metrics.md.
 
+import { adminIds } from "./adminPanel.ts";
 import { jwtClaims } from "./appleAuth.ts";
 import { formatCrashSection, type CrashRow } from "./crashes.ts";
 
@@ -112,7 +113,7 @@ export function safeEqual(a: unknown, b: unknown): boolean {
 // `jwt` must already be verified (auth.getUser succeeded on it): this only
 // reads its claims. A password alone is not enough to read company metrics.
 export function isAdminCaller({ userId, jwt }: { userId?: string | null | undefined; jwt: unknown }, adminUserId: string | null | undefined): boolean {
-  if (!adminUserId || userId !== adminUserId) return false;
+  if (!userId || !adminIds(adminUserId).includes(userId)) return false;
   return jwtClaims(jwt)?.aal === "aal2";
 }
 

@@ -18,6 +18,7 @@ data "aws_iam_policy_document" "role_boundary" {
     resources = [
       "${aws_s3_bucket.site.arn}/*",
       "${aws_s3_bucket.previews.arn}/*",
+      "${aws_s3_bucket.admin.arn}/*",
       "${aws_s3_bucket.backups.arn}/*",
     ]
   }
@@ -29,6 +30,7 @@ data "aws_iam_policy_document" "role_boundary" {
     resources = [
       aws_s3_bucket.site.arn,
       aws_s3_bucket.previews.arn,
+      aws_s3_bucket.admin.arn,
       aws_s3_bucket.backups.arn,
     ]
   }
@@ -40,6 +42,7 @@ data "aws_iam_policy_document" "role_boundary" {
     resources = [
       aws_cloudfront_distribution.site.arn,
       aws_cloudfront_distribution.previews.arn,
+      aws_cloudfront_distribution.admin.arn,
     ]
   }
 

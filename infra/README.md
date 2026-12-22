@@ -68,7 +68,7 @@ so they apply identical; only a *replaced* distribution would really change them
 | --- | --- | --- | --- |
 | `GitHub-Actions-RunApp-tf-plan` | `AWS_TF_PLAN_ROLE_ARN` | pull requests + `main` | read only |
 | `GitHub-Actions-RunApp-tf-apply` | `AWS_TF_APPLY_ROLE_ARN` | `terraform-apply` environment | read/write, scoped |
-| `GitHub-Actions-RunApp-deploy` | `AWS_DEPLOY_ROLE_ARN` | `production` environment | write the site bucket, invalidate, security headers |
+| `GitHub-Actions-RunApp-deploy` | `AWS_DEPLOY_ROLE_ARN` | `production` environment | write the site and admin buckets, invalidate, security headers |
 | `GitHub-Actions-RunApp-backup` | `AWS_BACKUP_ROLE_ARN` | `backup` environment | write/prune/list backups (never read one) |
 | `GitHub-Actions-RunApp-preview` | derived from `AWS_DEPLOY_ROLE_ARN` | pull requests + `main` (dispatch) | write/delete under `pr/` in the previews bucket, invalidate; also the site bucket's `pr/` until the legacy grants go (below) |
 
@@ -110,8 +110,8 @@ to name yet, origin access controls have no IAM resource type at all, and SES's
 mutating actions don't take one either, so those statements grant on `*`.
 Distributions are the exception and are treated as one: `UpdateDistribution`
 and `DeleteDistribution` — the two that can break or delete a live site — are
-pinned to this project's distribution (`ManageSiteDistribution`). Adding a
-second distribution therefore means widening that statement first, from a
+pinned to this project's distributions (`ManageSiteDistribution`). Adding
+another distribution therefore means widening that statement first, from a
 workstation, because of `DenySelfModification`. CloudFront Functions follow the
 same line: `CreateFunction` takes no resource ARN and sits in
 `ManageCloudFront`, but update, publish and delete are pinned to the one
@@ -224,6 +224,10 @@ maintain them now.
 | S3 bucket | `run-app-previews` | PR preview builds under `pr/<n>/`. Private (OAC), 60-day expiry as a net for missed cleanups. |
 | CloudFront distribution | `previews.camboulive.solutions` | Serves PR previews on an origin of their own (`previews.tf`), so preview code never shares the live site's localStorage. Its id is the repo variable `PREVIEW_DISTRIBUTION_ID`. |
 | ACM certificate | `previews.camboulive.solutions` | us-east-1, DNS-validated through the zone, with its validation and alias records. |
+| S3 bucket | `run-app-admin` | Admin panel build. Private (OAC), no expiry. |
+| CloudFront distribution | `admin.run.camboulive.solutions` | Serves the admin panel on its own origin (`admin.tf`). Its id is the repo variable `ADMIN_DISTRIBUTION_ID`. |
+| ACM certificate | `admin.run.camboulive.solutions` | us-east-1, DNS-validated, with its validation and alias records. |
+| CloudFront response headers policy | `run-app-admin-headers` | Full CSP, framing, HSTS, no-referrer and noindex for the admin panel. |
 
 Three deliberate non-decisions worth knowing before you change them:
 
@@ -389,6 +393,19 @@ The previews origin has no SPA fallback: a bare `/pr/<n>/` or a deep link is a
 there too (`webAuthRedirect`, `src/utils/authCallback.ts`). That is why the
 allow-list entry needs the `/**` glob: an exact `previews.camboulive.solutions/`
 doesn't match `/pr/<n>/index.html`, and GoTrue falls back to the Site URL.
+
+## Admin panel site
+
+`admin.tf` hosts the maintainer panel; `deploy.yml` publishes `dist-admin/` to
+it, skipping that while `ADMIN_DISTRIBUTION_ID` is unset. Going live:
+
+1. `terraform apply` from a workstation on the branch, before merging: it changes
+   `terraform_roles.tf` and the role boundary (above).
+2. `gh variable set ADMIN_DISTRIBUTION_ID --body "$(terraform output -raw admin_distribution_id)"`.
+3. Add `https://admin.run.camboulive.solutions` to Supabase Auth's redirect
+   allow-list.
+
+The rest is in `../docs/admin-panel.md`.
 
 ## Rotating the SMTP credentials
 
