@@ -28,6 +28,8 @@ export type ReminderContext = {
   since?: string | null | undefined;
   // Runs reach the log by import: an unopened app proves nothing, so the future is not assumed untouched.
   imports?: boolean | undefined;
+  // The platform shows `body` and nothing else (iOS), so the tip rides there.
+  bodyOnly?: boolean | undefined;
   // The runner's own reason (whyNow), quoted back only once training has slipped.
   why?: string | null | undefined;
   max?: number;
@@ -151,16 +153,17 @@ const tipFor = (s: PlanSession): string => {
 // The copy closes the quote with a full stop of its own.
 const youSaid = (why: string) => (why ? t("reminders.notif.youSaid", {why: why.replace(/[.!?…\s]+$/, "")}) : "");
 
-function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, small: boolean, race: string, why: string) {
+function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, small: boolean, race: string, why: string, bodyOnly: boolean) {
   const eve = prefs.leadDays === 1;
   const left = isTrainingRun(s) ? runsLeft(plan, s.date) : null;
   const tip = eve && isTrainingRun(s) ? "\n" + tipFor(s) : "";
+  const short = bodyOnly ? tip : "";
   if (small && isTrainingRun(s)) {
     const still = left?.count ? t("reminders.notif.stillTime", {count: left.count, race}) : "";
     // The collapsed line has room for one reason: theirs, when they gave one.
     const body = [t("reminders.notif.smallBody"), youSaid(why) || still].filter(Boolean).join(" ");
     const large = [t("reminders.notif.smallBody"), still, youSaid(why)].filter(Boolean).join(" ");
-    return {title: t(eve ? "reminders.notif.smallTomorrow" : "reminders.notif.smallToday"), body, largeBody: large + tip};
+    return {title: t(eve ? "reminders.notif.smallTomorrow" : "reminders.notif.smallToday"), body: body + short, largeBody: large + tip};
   }
   // No race name here: with it the title truncates in every language.
   const title = left?.count
@@ -170,7 +173,7 @@ function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, small: boolea
   const km = Number(s.km) || 0;
   const est = estMin(km, Number(s.pace) || 0);
   const body = [type, km > 0 ? km + " km" : "", est ? "~" + est : ""].filter(Boolean).join(" · ");
-  return {title, body, largeBody: body + "\n" + describeSession(s) + tip};
+  return {title, body: body + short, largeBody: body + "\n" + describeSession(s) + tip};
 }
 
 const dayAt = (date: string, prefs: ReminderPrefs, plusDays = 0): Date => {
@@ -214,7 +217,7 @@ export function reminderSchedule(
     }
     const small = rung === "small";
     out.push({id: reminderId(s.id), kind: "session", target: "session", stage: small && isTrainingRun(s) ? "small" : "normal",
-      at, sessionId: s.id, ...textFor(s, prefs, plan, small, race, why)});
+      at, sessionId: s.id, ...textFor(s, prefs, plan, small, race, why, !!ctx.bodyOnly)});
   }
 
   // Quiet has one exception: the date still moves while the app is closed.

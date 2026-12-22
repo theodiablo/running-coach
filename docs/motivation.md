@@ -184,8 +184,8 @@ steep plan honestly (`plan.horizon`).
 
 ### 2d. One practical tip (the night before)
 
-- Only on evening-before reminders, in the expanded body. **iOS does not show
-  it**: the plugin there displays only the short body. Open; see "Known gaps".
+- Only on evening-before reminders: in the expanded body on Android, and on a
+  second line of the short body on iOS, which shows nothing else.
 - A small pool, rotated deterministically by session id (stable across
   re-syncs): lay your kit out tonight; pick your route now; block the time in
   your calendar; tell someone you're running tomorrow. Long runs: plan water
@@ -293,9 +293,8 @@ or "on course", never a bare finish time, never a promise about closing a gap.
 
 ## Known gaps (shipped, not yet addressed)
 
-- **iOS shows only the short body.** The night-before tip and "How to run it"
-  sit in the expanded text, which only Android displays. The reason and "still
-  time" are in the short body and do show.
+- **iOS shows only the short body**, so "How to run it" (the expanded text) is
+  Android-only. The tip, the reason and "still time" are in the short body.
 - **A tap lands on Home, not on the reminded session.**
 - **The first ask, "you want 2h but you'll do 3h", is unanswered** (Part 5).
 - **Stretching's one-time offer never reaches watch-only runners.**

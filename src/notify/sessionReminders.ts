@@ -96,7 +96,7 @@ async function doSync(plan: Plan | null, prefs: ReminderPrefs, ctx: ReminderCont
     await cancelOurs();
 
     if (!ladderSince()) resetLadderSince();
-    const due = reminderSchedule(plan, prefs, new Date(), {...ctx, since: ladderSince()});
+    const due = reminderSchedule(plan, prefs, new Date(), {...ctx, since: ladderSince(), bodyOnly: !isAndroid});
     if (!due.length) return;
     for (const kind of OURS) if (due.some(r => r.kind === kind)) await ensureChannel(kind);
 

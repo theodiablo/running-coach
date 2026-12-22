@@ -110,7 +110,8 @@ Designed in `docs/motivation.md` (Part 2); the rules live in
   race's name (it truncates in every language); the name, when short, is in
   the text.
 - **The tip**: one line on evening-before reminders, picked by session id so a
-  re-sync never changes it.
+  re-sync never changes it. It sits in the expanded text, and also in `body`
+  where the platform shows nothing else (`ctx.bodyOnly`, iOS).
 - The effect's key carries the newest run's date, the race's name and whether
   the runner imports, so a logged run re-syncs the schedule.
 

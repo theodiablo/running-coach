@@ -344,6 +344,15 @@ describe("reminderSchedule · the night-before tip", () => {
     expect(lines(on)[2]).toBe(lines(on)[2]);
   });
 
+  it("rides the short line where the platform shows nothing else", () => {
+    const plan = planOf([sess("a", day(2))]);
+    const android = reminderSchedule(plan, on, now)[0]!;
+    const ios = reminderSchedule(plan, on, now, {bodyOnly: true})[0]!;
+    expect(android.body).not.toContain("\n");
+    expect(ios.body).toBe(android.body + "\n" + android.largeBody.split("\n").at(-1));
+    expect(reminderSchedule(plan, {...on, leadDays: 0}, now, {bodyOnly: true})[0]!.body).not.toContain("\n");
+  });
+
   it("is absent on the morning of, when there is nothing left to prepare", () => {
     expect(lines({...on, leadDays: 0})).toHaveLength(2);
   });
