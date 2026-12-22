@@ -25,6 +25,9 @@ import { FollowSheet } from "./Follow";
 import { useFollows } from "./useFollows";
 import { MultiRunnerMap, type MapRunner } from "./MultiRunnerMap";
 import { useEscapeDismiss, useUnlistedPage } from "./unlisted";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { INPUT_CLS, INPUT_ERR_CLS } from "../constants";
 
 // Same cadences as the single page: reading faster than the phones write can
 // only return what we already have.
@@ -176,10 +179,10 @@ function AddRunner({ onToken }: { onToken: (token: string) => void }) {
         <input id="watch-add" value={value} onChange={e => { setValue(e.target.value); setInvalid(false); }}
           inputMode="url" autoComplete="off" placeholder={t("liveShare.public.multi.addPlaceholder")}
           aria-invalid={invalid || undefined}
-          className="flex-1 min-w-0 rounded-xl bg-page border border-line px-3 py-2 text-sm text-fg-strong placeholder:text-fg-faint focus:outline-none focus:border-accent" />
-        <button type="submit" className="shrink-0 rounded-xl bg-surface border border-line px-3 text-sm font-semibold text-fg-soft hover:bg-raised">
+          className={(invalid ? INPUT_ERR_CLS : INPUT_CLS) + " flex-1 min-w-0"} />
+        <Button type="submit" variant="secondary" className="shrink-0">
           {t("liveShare.public.multi.addButton")}
-        </button>
+        </Button>
       </div>
       {invalid && <p role="alert" className="text-xs text-warn-fg-pale">{t("liveShare.public.multi.addInvalid")}</p>}
     </form>
@@ -194,8 +197,8 @@ function ConfirmInline({ question, confirm, onConfirm, onCancel }:
     <div role="group" aria-label={question} className="rounded-xl border border-line bg-surface/60 p-3 space-y-2">
       <p className="text-xs text-fg-soft">{question}</p>
       <div className="flex gap-2">
-        <button type="button" onClick={onConfirm} autoFocus className="flex-1 rounded-lg bg-danger/90 hover:bg-danger text-fg text-xs font-bold py-2">{confirm}</button>
-        <button type="button" onClick={onCancel} className="flex-1 rounded-lg bg-surface border border-line text-fg-soft text-xs font-semibold py-2">{t("liveShare.public.follow.cancel")}</button>
+        <Button variant="danger" onClick={onConfirm} autoFocus className="flex-1">{confirm}</Button>
+        <Button variant="secondary" onClick={onCancel} className="flex-1">{t("liveShare.public.follow.cancel")}</Button>
       </div>
     </div>
   );
@@ -365,9 +368,9 @@ export default function MultiWatch() {
                         hasElev={selTrack ? hasSeriesElev : sel.data.run.stats.elevation != null} />
                       {sel.data.run.accepts_cheers === true && <CheerButton token={sel.r.token} cheers={cheers} compact finish={sel.state.ended} />}
                       {series.length >= 2 && (
-                        <div className="bg-surface rounded-2xl p-3">
+                        <Card padding="sm">
                           <RunChart series={series} show={{ elev: true, pace: true, hr: false }} hasElev={hasSeriesElev} hasHr={false} />
-                        </div>
+                        </Card>
                       )}
                       <LiveRunStatus state={sel.state} />
                     </>
@@ -380,9 +383,9 @@ export default function MultiWatch() {
                       onConfirm={() => { setList(unfollowRunner(sel.r.token)); setFocus(null); setConfirm(null); }}
                       onCancel={() => setConfirm(null)} />
                   ) : (
-                    <button type="button" onClick={() => setConfirm("remove")} className="min-h-9 px-1 text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2">
+                    <Button variant="ghost" size="sm" onClick={() => setConfirm("remove")} className="min-h-9">
                       {t("liveShare.public.multi.remove")}
-                    </button>
+                    </Button>
                   )}
                 </>
               ) : (
@@ -390,10 +393,9 @@ export default function MultiWatch() {
               )}
 
               {unreachable && (
-                <button type="button" onClick={() => { void refresh(); }}
-                  className="w-full rounded-xl bg-surface border border-line px-4 py-2 text-xs font-semibold text-fg-soft hover:bg-raised">
+                <Button variant="secondary" fullWidth onClick={() => { void refresh(); }}>
                   {t("liveShare.public.retry")}
-                </button>
+                </Button>
               )}
 
               <AddRunner onToken={token => (list.some(r => r.token === token) ? pick(token, false) : setAdding(token))} />
@@ -401,9 +403,9 @@ export default function MultiWatch() {
               <div className="flex items-center justify-between gap-3 text-2xs text-fg-faint">
                 <span>{t("liveShare.public.multi.savedHere")}</span>
                 {confirm !== "forget" && (
-                  <button type="button" onClick={() => setConfirm("forget")} className="shrink-0 min-h-9 px-1 underline underline-offset-2 hover:text-fg-subtle">
+                  <Button variant="ghost" size="sm" onClick={() => setConfirm("forget")} className="shrink-0 min-h-9">
                     {t("liveShare.public.multi.forgetAll")}
-                  </button>
+                  </Button>
                 )}
               </div>
               {confirm === "forget" && (

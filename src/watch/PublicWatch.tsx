@@ -17,6 +17,8 @@ import { CheerButton } from "./CheerButton";
 import { FollowControl } from "./Follow";
 import MultiWatch from "./MultiWatch";
 import { useEscapeDismiss, useUnlistedPage } from "./unlisted";
+import { Button } from "../components/ui/Button";
+import { Eyebrow } from "../components/ui/Eyebrow";
 
 // Matches the publisher's cadence: reading faster than the phone writes can
 // only return what we already have.
@@ -165,12 +167,12 @@ function OneRunnerWatch({ token }: { token: string }) {
 
   return (
     <div className="fixed inset-0 bg-page text-fg-strong flex flex-col">
-      <header className="flex items-center justify-between gap-3 px-4 border-b border-line-subtle"
-        style={{ height: "calc(52px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
+      <header className="flex flex-wrap items-center justify-between gap-x-3 px-4 border-b border-line-subtle"
+        style={{ minHeight: "calc(52px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         {/* Nothing here names the runner: the link is theirs to hand out, not
             an introduction. The edge function never returns the account id. */}
         {run ? (
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 py-1.5">
             {ended ? <Flag size={15} className="text-fg-faint" />
               : <LiveWatchDot ended={status?.ended ?? false} paused={status?.paused ?? false} />}
             <span className="text-base font-bold truncate">
@@ -183,7 +185,7 @@ function OneRunnerWatch({ token }: { token: string }) {
             <span translate="no" className="text-base font-bold text-fg-strong truncate">Running Coach</span>
           </div>
         )}
-        {run ? (ended ? null : <div className="flex items-center gap-2"><FollowControl token={token} />{getApp}</div>) : settled && (
+        {run ? (ended ? null : <div className="flex items-center gap-2 ml-auto py-1.5"><FollowControl token={token} />{getApp}</div>) : settled && (
           <span className="shrink-0 flex items-center gap-1.5 text-xs text-fg-muted">
             <span className="w-1.5 h-1.5 rounded-full bg-fg-faint" aria-hidden />{t("liveShare.public.notLive")}
           </span>
@@ -230,10 +232,9 @@ function OneRunnerWatch({ token }: { token: string }) {
               <p className="text-sm md:text-base leading-relaxed text-fg-subtle max-w-sm">{t("liveShare.public.nothingHint")}</p>
               <div className="mt-3"><FollowControl token={token} large /></div>
               {unreachable ? (
-                <button onClick={() => { void refresh(); }}
-                  className="mt-1.5 rounded-xl bg-surface border border-line px-4 py-2 text-xs font-semibold text-fg-soft hover:bg-raised">
+                <Button variant="secondary" onClick={() => { void refresh(); }} className="mt-1.5">
                   {t("liveShare.public.retry")}
-                </button>
+                </Button>
               ) : (
                 <p className="mt-1.5 flex items-center gap-1.5 text-xs text-fg-muted">
                   <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden />{t("liveShare.public.checking")}
@@ -242,7 +243,7 @@ function OneRunnerWatch({ token }: { token: string }) {
             </section>
             <section className="flex flex-col gap-4 px-1 md:gap-5">
               <div className="space-y-1.5">
-                <p className="text-xs font-bold uppercase tracking-widest text-accent-fg">{t("liveShare.public.eyebrow")}</p>
+                <Eyebrow>{t("liveShare.public.eyebrow")}</Eyebrow>
                 <h2 className="text-xl md:text-3xl font-extrabold leading-tight">{t("liveShare.public.headline")}</h2>
               </div>
               <AppFeatures />
