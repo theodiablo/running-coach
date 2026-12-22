@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../../components/ui/Button";
+import { Card } from "../../components/ui/Card";
 import { Upload } from "lucide-react";
 import { ConnectionsCard } from "../../views/ConnectionsCard";
 import { VendorGuides } from "./VendorGuides";
@@ -25,14 +27,13 @@ export function IntegrationsPage({ onImportFile, ...connectionProps }: Integrati
   const [picker, setPicker] = useState(0);
   const { saveSettings } = connectionProps;
   const fileImport = onImportFile && (
-        <div className="bg-surface rounded-2xl p-4 space-y-2">
+        <Card className="space-y-2">
           <p className="text-sm font-semibold text-fg-soft">{t("settings.importFile.title")}</p>
           <p className="text-xs text-fg-muted">{t("settings.importFile.subtitle")}</p>
-          <button type="button" onClick={onImportFile}
-            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 transition-colors">
+          <Button variant="secondary" fullWidth onClick={onImportFile}>
             <Upload size={15}/>{t("settings.importFile.cta")}
-          </button>
-        </div>
+          </Button>
+        </Card>
   );
   return (
     <>

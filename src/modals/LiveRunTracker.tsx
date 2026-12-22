@@ -806,7 +806,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
             <p className="text-xs text-fg-muted leading-snug">{t("tracker.batteryNudge.body")}</p>
             <div className="flex gap-2">
               <button onClick={() => dismissBatteryNudge(true)}
-                className="flex-1 bg-warn/20 hover:bg-warn/30 border border-warn/40 text-amber-100 py-2 rounded-lg text-sm font-semibold">{t("tracker.batteryNudge.open")}</button>
+                className="flex-1 bg-warn/20 hover:bg-warn/30 border border-warn/40 text-warn-fg-pale py-2 rounded-lg text-sm font-semibold">{t("tracker.batteryNudge.open")}</button>
               <button onClick={() => dismissBatteryNudge(false)}
                 className="px-4 bg-raised hover:bg-raised-hover text-fg-soft py-2 rounded-lg text-sm font-semibold">{t("tracker.batteryNudge.dismiss")}</button>
             </div>

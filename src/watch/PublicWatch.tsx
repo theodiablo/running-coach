@@ -185,7 +185,7 @@ function OneRunnerWatch({ token }: { token: string }) {
         )}
         {run ? (ended ? null : <div className="flex items-center gap-2"><FollowControl token={token} />{getApp}</div>) : settled && (
           <span className="shrink-0 flex items-center gap-1.5 text-xs text-fg-muted">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-500" aria-hidden />{t("liveShare.public.notLive")}
+            <span className="w-1.5 h-1.5 rounded-full bg-fg-faint" aria-hidden />{t("liveShare.public.notLive")}
           </span>
         )}
       </header>

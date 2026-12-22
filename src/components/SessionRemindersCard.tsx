@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Card } from "./ui/Card";
 import { BellRing } from "lucide-react";
 import { isAndroid, isNative } from "../native";
 import { INPUT_CLS, LABEL_CLS } from "../constants";
@@ -29,7 +30,7 @@ export function SessionRemindersCard({ settings, saveSettings, plan, lastRunDate
   const preview = on ? nextReminderPreview(plan, prefs, new Date(now), { runs: lastRunDate ? [{ date: lastRunDate }] : [] }) : null;
 
   return (
-    <div className="bg-surface rounded-2xl p-4 space-y-3">
+    <Card className="space-y-3">
       <div className="flex items-start gap-2">
         <BellRing size={16} className="text-accent-fg flex-shrink-0 mt-0.5"/>
         <div className="min-w-0">
@@ -40,11 +41,11 @@ export function SessionRemindersCard({ settings, saveSettings, plan, lastRunDate
 
       <label className="flex items-center justify-between gap-3 cursor-pointer">
         <span className="min-w-0">
-          <span className="block text-sm text-fg-soft">{t("reminders.settings.toggle")}</span>
+          <span className="block text-sm text-fg-subtle">{t("reminders.settings.toggle")}</span>
           <span className="block text-xs text-fg-muted mt-0.5">{t("reminders.settings.toggleDesc")}</span>
         </span>
         <input type="checkbox" checked={on} onChange={onToggle} disabled={muted}
-          className="w-4 h-4 accent-orange-500 flex-shrink-0"/>
+          className="w-4 h-4 accent-accent flex-shrink-0"/>
       </label>
 
       {muted && (
@@ -85,11 +86,11 @@ export function SessionRemindersCard({ settings, saveSettings, plan, lastRunDate
 
       <label className="flex items-center justify-between gap-3 cursor-pointer border-t border-line-subtle pt-3">
         <span className="min-w-0">
-          <span className="block text-sm text-fg-soft">{t("stretch.remind.toggle")}</span>
+          <span className="block text-sm text-fg-subtle">{t("stretch.remind.toggle")}</span>
           <span className="block text-xs text-fg-muted mt-0.5">{t("stretch.remind.toggleDesc")}</span>
         </span>
         <input type="checkbox" checked={stretch.on} onChange={stretch.onToggle} disabled={stretch.muted}
-          className="w-4 h-4 accent-orange-500 flex-shrink-0"/>
+          className="w-4 h-4 accent-accent flex-shrink-0"/>
       </label>
       {stretch.denied && <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.denied")}</p>}
       {stretch.muted && <p className="text-xs text-warn-fg leading-snug">{t("stretch.remind.muted")}</p>}
@@ -100,6 +101,6 @@ export function SessionRemindersCard({ settings, saveSettings, plan, lastRunDate
       {stretch.showDisclosure && (
         <SessionReminderDisclosure kind="stretch" onCancel={stretch.cancel} onAccept={stretch.accept}/>
       )}
-    </div>
+    </Card>
   );
 }

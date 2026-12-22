@@ -68,7 +68,7 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
 
   if (!runs.length) return (
     <div className="max-w-lg mx-auto flex flex-col items-center justify-center pt-24 text-center gap-3 p-4">
-      <History size={48} className="text-slate-700"/>
+      <History size={48} className="text-fg-dim"/>
       <p className="text-fg-muted">{t("progress.history.empty")}</p>
       <button onClick={() => goTab && goTab("log")}
         className="bg-accent hover:bg-accent-strong text-fg px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors">

@@ -70,7 +70,7 @@ listing the rule's plugin in that override too (a built-in plugin's rule is
 otherwise left on); `import` sits in the top-level `plugins`, which
 `import/no-cycle` needs. A whole surface
 with its own design language may be scoped out of a style rule in config
-(`src/marketing/` from `no-arbitrary-design-values`); that is scope, not an
+(`src/marketing/` from `no-arbitrary-design-values` and `no-raw-palette`); that is scope, not an
 exception. Turn a new
 mechanical rule into lint rather than prose; cross-file and non-JS checks (the
 locale JSON included) stay as tests (`src/migrationConventions.test.ts` pins the
@@ -510,9 +510,8 @@ writes; the safety detectors read it, so reword it only with
   but colours from the semantic tokens in `@theme` (`bg-surface`, `text-fg-muted`,
   `bg-accent`; exact palette aliases) and buttons, cards, bottom sheets, notices
   and fields from `src/components/ui/`, whose `className` is layout only; every
-  primitive and variant is on the gallery (`/?ds` in dev and PR previews). The raw
-  palette in older files is legacy: swap only to an exact alias. Lint rejects
-  arbitrary font sizes and colours. Check visual changes with `npm run
+  primitive and variant is on the gallery (`/?ds` in dev and PR previews). Lint rejects
+  raw palette classes, arbitrary font sizes and colours. Check visual changes with `npm run
   ui:snapshots -- --compare <baseline>`; a pure swap must be 0 px.
 - Dates are `YYYY-MM-DD` strings; use `ymd()` and `fmt.*`
   (`src/utils/format.ts`). Parse local dates as `new Date(s + "T00:00:00")`.

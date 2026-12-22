@@ -24,7 +24,7 @@ export function RecoverySoreSheet({ onLighter, onCoach, onClose }: RecoverySoreS
       <button onClick={onLighter}
         className="w-full text-left rounded-xl bg-accent hover:bg-accent-strong text-fg px-4 py-3 transition-colors">
         <span className="block text-sm font-semibold">{t("dashboard.sore.lighter")}</span>
-        <span className="block text-xs text-orange-100/90 mt-0.5">{t("dashboard.sore.lighterHint")}</span>
+        <span className="block text-xs text-accent-fg-pale/90 mt-0.5">{t("dashboard.sore.lighterHint")}</span>
       </button>
       <button onClick={onCoach}
         className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-raised hover:bg-raised-hover text-fg-strong py-3 text-sm font-semibold transition-colors">

@@ -14,7 +14,7 @@ export function HRZoneBar({effMax, restHR}: HRZoneBarProps) {
           return (
             <div key={z.n} className="flex-1 flex flex-col items-center justify-center" style={{background:z.clr}}>
               <span className="text-xs font-black text-on-accent">{z.n}</span>
-              {r && <span className="font-semibold text-slate-800 leading-none" style={{fontSize:9}}>{r.lo}</span>}
+              {r && <span className="font-semibold text-on-accent leading-none" style={{fontSize:9}}>{r.lo}</span>}
             </div>
           );
         })}
