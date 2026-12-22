@@ -1,4 +1,6 @@
 // Each screen: `run` navigates via real clicks, `after` returns the app to Home. `group` picks the account (run.mjs `contexts`); `tall` grows the viewport for pages that scroll inside themselves.
+import { FIXED_ISO, buildRoute } from "./fixtures.mjs";
+
 const btn = (page, name, opts = {}) => page.getByRole("button", { name, ...opts });
 // An option of a tab strip or a one-of-N picker, whichever role it carries.
 const pick = (page, name) => ["tab", "radio"].reduce((l, role) => l.or(page.getByRole(role, { name, exact: true })), btn(page, name, { exact: true })).first();
@@ -145,6 +147,71 @@ const signedOut = [
   { name: "21-login", run: async ({ page, settle }) => { await btn(page, "Log in").first().click(); await page.getByRole("textbox").first().waitFor(); await settle(); } },
 ].map((s) => ({ ...s, group: "signedOut" }));
 
+// Login and the public /watch pages. Each screen sets its own mocks on the page and drops them after.
+const reply = (body, status = 200) => (route) => route.request().method() === "OPTIONS" ? route.fallback()
+  : route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
+const unroute = async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); };
+const login = (cta = "Log in") => async ({ page, base, settle }) => {
+  await page.goto(base); await btn(page, cta).first().click(); await page.getByRole("textbox").first().waitFor(); await settle();
+};
+const signIn = async (page) => {
+  await page.getByLabel("Email").fill("alex@example.com"); await page.locator("input[type=password]").fill("Passw0rdlong!");
+  await page.locator("form button[type=submit]").click();
+};
+const fails = (code, msg, status = 400) => reply({ code: status, error_code: code, msg, message: msg }, status);
+
+const iso = (minsAgo) => new Date(Date.parse(FIXED_ISO) - minsAgo * 60000).toISOString();
+const liveRun = (status = "live") => ({
+  status, started_at: iso(31), updated_at: iso(0.2), points: buildRoute().points, accepts_cheers: true,
+  stats: { km: 5.42, durationSec: 1810, avgPace: 334, curPace: 321, elevation: 48 },
+});
+const TOKENS = ["AAAAAAAAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBBBBBBBB"];
+const watch = (answer, path = TOKENS[0]) => async ({ page, base }) => {
+  await page.route(/\/functions\/v1\/live-watch/, reply(answer));
+  await page.goto(`${base}/watch/${path}`);
+  await page.locator("header").first().waitFor({ timeout: 15000 });
+};
+const followList = async ({ page, base }) => {
+  await page.route(/\/functions\/v1\/live-watch/, (route) => reply({ runs: [{ live: true, run: liveRun() }, { live: false }] })(route));
+  await page.goto(`${base}/watch/`);
+  await page.evaluate(([tokens, addedAt]) => localStorage.setItem("rc_watch_follows", JSON.stringify({ v: 1, runners: [
+    { token: tokens[0], name: "Alexandra Montgomery", color: "#a78bfa", addedAt }, { token: tokens[1], name: "Sam", color: "#f472b6", addedAt },
+  ] })), [TOKENS, Date.parse(FIXED_ISO)]);
+  await page.reload(); await page.getByText("Sam", { exact: true }).waitFor({ timeout: 15000 });
+};
+const forget = async ({ page }) => { await page.evaluate(() => localStorage.removeItem("rc_watch_follows")); await page.unrouteAll({ behavior: "ignoreErrors" }); };
+
+const publicScreens = [
+  { name: "150-login", run: login() },
+  { name: "151-login-signup", run: login("Get started") },
+  { name: "152-login-fork-signin", run: async (c) => { await c.page.route(/\/auth\/v1\/token/, fails("invalid_credentials", "Invalid login credentials")); await login()(c); await signIn(c.page); await c.page.getByText("Which is it?", { exact: false }).waitFor(); } },
+  { name: "153-login-fork-taken", run: async (c) => { await c.page.route(/\/auth\/v1\/signup/, reply({ id: "x", aud: "authenticated", identities: [] })); await login("Get started")(c); await signIn(c.page); await c.page.getByText("already has an account", { exact: false }).waitFor(); } },
+  { name: "154-login-reset", run: async (c) => { await login()(c); await btn(c.page, "Forgot your password?").click(); } },
+  { name: "155-login-reset-sent", run: async (c) => { await c.page.route(/\/auth\/v1\/recover/, reply({})); await login()(c); await btn(c.page, "Forgot your password?").click(); await c.page.getByLabel("Email").fill("alex@example.com"); await btn(c.page, "Send reset link").click(); await c.page.getByText("Check your inbox").waitFor(); } },
+  { name: "156-login-cooldown", run: async (c) => { await c.page.route(/\/auth\/v1\/recover/, fails("over_email_send_rate_limit", "For security purposes, you can only request this after 42 seconds.", 429)); await login()(c); await btn(c.page, "Forgot your password?").click(); await c.page.getByLabel("Email").fill("alex@example.com"); await btn(c.page, "Send reset link").click(); await c.settle(); } },
+  { name: "159-watch-idle", fullPage: true, run: watch({ live: false }) },
+  { name: "160-watch-follow-sheet", run: async (c) => { await watch({ live: false })(c); await btn(c.page, "Follow", { exact: false }).first().click(); await c.page.getByRole("dialog").waitFor(); } },
+  { name: "161-watch-live", run: watch({ live: true, run: liveRun() }) },
+  { name: "162-watch-ended", tall: true, run: watch({ live: true, run: liveRun("ended") }) },
+  { name: "163-watch-list-empty", fullPage: true, run: async (c) => { await c.page.goto(`${c.base}/watch/`); await c.page.getByRole("textbox").waitFor({ timeout: 15000 }); await c.page.getByRole("textbox").fill("nonsense"); await c.page.locator("form button[type=submit]").click(); } },
+  { name: "164-watch-list", run: async (c) => { await followList(c); await c.page.getByText("Sam", { exact: true }).click(); }, after: forget },
+  { name: "165-watch-list-focus", tall: true, run: async (c) => { await followList(c); await c.page.getByText("Alexandra Montgomery").first().click(); await c.settle(); await btn(c.page, "Remove", { exact: true }).click(); }, after: forget },
+  { name: "166-watch-about", run: async (c) => { await watch({ live: true, run: liveRun() })(c); await c.page.getByRole("button", { name: "Get the app" }).or(c.page.locator("header button").last()).first().click(); await c.page.getByRole("dialog").waitFor(); } },
+].map((s) => ({ after: unroute, ...s, group: "signedOut" }));
+
+// The two signed-in surfaces of the same group: the failed first load and watching your own run.
+const appScreens = [
+  { name: "157-store-error", run: async ({ page, base }) => {
+    await page.route(/\/rest\/v1\/app_state/, reply({ message: "boom" }, 500));
+    await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (!/auth-token|consent|rc_lang|__snap/.test(k)) localStorage.removeItem(k); });
+    await page.goto(base); await btn(page, /sign out/i).waitFor({ timeout: 30000 });
+  } },
+  { name: "158-live-watch-modal", run: async ({ page, base }) => {
+    await page.route(/\/rest\/v1\/live_runs/, reply(liveRun()));
+    await page.goto(base); await page.getByText("Run in progress").click({ timeout: 15000 }); await page.getByText("Live run", { exact: true }).waitFor();
+  } },
+].map((s) => ({ ...s, group: "signedIn", after: async (c) => { await unroute(c); await home(c); } }));
+
 // The design-system gallery (`?ds`): every primitive variant, so a token or ui/ change shows up here first.
 const gallery = async ({ page, base }) => { await page.goto(`${base}/?ds`); await page.getByRole("heading", { name: "Design system" }).waitFor({ timeout: 15000 }); };
 const overlay = (name) => async (c) => { await gallery(c); await btn(c.page, name, { exact: true }).click(); await c.settle(); };
@@ -159,4 +226,4 @@ const ds = [
 // Each group's starting point, run before its first screen so `--only` can pick any one of them.
 const onbStart = async ({ page, base }) => { await page.goto(base); await page.getByText(/^Step \d/).waitFor({ timeout: 15000 }); };
 export const groupStart = { signedIn: home, racing: home, ...Object.fromEntries(states.filter((s) => s.group !== "signedIn").map((s) => [s.group, homeAny])), newRace: onbStart, newFit: onbStart, newLive: onbStart, signedOut: null };
-export const screens = [...signedIn, ...racing, ...states, ...onboarding, ...signedOut, ...ds];
+export const screens = [...signedIn, ...racing, ...states, ...onboarding, ...signedOut, ...publicScreens, ...appScreens, ...ds];
