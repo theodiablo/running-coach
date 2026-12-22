@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Flag, Gauge, Leaf, MapPin, Mountain, Sparkles, Target } from "lucide-react";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Chip } from "../components/ui/Chip";
+import { Eyebrow } from "../components/ui/Eyebrow";
+import { RowButton } from "../components/ui/RowButton";
 import { Sheet } from "../components/ui/Sheet";
 import { useNearMeFilter } from "../hooks/useNearMeFilter";
 import { track } from "../telemetry";
@@ -45,9 +50,6 @@ type Props = {
 
 type Step = "recap" | "feeling" | "goals";
 
-const OPTION = "w-full text-left rounded-xl border p-3 transition-colors ";
-const CTA = "flex-shrink-0 rounded-lg bg-accent hover:bg-accent-strong text-fg px-3 py-1.5 text-xs font-semibold transition-colors";
-
 export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, participations, runs, onAnswer }: Props) {
   const { t } = useTranslation();
   const [feeling, setFeeling] = useState<Feeling | null>(null);
@@ -75,18 +77,18 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
   };
 
   const raceRow = (name: string, date: string, km: number, onPick: () => void, sub?: string) => (
-    <div key={name + date} className="flex items-center gap-3 rounded-xl bg-page/60 px-3 py-2.5">
+    <Card key={name + date} variant="inset" className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold truncate">{name}</p>
         <p className="text-xs text-fg-muted truncate">{[fmt.date(date), km + " km", t("whatsNext.race.weeks", { count: weeksAway(date) }), sub].filter(Boolean).join(" · ")}</p>
       </div>
-      <button onClick={onPick} className={CTA}>{t("whatsNext.race.train")}</button>
-    </div>
+      <Button size="sm" onClick={onPick} className="shrink-0">{t("whatsNext.race.train")}</Button>
+    </Card>
   );
 
   const option = (o: GoalOption) => {
     if (o === "race") return (
-      <div key="race" className={OPTION + "border-accent/30 bg-accent/5 space-y-2.5"}>
+      <Card key="race" variant="highlight" padding="sm" className="space-y-2.5">
         <div className="flex items-start gap-2.5">
           <Flag size={18} className="text-accent-fg-soft shrink-0 mt-0.5"/>
           <div>
@@ -96,18 +98,16 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
         </div>
         {lead ? (
           <div className="space-y-1.5">
-            <p className="text-2xs font-semibold uppercase tracking-wider text-fg-faint">{t("whatsNext.race.wishlist")}</p>
+            <Eyebrow tone="muted">{t("whatsNext.race.wishlist")}</Eyebrow>
             {raceRow(String(lead.label || ""), String(lead.raceDate), Number(lead.distanceKm) || 0, () => answer({ choice: "race", edition: promotable(lead) }))}
           </div>
         ) : (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-2xs font-semibold uppercase tracking-wider text-fg-faint">{t("whatsNext.race.suggested")}</p>
-              <button onClick={() => void near.toggleNearMe()} aria-pressed={near.nearMe}
-                className={"flex items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-semibold transition-colors " + (near.nearMe
-                  ? "text-accent-fg-soft bg-accent/10 border-accent/40" : "text-fg-muted border-line-strong hover:text-fg-soft")}>
+              <Eyebrow tone="muted">{t("whatsNext.race.suggested")}</Eyebrow>
+              <Chip size="pill" on={near.nearMe} onClick={() => void near.toggleNearMe()} className="shrink-0">
                 <MapPin size={11}/>{near.status === "locating" ? t("whatsNext.race.locating") : t("whatsNext.race.nearMe")}
-              </button>
+              </Chip>
             </div>
             {near.status === "denied" && <p role="alert" className="text-xs text-warn-fg">{t("whatsNext.race.denied")}</p>}
             {found.status === "loading" ? <p className="text-xs text-fg-faint">{t("races.find.searching")}</p>
@@ -121,14 +121,13 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
               : <p className="text-xs text-fg-muted">{t("whatsNext.race.none")}</p>}
           </div>
         )}
-        <button onClick={() => answer({ choice: "race", edition: null })}
-          className="flex items-center gap-0.5 text-xs font-semibold text-fg-subtle hover:text-fg transition-colors">
+        <Button variant="ghost" size="sm" onClick={() => answer({ choice: "race", edition: null })} className="-ml-3">
           {t("whatsNext.race.browse")}<ChevronRight size={13}/>
-        </button>
-      </div>
+        </Button>
+      </Card>
     );
     if (o === "improve") return (
-      <div key="improve" className={OPTION + "border-line bg-page/40 space-y-2.5"}>
+      <Card key="improve" variant="bordered" padding="sm" className="space-y-2.5">
         <div className="flex items-start gap-2.5">
           <Sparkles size={18} className="text-ok-fg shrink-0 mt-0.5"/>
           <div>
@@ -138,36 +137,20 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
         </div>
         <div className="space-y-1.5">
           {FASTER_OPTIONS.map(({ key, km }) => (
-            <button key={key} onClick={() => answer({ choice: "improve", target: "faster", distanceKm: km })}
-              className="w-full flex items-center gap-3 rounded-xl bg-surface hover:bg-raised px-3 py-2.5 text-left transition-colors">
-              <Gauge size={16} className="text-info-fg shrink-0"/>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{t("whatsNext.improve.faster", { distance: t("whatsNext.improve." + (key === "5k" ? "d5" : key === "10k" ? "d10" : "dHalf")) })}</span>
-                <span className="block text-xs text-fg-muted">{best[key] ? t("whatsNext.improve.best", { time: fmt.dur(best[key]) }) : t("whatsNext.improve.noBest")}</span>
-              </span>
-            </button>
+            <RowButton key={key} variant="inset" trailing={null} onClick={() => answer({ choice: "improve", target: "faster", distanceKm: km })}
+              icon={<Gauge size={16} className="text-info-fg"/>}
+              title={t("whatsNext.improve.faster", { distance: t("whatsNext.improve." + (key === "5k" ? "d5" : key === "10k" ? "d10" : "dHalf")) })}
+              description={best[key] ? t("whatsNext.improve.best", { time: fmt.dur(best[key]) }) : t("whatsNext.improve.noBest")}/>
           ))}
-          <button onClick={() => answer({ choice: "improve", target: "further", distanceKm: kmRef })}
-            className="w-full flex items-center gap-3 rounded-xl bg-surface hover:bg-raised px-3 py-2.5 text-left transition-colors">
-            <Mountain size={16} className="text-warn-fg shrink-0"/>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{t("whatsNext.improve.further")}</span>
-              <span className="block text-xs text-fg-muted">{t("whatsNext.improve.furtherSub")}</span>
-            </span>
-          </button>
-          <button onClick={() => answer({ choice: "improve", target: "healthy", distanceKm: kmRef })}
-            className="w-full flex items-center gap-3 rounded-xl bg-surface hover:bg-raised px-3 py-2.5 text-left transition-colors">
-            <Leaf size={16} className="text-ok-fg shrink-0"/>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{t("whatsNext.improve.healthy")}</span>
-              <span className="block text-xs text-fg-muted">{t("whatsNext.improve.healthySub")}</span>
-            </span>
-          </button>
+          <RowButton variant="inset" trailing={null} onClick={() => answer({ choice: "improve", target: "further", distanceKm: kmRef })}
+            icon={<Mountain size={16} className="text-warn-fg"/>} title={t("whatsNext.improve.further")} description={t("whatsNext.improve.furtherSub")}/>
+          <RowButton variant="inset" trailing={null} onClick={() => answer({ choice: "improve", target: "healthy", distanceKm: kmRef })}
+            icon={<Leaf size={16} className="text-ok-fg"/>} title={t("whatsNext.improve.healthy")} description={t("whatsNext.improve.healthySub")}/>
         </div>
-      </div>
+      </Card>
     );
     return (
-      <div key="lighter" className={OPTION + "border-ok/30 bg-ok/5 space-y-2.5"}>
+      <Card key="lighter" variant="hero-ok" padding="sm" className="space-y-2.5">
         <div className="flex items-start gap-2.5">
           <Target size={18} className="text-ok-fg shrink-0 mt-0.5"/>
           <div>
@@ -175,17 +158,14 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
             <p className="text-xs text-fg-muted mt-0.5">{t("whatsNext.lighter.sub")}</p>
           </div>
         </div>
-        <button onClick={() => answer({ choice: "lighter" })}
-          className="w-full rounded-xl bg-ok hover:bg-ok-strong text-on-accent py-2.5 text-sm font-semibold transition-colors">
-          {t("whatsNext.lighter.cta")}
-        </button>
-      </div>
+        <Button variant="success" fullWidth onClick={() => answer({ choice: "lighter" })}>{t("whatsNext.lighter.cta")}</Button>
+      </Card>
     );
   };
 
   return (
     <Sheet onClose={later} label={t("whatsNext.eyebrow")} width="lg" maxHeight="90vh" spacing="roomy" handle="none">
-      <p className="text-accent-fg-soft text-xs font-semibold uppercase tracking-widest">{t("whatsNext.eyebrow")}</p>
+      <Eyebrow>{t("whatsNext.eyebrow")}</Eyebrow>
 
       {step === "recap" && recap && (
         <>
@@ -194,10 +174,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
             <p className="text-xs text-fg-muted mt-0.5">{t("whatsNext.recap.sub")}</p>
           </div>
           <BlockRecap recap={recap}/>
-          <button onClick={() => setStep("feeling")}
-            className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-            {t("whatsNext.continue")}
-          </button>
+          <Button fullWidth onClick={() => setStep("feeling")}>{t("whatsNext.continue")}</Button>
         </>
       )}
 
@@ -209,11 +186,8 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
           </div>
           <div className="space-y-2">
             {FEELINGS.map(f => (
-              <button key={f} onClick={() => { setFeeling(f); setStep("goals"); }}
-                className="w-full text-left rounded-xl bg-page/60 hover:bg-raised/60 border border-line px-4 py-3 transition-colors">
-                <span className="block text-sm font-semibold">{t("whatsNext.feeling." + f)}</span>
-                <span className="block text-xs text-fg-muted mt-0.5">{t("whatsNext.feeling." + f + "Sub")}</span>
-              </button>
+              <RowButton key={f} variant="boxed" onClick={() => { setFeeling(f); setStep("goals"); }}
+                title={t("whatsNext.feeling." + f)} description={t("whatsNext.feeling." + f + "Sub")}/>
             ))}
           </div>
         </>
@@ -233,9 +207,9 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
         </>
       )}
 
-      <button onClick={later} className="block mx-auto text-sm text-fg-muted hover:text-fg-soft transition-colors">
-        {t("whatsNext.later")}
-      </button>
+      <div className="flex justify-center">
+        <Button variant="ghost" onClick={later}>{t("whatsNext.later")}</Button>
+      </div>
     </Sheet>
   );
 }
