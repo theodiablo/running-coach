@@ -62,7 +62,7 @@ the scale.
 
 | Component | Use it for | Notes |
 |---|---|---|
-| `Button` | Any text or icon button | `variant` primary/secondary/outline/ghost/danger/quiet-danger/success (quiet-danger: a door to a destructive flow, e.g. "Delete account"; `danger` is the final confirm; success: a done state, e.g. "Copied"), `size` sm/md/lg/xl (xl: the one button that commits a form), `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
+| `Button` | Any text or icon button | `variant` primary/secondary/outline/ghost/danger/quiet-danger/success (quiet-danger: a door to a destructive flow, e.g. "Delete account"; `danger` is the final confirm; success: a done state, e.g. "Copied"), `size` sm/md/lg/xl (xl: the one button that commits a whole form; a small inline form stays md), `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
 | `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/inset; `padding` none/sm/md/lg; `elevated` for one floating over the page. |
 | `Sheet` | Bottom action sheets | Registers `useDismissable` itself; pass the guarded close as `onClose`. Grab handle, safe-area padding and animations built in; `width`, `maxHeight`, `spacing` and `handle` cover the existing sheets' variations. A custom header goes in as children. |
 | `PanelSheet` | Forms, tools and explainers in a floating panel | Pinned title bar with a close button, scrolling body; registers `useDismissable` itself. `align` bottom (forms) / center (reading), `spacing` loose/roomy. |

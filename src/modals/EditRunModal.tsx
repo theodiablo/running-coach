@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PanelSheet } from "../components/ui/PanelSheet";
 import { Button } from "../components/ui/Button";
-import { Check } from "lucide-react";
 import { RunFields } from "../components/RunFields";
 import { runFormComplete, runFormErrors, runFormHasDetail, runFormToPatch, runToForm, setRunField, type RunFormValues } from "../utils/runForm";
 import type { Run, RunPatch } from "../types";
@@ -33,7 +32,7 @@ export function EditRunModal({run, onSave, onClose}: EditRunModalProps) {
       <RunFields form={f} onChange={set} phScope="log.edit"
         errors={attempted ? runFormErrors(f) : null}
         detailsOpen={runFormHasDetail(runToForm(run))}/>
-      <Button size="xl" fullWidth onClick={save}><Check size={18}/>{t("log.edit.saveChanges")}</Button>
+      <Button size="xl" fullWidth onClick={save}>{t("log.edit.saveChanges")}</Button>
     </PanelSheet>
   );
 }

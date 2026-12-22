@@ -288,11 +288,11 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
 
       {err && <p className="text-sm text-danger-fg">{err}</p>}
 
-      <div className="flex gap-2">
-        <Button size="xl" className="flex-1" onClick={() => void submit()} disabled={busy || locating}>
+      <div className="flex flex-wrap gap-2">
+        <Button size="xl" className="grow-[99] whitespace-nowrap" onClick={() => void submit()} disabled={busy || locating}>
           {busy ? <Loader size={16} className="animate-spin"/> : <Plus size={16}/>}{t("races.form.submit")}
         </Button>
-        <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+        <Button variant="ghost" className="grow" onClick={onClose}>{t("common.cancel")}</Button>
       </div>
       </>}
     </PanelSheet>

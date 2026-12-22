@@ -22,7 +22,7 @@ const SIZE: Record<ButtonSize, string> = {
   sm: "px-3 py-1.5 rounded-lg text-xs",
   md: "px-4 py-2.5 rounded-xl text-sm",
   lg: "px-5 py-3 rounded-xl text-sm",
-  xl: "px-5 py-3.5 rounded-xl text-base",
+  xl: "px-3 py-3.5 rounded-xl text-base",
 };
 
 const ICON_SIZE: Record<ButtonSize, string> = {

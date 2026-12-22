@@ -86,7 +86,7 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
         <DurationInput id={durId} value={f.dur} onChange={v => set("dur", v)}
           placeholder={t("log.fields.durationPh")}
           {...(errors?.duration && { "aria-invalid": true as const })}
-          aria-describedby={errors?.duration ? durId + "-err" : durId + "-hint"}
+          aria-describedby={errors?.duration ? durId + "-err" : f.dur ? undefined : durId + "-hint"}
           className={(errors?.duration ? INPUT_ERR_CLS : INPUT_CLS) + " text-lg font-semibold tabular-nums text-center"}/>
       </Field>
 

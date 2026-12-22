@@ -58,9 +58,9 @@ export function ResultForm({ joined, onSave, onCancel }: ResultFormProps) {
         <input type="checkbox" checked={alsoLog} onChange={e => setAlsoLog(e.target.checked)} className="accent-accent"/>
         {t("races.result.alsoLog")}
       </label>
-      <div className="flex gap-2">
-        <Button className="flex-1" onClick={submit} disabled={!durToSec(dur)}><Plus size={14}/>{t("races.result.save")}</Button>
-        <Button variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button className="grow-[99] whitespace-nowrap" onClick={submit} disabled={!durToSec(dur)}><Plus size={14}/>{t("races.result.save")}</Button>
+        <Button variant="ghost" className="grow" onClick={onCancel}>{t("common.cancel")}</Button>
       </div>
     </div>
   );
@@ -88,9 +88,9 @@ export function ReportForm({ onSubmit, onCancel }: ReportFormProps) {
       </select>
       </Field>
       <input aria-label={t("races.report.notePlaceholder")} value={note} onChange={e => setNote(e.target.value)} placeholder={t("races.report.notePlaceholder")} className={INPUT_CLS}/>
-      <div className="flex gap-2">
-        <Button className="flex-1" onClick={() => onSubmit(reason, note)}>{t("races.report.send")}</Button>
-        <Button variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button className="grow-[99] whitespace-nowrap" onClick={() => onSubmit(reason, note)}>{t("races.report.send")}</Button>
+        <Button variant="ghost" className="grow" onClick={onCancel}>{t("common.cancel")}</Button>
       </div>
     </div>
   );
