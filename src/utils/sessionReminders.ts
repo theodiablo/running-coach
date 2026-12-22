@@ -117,7 +117,7 @@ function ladder(sessions: PlanSession[], {lastRun, since, today, ahead}: LadderO
     // An untouched race is not a missed session, but it is not reminded into a silence either.
     if (s.type === "RACE" && !answered) { rungs.set(s.id, crossed ? "quiet" : "normal"); continue; }
     // A session skipped ahead of time is not activity: it neither counts nor restarts the ladder.
-    if (s.skipped && !s.done && s.date > today) { rungs.set(s.id, "normal"); continue; }
+    if (s.skipped && !s.done && s.date > today) { rungs.set(s.id, crossed ? "quiet" : "normal"); continue; }
     if (answered || s.id.startsWith(HISTORY_PREFIX) || s.date <= lastRun || s.date < since) {
       streak = 0; crossed = false;
       rungs.set(s.id, "normal");
@@ -151,7 +151,10 @@ const tipFor = (s: PlanSession): string => {
 // and appending fmt.pace unconditionally rendered "· --:--/km" on WALK, OTHER
 // and any coach-authored session without one.
 // The copy closes the quote with a full stop of its own.
-const youSaid = (why: string) => (why ? t("reminders.notif.youSaid", {why: why.replace(/[.!?…\s]+$/, "")}) : "");
+const youSaid = (why: string) => {
+  const said = why.replace(/[.!?…\s]+$/, "");
+  return said ? t("reminders.notif.youSaid", {why: said}) : "";
+};
 
 function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, small: boolean, race: string, why: string, bodyOnly: boolean) {
   const eve = prefs.leadDays === 1;
@@ -221,7 +224,8 @@ export function reminderSchedule(
   }
 
   // Quiet has one exception: the date still moves while the app is closed.
-  const raceDate = mainRace(plan)?.date;
+  const main = mainRace(plan);
+  const raceDate = main?.session.skipped ? "" : main?.date;
   if (raceDate) {
     const at = dayAt(raceDate, prefs, -RACE_CHECKIN_DAYS);
     const day = ymd(at);

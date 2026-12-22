@@ -11,7 +11,7 @@
     "stillTime_one": "Aún queda una sesión antes de {{race}}.",
     "stillTime_other": "Empieza ahora y aún caben {{count}} sesiones antes de {{race}}.",
     "drift": "Tu plan ha seguido sin ti",
-    "driftBody": "Dos toques para ajustarlo a donde estás ahora.",
+    "driftBody": "Dos toques para ajustarlo a tu situación actual.",
     "raceSoon": "{{race}} es en dos semanas",
     "raceSoonGeneric": "La carrera es en dos semanas",
     "raceSoonBody": "¿Quieres un plan para el tiempo que queda?",
@@ -68,7 +68,7 @@
     "accept": "Activar recordatorios",
     "cancel": "Ahora no",
     "introStretch": "Running Coach puede enviarte un <bold>recordatorio de estiramientos la mañana siguiente a una tirada larga</bold>.",
-    "bullet2Stretch": "Solo llega después de una tirada larga o una carrera, y desaparece si ya has estirado esa mañana.",
+    "bullet2Stretch": "Solo llega después de una tirada larga o una carrera, y desaparece si ya has hecho tus estiramientos esa mañana.",
     "titleStretch": "Recordatorios de estiramientos"
   },
   "onboarding": {

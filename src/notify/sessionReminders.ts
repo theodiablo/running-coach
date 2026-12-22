@@ -109,7 +109,9 @@ async function doSync(plan: Plan | null, prefs: ReminderPrefs, ctx: ReminderCont
         smallIcon: "ic_stat_notify",
         iconColor: "#F97316",
         channelId: NOTIF_KINDS[r.kind].channel,
+        // Exact is the plugin's default, and it opens the system "Alarms & reminders" screen.
         schedule: {at: r.at, allowWhileIdle: false},
+        isExactNotification: false,
         extra: {kind: NOTIF_KINDS[r.kind].tag, target: r.target, stage: r.stage, sessionId: r.sessionId},
       })),
     });
@@ -131,8 +133,10 @@ export function syncSessionReminders(plan: Plan | null, prefs: ReminderPrefs, ct
 }
 
 // Sign-out: drop every notification of ours, whatever its kind. They carry the account's plan.
-export async function clearSessionReminders(): Promise<void> {
-  if (!isNative) return;
+// Queued behind a sync in flight, whose schedule would otherwise land after the cancel.
+export function clearSessionReminders(): Promise<void> {
+  if (!isNative) return Promise.resolve();
   clearLadderSince();
-  await cancelKinds([...OURS, "stretch"]);
+  queue = queue.then(() => cancelKinds([...OURS, "stretch"]).catch(() => {}));
+  return queue;
 }

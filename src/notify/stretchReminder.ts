@@ -23,6 +23,7 @@ async function doSync(due: StretchReminder | null): Promise<void> {
         iconColor: "#F97316",
         channelId: channel,
         schedule: { at: due.at, allowWhileIdle: false },
+        isExactNotification: false,
         extra: { kind: tag, target: "stretch" },
       }],
     });

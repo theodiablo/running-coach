@@ -11,8 +11,9 @@ export const isTrainingRun = (s: Pick<PlanSession, "type">) => s.type !== "RACE"
 // Untouched training runs from `from` (inclusive, YYYY-MM-DD) up to the main race. Null without
 // a race ahead or outside the window. The one definition for the reminder title and Home.
 export function runsLeft(plan: Plan | null, from: string): { count: number; raceDate: string } | null {
-  const raceDate = mainRace(plan)?.date;
-  if (!plan?.weeks?.length || !raceDate || from > raceDate) return null;
+  const race = mainRace(plan);
+  const raceDate = race?.date;
+  if (!plan?.weeks?.length || !raceDate || race.session.skipped || from > raceDate) return null;
   if (daysBetween(from, raceDate) > RUNS_LEFT_WINDOW_DAYS) return null;
   const count = plan.weeks.flatMap(w => w.sessions)
     .filter(s => isTrainingRun(s) && !s.done && !s.skipped && !!s.date && s.date >= from && s.date < raceDate).length;

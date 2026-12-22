@@ -115,8 +115,8 @@ describe("what gets scheduled", () => {
 
   it("never asks for an exact alarm", async () => {
     await syncSessionReminders(plan, ON);
-    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<{schedule: {allowWhileIdle: boolean}}>};
-    expect(arg.notifications.every(n => n.schedule.allowWhileIdle === false)).toBe(true);
+    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<{isExactNotification: boolean; schedule: {allowWhileIdle: boolean}}>};
+    expect(arg.notifications.every(n => n.schedule.allowWhileIdle === false && n.isExactNotification === false)).toBe(true);
   });
 
   it("puts them on their own Android channel, so the OS toggle mutes only these", async () => {

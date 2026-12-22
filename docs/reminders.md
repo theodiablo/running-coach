@@ -108,15 +108,16 @@ Designed in `docs/motivation.md` (Part 2); the rules live in
   card): untouched training runs up to the main race, shown from
   `RUNS_LEFT_WINDOW_DAYS` out. The title carries the count but never the
   race's name (it truncates in every language); the name, when short, is in
-  the text.
+  "still time" and the race check-in's title only. Cross-training is not
+  counted.
 - **The tip**: one line on evening-before reminders, picked by session id so a
   re-sync never changes it. It sits in the expanded text, and also in `body`
   where the platform shows nothing else (`ctx.bodyOnly`, iOS).
 - The effect's key carries the newest run's date, the race's name and whether
   the runner imports, so a logged run re-syncs the schedule.
 
-A runner who never starts therefore has about seven session notifications
-pending (plus the check-ins), not 32; `MAX_PENDING`
+A runner who never starts therefore has six session notifications and one
+check-in pending (plus a possible race check-in), not 32; `MAX_PENDING`
 still caps an active runner's long plan.
 
 ### The runner's reason
@@ -154,7 +155,9 @@ Copy: `reminders.notif.whatsNext*`.
   system settings leaves it alone. A channel is created only when something is
   scheduled on it. Channel ids are permanent: never rename or reuse one.
 - `src/notify/taps.ts` — a tap on one of ours (`notifTap`, pure) switches to
-  Home, where the session or the "what's next" sheet is waiting. A tab switch
+  Home, where the session or the "what's next" sheet is waiting. A drift or race
+  check-in opens Change my plan and restarts the ladder; a stretching tap opens
+  the stretch sheet. A tab switch
   only, never `goHome`: its `dismissAll` would close an open sheet, and closing
   "what's next" answers it "later" for good. Nothing happens over a recording
   or while any overlay is open (`hasDismissable`). The plugin retains a cold-start tap until the listener
@@ -180,10 +183,12 @@ Copy: `reminders.notif.whatsNext*`.
   a reminder for a session already done.
 - **Scheduling is inexact on purpose.** A training reminder does not need minute
   precision, and `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` invite a Play policy
-  review for no benefit. Do not add them. (Verified: the plugin's own manifest
-  declares neither — it merges in `RECEIVE_BOOT_COMPLETED`, which is what
-  restores reminders after a reboot, plus `POST_NOTIFICATIONS` and `WAKE_LOCK`
-  that we already declared.)
+  review for no benefit. The plugin (8.3+) defaults to exact and, on Android
+  12+, opens the system "Alarms & reminders" screen from `schedule()` when the
+  app may not use them: every notification we schedule sets
+  `isExactNotification: false`. Its manifest merges in `SCHEDULE_EXACT_ALARM`
+  (unused by us), `RECEIVE_BOOT_COMPLETED`, which restores reminders after a
+  reboot, plus `POST_NOTIFICATIONS` and `WAKE_LOCK`.
 
 ### What a reminder shows
 
@@ -202,7 +207,8 @@ guided-workout notifications use the same drawable.
 `plan` is mutated from six places in `src/RunningCoach.tsx` (boot, `savePlan`,
 `applyCoachPlan`, `toggleSess`, `skipSess`, restore). Rather than call the sync
 from each — where the seventh would be forgotten — a **single effect** keyed on
-`[plan, reminderKey]` derives the schedule.
+`[plan, reminderKey]` (plus the grant, check-in-answered and loading signals)
+derives the schedule.
 
 This does not violate the no-setState-in-effects rule: syncing an *external*
 system is exactly what an effect is for, and no state is set. `reminderKey` is

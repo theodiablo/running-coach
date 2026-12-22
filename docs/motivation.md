@@ -21,10 +21,10 @@ reminders on:
 - Training is hard; a good personal trainer knows your situation and adapts the
   encouragement and the practical help to it.
 
-Today a reminder states *what* the session is ("Training tomorrow · Easy · 5 km
-· ~32 min", `src/utils/sessionReminders.ts`) and nothing else. It is the same
-message whether the runner has done every session or ignored the last ten, a
-tap only opens the app, and every notification we send shares one switch.
+Before this work a reminder stated *what* the session was ("Training tomorrow ·
+Easy · 5 km · ~32 min") and nothing else. It was the same message whether the
+runner had done every session or ignored the last ten, a tap only opened the
+app, and every notification we sent shared one switch.
 
 **The runner this must work for has a plan, reminders on, and zero runs.** A
 design that only improves the message for someone already running misses him:
@@ -61,7 +61,7 @@ that help and mute the rest.
 | Kind | What it carries | Android channel (id · name · importance) | Default |
 |---|---|---|---|
 | Training reminders | the nudge before a planned session (Part 2) | `session-reminders` · "Training reminders" · default (exists today) | as today: off until turned on |
-| Plan check-ins | rare, plan-level: "your plan has drifted", "what's next" after recovery | `plan-checkins` · "Plan check-ins" · default | follows Training reminders |
+| Plan check-ins | rare, plan-level: "your plan has drifted", "the race is in two weeks", "what's next" after recovery | `plan-checkins` · "Plan check-ins" · default | follows Training reminders |
 | Stretching | after a long run (Part 3) | `stretching` · "Stretching" · low (silent) | off until turned on |
 
 The live-run, indoor and guided-workout notifications are ongoing-activity
@@ -87,11 +87,12 @@ notifications on their own channels and are not part of this.
   Android channel is their mute.
 - **One permission prompt.** The OS grant covers every kind. Turning any kind on
   runs the existing primer + prompt (`useSessionReminders`, generalised).
-- **Each kind is scheduled and cancelled on its own**: its own `extra.kind`, its
-  own id namespace through `reminderId`, its own serialised sync. Turning one
-  off never touches another's pending notifications.
-- **Budget.** iOS keeps 64 pending. Training reminders keep `MAX_PENDING = 32`;
-  check-ins and stretching add at most a handful.
+- **Two syncs.** Training reminders and check-ins are one plan-derived sync
+  (a check-in takes the place of a reminder); stretching has its own. Each
+  cancels only its own kinds (`extra.kind`), so turning stretching off never
+  touches a pending reminder, and the reverse.
+- **Budget.** iOS keeps 64 pending. Training reminders and check-ins share
+  `MAX_PENDING = 32`; stretching adds one.
 
 **Channel ids are permanent.** Android never lets an app change a channel's
 importance after creation, and a deleted channel shows up in system settings as
@@ -121,7 +122,7 @@ untouched (neither done nor skipped) with no run logged since.
 | Sessions in a row untouched | What is sent | Kind |
 |---|---|---|
 | 0–2 | the normal reminder (2b–2d) | Training reminders |
-| 3–5 | **a smaller ask**: "Tomorrow: just 15 minutes. It still counts." plus "still time" (2c) and the runner's own reason (Part 4) | Training reminders |
+| 3–5 | **a smaller ask**: "Tomorrow: just 15 minutes. It still counts." plus the runner's own reason (Part 4), or "still time" (2c) when they gave none; the expanded text carries both | Training reminders |
 | 6, or 14 days without a run once the smaller ask has gone out | **one check-in**, instead of that reminder: "Your plan has moved on without you. Two taps to fit it to where you are now." Opens `ChangePlanSheet` | Plan check-ins |
 | after the check-in | **quiet.** No more reminders until the runner does something: logs a run, marks a session, rebuilds the plan, or opens the check-in | none |
 
@@ -160,16 +161,17 @@ day.
 
 ### 2b. Runs left before the race
 
-- **Number:** untouched plan sessions from the reminded one up to the race, not
-  counting the race itself. Derived from the plan, so it counts only days the
+- **Number:** untouched running sessions from the reminded one up to the race,
+  not counting the race itself or cross-training. Derived from the plan, so it counts only days the
   runner said they can train.
-- **When:** a race plan (`settings.raceDate` non-empty) with the race within
+- **When:** a plan with a main race (`mainRace(plan)`) within
   **8 weeks**. Open/block plans never show it.
 - **Where:** the reminder title ("Run tomorrow · 10 to race day"; the last
   one: "Tomorrow · last run before race day"), **and Home**, under the
   existing "days to go" ("10 runs left"), so web runners get it too. One
   helper, both surfaces. The title never carries the race's name: it truncated
-  in every language. The name, when 20 characters or fewer, is in the text.
+  in every language. The name (trailing year stripped, 20 characters or
+  fewer) appears only in "still time" and in the race check-in's title.
 
 **Decided:** 8 weeks.
 
@@ -240,8 +242,10 @@ brother").
   move of the same race (by the runner or the organiser) carries it.
 - An optional field on onboarding's goal step (the race goal, or "Your
   training" without a race) and in plan setup, not a new onboarding step.
+- It is not quoted once the race it was written for has been run.
 - The field says where it shows: "We'll remind you of this when training gets
-  hard. It appears in your notifications."
+  hard. It appears in your notifications." (in a browser: "If you use the
+  phone app, …")
 - **Decided:** it is not sent to the coach in v1. It lives in the runner's own
   synced settings (`app_state`), like the rest of them. Adding it to the
   coach's context (as untrusted runner-provided text, like Coach memory) is a
@@ -293,8 +297,14 @@ or "on course", never a bare finish time, never a promise about closing a gap.
 
 ## Known gaps (shipped, not yet addressed)
 
+- **A runner whose runs are imported can go quiet without the check-in.** For
+  them idle time is measured to today, and an evening-before reminder goes out
+  before its session's day, so the slot the check-in would take has sometimes
+  already been sent as a smaller ask. Settings still says "Paused until your
+  next run", and the race check-in still comes. Fixing it needs stored state.
 - **iOS shows only the short body**, so "How to run it" (the expanded text) is
-  Android-only. The tip, the reason and "still time" are in the short body.
+  Android-only. The tip and the reason are in the short body; "still time" is
+  there only when no reason is set.
 - **A tap lands on Home, not on the reminded session.**
 - **The first ask, "you want 2h but you'll do 3h", is unanswered** (Part 5).
 - **Stretching's one-time offer never reaches watch-only runners.**

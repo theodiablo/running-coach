@@ -383,7 +383,7 @@
     "toggle": "Stretching",
     "toggleDesc": "The morning after a long run or a race.",
     "offer": "Remind me tomorrow morning",
-    "offerDesc": "Easy mobility the day after a long run. Turn it off any time in Settings.",
+    "offerDesc": "Easy mobility the day after a long run or a race. Turn it off any time in Settings.",
     "muted": "Stretching notifications are muted in your phone's notification settings. Turn them back on there, or switch them off here."
   }
 }

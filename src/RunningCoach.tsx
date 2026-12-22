@@ -634,7 +634,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const today = useToday();
   // Runs that arrive by import say nothing while the app is closed, so the ladder must not assume silence.
   const reminderImports = settings.runsWith === "watch" || runs.slice(0, 10).some(r => IMPORTED_SOURCES.has(String(r.source ?? "")));
-  const reminderWhy = whyNow(settings);
+  // Not once the race it was written for has been run: recovery reminders are not about it.
+  const reminderWhy = settings.raceDate && settings.raceDate < today ? "" : whyNow(settings);
   const reminderCtx = { runs, raceName: reminderRace, imports: reminderImports, why: reminderWhy };
   // Bumped when the runner answers a check-in: the ladder starts over from today.
   const [ladderNonce, setLadderNonce] = useState(0);
