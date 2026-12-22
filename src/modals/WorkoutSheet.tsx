@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { RecorderSheet, Segmented, SheetLabel, Stepper } from "../components/RecorderSheet";
+import { RecorderSheet, SheetLabel, Stepper } from "../components/RecorderSheet";
+import { Notice } from "../components/ui/Notice";
+import { Segmented } from "../components/ui/Segmented";
 import { WorkoutTimeline } from "../components/WorkoutCard";
 import { fmt, mmss } from "../utils/format";
 import { SPEC_LIMITS, WORKOUT_TYPES, compileSpec, isOpenSpec, type WorkoutSpec } from "../utils/workoutSpec";
@@ -59,14 +61,16 @@ export function WorkoutSheet({ spec, fromPlan, edited, band, zoneBpm, onChange, 
   return (
     <RecorderSheet title={t("tracker.setup.title.sheet")} onClose={onClose}>
       {fromPlan && (
-        <div className="flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-accent-fg-pale">
-          <span className="flex-1">{edited ? t("tracker.setup.thisRunOnly") : t("tracker.setup.fromPlan", { session: fromPlan })}</span>
-          {edited && <button onClick={onRestore} className="underline font-semibold">{t("tracker.setup.usePlan")}</button>}
-        </div>
+        <Notice tone="accent">
+          <div className="flex items-center gap-2">
+            <span className="flex-1">{edited ? t("tracker.setup.thisRunOnly") : t("tracker.setup.fromPlan", { session: fromPlan })}</span>
+            {edited && <button onClick={onRestore} className="underline font-semibold">{t("tracker.setup.usePlan")}</button>}
+          </div>
+        </Notice>
       )}
 
       <SheetLabel>{t("tracker.setup.typeLabel")}</SheetLabel>
-      <Segmented label={t("tracker.setup.typeLabel")} value={spec.type}
+      <Segmented variant="track-inset" size="sm" label={t("tracker.setup.typeLabel")} value={spec.type}
         options={WORKOUT_TYPES.map(v => ({ value: v, label: t("tracker.setup.type." + v) }))}
         onChange={type => set({ type, ...(type === "tempo" || type === "intervals") && spec.pace == null ? { pace: DEFAULT_PACE } : {} })} />
       <p className="text-xs text-fg-muted">{t("tracker.setup.typeDesc." + spec.type)}</p>
@@ -74,7 +78,7 @@ export function WorkoutSheet({ spec, fromPlan, edited, band, zoneBpm, onChange, 
       {spec.type === "regular" && (
         <>
           <SheetLabel>{t("tracker.setup.goal")}</SheetLabel>
-          <Segmented label={t("tracker.setup.goal")} value={spec.goal}
+          <Segmented variant="track-inset" size="sm" label={t("tracker.setup.goal")} value={spec.goal}
             options={(["open", "km", "time"] as const).map(v => ({ value: v, label: t("tracker.setup.goalOpt." + v) }))}
             onChange={goal => set({ goal })} />
           {spec.goal === "km" && <Stepper name={t("tracker.setup.distance")} value={`${spec.goalKm} km`} onStep={bump("goalKm")} />}

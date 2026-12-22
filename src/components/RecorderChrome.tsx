@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent, typ
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { ConfirmButtons } from "./ModalPrimitives";
+import { Button } from "./ui/Button";
 import { Modal } from "./ui/Modal";
 
 // The parts both recorders (LiveRunTracker, IndoorTracker) render identically.
@@ -138,8 +139,9 @@ export function DiscardConfirm({ message, onCancel, onAccept }: {
 // recorder and minimizes a started one, so leaving never costs the run.
 export function RecorderExitBtn({ onClick, label }: { onClick: () => void; label: string }) {
   return (
-    <button onClick={onClick} aria-label={label}
-      className="-ml-1.5 text-fg-muted hover:text-fg p-1.5"><ChevronDown size={20} /></button>
+    <Button variant="ghost" size="sm" iconOnly className="-ml-1.5" onClick={onClick} aria-label={label}>
+      <ChevronDown size={20} />
+    </Button>
   );
 }
 

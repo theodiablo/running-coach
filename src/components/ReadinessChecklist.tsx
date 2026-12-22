@@ -4,6 +4,8 @@ import { Check, Loader } from "lucide-react";
 import { checkReadiness, fixReadiness, needsDisclosure, READINESS_ORDER, type Readiness, type ReadinessId } from "../geo/readiness";
 import { isBgLocationDisclosed } from "../geo/disclosure";
 import { BgLocationDisclosure } from "../modals/BgLocationDisclosure";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
 
 // What a long screen-off recording needs, sorted before race day instead of at
 // the start line. Never blocks: every row is a fix offered, not a gate.
@@ -43,7 +45,7 @@ export function ReadinessChecklist() {
   const rows = READINESS_ORDER.filter(id => state[id] !== undefined);
 
   return (
-    <div className="bg-surface rounded-2xl divide-y divide-line/60">
+    <Card padding="none" className="divide-y divide-line/60">
       {rows.map(id => {
         const ok = !!state[id];
         // "Allow all the time" is only offered once ordinary location is granted.
@@ -62,10 +64,9 @@ export function ReadinessChecklist() {
               <p className="text-xs text-fg-muted">{t(`onboarding.liveReady.${id}.sub`)}</p>
             </div>
             {!ok && (
-              <button type="button" onClick={() => onFix(id)} disabled={blocked || busy !== null}
-                className="shrink-0 text-xs font-semibold text-accent-fg-pale bg-accent/15 hover:bg-accent/25 rounded-lg px-3 py-1.5 disabled:opacity-40 transition-colors">
+              <Button variant="tint" size="sm" className="shrink-0" onClick={() => onFix(id)} disabled={blocked || busy !== null}>
                 {busy === id ? <Loader size={13} className="animate-spin"/> : t(`onboarding.liveReady.${id}.action`)}
-              </button>
+              </Button>
             )}
           </div>
         );
@@ -75,6 +76,6 @@ export function ReadinessChecklist() {
           onAccept={() => { const id = disclose; setDisclose(null); void fix(id); }}
           onCancel={() => setDisclose(null)}/>
       )}
-    </div>
+    </Card>
   );
 }

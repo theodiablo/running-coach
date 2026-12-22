@@ -42,6 +42,11 @@ import { ShareLinkPanel } from "../components/ShareLinkPanel";
 import { NotSentTag } from "../components/NotSentTag";
 import { shouldOpenShareFlow, showNotSentTag } from "../live/linkSent";
 import { BetaBadge } from "../components/BetaBadge";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Chip } from "../components/ui/Chip";
+import { Eyebrow } from "../components/ui/Eyebrow";
+import { Tag } from "../components/ui/Tag";
 import { BgLocationDisclosure } from "./BgLocationDisclosure";
 import { RouteFinderSheet } from "./RouteFinderSheet";
 import { PremiumTeaserSheet } from "./PremiumTeaserSheet";
@@ -778,7 +783,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
         )}
 
         {state === "idle" && pending && (
-          <div className="bg-surface rounded-xl p-3 space-y-2 border border-line">
+          <Card variant="bordered" padding="sm" className="space-y-2">
             <p className="text-sm text-fg-soft">{t("tracker.resume.title")}
               <span className="text-fg-muted"> {pendingPoints
                 ? t("tracker.resume.pointsSaved", { count: pendingPoints })
@@ -789,64 +794,55 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
               </p>
             ) : null}
             <div className="flex gap-2">
-              <button onClick={resumeRecovered}
-                className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.resume")}</button>
-              <button onClick={() => setConfirmRecovered(true)}
-                className="px-4 bg-raised hover:bg-raised-hover text-fg-soft py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.discard")}</button>
+              <Button className="flex-1" onClick={resumeRecovered}>{t("tracker.resume.resume")}</Button>
+              <Button variant="secondary" onClick={() => setConfirmRecovered(true)}>{t("tracker.resume.discard")}</Button>
             </div>
-          </div>
+          </Card>
         )}
 
         {state === "idle" && showBatteryNudge && (
-          <div className="bg-surface rounded-xl p-3 space-y-2 border border-warn/30">
+          <Card variant="warn" padding="sm" className="space-y-2">
             <div className="flex items-center gap-2">
               <BatteryCharging size={16} className="text-warn-bright shrink-0" />
               <p className="text-sm font-semibold text-fg-soft">{t("tracker.batteryNudge.title")}</p>
             </div>
             <p className="text-xs text-fg-muted leading-snug">{t("tracker.batteryNudge.body")}</p>
-            <div className="flex gap-2">
-              <button onClick={() => dismissBatteryNudge(true)}
-                className="flex-1 bg-warn/20 hover:bg-warn/30 border border-warn/40 text-warn-fg-pale py-2 rounded-lg text-sm font-semibold">{t("tracker.batteryNudge.open")}</button>
-              <button onClick={() => dismissBatteryNudge(false)}
-                className="px-4 bg-raised hover:bg-raised-hover text-fg-soft py-2 rounded-lg text-sm font-semibold">{t("tracker.batteryNudge.dismiss")}</button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="tint" className="flex-1" onClick={() => dismissBatteryNudge(true)}>{t("tracker.batteryNudge.open")}</Button>
+              <Button variant="secondary" onClick={() => dismissBatteryNudge(false)}>{t("tracker.batteryNudge.dismiss")}</Button>
             </div>
-          </div>
+          </Card>
         )}
 
         {state === "idle" && (
           <>
             {/* Can I go? GPS and heart-rate readiness, one chip each. */}
-            <div className="flex flex-wrap gap-1.5">
-              <span className={"inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs "
-                + (gpsAcc == null ? "border-line text-fg-muted"
-                  : gpsAcc <= 15 ? "border-ok/40 text-ok-fg"
-                  : gpsAcc <= 30 ? "border-warn/40 text-warn-fg" : "border-danger/40 text-danger-fg-soft")}>
-                <MapPin size={12} />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Tag size="md" tone={gpsAcc == null ? "neutral" : gpsAcc <= 15 ? "ok" : gpsAcc <= 30 ? "warn" : "danger"}>
+                <MapPin size={12} className="shrink-0" />
                 {gpsAcc == null ? t("tracker.ready.gpsSearching")
                   : t(gpsAcc <= 15 ? "tracker.ready.gpsGood" : "tracker.ready.gpsWait", { acc: Math.round(gpsAcc) })}
-              </span>
+              </Tag>
               {liveHr && (
-                <span className={"inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs "
-                  + (hrFresh ? "border-ok/40 text-ok-fg" : "border-line text-fg-muted")}>
-                  <HeartPulse size={12} />
+                <Tag size="md" tone={hrFresh ? "ok" : "neutral"}>
+                  <HeartPulse size={12} className="shrink-0" />
                   {hrFresh ? t("tracker.ready.hrLive", { bpm: stats.hr }) : t(hrLine.key, hrLine.params ?? {})}
-                </span>
+                </Tag>
               )}
               {hrSrc && !hrSrc.live && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-fg-subtle">
-                  <HeartPulse size={12} className="text-danger-fg" />
+                <Tag size="md">
+                  <HeartPulse size={12} className="shrink-0 text-danger-fg" />
                   {t("tracker.ready.hrAfter", { store: hrSrc.id === "healthkit" ? "Apple Health" : "Health Connect" })}
-                </span>
+                </Tag>
               )}
               {isNative && !hrSrc && (
-                <button onClick={() => onConfigureHr?.()}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-line-strong px-2.5 py-1 text-xs text-accent-fg-soft">
+                <Chip action on={false} suggested onClick={() => onConfigureHr?.()}>
                   <HeartPulse size={12} />{t("tracker.hr.offChipCta")}
-                </button>
+                </Chip>
               )}
             </div>
 
-            <p className="text-2xs font-semibold uppercase tracking-wide text-fg-faint">{t("tracker.setup.todaysRun")}</p>
+            <Eyebrow tone="muted">{t("tracker.setup.todaysRun")}</Eyebrow>
             <WorkoutCard spec={spec} workout={preview} hr={hrTarget}
               planType={planSpec && spec.type === planSpec.type ? String(session?.type || "") : null}
               edited={specEdited} onEdit={() => { setSheet("workout"); actOnAudioHint(); }} />
@@ -873,12 +869,10 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
                   title={t("routeFinder.button")} tone={plannedRoute ? "info" : "off"}
                   status={plannedRoute ? t("routeFinder.card.distance", { km: plannedRoute.km.toFixed(1) }) : t("tracker.options.routeHint")}
                   trailing={plannedRoute ? (
-                    <button onClick={e => { e.stopPropagation(); setPlannedRoute(null); }} aria-label={t("tracker.options.clearRoute")}
-                      className="p-1 text-fg-muted hover:text-fg"><X size={15} /></button>
+                    <Button variant="ghost" size="sm" iconOnly aria-label={t("tracker.options.clearRoute")}
+                      onClick={e => { e.stopPropagation(); setPlannedRoute(null); }}><X size={15} /></Button>
                   ) : !isPremium ? (
-                    <span className="text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 bg-accent/20 border border-accent/40 text-accent-fg-pale">
-                      {t("premium.badge")}
-                    </span>
+                    <Tag tone="accent">{t("premium.badge")}</Tag>
                   ) : undefined} />
               )}
             </div>

@@ -1,8 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { Play } from "lucide-react";
-import { RecorderSheet, Segmented, SheetLabel, Stepper } from "../components/RecorderSheet";
+import { RecorderSheet, SheetLabel, Stepper } from "../components/RecorderSheet";
+import { Notice } from "../components/ui/Notice";
+import { Segmented } from "../components/ui/Segmented";
 import { ToggleSwitch } from "../components/ToggleSwitch";
 import { BetaBadge } from "../components/BetaBadge";
+import { Button } from "../components/ui/Button";
+import { Chip } from "../components/ui/Chip";
 import { fmt } from "../utils/format";
 import { BAND_MAX, BAND_MIN, CALLOUT_FREQS, HR_WARNS, LEFT_MODES, type AudioPrefs } from "../utils/callout";
 
@@ -33,7 +37,7 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
     <RecorderSheet title={t("tracker.audio.title")} onClose={onClose}
       badge={<BetaBadge label={t("app.beta")} />}
       headerRight={<ToggleSwitch on={on} onToggle={onToggle} label={t("tracker.audio.title")} />}>
-      <p className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2 text-xs text-warn-fg-pale">{t("tracker.audio.betaNote", { button: t("feedback.button") })}</p>
+      <Notice tone="warn">{t("tracker.audio.betaNote", { button: t("feedback.button") })}</Notice>
       {!on ? (
         <p className="py-6 text-center text-sm text-fg-muted">{t("tracker.audio.offBody")}</p>
       ) : (
@@ -46,7 +50,7 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
           </div>
 
           <SheetLabel>{t("tracker.audio.every")}</SheetLabel>
-          <Segmented label={t("tracker.audio.every")} value={prefs.freq} onChange={freq => set({ freq })}
+          <Segmented variant="track-inset" size="sm" label={t("tracker.audio.every")} value={prefs.freq} onChange={freq => set({ freq })}
             options={CALLOUT_FREQS.map(f => ({ value: f, label: f === "km" ? t("tracker.audio.eachKm") : f >= 120 ? `${f / 60} min` : `${f} s` }))} />
           <p className="text-xs text-fg-muted">{t("tracker.audio.stepsAlways")}</p>
 
@@ -56,7 +60,7 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
             onStep={dir => set({ band: Math.min(BAND_MAX, Math.max(BAND_MIN, prefs.band + dir * 5)) })} />
 
           <SheetLabel>{t("tracker.audio.hrWarn")}</SheetLabel>
-          <Segmented label={t("tracker.audio.hrWarn")} value={prefs.hrWarn} disabled={!hrWarnUsable}
+          <Segmented variant="track-inset" size="sm" label={t("tracker.audio.hrWarn")} value={prefs.hrWarn} disabled={!hrWarnUsable}
             onChange={hrWarn => set({ hrWarn })}
             options={HR_WARNS.map(w => ({ value: w, label: t("tracker.audio.hrWarnOpt." + w) }))} />
           <p className="text-xs text-fg-muted">
@@ -66,25 +70,22 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
           <SheetLabel>{t("tracker.audio.readOut")}</SheetLabel>
           <div className="flex flex-wrap gap-2">
             {parts.map(k => (
-              <button key={k} aria-pressed={prefs.say[k]} onClick={() => set({ say: { ...prefs.say, [k]: !prefs.say[k] } })}
-                className={"rounded-full border px-3 py-1 text-xs font-semibold transition-colors "
-                  + (prefs.say[k] ? "border-accent/60 bg-accent/15 text-accent-fg-pale" : "border-line-strong text-fg-muted")}>
+              <Chip key={k} size="pill" on={prefs.say[k]} onClick={() => set({ say: { ...prefs.say, [k]: !prefs.say[k] } })}>
                 {t("tracker.audio.part." + k)}
-              </button>
+              </Chip>
             ))}
           </div>
 
           <SheetLabel>{t("tracker.audio.left.title")}</SheetLabel>
-          <Segmented label={t("tracker.audio.left.title")} value={prefs.say.left}
+          <Segmented variant="track-inset" size="sm" label={t("tracker.audio.left.title")} value={prefs.say.left}
             onChange={left => set({ say: { ...prefs.say, left } })}
             options={LEFT_MODES.map(m => ({ value: m, label: t("tracker.audio.left." + m) }))} />
           <p className="text-xs text-fg-muted">{t("tracker.audio.left.hint." + prefs.say.left)}</p>
           <div className="flex items-start gap-2 rounded-xl bg-page px-3 py-2.5">
             <p className="flex-1 text-xs italic text-fg-subtle">{sample ? `“${sample}”` : t("tracker.audio.nothingSelected")}</p>
-            <button onClick={onHear} disabled={!sample}
-              className="flex items-center gap-1 rounded-lg border border-line-strong px-2 py-1 text-xs font-semibold text-fg-soft disabled:opacity-50">
+            <Button variant="outline" size="sm" className="shrink-0" onClick={onHear} disabled={!sample}>
               <Play size={12} />{t("tracker.audio.hear")}
-            </button>
+            </Button>
           </div>
         </>
       )}

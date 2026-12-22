@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useDismissable } from "../hooks/useDismissable";
+import { Button } from "./ui/Button";
 
 // The bottom sheet every recorder setting opens into (today's run, audio
 // guidance, live sharing). Above the tracker and its map, below ModalOverlay so
@@ -28,35 +29,9 @@ export function RecorderSheet({ title, badge, headerRight, onClose, children }: 
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto px-4 space-y-3">{children}</div>
         <div className="px-4 pt-3">
-          <button onClick={onClose}
-            className="w-full bg-accent hover:bg-accent-strong text-fg py-3 rounded-xl text-sm font-semibold">
-            {t("common.done")}
-          </button>
+          <Button size="lg" fullWidth onClick={onClose}>{t("common.done")}</Button>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Segmented single choice, the sheets' one picker shape. */
-export function Segmented<T extends string | number>({ value, options, onChange, label, disabled }: {
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-  label: string;
-  disabled?: boolean;
-}) {
-  return (
-    <div role="radiogroup" aria-label={label}
-      className={"grid grid-flow-col auto-cols-fr gap-1 p-1 rounded-xl bg-page " + (disabled ? "opacity-50" : "")}>
-      {options.map(o => (
-        <button key={String(o.value)} role="radio" aria-checked={o.value === value} disabled={disabled}
-          onClick={() => onChange(o.value)}
-          className={"py-1.5 px-1 rounded-lg text-xs font-semibold transition-colors "
-            + (o.value === value ? "bg-accent text-fg" : "text-fg-muted hover:text-fg-soft")}>
-          {o.label}
-        </button>
-      ))}
     </div>
   );
 }
