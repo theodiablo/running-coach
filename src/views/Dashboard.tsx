@@ -653,7 +653,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             <div ref={overdueCoachIntroRef}>
               <Card variant="inset" className="mt-3 flex items-start gap-2.5">
                 <CoachAvatar chip size={13} className="w-6 h-6 mt-0.5"/>
-              <p className="text-xs text-fg-muted leading-snug">{t("dashboard.overdue.coachIntro")}</p>
+                <p className="text-xs text-fg-muted leading-snug">{t("dashboard.overdue.coachIntro")}</p>
               </Card>
             </div>
           )}

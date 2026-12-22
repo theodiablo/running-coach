@@ -123,7 +123,7 @@ export async function homeStates(vite, base) {
   // Everything before today ticked off, bar the sessions `leave` names.
   const settle = (plan, leave = () => false) => { for (const s of plan.weeks.flatMap((w) => w.sessions)) if (s.date < today && !leave(s)) s.done = true; return plan; };
 
-  // Three sessions never got to, one of them run a day off its date.
+  // Four sessions never got to, one of them run a day off its date.
   const overdue = copy();
   overdue.plan.weeks.flatMap((w) => w.sessions).filter((s) => s.date < today && s.date >= day(-13)).slice(-4).forEach((s) => { delete s.done; delete s.skipped; delete s.runId; });
   overdue.settings.coachOverdueIntroSeen = false;

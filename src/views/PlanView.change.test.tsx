@@ -102,11 +102,16 @@ describe("PlanView · Change my plan", () => {
   it("shows every part when the race date has passed, so it can be fixed", () => {
     renderPlan({ settings: { ...settings, raceDate: "2026-09-10" }, openChangeNonce: 1 });
     pick(/^The days I can run/);
-    const date = document.querySelector('input[type="date"]') as HTMLInputElement;
+    const date = screen.getByLabelText("Race date") as HTMLInputElement;
+    fireEvent.change(date, { target: { value: "2026-09-10" } });
+    expect(date).toHaveAccessibleDescription(screen.getByRole("alert").textContent);
+    expect(date).toBeInvalid();
     expect(screen.getByRole("button", { name: "Preview changes" })).toBeDisabled();
     fireEvent.change(date, { target: { value: "2026-12-20" } });
     // The date stays on screen once it's valid, so the runner can see what they picked.
     expect((document.querySelector('input[type="date"]') as HTMLInputElement).value).toBe("2026-12-20");
+    expect(date).toBeValid();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("button", { name: "Preview changes" })).toBeEnabled();
   });
 

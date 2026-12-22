@@ -378,7 +378,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
             {draftKind === "improve" ? (
               <div className="space-y-4">
                 <p className="text-xs text-fg-muted">{t("plan.improve.intro")}</p>
-                <div role="radiogroup" aria-label={t("plan.improve.intro")} className="space-y-2">
+                <div role="radiogroup" aria-label={t("plan.goalMode.improve")} className="space-y-2">
                   {OPEN_TARGETS.map(tg => (
                     <RadioRow key={tg} checked={draftTarget === tg} onClick={() => setDraftTarget(tg)}
                       title={t("plan.improve.target." + tg)} description={t("plan.improve.targetSub." + tg)}/>
@@ -422,7 +422,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
           {shown("avail") && <AccordionSection bare={solo} num={2} title={t("plan.edit.availTitle")}
             summary={availDraftSummary(draftMode, draftDays, draftBand, draft)}
             expanded={editSection === "avail"} onToggle={() => setEditSection(editSection === "avail" ? null : "avail")}
-            headerControl={modeToggle}>
+            control={modeToggle}>
             <AvailabilityEditor mode={draftMode} days={draftDays} band={draftBand} sessions={draft}
               distanceKm={draftDist || settings.distanceKm || 20} trainingLevel={settings.trainingLevel}
               onDaysChange={setDraftDays} onBandChange={setDraftBand} onSessionsChange={setDraft}/>
@@ -684,22 +684,16 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
 }
 
 // ── Accordion section (edit screen) ─────────────────────────────────────────
-// `headerControl` (the availability Simple/Custom switch) renders as a sibling of
-// the toggle button, never nested inside it — nested <button>s break click
-// handling. Goal/style have no control, so they show the chevron instead.
+// `control` (the availability Simple/Custom switch) has its own row: beside the title it covers it in French and Spanish.
 type AccordionSectionProps = {
   bare?: boolean; num: number; title: string; summary?: string;
-  expanded: boolean; onToggle: () => void; headerControl?: ReactNode; children: ReactNode;
+  expanded: boolean; onToggle: () => void; control?: ReactNode; children: ReactNode;
 };
 
-function AccordionSection({ bare, num, title, summary, expanded, onToggle, headerControl, children }: AccordionSectionProps) {
+function AccordionSection({ bare, num, title, summary, expanded, onToggle, control, children }: AccordionSectionProps) {
   // On its own the screen's heading already names the section: no number, no toggle.
-  if (bare) return (
-    <div className="rounded-2xl bg-page/50 border border-line/50 p-4">
-      {headerControl && <div className="flex justify-end mb-3">{headerControl}</div>}
-      {children}
-    </div>
-  );
+  const body = <>{control && <div className="flex justify-end mb-3">{control}</div>}{children}</>;
+  if (bare) return <div className="rounded-2xl bg-page/50 border border-line/50 p-4">{body}</div>;
   return (
     <div className="rounded-2xl bg-page/50 border border-line/50">
       <div className="flex items-center gap-3 px-4 py-3.5">
@@ -708,13 +702,10 @@ function AccordionSection({ bare, num, title, summary, expanded, onToggle, heade
           <span className="font-semibold text-fg-strong text-base flex-shrink-0">{title}</span>
           <span className="flex-1 min-w-0"/>
           {!expanded && summary && <span className="text-xs text-fg-faint truncate min-w-0">{summary}</span>}
-          {!(expanded && headerControl) && (
-            <ChevronDown size={18} className={"text-fg-faint flex-shrink-0 transition-transform " + (expanded ? "rotate-180" : "")}/>
-          )}
+          <ChevronDown size={18} className={"text-fg-faint flex-shrink-0 transition-transform " + (expanded ? "rotate-180" : "")}/>
         </button>
-        {expanded && headerControl}
       </div>
-      {expanded && <div className="px-4 pb-4 animate-expand">{children}</div>}
+      {expanded && <div className="px-4 pb-4 animate-expand">{body}</div>}
     </div>
   );
 }

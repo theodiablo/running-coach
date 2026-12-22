@@ -16,7 +16,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   ghost: "text-fg-muted hover:text-fg-soft",
   danger: "bg-danger-strong hover:bg-danger-stronger text-fg",
   "quiet-danger": "bg-raised hover:bg-raised-hover text-danger-fg",
-  success: "bg-ok text-fg",
+  success: "bg-ok-strong hover:bg-ok text-fg",
 };
 
 const SIZE: Record<ButtonSize, string> = {

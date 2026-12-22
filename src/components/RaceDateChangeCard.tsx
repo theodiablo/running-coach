@@ -21,8 +21,8 @@ export function RaceDateChangeCard({ change, onApply, onKeep }: Props) {
         {change.isTarget && <p>{t("races.dateChange.planNote")}</p>}
       </>}
       actions={<>
-        <Button size="sm" onClick={() => onApply(change)}>{t(change.isTarget ? "races.dateChange.updatePlan" : "races.dateChange.useNewDate")}</Button>
-        <Button size="sm" variant="secondary" onClick={() => onKeep(change)}>{t("races.dateChange.keep")}</Button>
+        <Button onClick={() => onApply(change)}>{t(change.isTarget ? "races.dateChange.updatePlan" : "races.dateChange.useNewDate")}</Button>
+        <Button variant="secondary" onClick={() => onKeep(change)}>{t("races.dateChange.keep")}</Button>
       </>}/>
   );
 }

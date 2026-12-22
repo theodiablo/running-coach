@@ -79,8 +79,8 @@ export function FieldIntroCard({ candidates, goals, publicName, onSeen, onNameSa
     <PromptCard ref={seenRef} tone="info" icon={<Users size={17}/>} body={t("races.field.intro.body")}
       title={shown.others != null ? t("races.field.intro.titleOpen", { count: shown.others, race: shown.name }) : t("races.field.intro.titleFirst", { race: shown.name })}
       actions={<>
-        <Button size="sm" onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "acted" }); setSheet(true); }}>{t("races.field.intro.choose")}</Button>
-        <Button size="sm" variant="ghost" onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "dismissed" }); setGone(true); onSeen(); }}>{t("races.field.intro.notNow")}</Button>
+        <Button onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "acted" }); setSheet(true); }}>{t("races.field.intro.choose")}</Button>
+        <Button variant="ghost" onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "dismissed" }); setGone(true); onSeen(); }}>{t("races.field.intro.notNow")}</Button>
       </>}>
       {sheet && (
         <FieldJoinSheet publicName={publicName ?? null} current={null} others={shown.others} hasGoal={!!goalSec}

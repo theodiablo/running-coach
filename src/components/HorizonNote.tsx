@@ -25,9 +25,9 @@ export function HorizonNote({ horizon, onAddDays, onGoal, onKeep }: Props) {
         <p>{t(days || goal ? "plan.horizon.helps" : "plan.horizon.noFix")}</p>
       </>}
       actions={(days || goal || onKeep) && <>
-        {days && <Button size="sm" onClick={() => onAddDays!(days)}>{t("plan.horizon.addDays", { count: days.length })}</Button>}
-        {goal && <Button size="sm" variant={days ? "secondary" : "primary"} onClick={() => onGoal!(goal)}>{t("plan.horizon.goal", { time: fmt.dur(goal) })}</Button>}
-        {onKeep && <Button size="sm" variant={days || goal ? "ghost" : "secondary"} onClick={onKeep}>{t("plan.horizon.keep")}</Button>}
+        {days && <Button onClick={() => onAddDays!(days)}>{t("plan.horizon.addDays", { count: days.length })}</Button>}
+        {goal && <Button variant={days ? "secondary" : "primary"} onClick={() => onGoal!(goal)}>{t("plan.horizon.goal", { time: fmt.dur(goal) })}</Button>}
+        {onKeep && <Button variant={days || goal ? "ghost" : "secondary"} onClick={onKeep}>{t("plan.horizon.keep")}</Button>}
       </>}/>
   );
 }
