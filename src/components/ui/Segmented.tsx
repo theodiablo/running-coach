@@ -3,20 +3,35 @@ import { cx } from "./cx";
 
 type Option<T extends string> = { value: T; label: ReactNode };
 
+export type SegmentedVariant = "cells" | "track" | "track-inset";
+
+const GROUP: Record<SegmentedVariant, string> = {
+  cells: "gap-2",
+  track: "gap-1 p-1 rounded-xl bg-surface",
+  "track-inset": "gap-1 p-1 rounded-xl bg-page",
+};
+const cellCls = (variant: SegmentedVariant, on: boolean) => variant === "cells"
+  ? "py-2 rounded-xl " + (on ? "bg-accent text-fg" : "bg-raised hover:bg-raised-hover text-fg-soft")
+  : "py-1.5 rounded-lg " + (on ? "bg-accent text-fg" : "text-fg-muted hover:text-fg-soft");
+
 type SegmentedProps<T extends string> = {
   /** Accessible name of the group. */
   label: string;
   options: readonly Option<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** `cells`: separate buttons, for a choice in a card. `track`: one strip on the page, for switching what the screen shows; `track-inset` is that strip inside a card. */
+  variant?: SegmentedVariant;
+  /** The options are views of the screen, not a setting: announced as tabs. */
+  tabs?: boolean;
   /** Layout only. */
   className?: string;
 };
 
 const STEP = new Map([["ArrowRight", 1], ["ArrowDown", 1], ["ArrowLeft", -1], ["ArrowUp", -1]]);
 
-/** One-of-N picker as equal cells. A radiogroup with one tab stop; arrows move focus, Space/Enter picks (a pick can be costly: language). */
-export function Segmented<T extends string>({ label, options, value, onChange, className }: SegmentedProps<T>) {
+/** One-of-N picker as equal cells. A radiogroup (or a tablist) with one tab stop; arrows move focus, Space/Enter picks (a pick can be costly: language). */
+export function Segmented<T extends string>({ label, options, value, onChange, variant = "cells", tabs, className }: SegmentedProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const tabStop = options.some(o => o.value === value) ? value : options[0]?.value;
   const onKeyDown = (e: KeyboardEvent, i: number) => {
@@ -26,15 +41,15 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
     refs.current[(i + step + options.length) % options.length]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} className={cx("grid gap-2", className)}
+    <div role={tabs ? "tablist" : "radiogroup"} aria-label={label} className={cx("grid", GROUP[variant], className)}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map((o, i) => (
-        <button key={o.value} ref={el => { refs.current[i] = el; }} type="button" role="radio"
-          aria-checked={o.value === value} tabIndex={o.value === tabStop ? 0 : -1}
+        <button key={o.value} ref={el => { refs.current[i] = el; }} type="button"
+          {...(tabs ? { role: "tab", "aria-selected": o.value === value } : { role: "radio", "aria-checked": o.value === value })} tabIndex={o.value === tabStop ? 0 : -1}
           onClick={() => onChange(o.value)} onKeyDown={e => onKeyDown(e, i)}
-          className={cx("py-2 rounded-xl text-sm font-semibold transition-colors "
+          className={cx("text-sm font-semibold transition-colors "
             + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg",
-          o.value === value ? "bg-accent text-fg" : "bg-raised hover:bg-raised-hover text-fg-soft")}>
+          cellCls(variant, o.value === value))}>
           {o.label}
         </button>
       ))}

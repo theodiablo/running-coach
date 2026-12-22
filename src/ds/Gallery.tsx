@@ -3,6 +3,7 @@ import { Bell, CalendarDays, HeartPulse, MapPin, Settings, Trash2, X } from "luc
 import { Button, type ButtonSize, type ButtonVariant } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Chip } from "../components/ui/Chip";
+import { Disclosure } from "../components/ui/Disclosure";
 import { Field } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
 import { Notice, type NoticeTone } from "../components/ui/Notice";
@@ -10,6 +11,7 @@ import { Page } from "../components/ui/Page";
 import { PanelSheet } from "../components/ui/PanelSheet";
 import { RadioRow, RowButton } from "../components/ui/RowButton";
 import { Segmented } from "../components/ui/Segmented";
+import { Tag } from "../components/ui/Tag";
 import { Sheet } from "../components/ui/Sheet";
 import { ConfirmButtons } from "../components/ModalPrimitives";
 import { INPUT_CLS, INPUT_ERR_CLS } from "../constants";
@@ -33,6 +35,7 @@ const COLOURS: [string, string[]][] = [
 const SIZES = ["text-2xs", "text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl"];
 const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "danger", "quiet-danger", "success"];
 const BTN_SIZES: ButtonSize[] = ["sm", "md", "lg", "xl"];
+const TAGS = ["neutral", "accent", "ok", "warn", "solid"] as const;
 const TONES: NoticeTone[] = ["info", "accent", "warn", "error", "success"];
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -114,6 +117,7 @@ export default function Gallery() {
             <Chip on variant="solid">1:30</Chip><Chip on={false} variant="solid">2:00</Chip>
             <Chip on size="md">Near me</Chip><Chip on={false} size="md">Anywhere</Chip>
             <Chip on size="pill">Spring</Chip><Chip on={false} size="pill">Summer</Chip>
+            <Chip action on size="pill" aria-label="Remove filter: Trail">Trail<X size={12} /></Chip>
           </div>
         </Section>
 
@@ -121,6 +125,21 @@ export default function Gallery() {
           <Segmented label="Units" value={unit} onChange={setUnit} options={[{ value: "km", label: "km" }, { value: "mi", label: "miles" }]} />
           <Segmented label="Period" value={period} onChange={setPeriod}
             options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "year", label: "Year" }]} />
+          <Label>track (tabs) · track-inset, inside a card</Label>
+          <Segmented tabs variant="track" label="View" value={period} onChange={setPeriod}
+            options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "year", label: "Year" }]} />
+          <Card><Segmented variant="track-inset" label="Distance unit" value={unit} onChange={setUnit} options={[{ value: "km", label: "km" }, { value: "mi", label: "miles" }]} /></Card>
+        </Section>
+
+        <Section id="tags" title="Tag">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {TAGS.map(t => <Tag key={t} tone={t}>{t}</Tag>)}
+            {TAGS.map(t => <Tag key={t} tone={t} size="md">{t}</Tag>)}
+          </div>
+        </Section>
+
+        <Section id="disclosure" title="Disclosure">
+          <Disclosure title="Other distances"><Card><p className="text-sm text-fg-soft">Unfolded content</p></Card></Disclosure>
         </Section>
 
         <Section id="rows" title="RowButton · RadioRow">
@@ -139,6 +158,7 @@ export default function Gallery() {
         <Section id="cards" title="Card">
           <Card><p className="text-sm text-fg-soft">default</p></Card>
           <Card variant="bordered"><p className="text-sm text-fg-soft">bordered</p></Card>
+          <Card variant="highlight"><p className="text-sm text-fg-soft">highlight</p></Card>
           <Card><Card variant="inset"><p className="text-sm text-fg-soft">inset, inside a card</p></Card></Card>
         </Section>
 

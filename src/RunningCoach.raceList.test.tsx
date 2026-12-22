@@ -106,7 +106,7 @@ describe("RunningCoach race list", () => {
 
   it("puts a race set as the target on the list, so the race trained for is always listed", async () => {
     await openRaces();
-    fireEvent.click(screen.getByRole("button", { name: "Find a race" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Find a race" }));
     fireEvent.click(await screen.findByText("Sevilla Marathon"));
     fireEvent.click(await screen.findByRole("button", { name: /Train for this race/ }));
     await waitFor(() => expect(listed()).toContain(NEW));

@@ -33,6 +33,7 @@
     "title": "Statistiques",
     "empty": "Enregistre quelques sorties pour voir tes statistiques !",
     "totalsCaption": "Totaux pour la période sélectionnée",
+    "periodLabel": "Période",
     "period": {
       "4w": "4 sem",
       "12w": "12 sem",
@@ -150,7 +151,7 @@
     },
     "racesHeading": "Tes prochaines courses",
     "yourRace": "Ta course",
-    "goalRace": "COURSE OBJECTIF",
+    "goalRace": "Course objectif",
     "raceToday": "aujourd'hui",
     "raceTomorrow": "demain",
     "inDays": "dans {{n}} jours",

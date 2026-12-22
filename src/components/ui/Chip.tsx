@@ -3,7 +3,7 @@ import { cx } from "./cx";
 
 export type ChipVariant = "tint" | "solid";
 
-const BASE = "inline-flex items-center justify-center gap-1.5 border font-semibold transition-colors "
+const BASE = "[&_svg]:shrink-0 inline-flex items-center justify-center gap-1.5 border font-semibold transition-colors "
   + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg "
   + "disabled:opacity-50 disabled:pointer-events-none";
 
@@ -20,12 +20,14 @@ type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "ch
   on: boolean;
   variant?: ChipVariant;
   size?: keyof typeof SIZE;
+  /** The chip does something rather than toggles (removes a filter, opens a panel): `on` is its look, not a pressed state. */
+  action?: boolean;
   /** Layout only. */
   className?: string;
   children: ReactNode;
 };
 
-/** A toggle or filter pill. Announces its state through aria-pressed. */
-export function Chip({ on, variant = "tint", size = "sm", className, type = "button", ...rest }: ChipProps) {
-  return <button type={type} aria-pressed={on} {...rest} className={cx(BASE, on ? ON[variant] : OFF, SIZE[size], className)} />;
+/** A toggle or filter pill. Announces its state through aria-pressed, unless it is an `action`. */
+export function Chip({ on, variant = "tint", size = "sm", action, className, type = "button", ...rest }: ChipProps) {
+  return <button type={type} {...(!action && { "aria-pressed": on })} {...rest} className={cx(BASE, on ? ON[variant] : OFF, SIZE[size], className)} />;
 }

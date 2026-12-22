@@ -1,5 +1,6 @@
 import { CalendarClock } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Button } from "./ui/Button";
 import { fmt } from "../utils/format";
 import type { RaceDateChange } from "../utils/races";
 
@@ -26,15 +27,9 @@ export function RaceDateChangeCard({ change, onApply, onKeep }: Props) {
           {change.isTarget && <p className="text-xs text-fg-muted mt-1">{t("races.dateChange.planNote")}</p>}
         </div>
       </div>
-      <div className="flex gap-2 pl-12">
-        <button onClick={() => onApply(change)}
-          className="bg-accent hover:bg-accent-strong text-fg text-sm font-semibold px-4 py-2 rounded-lg transition-colors">
-          {t(change.isTarget ? "races.dateChange.updatePlan" : "races.dateChange.useNewDate")}
-        </button>
-        <button onClick={() => onKeep(change)}
-          className="bg-raised hover:bg-raised-hover text-fg-soft text-sm font-semibold px-4 py-2 rounded-lg transition-colors">
-          {t("races.dateChange.keep")}
-        </button>
+      <div className="flex flex-wrap gap-2 pl-12">
+        <Button onClick={() => onApply(change)}>{t(change.isTarget ? "races.dateChange.updatePlan" : "races.dateChange.useNewDate")}</Button>
+        <Button variant="secondary" onClick={() => onKeep(change)}>{t("races.dateChange.keep")}</Button>
       </div>
     </div>
   );

@@ -95,7 +95,7 @@ export function RaceGroupCard({ editionId, race, canStart, publicName, goalSec, 
           <p className="text-xs text-fg-muted leading-snug mt-0.5">{t("races.group.entry.body")}</p>
         </div>
       </div>
-      <Button variant="outline" size="sm" tabIndex={loading ? -1 : undefined} onClick={() => setSheet("invite")}>{t("races.group.invite.title")}</Button>
+      <Button variant="outline" tabIndex={loading ? -1 : undefined} onClick={() => setSheet("invite")}>{t("races.group.invite.title")}</Button>
     </Card>
   )) : !group ? null : (
     <Card variant="bordered" className="space-y-3">
@@ -120,9 +120,9 @@ export function RaceGroupCard({ editionId, race, canStart, publicName, goalSec, 
       </ul>
       <div className="flex flex-wrap gap-2">
         {group.canInvite && (
-          <Button variant="outline" size="sm" onClick={() => setSheet("invite")}><UserPlus size={13}/>{t("races.group.card.invite")}</Button>
+          <Button variant="outline" onClick={() => setSheet("invite")}><UserPlus size={13}/>{t("races.group.card.invite")}</Button>
         )}
-        <Button variant="secondary" size="sm" onClick={() => setSheet("manage")}>{t("races.group.card.manage")}</Button>
+        <Button variant="secondary" onClick={() => setSheet("manage")}>{t("races.group.card.manage")}</Button>
       </div>
       <p className="text-xs text-fg-faint leading-snug">{t("races.group.card.foot")}</p>
     </Card>

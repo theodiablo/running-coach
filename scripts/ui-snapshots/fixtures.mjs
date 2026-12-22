@@ -77,6 +77,41 @@ export async function buildAppState(vite) {
   return { settings, plan, runs, races: { participations: [], seenBadges: [] }, stretch: [] };
 }
 
+const edition = (slug, date, distance_km, elevation = 0, verified = true) => ({ id: `${slug}-${date}-${distance_km}`, race_slug: slug, date, distance_km, elevation, verified, created_by: null });
+const race = (slug, name, city, country, editions, more = {}) => ({
+  slug, name, city, country, lat: null, lng: null, distances: editions.map((e) => e.distance_km), url: `https://example.com/${slug}`,
+  verified: true, created_by: null, terrain: "road", editions, ...more,
+});
+
+// The shared catalogue as the server answers it: every state a race row and a race page can show.
+export const CATALOGUE = [
+  race("river-half", "River Half Marathon", "Lyon", "FR", [edition("river-half", RACE_DATE, 21.1, 120), edition("river-half", RACE_DATE, 10), edition("river-half", "2025-11-30", 21.1, 120)]),
+  race("harbour-10k", "Harbour 10K", "Bristol", "GB", [edition("harbour-10k", "2026-11-01", 10)]),
+  race("old-town-run", "Old Town Night Run and Festival of Lights", "Valencia", "ES", [edition("old-town-run", "2026-11-15", 10)]),
+  race("ridge-trail", "Ridge Trail", "Annecy", "FR", [edition("ridge-trail", "2027-05-16", 28, 1400), edition("ridge-trail", "2027-05-16", 14, 600)], { terrain: "trail" }),
+  race("village-5k", "Village 5K", "Leuven", "BE", [edition("village-5k", "2026-12-06", 5, 0, false)], { verified: false }),
+  race("lake-classic", "Lake Classic", "Geneva", "CH", [edition("lake-classic", "2026-09-20", 15)]),
+];
+
+// The same runner with races on their list (the target, two before it, one unanswered, two finished) and premium.
+export function withRaces(state) {
+  const part = (slug, label, raceDate, distanceKm, more = {}) => ({
+    editionId: `${slug}-${raceDate}-${distanceKm}`, raceId: slug, label, raceDate, distanceKm, status: "wishlist", timeSec: null, runId: null, source: "manual", notes: "", ...more,
+  });
+  return {
+    ...state,
+    settings: { ...state.settings, targetEditionId: `river-half-${RACE_DATE}-21.1` },
+    races: { seenBadges: [], participations: [
+      part("river-half", "River Half Marathon", RACE_DATE, 21.1),
+      part("harbour-10k", "Harbour 10K", "2026-11-01", 10, { goalSec: 2940 }),
+      part("old-town-run", "Old Town Night Run and Festival of Lights", "2026-11-15", 10, { inPlan: true }),
+      part("lake-classic", "Lake Classic", "2026-09-20", 15),
+      part("spring-10k", "Spring 10K", "2026-04-12", 10, { status: "done", timeSec: 3015, notes: "Windy, negative split." }),
+      part("winter-10k", "Winter 10K", "2025-12-07", 10, { status: "done", timeSec: 3180 }),
+    ] },
+  };
+}
+
 // A 6 km out-and-back-ish loop with hills and a heart-rate stream, so run details render the chart, zones and splits.
 export function buildRoute() {
   const points = [], hrSamples = [], n = 240, stepSec = 9;

@@ -6,6 +6,7 @@ import { HistoryView } from "./HistoryView";
 import { StatsView } from "./StatsView";
 import { Badge } from "../components/Badge";
 import { Button } from "../components/ui/Button";
+import { Segmented } from "../components/ui/Segmented";
 import { canShareImage } from "../share/shareImage";
 import type { MomentEntry, ShareMoment } from "../share/moments";
 import { computeBadges } from "../utils/badges";
@@ -53,15 +54,8 @@ export function ProgressView(props: ProgressViewProps) {
   return (
     <div>
       <div className="max-w-lg mx-auto px-4 pt-4">
-        <div className="flex bg-surface rounded-xl p-1 gap-1">
-          {TABS.map(([id, label]) => (
-            <button key={id} onClick={() => setSub(id as ProgressSub)}
-              className={"flex-1 py-1.5 rounded-lg text-sm font-semibold transition-colors " +
-                (sub === id ? "bg-accent text-fg" : "text-fg-muted hover:text-fg-soft")}>
-              {t(label)}
-            </button>
-          ))}
-        </div>
+        <Segmented tabs variant="track" label={t("nav.progress")} value={sub} onChange={setSub}
+          options={TABS.map(([value, label]) => ({ value, label: t(label) }))}/>
       </div>
 
       {sub === "log" && <HistoryView {...props}/>}
