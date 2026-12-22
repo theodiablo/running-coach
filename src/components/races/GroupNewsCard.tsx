@@ -4,7 +4,7 @@ import { UserPlus, UsersRound } from "lucide-react";
 import { fmt } from "../../utils/format";
 import type { GroupHomeNews } from "../../raceGroup";
 import { Button } from "../ui/Button";
-import { Card } from "../ui/Card";
+import { PromptCard } from "../ui/PromptCard";
 import { GroupInviteSheet } from "../../modals/GroupInviteSheet";
 import { useSeenOnScreen } from "../../hooks/useSeenOnScreen";
 
@@ -27,34 +27,30 @@ export function GroupNewsCard({ item, publicName, goalSec, onSeen, onOpenRace, o
   const { news } = item;
 
   return (
-    <Card variant="bordered" className="space-y-2.5">
-      <div ref={ref} className="flex items-start gap-3">
-        <span className="w-9 h-9 shrink-0 rounded-full bg-accent/15 text-accent-fg-soft grid place-items-center"><UsersRound size={17}/></span>
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-fg-strong">{t("races.group.home.joined", { name: news.name })}</p>
-          <p className="text-xs text-fg-muted leading-snug mt-0.5">
-            {[
-              item.label,
-              news.goalSec != null ? t("races.group.card.goal", { time: fmt.dur(news.goalSec) }) : null,
-              news.count > 1 ? t("races.group.home.more", { count: news.count - 1 }) : null,
-            ].filter(Boolean).join(" · ")}
-          </p>
-          {news.viaMe && <p className="text-xs text-fg-muted leading-snug">{t("races.group.home.viaMe")}</p>}
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
+    <PromptCard ref={ref} icon={<UsersRound size={17}/>} title={t("races.group.home.joined", { name: news.name })}
+      body={<>
+        <p>
+          {[
+            item.label,
+            news.goalSec != null ? t("races.group.card.goal", { time: fmt.dur(news.goalSec) }) : null,
+            news.count > 1 ? t("races.group.home.more", { count: news.count - 1 }) : null,
+          ].filter(Boolean).join(" · ")}
+        </p>
+        {news.viaMe && <p>{t("races.group.home.viaMe")}</p>}
+      </>}
+      actions={<>
         <Button variant="secondary" size="sm" onClick={() => { onSeen(); onOpenRace(item.editionId); }}>{t("races.group.home.see")}</Button>
         {item.canInvite && (
           <Button variant="outline" size="sm" onClick={() => { onSeen(); setInvite(true); }}>
             <UserPlus size={13}/>{t("races.group.home.invite")}
           </Button>
         )}
-      </div>
+      </>}>
       {invite && (
         <GroupInviteSheet editionId={item.editionId} race={item.race} publicName={publicName} goalSec={goalSec}
           existing={{ goalShown: item.goalShown }} onNameSaved={onNameSaved} onLinked={() => {}}
           onClose={() => setInvite(false)} showToast={showToast}/>
       )}
-    </Card>
+    </PromptCard>
   );
 }

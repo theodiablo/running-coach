@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from "react";
 import { cx } from "./cx";
 
-export type CardVariant = "default" | "bordered" | "highlight" | "inset";
+export type CardVariant = "default" | "bordered" | "highlight" | "inset" | "hero" | "hero-ok" | "hero-live" | "warn";
 export type CardPadding = "none" | "sm" | "md" | "lg";
 
 const VARIANT: Record<CardVariant, string> = {
@@ -9,6 +9,10 @@ const VARIANT: Record<CardVariant, string> = {
   bordered: "bg-surface border border-line rounded-2xl",
   highlight: "bg-surface border border-accent/40 rounded-2xl",
   inset: "bg-page/50 rounded-xl",
+  hero: "bg-linear-135/srgb from-accent/13 to-danger-strong/13 border border-accent/30 rounded-2xl",
+  "hero-ok": "bg-ok/5 border border-ok/30 rounded-2xl",
+  "hero-live": "bg-linear-135/srgb from-accent/13 to-ok/8 border border-accent/30 rounded-2xl",
+  warn: "bg-warn/5 border border-warn/30 rounded-2xl",
 };
 
 const PADDING: Record<CardPadding, string> = { none: "", sm: "p-3", md: "p-4", lg: "p-5" };

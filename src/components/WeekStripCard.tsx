@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Card } from "./ui/Card";
 import { dayName } from "../i18n";
 import { fmt } from "../utils/format";
 import { weekStrip, type WeekDayState } from "../utils/weekStrip";
@@ -18,7 +19,7 @@ export function WeekStripCard({ plan, runs, today, children }: { plan: Plan | nu
   const w = weekStrip(plan, runs, today);
   const km = fmt.km(w.km) || "0";
   return (
-    <div className="bg-surface rounded-xl overflow-hidden">
+    <Card padding="none" className="overflow-hidden">
       <div className="px-4 py-3 space-y-2.5">
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-sm font-semibold">{t("dashboard.week.title")}</p>
@@ -36,6 +37,6 @@ export function WeekStripCard({ plan, runs, today, children }: { plan: Plan | nu
         </div>
       </div>
       {children}
-    </div>
+    </Card>
   );
 }

@@ -62,14 +62,16 @@ the scale.
 
 | Component | Use it for | Notes |
 |---|---|---|
-| `Button` | Any text or icon button | `variant` primary/secondary/outline/ghost/danger/quiet-danger/success (quiet-danger: a door to a destructive flow, e.g. "Delete account"; `danger` is the final confirm; success: a done state, e.g. "Copied"), `size` sm/md/lg/xl (xl: the one button that commits a whole form; a small inline form stays md), `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
-| `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/highlight/inset (highlight: the one card in a list that is the runner's own goal); `padding` none/sm/md/lg; `elevated` for one floating over the page. |
+| `Button` | Any text or icon button | `variant` primary/secondary/outline/tint/ghost/danger/quiet-danger/success (tint: the one feature action on a hero card or a suggested row action; quiet-danger: a door to a destructive flow, e.g. "Delete account"; `danger` is the final confirm; success: a done state, e.g. "Copied", or a button that shares live), `size` sm/md/lg/xl (xl: the one button that commits a whole form; a small inline form stays md), `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
+| `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/highlight/inset/hero/hero-ok/hero-live/warn (highlight: the one card in a list that is the runner's own goal; hero: the race or plan leading a screen, `-ok` once the race is run, `-live` for race-day sharing; warn: sessions still open); `padding` none/sm/md/lg; `elevated` for one floating over the page. |
+| `PromptCard` | The app has something to say or ask (Home's attention slot, a steep plan, a moved race) | `icon`, `title`, `body`, `actions` (Button `sm`, or `md` when an answer changes the plan or a race; main answer first, "Not now" as ghost); `tone` colours the icon tile only; `ref` for `useSeenOnScreen`. |
+| `Eyebrow` | The small capitals line naming a card or section | `tone` accent/ok/muted. Never a session type or phase (sentence case). |
 | `Sheet` | Bottom action sheets | Registers `useDismissable` itself; pass the guarded close as `onClose`. Grab handle, safe-area padding and animations built in; `width`, `maxHeight`, `spacing` and `handle` cover the existing sheets' variations. A custom header goes in as children. |
 | `PanelSheet` | Forms, tools and explainers in a floating panel | Pinned title bar with a close button, scrolling body; registers `useDismissable` itself. `align` bottom (forms) / center (reading), `spacing` loose/roomy. |
 | `Notice` | Inline tinted boxes | `tone` info/accent/warn/error/success; `live` sets `role="alert"` (error) or `status`. An auth message's tone goes through `authNoticeTone` (its `info` is the amber cooldown, Notice `warn`). |
 | `Field` | Label + control + error | Error renders on the field with `id={id}-err` (never a banner, CLAUDE.md), the hint as `{id}-hint`; point `aria-describedby` at them. Controls use `INPUT_CLS`, or `INPUT_ERR_CLS` while in error. |
 | `Chip` | Toggle and filter pills | `on` (required, sets `aria-pressed`, shows the state in colour); `variant` tint (filters) / solid (a picked value); `size` pill (rounded filter pill) / sm / md (44px tall, touch target). `action` for a chip that does something instead of toggling (removes a filter, opens the filter panel): same look, no pressed state announced. |
-| `Tag` | A static label: "Trail", "On your list", "in 46 days" | `tone` neutral (a fact) / accent (the runner's own target) / ok / warn / solid; `size` sm/md. Never tappable. |
+| `Tag` | A static label: "Trail", "On your list", "in 46 days" | `tone` neutral (a fact) / accent (the runner's own target) / ok / warn / solid, plus info / danger / stretch / build for plan phases; `size` sm/md. Never tappable. |
 | `Disclosure` | A bordered row that unfolds a section of the page | Owns its open state; children render only while open. |
 | `Segmented` | One-of-N as equal cells (language, units) | A `radiogroup` with one tab stop: arrow keys move focus, Space/Enter picks (a pick can be costly, e.g. switching language); `label` names the group. `variant` cells (a choice in a card) / track (one strip that switches what the screen shows) / track-inset (that strip inside a card); `tabs` when the options are views of the screen, announced as a tablist. |
 | `RowButton` | A row that opens something or picks an action | `variant` list (flush, inside a `Card padding="none"`, chevron by default) / inset (a well among a card's other controls, chevron by default) / boxed (a standalone choice in a sheet); `icon`, `title`, `description`, `trailing` (null for none). |
@@ -121,7 +123,7 @@ a design change to review in `<out>/_diff`. Navigation clicks English labels,
 so a copy change in `src/i18n/locales/en` can skip a screen (logged as a
 warning). `--only 02-plan,30-ds-gallery` renders a subset (each group starts
 from its own entry point, so any screen can run alone; the `racing` account has
-races on its list, a filled catalogue and premium); `--verbose` logs every
+races on its list, a filled catalogue and premium; `homeStates` adds one account per Home or Plan state, e.g. sessions still open, race day, after the race); `--verbose` logs every
 mocked request and page error.
 
 ## Motion and on/off controls (rules summarised in CLAUDE.md)

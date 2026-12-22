@@ -2,7 +2,10 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { cx } from "./cx";
 
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg";
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-accent-fg ";
+const FOCUS_OUT = FOCUS + "focus-visible:outline-offset-2";
+// A flush row sits in a Card that clips: its ring is drawn inside.
+const FOCUS_IN = FOCUS + "focus-visible:-outline-offset-2";
 
 type RowContentProps = { icon?: ReactNode; title: ReactNode; description?: ReactNode };
 
@@ -38,7 +41,7 @@ export function RowButton({ icon, title, description, variant = "list", trailing
   const end = trailing !== undefined ? trailing : variant !== "boxed" ? <ChevronRight size={16} className="text-fg-faint shrink-0" /> : null;
   return (
     <button type={type} {...rest}
-      className={cx("w-full flex items-center gap-3 text-left transition-colors disabled:opacity-50", FOCUS,
+      className={cx("w-full flex items-center gap-3 text-left transition-colors disabled:opacity-50", variant === "list" ? FOCUS_IN : FOCUS_OUT,
         ROW[variant], className)}>
       <RowContent icon={icon} title={title} description={description} />
       {end}
@@ -55,7 +58,7 @@ type RadioRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" |
 export function RadioRow({ icon, title, description, checked, className, type = "button", ...rest }: RadioRowProps) {
   return (
     <button type={type} role="radio" aria-checked={checked} {...rest}
-      className={cx("w-full flex items-center gap-3 min-h-14 px-3.5 py-2.5 rounded-xl border text-left transition-colors", FOCUS,
+      className={cx("w-full flex items-center gap-3 min-h-14 px-3.5 py-2.5 rounded-xl border text-left transition-colors", FOCUS_OUT,
         checked ? "border-accent bg-accent/10" : "border-line-strong hover:border-line-hover", className)}>
       <span aria-hidden className={cx("shrink-0 w-5 h-5 rounded-full box-border", checked ? "border-6 border-accent" : "border-2 border-line-hover")} />
       <RowContent icon={icon} title={title} description={description} />

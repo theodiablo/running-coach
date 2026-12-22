@@ -118,7 +118,7 @@
     }
   },
   "session": {
-    "skipped": "skipped",
+    "skipped": "Skipped",
     "coachNotes": "How to run it",
     "askCoach": "Ask coach about this run",
     "moreActions": "More actions",

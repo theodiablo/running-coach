@@ -4,11 +4,13 @@ import { Button, type ButtonSize, type ButtonVariant } from "../components/ui/Bu
 import { Card } from "../components/ui/Card";
 import { Chip } from "../components/ui/Chip";
 import { Disclosure } from "../components/ui/Disclosure";
+import { Eyebrow } from "../components/ui/Eyebrow";
 import { Field } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
 import { Notice, type NoticeTone } from "../components/ui/Notice";
 import { Page } from "../components/ui/Page";
 import { PanelSheet } from "../components/ui/PanelSheet";
+import { PromptCard } from "../components/ui/PromptCard";
 import { RadioRow, RowButton } from "../components/ui/RowButton";
 import { Segmented } from "../components/ui/Segmented";
 import { Tag } from "../components/ui/Tag";
@@ -33,9 +35,9 @@ const COLOURS: [string, string[]][] = [
   ["Plan phase", ["bg-phase-build", "bg-phase-build-tint"]],
 ];
 const SIZES = ["text-2xs", "text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl"];
-const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "danger", "quiet-danger", "success"];
+const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "tint", "ghost", "danger", "quiet-danger", "success"];
 const BTN_SIZES: ButtonSize[] = ["sm", "md", "lg", "xl"];
-const TAGS = ["neutral", "accent", "ok", "warn", "solid"] as const;
+const TAGS = ["neutral", "accent", "ok", "warn", "solid", "info", "danger", "stretch", "build"] as const;
 const TONES: NoticeTone[] = ["info", "accent", "warn", "error", "success"];
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -159,7 +161,19 @@ export default function Gallery() {
           <Card><p className="text-sm text-fg-soft">default</p></Card>
           <Card variant="bordered"><p className="text-sm text-fg-soft">bordered</p></Card>
           <Card variant="highlight"><p className="text-sm text-fg-soft">highlight</p></Card>
+          <Card variant="hero"><Eyebrow>Race day</Eyebrow><p className="text-sm text-fg-soft">hero</p></Card>
+          <Card variant="hero-ok"><Eyebrow tone="ok">Recovery</Eyebrow><p className="text-sm text-fg-soft">hero-ok</p></Card>
+          <Card variant="hero-live"><Eyebrow>Race day</Eyebrow><p className="text-sm text-fg-soft">hero-live</p></Card>
+          <Card variant="warn"><p className="text-sm text-fg-soft">warn</p></Card>
+          <Eyebrow tone="muted">Recent runs</Eyebrow>
           <Card><Card variant="inset"><p className="text-sm text-fg-soft">inset, inside a card</p></Card></Card>
+        </Section>
+
+        <Section id="prompts" title="PromptCard">
+          {(["accent", "ok", "info", "warn"] as const).map(tone => (
+            <PromptCard key={tone} tone={tone} icon={<Bell size={17} />} title={`Something to say (${tone})`} body="One or two short lines on why it is here."
+              actions={<><Button size="sm">Set it up</Button><Button size="sm" variant="ghost">Not now</Button></>} />
+          ))}
         </Section>
 
         <Section id="notices" title="Notice">

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Tag } from "./ui/Tag";
 import { TCLR, runBarColor } from "../constants";
 import { fmt } from "../utils/format";
 import type { ReactNode, KeyboardEvent } from "react";
@@ -46,7 +47,7 @@ export function RunRow({run, dateFmt = fmt.sht, showNotes = false, actions = nul
         <p className="text-fg text-sm font-medium flex items-center gap-1.5">
           <span className="truncate">{run.km ? run.km + " km · " + fmt.dur(run.durationSec) : fmt.dur(run.durationSec)}</span>
           {highlight && badgeLabel && (
-            <span className="text-2xs font-bold uppercase tracking-wide text-accent-fg-soft bg-accent/20 px-1.5 py-0.5 rounded-full flex-shrink-0">{badgeLabel}</span>
+            <Tag tone="accent" className="shrink-0">{badgeLabel}</Tag>
           )}
         </p>
         {run.device && <p className="text-fg-faint text-2xs font-semibold truncate">{run.device}</p>}

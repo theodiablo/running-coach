@@ -1,23 +1,16 @@
 import { useTranslation } from "react-i18next";
 import { CoachAvatar } from "./CoachAvatar";
 import { Button } from "./ui/Button";
+import { PromptCard } from "./ui/PromptCard";
 
 // Home's offer of the weekly coach review (premium; docs/coach-agent.md, "Weekly review").
 export function WeekReviewCard({ onOpen, onDismiss }: { onOpen: () => void; onDismiss: () => void }) {
   const { t } = useTranslation();
   return (
-    <div role="status" className="rounded-xl p-3.5 bg-surface/70 border border-line/60 space-y-3">
-      <div className="flex items-start gap-3">
-        <CoachAvatar chip className="w-8 h-8" size={16}/>
-        <div className="flex-1 min-w-0 space-y-1">
-          <p className="text-sm font-medium text-fg-strong">{t("coach.review.title")}</p>
-          <p className="text-xs text-fg-subtle leading-relaxed">{t("coach.review.card.body")}</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2 pl-11">
+    <PromptCard live icon={<CoachAvatar size={17}/>} title={t("coach.review.title")} body={t("coach.review.card.body")}
+      actions={<>
         <Button size="sm" onClick={onOpen}>{t("coach.review.card.cta")}</Button>
-        <Button size="sm" variant="secondary" onClick={onDismiss}>{t("coach.review.card.dismiss")}</Button>
-      </div>
-    </div>
+        <Button size="sm" variant="ghost" onClick={onDismiss}>{t("coach.review.card.dismiss")}</Button>
+      </>}/>
   );
 }

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Card } from "./ui/Card";
 import { fmt } from "../utils/format";
 import type { BlockRecap as Recap } from "../utils/blockRecap";
 
@@ -46,12 +47,12 @@ export function BlockRecap({ recap }: { recap: Recap }) {
 export function BlockDoneCard({ block, recap }: { block: number; recap: Recap }) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-2xl p-4 border border-line bg-surface/60 space-y-3">
+    <Card variant="bordered" className="space-y-3">
       <div>
         <p className="font-semibold text-sm">{t("dashboard.openPlan.blockDone", { block })}</p>
         <p className="text-xs text-fg-muted mt-0.5">{t("dashboard.openPlan.blockDoneSub")}</p>
       </div>
       <BlockRecap recap={recap}/>
-    </div>
+    </Card>
   );
 }

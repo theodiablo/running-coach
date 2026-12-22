@@ -1,4 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
+import { Eyebrow } from "./ui/Eyebrow";
 import { Compass } from "lucide-react";
 import { fmt } from "../utils/format";
 import { useSeenOnScreen } from "../hooks/useSeenOnScreen";
@@ -26,11 +29,10 @@ export function OpenPlanCard({ info, distanceKm, nextRace, autoStarted, onNotice
   const noticeRef = useSeenOnScreen<HTMLDivElement>(autoStarted, onNoticeSeen);
   const title = t("dashboard.openPlan.target." + info.target, { km: fmt.km(distanceKm) });
   return (
-    <div className="rounded-2xl p-5 border border-accent/30"
-      style={{ background: "linear-gradient(135deg,rgba(249,115,22,.13),rgba(220,38,38,.13))" }}>
-      <p className="text-accent-fg-soft text-xs font-semibold uppercase tracking-widest mb-1">
+    <Card variant="hero" padding="lg">
+      <Eyebrow className="mb-1">
         {t(info.kind === "block" ? "dashboard.openPlan.eyebrowBlock" : "dashboard.openPlan.eyebrow")}
-      </p>
+      </Eyebrow>
       <p className="font-semibold">{info.light ? t("dashboard.openPlan.light", { target: title }) : title}</p>
       <p className="text-fg-muted text-sm mt-1">
         {info.checkpoint
@@ -38,9 +40,7 @@ export function OpenPlanCard({ info, distanceKm, nextRace, autoStarted, onNotice
           : t("dashboard.openPlan.block", { block: info.block })}
       </p>
       {autoStarted && (
-        <div ref={noticeRef} className="mt-3 rounded-xl bg-page/50 p-3 text-xs text-fg-subtle leading-snug">
-          {t("dashboard.openPlan.autoStarted")}
-        </div>
+        <div ref={noticeRef}><Card variant="inset" className="mt-3 text-xs text-fg-subtle leading-snug">{t("dashboard.openPlan.autoStarted")}</Card></div>
       )}
       {nextRace && (
         <button onClick={onRaces}
@@ -52,10 +52,9 @@ export function OpenPlanCard({ info, distanceKm, nextRace, autoStarted, onNotice
           <span className="text-xs text-fg-muted flex-shrink-0">{fmt.sht(nextRace.date)}</span>
         </button>
       )}
-      <button onClick={onChange}
-        className="w-full mt-3 flex items-center justify-center gap-1.5 bg-surface/70 hover:bg-raised/70 text-fg-strong py-2.5 rounded-xl text-sm font-semibold transition-colors">
+      <Button variant="secondary" fullWidth className="mt-3" onClick={onChange}>
         <Compass size={15}/>{t(autoStarted ? "dashboard.openPlan.changeAuto" : "dashboard.openPlan.change")}
-      </button>
-    </div>
+      </Button>
+    </Card>
   );
 }

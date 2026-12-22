@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../ui/Button";
+import { PromptCard } from "../ui/PromptCard";
 import { Users } from "lucide-react";
 import { currentUserId } from "../../db";
 import { listKnownRaces } from "../../races";
@@ -74,30 +76,16 @@ export function FieldIntroCard({ candidates, goals, publicName, onSeen, onNameSa
   };
 
   return (
-    <div ref={seenRef} className="rounded-2xl bg-surface border border-info/30 p-4 space-y-2.5">
-      <div className="flex items-start gap-3">
-        <span className="w-9 h-9 shrink-0 rounded-full bg-info/15 text-info-fg grid place-items-center"><Users size={17}/></span>
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-fg-strong">
-            {shown.others != null ? t("races.field.intro.titleOpen", { count: shown.others, race: shown.name }) : t("races.field.intro.titleFirst", { race: shown.name })}
-          </p>
-          <p className="text-xs text-fg-muted leading-snug mt-0.5">{t("races.field.intro.body")}</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "acted" }); setSheet(true); }}
-          className="min-h-[40px] px-3.5 rounded-xl bg-info/15 text-info-fg-pale hover:bg-info/25 text-xs font-bold transition-colors">
-          {t("races.field.intro.choose")}
-        </button>
-        <button type="button" onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "dismissed" }); setGone(true); onSeen(); }}
-          className="min-h-[40px] px-3.5 rounded-xl text-fg-muted hover:text-fg-soft text-xs font-semibold">
-          {t("races.field.intro.notNow")}
-        </button>
-      </div>
+    <PromptCard ref={seenRef} tone="info" icon={<Users size={17}/>} body={t("races.field.intro.body")}
+      title={shown.others != null ? t("races.field.intro.titleOpen", { count: shown.others, race: shown.name }) : t("races.field.intro.titleFirst", { race: shown.name })}
+      actions={<>
+        <Button onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "acted" }); setSheet(true); }}>{t("races.field.intro.choose")}</Button>
+        <Button variant="ghost" onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "dismissed" }); setGone(true); onSeen(); }}>{t("races.field.intro.notNow")}</Button>
+      </>}>
       {sheet && (
         <FieldJoinSheet publicName={publicName ?? null} current={null} others={shown.others} hasGoal={!!goalSec}
           onNameSaved={onNameSaved} onDone={save} onClose={close}/>
       )}
-    </div>
+    </PromptCard>
   );
 }

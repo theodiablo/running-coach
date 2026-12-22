@@ -1,6 +1,9 @@
 import { sessionTypeKey } from "../utils/sessionLabel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Eyebrow } from "../components/ui/Eyebrow";
 import { Activity, Award, CalendarClock, Check, ChevronRight, Link2, PersonStanding, Play, Radio, RotateCcw, X } from "lucide-react";
 import { TBG, TCLR } from "../constants";
 import { track } from "../telemetry";
@@ -449,13 +452,12 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           {doneBlock && doneRecap && <BlockDoneCard block={doneBlock.block} recap={doneRecap}/>}
         </>
       ) : (
-      <div className="rounded-2xl p-5 border border-accent/30"
-        style={{background:"linear-gradient(135deg,rgba(249,115,22,.13),rgba(220,38,38,.13))"}}>
+      <Card variant="hero" padding="lg">
         {hasRace ? (
         <>
         <div className="flex justify-between items-center">
           <div>
-            <p className="text-accent-fg-soft text-xs font-semibold uppercase tracking-widest mb-1">{t("dashboard.race.title")}</p>
+            <Eyebrow className="mb-1">{t("dashboard.race.title")}</Eyebrow>
             <p className="font-semibold">{fmt.date(settings.raceDate)}</p>
             <p className="text-fg-muted text-sm mt-1">
               {Number(settings.goalSec)
@@ -489,25 +491,20 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
         </>
         ) : (
           <div>
-            <p className="text-accent-fg-soft text-xs font-semibold uppercase tracking-widest mb-1">{t("dashboard.race.setupLabel")}</p>
+            <Eyebrow className="mb-1">{t("dashboard.race.setupLabel")}</Eyebrow>
             <p className="font-semibold">{t("dashboard.race.setupTitle")}</p>
             <p className="text-fg-muted text-sm mt-1">{t("dashboard.race.setupHint")}</p>
-            <button onClick={() => goTab("plan")}
-              className="mt-4 bg-accent hover:bg-accent-strong text-fg px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors">
-              {t("dashboard.setUpPlan")}
-            </button>
+            <Button className="mt-4" onClick={() => goTab("plan")}>{t("dashboard.setUpPlan")}</Button>
           </div>
         )}
-      </div>
+      </Card>
       )}
 
       {phase?.recovery && <SoreRow onOpen={() => setSoreOpen(true)}/>}
 
       {confirmed ? (
         <div>
-          <p className="text-ok-fg text-xs font-bold uppercase tracking-widest mb-2">
-            {t("dashboard.session.confirm.kicker")}
-          </p>
+          <Eyebrow tone="ok" className="mb-2">{t("dashboard.session.confirm.kicker")}</Eyebrow>
           <div className="border-2 border-ok/40 bg-ok/10 rounded-2xl p-4 animate-slide-up">
             <div className="flex items-center gap-3">
               <span className="w-8 h-8 rounded-full bg-ok text-on-accent flex items-center justify-center flex-shrink-0 animate-pop" aria-hidden>
@@ -521,18 +518,13 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
               </div>
             </div>
             <div className="flex justify-center mt-3">
-              <button onClick={undoConfirmed}
-                className="flex items-center gap-1.5 text-xs font-semibold text-ok-fg hover:text-ok-fg-pale transition-colors">
-                <RotateCcw size={13}/>{t("common.undo")}
-              </button>
+              <Button variant="ghost" size="sm" onClick={undoConfirmed}><RotateCcw size={13}/>{t("common.undo")}</Button>
             </div>
           </div>
         </div>
       ) : nextSess ? (
         <div>
-          <p className="text-accent-fg-soft text-xs font-bold uppercase tracking-widest mb-2">
-            {nextIsToday ? t("dashboard.session.today") : t("dashboard.session.upNext")}
-          </p>
+          <Eyebrow className="mb-2">{nextIsToday ? t("dashboard.session.today") : t("dashboard.session.upNext")}</Eyebrow>
           <div key={"sess-" + advanced}
             className={"border-2 rounded-2xl p-4 " + (advanced ? "animate-slide-up " : "") + sessionTypeClass(nextSess.type, TBG)}>
             <button onClick={() => goTab("plan")} className="w-full text-left group" title={t("dashboard.session.viewInPlan")}>
@@ -566,17 +558,13 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             {/* The same two verbs as the plan row (PlanSessionRow): Start run opens the recorder,
                 I did it asks how the done session gets recorded (DidItSheet). */}
             <div className="flex gap-2 mt-3">
-              {canRecordSession(nextSess) && <button
+              {canRecordSession(nextSess) && <Button className="flex-1"
                 onClick={() => nextSess.type === "OTHER"
                   ? openIndoor?.({ wNum: nextSess.wNum, sId: nextSess.id, activity: sessionRecorderActivity(nextSess) })
-                  : openTracker?.({ wNum: nextSess.wNum, sId: nextSess.id })}
-                className="flex-1 flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                  : openTracker?.({ wNum: nextSess.wNum, sId: nextSess.id })}>
                 <Play size={15}/>{t("dashboard.session.startRun")}
-              </button>}
-              <button onClick={() => setDidIt(nextSess)}
-                className="flex-1 flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-fg-soft py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                <Check size={15}/>{t("log.didIt.button")}
-              </button>
+              </Button>}
+              <Button variant="secondary" className="flex-1" onClick={() => setDidIt(nextSess)}><Check size={15}/>{t("log.didIt.button")}</Button>
             </div>
             <p className="mt-2.5 text-center text-xs text-fg-faint">
               {t("dashboard.session.notToday")}{" "}
@@ -590,16 +578,12 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       ) : raceDay ? (
         <RaceDayPlanRow upcoming={!!raceDayRace} onClick={planRaceDay}/>
       ) : !plan && !hasRace ? null : !plan ? (
-        <div className="bg-surface rounded-xl p-5 text-center space-y-3">
+        <Card padding="lg" className="text-center space-y-3">
           <p className="text-fg-muted text-sm">{t("dashboard.noPlan")}</p>
-          <button
-            onClick={() => goTab("plan")}
-            className="bg-accent hover:bg-accent-strong text-fg px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors">
-            {t("dashboard.setUpPlan")}
-          </button>
-        </div>
+          <Button onClick={() => goTab("plan")}>{t("dashboard.setUpPlan")}</Button>
+        </Card>
       ) : afterRace ? null : (
-        <div className="bg-surface rounded-xl p-4 text-center text-fg-muted text-sm">{t("dashboard.allSessionsDone")}</div>
+        <Card className="text-center text-fg-muted text-sm">{t("dashboard.allSessionsDone")}</Card>
       )}
 
       {/* One slot for whatever needs attention most (`slot`); the rest waits its turn. */}
@@ -657,7 +641,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       )}
 
       {slot === "overdue" && (
-        <div className="rounded-2xl border border-warn-bright/30 bg-warn-bright/5 p-4">
+        <Card variant="warn">
           <div className="flex items-start gap-2.5">
             <CalendarClock size={18} className="text-warn-fg flex-shrink-0 mt-0.5"/>
             <div className="min-w-0">
@@ -666,9 +650,11 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             </div>
           </div>
           {showOverdueCoachIntro && (
-            <div ref={overdueCoachIntroRef} className="mt-3 flex items-start gap-2.5 rounded-xl bg-page/60 p-3">
-              <CoachAvatar chip size={13} className="w-6 h-6 mt-0.5"/>
-              <p className="text-xs text-fg-muted leading-snug">{t("dashboard.overdue.coachIntro")}</p>
+            <div ref={overdueCoachIntroRef}>
+              <Card variant="inset" className="mt-3 flex items-start gap-2.5">
+                <CoachAvatar chip size={13} className="w-6 h-6 mt-0.5"/>
+                <p className="text-xs text-fg-muted leading-snug">{t("dashboard.overdue.coachIntro")}</p>
+              </Card>
             </div>
           )}
           <div className="mt-3 space-y-2">
@@ -682,33 +668,30 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
                   <p className="text-2xs text-fg-faint">{fmt.sht(s.date) + " · " + s.km + " km"}</p>
                 </div>
                 {overdueLinkable.has(s.id) && (
-                  <button
+                  <Button variant="tint" iconOnly className="shrink-0"
                     onClick={() => setReconciling(s)}
-                    aria-label={t("dashboard.session.alreadyRan")} title={t("dashboard.session.alreadyRan")}
-                    className="flex-shrink-0 p-2 rounded-lg border border-accent/40 bg-accent/10 hover:bg-accent/20 text-accent-fg-pale transition-colors">
+                    aria-label={t("dashboard.session.alreadyRan")} title={t("dashboard.session.alreadyRan")}>
                     <Link2 size={15}/>
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button variant="secondary" iconOnly className="shrink-0"
                   onClick={() => {
                     track("overdue_resolved", {action: "done"});
                     toggleSess(s.wNum, s.id);
                     showToast(t("dashboard.overdue.markedDone"), "ok", {label: t("common.undo"), onClick: () => toggleSess(s.wNum, s.id)});
                   }}
-                  aria-label={t("common.done")} title={t("common.done")}
-                  className="flex-shrink-0 p-2 rounded-lg bg-raised hover:bg-raised-hover text-fg-soft transition-colors">
+                  aria-label={t("common.done")} title={t("common.done")}>
                   <Check size={15}/>
-                </button>
-                <button
+                </Button>
+                <Button variant="secondary" iconOnly className="shrink-0"
                   onClick={() => {
                     track("overdue_resolved", {action: "skip"});
                     skipSess(s.wNum, s.id);
                     showToast(t("dashboard.overdue.markedSkipped"), "ok", {label: t("common.undo"), onClick: () => skipSess(s.wNum, s.id)});
                   }}
-                  aria-label={t("common.skip")} title={t("dashboard.session.skipTitle")}
-                  className="flex-shrink-0 p-2 rounded-lg bg-raised hover:bg-raised-hover text-fg-muted hover:text-fg-soft transition-colors">
+                  aria-label={t("common.skip")} title={t("dashboard.session.skipTitle")}>
                   <X size={15}/>
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -718,21 +701,17 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
               {t("dashboard.overdue.more", {count: overdue.length - overdueShown.length})}<ChevronRight size={13}/>
             </button>
           )}
-          <button
+          <Button variant="secondary" fullWidth className="mt-3"
             onClick={() => {
               track("overdue_resolved", {action: "change"});
               if (openChangePlan) openChangePlan("overdue"); else openCoach(null, "dashboard");
-            }}
-            className="w-full mt-3 flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-fg-strong py-2.5 rounded-xl text-sm font-semibold transition-colors">
-            <CoachAvatar chip size={15}/>{t("dashboard.overdue.adjust")}
-          </button>
+            }}>
+            <CoachAvatar size={16} className="text-accent-fg"/>{t("dashboard.overdue.adjust")}
+          </Button>
           {signal?.kind === "overdue" && (
-            <button onClick={askCoach}
-              className="w-full mt-2 flex items-center justify-center gap-1.5 text-fg-muted hover:text-fg-soft py-1.5 text-xs font-medium transition-colors">
-              {t("coach.signal.overdueCta")}
-            </button>
+            <Button variant="ghost" size="sm" fullWidth className="mt-2" onClick={askCoach}>{t("coach.signal.overdueCta")}</Button>
           )}
-        </div>
+        </Card>
       )}
 
       <WeekStripCard plan={plan} runs={runs} today={today}>
@@ -769,7 +748,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       {runs.length > 0 && (
         <div>
           <div className="flex items-center justify-between mb-2">
-            <p className="text-fg-faint text-xs uppercase tracking-widest">{t("dashboard.recentRuns")}</p>
+            <Eyebrow tone="muted">{t("dashboard.recentRuns")}</Eyebrow>
             {runs.length > 3 && (
               <button onClick={() => goProgress("log")}
                 className="text-xs text-accent-fg hover:text-accent-fg-soft flex items-center gap-0.5 transition-colors">
@@ -784,7 +763,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       )}
 
       {!runs.length && (
-        <div className="bg-surface rounded-xl p-6 text-center space-y-2">
+        <Card padding="lg" className="text-center space-y-2">
           <Activity size={32} className="mx-auto text-fg-dim"/>
           <p className="text-sm text-fg-muted">{t("dashboard.empty.noRuns")}</p>
           <p className="text-xs text-fg-muted">{t("dashboard.empty.hint")}</p>
@@ -792,7 +771,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             className="text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2">
             {t("progress.history.bringRuns")}
           </button>
-        </div>
+        </Card>
       )}
 
       {soreOpen && (
