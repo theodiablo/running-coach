@@ -566,7 +566,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 </div>
               ) : (
                 <>
-                  {dateInPast && !manual && <p role="alert" className="text-danger-fg text-xs">{t("onboarding.race.dateInPast")}</p>}
+                  {dateInPast && (!manual || !!pickedLabel) && <p role="alert" className="text-danger-fg text-xs">{t("onboarding.race.dateInPast")}</p>}
                   <Button size="lg" fullWidth onClick={() => go("raceGoal", {raceDate, distanceKm, raceElevation: Number(raceElevation) || 0, targetEditionId: targetEditionId ?? null})} disabled={!raceDate || dateInPast || !distanceKm}>{t("onboarding.continue")}</Button>
                 </>
               )}
@@ -705,9 +705,11 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               </Card>
 
               {flagged && (
-                <Notice tone="error" live icon={<AlertTriangle size={18}/>}>
-                  <p className="text-sm font-semibold">{t("onboarding.health.doctorTitle")}</p>
-                  <p className="text-danger-fg-pale mt-1">{t("onboarding.health.doctorBody")}</p>
+                <Notice tone="error" icon={<AlertTriangle size={18}/>}>
+                  <div role="alert">
+                    <p className="text-sm font-semibold">{t("onboarding.health.doctorTitle")}</p>
+                    <p className="text-danger-fg-pale mt-1">{t("onboarding.health.doctorBody")}</p>
+                  </div>
                   <label className="mt-3 flex items-start gap-2.5 cursor-pointer">
                     <input type="checkbox" checked={medConfirm} onChange={e => setMedConfirm(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded accent-accent shrink-0"/>

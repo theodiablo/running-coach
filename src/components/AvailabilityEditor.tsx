@@ -62,12 +62,12 @@ export function AvailabilityEditor({
           <div>
             <p className="text-xs text-fg-muted mb-2">{t("plan.avail.simple.daysQuestion")}</p>
             <div className="flex items-center justify-between bg-page/40 rounded-xl p-2">
-              <Button variant="secondary" iconOnly onClick={() => onDaysChange(clampDays(days - 1))}
+              <Button variant="secondary" size="lg" iconOnly onClick={() => onDaysChange(clampDays(days - 1))}
                 disabled={days <= AVAIL_DAY_MIN} aria-label={t("plan.avail.simple.fewerDays")}><Minus size={16}/></Button>
               <span className="text-accent-fg font-bold text-xl tabular-nums">
                 {t("plan.avail.simple.daysCount", { count: clampDays(days) })}
               </span>
-              <Button variant="secondary" iconOnly onClick={() => onDaysChange(clampDays(days + 1))}
+              <Button variant="secondary" size="lg" iconOnly onClick={() => onDaysChange(clampDays(days + 1))}
                 disabled={days >= AVAIL_DAY_MAX} aria-label={t("plan.avail.simple.moreDays")}><Plus size={16}/></Button>
             </div>
             <p className="text-xs text-fg-faint mt-1.5 leading-snug">{t("plan.avail.simple.dayHint." + dayHint)}</p>

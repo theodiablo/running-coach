@@ -149,8 +149,9 @@ export default function Gallery() {
           <div role="radiogroup" aria-label="Tiles" className="grid grid-cols-2 gap-2">
             <RadioTile checked={radio === "in"} onClick={() => setRadio("in")} title="Regular runner" description="2 to 3 times a week" />
             <RadioTile checked={radio === "out"} onClick={() => setRadio("out")} title="Not yet" description="Starting from scratch" />
-            <RadioTile tone="ok" checked title="No, none apply" /><RadioTile tone="danger" checked title="Yes, one or more" />
           </div>
+          <div role="radiogroup" aria-label="Good news tile" className="mt-2 grid"><RadioTile tone="ok" checked title="No, none apply" /></div>
+          <div role="radiogroup" aria-label="Bad news tile" className="mt-2 grid"><RadioTile tone="danger" checked title="Yes, one or more" /></div>
         </Section>
 
         <Section id="rows" title="RowButton · RadioRow">
