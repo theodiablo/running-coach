@@ -201,8 +201,9 @@ describe("a card and its stored round trip", () => {
 
   it("a stored route is a subset of the builder's pixels", async () => {
     let compared = 0;
-    await fc.assert(fc.property(caseArb, (c) => {
-      const { view, input, masked } = build({ ...c, style: "route", toggles: { ...c.toggles, showRoute: true } });
+    // Always an outdoor run with a trace: left to chance, too few of the 40 have a route to compare.
+    await fc.assert(fc.property(caseArb, walkArb, (c, trace) => {
+      const { view, input, masked } = build({ ...c, trace, run: { ...c.run, km: c.run.km || 10 }, style: "route", toggles: { ...c.toggles, showRoute: true } });
       const stored = toPublicCard(view, input, c.lng);
       if (stored.style !== "route" || !stored.shape || !masked) return;
       const draw = (f: (ctx: CanvasRenderingContext2D) => void) => {
