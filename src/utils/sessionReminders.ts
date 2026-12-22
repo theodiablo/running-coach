@@ -148,7 +148,8 @@ const tipFor = (s: PlanSession): string => {
 // No pace suffix: describeSession already embeds it wherever it is meaningful,
 // and appending fmt.pace unconditionally rendered "· --:--/km" on WALK, OTHER
 // and any coach-authored session without one.
-const youSaid = (why: string) => (why ? t("reminders.notif.youSaid", {why}) : "");
+// The copy closes the quote with a full stop of its own.
+const youSaid = (why: string) => (why ? t("reminders.notif.youSaid", {why: why.replace(/[.!?…\s]+$/, "")}) : "");
 
 function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, small: boolean, race: string, why: string) {
   const eve = prefs.leadDays === 1;

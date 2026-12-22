@@ -468,6 +468,11 @@ describe("reminderSchedule · the runner's own reason", () => {
     expect(drift.largeBody).toBe(drift.body);
   });
 
+  it("does not double the runner's own full stop", () => {
+    const r = reminderSchedule(planOf([...lapsed, sess("a", day(2))]), on, now, {why: "Do it for Dad."})[0]!;
+    expect(r.body).toBe("It still counts. You said: “Do it for Dad”.");
+  });
+
   it("stays out of a reminder to a runner who is training", () => {
     const r = reminderSchedule(planOf([sess("a", day(2))]), on, now, {why})[0]!;
     expect(r.body + r.largeBody).not.toContain("You said");

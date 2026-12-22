@@ -7,7 +7,7 @@ import { runnerAge } from "../utils/hr";
 import { editionLabel, findEdition, secondaryRaces } from "../utils/races";
 import { routeSuggestEnabled } from "../constants";
 import { WhyField } from "../components/WhyField";
-import { whyNow } from "../utils/why";
+import { whyNow, whyForGoal } from "../utils/why";
 import { GoalConfigurator } from "../components/GoalConfigurator";
 import { PlanInfo } from "../components/PlanInfo";
 import { HorizonNote } from "../components/HorizonNote";
@@ -271,12 +271,13 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       : { availabilityMode: "custom" as const, availDays: ps.length, availTime: draftBand };
     const ratio = { runWalkRunSec: draftRatio.runSec, runWalkWalkSec: draftRatio.walkSec };
     const afterRace = recentRace({plan, participations: races?.participations, runs, settings}, ymd(new Date()));
+    const whyFor = (date: string, sameGoal: boolean) => whyForGoal(settings, draftWhy, date, sameGoal);
     let built: Plan, nextSettings: SettingsState;
     if (draftKind === "improve") {
       // Keep improving: no race, no date. The reference distance sets the pace and the long runs.
       const choice = { kind: (plan?.goal?.kind === "block" ? "block" : "open") as "block" | "open", target: draftTarget, light: draftLight,
         distanceKm: Number(draftDist) || Number(settings.distanceKm) || 10 };
-      nextSettings = {...settings, planSessions: ps, planStyle: style, why: draftWhy.trim(), whyFor: "", ...ratio, ...availMeta, ...openSettingsPatch(choice)};
+      nextSettings = {...settings, planSessions: ps, planStyle: style, ...whyFor("", !settings.raceDate), ...ratio, ...availMeta, ...openSettingsPatch(choice)};
       built = buildOpenPlan(nextSettings, choice, {runs, races: secondaryRaces(races?.participations || [], null), afterRace, startNow: !plan});
     } else {
       const date = draftDate    || settings.raceDate;
@@ -287,7 +288,9 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       const sameAsPrefill = planPrefill && date === planPrefill.raceDate && Number(dist) === Number(planPrefill.distanceKm);
       const sameAsTarget  = date === settings.raceDate && Number(dist) === Number(settings.distanceKm);
       const targetEditionId = sameAsPrefill ? planPrefill.editionId : (sameAsTarget ? (settings.targetEditionId ?? null) : null);
-      nextSettings = {...settings, planSessions: ps, raceDate: date, goalSec: goal, distanceKm: dist, raceElevation: Number(elev) || 0, targetEditionId, planStyle: style, why: draftWhy.trim(), whyFor: date,
+      nextSettings = {...settings, planSessions: ps, raceDate: date, goalSec: goal, distanceKm: dist, raceElevation: Number(elev) || 0, targetEditionId, planStyle: style,
+        // The same race, its date moved or not: the distance says so when there is no catalogue link.
+        ...whyFor(date, !!settings.raceDate && !planPrefill && Number(dist) === Number(settings.distanceKm)),
         ...ratio, ...availMeta, ...(openNow ? {goalKind: "race" as const, openTarget: undefined, lightPlan: false} : {})};
       const secRaces = secondaryRaces(races?.participations || [], targetEditionId);
       built = buildPlan(date, goal, ps, dist, elev, {recentRuns: runs, races: secRaces, mainEditionId: targetEditionId, style, level: settings.trainingLevel,
@@ -326,7 +329,8 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       onKeep={() => {
         // The reason is not part of the plan: keeping the plan must not discard an edit to it.
         const why = draftWhy.trim();
-        if (!promoting && why !== whyNow(settings)) saveSettings({...settings, why, whyFor: settings.raceDate ?? ""});
+        const sameGoal = (draftKind === "race" ? draftDate || settings.raceDate : "") === (settings.raceDate ?? "");
+        if (!promoting && sameGoal && why !== whyNow(settings)) saveSettings({...settings, why, whyFor: settings.raceDate ?? ""});
         setPending(null); if (promoting) cancelPromote(); else setEditing(false);
       }}/>;
   }

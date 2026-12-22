@@ -227,7 +227,8 @@ brother").
 - `settings.why?: string`, ≤ 80 characters, editable wherever the goal is, and
   saved even when the runner keeps the plan as it is.
 - It belongs to the goal it was written for (`settings.whyFor`): a new race,
-  or no race, stops it being quoted until the runner writes one again.
+  or no race, stops it being quoted until the runner writes one again. A date
+  move of the same race (by the runner or the organiser) carries it.
 - An optional field on onboarding's goal step (the race goal, or "Your
   training" without a race) and in plan setup, not a new onboarding step.
 - The field says where it shows: "We'll remind you of this when training gets
