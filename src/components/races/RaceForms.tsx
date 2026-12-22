@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Plus } from "lucide-react";
-import { INPUT_CLS, LABEL_CLS } from "../../constants";
+import { INPUT_CLS } from "../../constants";
 import { durToSec } from "../../utils/runForm";
 import { DurationInput } from "../DurationInput";
+import { Button } from "../ui/Button";
+import { Field } from "../ui/Field";
 import type { JoinedEdition } from "../../types";
 
 // A participation's catalogue edition, or the snapshot standing in for one the catalogue lost.
@@ -47,22 +49,18 @@ export function ResultForm({ joined, onSave, onCancel }: ResultFormProps) {
 
   return (
     <div className="mt-3 pt-3 border-t border-line/50 space-y-3 w-full">
-      <div>
-        <label className={LABEL_CLS} htmlFor={id}>{t("races.result.finishTime")}</label>
+      <Field id={id} label={t("races.result.finishTime")}>
         <DurationInput id={id} value={dur} onChange={setDur} placeholder={t("races.goal.placeholder")}
           className={INPUT_CLS + " text-lg font-semibold tabular-nums text-center"}/>
-      </div>
-      <input value={notes} onChange={e => setNotes(e.target.value)} placeholder={t("races.result.notesPlaceholder")} className={INPUT_CLS}/>
+      </Field>
+      <input aria-label={t("races.result.notesPlaceholder")} value={notes} onChange={e => setNotes(e.target.value)} placeholder={t("races.result.notesPlaceholder")} className={INPUT_CLS}/>
       <label className="flex items-center gap-2 text-xs text-fg-subtle">
         <input type="checkbox" checked={alsoLog} onChange={e => setAlsoLog(e.target.checked)} className="accent-accent"/>
         {t("races.result.alsoLog")}
       </label>
       <div className="flex gap-2">
-        <button onClick={submit} disabled={!durToSec(dur)}
-          className="flex-1 flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong disabled:opacity-50 text-fg py-2 rounded-xl text-sm font-semibold transition-colors">
-          <Plus size={14}/>{t("races.result.save")}
-        </button>
-        <button onClick={onCancel} className="px-3 text-sm text-fg-muted hover:text-fg-soft">{t("common.cancel")}</button>
+        <Button className="flex-1" onClick={submit} disabled={!durToSec(dur)}><Plus size={14}/>{t("races.result.save")}</Button>
+        <Button variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button>
       </div>
     </div>
   );
@@ -84,17 +82,15 @@ export function ReportForm({ onSubmit, onCancel }: ReportFormProps) {
   const [note, setNote] = useState("");
   return (
     <div className="space-y-2">
-      <label className={LABEL_CLS}>{t("races.report.title")}</label>
-      <select value={reason} onChange={e => setReason(e.target.value)} className={INPUT_CLS}>
+      <Field id="race-report-reason" label={t("races.report.title")}>
+      <select id="race-report-reason" value={reason} onChange={e => setReason(e.target.value)} className={INPUT_CLS}>
         {REPORT_REASONS.map(r => <option key={r.value} value={r.value}>{t("races.report.reasons." + r.key)}</option>)}
       </select>
-      <input value={note} onChange={e => setNote(e.target.value)} placeholder={t("races.report.notePlaceholder")} className={INPUT_CLS}/>
+      </Field>
+      <input aria-label={t("races.report.notePlaceholder")} value={note} onChange={e => setNote(e.target.value)} placeholder={t("races.report.notePlaceholder")} className={INPUT_CLS}/>
       <div className="flex gap-2">
-        <button onClick={() => onSubmit(reason, note)}
-          className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2 rounded-xl text-sm font-semibold transition-colors">
-          {t("races.report.send")}
-        </button>
-        <button onClick={onCancel} className="px-3 text-sm text-fg-muted hover:text-fg-soft">{t("common.cancel")}</button>
+        <Button className="flex-1" onClick={() => onSubmit(reason, note)}>{t("races.report.send")}</Button>
+        <Button variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button>
       </div>
     </div>
   );

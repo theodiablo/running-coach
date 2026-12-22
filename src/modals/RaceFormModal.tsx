@@ -1,8 +1,12 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useDismissable } from "../hooks/useDismissable";
+import { Button } from "../components/ui/Button";
+import { Field } from "../components/ui/Field";
+import { Notice } from "../components/ui/Notice";
+import { PanelSheet } from "../components/ui/PanelSheet";
+import { Segmented } from "../components/ui/Segmented";
 import { MapPin, Check, Plus, AlertTriangle, Loader } from "lucide-react";
-import { INPUT_CLS, LABEL_CLS } from "../constants";
+import { INPUT_CLS, INPUT_ERR_CLS, LABEL_CLS } from "../constants";
 import { track } from "../telemetry";
 import { LocationPicker } from "../components/LocationPicker";
 import { deleteRace, duplicateRefusal, findRaceDuplicates, listKnownRaces } from "../races";
@@ -51,7 +55,6 @@ type Dupe = { match: RaceDuplicate; refused: boolean; distinctFrom: string[]; ad
 // `onUseExisting` opens an already-listed race the runner picked instead of adding theirs.
 export function RaceFormModal({ addRace, addEdition, onContributed, showToast, onClose, prefill, onCreated, onUseExisting }: RaceFormModalProps) {
   const { t, i18n } = useTranslation();
-  useDismissable(true, onClose);
   const [selected, setSelected] = useState<CatalogueRace | null>(null); // an existing race to add a date to
   const [f, setF] = useState<RaceForm>(() => ({ name: "", city: "", cityFromMap: false, country: guessCountry() ?? "", url: "",
     date: prefill?.date || "", distanceKm: prefill?.distanceKm ?? "", elevation: prefill?.elevation ?? "" }));
@@ -198,129 +201,101 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
 
   return (
     <>
-    <div className="fixed inset-0 bg-scrim/70 z-50 flex items-end justify-center p-4 animate-overlay-fade" onClick={onClose}
-      style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
-      <div className="bg-surface rounded-2xl w-full max-w-lg border border-line flex flex-col max-h-[90vh] overflow-hidden animate-slide-up" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center px-4 py-3 border-b border-line shrink-0">
-          <p className="font-semibold text-sm">{t("races.form.title")}</p>
-          <button onClick={onClose} aria-label={t("common.close")} className="text-fg-muted hover:text-fg text-lg leading-none px-1">x</button>
+    <PanelSheet title={t("races.form.title")} onClose={onClose}>
+      {dupe ? <DuplicatePrompt dupe={dupe} busy={busy} onUse={() => pickExisting(dupe.match)}
+        onAddDate={() => addDateTo(dupe.match.race)}
+        onDifferent={() => { setDupe(null); void submit(null, [...dupe.distinctFrom, dupe.match.race.slug || dupe.match.race.id]); }}
+        onBack={() => setDupe(null)}/> : <>
+      {selected ? (
+        <div className="flex items-center justify-between gap-2 bg-raised/50 rounded-xl p-3">
+          <div className="min-w-0">
+            <p className="text-xs text-fg-muted">{t("races.form.addingDateTo")}</p>
+            <p className="font-semibold truncate">{selected.name}</p>
+          </div>
+          <button onClick={() => setSelected(null)} className="text-xs text-accent-fg hover:text-accent-fg-soft shrink-0">{t("races.form.change")}</button>
         </div>
-
-        <div className="p-4 space-y-4 overflow-y-auto">
-          {dupe ? <DuplicatePrompt dupe={dupe} busy={busy} onUse={() => pickExisting(dupe.match)}
-            onAddDate={() => addDateTo(dupe.match.race)}
-            onDifferent={() => { setDupe(null); void submit(null, [...dupe.distinctFrom, dupe.match.race.slug || dupe.match.race.id]); }}
-            onBack={() => setDupe(null)}/> : <>
-          {selected ? (
-            <div className="flex items-center justify-between gap-2 bg-raised/50 rounded-xl p-3">
-              <div className="min-w-0">
-                <p className="text-xs text-fg-muted">{t("races.form.addingDateTo")}</p>
-                <p className="font-semibold truncate">{selected.name}</p>
-              </div>
-              <button onClick={() => setSelected(null)} className="text-xs text-accent-fg hover:text-accent-fg-soft shrink-0">{t("races.form.change")}</button>
+      ) : (
+        <>
+          <Field id="race-name" label={t("races.form.name")}>
+            <input id="race-name" value={f.name} onChange={e => set("name", e.target.value)} placeholder={t("races.form.namePlaceholder")} maxLength={120} className={INPUT_CLS}/>
+          </Field>
+          {matches.length > 0 && (
+            <div className="rounded-xl border border-line bg-page/40 p-2 space-y-1">
+              <p className="text-2xs text-fg-muted px-1">{t("races.form.alreadyListed")}</p>
+              {matches.map(r => (
+                <button key={r.slug} onClick={() => setSelected(r)}
+                  className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-raised/60 text-sm flex items-center gap-2">
+                  <Check size={13} className="text-ok-bright shrink-0"/>
+                  <span className="truncate">{r.name}<span className="text-fg-faint"> · {[r.city, r.country].filter(Boolean).join(", ")}</span></span>
+                </button>
+              ))}
             </div>
-          ) : (
-            <>
-              <div>
-                <label className={LABEL_CLS}>{t("races.form.name")}</label>
-                <input value={f.name} onChange={e => set("name", e.target.value)} placeholder={t("races.form.namePlaceholder")} maxLength={120} className={INPUT_CLS}/>
-              </div>
-              {matches.length > 0 && (
-                <div className="rounded-xl border border-line bg-page/40 p-2 space-y-1">
-                  <p className="text-2xs text-fg-muted px-1">{t("races.form.alreadyListed")}</p>
-                  {matches.map(r => (
-                    <button key={r.slug} onClick={() => setSelected(r)}
-                      className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-raised/60 text-sm flex items-center gap-2">
-                      <Check size={13} className="text-ok-bright shrink-0"/>
-                      <span className="truncate">{r.name}<span className="text-fg-faint"> · {[r.city, r.country].filter(Boolean).join(", ")}</span></span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div>
-                <label className={LABEL_CLS}>{t("races.form.location")}</label>
-                {!loc && <p className="text-2xs text-fg-faint -mt-1 mb-1.5">{t("races.form.locationHint")}</p>}
-                {loc ? (
-                  <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1.5 text-sm text-ok-bright"><MapPin size={14}/>{t("races.form.locationSet")}</span>
-                    {locating && <Loader size={13} className="animate-spin text-fg-muted" aria-label={t("races.form.locating")}/>}
-                    <button onClick={() => setShowPicker(true)} className="text-xs text-accent-fg hover:text-accent-fg-soft font-semibold">{t("races.form.change")}</button>
-                  </div>
-                ) : (
-                  <button onClick={() => setShowPicker(true)}
-                    className="flex items-center gap-2 bg-raised hover:bg-raised-hover text-fg-soft px-3 py-2 rounded-xl text-sm font-semibold transition-colors">
-                    <MapPin size={14}/>{t("races.form.setLocation")}
-                  </button>
-                )}
-              </div>
-              <div><label htmlFor="race-country" className={LABEL_CLS}>{t("races.form.country")}</label>
-                <CountryPicker id="race-country" value={f.country} onChange={code => set("country", code)} locale={i18n.language}
-                  placeholder={t("races.form.countryPlaceholder")} noMatch={t("races.form.countryNoMatch")}/>
-                {pinCountryOff && pinCountry && (
-                  <p className="flex items-center gap-2 text-2xs text-warn-fg mt-1.5">
-                    <span>{t("races.form.pinCountry", { country: countryName(pinCountry, i18n.language) || pinCountry })}</span>
-                    <button onClick={() => set("country", pinCountry)} className="text-accent-fg hover:text-accent-fg-soft font-semibold">
-                      {t("races.form.usePinCountry", { country: countryName(pinCountry, i18n.language) || pinCountry })}
-                    </button>
-                  </p>
-                )}</div>
-              <div><label htmlFor="race-city" className={LABEL_CLS}>{t("races.form.city")}</label>
-                <input id="race-city" value={f.city} onChange={e => { const city = e.target.value; setF(prev => ({ ...prev, city, cityFromMap: false })); }} placeholder={t("races.form.cityPlaceholder")} maxLength={80} className={INPUT_CLS}
-                  aria-invalid={!!fieldErr.city} aria-describedby={fieldErr.city ? "race-city-err" : undefined}/>
-                {fieldErr.city && <p id="race-city-err" className="text-xs text-danger-fg mt-1">{fieldErr.city}</p>}</div>
-              <div role="group" aria-label={t("races.filters.terrain")}>
-                <span className={LABEL_CLS}>{t("races.filters.terrain")}</span>
-                <div className="flex bg-page rounded-xl p-1 gap-1">
-                  {(["road", "trail"] as const).map(v => (
-                    <button key={v} aria-pressed={terrain === v} onClick={() => setTerrain(v)}
-                      className={"flex-1 py-1.5 rounded-lg text-sm font-semibold transition-colors " + (terrain === v ? "bg-raised text-fg" : "text-fg-muted hover:text-fg-soft")}>
-                      {t("races.filters." + v)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div><label htmlFor="race-url" className={LABEL_CLS}>{t("races.form.officialSite")}</label>
-                <input id="race-url" type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                  value={f.url} onChange={e => { set("url", e.target.value); setFieldErr(prev => ({ ...prev, url: undefined })); }}
-                  placeholder={t("races.form.officialSitePlaceholder")} maxLength={300} className={INPUT_CLS}
-                  aria-invalid={!!fieldErr.url} aria-describedby={fieldErr.url ? "race-url-err" : urlPreview ? "race-url-preview" : undefined}/>
-                {fieldErr.url
-                  ? <p id="race-url-err" className="text-xs text-danger-fg mt-1">{fieldErr.url}</p>
-                  : urlPreview && <p id="race-url-preview" className="text-2xs text-fg-faint mt-1 truncate">{t("races.form.urlPreview", { url: urlPreview.replace(/^https?:\/\//, "").replace(/\/$/, "") })}</p>}</div>
-            </>
           )}
-
-          <div><label htmlFor="race-date" className={LABEL_CLS}>{t("races.form.date")}</label>
-            <input id="race-date" type="date" min={dateBounds.min} max={dateBounds.max} value={f.date}
-              onChange={e => { set("date", e.target.value); setFieldErr(prev => ({ ...prev, date: undefined })); }} className={INPUT_CLS}
-              aria-invalid={!!fieldErr.date} aria-describedby={fieldErr.date ? "race-date-err" : undefined}/>
-            {fieldErr.date && <p id="race-date-err" className="text-xs text-danger-fg mt-1">{fieldErr.date}</p>}</div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label htmlFor="race-distance" className={LABEL_CLS}>{t("races.form.distanceKm")}</label>
-              <input id="race-distance" type="number" step="0.1" min="0" value={f.distanceKm} onChange={e => set("distanceKm", e.target.value)} placeholder={t("races.form.distanceKmPlaceholder")} className={INPUT_CLS}/></div>
-            <div><label htmlFor="race-elevation" className={LABEL_CLS}>{t("races.form.elevation")}</label>
-              <input id="race-elevation" type="number" min="0" value={f.elevation} onChange={e => set("elevation", e.target.value)} placeholder={t("races.form.elevationPlaceholder")} className={INPUT_CLS}/></div>
+          <div role="group" aria-labelledby="race-location-label">
+            <span id="race-location-label" className={LABEL_CLS}>{t("races.form.location")}</span>
+            {!loc && <p className="text-2xs text-fg-faint -mt-1 mb-1.5">{t("races.form.locationHint")}</p>}
+            {loc ? (
+              <div className="flex items-center gap-3">
+                <span className="flex items-center gap-1.5 text-sm text-ok-bright"><MapPin size={14}/>{t("races.form.locationSet")}</span>
+                {locating && <Loader size={13} className="animate-spin text-fg-muted" aria-label={t("races.form.locating")}/>}
+                <button onClick={() => setShowPicker(true)} className="text-xs text-accent-fg hover:text-accent-fg-soft font-semibold">{t("races.form.change")}</button>
+              </div>
+            ) : (
+              <Button variant="secondary" onClick={() => setShowPicker(true)}><MapPin size={14}/>{t("races.form.setLocation")}</Button>
+            )}
           </div>
-          {climbHigh && <p className="text-2xs text-warn-fg -mt-2">{t("races.form.climbHigh")}</p>}
-
-          <div className="flex items-start gap-2 text-2xs text-fg-muted bg-warn/5 border border-warn/20 rounded-xl p-2.5">
-            <AlertTriangle size={14} className="text-warn-bright shrink-0 mt-0.5"/>
-            <span>{t("races.form.disclaimer")}</span>
+          <Field id="race-country" label={t("races.form.country")}>
+            <CountryPicker id="race-country" value={f.country} onChange={code => set("country", code)} locale={i18n.language}
+              placeholder={t("races.form.countryPlaceholder")} noMatch={t("races.form.countryNoMatch")}/>
+            {pinCountryOff && pinCountry && (
+              <p className="flex items-center gap-2 text-2xs text-warn-fg mt-1.5">
+                <span>{t("races.form.pinCountry", { country: countryName(pinCountry, i18n.language) || pinCountry })}</span>
+                <button onClick={() => set("country", pinCountry)} className="text-accent-fg hover:text-accent-fg-soft font-semibold">
+                  {t("races.form.usePinCountry", { country: countryName(pinCountry, i18n.language) || pinCountry })}
+                </button>
+              </p>
+            )}</Field>
+          <Field id="race-city" label={t("races.form.city")} error={fieldErr.city}>
+            <input id="race-city" value={f.city} onChange={e => { const city = e.target.value; setF(prev => ({ ...prev, city, cityFromMap: false })); }} placeholder={t("races.form.cityPlaceholder")} maxLength={80} className={fieldErr.city ? INPUT_ERR_CLS : INPUT_CLS}
+              aria-invalid={!!fieldErr.city} aria-describedby={fieldErr.city ? "race-city-err" : undefined}/></Field>
+          <div>
+            <span className={LABEL_CLS}>{t("races.filters.terrain")}</span>
+            <Segmented label={t("races.filters.terrain")} value={terrain} onChange={setTerrain}
+              options={(["road", "trail"] as const).map(v => ({ value: v, label: t("races.filters." + v) }))}/>
           </div>
+          <Field id="race-url" label={t("races.form.officialSite")} error={fieldErr.url}
+            hint={urlPreview && <span className="block truncate">{t("races.form.urlPreview", { url: urlPreview.replace(/^https?:\/\//, "").replace(/\/$/, "") })}</span>}>
+            <input id="race-url" type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              value={f.url} onChange={e => { set("url", e.target.value); setFieldErr(prev => ({ ...prev, url: undefined })); }}
+              placeholder={t("races.form.officialSitePlaceholder")} maxLength={300} className={fieldErr.url ? INPUT_ERR_CLS : INPUT_CLS}
+              aria-invalid={!!fieldErr.url} aria-describedby={fieldErr.url ? "race-url-err" : urlPreview ? "race-url-hint" : undefined}/></Field>
+        </>
+      )}
 
-          {err && <p className="text-sm text-danger-fg">{err}</p>}
-
-          <div className="flex gap-2">
-            <button onClick={() => void submit()} disabled={busy || locating}
-              className="flex-1 flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong text-fg py-3 rounded-xl font-semibold transition-colors disabled:opacity-60">
-              {busy ? <Loader size={16} className="animate-spin"/> : <Plus size={16}/>}{t("races.form.submit")}
-            </button>
-            <button onClick={onClose} className="px-3 text-sm text-fg-muted hover:text-fg-soft">{t("common.cancel")}</button>
-          </div>
-          </>}
-        </div>
+      <Field id="race-date" label={t("races.form.date")} error={fieldErr.date}>
+        <input id="race-date" type="date" min={dateBounds.min} max={dateBounds.max} value={f.date}
+          onChange={e => { set("date", e.target.value); setFieldErr(prev => ({ ...prev, date: undefined })); }} className={fieldErr.date ? INPUT_ERR_CLS : INPUT_CLS}
+          aria-invalid={!!fieldErr.date} aria-describedby={fieldErr.date ? "race-date-err" : undefined}/></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field id="race-distance" label={t("races.form.distanceKm")}>
+          <input id="race-distance" type="number" step="0.1" min="0" value={f.distanceKm} onChange={e => set("distanceKm", e.target.value)} placeholder={t("races.form.distanceKmPlaceholder")} className={INPUT_CLS}/></Field>
+        <Field id="race-elevation" label={t("races.form.elevation")}>
+          <input id="race-elevation" type="number" min="0" value={f.elevation} onChange={e => set("elevation", e.target.value)} placeholder={t("races.form.elevationPlaceholder")} className={INPUT_CLS}/></Field>
       </div>
-    </div>
+      {climbHigh && <p className="text-2xs text-warn-fg -mt-2">{t("races.form.climbHigh")}</p>}
+
+      <Notice tone="warn" icon={<AlertTriangle size={14}/>}>{t("races.form.disclaimer")}</Notice>
+
+      {err && <p className="text-sm text-danger-fg">{err}</p>}
+
+      <div className="flex gap-2">
+        <Button size="xl" className="flex-1" onClick={() => void submit()} disabled={busy || locating}>
+          {busy ? <Loader size={16} className="animate-spin"/> : <Plus size={16}/>}{t("races.form.submit")}
+        </Button>
+        <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+      </div>
+      </>}
+    </PanelSheet>
 
     {showPicker && (
       <LocationPicker
@@ -355,12 +330,12 @@ function DuplicatePrompt({ dupe, busy, onUse, onAddDate, onDifferent, onBack }: 
       </div>
       <div className="space-y-2">
         {editionId
-          ? <button onClick={onUse} disabled={busy} className="w-full bg-accent hover:bg-accent-strong text-fg py-3 rounded-xl font-semibold transition-colors disabled:opacity-60">{t("races.form.dupe.use")}</button>
-          : <button onClick={onAddDate} disabled={busy} className="w-full flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong text-fg py-3 rounded-xl font-semibold transition-colors disabled:opacity-60">
+          ? <Button size="lg" fullWidth onClick={onUse} disabled={busy}>{t("races.form.dupe.use")}</Button>
+          : <Button size="lg" fullWidth onClick={onAddDate} disabled={busy}>
               {busy && <Loader size={16} className="animate-spin"/>}{t("races.form.dupe.addDate")}
-            </button>}
-        {!dupe.adding && <button onClick={onDifferent} disabled={busy} className="w-full bg-raised hover:bg-raised-hover text-fg-soft py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60">{t("races.form.dupe.different")}</button>}
-        <button onClick={onBack} disabled={busy} className="w-full text-sm text-fg-muted hover:text-fg-soft py-1">{t("races.form.dupe.back")}</button>
+            </Button>}
+        {!dupe.adding && <Button variant="secondary" size="lg" fullWidth onClick={onDifferent} disabled={busy}>{t("races.form.dupe.different")}</Button>}
+        <Button variant="ghost" fullWidth onClick={onBack} disabled={busy}>{t("races.form.dupe.back")}</Button>
       </div>
     </div>
   );

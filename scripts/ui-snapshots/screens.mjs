@@ -3,7 +3,8 @@ const btn = (page, name, opts = {}) => page.getByRole("button", { name, ...opts 
 const tab = (page, name) => btn(page, name).last();
 const home = async ({ page, base }) => { await page.goto(base); await page.getByText("Up next", { exact: false }).first().waitFor({ timeout: 15000 }); };
 const resetHome = async ({ page, settle }) => {
-  await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+  // Three levels at most: hub, page, sub-page.
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Escape");
   await btn(page, "Running Coach").first().click(); await settle();
 };
 const settingsPage = (label) => async ({ page, settle }) => {
@@ -59,6 +60,7 @@ const ds = [
   { name: "31-ds-sheet", run: overlay("Sheet") },
   { name: "32-ds-modal", run: overlay("Modal") },
   { name: "33-ds-page", run: overlay("Page") },
+  { name: "34-ds-panel", run: overlay("Panel") },
 ].map((s) => ({ ...s, signedOut: true }));
 
 // Each group's starting point, run before its first screen so `--only` can pick any one of them.

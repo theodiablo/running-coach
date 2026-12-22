@@ -62,11 +62,12 @@ the scale.
 
 | Component | Use it for | Notes |
 |---|---|---|
-| `Button` | Any text or icon button | `variant` primary/secondary/outline/ghost/danger/quiet-danger/success (quiet-danger: a door to a destructive flow, e.g. "Delete account"; `danger` is the final confirm; success: a done state, e.g. "Copied"), `size` sm/md/lg, `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
+| `Button` | Any text or icon button | `variant` primary/secondary/outline/ghost/danger/quiet-danger/success (quiet-danger: a door to a destructive flow, e.g. "Delete account"; `danger` is the final confirm; success: a done state, e.g. "Copied"), `size` sm/md/lg/xl (xl: the one button that commits a form), `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
 | `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/inset; `padding` none/sm/md/lg; `elevated` for one floating over the page. |
 | `Sheet` | Bottom action sheets | Registers `useDismissable` itself; pass the guarded close as `onClose`. Grab handle, safe-area padding and animations built in; `width`, `maxHeight`, `spacing` and `handle` cover the existing sheets' variations. A custom header goes in as children. |
+| `PanelSheet` | Forms, tools and explainers in a floating panel | Pinned title bar with a close button, scrolling body; registers `useDismissable` itself. `align` bottom (forms) / center (reading), `spacing` loose/roomy. |
 | `Notice` | Inline tinted boxes | `tone` info/accent/warn/error/success; `live` sets `role="alert"` (error) or `status`. An auth message's tone goes through `authNoticeTone` (its `info` is the amber cooldown, Notice `warn`). |
-| `Field` | Label + control + error | Error renders on the field with `id={id}-err` (never a banner, CLAUDE.md). Controls keep `INPUT_CLS`. |
+| `Field` | Label + control + error | Error renders on the field with `id={id}-err` (never a banner, CLAUDE.md), the hint as `{id}-hint`; point `aria-describedby` at them. Controls use `INPUT_CLS`, or `INPUT_ERR_CLS` while in error. |
 | `Chip` | Toggle and filter pills | `on` (required, sets `aria-pressed`, shows the state in colour); `variant` tint (filters) / solid (a picked value); `size` pill (rounded filter pill) / sm / md (44px tall, touch target). |
 | `Segmented` | One-of-N as equal cells (language, units) | A `radiogroup` with one tab stop: arrow keys move focus, Space/Enter picks (a pick can be costly, e.g. switching language); `label` names the group. |
 | `RowButton` | A row that opens something or picks an action | `variant` list (flush, inside a `Card padding="none"`, chevron by default) / inset (a well among a card's other controls, chevron by default) / boxed (a standalone choice in a sheet); `icon`, `title`, `description`, `trailing` (null for none). |
