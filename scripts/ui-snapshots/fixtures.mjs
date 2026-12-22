@@ -171,7 +171,14 @@ export async function homeStates(vite, base) {
   // A brand-new account, and the two other branches resumed where they part from the race one.
   const onboarding = (more = {}) => { const s = copy(); Object.assign(s, { plan: null, runs: [] }); s.settings = { language: "en", planSessions: [], onboarded: false, onboardStep: 0, coachIntroSeen: true, ...more }; return s; };
 
-  return { newRace: onboarding(), newFit: onboarding({ name: "Alex", intent: "fitness", onboardStep: 3 }), newLive: onboarding({ name: "Alex", intent: "live", onboardStep: 3 }), watch, raceWeek, overdue, fresh, raceDay, debrief: await raced(2), result: await raced(1, { done: true }), recovering: await raced(4, { done: true, felt: true }), choosing: await raced(40, { done: true, felt: true }), open, steep };
+  // A long run yesterday (Home suggests stretching) and two weeks of stretch log.
+  const stretched = copy();
+  stretched.settings.stretchSuggest = true;
+  stretched.runs.unshift({ id: "snap-long", date: day(-1), type: "LONG", km: 16.2, durationSec: 5900, hr: 150, hrMax: 172, elevation: 90, effort: 4, notes: "" });
+  stretched.runs.sort((a, b) => (a.date < b.date ? 1 : -1));
+  stretched.stretch = [[-1, "cooldown", 420], [-3, "recovery", 660], [-9, "cooldown", 380]].map(([off, routine, sec]) => ({ date: day(off), at: Date.parse(FIXED_ISO) + off * DAY, routine, variant: "a", sec }));
+
+  return { stretched, newRace: onboarding(), newFit: onboarding({ name: "Alex", intent: "fitness", onboardStep: 3 }), newLive: onboarding({ name: "Alex", intent: "live", onboardStep: 3 }), watch, raceWeek, overdue, fresh, raceDay, debrief: await raced(2), result: await raced(1, { done: true }), recovering: await raced(4, { done: true, felt: true }), choosing: await raced(40, { done: true, felt: true }), open, steep };
 }
 
 // A 6 km out-and-back-ish loop with hills and a heart-rate stream, so run details render the chart, zones and splits.
