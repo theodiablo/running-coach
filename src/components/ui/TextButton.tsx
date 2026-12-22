@@ -25,7 +25,8 @@ type TextButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"
   size?: "xs" | "sm";
   /** Layout only (margin, padding around the text, flex, alignment). */
   className?: string;
-  children: ReactNode;
+  /** Left out only as a `Trans` component, which fills it. */
+  children?: ReactNode;
 };
 
 /** A button that reads as a link or a quiet word in a line of text: no fill, no border. */
