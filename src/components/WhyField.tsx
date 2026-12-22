@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { INPUT_CLS, LABEL_CLS } from "../constants";
+import { Field } from "./ui/Field";
+import { INPUT_CLS } from "../constants";
 import { isNative } from "../native";
 
 export const WHY_MAX = 80;
@@ -10,11 +11,9 @@ type WhyFieldProps = { value: string; onChange: (value: string) => void; race: b
 export function WhyField({ value, onChange, race }: WhyFieldProps) {
   const { t } = useTranslation();
   return (
-    <div>
-      <label htmlFor="why-field" className={LABEL_CLS}>{t(race ? "reminders.why.labelRace" : "reminders.why.labelOpen")}</label>
+    <Field id="why-field" label={t(race ? "reminders.why.labelRace" : "reminders.why.labelOpen")} hint={t(isNative ? "reminders.why.hint" : "reminders.why.hintWeb")}>
       <input id="why-field" type="text" value={value} maxLength={WHY_MAX} placeholder={t("reminders.why.placeholder")}
-        onChange={e => onChange(e.target.value)} className={INPUT_CLS}/>
-      <p className="text-fg-faint text-xs mt-1">{t(isNative ? "reminders.why.hint" : "reminders.why.hintWeb")}</p>
-    </div>
+        aria-describedby="why-field-hint" onChange={e => onChange(e.target.value)} className={INPUT_CLS}/>
+    </Field>
   );
 }

@@ -1,4 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { Button } from "./ui/Button";
+import { Notice } from "./ui/Notice";
+import { RadioTile } from "./ui/RadioTile";
 import { Minus, Plus } from "lucide-react";
 import { fmt } from "../utils/format";
 import { SessionConfigurator } from "./SessionConfigurator";
@@ -59,51 +62,35 @@ export function AvailabilityEditor({
           <div>
             <p className="text-xs text-fg-muted mb-2">{t("plan.avail.simple.daysQuestion")}</p>
             <div className="flex items-center justify-between bg-page/40 rounded-xl p-2">
-              <button type="button" onClick={() => onDaysChange(clampDays(days - 1))}
-                disabled={days <= AVAIL_DAY_MIN}
-                aria-label={t("plan.avail.simple.fewerDays")}
-                className="w-9 h-9 rounded-lg bg-raised text-fg flex items-center justify-center disabled:opacity-30 hover:bg-raised-hover transition-colors">
-                <Minus size={16}/>
-              </button>
+              <Button variant="secondary" size="lg" iconOnly onClick={() => onDaysChange(clampDays(days - 1))}
+                disabled={days <= AVAIL_DAY_MIN} aria-label={t("plan.avail.simple.fewerDays")}><Minus size={16}/></Button>
               <span className="text-accent-fg font-bold text-xl tabular-nums">
                 {t("plan.avail.simple.daysCount", { count: clampDays(days) })}
               </span>
-              <button type="button" onClick={() => onDaysChange(clampDays(days + 1))}
-                disabled={days >= AVAIL_DAY_MAX}
-                aria-label={t("plan.avail.simple.moreDays")}
-                className="w-9 h-9 rounded-lg bg-raised text-fg flex items-center justify-center disabled:opacity-30 hover:bg-raised-hover transition-colors">
-                <Plus size={16}/>
-              </button>
+              <Button variant="secondary" size="lg" iconOnly onClick={() => onDaysChange(clampDays(days + 1))}
+                disabled={days >= AVAIL_DAY_MAX} aria-label={t("plan.avail.simple.moreDays")}><Plus size={16}/></Button>
             </div>
             <p className="text-xs text-fg-faint mt-1.5 leading-snug">{t("plan.avail.simple.dayHint." + dayHint)}</p>
           </div>
 
           {/* Duration band cards */}
           <div>
-            <p className="text-xs text-fg-muted mb-2">{t("plan.avail.simple.timeQuestion")}</p>
-            <div className="grid grid-cols-3 gap-2">
-              {BANDS.map(b => {
-                const sel = band === b;
-                return (
-                  <button key={b} type="button" onClick={() => onBandChange(b)}
-                    aria-pressed={sel}
-                    className={"rounded-xl px-2 py-3 text-center border transition-colors " +
-                      (sel ? "bg-accent/15 border-accent text-accent-fg-soft" : "bg-surface border-line text-fg-subtle hover:border-line-hover")}>
-                    <span className="block text-sm font-semibold">{t("plan.avail.simple.band." + b + ".label")}</span>
-                    <span className="block text-xs opacity-80 mt-0.5">{t("plan.avail.simple.band." + b + ".sub")}</span>
-                  </button>
-                );
-              })}
+            <p id="avail-time" className="text-xs text-fg-muted mb-2">{t("plan.avail.simple.timeQuestion")}</p>
+            <div role="radiogroup" aria-labelledby="avail-time" className="grid grid-cols-3 gap-2">
+              {BANDS.map(b => (
+                <RadioTile key={b} center checked={band === b} onClick={() => onBandChange(b)}
+                  title={t("plan.avail.simple.band." + b + ".label")} description={t("plan.avail.simple.band." + b + ".sub")}/>
+              ))}
             </div>
           </div>
 
           {/* Summary callout */}
-          <div className="rounded-xl bg-accent/10 border border-accent/25 px-3 py-2.5 text-xs text-accent-fg-pale leading-relaxed">
+          <Notice tone="accent">
             {t("plan.avail.simple.summary", {
               count: clampDays(days),
               duration: t("plan.avail.simple.band." + band + ".word"),
             })}
-          </div>
+          </Notice>
         </div>
       ) : (
         <SessionConfigurator sessions={sessions} onChange={onSessionsChange}

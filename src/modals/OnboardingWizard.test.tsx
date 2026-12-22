@@ -118,6 +118,39 @@ describe("OnboardingWizard: live sharing", () => {
   });
 });
 
+describe("OnboardingWizard: the health gate", () => {
+  const toGate = () => {
+    const spies = setup({ onboardStep: 2 });
+    fireEvent.click(screen.getByText("I'm just getting started"));
+    fireEvent.click(screen.getByText("Skip"));
+    return spies;
+  };
+  const cont = () => screen.getByRole("button", { name: "Continue" });
+  const ack = () => screen.getByRole("checkbox", { name: /I have read and accept/ });
+
+  it("needs an answer as well as the disclaimer, and offers no Skip", () => {
+    toGate();
+    expect(screen.queryByText("Skip")).toBeNull();
+    fireEvent.click(ack());
+    expect(cont()).toBeDisabled();
+    fireEvent.click(screen.getByRole("radio", { name: "No, none apply" }));
+    expect(cont()).toBeEnabled();
+  });
+
+  it("a Yes warns, waits for the doctor confirmation, and is never saved", () => {
+    const { onComplete, onSaveProgress } = toGate();
+    fireEvent.click(ack());
+    fireEvent.click(screen.getByRole("radio", { name: "Yes, one or more" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Please talk to a doctor first");
+    expect(cont()).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /I confirm I have consulted/ }));
+    fireEvent.click(cont());
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(Object.keys(onComplete.mock.calls[0]![0].healthAck).sort()).toEqual(["at", "v"]);
+    expect(JSON.stringify([onComplete.mock.calls, onSaveProgress.mock.calls])).not.toMatch(/screen|applies|flagged|medConfirm/i);
+  });
+});
+
 describe("OnboardingWizard: race date", () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-10-12T10:00:00")); });
   afterEach(() => vi.useRealTimers());
