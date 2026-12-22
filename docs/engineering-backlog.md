@@ -80,11 +80,9 @@ One of two full runs on 2026-12-19 reported 2 failing tests in 1 file (not ident
 
 ## Dependencies
 
-State on 2026-12-19: `npm audit` 0 vulnerabilities; TypeScript 7.1, Oxlint, fast-check 5, jsdom 31.3, Vitest 5 are in. `npm outdated` shows only: `react-i18next` 18.0.3 to 18.0.4 (trivial), `@revenuecat/purchases-capacitor` 15.3.1 to 15.4.0, `@capacitor-community/bluetooth-le` 8.3.0 to 8.4.0, and the Capacitor 9 family (the 8.x line is current at 8.7.1).
+State on 2026-12-22: TypeScript 7.1, Oxlint, fast-check 5, jsdom 31.3, Vitest 5 are in; `@revenuecat/purchases-capacitor` is at 15.5.0 and `@capacitor-community/bluetooth-le` at 8.4.0 (patch regenerated). Beyond routine patch bumps, `npm outdated` shows only the Capacitor 9 family (the 8.x line is current at 8.7.1). `npm audit` reports `plist` below 5.0.1 (GHSA-rwwr-mcmf-whxp), reached only through `@capacitor/cli` (build tooling, never in the bundle); it clears when the CLI moves to a fixed `plist`.
 
-**`@revenuecat/purchases-capacitor` 15.4.0** (code): peer is `core >=8`, so installable now; it bumps the native SDKs, so smoke-test purchases on a store build. The exact pin has no stated reason.
-
-**`bluetooth-le` 8.4.0** (code): a bug-fix release (adapter-state handling) that edits `BluetoothLe.kt` and `Device.kt`, which our patch also edits; regenerate the patch and test on a device. `package-lock` must stay at 8.3.0 until then or the patch filename no longer matches and patch-package errors.
+**Bumping `bluetooth-le`** (code): plain `patch` refuses the old patch on the new version (upstream's Kotlin sources are CRLF, and the hunks move). Strip the CRs from the two `.kt` files and from a copy of the patch, apply it with `patch -p1`, restore CRLF, then `npx patch-package @capacitor-community/bluetooth-le` and delete the old patch file. Check which interface or function each fuzzy hunk landed in (8.4.0 put the `autoConnect` typing in the wrong interface, which only `tsc` caught). Test heart rate on a device.
 
 **Blockers to remember (nothing to do now):**
 - Capacitor 9 needs iOS 16 (its SPM package declares `.iOS(.v16)`; the app floor is 15.4, which also drives `build.target`, `iosCompat.test.ts` and the lookbehind patch rationale), Node 24 for the CLI (all 17 `node-version: 22` entries; Node 22 maintenance ends April 2027), AGP 9.4 / Gradle 9.8 / compileSdk 37 against the documented per-plugin Kotlin classpath in the root `build.gradle`, and `background-geolocation` 2.0.0 / `bluetooth-le` 9 require core 9. Two large patches (`background-geolocation` 1,243 lines, `bluetooth-le` 281 lines) must be regenerated and device-tested.
