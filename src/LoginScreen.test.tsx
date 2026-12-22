@@ -177,7 +177,7 @@ describe("LoginScreen — password reset", () => {
     fireEvent.click(submitButton());
 
     const note = await screen.findByText(/We just sent you an email/);
-    expect(note).toHaveClass("text-warn-bright");
+    expect(note.parentElement).toHaveClass("text-warn-fg");
     expect(screen.getByText(/52s/)).toBeInTheDocument();
   });
 
@@ -263,8 +263,8 @@ describe("LoginScreen — sign-up", () => {
     signUpAndSubmit();
 
     const note = await screen.findByText(/We just sent you an email/);
-    expect(note).toHaveClass("text-warn-bright");
-    expect(note).not.toHaveClass("text-danger-fg");
+    expect(note.parentElement).toHaveClass("text-warn-fg");
+    expect(note.parentElement).not.toHaveClass("text-danger-fg");
   });
 
   it("still styles a real failure as one", async () => {
@@ -278,7 +278,7 @@ describe("LoginScreen — sign-up", () => {
     render(<LoginScreen intent="signup" />);
     signUpAndSubmit();
 
-    expect(await screen.findByText(/couldn't send that email/)).toHaveClass("text-danger-fg");
+    expect((await screen.findByText(/couldn't send that email/)).parentElement).toHaveClass("text-danger-fg");
   });
 
   it("keeps the server's own message when nothing maps", async () => {

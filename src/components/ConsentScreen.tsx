@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import { ToggleSwitch } from "./ToggleSwitch";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
 import { PRIVACY_URL } from "../constants";
 import type { ConsentChoice } from "../telemetry";
 
@@ -15,13 +17,13 @@ function ConsentOption(
   { title, desc, on, onToggle }: { title: string; desc: string; on: boolean; onToggle: () => void },
 ) {
   return (
-    <div className="flex items-start justify-between gap-4 bg-surface/60 border border-line rounded-2xl p-4">
+    <Card variant="bordered" className="flex items-start justify-between gap-4">
       <div className="min-w-0">
         <p className="text-sm font-semibold text-fg-strong">{title}</p>
         <p className="text-xs text-fg-muted mt-1 leading-relaxed">{desc}</p>
       </div>
       <ToggleSwitch on={on} onToggle={onToggle} label={title} />
-    </div>
+    </Card>
   );
 }
 
@@ -58,10 +60,9 @@ export function ConsentScreen({ onSubmit }: ConsentScreenProps) {
         </div>
 
         <div className="mt-auto pt-6">
-          <button onClick={() => onSubmit({ analytics, crashes })}
-            className="w-full py-3.5 rounded-2xl text-base font-semibold bg-accent hover:bg-accent-strong text-fg transition-colors">
+          <Button size="xl" fullWidth onClick={() => onSubmit({ analytics, crashes })}>
             {t("app.consent.continue")}
-          </button>
+          </Button>
           <p className="mt-3 text-xs text-fg-faint text-center">{t("app.consent.changeLater")}</p>
         </div>
       </div>
