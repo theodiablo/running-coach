@@ -126,8 +126,12 @@ untouched (neither done nor skipped) with no run logged since.
 - "Changes the plan" means a rebuild (goal, availability, style): it is what the
   check-in opens, and the only plan change the schedule can see without storing
   anything. Moving one session by hand does not reset the ladder.
-- A runner who turns reminders on while already past the check-in gets none
-  until they act; the race check-in still applies.
+- Sessions from before reminders could reach the runner are never counted:
+  turning reminders on, installing this version, or opening a check-in starts
+  the count from that day (`docs/reminders.md`).
+- Runners whose runs arrive by import are not assumed idle while the app is
+  closed.
+- Quiet also silences the race's own reminder and "what's next".
 - **It needs no state and works offline.** The whole schedule is written ahead
   (up to 32 reminders). Each future reminder is written *assuming the sessions
   before it stay untouched*: if the runner does run, they open the app, the

@@ -4,10 +4,6 @@
     "tomorrow": "Entrenamiento mañana",
     "whatsNext": "¿Y ahora qué?",
     "whatsNextBody": "Tu recuperación ha terminado. Elige para qué entrenar ahora, o sigue mejorando sin más.",
-    "runTomorrow": "Entrenamiento mañana",
-    "runToday": "Entrenamiento hoy",
-    "runsTo_one": "{{day}} · el último antes de {{race}}",
-    "runsTo_other": "{{day}} · quedan {{count}} antes de {{race}}",
     "raceDay": "la carrera",
     "smallTomorrow": "Mañana: solo 15 minutos",
     "smallToday": "Hoy: solo 15 minutos",
@@ -18,7 +14,11 @@
     "driftBody": "Dos toques para ajustarlo a donde estás ahora.",
     "raceSoon": "{{race}} es en dos semanas",
     "raceSoonGeneric": "La carrera es en dos semanas",
-    "raceSoonBody": "¿Quieres un plan para el tiempo que queda?"
+    "raceSoonBody": "¿Quieres un plan para el tiempo que queda?",
+    "runsToTomorrow_one": "Mañana · última sesión antes de la carrera",
+    "runsToTomorrow_other": "Sesión mañana · {{count}} antes de la carrera",
+    "runsToToday_one": "Hoy · última sesión antes de la carrera",
+    "runsToToday_other": "Sesión hoy · {{count}} antes de la carrera"
   },
   "tips": {
     "general": [
@@ -54,7 +54,8 @@
     "leadMorningOf": "La mañana del día",
     "nextUp": "Próximo recordatorio: {{when}}",
     "nonePlanned": "Todavía no hay recordatorios programados. Crea un plan y la próxima sesión entrará en cola.",
-    "denied": "Las notificaciones están desactivadas para esta app. Actívalas en los ajustes de tu dispositivo y vuelve a encender esto."
+    "denied": "Las notificaciones están desactivadas para esta app. Actívalas en los ajustes de tu dispositivo y vuelve a encender esto.",
+    "paused": "En pausa hasta tu próximo entrenamiento o un cambio de plan."
   },
   "disclosure": {
     "title": "Recordatorios de entrenamiento",

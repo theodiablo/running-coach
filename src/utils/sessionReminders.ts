@@ -21,7 +21,15 @@ export type ReminderPrefs = {
 export type ReminderStage = "normal" | "small" | "drift" | "race" | "whatsNext";
 
 // What the schedule reads besides the plan: the run log (activity resets the ladder) and the race's name.
-export type ReminderContext = { runs?: readonly { date?: string }[] | null; raceName?: string | null; max?: number };
+export type ReminderContext = {
+  runs?: readonly { date?: string }[] | null;
+  raceName?: string | null;
+  // The day reminders could first reach this runner on this device; earlier sessions never count.
+  since?: string | null | undefined;
+  // Runs reach the log by import: an unopened app proves nothing, so the future is not assumed untouched.
+  imports?: boolean | undefined;
+  max?: number;
+};
 
 export type ScheduledReminder = {
   id: number;
@@ -92,16 +100,21 @@ const HISTORY_PREFIX = "past-";
 
 type Rung = "normal" | "small" | "drift" | "quiet";
 
-// Each session's rung, walking the plan in date order. A streak is consecutive untouched sessions
-// of the current build with no run logged since; it is written ASSUMING the future stays
-// untouched, since any activity opens the app and rebuilds the schedule.
-function ladder(sessions: PlanSession[], lastRun: string): Map<string, Rung> {
+type LadderOpts = { lastRun: string; since: string; today: string; ahead: boolean };
+
+// Each session's rung, walking the plan in date order (docs/reminders.md, "The ladder"). A streak is
+// consecutive untouched sessions of the current build, since reminders could reach the runner, with
+// no run logged since. `ahead` extends it over future sessions, as if they will go untouched too.
+function ladder(sessions: PlanSession[], {lastRun, since, today, ahead}: LadderOpts): Map<string, Rung> {
   const rungs = new Map<string, Rung>();
   let streak = 0, start = "", crossed = false;
   for (const s of sessions) {
-    // An untouched race is not a missed session; an answered one is activity like any other.
-    if (s.type === "RACE" && !s.done && !s.skipped) continue;
-    if (s.done || s.skipped || s.id.startsWith(HISTORY_PREFIX) || s.date <= lastRun) {
+    const answered = s.done || s.skipped;
+    // An untouched race is not a missed session, but it is not reminded into a silence either.
+    if (s.type === "RACE" && !answered) { rungs.set(s.id, crossed ? "quiet" : "normal"); continue; }
+    // A session skipped ahead of time is not activity: it neither counts nor restarts the ladder.
+    if (s.skipped && !s.done && s.date > today) { rungs.set(s.id, "normal"); continue; }
+    if (answered || s.id.startsWith(HISTORY_PREFIX) || s.date <= lastRun || s.date < since) {
       streak = 0; crossed = false;
       rungs.set(s.id, "normal");
       continue;
@@ -110,8 +123,10 @@ function ladder(sessions: PlanSession[], lastRun: string): Map<string, Rung> {
     const due = streak >= CHECKIN_AFTER || (streak > SMALL_ASK_AFTER && daysBetween(start, s.date) >= CHECKIN_IDLE_DAYS);
     rungs.set(s.id, crossed ? "quiet" : due ? "drift" : streak >= SMALL_ASK_AFTER ? "small" : "normal");
     if (due) crossed = true;
-    if (!streak) start = s.date;
-    streak++;
+    if (ahead || s.date < today) {
+      if (!streak) start = s.date;
+      streak++;
+    }
   }
   return rungs;
 }
@@ -134,11 +149,12 @@ function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, small: boolea
   const left = isTrainingRun(s) ? runsLeft(plan, s.date) : null;
   const tip = eve && isTrainingRun(s) ? "\n" + tipFor(s) : "";
   if (small && isTrainingRun(s)) {
-    const body = [t("reminders.notif.smallBody"), left ? t("reminders.notif.stillTime", {count: left.count, race}) : ""].filter(Boolean).join(" ");
+    const body = [t("reminders.notif.smallBody"), left?.count ? t("reminders.notif.stillTime", {count: left.count, race}) : ""].filter(Boolean).join(" ");
     return {title: t(eve ? "reminders.notif.smallTomorrow" : "reminders.notif.smallToday"), body, largeBody: body + tip};
   }
-  const title = left
-    ? t("reminders.notif.runsTo", {count: left.count, race, day: t(eve ? "reminders.notif.runTomorrow" : "reminders.notif.runToday")})
+  // No race name here: with it the title truncates in every language.
+  const title = left?.count
+    ? t(eve ? "reminders.notif.runsToTomorrow" : "reminders.notif.runsToToday", {count: left.count})
     : eve ? t("reminders.notif.tomorrow") : t("reminders.notif.today");
   const type = t("common.types." + s.type, {defaultValue: String(s.type)});
   const km = Number(s.km) || 0;
@@ -164,7 +180,7 @@ export function reminderSchedule(
   if (!prefs.enabled || !plan?.weeks?.length) return [];
   const sessions = plan.weeks.flatMap(w => w.sessions).filter(s => !!s.date).sort((a, b) => a.date.localeCompare(b.date));
   const lastRun = (ctx.runs ?? []).reduce((max, r) => (r.date && r.date > max ? r.date : max), "");
-  const rungs = ladder(sessions, lastRun);
+  const rungs = ladder(sessions, {lastRun, since: ctx.since ?? "", today: ymd(now), ahead: !ctx.imports});
   // Catalogue labels end in the edition's year ("Behobia 2027"), which a title has no room for.
   const bare = (ctx.raceName ?? "").trim().replace(/\s+\d{4}$/, "");
   const named = bare.length <= RACE_NAME_MAX ? bare : "";
@@ -211,7 +227,10 @@ export function reminderSchedule(
     // The day after the last easy day, whatever the lead: until then Home still shows the recovery.
     const at = dayAt(until, prefs, 1);
     const key = "whatsnext:" + plan.recovery.race;
-    if (ahead(at)) {
+    // Not to a runner the reminders went quiet on: there was no recovery to be over.
+    const last = sessions.filter(s => s.date <= until).pop();
+    const silent = !!last && ["quiet", "drift"].includes(rungs.get(last.id) ?? "");
+    if (ahead(at) && !silent) {
       const body = t("reminders.notif.whatsNextBody");
       out.push({id: reminderId(key), kind: "checkin", target: "whatsNext", stage: "whatsNext", at, sessionId: key,
         title: t("reminders.notif.whatsNext"), body, largeBody: body});
