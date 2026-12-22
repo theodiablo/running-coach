@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useBackdropClose } from "../../hooks/useBackdropClose";
 import { useDismissable } from "../../hooks/useDismissable";
 import { cx } from "./cx";
 
@@ -21,8 +22,9 @@ type SheetProps = {
 /** A bottom action sheet. Registers its own dismiss handler, so callers never forget it. */
 export function Sheet({ onClose, label, title, subtitle, spacing = "tight", width = "full", maxHeight = "full", handle = "default", children }: SheetProps) {
   useDismissable(true, onClose);
+  const backdrop = useBackdropClose(onClose);
   return (
-    <div className="fixed inset-0 bg-scrim/70 z-[2000] flex items-end animate-overlay-fade" onClick={onClose}>
+    <div className="fixed inset-0 bg-scrim/70 z-[2000] flex items-end animate-overlay-fade" {...backdrop}>
       <div role="dialog" aria-modal="true" aria-label={label}
         className={cx("w-full overflow-y-auto bg-surface border-t border-line rounded-t-2xl p-4 animate-slide-up",
           width === "lg" && "max-w-lg mx-auto",

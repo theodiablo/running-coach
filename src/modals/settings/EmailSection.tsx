@@ -76,8 +76,7 @@ export function EmailSection({ user, showToast }: { user: User; showToast?: ((ms
         {/* The visible word alone ("Change") repeats on the password row below,
             so the accessible name spells out which one this is. */}
         <TextButton size="xs" underline={false} className="shrink-0" onClick={() => { setOpen(o => !o); setError(null); setSent(false); }}
-          aria-label={open ? t("settings.account.emailCancelAria") : t("settings.account.emailChangeAria")}
-          >
+          aria-label={open ? t("settings.account.emailCancelAria") : t("settings.account.emailChangeAria")}>
           {open ? t("common.cancel") : t("settings.account.emailChange")}
         </TextButton>
       </div>

@@ -56,8 +56,7 @@ export function PasswordSection({ user, showToast }: { user: User; showToast?: (
         {/* See the matching note in EmailSection: "Change" appears twice on
             this page, so the accessible name says which. */}
         <TextButton size="xs" underline={false} className="shrink-0" onClick={() => { setOpen(o => !o); setError(null); }}
-          aria-label={open ? t("settings.account.passwordCancelAria") : (hasPassword ? t("settings.account.passwordChangeAria") : t("settings.account.passwordSet"))}
-          >
+          aria-label={open ? t("settings.account.passwordCancelAria") : (hasPassword ? t("settings.account.passwordChangeAria") : t("settings.account.passwordSet"))}>
           {open ? t("common.cancel") : (hasPassword ? t("settings.account.passwordChange") : t("settings.account.passwordSet"))}
         </TextButton>
       </div>

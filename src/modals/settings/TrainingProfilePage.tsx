@@ -74,7 +74,7 @@ export function TrainingProfilePage({ settings, saveSettings, userContext, saveU
           <p className="text-fg-faint">
             <Trans i18nKey="settings.memory.footer" components={{
               openLink: onOpenCoach
-                ? <TextButton tone="accent" onClick={onOpenCoach}/>
+                ? <TextButton tone="accent" onClick={() => { commitMemory(); onOpenCoach(); }}/>
                 : <span/>,
             }}/>
           </p>

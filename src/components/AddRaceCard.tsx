@@ -20,7 +20,7 @@ export function AddRaceCard({ onClick, subtitle, children }: AddRaceCardProps) {
         <span className="text-xs text-fg-faint">{t("races.addCard.dontSee")}</span>
         <div className="h-px flex-1 bg-surface"/>
       </div>
-      {/* oxlint-disable-next-line local/no-raw-button -- dashed call-to-action row, no primitive has a dashed outline */}
+      {/* oxlint-disable-next-line local/no-raw-button -- dashed call-to-action row, no row primitive has a dashed outline */}
       <button onClick={onClick}
         className="w-full flex items-center gap-3 text-left rounded-xl border border-dashed border-accent-fg/50 bg-accent/10 hover:bg-accent/15 hover:border-accent-fg px-4 py-3 transition-colors">
         <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center shrink-0">

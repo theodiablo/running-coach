@@ -57,7 +57,6 @@ const signedIn = [
   { name: "170-settings-dev-log", tall: true, run: async (c) => { await settingsPage("Integrations")(c); await devLogTaps(c); }, after: async (c) => { await devLogTaps(c); await c.page.getByText("Developer logs hidden").waitFor({ state: "detached" }); await resetHome(c); } },
   { name: "171-feedback-compose", run: async (c) => { await btn(c.page, "Send feedback").first().click(); await c.page.getByRole("textbox").waitFor(); await c.settle(); } },
   { name: "172-location-picker", run: async (c) => { await tab(c.page, "Races").click(); await c.settle(); await pick(c.page, "Find a race").click(); await c.settle(); await btn(c.page, /^Add it to the catalogue/).first().click(); await btn(c.page, /Set location on map/).click(); await c.page.getByRole("dialog", { name: /./ }).last().waitFor(); await c.settle(); } },
-  { name: "44-indoor-review", tall: true, run: indoorReview },
 ].map((s) => ({ after: resetHome, ...s, group: "signedIn" }));
 
 const races = async (c) => { await tab(c.page, "Races").click(); await c.settle(); };
@@ -249,7 +248,7 @@ const onboarding = [
   ]),
 ];
 
-// The two recorders. The frozen clock keeps every timer at 0:00.
+// The two recorders, in an account of their own: an unsaved session from another screen would reopen instead. The frozen clock keeps every timer at 0:00.
 const clearRecorder = async ({ page, settle }) => {
   await page.context().clearPermissions();
   // Reload first: leaving a running recorder writes its recovery buffer once more.
@@ -291,8 +290,10 @@ const recorder = [
   { name: "143-indoor-recovery", run: (c) => recovered(c, "rc_indoor_run", openIndoor) },
   // These two save settings, so one runs last in its account and the other gets a fresh one.
   { name: "131-rec-audio-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Audio guidance/).first().click(); const sw = c.page.getByRole("switch", { name: "Audio guidance" }); if (await sw.getAttribute("aria-checked") !== "true") await sw.click(); await c.settle(); } },
-].map((s) => ({ ...s, group: "signedIn", after: clearRecorder })).concat([
+].map((s) => ({ ...s, group: "recorder", after: clearRecorder })).concat([
   { group: "recEdit", name: "132-rec-workout-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Edit/).first().click(); await pick(c.page, "Intervals").click(); await c.settle(); } },
+  // Leaves an unsaved session, which would cover or replace later screens: last in this account.
+  { group: "recEdit", name: "44-indoor-review", tall: true, run: indoorReview },
 ]);
 
 const signedOut = [
@@ -376,5 +377,5 @@ const ds = [
 
 // Each group's starting point, run before its first screen so `--only` can pick any one of them.
 const onbStart = async ({ page, base }) => { await page.goto(base); await page.getByText(/^Step \d/).waitFor({ timeout: 15000 }); };
-export const groupStart = { signedIn: home, recEdit: home, racing: home, ...Object.fromEntries([...states, ...extras].filter((s) => s.group !== "signedIn" && s.group !== "racing").map((s) => [s.group, homeAny])), newRace: onbStart, newFit: onbStart, newLive: onbStart, signedOut: null };
+export const groupStart = { signedIn: home, recorder: home, recEdit: home, racing: home, ...Object.fromEntries([...states, ...extras].filter((s) => s.group !== "signedIn" && s.group !== "racing").map((s) => [s.group, homeAny])), newRace: onbStart, newFit: onbStart, newLive: onbStart, signedOut: null };
 export const screens = [...signedIn, ...racing, ...states, ...extras, ...onboarding, ...recorder, ...signedOut, ...publicScreens, ...appScreens, ...ds];

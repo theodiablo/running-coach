@@ -19,7 +19,7 @@ which opens `src/modals/FeedbackSheet.tsx`:
    by a rule so it reads as an action, not a fourth destination. This is the one
    door discoverable by someone who never noticed the pill.
 
-The sheet is `z-[60]` so it clears the coach chat's own `z-50`, and `tab` is
+The sheet is the shared `Sheet` (`z-[2000]`), so it clears the coach chat's own `z-50`, and `tab` is
 mapped through `feedbackSourceForTab` rather than cast — an unmapped tab would
 otherwise reach the UI as the raw i18n key and land in the stored row.
 

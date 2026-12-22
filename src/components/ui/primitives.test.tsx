@@ -6,6 +6,7 @@ import { Modal } from "./Modal";
 import { Page } from "./Page";
 import { PanelSheet } from "./PanelSheet";
 import { RadioRow } from "./RowButton";
+import { Sheet } from "./Sheet";
 import { Segmented } from "./Segmented";
 import { Disclosure } from "./Disclosure";
 
@@ -130,5 +131,17 @@ describe("ui primitives", () => {
   it("a gate Modal registers nothing for back to close", () => {
     render(<Modal onClose={null} label="Gate"><p>body</p></Modal>);
     expect(dismissTop()).toBe(false);
+  });
+
+  it.each([["Sheet", <><input aria-label="note" /></>], ["PanelSheet", <><input aria-label="note" /></>]] as const)("%s closes on a backdrop press, not on a selection dragged out of it", (kind, body) => {
+    const onClose = vi.fn();
+    render(kind === "Sheet" ? <Sheet label="S" onClose={onClose}>{body}</Sheet> : <PanelSheet title="S" onClose={onClose}>{body}</PanelSheet>);
+    const backdrop = screen.getByRole("dialog").parentElement!;
+    fireEvent.pointerDown(screen.getByLabelText("note"));
+    fireEvent.click(backdrop);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(backdrop);
+    fireEvent.click(backdrop);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

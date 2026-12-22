@@ -570,7 +570,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
                 openSettings={openSettings}/>
             ))}
             {addDate && (
-              // oxlint-disable-next-line local/no-raw-button -- dashed add row, no primitive has a dashed outline
+              // oxlint-disable-next-line local/no-raw-button -- dashed add row, no row primitive has a dashed outline
               <button onClick={() => setEditTarget({ kind: "add", weekNumber: wk.weekNumber, date: addDate })}
                 className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong py-2.5 text-xs font-semibold text-fg-muted hover:text-fg-soft hover:border-line-hover transition-colors">
                 <Plus size={13}/>{t("plan.editor.addButton")}

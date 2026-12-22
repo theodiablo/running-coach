@@ -4,7 +4,7 @@ import { cx } from "./cx";
 export type TextButtonTone = "muted" | "faint" | "soft" | "accent" | "accent-soft" | "info" | "stretch" | "inherit";
 
 const BASE = "[&_svg]:shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg "
-  + "disabled:opacity-50 disabled:no-underline";
+  + "disabled:opacity-50 disabled:pointer-events-none disabled:no-underline";
 
 const TONE: Record<TextButtonTone, string> = {
   muted: "text-fg-muted hover:text-fg-soft",

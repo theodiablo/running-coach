@@ -104,7 +104,7 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
       {isCross && <p className="text-xs text-fg-faint">{t("log.fields.crossNoDistance")}</p>}
 
       {!open && (
-        // oxlint-disable-next-line local/no-raw-button -- dashed add row, no primitive has a dashed outline
+        // oxlint-disable-next-line local/no-raw-button -- dashed add row, no row primitive has a dashed outline
         <button type="button" onClick={() => setOpen(true)} aria-expanded={false} aria-controls={fid("details")}
           className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-dashed border-line-strong text-fg-muted hover:text-fg-soft hover:border-line-hover text-sm font-medium transition-colors">
           <Plus size={14}/>{isCross ? t("log.fields.addDetailsCross") : t("log.fields.addDetails")}

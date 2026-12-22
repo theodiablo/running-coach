@@ -968,7 +968,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
             {/* Never beside Save, and never where Pause just was: the two live
                 rows share Ctrl's geometry, so a thumb reaching for Pause after
                 a slipped Finish would land on the one button that loses the run. */}
-            {/* oxlint-disable-next-line local/no-raw-button -- Discard keeps its size so it never sits where Pause was */}
+            {/* oxlint-disable-next-line local/no-raw-button -- ghost Button is 4px taller, which would move Discard toward where Pause was */}
             <button onClick={handleClose} disabled={busy}
               className="self-center px-4 py-2 text-sm font-semibold text-fg-muted hover:text-fg-soft disabled:opacity-50">
               {t("tracker.controls.discard")}

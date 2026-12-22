@@ -156,7 +156,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           </div>
 
           <div className="space-y-2 text-left">
-            <Button variant="secondary" fullWidth onClick={this.toggleDetails}>
+            <Button variant="secondary" size="sm" fullWidth onClick={this.toggleDetails}>
               {this.state.showDetails ? t("app.crash.hideTrace") : t("app.crash.showTrace")}
             </Button>
             {this.state.showDetails && (
@@ -165,11 +165,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               </pre>
             )}
             <div className={"grid gap-2 " + (SUPPORT_EMAIL ? "grid-cols-2" : "grid-cols-1")}>
-              <Button variant="secondary" onClick={this.copyTrace}>
+              <Button variant="secondary" size="sm" onClick={this.copyTrace}>
                 {this.state.copied ? t("app.crash.copied") : t("app.crash.copyTrace")}
               </Button>
               {SUPPORT_EMAIL ? (
-                <Button variant="secondary" onClick={this.emailTrace}>
+                <Button variant="secondary" size="sm" onClick={this.emailTrace}>
                   {t("app.crash.emailTrace")}
                 </Button>
               ) : null}

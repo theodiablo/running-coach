@@ -392,7 +392,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       </div>
 
       {recovery && openTracker && (
-        // oxlint-disable-next-line local/no-raw-button -- full-width banner row in the recovery accent
+        // oxlint-disable-next-line local/no-raw-button -- full-width interrupted-run banner row
         <button onClick={() => openTracker()}
           className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-accent/40 bg-accent/10 hover:bg-accent/15 transition-colors">
           <Play size={18} className="text-accent-fg flex-shrink-0"/>
