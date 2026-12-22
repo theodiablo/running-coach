@@ -55,7 +55,7 @@
     "nextUp": "Next reminder: {{when}}",
     "nonePlanned": "No reminder scheduled yet. Build a plan and the next session will be queued.",
     "denied": "Notifications are turned off for this app. Enable them in your device settings, then flip this back on.",
-    "paused": "Paused until your next run or a change to your plan."
+    "paused": "Paused until your next run."
   },
   "disclosure": {
     "title": "Training reminders",

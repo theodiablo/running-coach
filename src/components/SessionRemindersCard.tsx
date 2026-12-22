@@ -31,8 +31,9 @@ export function SessionRemindersCard({ settings, saveSettings, plan, reminderCtx
   const preview = on ? nextReminderPreview(plan, prefs, new Date(now), { ...reminderCtx, since: ladderSince() }) : null;
 
   // Sessions ahead but nothing queued: the reminders went quiet (docs/reminders.md, "The ladder").
-  const today = ymd(new Date(now));
-  const paused = on && !preview && !!plan?.weeks?.some(w => w.sessions.some(s => s.date >= today && !s.done && !s.skipped));
+  // From the day after tomorrow: a nearer session's reminder may simply have fired already.
+  const soon = ymd(new Date(now + 2 * 86400000));
+  const paused = on && !preview && !!plan?.weeks?.some(w => w.sessions.some(s => s.date >= soon && !s.done && !s.skipped));
 
   return (
     <Card className="space-y-3">

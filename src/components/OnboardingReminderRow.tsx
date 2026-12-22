@@ -14,7 +14,7 @@ type OnboardingReminderRowProps = {
 // Offered once, where the plan has just been built; off until the runner turns it on. Shells only: a browser has no reminders.
 export function OnboardingReminderRow({ settings, saveSettings }: OnboardingReminderRowProps) {
   const { t } = useTranslation();
-  const { on, denied, muted, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "onboarding");
+  const { checked, denied, muted, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "onboarding");
   if (!isNative) return null;
   return (
     <div className="bg-surface rounded-2xl p-4 space-y-2 text-left">
@@ -24,7 +24,7 @@ export function OnboardingReminderRow({ settings, saveSettings }: OnboardingRemi
           <p className="text-sm font-semibold">{t("reminders.onboarding.title")}</p>
           <p className="text-xs text-fg-muted mt-0.5">{t("reminders.onboarding.body")}</p>
         </div>
-        <ToggleSwitch on={on} onToggle={onToggle} label={t("reminders.onboarding.title")}/>
+        <ToggleSwitch on={checked} onToggle={onToggle} label={t("reminders.onboarding.title")}/>
       </div>
       {denied && <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.denied")}</p>}
       {muted && <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.muted")}</p>}
