@@ -13,7 +13,7 @@ import { liveShareArmed, setLiveShareArmed } from "../live/shareSwitch";
 import { track } from "../telemetry";
 import { shareText } from "../share/shareLinkText";
 import { Button } from "./ui/Button";
-import { Card } from "./ui/Card";
+import { PromptCard } from "./ui/PromptCard";
 import { ShareLinkConfirm } from "./ShareLinkConfirm";
 
 type RaceWeekLinkCardProps = {
@@ -67,24 +67,16 @@ export function RaceWeekLinkCard({ date, days, onSeen, onSent, onDismiss, showTo
 
   const done = note === "sent" || note === "copied";
   return (
-    <Card variant="bordered" className="space-y-3">
-      <div ref={ref} className="flex items-start gap-3">
-        <span className="w-9 h-9 shrink-0 rounded-full bg-ok/15 text-ok-fg grid place-items-center"><Radio size={17}/></span>
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-fg-strong">{title}</p>
-          <p className="text-xs text-fg-muted leading-snug mt-0.5">{armed ? t("liveShare.raceWeek.body") : t("liveShare.raceWeek.bodyOff", { toggle: t("liveShare.toggle.label") })}</p>
-        </div>
-      </div>
-      {done ? (
+    <PromptCard ref={ref} tone="ok" icon={<Radio size={17}/>} title={title}
+      body={armed ? t("liveShare.raceWeek.body") : t("liveShare.raceWeek.bodyOff", { toggle: t("liveShare.toggle.label") })}
+      actions={done ? (
         <p className="flex items-center gap-1.5 text-xs font-semibold text-ok-fg">
           <Check size={14}/>{t(note === "copied" ? "liveShare.raceWeek.copied" : "liveShare.raceWeek.sent")}
         </p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="success" size="sm" onClick={send} disabled={link.busy}>{t(armed ? "liveShare.raceWeek.send" : "liveShare.raceWeek.sendOn")}</Button>
-          <Button variant="ghost" size="sm" onClick={onDismiss}>{t("liveShare.raceWeek.notNow")}</Button>
-        </div>
-      )}
+      ) : <>
+        <Button variant="success" size="sm" onClick={send} disabled={link.busy}>{t(armed ? "liveShare.raceWeek.send" : "liveShare.raceWeek.sendOn")}</Button>
+        <Button variant="ghost" size="sm" onClick={onDismiss}>{t("liveShare.raceWeek.notNow")}</Button>
+      </>}>
       {note === "ready" && <p className="text-xs text-fg-muted leading-snug">{t("liveShare.raceWeek.ready")}</p>}
       {link.error && <p className="text-xs text-warn-fg/90 leading-snug">{t(link.error === "limit" ? "liveShare.link.limit" : "liveShare.link.failed")}</p>}
       {askCreate && createPortal(
@@ -93,6 +85,6 @@ export function RaceWeekLinkCard({ date, days, onSeen, onSent, onDismiss, showTo
           onCancel={() => setAskCreate(false)} onAccept={() => { void create(); }} />,
         document.body,
       )}
-    </Card>
+    </PromptCard>
   );
 }

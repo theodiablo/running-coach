@@ -4,6 +4,8 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../components/ui/Button";
+import { Tag } from "../components/ui/Tag";
 import { Check } from "lucide-react";
 import { Sheet } from "../components/ui/Sheet";
 import { describeSession } from "../utils/sessionDesc";
@@ -70,9 +72,7 @@ export function ReconcileSheet({ session, runs, canMoveTo, onConfirm, onClose }:
                 <span className="block text-sm text-fg font-medium">
                   {fmt.sht(r.date) + (isCrossTraining(r) ? "" : " · " + r.km + " km")}
                   {i === 0 && runs.length > 1 && (
-                    <span className="ml-2 align-middle text-2xs font-bold uppercase tracking-wide text-accent-fg-soft border border-accent/40 rounded-full px-1.5 py-px">
-                      {t("dashboard.reconcile.closest")}
-                    </span>
+                    <Tag tone="accent" className="ml-2 align-middle">{t("dashboard.reconcile.closest")}</Tag>
                   )}
                 </span>
                 <span className="block text-2xs text-fg-muted mt-0.5">{runLine(r)}</span>
@@ -93,16 +93,10 @@ export function ReconcileSheet({ session, runs, canMoveTo, onConfirm, onClose }:
       )}
 
       <div className="grid grid-cols-2 gap-2 pt-1">
-        <button onClick={onClose}
-          className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft">
-          {t("common.cancel")}
-        </button>
+        <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
         {/* Disabled rather than silently inert: the candidate list can empty
             out under an open sheet (the session gets settled elsewhere). */}
-        <button onClick={() => run && onConfirm(run.id, moves && move ? run.date : null)} disabled={!run}
-          className="py-2.5 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong disabled:opacity-40 disabled:hover:bg-accent text-fg">
-          {t("dashboard.reconcile.confirm")}
-        </button>
+        <Button onClick={() => run && onConfirm(run.id, moves && move ? run.date : null)} disabled={!run}>{t("dashboard.reconcile.confirm")}</Button>
       </div>
       <p className="flex items-center justify-center gap-1.5 text-2xs text-fg-faint pt-0.5">
         <Check size={12}/>{t("dashboard.reconcile.note")}

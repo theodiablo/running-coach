@@ -55,7 +55,7 @@ describe("PlanView · Change my plan", () => {
     openSheet();
     pick(/^The days I can run/);
     expect(screen.getByRole("heading", { name: "Your running days" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Simple" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Simple" })).toBeInTheDocument();
     expect(document.querySelector('input[type="date"]')).toBeNull();
     expect(screen.queryByText("Training style")).toBeNull();
     expect(screen.getByRole("button", { name: "Preview changes" })).toBeEnabled();
@@ -68,7 +68,7 @@ describe("PlanView · Change my plan", () => {
     pick(/^How hard it feels/);
     expect(screen.getByRole("heading", { name: "How hard it feels" })).toBeInTheDocument();
     expect(document.querySelector('input[type="date"]')).toBeNull();
-    expect(screen.queryByRole("button", { name: "Simple" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Simple" })).toBeNull();
   });
 
   it("back from a single part returns to the plan without saving", () => {

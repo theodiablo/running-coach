@@ -1,11 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ChevronDown, Plus, SlidersHorizontal, X } from "lucide-react";
+import { ToggleSwitch } from "../components/ToggleSwitch";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Eyebrow } from "../components/ui/Eyebrow";
+import { Field } from "../components/ui/Field";
+import { Notice } from "../components/ui/Notice";
+import { RadioRow } from "../components/ui/RowButton";
+import { Segmented } from "../components/ui/Segmented";
+import { Tag, type TagTone } from "../components/ui/Tag";
+import { ArrowLeft, ChevronDown, Lightbulb, Plus, SlidersHorizontal, X } from "lucide-react";
 import { dayName } from "../i18n";
 import { addDays, fmt, ymd } from "../utils/format";
 import { runnerAge } from "../utils/hr";
 import { editionLabel, findEdition, secondaryRaces } from "../utils/races";
-import { routeSuggestEnabled } from "../constants";
+import { INPUT_CLS, INPUT_ERR_CLS, routeSuggestEnabled } from "../constants";
 import { GoalConfigurator } from "../components/GoalConfigurator";
 import { PlanInfo } from "../components/PlanInfo";
 import { HorizonNote } from "../components/HorizonNote";
@@ -330,26 +339,15 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     const shown = (section: EditSection) => !solo || editSection === section || (section === "goal" && goalForced);
     const ctaLabel = isSetup ? t("plan.setup.generate") : promoting ? t("plan.setup.buildMyPlan") : t("plan.setup.previewChanges");
     const modeToggle = (
-      <div className="flex bg-surface rounded-lg p-0.5 gap-0.5 flex-shrink-0">
-        {(["simple", "custom"] as AvailabilityMode[]).map(m => (
-          <button key={m} type="button" onClick={() => setDraftMode(m)} aria-pressed={draftMode === m}
-            className={"px-3 py-1 rounded-md text-xs font-semibold transition-colors " +
-              (draftMode === m ? "bg-accent text-on-accent" : "text-fg-muted hover:text-fg-soft")}>
-            {t("plan.avail.mode." + m)}
-          </button>
-        ))}
-      </div>
+      <Segmented variant="track" className="shrink-0" label={t("plan.edit.availTitle")} value={draftMode} onChange={setDraftMode}
+        options={(["simple", "custom"] as AvailabilityMode[]).map(value => ({ value, label: <span className="px-2">{t("plan.avail.mode." + value)}</span> }))}/>
     );
 
     return (
       <div className="p-4 max-w-lg mx-auto">
         <div className="flex items-center gap-2.5 mt-4 mb-4">
           {plan && (
-            <button onClick={promoting ? cancelPromote : () => setEditing(false)}
-              aria-label={t("common.back")}
-              className="w-[34px] h-[34px] rounded-lg bg-raised flex items-center justify-center text-fg-subtle hover:bg-raised-hover transition-colors flex-shrink-0">
-              <ArrowLeft size={18}/>
-            </button>
+            <Button variant="secondary" iconOnly className="shrink-0" onClick={promoting ? cancelPromote : () => setEditing(false)} aria-label={t("common.back")}><ArrowLeft size={18}/></Button>
           )}
           <h2 className="text-lg font-bold">{isSetup ? t("plan.title") : solo ? t("plan.change.heading." + editSection) : t("plan.change.button")}</h2>
         </div>
@@ -362,64 +360,45 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
           {shown("goal") && <AccordionSection bare={solo} num={1} title={t("plan.edit.goalTitle")}
             summary={draftKind === "improve" ? improveSummary(draftTarget, draftDist, draftLight) : goalDraftSummary(draftDist, draftGoal, draftDate, draftElev)}
             expanded={editSection === "goal"} onToggle={() => setEditSection(editSection === "goal" ? null : "goal")}>
-            <div className="flex bg-surface rounded-lg p-0.5 gap-0.5 mb-4">
-              {(["race", "improve"] as const).map(k => (
-                <button key={k} type="button" onClick={() => setDraftKind(k)} aria-pressed={draftKind === k}
-                  className={"flex-1 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors " +
-                    (draftKind === k ? "bg-accent text-on-accent" : "text-fg-muted hover:text-fg-soft")}>
-                  {t("plan.goalMode." + k)}
-                </button>
-              ))}
-            </div>
+            <Segmented variant="track" className="mb-4" label={t("plan.edit.goalTitle")} value={draftKind} onChange={setDraftKind}
+              options={(["race", "improve"] as const).map(value => ({ value, label: t("plan.goalMode." + value) }))}/>
             {draftKind === "improve" ? (
               <div className="space-y-4">
                 <p className="text-xs text-fg-muted">{t("plan.improve.intro")}</p>
-                <div className="space-y-2">
+                <div role="radiogroup" aria-label={t("plan.improve.intro")} className="space-y-2">
                   {OPEN_TARGETS.map(tg => (
-                    <button key={tg} type="button" onClick={() => setDraftTarget(tg)} aria-pressed={draftTarget === tg}
-                      className={"w-full text-left rounded-xl border px-3 py-2.5 transition-colors " + (draftTarget === tg
-                        ? "text-accent-fg-soft bg-accent/10 border-accent/50" : "text-fg-subtle border-line hover:border-line-strong")}>
-                      <span className="block text-sm font-semibold">{t("plan.improve.target." + tg)}</span>
-                      <span className="block text-xs text-fg-muted mt-0.5">{t("plan.improve.targetSub." + tg)}</span>
-                    </button>
+                    <RadioRow key={tg} checked={draftTarget === tg} onClick={() => setDraftTarget(tg)}
+                      title={t("plan.improve.target." + tg)} description={t("plan.improve.targetSub." + tg)}/>
                   ))}
                 </div>
-                <div>
-                  <label className="text-xs text-fg-muted block mb-1.5">{t("plan.improve.distance")}</label>
-                  <input type="number" min="1" max="200" step="0.1" value={draftDist} placeholder={t("plan.setup.distancePlaceholder")}
-                    onChange={e => { const n = parseFloat(e.target.value); setDraftDist(isNaN(n) ? "" : n); }}
-                    className="w-full bg-raised border border-line-strong rounded-xl p-2.5 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint"/>
-                  <p className="text-fg-faint text-xs mt-1">{t("plan.improve.distanceHelp")}</p>
+                <Field id="plan-improve-km" label={t("plan.improve.distance")} hint={t("plan.improve.distanceHelp")}>
+                  <input id="plan-improve-km" type="number" min="1" max="200" step="0.1" value={draftDist} placeholder={t("plan.setup.distancePlaceholder")}
+                    aria-describedby="plan-improve-km-hint" onChange={e => { const n = parseFloat(e.target.value); setDraftDist(isNaN(n) ? "" : n); }}
+                    className={INPUT_CLS}/>
+                </Field>
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-fg-soft">{t("plan.improve.light")}</p>
+                    <p className="text-xs text-fg-muted mt-0.5">{t("plan.improve.lightSub")}</p>
+                  </div>
+                  <ToggleSwitch on={draftLight} onToggle={() => setDraftLight(v => !v)} label={t("plan.improve.light")}/>
                 </div>
-                <button type="button" onClick={() => setDraftLight(v => !v)} aria-pressed={draftLight}
-                  className={"w-full text-left rounded-xl border px-3 py-2.5 transition-colors " + (draftLight
-                    ? "text-ok-fg bg-ok/10 border-ok/40" : "text-fg-subtle border-line hover:border-line-strong")}>
-                  <span className="block text-sm font-semibold">{t("plan.improve.light")}</span>
-                  <span className="block text-xs text-fg-muted mt-0.5">{t("plan.improve.lightSub")}</span>
-                </button>
               </div>
             ) : (
             <div className="space-y-4">
-              <div>
-                <label className="text-xs text-fg-muted block mb-1.5">{t("plan.setup.raceDate")}</label>
-                <input type="date" value={draftDate || ""} min={addDays(todayStr, 1)} onChange={e => setDraftDate(e.target.value)}
-                  aria-invalid={dateInPast || undefined}
-                  className={"w-full bg-raised border rounded-xl p-2.5 text-fg text-sm focus:outline-none focus:border-accent-fg " + (dateInPast ? "border-warn/60" : "border-line-strong")}/>
-                {dateInPast && <p role="alert" className="text-warn-fg text-xs mt-1">{t("plan.setup.dateInPast")}</p>}
-              </div>
-              <div>
-                <label className="text-xs text-fg-muted block mb-1.5">{t("plan.setup.distance")}</label>
-                <input type="number" min="1" max="200" step="0.1" value={draftDist} placeholder={t("plan.setup.distancePlaceholder")}
-                  onChange={e => { const n = parseFloat(e.target.value); setDraftDist(isNaN(n) ? "" : n); }}
-                  className="w-full bg-raised border border-line-strong rounded-xl p-2.5 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint"/>
-              </div>
-              <div>
-                <label className="text-xs text-fg-muted block mb-1.5">{t("plan.setup.raceElevation")}</label>
-                <input type="number" min="0" max="10000" step="10" value={draftElev} placeholder="0"
-                  onChange={e => { const v = e.target.value; setDraftElev(v === "" ? "" : Math.max(0, parseInt(v, 10) || 0)); }}
-                  className="w-full bg-raised border border-line-strong rounded-xl p-2.5 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint"/>
-                <p className="text-fg-faint text-xs mt-1">{t("plan.setup.elevationHelp")}</p>
-              </div>
+              <Field id="plan-race-date" label={t("plan.setup.raceDate")} error={dateInPast && <span role="alert">{t("plan.setup.dateInPast")}</span>}>
+                <input id="plan-race-date" type="date" value={draftDate || ""} min={addDays(todayStr, 1)} onChange={e => setDraftDate(e.target.value)}
+                  aria-invalid={dateInPast || undefined} aria-describedby={dateInPast ? "plan-race-date-err" : undefined}
+                  className={dateInPast ? INPUT_ERR_CLS : INPUT_CLS}/>
+              </Field>
+              <Field id="plan-race-km" label={t("plan.setup.distance")}>
+                <input id="plan-race-km" type="number" min="1" max="200" step="0.1" value={draftDist} placeholder={t("plan.setup.distancePlaceholder")}
+                  onChange={e => { const n = parseFloat(e.target.value); setDraftDist(isNaN(n) ? "" : n); }} className={INPUT_CLS}/>
+              </Field>
+              <Field id="plan-race-elev" label={t("plan.setup.raceElevation")} hint={t("plan.setup.elevationHelp")}>
+                <input id="plan-race-elev" type="number" min="0" max="10000" step="10" value={draftElev} placeholder="0" aria-describedby="plan-race-elev-hint"
+                  onChange={e => { const v = e.target.value; setDraftElev(v === "" ? "" : Math.max(0, parseInt(v, 10) || 0)); }} className={INPUT_CLS}/>
+              </Field>
               <GoalConfigurator distanceKm={draftDist} goalSec={draftGoal} onChange={setDraftGoal}/>
             </div>
             )}
@@ -448,15 +427,12 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
         {!settings.maxHR && (
           <button type="button" onClick={() => openSettings("training")}
             className="w-full mt-4 bg-warn/10 hover:bg-warn/15 border border-warn/25 rounded-xl p-3 text-xs text-warn-fg-pale flex gap-2 items-start text-left transition-colors">
-            <span className="flex-shrink-0 text-base leading-none">💡</span>
+            <Lightbulb size={14} className="shrink-0 mt-px"/>
             <span>{t("plan.setup.hrNudge")}</span>
           </button>
         )}
 
-        <button onClick={genPlan} disabled={!canBuild}
-          className="w-full mt-4 bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-3 rounded-xl font-semibold transition-colors">
-          {ctaLabel}
-        </button>
+        <Button size="xl" fullWidth className="mt-4" onClick={genPlan} disabled={!canBuild}>{ctaLabel}</Button>
         <p className="text-xs text-fg-faint text-center mt-2">
           {promoting ? t("plan.setup.promoteNote") : t("plan.setup.rebuildNote")}
         </p>
@@ -516,12 +492,12 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const goalLine = openPhase ? "" : Number(settings.goalSec) ? t("plan.summary.goal", { goal: fmt.dur(Number(settings.goalSec)) }) : t("plan.summary.noGoal");
   const summaryLine = [goalLine, daysLine, t("plan.summary.style", { style: styleMeta(planStyle).label })].filter(Boolean).join(" ");
 
-  const phaseClass = (phase?: string) => {
-    if (phase === "TAPER") return "bg-ok/15 text-ok-bright";
-    if (phase === "RECOVERY") return "bg-stretch/15 text-stretch-bright";
-    if (phase === "PEAK" || phase === "RACE") return "bg-danger/15 text-danger-fg";
-    if (phase === "BUILD") return "bg-phase-build-tint/15 text-phase-build";
-    return "bg-info/15 text-info-bright";
+  const phaseTone = (phase?: string): TagTone => {
+    if (phase === "TAPER") return "ok";
+    if (phase === "RECOVERY") return "stretch";
+    if (phase === "PEAK" || phase === "RACE") return "danger";
+    if (phase === "BUILD") return "build";
+    return "info";
   };
 
   // One collapsible week card. Rendered twice — once for the weeks still ahead,
@@ -540,18 +516,17 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     const addDate = isExp && !isPast ? addSlot(plan, wk, todayStr) : null;
 
     return (
-      <div key={wk.weekNumber} className={"rounded-xl border " + wkCardCls}>
+      <div key={wk.weekNumber} className={"rounded-2xl border " + wkCardCls}>
         <button onClick={() => setExp(isExp ? null : wk.weekNumber)} className="w-full px-4 py-3 flex items-center gap-2 text-left">
-          <span className={"text-base font-bold flex-shrink-0 " + wkNumCls}>{t("plan.week.label", { number: wk.weekNumber })}</span>
-          <span className="text-xs text-fg-muted flex-shrink-0">{fmt.sht(wk.startDate || "")}</span>
-          <span title={phaseLabel} className={"text-2xs font-semibold px-2 py-0.5 rounded-full min-w-0 truncate " + phaseClass(wk.phase)}>{phaseLabel}</span>
-          {isCurr && <span className="text-xs text-accent-fg flex-shrink-0">{t("plan.week.now")}</span>}
-          {wOpen > 0 && (
-            <span className="text-2xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 bg-warn-bright/15 text-warn-fg">
-              {t("plan.week.stillOpen", { count: wOpen })}
-            </span>
-          )}
-          <span className="flex-1"/>
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={"text-base font-bold flex-shrink-0 " + wkNumCls}>{t("plan.week.label", { number: wk.weekNumber })}</span>
+            <span className="text-xs text-fg-muted flex-shrink-0">{fmt.sht(wk.startDate || "")}</span>
+            <Tag title={phaseLabel} tone={phaseTone(wk.phase)} className="min-w-0"><span className="truncate">{phaseLabel}</span></Tag>
+            {isCurr && <span className="text-xs text-accent-fg flex-shrink-0">{t("plan.week.now")}</span>}
+            {wOpen > 0 && (
+              <Tag tone="warn" className="shrink-0">{t("plan.week.stillOpen", { count: wOpen })}</Tag>
+            )}
+          </span>
           <span className="text-xs text-fg-muted whitespace-nowrap">{wDone + "/" + wk.sessions.length}</span>
           <ChevronDown size={15} className={"text-fg-faint transition-transform flex-shrink-0 " + (isExp ? "rotate-180" : "")}/>
         </button>
@@ -626,11 +601,10 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       )}
 
       {/* What the plan is for, in one sentence, and the one way to change it */}
-      <div className="rounded-2xl border border-accent/30 mb-3 p-4 space-y-3"
-        style={{background: "linear-gradient(135deg,rgba(249,115,22,.10),rgba(220,38,38,.08))"}}>
+      <Card variant="hero" className="mb-3 space-y-3">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-accent-fg-soft text-xs font-semibold uppercase tracking-widest">{t("plan.summary.eyebrow")}</p>
+            <Eyebrow>{t("plan.summary.eyebrow")}</Eyebrow>
             <PlanInfo/>
           </div>
           <p className="text-base font-bold text-fg mt-1">{summaryTitle}</p>
@@ -652,17 +626,13 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
           </div>
         </div>
         {afterRace ? (
-          <button onClick={() => (openWhatsNext ? openWhatsNext() : openEdit("goal"))}
-            className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-            {t("plan.next.cta")}
-          </button>
+          <Button fullWidth onClick={() => (openWhatsNext ? openWhatsNext() : openEdit("goal"))}>{t("plan.next.cta")}</Button>
         ) : (
-          <button onClick={() => { track("plan_change_opened", { source: "plan" }); setChanging(true); }}
-            className="w-full flex items-center justify-center gap-2 border border-accent/50 bg-accent/10 hover:bg-accent/20 text-accent-fg-pale py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <Button variant="tint" fullWidth onClick={() => { track("plan_change_opened", { source: "plan" }); setChanging(true); }}>
             <SlidersHorizontal size={15}/>{t("plan.change.button")}
-          </button>
+          </Button>
         )}
-      </div>
+      </Card>
 
       {horizonNote && !afterRace && !openPhase && dismissHorizon && (
         <div className="mb-3">
@@ -671,19 +641,17 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       )}
 
       {longRunNudge && (
-        <div className="w-full mb-3 rounded-xl px-4 py-2.5 text-xs text-warn-fg-pale bg-warn/10 border border-warn/25 flex gap-2 items-start">
-          <span className="flex-shrink-0 text-base leading-none">💡</span>
-          <span>{t("plan.longRunNudge", {peak: fmt.mins(peakLongMin), longest: fmt.mins(longestSessMin)})}</span>
-        </div>
+        <Notice tone="warn" className="mb-3" icon={<Lightbulb size={14}/>}>{t("plan.longRunNudge", {peak: fmt.mins(peakLongMin), longest: fmt.mins(longestSessMin)})}</Notice>
       )}
 
       <div ref={weeksRef} className="space-y-2 scroll-mt-16">
         {sessionHint > 0 && (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2.5 text-xs text-accent-fg-pale">
-            <span className="flex-1 leading-snug">{t("plan.change.sessionHint")}</span>
-            <button onClick={() => setSessionHint(0)} aria-label={t("common.close")}
-              className="text-accent-fg-soft hover:text-accent-fg-pale flex-shrink-0"><X size={14}/></button>
-          </div>
+          <Notice tone="accent" live>
+            <div className="flex items-start gap-2">
+              <span className="flex-1">{t("plan.change.sessionHint")}</span>
+              <Button variant="ghost" size="sm" iconOnly className="-m-1 shrink-0" onClick={() => setSessionHint(0)} aria-label={t("common.close")}><X size={14}/></Button>
+            </div>
+          </Notice>
         )}
         {upcoming.map(weekCard)}
       </div>
@@ -743,15 +711,14 @@ type PromoteBannerProps = { prefill: PlanPrefill; onCancel: () => void };
 function PromoteBanner({ prefill, onCancel }: PromoteBannerProps) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-2xl p-4 mb-4 border border-accent/40"
-      style={{ background: "linear-gradient(135deg,rgba(249,115,22,.13),rgba(220,38,38,.13))" }}>
-      <p className="text-accent-fg-soft text-xs font-semibold uppercase tracking-widest mb-1">{t("plan.promote.newTarget")}</p>
+    <Card variant="hero" className="mb-4">
+      <Eyebrow className="mb-1">{t("plan.promote.newTarget")}</Eyebrow>
       <p className="font-semibold">{prefill.label || t("plan.promote.yourRace")}</p>
       <p className="text-fg-muted text-sm mt-0.5">
         {fmt.date(prefill.raceDate) + " · " + prefill.distanceKm + " km" + (prefill.raceElevation ? " · +" + prefill.raceElevation + "m" : "")}
       </p>
       <p className="text-fg-subtle text-sm mt-2">{t("plan.setup.introPromote")}</p>
       <button onClick={onCancel} className="text-xs text-fg-muted hover:text-fg-soft mt-2 transition-colors">{t("common.cancel")}</button>
-    </div>
+    </Card>
   );
 }

@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "./cx";
 
-export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "quiet-danger" | "success";
+export type ButtonVariant = "primary" | "secondary" | "outline" | "tint" | "ghost" | "danger" | "quiet-danger" | "success";
 export type ButtonSize = "sm" | "md" | "lg" | "xl";
 
 const BASE = "[&_svg]:shrink-0 inline-flex items-center justify-center gap-2 font-semibold transition-colors "
@@ -12,6 +12,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   primary: "bg-accent hover:bg-accent-strong text-fg",
   secondary: "bg-raised hover:bg-raised-hover text-fg-soft",
   outline: "border border-line-strong hover:bg-raised text-fg-soft",
+  tint: "border border-accent/50 bg-accent/10 hover:bg-accent/20 text-accent-fg-pale",
   ghost: "text-fg-muted hover:text-fg-soft",
   danger: "bg-danger-strong hover:bg-danger-stronger text-fg",
   "quiet-danger": "bg-raised hover:bg-raised-hover text-danger-fg",

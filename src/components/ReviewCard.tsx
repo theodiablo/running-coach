@@ -4,6 +4,7 @@ import { isIos } from "../native";
 import { useSeenOnScreen } from "../hooks/useSeenOnScreen";
 import { DEVELOPER_SIGNATURE } from "../constants";
 import { Button } from "./ui/Button";
+import { PromptCard } from "./ui/PromptCard";
 
 export type ReviewAnswer = "review" | "later" | "never";
 
@@ -17,27 +18,15 @@ export function ReviewCard({ ask, onSeen, onAnswer }: {
   const { t } = useTranslation();
   const ref = useSeenOnScreen<HTMLDivElement>(true, onSeen);
   return (
-    <div ref={ref} role="status" className="rounded-xl p-3.5 bg-surface/70 border border-line/60 space-y-3">
-      <div className="flex items-start gap-3">
-        <span className="w-8 h-8 rounded-lg bg-accent/15 flex items-center justify-center flex-shrink-0">
-          <Star size={16} className="text-accent-fg"/>
-        </span>
-        <div className="flex-1 min-w-0 space-y-1">
-          <p className="text-sm font-medium text-fg-strong">{t("app.review.title")}</p>
-          <p className="text-xs text-fg-subtle leading-relaxed">{t(isIos ? "app.review.bodyIos" : "app.review.bodyAndroid")}</p>
-          <p className="text-xs text-fg-muted italic">{DEVELOPER_SIGNATURE}</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2 pl-11">
+    <PromptCard ref={ref} live icon={<Star size={17}/>} title={t("app.review.title")}
+      body={<>
+        <p>{t(isIos ? "app.review.bodyIos" : "app.review.bodyAndroid")}</p>
+        <p className="italic">{DEVELOPER_SIGNATURE}</p>
+      </>}
+      actions={<>
         <Button size="sm" onClick={() => onAnswer("review")}>{t("app.review.cta")}</Button>
         <Button size="sm" variant="secondary" onClick={() => onAnswer("later")}>{t("app.review.later")}</Button>
-        {ask > 1 && (
-          <button onClick={() => onAnswer("never")}
-            className="text-fg-muted hover:text-fg-soft text-xs font-medium px-2 py-1.5 transition-colors">
-            {t("app.review.never")}
-          </button>
-        )}
-      </div>
-    </div>
+        {ask > 1 && <Button size="sm" variant="ghost" onClick={() => onAnswer("never")}>{t("app.review.never")}</Button>}
+      </>}/>
   );
 }

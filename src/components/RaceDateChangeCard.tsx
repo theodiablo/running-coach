@@ -1,6 +1,7 @@
 import { CalendarClock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "./ui/Button";
+import { PromptCard } from "./ui/PromptCard";
 import { fmt } from "../utils/format";
 import type { RaceDateChange } from "../utils/races";
 
@@ -14,24 +15,15 @@ type Props = {
 export function RaceDateChangeCard({ change, onApply, onKeep }: Props) {
   const { t } = useTranslation();
   return (
-    <div role="status" className="rounded-xl p-3.5 border border-warn/35 bg-surface space-y-3">
-      <div className="flex items-start gap-3">
-        <span className="w-9 h-9 rounded-xl bg-warn/15 flex items-center justify-center flex-shrink-0">
-          <CalendarClock className="text-warn-bright" size={18}/>
-        </span>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold">{t("races.dateChange.title")}</p>
-          <p className="text-xs text-fg-muted">
-            {t("races.dateChange.body", { label: change.label, newDate: fmt.date(change.newDate), oldDate: fmt.date(change.oldDate) })}
-          </p>
-          {change.isTarget && <p className="text-xs text-fg-muted mt-1">{t("races.dateChange.planNote")}</p>}
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2 pl-12">
-        <Button onClick={() => onApply(change)}>{t(change.isTarget ? "races.dateChange.updatePlan" : "races.dateChange.useNewDate")}</Button>
-        <Button variant="secondary" onClick={() => onKeep(change)}>{t("races.dateChange.keep")}</Button>
-      </div>
-    </div>
+    <PromptCard live tone="warn" icon={<CalendarClock size={17}/>} title={t("races.dateChange.title")}
+      body={<>
+        <p>{t("races.dateChange.body", { label: change.label, newDate: fmt.date(change.newDate), oldDate: fmt.date(change.oldDate) })}</p>
+        {change.isTarget && <p>{t("races.dateChange.planNote")}</p>}
+      </>}
+      actions={<>
+        <Button size="sm" onClick={() => onApply(change)}>{t(change.isTarget ? "races.dateChange.updatePlan" : "races.dateChange.useNewDate")}</Button>
+        <Button size="sm" variant="secondary" onClick={() => onKeep(change)}>{t("races.dateChange.keep")}</Button>
+      </>}/>
   );
 }
 

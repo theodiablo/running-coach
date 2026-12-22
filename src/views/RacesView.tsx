@@ -276,8 +276,7 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
                   <Button variant="secondary" className="flex-auto" onClick={() => setLogFor(p.editionId || null)}><Check size={14}/>{t("common.done")}</Button>
                 );
                 return (
-                  <div key={p.editionId} className="rounded-2xl p-4 border border-accent/30"
-                    style={{ background: "linear-gradient(135deg,rgba(249,115,22,.13),rgba(220,38,38,.13))" }}>
+                  <Card key={p.editionId} variant="hero">
                     <button onClick={() => openPart(p)} className="w-full flex justify-between items-start gap-3 text-left">
                       <div className="min-w-0">
                         <p className="font-semibold line-clamp-2 leading-snug">{p.label}<ChevronRight size={15} className="inline text-fg-faint ml-0.5 -mt-0.5"/></p>
@@ -308,7 +307,7 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
                       </div>
                     )}
                     {logFor === p.editionId && <ResultForm joined={joined} onSave={saveResult} onCancel={() => setLogFor(null)}/>}
-                  </div>
+                  </Card>
                 );
               })}
             </Section>

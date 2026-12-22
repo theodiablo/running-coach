@@ -1,4 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
+import { Tag } from "./ui/Tag";
 import { ArrowLeft } from "lucide-react";
 import { TCLR } from "../constants";
 import { fmt } from "../utils/format";
@@ -48,7 +51,7 @@ export function RebuildPreview({ diff, raceDate, onApply, onBack, onKeep }: Rebu
           <div className="flex items-baseline gap-1.5 flex-wrap">
             {typeChanged && <span className="text-xs font-bold line-through text-fg-faint">{typeLabel(b!)}</span>}
             <span className={"text-xs font-bold " + (a ? typeClass(cur.type) : "line-through text-fg-faint")}>{typeLabel(cur)}</span>
-            {tag && <span className={"text-2xs font-semibold uppercase tracking-wide rounded px-1 " + (a ? "bg-ok/15 text-ok-fg" : "bg-raised text-fg-muted")}>{tag}</span>}
+            {tag && <Tag tone={a ? "ok" : "neutral"}>{tag}</Tag>}
           </div>
           {a && b && !typeChanged && !kmChanged && <p className="text-xs text-fg-muted mt-0.5">{a.desc}</p>}
         </div>
@@ -60,40 +63,36 @@ export function RebuildPreview({ diff, raceDate, onApply, onBack, onKeep }: Rebu
     );
   };
 
-  const chip = (cls: string, text: string) => <span className={"text-xs rounded-full px-2.5 py-1 " + cls}>{text}</span>;
   const changed = diff.changed > 0;
 
   return (
     <div className="p-4 max-w-lg mx-auto">
       <div className="flex items-center gap-2.5 mt-4 mb-1">
-        <button onClick={onBack} aria-label={t("common.back")}
-          className="w-[34px] h-[34px] rounded-lg bg-raised flex items-center justify-center text-fg-subtle hover:bg-raised-hover transition-colors flex-shrink-0">
-          <ArrowLeft size={18}/>
-        </button>
+        <Button variant="secondary" iconOnly className="shrink-0" onClick={onBack} aria-label={t("common.back")}><ArrowLeft size={18}/></Button>
         <h2 className="text-lg font-bold">{t("plan.preview.title")}</h2>
       </div>
       <p className="text-xs text-fg-faint mb-3">{t("plan.preview.intro")}</p>
 
       <div className="flex flex-wrap gap-1.5 mb-4">
         {changed
-          ? chip("bg-warn/10 text-warn-fg", t("plan.preview.changed", { count: diff.changed }))
-          : chip("bg-ok/10 text-ok-fg", t("plan.preview.noChanges"))}
+          ? <Tag size="md" tone="warn">{t("plan.preview.changed", { count: diff.changed })}</Tag>
+          : <Tag size="md" tone="ok">{t("plan.preview.noChanges")}</Tag>}
         {diff.raceDateMoved
-          ? chip("bg-warn/10 text-warn-fg", t("plan.preview.raceMoved", { date: fmt.sht(raceDate) }))
-          : chip("bg-ok/10 text-ok-fg", t("plan.preview.raceSame"))}
-        {diff.keptDone > 0 && chip("bg-surface text-fg-subtle", t("plan.preview.kept", { count: diff.keptDone }))}
+          ? <Tag size="md" tone="warn">{t("plan.preview.raceMoved", { date: fmt.sht(raceDate) })}</Tag>
+          : <Tag size="md" tone="ok">{t("plan.preview.raceSame")}</Tag>}
+        {diff.keptDone > 0 && <Tag size="md" tone="neutral">{t("plan.preview.kept", { count: diff.keptDone })}</Tag>}
       </div>
 
       <div className="space-y-2">
         {blocks(diff.weeks).map(bl => bl.kind === "same" ? (
-          <div key={"same" + bl.from} className="bg-surface/60 rounded-xl px-3 py-2.5 flex justify-between text-xs text-fg-muted">
+          <div key={"same" + bl.from} className="bg-surface/60 rounded-2xl px-3 py-2.5 flex justify-between text-xs text-fg-muted">
             <span>{bl.from === bl.to
               ? t("plan.preview.weekOf", { date: fmt.sht(bl.from) })
               : t("plan.preview.range", { from: fmt.sht(bl.from), to: fmt.sht(bl.to) })}</span>
             <span>{t("plan.preview.noChange")}</span>
           </div>
         ) : (
-          <div key={bl.week.start} className="bg-surface rounded-xl p-3">
+          <Card key={bl.week.start} padding="sm">
             <div className="flex justify-between text-xs mb-1.5">
               <span className="font-semibold text-fg-soft">{t("plan.preview.weekOf", { date: fmt.sht(bl.week.start) })}</span>
               <span className="text-fg-muted tabular-nums">
@@ -102,18 +101,12 @@ export function RebuildPreview({ diff, raceDate, onApply, onBack, onKeep }: Rebu
               </span>
             </div>
             <ul className="space-y-1">{bl.week.changes.map(row)}</ul>
-          </div>
+          </Card>
         ))}
       </div>
 
-      <button onClick={onApply}
-        className="w-full mt-5 bg-accent hover:bg-accent-strong text-fg py-3 rounded-xl font-semibold transition-colors">
-        {changed ? t("plan.preview.apply") : t("plan.preview.applySettings")}
-      </button>
-      <button onClick={onKeep}
-        className="w-full mt-2 border border-line-strong hover:bg-surface text-fg-soft py-2.5 rounded-xl font-semibold transition-colors">
-        {t("plan.preview.keep")}
-      </button>
+      <Button size="xl" fullWidth className="mt-5" onClick={onApply}>{changed ? t("plan.preview.apply") : t("plan.preview.applySettings")}</Button>
+      <Button variant="outline" size="xl" fullWidth className="mt-2" onClick={onKeep}>{t("plan.preview.keep")}</Button>
     </div>
   );
 }

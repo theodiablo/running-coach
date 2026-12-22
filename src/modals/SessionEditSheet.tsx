@@ -3,9 +3,11 @@
 // validator flags is shown as a heads-up and Save becomes "Save anyway".
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../components/ui/Button";
+import { Chip } from "../components/ui/Chip";
+import { Notice } from "../components/ui/Notice";
 import { AlertTriangle, ChevronLeft, ChevronRight, Minus, Plus, Trash2 } from "lucide-react";
 import { Sheet } from "../components/ui/Sheet";
-import { ConfirmButtons } from "../components/ModalPrimitives";
 import { dayName } from "../i18n";
 import { TCLR } from "../constants";
 import { fmt, ymd } from "../utils/format";
@@ -111,16 +113,14 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
   };
 
   const warningBox = (list: PlanIssue[]) => list.length > 0 && (
-    <div className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2.5 space-y-1.5" role="status">
-      <p className="flex items-center gap-1.5 text-xs font-bold text-warn-fg">
-        <AlertTriangle size={13}/>{t("plan.editor.headsUp")}
-      </p>
-      {list.map((i, n) => <p key={n} className="text-xs text-warn-fg-pale/90 leading-snug">{issueText(i)}</p>)}
-      <p className="text-2xs text-fg-muted leading-snug">
+    <Notice tone="warn" live icon={<AlertTriangle size={14}/>}>
+      <p className="font-bold">{t("plan.editor.headsUp")}</p>
+      {list.map((i, n) => <p key={n} className="mt-1 text-warn-fg-pale/90">{issueText(i)}</p>)}
+      <p className="mt-1 text-2xs text-fg-muted">
         {t("plan.editor.yourCall")}{" "}
         <button onClick={onAskCoach} className="font-semibold text-accent-fg-soft underline underline-offset-2">{t("plan.editor.askCoach")}</button>
       </p>
-    </div>
+    </Notice>
   );
 
   const chip = (on: boolean) => "rounded-lg border text-xs font-semibold transition-colors disabled:opacity-30 " +
@@ -141,9 +141,10 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
           <p className="text-sm text-fg-soft">{t("plan.editor.deleteConfirm")}</p>
           <p className="text-xs text-fg-muted">{t("plan.editor.deleteHint")}</p>
           {warningBox(delIssues)}
-          <ConfirmButtons onCancel={() => setConfirmDelete(false)} cancelLabel={t("common.cancel")}
-            onAccept={() => delNext && onSave({ kind: "delete", sessionId: orig!.id }, delIssues.length)}
-            acceptLabel={t("common.delete")}/>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>{t("common.cancel")}</Button>
+            <Button variant="danger" onClick={() => delNext && onSave({ kind: "delete", sessionId: orig!.id }, delIssues.length)}>{t("common.delete")}</Button>
+          </div>
         </div>
       ) : (
         <>
@@ -151,17 +152,11 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <span className="text-xs text-fg-muted flex-1">{t("plan.editor.day")}</span>
-              <button onClick={() => stepWeek(-1)} disabled={!weekHasRoom(-1)} aria-label={t("plan.editor.prevWeek")}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-fg-subtle hover:bg-raised disabled:opacity-30">
-                <ChevronLeft size={15}/>
-              </button>
+              <Button variant="ghost" size="sm" iconOnly onClick={() => stepWeek(-1)} disabled={!weekHasRoom(-1)} aria-label={t("plan.editor.prevWeek")}><ChevronLeft size={15}/></Button>
               <span className="text-xs font-semibold text-fg-soft min-w-[7rem] text-center">
                 {viewWeek ? t("plan.week.label", { number: viewWeek.weekNumber }) + " · " + fmt.sht(viewWeek.startDate || "") : ""}
               </span>
-              <button onClick={() => stepWeek(1)} disabled={!weekHasRoom(1)} aria-label={t("plan.editor.nextWeek")}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-fg-subtle hover:bg-raised disabled:opacity-30">
-                <ChevronRight size={15}/>
-              </button>
+              <Button variant="ghost" size="sm" iconOnly onClick={() => stepWeek(1)} disabled={!weekHasRoom(1)} aria-label={t("plan.editor.nextWeek")}><ChevronRight size={15}/></Button>
             </div>
             <div className="grid grid-cols-7 gap-1">
               {weekDays.map(d => {
@@ -194,10 +189,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
             <span className="block text-xs text-fg-muted mb-1.5">{t("plan.editor.type")}</span>
             <div className="flex flex-wrap gap-1.5">
               {typeChoices.map(ty => (
-                <button key={ty} onClick={() => pickType(ty)} aria-pressed={type === ty}
-                  className={chip(type === ty) + " px-3 py-1.5"}>
-                  <span className={type === ty ? "" : typeClass(ty)}>{typeLabel(ty)}</span>
-                </button>
+                <Chip key={ty} on={type === ty} onClick={() => pickType(ty)}><span className={type === ty ? "" : typeClass(ty)}>{typeLabel(ty)}</span></Chip>
               ))}
             </div>
           </div>
@@ -206,17 +198,11 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
           <div>
             <label htmlFor="sess-km" className="block text-xs text-fg-muted mb-1.5">{t("plan.editor.distance")}</label>
             <div className="flex items-center gap-2">
-              <button onClick={() => setKm((kmValid ? km : MIN_KM) - 0.5)} aria-label={t("plan.editor.shorter")}
-                className="w-10 h-10 rounded-xl border border-line-strong flex items-center justify-center text-fg-soft hover:bg-raised">
-                <Minus size={16}/>
-              </button>
+              <Button variant="outline" size="lg" iconOnly onClick={() => setKm((kmValid ? km : MIN_KM) - 0.5)} aria-label={t("plan.editor.shorter")}><Minus size={16}/></Button>
               <input id="sess-km" inputMode="decimal" value={kmStr} onChange={e => setKmStr(e.target.value)}
                 className="w-20 bg-raised border border-line-strong rounded-xl py-2 text-center text-fg text-sm focus:outline-none focus:border-accent-fg"/>
               <span className="text-sm text-fg-muted">km</span>
-              <button onClick={() => setKm((kmValid ? km : MIN_KM) + 0.5)} aria-label={t("plan.editor.longer")}
-                className="w-10 h-10 rounded-xl border border-line-strong flex items-center justify-center text-fg-soft hover:bg-raised">
-                <Plus size={16}/>
-              </button>
+              <Button variant="outline" size="lg" iconOnly onClick={() => setKm((kmValid ? km : MIN_KM) + 0.5)} aria-label={t("plan.editor.longer")}><Plus size={16}/></Button>
             </div>
             {!kmValid && kmStr !== "" && (
               <p className="text-xs text-warn-fg mt-1">{t("plan.editor.kmRange", { min: MIN_KM, max: MAX_KM })}</p>
@@ -226,21 +212,12 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
           {warningBox(issues.warnings)}
 
           <div className="grid grid-cols-2 gap-2 pt-1">
-            <button onClick={onClose}
-              className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft">
-              {t("common.cancel")}
-            </button>
-            <button onClick={() => canSave && onSave(edit, issues.warnings.length)} disabled={!canSave}
-              className="py-2.5 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong disabled:opacity-40 disabled:hover:bg-accent text-fg">
-              {t(issues.warnings.length ? "plan.editor.saveAnyway" : orig ? "plan.editor.save" : "plan.editor.add")}
-            </button>
+            <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+            <Button onClick={() => canSave && onSave(edit, issues.warnings.length)} disabled={!canSave}>{t(issues.warnings.length ? "plan.editor.saveAnyway" : orig ? "plan.editor.save" : "plan.editor.add")}</Button>
           </div>
 
           {orig && (
-            <button onClick={() => setConfirmDelete(true)}
-              className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-fg-muted hover:text-danger-fg-soft py-1">
-              <Trash2 size={13}/>{t("plan.editor.delete")}
-            </button>
+            <Button variant="ghost" size="sm" fullWidth onClick={() => setConfirmDelete(true)}><Trash2 size={13}/>{t("plan.editor.delete")}</Button>
           )}
         </>
       )}

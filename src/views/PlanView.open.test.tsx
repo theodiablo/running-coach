@@ -54,18 +54,18 @@ describe("PlanView · a plan with no race", () => {
   it("the goal editor opens on Keep improving, with the plan's target selected", () => {
     renderPlan();
     changeGoal();
-    expect(screen.getByRole("button", { name: "Keep improving" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: /Get faster/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("radio", { name: "Keep improving" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Get faster/ })).toBeChecked();
     expect(document.querySelector('input[type="date"]')).toBeNull();
   });
 
   it("switching a race plan to Keep improving rebuilds it with no race, after a preview", () => {
     const props = renderPlan({ plan: racePlan(), settings: settingsOf({ raceDate: "2026-12-13", goalSec: 3000 }) });
     changeGoal();
-    expect(screen.getByRole("button", { name: "Race" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Keep improving" }));
-    fireEvent.click(screen.getByRole("button", { name: /Run further/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^A lighter plan/ }));
+    expect(screen.getByRole("radio", { name: "Race" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Keep improving" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Run further/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /^A lighter plan/ }));
     fireEvent.click(screen.getByRole("button", { name: "Preview changes" }));
     expect(props.savePlan).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
@@ -76,7 +76,7 @@ describe("PlanView · a plan with no race", () => {
 
   it("first-time setup can start Keep improving without ever asking for a date", () => {
     const props = renderPlan({ plan: null, settings: settingsOf() });
-    fireEvent.click(screen.getByRole("button", { name: "Keep improving" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Keep improving" }));
     fireEvent.click(screen.getByRole("button", { name: "Generate My Training Plan" }));
     expect(props.savePlan.mock.calls[0]![0].goal).toMatchObject({ kind: "open", target: "healthy" });
     expect(props.saveSettings.mock.calls[0]![0]).toMatchObject({ goalKind: "open", raceDate: "" });
@@ -85,7 +85,7 @@ describe("PlanView · a plan with no race", () => {
   it("switching an open plan back to a race needs a date again", () => {
     renderPlan();
     changeGoal();
-    fireEvent.click(screen.getByRole("button", { name: "Race" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Race" }));
     expect(screen.getByRole("button", { name: "Preview changes" })).toBeDisabled();
   });
 });
