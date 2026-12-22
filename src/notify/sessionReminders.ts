@@ -78,6 +78,9 @@ const cancelOurs = () => cancelKinds(OURS);
 export function ladderSince(): string {
   try { return localStorage.getItem(REMINDER_LADDER_SINCE_KEY) ?? ""; } catch { return ""; }
 }
+const clearLadderSince = () => {
+  try { localStorage.removeItem(REMINDER_LADDER_SINCE_KEY); } catch { /* storage unavailable */ }
+};
 export function resetLadderSince(): void {
   try { localStorage.setItem(REMINDER_LADDER_SINCE_KEY, ymd(new Date())); } catch { /* storage unavailable */ }
 }
@@ -87,7 +90,8 @@ async function doSync(plan: Plan | null, prefs: ReminderPrefs, ctx: ReminderCont
     // Off, or not granted on this device: make sure nothing is left pending.
     // The grant is re-read from the OS, not trusted from the cache, so a
     // revoked permission tears the schedule down instead of scheduling silently.
-    if (!prefs.enabled || !(await refreshReminderGrant())) { await cancelOurs(); return; }
+    // Not deliverable: the ladder's start day goes too, so sessions from this stretch never count.
+    if (!prefs.enabled || !(await refreshReminderGrant())) { await cancelOurs(); clearLadderSince(); return; }
 
     await cancelOurs();
 
@@ -129,5 +133,6 @@ export function syncSessionReminders(plan: Plan | null, prefs: ReminderPrefs, ct
 // Sign-out: drop every notification of ours, whatever its kind. They carry the account's plan.
 export async function clearSessionReminders(): Promise<void> {
   if (!isNative) return;
+  clearLadderSince();
   await cancelKinds([...OURS, "stretch"]);
 }

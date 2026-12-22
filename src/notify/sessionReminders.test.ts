@@ -261,4 +261,12 @@ describe("where the ladder starts counting on this device", () => {
     await syncSessionReminders(null, { enabled: true, time: "18:00", leadDays: 1 });
     expect(ladderSince()).toBe("2020-01-01");
   });
+
+  it("is dropped while reminders cannot be delivered, so that stretch is never counted", async () => {
+    const { ladderSince } = await import("./sessionReminders");
+    const { REMINDER_LADDER_SINCE_KEY } = await import("../constants");
+    localStorage.setItem(REMINDER_LADDER_SINCE_KEY, "2020-01-01");
+    await syncSessionReminders(null, { enabled: false, time: "18:00", leadDays: 1 });
+    expect(ladderSince()).toBe("");
+  });
 });

@@ -56,7 +56,7 @@
     "nextUp": "Prochain rappel : {{when}}",
     "nonePlanned": "Aucun rappel programmé pour l'instant. Crée un plan et la prochaine séance sera mise en file.",
     "denied": "Les notifications sont désactivées pour cette app. Active-les dans les réglages de ton appareil, puis réactive ce bouton.",
-    "paused": "En pause jusqu'à ta prochaine sortie ou un changement de plan."
+    "paused": "En pause jusqu'à ta prochaine sortie."
   },
   "disclosure": {
     "title": "Rappels d'entraînement",

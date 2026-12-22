@@ -120,7 +120,9 @@ function ladder(sessions: PlanSession[], {lastRun, since, today, ahead}: LadderO
       continue;
     }
     // The idle-days rule waits for one smaller ask to have gone out first (a once-a-week plan).
-    const due = streak >= CHECKIN_AFTER || (streak > SMALL_ASK_AFTER && daysBetween(start, s.date) >= CHECKIN_IDLE_DAYS);
+    // Idle days are measured to today when the future is not assumed untouched.
+    const upTo = ahead || s.date < today ? s.date : today;
+    const due = streak >= CHECKIN_AFTER || (streak > SMALL_ASK_AFTER && daysBetween(start, upTo) >= CHECKIN_IDLE_DAYS);
     rungs.set(s.id, crossed ? "quiet" : due ? "drift" : streak >= SMALL_ASK_AFTER ? "small" : "normal");
     if (due) crossed = true;
     if (ahead || s.date < today) {
