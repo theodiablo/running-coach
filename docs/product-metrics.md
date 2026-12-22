@@ -144,5 +144,6 @@ JWT. Both doors are checked in the function; anything else is 403.
 
 The same numbers, for any dates, are on the Stats page of the admin panel
 (`docs/admin-panel.md`), which reads `admin_metrics_range(from, to)` through
-the `admin` function. The dashboard door above predates it and stays for
-scripts; `ADMIN_USER_ID` is shared by both and may hold several ids.
+the `admin` function. The dashboard door above predates it and needs a
+Supabase `aal2` session, which no account has while Supabase MFA is off, so it
+stays shut; `ADMIN_USER_ID` is shared by both and may hold several ids.

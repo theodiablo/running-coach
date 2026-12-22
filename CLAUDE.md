@@ -331,8 +331,8 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
 - **The admin panel is its own site and bundle** (`src/admin/`, `npm run
   build:admin`, `admin.run.camboulive.solutions`); the app never imports it. Its
   one door is the `admin` edge function: a fixed list of actions behind
-  `ADMIN_USER_ID` + `aal2` + a recent authenticator code, every write audited
-  first. It renders strangers' text, so text only and `safeHref` for links; it
+  `ADMIN_USER_ID` + a recent authenticator code the function checks itself
+  (never Supabase MFA, which signs the phone out), every write audited first. It renders strangers' text, so text only and `safeHref` for links; it
   never shows a runner's data. Read `docs/admin-panel.md` before adding an action.
 - **Telemetry:** everything goes through the seam `src/telemetry/index.ts`; only
   `src/telemetry/posthog.ts` imports the SDK. Consent is opt-in, per-device, and

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ADMIN_ORIGIN, MAX_CODE_AGE_SEC, adminIds, allowedOrigin, checkAdmin, parseCrawlKey, parseEditionFix, parseRaceFix, parseRange, parseSeen,
+  ADMIN_ORIGIN, MAX_CODE_AGE_SEC, adminIds, allowedOrigin, checkAdmin, codeState, matchTotp, parseCrawlKey, parseEditionFix, parseRaceFix, parseRange, parseSeen, totpAt, totpKey,
 } from "../../supabase/functions/_shared/adminPanel.ts";
 
 const b64url = (obj: unknown) => btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -9,9 +9,8 @@ const jwt = (claims: Record<string, unknown>) => `${b64url({ alg: "ES256" })}.${
 const ADMIN = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
 const NOW = 1_800_000_000;
-const totp = (ago: number) => [{ method: "password", timestamp: NOW - 90000 }, { method: "totp", timestamp: NOW - ago }];
 const gate = (claims: Record<string, unknown>, userId: string | null = ADMIN, ids = [ADMIN]) =>
-  checkAdmin({ userId, jwt: jwt(claims), ids, nowSec: NOW });
+  checkAdmin({ userId, jwt: jwt(claims), ids });
 
 describe("adminIds", () => {
   it("reads one id or several, and drops anything that is not an id", () => {
@@ -24,33 +23,72 @@ describe("adminIds", () => {
 });
 
 describe("checkAdmin", () => {
-  it("admits an admin whose session carries a recent authenticator code", () => {
-    expect(gate({ sub: ADMIN, aal: "aal2", amr: totp(60), session_id: "s1" })).toEqual({ ok: true, sessionId: "s1" });
+  it("admits a listed account and names its session", () => {
+    expect(gate({ sub: ADMIN, session_id: "s1" })).toEqual({ ok: true, sessionId: "s1" });
   });
 
-  it("gives everyone else the same refusal, MFA or not", () => {
-    expect(gate({ sub: OTHER, aal: "aal2", amr: totp(60) }, OTHER)).toEqual({ ok: false, reason: "forbidden" });
-    expect(gate({ sub: OTHER, aal: "aal1" }, OTHER)).toEqual({ ok: false, reason: "forbidden" });
-    expect(gate({ sub: ADMIN, aal: "aal2", amr: totp(60) }, ADMIN, [])).toEqual({ ok: false, reason: "forbidden" });
-    expect(gate({ sub: ADMIN, aal: "aal2", amr: totp(60) }, null)).toEqual({ ok: false, reason: "forbidden" });
-    expect(checkAdmin({ userId: ADMIN, jwt: "garbage", ids: [ADMIN], nowSec: NOW })).toEqual({ ok: false, reason: "forbidden" });
+  it("gives everyone else the same refusal", () => {
+    expect(gate({ sub: OTHER, session_id: "s1" }, OTHER)).toEqual({ ok: false, reason: "forbidden" });
+    expect(gate({ sub: ADMIN, session_id: "s1" }, ADMIN, [])).toEqual({ ok: false, reason: "forbidden" });
+    expect(gate({ sub: ADMIN, session_id: "s1" }, null)).toEqual({ ok: false, reason: "forbidden" });
+    expect(checkAdmin({ userId: ADMIN, jwt: "garbage", ids: [ADMIN] })).toEqual({ ok: false, reason: "forbidden" });
   });
 
   it("refuses a token that belongs to another user than the verified one", () => {
-    expect(gate({ sub: OTHER, aal: "aal2", amr: totp(60) }, ADMIN)).toEqual({ ok: false, reason: "forbidden" });
+    expect(gate({ sub: OTHER, session_id: "s1" }, ADMIN)).toEqual({ ok: false, reason: "forbidden" });
   });
 
-  it("refuses the admin's password-only session, which is what the app holds", () => {
-    expect(gate({ sub: ADMIN, aal: "aal1", amr: [{ method: "password", timestamp: NOW }] })).toEqual({ ok: false, reason: "mfa_required" });
+  it("refuses a token with no session to tie a code to", () => {
+    expect(gate({ sub: ADMIN })).toEqual({ ok: false, reason: "forbidden" });
+    expect(gate({ sub: ADMIN, session_id: "" })).toEqual({ ok: false, reason: "forbidden" });
+    expect(gate({ sub: ADMIN, session_id: 7 })).toEqual({ ok: false, reason: "forbidden" });
+  });
+});
+
+describe("codeState", () => {
+  it("asks for a code until one was given, and again once it is old", () => {
+    expect(codeState(null, NOW)).toBe("code_required");
+    expect(codeState(Number.NaN, NOW)).toBe("code_required");
+    expect(codeState(NOW - 60, NOW)).toBe("ok");
+    expect(codeState(NOW - MAX_CODE_AGE_SEC, NOW)).toBe("ok");
+    expect(codeState(NOW - MAX_CODE_AGE_SEC - 1, NOW)).toBe("code_stale");
+    expect(codeState(NOW + 3600, NOW)).toBe("code_stale");
+  });
+});
+
+describe("authenticator code", () => {
+  // RFC 6238 appendix B, SHA-1: the secret is ASCII "12345678901234567890".
+  const RFC = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+  const key = totpKey(RFC)!;
+
+  it("matches the RFC 6238 test vectors", async () => {
+    expect(await totpAt(key, Math.floor(59 / 30))).toBe("287082");
+    expect(await totpAt(key, Math.floor(1111111109 / 30))).toBe("081804");
+    expect(await totpAt(key, Math.floor(20000000000 / 30))).toBe("353130");
   });
 
-  it("refuses an aal2 session whose code is old, missing, or dated in the future", () => {
-    expect(gate({ sub: ADMIN, aal: "aal2", amr: totp(MAX_CODE_AGE_SEC + 1) })).toEqual({ ok: false, reason: "mfa_stale" });
-    expect(gate({ sub: ADMIN, aal: "aal2", amr: totp(MAX_CODE_AGE_SEC) }).ok).toBe(true);
-    expect(gate({ sub: ADMIN, aal: "aal2" })).toEqual({ ok: false, reason: "mfa_stale" });
-    expect(gate({ sub: ADMIN, aal: "aal2", amr: [{ method: "password", timestamp: NOW }] })).toEqual({ ok: false, reason: "mfa_stale" });
-    expect(gate({ sub: ADMIN, aal: "aal2", amr: totp(-3600) })).toEqual({ ok: false, reason: "mfa_stale" });
-    expect(gate({ sub: ADMIN, aal: "aal2", amr: [{ method: "totp", timestamp: "now" }] })).toEqual({ ok: false, reason: "mfa_stale" });
+  it("accepts this step and one either side, and names the step", async () => {
+    const step = Math.floor(NOW / 30);
+    expect(await matchTotp(key, await totpAt(key, step), NOW)).toBe(step);
+    expect(await matchTotp(key, await totpAt(key, step - 1), NOW)).toBe(step - 1);
+    expect(await matchTotp(key, await totpAt(key, step + 1), NOW)).toBe(step + 1);
+    expect(await matchTotp(key, await totpAt(key, step - 2), NOW)).toBeNull();
+    expect(await matchTotp(key, await totpAt(key, step + 5), NOW)).toBeNull();
+  });
+
+  it("refuses anything that is not six digits", async () => {
+    const good = await totpAt(key, Math.floor(NOW / 30));
+    for (const bad of [undefined, null, 123456, "", "12345", `${good}0`, ` ${good}`, "abcdef", [good]]) {
+      expect(await matchTotp(key, bad, NOW)).toBeNull();
+    }
+  });
+
+  it("closes the door on a missing, malformed or short secret", () => {
+    expect(totpKey(undefined)).toBeNull();
+    expect(totpKey("")).toBeNull();
+    expect(totpKey("not base32!")).toBeNull();
+    expect(totpKey("GEZDGNBVGY3TQOJQ")).toBeNull();
+    expect(totpKey("gezd gnbv gy3t qojq gezd gnbv gy3t qojq")).not.toBeNull();
   });
 });
 
@@ -100,12 +138,13 @@ describe("request parsing", () => {
   });
 
   it("keeps only the displayed fields of what was seen", () => {
-    expect(parseSeen({ race: { name: "A", city: null, country: "ES", url: null, terrain: "road", verified: true } }))
-      .toEqual({ race: { name: "A", city: null, country: "ES", url: null, terrain: "road" } });
+    const race = { name: "A", city: null, country: "ES", url: null, terrain: "road", lat: 41.6, lng: -0.9, distances: [10, 21.1] };
+    expect(parseSeen({ race: { ...race, verified: true } })).toEqual({ race });
+    expect(parseSeen({ race: { ...race, distances: [{ a: 1 }] } })).toBeNull();
     expect(parseSeen({ edition: { date: "2027-03-14", distance_km: 10, elevation: 0 } }))
       .toEqual({ edition: { date: "2027-03-14", distance_km: 10, elevation: 0 } });
     expect(parseSeen(undefined)).toEqual({});
-    expect(parseSeen({ race: { name: { $ne: 1 }, city: null, country: null, url: null, terrain: null } })).toBeNull();
+    expect(parseSeen({ race: { ...race, name: { $ne: 1 } } })).toBeNull();
     expect(parseSeen({ race: { name: "A" } })).toBeNull();
     expect(parseSeen("race")).toBeNull();
   });

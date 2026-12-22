@@ -400,10 +400,13 @@ doesn't match `/pr/<n>/index.html`, and GoTrue falls back to the Site URL.
 it, skipping that while `ADMIN_DISTRIBUTION_ID` is unset. Going live:
 
 1. `terraform apply` from a workstation on the branch, before merging: it changes
-   `terraform_roles.tf` and the role boundary (above).
-2. `gh variable set ADMIN_DISTRIBUTION_ID --body "$(terraform output -raw admin_distribution_id)"`.
-3. Add `https://admin.run.camboulive.solutions` to Supabase Auth's redirect
-   allow-list.
+   `terraform_roles.tf` and the role boundary (above). Set
+   `TF_VAR_supabase_project_ref` to the production ref first: the panel's
+   Content-Security-Policy is built from it.
+2. Merge, then
+   `gh variable set ADMIN_DISTRIBUTION_ID --body "$(terraform output -raw admin_distribution_id)"`
+   and re-run the Deploy workflow: the admin jobs are skipped while the variable
+   is unset.
 
 The rest is in `../docs/admin-panel.md`.
 

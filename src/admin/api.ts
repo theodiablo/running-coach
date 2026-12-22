@@ -1,7 +1,7 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config";
 import { supabase } from "./client";
 
-// `forbidden`: not an admin. `mfa_required` / `mfa_stale`: enter a code. `rejected`: a rule refused the change.
+// `forbidden`: not an admin. `code_required` / `code_stale`: enter a code. `rejected`: a rule refused the change.
 export class ApiError extends Error {
   readonly code: string;
   constructor(code: string, detail?: string) {

@@ -17,17 +17,21 @@ async function loadJobs(): Promise<JobRun[]> {
     const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) ?? "null") as { at: number; runs: JobRun[] } | null;
     if (cached && Date.now() - cached.at < CACHE_MS) return cached.runs;
   } catch { /* a broken cache is just a miss */ }
+  let complete = true;
   const runs = await Promise.all(JOBS.map(async (j): Promise<JobRun> => {
     try {
       const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${j.file}/runs?per_page=1&branch=main&status=completed`);
+      if (!res.ok) throw new Error(String(res.status));
       const body = (await res.json()) as { workflow_runs?: { conclusion: string | null; created_at: string; html_url: string }[] };
       const run = body.workflow_runs?.[0];
       return { ...j, conclusion: run?.conclusion ?? null, at: run?.created_at ?? null, url: safeHref(run?.html_url) };
     } catch {
+      complete = false;
       return { ...j, conclusion: null, at: null, url: null };
     }
   }));
-  try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), runs })); } catch { /* storage full or off */ }
+  // A rate-limited answer is not kept: it would hide a failed job for ten minutes.
+  if (complete) try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), runs })); } catch { /* storage full or off */ }
   return runs;
 }
 

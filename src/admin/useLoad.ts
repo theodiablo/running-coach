@@ -4,7 +4,7 @@ import { ApiError, call } from "./api";
 // Views report a failed call here; the shell sends an expired code back to the authenticator screen.
 export const AuthFailure = createContext<(err: ApiError) => void>(() => {});
 
-const AUTH_CODES = new Set(["signed_out", "forbidden", "mfa_required", "mfa_stale"]);
+const AUTH_CODES = new Set(["signed_out", "forbidden", "code_required", "code_stale"]);
 export const isAuthError = (err: ApiError): boolean => AUTH_CODES.has(err.code);
 
 export const toApiError = (err: unknown): ApiError =>

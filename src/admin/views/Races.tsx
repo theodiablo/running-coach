@@ -15,9 +15,10 @@ type CrawlKey = { source: string; source_key: string; date: string };
 type Target = { title: string; race: Race | null; edition: Edition | null; item: CrawlKey | null };
 
 const keyOf = (i: CrawlItem): CrawlKey => ({ source: i.source, source_key: i.source_key, date: i.date });
-const crawlTarget = (i: CrawlItem): Target => ({
-  title: i.race?.name ?? i.candidate.name ?? i.source_key, race: i.race, edition: i.edition, item: keyOf(i),
-});
+// A review item added nothing: it acts on the item alone, never on the race it was matched to.
+const crawlTarget = (i: CrawlItem): Target => i.status === "review"
+  ? { title: i.candidate.name ?? i.source_key, race: null, edition: null, item: keyOf(i) }
+  : { title: i.race?.name ?? i.candidate.name ?? i.source_key, race: i.race, edition: i.edition, item: keyOf(i) };
 
 const verify = (t: Target, fix: { race?: Record<string, unknown>; edition?: Record<string, unknown> }, note: string) =>
   call("race.verify", {
@@ -25,7 +26,10 @@ const verify = (t: Target, fix: { race?: Record<string, unknown>; edition?: Reco
     race: fix.race ?? {}, edition: fix.edition ?? {}, note,
     // What was on screen: the server refuses a row its owner changed since.
     seen: {
-      ...(t.race && { race: { name: t.race.name, city: t.race.city, country: t.race.country, url: t.race.url, terrain: t.race.terrain } }),
+      ...(t.race && { race: {
+        name: t.race.name, city: t.race.city, country: t.race.country, url: t.race.url, terrain: t.race.terrain,
+        lat: t.race.lat, lng: t.race.lng, distances: t.race.distances,
+      } }),
       ...(t.edition && { edition: { date: t.edition.date, distance_km: t.edition.distance_km, elevation: t.edition.elevation } }),
     },
   });
@@ -38,7 +42,8 @@ const reject = (t: Target, note: string) =>
     item: t.item, note,
   });
 
-const numOrNull = (s: string): number | null => (s.trim() === "" || Number.isNaN(Number(s)) ? null : Number(s));
+// A typed number, comma or point; NaN when it does not parse or was cleared.
+const toNum = (s: string): number => (s.trim() === "" ? NaN : Number(s.trim().replace(",", ".")));
 
 // Corrects what the organiser's site says differently, then verifies. Only changed fields are sent.
 function FixDialog({ target, onClose, onDone }: { target: Target; onClose: () => void; onDone: () => void }) {
@@ -50,25 +55,39 @@ function FixDialog({ target, onClose, onDone }: { target: Target; onClose: () =>
     note: "",
   });
   const { busy, error, run } = useAction();
+  const [invalid, setInvalid] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((v) => ({ ...v, [k]: e.target.value }));
 
   const submit = async () => {
     const r: Record<string, unknown> = {}, ed: Record<string, unknown> = {};
+    // A number that does not parse must not be dropped quietly: the old value would be published.
+    const bad = [
+      race && race.lat !== null && Number.isNaN(toNum(f.lat)) && "latitude",
+      race && race.lng !== null && Number.isNaN(toNum(f.lng)) && "longitude",
+      race && (f.lat.trim() !== "" && Number.isNaN(toNum(f.lat))) && "latitude",
+      race && (f.lng.trim() !== "" && Number.isNaN(toNum(f.lng))) && "longitude",
+      edition && Number.isNaN(toNum(f.distance)) && "distance",
+      edition && Number.isNaN(toNum(f.elevation)) && "climb",
+      edition && !f.date && "date",
+      race && !f.name.trim() && "name",
+    ].filter(Boolean);
+    setInvalid(bad.length ? `Check the ${[...new Set(bad)].join(", ")}.` : null);
+    if (bad.length) return;
     if (race) {
       if (f.name.trim() !== race.name) r.name = f.name.trim();
       if (f.city.trim() !== (race.city ?? "")) r.city = f.city.trim();
       if (f.country.trim().toUpperCase() !== (race.country ?? "")) r.country = f.country.trim().toUpperCase();
       if (f.url.trim() !== (race.url ?? "")) r.url = f.url.trim();
       if (f.terrain !== (race.terrain ?? "")) r.terrain = f.terrain;
-      const lat = numOrNull(f.lat), lng = numOrNull(f.lng);
-      if (lat !== null && lat !== race.lat) r.lat = lat;
-      if (lng !== null && lng !== race.lng) r.lng = lng;
+      const lat = toNum(f.lat), lng = toNum(f.lng);
+      if (!Number.isNaN(lat) && lat !== race.lat) r.lat = lat;
+      if (!Number.isNaN(lng) && lng !== race.lng) r.lng = lng;
     }
     if (edition) {
-      const km = numOrNull(f.distance), up = numOrNull(f.elevation);
-      if (f.date && f.date !== edition.date) ed.date = f.date;
-      if (km !== null && km !== edition.distance_km) ed.distance_km = km;
-      if (up !== null && up !== edition.elevation) ed.elevation = Math.round(up);
+      const km = toNum(f.distance), up = Math.round(toNum(f.elevation));
+      if (f.date !== edition.date) ed.date = f.date;
+      if (km !== edition.distance_km) ed.distance_km = km;
+      if (up !== edition.elevation) ed.elevation = up;
     }
     if (await run(() => verify(target, { race: r, edition: ed }, f.note))) onDone();
   };
@@ -112,7 +131,8 @@ function FixDialog({ target, onClose, onDone }: { target: Target; onClose: () =>
         </Notice>
       )}
       {target.item && text("note", "What you checked (kept on the crawl item)")}
-      {error && <Notice tone="error" live>{error}</Notice>}
+      {edition && <p className="text-xs text-fg-muted">A distance the race does not list yet is added to its distances.</p>}
+      {(invalid ?? error) && <Notice tone="error" live>{invalid ?? error}</Notice>}
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
         <Button disabled={busy} onClick={() => { void submit(); }}>Save and verify</Button>
@@ -176,7 +196,12 @@ function CrawlRow({ item, onOpen, onChanged }: { item: CrawlItem; onOpen: (d: Di
     <li className="px-3 py-3 border-t border-line first:border-t-0 space-y-2">
       <div className="flex flex-wrap items-start gap-3">
         <Pill tone={inserted ? "accent" : "warn"}>{inserted ? "added" : "review"}</Pill>
-        <div className="flex-1 min-w-0"><RaceLines race={item.race} edition={item.edition} fallback={item.candidate} /></div>
+        <div className="flex-1 min-w-0">
+          {inserted
+            ? <RaceLines race={item.race} edition={item.edition} fallback={item.candidate} />
+            : <RaceLines race={null} edition={null} fallback={item.candidate} />}
+          {!inserted && item.race && <p className="text-xs text-fg-muted break-words">Matched in the catalogue: {item.race.name}</p>}
+        </div>
         <div className="text-sm text-right">
           <p className="tabular-nums">{day(item.edition?.date ?? item.date)}</p>
           <p className="text-xs text-fg-muted break-all">{source ? <ExtLink href={source}>{item.source}</ExtLink> : item.source}{source && ` (${new URL(source).hostname})`}</p>
@@ -191,7 +216,7 @@ function CrawlRow({ item, onOpen, onChanged }: { item: CrawlItem; onOpen: (d: Di
               <Button size="sm" variant="outline" onClick={() => onOpen({ kind: "fix", target })}>Fix and verify</Button>
             </>
           : <Button size="sm" variant="outline" disabled={busy}
-              onClick={() => { void run(() => verify({ ...target, race: null, edition: null }, {}, "handled by hand")).then((ok) => { if (ok) onChanged(); }); }}>
+              onClick={() => { void run(() => verify(target, {}, "handled by hand")).then((ok) => { if (ok) onChanged(); }); }}>
               Mark as handled
             </Button>}
         <Button size="sm" variant="quiet-danger" onClick={() => onOpen({ kind: "reject", target })}>Reject</Button>
@@ -224,7 +249,7 @@ function ContributionRow({ c, onOpen, onChanged }: { c: Contribution; onOpen: (d
         ))}
       </ul>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={busy} onClick={() => { void run(verifyAll).then((ok) => { if (ok) onChanged(); }); }}>Verify all</Button>
+        <Button size="sm" disabled={busy} onClick={() => { void run(verifyAll).then(onChanged); }}>Verify all</Button>
         {!c.editions.length && <>
           <Button size="sm" variant="outline" onClick={() => onOpen({ kind: "fix", target: targets[0]! })}>Fix and verify</Button>
           <Button size="sm" variant="quiet-danger" onClick={() => onOpen({ kind: "reject", target: targets[0]! })}>Reject</Button>

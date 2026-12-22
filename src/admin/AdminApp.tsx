@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Notice } from "../components/ui/Notice";
@@ -33,6 +33,8 @@ const tabFromHash = (): TabId => TABS.find((t) => `#${t.id}` === window.location
 export function AdminApp() {
   const [stage, setStage] = useState<Stage>("loading");
   const [tab, setTab] = useState<TabId>(tabFromHash);
+  const stageRef = useRef(stage);
+  useEffect(() => { stageRef.current = stage; }, [stage]);
 
   // Where a session stands: no authenticator code yet, refused by the server, or in.
   const evaluate = useCallback(async () => {
@@ -44,7 +46,10 @@ export function AdminApp() {
       setStage("ready");
     } catch (err) {
       const code = toApiError(err).code;
-      setStage(code === "mfa_required" || code === "mfa_stale" ? "mfa" : code === "forbidden" ? "denied" : "error");
+      const next: Stage = code === "code_required" || code === "code_stale" ? "mfa" : code === "forbidden" ? "denied" : "error";
+      // A recheck that only hit a network blip must not tear down an open panel.
+      if (next === "error" && (stageRef.current === "ready" || stageRef.current === "mfa")) return;
+      setStage(next);
     }
   }, []);
 
@@ -76,7 +81,7 @@ export function AdminApp() {
       <main className="min-h-screen bg-page text-fg flex items-center justify-center p-4">
         {stage === "loading" && <p className="text-sm text-fg-muted" role="status">Loading…</p>}
         {stage === "signedOut" && <SignIn />}
-        {stage === "mfa" && <Mfa onDone={() => { setStage("loading"); void evaluate(); }} onSignOut={signOut} />}
+        {stage === "mfa" && <Mfa onDone={() => { void evaluate(); }} onDenied={() => { void evaluate(); }} onSignOut={signOut} />}
         {(stage === "denied" || stage === "error") && (
           <Card variant="bordered" padding="lg" className="w-full max-w-sm space-y-4">
             <Notice tone={stage === "denied" ? "error" : "warn"} live>
