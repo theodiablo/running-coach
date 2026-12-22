@@ -9,7 +9,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { FIXED_ISO, USER_ID, buildAppState, fakeSession } from "./fixtures.mjs";
+import { FIXED_ISO, USER_ID, buildAppState, buildRoute, fakeSession } from "./fixtures.mjs";
 import { compareDirs } from "./compare.mjs";
 import { groupStart, screens } from "./screens.mjs";
 
@@ -65,6 +65,7 @@ function supabaseHandler(ctx) {
       const row = { id: USER_ID, premium_until: null, premium_since: null, public_name: null };
       return json(route, req.headers().accept?.includes("pgrst.object") ? row : [row]);
     }
+    if (p === "/rest/v1/run_routes" && m === "GET" && url.searchParams.has("id")) return json(route, req.headers().accept?.includes("pgrst.object") ? buildRoute() : [buildRoute()]);
     if (p.startsWith("/rest/v1/rpc/")) return json(route, p.endsWith("race_field") ? { joined: 0 } : []);
     if (p.startsWith("/rest/v1/")) return req.headers().accept?.includes("pgrst.object") ? json(route, { code: "PGRST116", message: "no rows", details: "", hint: "" }, 406) : json(route, [], 200, { "content-range": "*/0" });
     if (p.startsWith("/functions/v1/")) return json(route, {});

@@ -1,6 +1,7 @@
 // Deterministic signed-in fixtures: session, profile and an app_state blob built with the app's own buildPlan.
 export const FIXED_ISO = "2026-10-14T10:00:00.000Z"; // a Wednesday
 export const USER_ID = "00000000-0000-4000-8000-000000000001";
+const ROUTE_ID = "00000000-0000-4000-8000-0000000000a1";
 const DAY = 86400000;
 const RACE_DATE = "2026-11-29";
 const GOAL_SEC = 6600;
@@ -63,6 +64,8 @@ export async function buildAppState(vite) {
   runs.sort((a, b) => (a.date < b.date ? 1 : -1));
   runs.forEach((r) => { for (const k of Object.keys(r)) if (r[k] === undefined) delete r[k]; });
 
+  runs[0].routeId = ROUTE_ID;
+
   const settings = {
     raceDate: RACE_DATE, goalSec: GOAL_SEC, distanceKm: 21.1, raceElevation: 120, name: "Alex",
     birthYear: 1988, age: 38, maxHR: 190, restHR: 55, onboarded: true, onboardStep: 0, intent: "race",
@@ -72,4 +75,15 @@ export async function buildAppState(vite) {
     feedbackSent: true, guidanceTourSeen: true, stretchSuggest: false, reviewPrompt: { done: "never" },
   };
   return { settings, plan, runs, races: { participations: [], seenBadges: [] }, stretch: [] };
+}
+
+// A 6 km out-and-back-ish loop with hills and a heart-rate stream, so run details render the chart, zones and splits.
+export function buildRoute() {
+  const points = [], hrSamples = [], n = 240, stepSec = 9;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * 2 * Math.PI;
+    points.push([48.85 + 0.0086 * Math.sin(a), 2.35 + 0.013 * Math.cos(a), i * stepSec * 1000, Math.round(60 + 25 * Math.sin(a * 2))]);
+    hrSamples.push({ t: i * stepSec * 1000, bpm: Math.round(132 + 40 * (i / n) + 6 * Math.sin(a * 5)) });
+  }
+  return { id: ROUTE_ID, points, stats: { km: 6, durationSec: n * stepSec, elevation: 50, hrSamples } };
 }
