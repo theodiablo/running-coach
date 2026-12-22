@@ -32,6 +32,7 @@ export function HelpPage({ settings }: { settings?: SettingsState }) {
           const expanded = open === id;
           return (
             <Card key={id} padding="none" className="overflow-hidden">
+              {/* oxlint-disable-next-line local/no-raw-button -- accordion header that is the whole Card */}
               <button type="button" onClick={() => { setOpen(expanded ? null : id); if (!expanded) track("explainer_opened", { topic: id, from: "help" }); }} aria-expanded={expanded}
                 className="w-full flex items-center gap-3 p-4 text-left hover:bg-raised/40 transition-colors">
                 <Icon size={18} className="text-accent-fg shrink-0"/>

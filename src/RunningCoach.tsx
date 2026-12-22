@@ -1712,6 +1712,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         style={{height:"calc(44px + var(--safe-top))", paddingTop:"var(--safe-top)"}}>
         {/* The brand mark doubles as the way Home from anywhere. No aria-label:
             the wordmark beside it is the accessible name. */}
+        {/* oxlint-disable-next-line local/no-raw-button -- the header brand mark is the wordmark itself */}
         <button onClick={goHome} title={t("app.header.home")}
           className="flex items-center gap-1.5 -mx-1 px-1 py-1 rounded-lg hover:bg-surface transition-colors">
           <BrandLogo size={15} className="text-accent-fg"/>
@@ -1725,11 +1726,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
             // Labelled, not icon-only: a speech bubble alone doesn't say "AI
             // coach". The cog beside it stays bare on purpose — see the comment
             // there. No aria-label: the visible text is the accessible name.
+            // oxlint-disable-next-line local/no-raw-button -- header pill sized to the 44px app bar, outside the button sizes
             <button onClick={() => openCoach(null, "header")} title={t("app.header.coachTitle")}
               className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-semibold text-accent-fg hover:text-accent-fg-soft rounded-full border border-accent/50 bg-accent/10 hover:bg-accent/20 transition-colors">
               <MessageCircle size={14}/>{t("app.header.coach")}
             </button>
           )}
+          {/* oxlint-disable-next-line local/no-raw-button -- bordered header icon paired with the Coach pill */}
           <button onClick={openSettings} aria-label={t("app.header.settings")}
             className="flex items-center justify-center text-fg-muted hover:text-fg p-1.5 rounded-lg border border-line hover:border-line-hover hover:bg-surface transition-colors">
             <Settings size={15}/>

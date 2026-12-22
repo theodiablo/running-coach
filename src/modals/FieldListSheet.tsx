@@ -7,6 +7,8 @@ import { aboutYourTime } from "../raceField";
 import type { FieldName } from "../raceField";
 import { reportRace } from "../races";
 import { ConfirmButtons } from "../components/ModalPrimitives";
+import { TextButton } from "../components/ui/TextButton";
+import { Button } from "../components/ui/Button";
 
 // Who's running (docs/race-field.md): the runners who chose to show their name, to a
 // runner who joined. No ids reach the client, so a report carries only the name text.
@@ -72,10 +74,9 @@ export function FieldListSheet({ editionId, count, named, goalSec, canChange, on
                 {n.goalSec != null && <span className="block text-xs text-fg-muted">{t("races.field.list.goal", { time: fmt.dur(n.goalSec) })}</span>}
               </span>
               {!n.me && (
-                <button type="button" onClick={() => setReporting(n.name)} aria-label={t("races.field.list.report", { name: n.name })}
-                  className="shrink-0 w-9 h-9 grid place-items-center rounded-lg text-fg-faint hover:text-fg-subtle">
+                <Button variant="ghost" size="lg" iconOnly className="shrink-0" onClick={() => setReporting(n.name)} aria-label={t("races.field.list.report", { name: n.name })}>
                   <Flag size={15}/>
-                </button>
+                </Button>
               )}
             </li>
           ))}
@@ -99,9 +100,9 @@ export function FieldListSheet({ editionId, count, named, goalSec, canChange, on
           {me ? t("races.field.list.appearAs", { name: me.name }) : t("races.field.list.appearCount")}
         </p>
         {canChange && (
-          <button type="button" onClick={onChange} className="shrink-0 text-xs font-semibold text-accent-fg-soft hover:text-accent-fg-pale">
+          <TextButton tone="accent-soft" size="xs" strong underline={false} className="shrink-0" onClick={onChange}>
             {t("races.field.card.change")}
-          </button>
+          </TextButton>
         )}
       </div>
       <p className="text-xs text-fg-faint">{t("races.field.list.footer")}</p>

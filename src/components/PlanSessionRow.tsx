@@ -101,6 +101,7 @@ export function PlanSessionRow({
         <div className="flex items-center gap-2 mt-0.5">
           <p className="text-xs text-fg-muted flex-1 min-w-0">{meta}</p>
           {onEdit && (
+            // oxlint-disable-next-line local/no-raw-button -- compact accent action fitted into the session row header
             <button onClick={e => { e.stopPropagation(); onEdit(); }}
               className="flex items-center gap-1 text-xs font-semibold px-2 py-1 -my-1 rounded-lg text-accent-fg-soft hover:bg-accent/10 transition-colors flex-shrink-0">
               <Pencil size={12}/>{t("plan.session.change")}
@@ -133,16 +134,19 @@ export function PlanSessionRow({
         {menuOpen && (
           <div
             className="absolute right-3 bottom-[calc(100%+6px)] z-20 w-56 rounded-xl bg-surface border border-line-strong shadow-2xl overflow-hidden animate-expand">
+            {/* oxlint-disable-next-line local/no-raw-button -- popover menu item */}
             <button onClick={() => { setMenuOpen(false); onAskCoach(); }}
               className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-fg-soft hover:bg-raised transition-colors border-b border-line/60">
               <MessageCircle size={14} className="text-accent-fg"/>{t("plan.session.askCoach")}
             </button>
             {onFindRoute && (
+              // oxlint-disable-next-line local/no-raw-button -- popover menu item
               <button onClick={() => { setMenuOpen(false); onFindRoute(); }}
                 className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-fg-soft hover:bg-raised transition-colors border-b border-line/60">
                 <Route size={14} className="text-info-bright"/>{t("routeFinder.button")}
               </button>
             )}
+            {/* oxlint-disable-next-line local/no-raw-button -- popover menu item */}
             <button onClick={() => { setMenuOpen(false); onSkip(); }}
               className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-fg-muted hover:bg-raised transition-colors">
               <SkipForward size={14}/>{t("plan.session.skip")}

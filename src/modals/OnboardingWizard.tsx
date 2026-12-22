@@ -59,6 +59,7 @@ import { addDays, ymd, fmt } from "../utils/format";
 import { OPEN_BLOCK_WEEKS } from "../utils/openBlocks";
 import type { CatalogueEdition, CatalogueRace, GoalKind, HealthAck, HrMethod, Intent, JoinedEdition, OpenTarget, RunsWith, SettingsState, WatchBrand } from "../types";
 import { useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 type OnboardingProgress = Partial<SettingsState>;
 type OnboardingCompletePayload = {
@@ -515,7 +516,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   )}
                   {search.status === "error" && (
                     <p className="text-xs text-fg-muted">{t("races.find.searchFailed")}{" "}
-                      <button onClick={search.retry} className="text-accent-fg font-semibold">{t("races.find.retry")}</button></p>
+                      <TextButton tone="accent" strong underline={false} onClick={search.retry}>{t("races.find.retry")}</TextButton></p>
                   )}
                   {search.status === "ready" && editionResults.length === 0 && (
                     <p className="text-xs text-fg-faint">{nearMe ? t("races.find.noneInRadius", { radius }) : t("races.find.noMatch")}</p>
@@ -625,10 +626,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 <StylePicker value={effectiveStyle} onChange={setPlanStyle} recommended={recommendedStyle}
                   runWalk={ratio} onRunWalkChange={setRatio} onlyPicked={!styleOpen}/>
                 {!styleOpen && (
-                  <button type="button" onClick={() => setStyleOpen(true)}
-                    className="mt-2 text-sm font-semibold text-accent-fg-soft hover:text-accent-fg underline underline-offset-2">
+                  <TextButton tone="accent-soft" size="sm" strong className="mt-2" onClick={() => setStyleOpen(true)}>
                     {t("onboarding.week.changeStyle")}
-                  </button>
+                  </TextButton>
                 )}
               </div>
               <Button size="lg" fullWidth onClick={() => go("hr", {planSessions, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta})}>{t("onboarding.continue")}</Button>
@@ -667,10 +667,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
 
               <div>
                 {!(parseInt(maxHR, 10) || 0) && (
-                  <button type="button" onClick={estimateHR}
-                    className="text-xs text-info-fg hover:text-info-fg-pale underline underline-offset-2 transition-colors">
+                  <TextButton tone="info" size="xs" onClick={estimateHR}>
                     {t("onboarding.hr.dontKnow")}
-                  </button>
+                  </TextButton>
                 )}
                 {maxHRHint && <p className="text-xs text-fg-faint mt-1.5">{maxHRHint}</p>}
               </div>
@@ -859,6 +858,7 @@ const TileLabel = ({ id, children }: { id: string; children: string }) => <p id=
 function IntentCard({ icon, name, live, onClick }: { icon: ReactNode; name: "race" | "fitness" | "live"; live?: boolean; onClick: () => void }) {
   const { t } = useTranslation();
   return (
+    // oxlint-disable-next-line local/no-raw-button -- onboarding intent card, bespoke (docs/design-system.md)
     <button type="button" onClick={onClick}
       className={"w-full text-left rounded-2xl p-4 border transition-colors flex items-start gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg " +
         (live ? "bg-ok/5 border-ok/40 hover:border-ok-bright/70" : "bg-surface border-line hover:border-accent-fg/60")}>

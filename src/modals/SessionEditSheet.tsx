@@ -17,6 +17,7 @@ import {
   type PlanIssue, type SessionEdit,
 } from "../utils/planEdit";
 import type { Plan, PlanSession, RunType } from "../types";
+import { TextButton } from "../components/ui/TextButton";
 
 export type SessionEditTarget =
   | { kind: "edit"; session: PlanSession; weekNumber: number }
@@ -118,7 +119,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
       {list.map((i, n) => <p key={n} className="mt-1 text-warn-fg-pale/90">{issueText(i)}</p>)}
       <p className="mt-1 text-2xs text-fg-muted">
         {t("plan.editor.yourCall")}{" "}
-        <button onClick={onAskCoach} className="font-semibold text-accent-fg-soft underline underline-offset-2">{t("plan.editor.askCoach")}</button>
+        <TextButton tone="accent-soft" strong onClick={onAskCoach}>{t("plan.editor.askCoach")}</TextButton>
       </p>
     </Notice>
   );
@@ -163,6 +164,7 @@ export function SessionEditSheet({ plan, target, today, onSave, onAskCoach, onCl
                 const on = d === date;
                 const busy = (viewWeek?.sessions || []).filter(s => s.date === d && s.id !== orig?.id && !s.skipped);
                 return (
+                  // oxlint-disable-next-line local/no-raw-button -- seven day cells, each with date and session dot
                   <button key={d} onClick={() => setDate(d)} disabled={!on && !canPlaceOn(plan, d, today)}
                     aria-pressed={on} aria-label={dayName(weekday(d)) + " " + fmt.sht(d)}
                     className={chip(on) + " py-1.5 flex flex-col items-center gap-0.5"}>

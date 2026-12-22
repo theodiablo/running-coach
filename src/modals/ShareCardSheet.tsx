@@ -20,8 +20,8 @@ import type { LinkPublish } from "../share/shareLinkPublish";
 import { shareClosed, shareHandedOff, shareOpened } from "../share/shareEvents";
 import type { ShareEntry } from "../share/shareEvents";
 import { CardSheet, CardToggle } from "./CardSheet";
-import { cardChip } from "./cardChip";
 import type { CardSheetEvents, CardShareLink } from "./CardSheet";
+import { Chip } from "../components/ui/Chip";
 
 export type ShareCardProps = CardSource & {
   // Where the builder was opened from, for the share counter.
@@ -178,9 +178,9 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
         <div role="group" aria-label={t("shareCard.styleGroup")}
           className="grid gap-2" style={{ gridTemplateColumns: `repeat(${offered.length}, minmax(0, 1fr))` }}>
           {offered.map(s => (
-            <button key={s} type="button" aria-pressed={style === s} onClick={() => setStyle(s)} className={cardChip(style === s)}>
+            <Chip key={s} size="md" on={style === s} onClick={() => setStyle(s)}>
               {t(`shareCard.styles.${s}`)}
-            </button>
+            </Chip>
           ))}
         </div>
       )}

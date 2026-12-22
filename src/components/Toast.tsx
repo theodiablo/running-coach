@@ -1,4 +1,5 @@
 import { Medal } from "lucide-react";
+import { TextButton } from "./ui/TextButton";
 
 // Presentational only: the auto-dismiss timer lives in the parent. `action` renders an inline button (e.g. Undo);
 // `closing` (parent's usePresence) swaps in the exit animation; `type === "badge"` is the celebratory unlock variant.
@@ -16,10 +17,9 @@ export function Toast({msg, type, action, closing}: { msg: string; type: string;
         {isBadge && <Medal size={16} className="flex-shrink-0 text-accent-fg animate-pop"/>}
         <span>{msg}</span>
         {action && (
-          <button onClick={action.onClick}
-            className="flex-shrink-0 underline underline-offset-2 font-semibold hover:opacity-80">
+          <TextButton tone="inherit" strong className="flex-shrink-0" onClick={action.onClick}>
             {action.label}
-          </button>
+          </TextButton>
         )}
       </div>
     </div>

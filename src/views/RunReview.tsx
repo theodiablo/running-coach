@@ -22,6 +22,7 @@ import {
 } from "../utils/runForm";
 import type { RunPrefill } from "../utils/runPrefill";
 import { useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 const RUN_TYPES = ["EASY", "LONG", "TEMPO", "INTERVALS", "RACE", "WALK"];
 const SKETCH_W = 320, SKETCH_H = 112;
@@ -144,10 +145,9 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
         )}
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 mt-3 border-t border-line text-xs text-fg-muted">
           <span>{provenance}</span>
-          <button type="button" onClick={() => setCorrecting(c => !c)} aria-expanded={correcting} aria-controls={correcting ? fid("correct") : undefined}
-            className="font-semibold text-accent-fg-soft hover:text-accent-fg-pale underline underline-offset-2">
+          <TextButton tone="accent-soft" strong onClick={() => setCorrecting(c => !c)} aria-expanded={correcting} aria-controls={correcting ? fid("correct") : undefined}>
             {correcting ? t("log.review.correctDone") : t("log.review.correct")}
-          </button>
+          </TextButton>
         </div>
         {correcting && (
           <div id={fid("correct")} className="px-4 pb-4 pt-1 space-y-3 border-t border-line animate-expand">
@@ -180,25 +180,22 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
               <Notice tone="warn" live icon={<AlertTriangle size={14}/>}>
                   <p>{t(warning.kind === "fast" ? "log.fields.paceFast" : "log.fields.paceSlow", { pace: fmt.pace(warning.pace) })}</p>
                   {edited && recordedFine && (
-                    <button type="button" onClick={resetMeasured} className="mt-1 font-semibold underline underline-offset-2">
+                    <TextButton tone="inherit" strong className="mt-1" onClick={resetMeasured}>
                       {t("log.review.useRecorded", { value: recorded.km && !indoor
                         ? `${recorded.km} km, ${fmt.dur(durToSec(recorded.dur))}` : fmt.dur(durToSec(recorded.dur)) })}
-                    </button>
+                    </TextButton>
                   )}
               </Notice>
             )}
             {edited && !warning && (
-              <button type="button" onClick={resetMeasured} className="text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2">
-                {t("log.review.backToRecorded")}
-              </button>
+              <TextButton size="xs" onClick={resetMeasured}>{t("log.review.backToRecorded")}</TextButton>
             )}
           </div>
         )}
       </Card>
 
       {session && (
-        <div className="flex gap-2.5 bg-accent/10 border border-accent/25 rounded-xl px-3.5 py-3 mb-5">
-          <Check size={16} className="text-accent-fg-soft shrink-0 mt-0.5"/>
+        <Notice tone="accent" icon={<Check size={16}/>} className="mb-5">
           <div className="space-y-0.5">
             <p className="text-sm font-semibold text-fg">
               {offered
@@ -208,19 +205,17 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
             {target && <p className="text-sm text-accent-fg-pale">{target}</p>}
             <p className="text-xs text-fg-muted">{t("log.session.ticksOff")}</p>
             {offered && (
-              <button type="button" onClick={() => setDeclined(true)}
-                className="pt-1.5 text-sm font-semibold text-fg-soft hover:text-fg underline underline-offset-2">
+              <TextButton tone="soft" size="sm" strong className="pt-1.5" onClick={() => setDeclined(true)}>
                 {t("log.session.decline")}
-              </button>
+              </TextButton>
             )}
           </div>
-        </div>
+        </Notice>
       )}
       {undoable && prefill.session && (
-        <button type="button" onClick={() => setDeclined(false)}
-          className="w-full text-xs text-fg-faint hover:text-fg-subtle underline underline-offset-2 mb-5">
+        <TextButton tone="faint" size="xs" className="w-full mb-5" onClick={() => setDeclined(false)}>
           {t("log.session.declineUndo", { date: fmt.sht(prefill.session.date) })}
-        </button>
+        </TextButton>
       )}
       {linked && !fits && (
         <Notice tone="warn" className="mb-5">{t("log.session.noLongerFits", { date: fmt.sht(linked.date) })}</Notice>
@@ -250,6 +245,7 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
           {/* Nothing picked is "didn't say" (EFFORT_UNSET), never a middle value; a second tap clears it. */}
           <div className="grid grid-cols-10 gap-1">
             {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
+              // oxlint-disable-next-line local/no-raw-button -- ten equal cells of a 1-10 scale: Chip cells are shorter with smaller digits
               <button key={n} type="button" aria-pressed={effort === n} aria-label={t("log.review.effortButton", { value: n })}
                 onClick={() => set("effort", effort === n ? EFFORT_UNSET : n)}
                 className={"h-9 rounded-lg border text-sm font-semibold tabular-nums transition-colors " + (effort === n
@@ -289,10 +285,9 @@ export function RunReview({ addRuns, onDone, onDiscard, onSaved, prefill }: RunR
           <p className="text-xs text-danger-fg text-center -mt-2">{t("log.validation.fixAbove")}</p>
         )}
         {onDiscard && (
-          <button type="button" onClick={() => setDiscarding(true)}
-            className="block mx-auto text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2 py-1">
+          <TextButton size="xs" className="block mx-auto py-1" onClick={() => setDiscarding(true)}>
             {t(indoor ? "log.review.discardSession" : "log.review.discard")}
-          </button>
+          </TextButton>
         )}
       </div>
       {discarding && onDiscard && (

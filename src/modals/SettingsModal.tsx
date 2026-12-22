@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReminderContext } from "../utils/sessionReminders";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, LogOut, MessageSquare, Star } from "lucide-react";
+import { ChevronRight, LogOut, MessageSquare, Star, X } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
 import { SettingsHub } from "./settings/SettingsHub";
 import { SubPage } from "./settings/SubPage";
@@ -17,6 +17,7 @@ import { track } from "../telemetry";
 import { listMyCards, shareLinksOn } from "../share/shareLinkPublish";
 import type { User } from "@supabase/supabase-js";
 import type { Plan, SettingsPage, SettingsState, UserContextState } from "../types";
+import { Button } from "../components/ui/Button";
 
 type SettingsModalProps = {
   canRate?: boolean | undefined;
@@ -101,7 +102,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
       <header className="flex items-center justify-between px-4 border-b border-line-subtle shrink-0"
         style={{height:"calc(44px + var(--safe-top))", paddingTop:"var(--safe-top)"}}>
         <span className="text-sm font-semibold">{t("settings.title")}</span>
-        <button onClick={onClose} aria-label={t("common.close")} className="text-fg-muted hover:text-fg text-lg leading-none px-1">x</button>
+        <Button variant="ghost" iconOnly onClick={onClose} aria-label={t("common.close")}><X size={18}/></Button>
       </header>
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-lg mx-auto p-4 space-y-5" style={{paddingBottom:"calc(1rem + var(--safe-bottom))"}}>
@@ -110,6 +111,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
           {/* An action, not a fourth destination — hence the rule above it and
               the hint below, rather than another chevron row. */}
           <div className="border-t border-line-subtle pt-4 space-y-1.5">
+            {/* oxlint-disable-next-line local/no-raw-button -- accent-bordered beta feedback row with its badge */}
             <button onClick={onFeedback}
               className="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl bg-surface border border-accent/40 hover:border-accent/70 transition-colors">
               <span className="flex items-center gap-2 text-sm font-medium text-accent-fg-soft">
@@ -122,6 +124,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
             <p className="text-2xs text-fg-faint px-1">{t("feedback.settingsHint")}</p>
           </div>
           {canRate && onRate && (
+            // oxlint-disable-next-line local/no-raw-button -- settings footer row on a card surface
             <button onClick={onRate}
               className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-surface hover:bg-raised text-left transition-colors">
               <Star size={15} className="text-accent-fg flex-shrink-0"/>
@@ -133,6 +136,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
             </button>
           )}
           {onSignOut && (
+            // oxlint-disable-next-line local/no-raw-button -- footer button quieter than the secondary variant
             <button onClick={onSignOut}
               className="w-full py-2.5 rounded-xl text-sm font-semibold bg-surface hover:bg-raised text-fg-soft flex items-center justify-center gap-2 transition-colors">
               <LogOut size={15}/>{t("settings.signOut")}

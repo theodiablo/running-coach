@@ -10,6 +10,7 @@ import { INPUT_CLS } from "./constants";
 import { Button } from "./components/ui/Button";
 import { Card } from "./components/ui/Card";
 import { Notice } from "./components/ui/Notice";
+import { TextButton } from "./components/ui/TextButton";
 
 // The other end of a password-reset link, rendered by App over everything once a recovery
 // callback lands (CLAUDE.md "Auth callbacks"); the link already signed the user in. Its own
@@ -71,10 +72,9 @@ export default function ResetPasswordScreen({ email, onDone }: { email?: string 
             {email && (
               <p className="text-sm text-fg-muted">
                 {t("login.newPassword.signedInAs", { email })}{" "}
-                <button type="button" onClick={notMine} disabled={busy}
-                  className="text-accent-fg hover:text-accent-fg-soft underline disabled:opacity-60">
+                <TextButton tone="accent" onClick={notMine} disabled={busy}>
                   {t("login.newPassword.notYou")}
-                </button>
+                </TextButton>
               </p>
             )}
           </div>
@@ -99,10 +99,9 @@ export default function ResetPasswordScreen({ email, onDone }: { email?: string 
 
           {/* The link already signed them in, so this screen must never be a
               trap — on the web there is no back button to escape it with. */}
-          <button type="button" onClick={onDone}
-            className="mt-3 w-full text-sm text-fg-muted hover:text-fg-soft underline">
+          <TextButton size="sm" onClick={onDone} className="mt-3 w-full">
             {t("login.newPassword.skip")}
-          </button>
+          </TextButton>
         </Card>
       </div>
     </div>

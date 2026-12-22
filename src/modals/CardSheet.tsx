@@ -62,6 +62,7 @@ export function CardToggle({ label, hint, on, onChange }: { label: string; hint:
         <p className="text-sm font-semibold text-fg">{label}</p>
         <p className="text-xs text-fg-muted">{hint}</p>
       </div>
+      {/* oxlint-disable-next-line local/no-raw-button -- share builder switch, announced as a pressed button */}
       <button type="button" aria-pressed={on} aria-label={label} onClick={() => onChange(!on)}
         className={"shrink-0 w-12 h-7 rounded-full p-0.5 flex transition-colors " + (on ? "bg-accent justify-end" : "bg-raised-hover justify-start")}>
         <span className="w-6 h-6 rounded-full bg-white block" />
@@ -207,6 +208,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
       <div className="flex-1 overflow-y-auto px-4 max-w-md w-full mx-auto space-y-4">
         <div className="flex items-center justify-between">
           <h2 id="share-card-title" className="text-xl font-extrabold text-fg">{title ?? t("shareCard.title")}</h2>
+          {/* oxlint-disable-next-line local/no-raw-button -- share builder's own 44px round close */}
           <button type="button" onClick={close} aria-label={t("common.close")}
             className="w-11 h-11 rounded-full bg-surface text-fg-muted hover:text-fg flex items-center justify-center">
             <X size={18} aria-hidden />
@@ -223,6 +225,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
       <div className="px-4 pt-3 max-w-md w-full mx-auto">
         {/* oxlint-disable-next-line react/refs -- `close` reads its refs on a tap, never in render */}
         {above?.(close)}
+        {/* oxlint-disable-next-line local/no-raw-button -- share builder's one large call to action */}
         <button type="button" onClick={() => void share()} disabled={busy || !fontsReady}
           className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-on-accent font-extrabold">
           {busyLabel ?? (busy || !fontsReady ? t("shareCard.preparing") : t(opensShareSheet() ? "shareCard.share" : "shareCard.download"))}

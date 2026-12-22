@@ -44,6 +44,7 @@ import { buildOpenPlan, openSettingsPatch } from "../utils/openPlan";
 import { OPEN_TARGETS } from "../utils/openBlocks";
 import { diffPlans } from "../utils/planDiff";
 import { dayStart, useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 // The plan list shows weeks still ahead first and pushes finished ones to the
 // bottom, so "now" is always at the top without having to scroll to it. A
@@ -439,6 +440,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
         </div>
 
         {!settings.maxHR && (
+          // oxlint-disable-next-line local/no-raw-button -- a whole warning box that is tappable
           <button type="button" onClick={() => openSettings("training")}
             className="w-full mt-4 bg-warn/10 hover:bg-warn/15 border border-warn/25 rounded-xl p-3 text-xs text-warn-fg-pale flex gap-2 items-start text-left transition-colors">
             <Lightbulb size={14} className="shrink-0 mt-px"/>
@@ -531,6 +533,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
 
     return (
       <div key={wk.weekNumber} className={"rounded-2xl border " + wkCardCls}>
+        {/* oxlint-disable-next-line local/no-raw-button -- week card header that folds the card */}
         <button onClick={() => setExp(isExp ? null : wk.weekNumber)} className="w-full px-4 py-3 flex items-center gap-2 text-left">
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
             <span className={"text-base font-bold flex-shrink-0 " + wkNumCls}>{t("plan.week.label", { number: wk.weekNumber })}</span>
@@ -567,6 +570,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
                 openSettings={openSettings}/>
             ))}
             {addDate && (
+              // oxlint-disable-next-line local/no-raw-button -- dashed add row, no primitive has a dashed outline
               <button onClick={() => setEditTarget({ kind: "add", weekNumber: wk.weekNumber, date: addDate })}
                 className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong py-2.5 text-xs font-semibold text-fg-muted hover:text-fg-soft hover:border-line-hover transition-colors">
                 <Plus size={13}/>{t("plan.editor.addButton")}
@@ -697,6 +701,7 @@ function AccordionSection({ bare, num, title, summary, expanded, onToggle, contr
   return (
     <div className="rounded-2xl bg-page/50 border border-line/50">
       <div className="flex items-center gap-3 px-4 py-3.5">
+        {/* oxlint-disable-next-line local/no-raw-button -- setup step header with number and summary */}
         <button onClick={onToggle} className="flex items-center gap-3 flex-1 min-w-0 text-left">
           <span className="w-6 h-6 rounded-full bg-accent text-on-accent text-xs font-bold flex items-center justify-center flex-shrink-0">{num}</span>
           <span className="font-semibold text-fg-strong text-base flex-shrink-0">{title}</span>
@@ -723,7 +728,7 @@ function PromoteBanner({ prefill, onCancel }: PromoteBannerProps) {
         {fmt.date(prefill.raceDate) + " · " + prefill.distanceKm + " km" + (prefill.raceElevation ? " · +" + prefill.raceElevation + "m" : "")}
       </p>
       <p className="text-fg-subtle text-sm mt-2">{t("plan.setup.introPromote")}</p>
-      <button onClick={onCancel} className="text-xs text-fg-muted hover:text-fg-soft mt-2 transition-colors">{t("common.cancel")}</button>
+      <TextButton size="xs" underline={false} className="mt-2" onClick={onCancel}>{t("common.cancel")}</TextButton>
     </Card>
   );
 }

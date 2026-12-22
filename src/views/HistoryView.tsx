@@ -11,6 +11,7 @@ import { EditRunModal } from "../modals/EditRunModal";
 import { isCrossTraining } from "../types";
 import type { Run, RunPatch, RunHighlight, SettingsPage } from "../types";
 import { useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 type RouteMapLoaderProps = { run: Run };
 type HistoryViewProps = {
@@ -72,10 +73,9 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
       <p className="text-fg-muted">{t("progress.history.empty")}</p>
       <Button onClick={() => goTab && goTab("log")}>{t("progress.history.recordFirst")}</Button>
       {openSettings && (
-        <button type="button" onClick={() => openSettings("integrations")}
-          className="text-sm text-fg-muted hover:text-fg-soft underline underline-offset-2">
+        <TextButton size="sm" onClick={() => openSettings("integrations")}>
           {t("progress.history.bringRuns")}
-        </button>
+        </TextButton>
       )}
     </div>
   );
@@ -129,6 +129,7 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
                     actions={
                       <div className="flex items-center gap-0.5 flex-shrink-0">
                         {(r.routeId || r.routeTmp) && (
+                          // oxlint-disable-next-line local/no-raw-button -- icon toggle tinted while on, Button has no pressed look
                           <button type="button" onClick={() => setMapId(mapId === r.id ? null : r.id || null)} aria-label={t("progress.history.viewRoute")} aria-pressed={mapId === r.id}
                             className={"p-3 rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg " + (mapId === r.id ? "bg-accent/15 text-accent-fg" : "text-fg-muted hover:text-fg-soft")}>
                             <MapIcon size={16}/>

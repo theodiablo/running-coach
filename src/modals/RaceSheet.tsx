@@ -23,6 +23,7 @@ import { RaceGroupCard } from "../components/races/RaceGroupCard";
 import type { JoinedRace } from "../components/races/RaceForms";
 import type { CatalogueEdition, CatalogueRace, Participation, Plan, Run, SettingsState } from "../types";
 import { useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 type Props = {
   // A catalogue race (all its editions), or a lone edition the catalogue no longer lists.
@@ -175,10 +176,10 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
               ))}
             </div>}
             {choices.canTogglePast && (
-              <button onClick={() => setShowPast(v => !v)} aria-expanded={showPast}
-                className={"text-xs font-semibold text-fg-muted hover:text-fg-soft" + (choices.chips.length > 0 ? " mt-2" : "")}>
+              <TextButton size="xs" strong underline={false} onClick={() => setShowPast(v => !v)} aria-expanded={showPast}
+                className={choices.chips.length > 0 ? "mt-2" : ""}>
                 {showPast ? t("races.sheet.hidePast") : t("races.sheet.showPast", { count: choices.pastCount })}
-              </button>
+              </TextButton>
             )}
           </Section>
         )}
@@ -297,6 +298,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
           {!("orphan" in race && race.orphan) && (reporting ? (
             <ReportForm onSubmit={(reason, note) => { report(String(race.slug || raceId), reason, note); setReporting(false); }} onCancel={() => setReporting(false)}/>
           ) : (
+            // oxlint-disable-next-line local/no-raw-button -- quiet report link that turns red, no text tone does
             <button onClick={() => setReporting(true)} className="inline-flex items-center gap-1 text-xs text-fg-faint hover:text-danger-fg transition-colors">
               <AlertTriangle size={12}/>{t("races.card.report")}
             </button>

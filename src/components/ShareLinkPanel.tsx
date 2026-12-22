@@ -6,6 +6,8 @@ import { shareLinkState } from "../live/shareLink";
 import type { ShareLinkHandle } from "../hooks/useShareLink";
 import { ShareLinkConfirm } from "./ShareLinkConfirm";
 import { NotSentTag } from "./NotSentTag";
+import { Button } from "./ui/Button";
+import { TextButton } from "./ui/TextButton";
 
 type ShareLinkPanelProps = {
   link: ShareLinkHandle;
@@ -56,10 +58,9 @@ export function ShareLinkPanel({ link, active, publicUnavailable = false, confir
           <Loader size={15} className="animate-spin" />{t("liveShare.link.working")}
         </div>
       ) : state.kind === "none" ? (
-        <button onClick={() => (confirmCreate ? setAskCreate("manual") : void link.create())}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold bg-surface border border-line text-fg-soft hover:bg-raised active:scale-95 transition-[background-color,transform]">
+        <Button variant="outline" size="lg" fullWidth onClick={() => (confirmCreate ? setAskCreate("manual") : void link.create())}>
           <Link2 size={16} className="text-info-fg" />{t("liveShare.link.create")}
-        </button>
+        </Button>
       ) : (
         <div className={"flex items-center gap-2 rounded-xl bg-info/10 border border-info/30 px-3 py-2 text-sm transition-opacity "
           + (state.active ? "" : "opacity-50")}>
@@ -67,13 +68,11 @@ export function ShareLinkPanel({ link, active, publicUnavailable = false, confir
           <span className="flex-1 min-w-0 truncate text-left font-mono text-xs text-info-fg-pale">
             {state.url.replace(/^https?:\/\//, "")}
           </span>
-          <button onClick={() => { void send(); }} disabled={!state.sendable}
-            className="flex items-center gap-1 text-fg-subtle hover:text-fg underline decoration-fg-dim disabled:opacity-50 disabled:no-underline">
+          <TextButton tone="soft" className="flex items-center gap-1" onClick={() => { void send(); }} disabled={!state.sendable}>
             {link.copied ? <Check size={14} className="text-ok-bright" /> : null}
             {t(link.copied ? "liveShare.link.copied" : "liveShare.link.share")}
-          </button>
-          <button onClick={() => setAskReplace(true)} aria-label={t("liveShare.link.replace")}
-            className="p-1 text-fg-muted hover:text-fg"><RefreshCw size={15} /></button>
+          </TextButton>
+          <Button variant="ghost" size="sm" iconOnly onClick={() => setAskReplace(true)} aria-label={t("liveShare.link.replace")}><RefreshCw size={15} /></Button>
         </div>
       )}
       {publicUnavailable ? (

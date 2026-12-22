@@ -45,6 +45,7 @@ export const WorkoutCard = forwardRef<HTMLButtonElement, WorkoutCardProps>(
     const badge = !planType && spec.type === "regular" ? t("tracker.setup.badge.run")
       : spec.type === "runwalk" ? t("tracker.setup.type.runwalk") : t("common.types." + typeKey);
     return (
+      // oxlint-disable-next-line local/no-raw-button -- the whole workout card is the control
       <button ref={ref} onClick={onEdit} aria-label={t("tracker.setup.edit")}
         className={"w-full text-left bg-surface hover:bg-raised/70 border border-line rounded-xl px-3 py-2.5 space-y-2 transition-colors " + className}>
         <span className="flex items-center gap-2">

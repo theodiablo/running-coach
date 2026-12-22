@@ -516,6 +516,7 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
         : { position: "absolute", inset: 0 }}>
         <div ref={elRef} style={{ position: "absolute", inset: 0 }} />
         {expandable && (
+          // oxlint-disable-next-line local/no-raw-button -- map overlay control
           <button type="button" onClick={toggleExpanded}
             aria-label={t(expanded ? "tracker.map.exitFullscreen" : "tracker.map.fullscreen")}
             className="absolute right-2 z-[1100] flex items-center justify-center w-10 h-10 rounded-lg bg-page/85 text-fg-soft border border-line shadow-lg active:scale-95 transition-transform"

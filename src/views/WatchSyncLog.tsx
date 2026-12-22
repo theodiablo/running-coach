@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { RefreshCw, Trash2, Copy, ChevronDown, ChevronRight, EyeOff } from "lucide-react";
 import { getScanLog, clearScanLog, type ScanLogEntry, type ScanLogSession } from "../watch/scanLog";
+import { Button } from "../components/ui/Button";
 
 // Hidden developer diagnostics for watch import (revealed from Settings → Integrations by
 // tapping the section title): what each Health Connect scan returned and why every session was
@@ -44,6 +45,7 @@ function EntryCard({ e }: { e: ScanLogEntry }) {
   const problem = e.availability !== "Available" || !e.permission || !!e.error;
   return (
     <div className="rounded-xl bg-surface/60 border border-line/60 px-3 py-2">
+      {/* oxlint-disable-next-line local/no-raw-button -- developer log entry header: two lines and a status badge */}
       <button type="button" onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-2 text-left">
         {e.sessions.length ? (open ? <ChevronDown size={14} /> : <ChevronRight size={14} />) : <span className="w-[14px]" />}
         <div className="flex-1 min-w-0">
@@ -77,10 +79,10 @@ export function WatchSyncLog({ onHide }: { onHide: () => void }) {
     <div className="space-y-2 pt-3 mt-1 border-t border-line/60">
       <div className="flex items-center gap-2">
         <p className="text-xs font-semibold text-fg-muted uppercase tracking-wide flex-1">Watch sync log (dev)</p>
-        <button type="button" aria-label="Refresh log" onClick={refresh} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><RefreshCw size={13} /></button>
-        <button type="button" aria-label="Copy log as JSON" onClick={copy} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><Copy size={13} /></button>
-        <button type="button" aria-label="Clear log" onClick={wipe} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><Trash2 size={13} /></button>
-        <button type="button" aria-label="Hide developer log" onClick={hide} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><EyeOff size={13} /></button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Refresh log" onClick={refresh}><RefreshCw size={13} /></Button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Copy log as JSON" onClick={copy}><Copy size={13} /></Button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Clear log" onClick={wipe}><Trash2 size={13} /></Button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Hide developer log" onClick={hide}><EyeOff size={13} /></Button>
       </div>
       <p className="text-2xs text-fg-faint -mt-1">
         Every Health Connect scan and why each session was kept or dropped. An imported run with an amber

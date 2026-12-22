@@ -50,6 +50,7 @@ export function Badge({ badge, onClick }: BadgeProps) {
     </>
   );
   return u && onClick
+    // oxlint-disable-next-line local/no-raw-button -- the whole badge tile is the control
     ? <button type="button" onClick={onClick} aria-label={t("shareCard.badge.openNamed", { label: badge.label })}
         className={tile + " w-full hover:bg-accent/15 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg"}>{body}</button>
     : <div className={tile}>{body}</div>;

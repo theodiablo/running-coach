@@ -28,6 +28,7 @@ export function DidItSheet({ session, canTick, hasSavedRuns, onPick, onClose }: 
 
   const pick = (choice: DidItChoice) => () => { track("did_it_picked", { choice }); onClose(); onPick(choice); };
   const row = (choice: DidItChoice, icon: ReactNode, title: string, sub: string, primary = false) => (
+    // oxlint-disable-next-line local/no-raw-button -- choice row with an accent-filled primary, which RowButton has no variant for
     <button onClick={pick(choice)}
       className={"w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-colors " + (primary
         ? "bg-accent hover:bg-accent-strong text-fg"

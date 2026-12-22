@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Info } from "lucide-react";
 import { PanelSheet } from "./ui/PanelSheet";
 import { track } from "../telemetry";
+import { TextButton } from "./ui/TextButton";
 
 export type ExplainerTopic = "plan" | "predictions" | "hrZones" | "stretching";
 type InfoButtonProps = { title: string; label?: string; topic?: ExplainerTopic; children: ReactNode };
@@ -14,10 +15,9 @@ export function InfoButton({title, label = "info", topic, children}: InfoButtonP
 
   return (
     <>
-      <button type="button" onClick={() => { setOpen(true); if (topic) track("explainer_opened", { topic, from: "inline" }); }}
-        className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-accent-fg transition-colors">
+      <TextButton size="xs" underline={false} className="inline-flex items-center gap-1" onClick={() => { setOpen(true); if (topic) track("explainer_opened", { topic, from: "inline" }); }}>
         <Info size={13}/>{label}
-      </button>
+      </TextButton>
 
       {open && (
         <PanelSheet title={title} align="center" onClose={() => setOpen(false)}>

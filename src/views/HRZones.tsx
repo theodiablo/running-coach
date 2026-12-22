@@ -7,6 +7,7 @@ import { HrZonesInfo } from "../components/HrZonesInfo";
 import { deriveAge, tanakaMaxHR } from "../utils/hr";
 import type { SettingsState } from "../types";
 import { useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 type HRZonesProps = {
   settings: SettingsState;
@@ -63,10 +64,9 @@ export function HRZones({settings, saveSettings}: HRZonesProps) {
 
       <div>
         {!mhrN && (
-          <button type="button" onClick={estimateHR}
-            className="text-xs text-info-fg hover:text-info-fg-pale underline underline-offset-2 transition-colors">
+          <TextButton tone="info" size="xs" onClick={estimateHR}>
             {t("settings.hr.dontKnow")}
-          </button>
+          </TextButton>
         )}
         {maxHRHint && <p className="text-xs text-fg-faint mt-1.5">{maxHRHint}</p>}
       </div>

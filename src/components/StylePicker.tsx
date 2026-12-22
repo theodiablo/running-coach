@@ -47,6 +47,7 @@ export function StylePicker({ value, onChange, recommended, runWalk, onRunWalkCh
         const showRatio = selected && id === "runwalk" && runWalk && onRunWalkChange;
         return (
           <div key={id} className={cardCls}>
+            {/* oxlint-disable-next-line local/no-raw-button -- radio header inside a card that holds its own explainer link */}
             <button type="button" role="radio" aria-checked={selected} onClick={() => onChange(id)} className="w-full text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg">
               <div className="flex items-center gap-2">
                 <span className={"text-sm font-semibold " + (selected ? "text-accent-fg-soft" : "text-fg")}>{meta.label}</span>

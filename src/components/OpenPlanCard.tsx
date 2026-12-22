@@ -43,6 +43,7 @@ export function OpenPlanCard({ info, distanceKm, nextRace, autoStarted, onNotice
         <div ref={noticeRef}><Card variant="inset" className="mt-3 text-xs text-fg-subtle leading-snug">{t("dashboard.openPlan.autoStarted")}</Card></div>
       )}
       {nextRace && (
+        // oxlint-disable-next-line local/no-raw-button -- footer row inside a card, divider above and two ends
         <button onClick={onRaces}
           className="w-full text-left mt-3 pt-3 border-t border-accent/20 flex justify-between items-center gap-2">
           <span className="text-xs text-fg-subtle truncate">

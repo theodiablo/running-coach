@@ -28,6 +28,7 @@ export function RaceRow({ race, editions, highlightKm, onList, isTarget, onOpen 
   // Every edition behind us and none announced: the row must not read like an upcoming race.
   const noUpcoming = !(race.editions || editions).some(e => e.date >= today);
   return (
+    // oxlint-disable-next-line local/no-raw-button -- race list row with its date tile
     <button onClick={onOpen}
       className={"w-full flex items-center gap-3 text-left border rounded-2xl px-3 py-2.5 transition-colors " + (noUpcoming
         ? "bg-surface/50 border-line/60 hover:border-line-hover opacity-80" : "bg-surface border-line hover:border-line-hover")}>

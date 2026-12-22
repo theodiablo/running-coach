@@ -21,6 +21,7 @@ import { RaceRow } from "./RaceRow";
 import { AddRaceCard } from "../AddRaceCard";
 import type { CatalogueEdition, CatalogueRace, Participation } from "../../types";
 import { useToday } from "../../hooks/useToday";
+import { TextButton } from "../ui/TextButton";
 
 type Props = {
   byId: Record<string, Participation>;
@@ -180,9 +181,9 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
               })}
               {countries == null && <Loader size={14} className="animate-spin text-fg-faint self-center"/>}
               {hiddenCountries > 0 && (
-                <button onClick={() => setAllCountries(true)} className="text-xs font-semibold text-accent-fg hover:text-accent-fg-soft px-1">
+                <TextButton tone="accent" size="xs" strong underline={false} className="px-1" onClick={() => setAllCountries(true)}>
                   {t("races.filters.moreCountries", { count: hiddenCountries })}
-                </button>
+                </TextButton>
               )}
             </div>
           </div>
@@ -217,11 +218,11 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
         </span>
         <span className="flex items-center gap-3">
           {near.nearMe && (
-            <button onClick={() => setFilters({ sort: filters.sort === "distance" ? "date" : "distance" })} className="font-semibold hover:text-fg-soft">
+            <TextButton tone="inherit" strong underline={false} onClick={() => setFilters({ sort: filters.sort === "distance" ? "date" : "distance" })}>
               {t(f.sort === "distance" ? "races.filters.sortNearest" : "races.filters.sortSoonest")}
-            </button>
+            </TextButton>
           )}
-          {(count > 0 || query) && <button onClick={clearAll} className="font-semibold text-accent-fg hover:text-accent-fg-soft">{t("races.filters.clearAll")}</button>}
+          {(count > 0 || query) && <TextButton tone="accent" strong underline={false} onClick={clearAll}>{t("races.filters.clearAll")}</TextButton>}
         </span>
       </div>
 
