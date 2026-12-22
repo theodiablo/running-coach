@@ -113,6 +113,33 @@ const states = [
   ...at("steep", [{ name: "84-plan-steep", fullPage: true, run: plan }]),
 ];
 
+// Onboarding, one branch per account. A branch is walked in order, so `--only` needs every screen before the one wanted.
+const onb = (group, list) => list.map(([name, run]) => ({ name, group, fullPage: true, tall: true, run: async (c) => { await run(c); await c.settle(); } }));
+const said = (page, text) => page.getByText(text, { exact: true }).first();
+const go = (page) => btn(page, "Continue", { exact: true }).click();
+const onboarding = [
+  ...onb("newRace", [
+    ["90-onb-welcome", async () => {}],
+    ["91-onb-source", async ({ page }) => { await page.getByRole("textbox").fill("Alex"); await btn(page, "Get started").click(); }],
+    ["92-onb-intent", async ({ page }) => { await btn(page, "Skip this question").click(); }],
+    ["93-onb-race", async ({ page }) => { await said(page, "I'm training for a race").click(); await said(page, "Harbour 10K").waitFor(); }],
+    ["94-onb-race-manual", async ({ page }) => { await btn(page, /^Just enter it for myself/).click(); }],
+    ["95-onb-race-picked", async ({ page }) => { await said(page, "River Half Marathon").click(); }],
+    ["96-onb-race-goal", async ({ page }) => { await go(page); await go(page); }],
+    ["97-onb-week", async ({ page }) => { await page.getByRole("radio").or(page.getByRole("button")).filter({ hasText: "Regular runner" }).first().click(); await go(page); }],
+    ["98-onb-week-custom", async ({ page }) => { await pick(page, "Custom").click(); await btn(page, "See other styles").click(); await said(page, "Run/Walk").click(); }],
+    ["99-onb-hr", async ({ page }) => { await go(page); await said(page, "A watch").click(); }],
+    ["100-onb-health", async ({ page }) => { await go(page); await page.getByRole("radio").or(page.getByRole("button")).filter({ hasText: "Yes, one or more" }).first().click(); }],
+    ["101-onb-summary", async ({ page }) => { for (const b of await page.getByRole("checkbox").all()) await b.check(); await go(page); }],
+  ]),
+  ...onb("newFit", [["102-onb-training", async () => {}]]),
+  ...onb("newLive", [
+    ["103-onb-live-race", async ({ page }) => { await said(page, "Harbour 10K").waitFor(); }],
+    ["104-onb-live-link", async ({ page }) => { await btn(page, /^No race in mind/).click(); }],
+    ["105-onb-live-health", async ({ page }) => { await go(page); await page.getByRole("radio").or(page.getByRole("button")).filter({ hasText: "No, none apply" }).first().click(); }],
+  ]),
+];
+
 const signedOut = [
   { name: "20-marketing-top", run: async ({ page, base }) => { await page.goto(base); await page.getByRole("button", { name: "Log in" }).waitFor({ timeout: 15000 }); } },
   { name: "21-login", run: async ({ page, settle }) => { await btn(page, "Log in").first().click(); await page.getByRole("textbox").first().waitFor(); await settle(); } },
@@ -130,5 +157,6 @@ const ds = [
 ].map((s) => ({ ...s, group: "signedOut" }));
 
 // Each group's starting point, run before its first screen so `--only` can pick any one of them.
-export const groupStart = { signedIn: home, racing: home, ...Object.fromEntries(states.filter((s) => s.group !== "signedIn").map((s) => [s.group, homeAny])), signedOut: null };
-export const screens = [...signedIn, ...racing, ...states, ...signedOut, ...ds];
+const onbStart = async ({ page, base }) => { await page.goto(base); await page.getByText(/^Step \d/).waitFor({ timeout: 15000 }); };
+export const groupStart = { signedIn: home, racing: home, ...Object.fromEntries(states.filter((s) => s.group !== "signedIn").map((s) => [s.group, homeAny])), newRace: onbStart, newFit: onbStart, newLive: onbStart, signedOut: null };
+export const screens = [...signedIn, ...racing, ...states, ...onboarding, ...signedOut, ...ds];

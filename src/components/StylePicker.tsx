@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Tag } from "./ui/Tag";
 import { STYLE_IDS, styleMeta, type StyleId } from "../utils/planStyles";
 import { RUNWALK_RUN_OPTIONS, RUNWALK_WALK_OPTIONS, type RunWalkConfig } from "../utils/runwalk";
 import { fmt } from "../utils/format";
@@ -37,22 +38,20 @@ function RatioRow({ label, value, options, onChange }: {
 export function StylePicker({ value, onChange, recommended, runWalk, onRunWalkChange, onlyPicked = false }: StylePickerProps) {
   const { t } = useTranslation();
   return (
-    <div className="space-y-2">
+    <div role="radiogroup" aria-label={t("onboarding.styleLabel")} className="space-y-2">
       {(STYLE_IDS as StyleId[]).filter(id => !onlyPicked || id === value).map(id => {
         const meta = styleMeta(id);
         const selected = id === value;
         const cardCls = "w-full text-left rounded-xl border p-3 transition-colors " +
-          (selected ? "bg-accent/15 border-accent/60" : "bg-raised/40 border-line-strong hover:border-line-hover");
+          (selected ? "bg-accent/15 border-accent" : "bg-surface border-line-strong hover:border-line-hover");
         const showRatio = selected && id === "runwalk" && runWalk && onRunWalkChange;
         return (
           <div key={id} className={cardCls}>
-            <button type="button" onClick={() => onChange(id)} className="w-full text-left">
+            <button type="button" role="radio" aria-checked={selected} onClick={() => onChange(id)} className="w-full text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg">
               <div className="flex items-center gap-2">
                 <span className={"text-sm font-semibold " + (selected ? "text-accent-fg-soft" : "text-fg")}>{meta.label}</span>
                 {recommended === id && (
-                  <span className="text-2xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-accent/20 text-accent-fg-soft flex-shrink-0">
-                    {t("styles.recommended")}
-                  </span>
+                  <Tag tone="accent" className="shrink-0">{t("styles.recommended")}</Tag>
                 )}
               </div>
               <p className="text-xs text-fg-muted mt-1 leading-snug">{meta.blurb}</p>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { INPUT_CLS, LABEL_CLS } from "../constants";
 import { fmt } from "../utils/format";
 import { durToSec, secToDur } from "../utils/runForm";
 import { DurationInput } from "./DurationInput";
@@ -45,7 +46,7 @@ export function GoalConfigurator({distanceKm, goalSec, onChange}: GoalConfigurat
   if (!band) {
     return (
       <div>
-        <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.goal.label")}</label>
+        <p className={LABEL_CLS}>{t("onboarding.goal.label")}</p>
         <div className="bg-surface/60 border border-dashed border-line rounded-xl p-3 text-xs text-fg-muted">
           {t("onboarding.goal.needDistance")}
         </div>
@@ -73,12 +74,12 @@ export function GoalConfigurator({distanceKm, goalSec, onChange}: GoalConfigurat
     setPaceDigits(null);
   };
 
-  const fieldCls = "w-full bg-raised border border-line-strong rounded-lg px-2 py-1.5 text-fg text-sm text-center tabular-nums focus:outline-none focus:border-accent-fg";
+  const fieldCls = INPUT_CLS + " text-center tabular-nums";
 
   return (
     <div>
-      <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.goal.label")}</label>
-      <input type="range" min={tMin} max={tMax} step={10} value={eff}
+      <p className={LABEL_CLS}>{t("onboarding.goal.label")}</p>
+      <input type="range" aria-label={t("onboarding.goal.label")} aria-valuetext={fmt.dur(eff)} min={tMin} max={tMax} step={10} value={eff}
         onChange={e => onChange(parseInt(e.target.value, 10))}
         className="w-full accent-accent"/>
       <div className="flex justify-between text-xs text-fg-muted mt-1">

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Card } from "./ui/Card";
 import { BellRing } from "lucide-react";
 import { isNative } from "../native";
 import { SessionReminderDisclosure } from "../modals/SessionReminderDisclosure";
@@ -17,7 +18,7 @@ export function OnboardingReminderRow({ settings, saveSettings }: OnboardingRemi
   const { checked, denied, muted, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "onboarding");
   if (!isNative) return null;
   return (
-    <div className="bg-surface rounded-2xl p-4 space-y-2 text-left">
+    <Card className="space-y-2 text-left">
       <div className="flex items-center gap-3">
         <BellRing size={16} className="text-accent-fg shrink-0"/>
         <div className="min-w-0 flex-1">
@@ -29,6 +30,6 @@ export function OnboardingReminderRow({ settings, saveSettings }: OnboardingRemi
       {denied && <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.denied")}</p>}
       {muted && <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.muted")}</p>}
       {showDisclosure && <SessionReminderDisclosure onCancel={cancel} onAccept={accept}/>}
-    </div>
+    </Card>
   );
 }

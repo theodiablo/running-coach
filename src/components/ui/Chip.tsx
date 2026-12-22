@@ -13,12 +13,17 @@ const ON: Record<ChipVariant, string> = {
 };
 const OFF = "bg-surface border-line text-fg-subtle hover:border-line-hover";
 
-const SIZE = { pill: "px-3 py-1 rounded-full text-xs", sm: "px-2.5 py-1.5 rounded-lg text-xs", md: "px-3 min-h-11 rounded-xl text-sm" };
+const SUGGESTED = "bg-transparent border-dashed border-accent/70 text-accent-fg-soft hover:bg-accent/10";
+
+const SIZE = { cell: "px-0.5 py-2 rounded-lg text-xs", pill: "px-3 py-1 rounded-full text-xs", sm: "px-2.5 py-1.5 rounded-lg text-xs", md: "px-3 min-h-11 rounded-xl text-sm" };
 
 type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children" | "aria-pressed"> & {
   /** Shown in colour, not only in the label (CLAUDE.md, on/off controls). */
   on: boolean;
   variant?: ChipVariant;
+  /** Not picked, but recommended: a dashed accent outline. */
+  suggested?: boolean | undefined;
+  /** `cell` fills a grid cell (days, durations). */
   size?: keyof typeof SIZE;
   /** The chip does something rather than toggles (removes a filter, opens a panel): `on` is its look, not a pressed state. */
   action?: boolean;
@@ -28,6 +33,6 @@ type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "ch
 };
 
 /** A toggle or filter pill. Announces its state through aria-pressed, unless it is an `action`. */
-export function Chip({ on, variant = "tint", size = "sm", action, className, type = "button", ...rest }: ChipProps) {
-  return <button type={type} {...(!action && { "aria-pressed": on })} {...rest} className={cx(BASE, on ? ON[variant] : OFF, SIZE[size], className)} />;
+export function Chip({ on, variant = "tint", suggested, size = "sm", action, className, type = "button", ...rest }: ChipProps) {
+  return <button type={type} {...(!action && { "aria-pressed": on })} {...rest} className={cx(BASE, on ? ON[variant] : suggested ? SUGGESTED : OFF, SIZE[size], className)} />;
 }
