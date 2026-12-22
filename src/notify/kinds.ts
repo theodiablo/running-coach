@@ -4,13 +4,15 @@ import { t } from "../i18n";
 
 // One kind per purpose, each with its own Android channel so the OS can mute it
 // alone (docs/motivation.md, "Notification kinds"). Channel ids are permanent.
-export type NotifKind = "session" | "checkin";
+export type NotifKind = "session" | "checkin" | "stretch";
 
 type KindSpec = { channel: string; tag: string; importance: 2 | 3 };
 
 export const NOTIF_KINDS: Record<NotifKind, KindSpec> = {
   session: { channel: "session-reminders", tag: "session-reminder", importance: 3 },
   checkin: { channel: "plan-checkins", tag: "plan-checkin", importance: 3 },
+  // Low importance: no sound. A stretch is an offer, not an appointment.
+  stretch: { channel: "stretching", tag: "stretch-reminder", importance: 2 },
 };
 
 const KINDS = Object.keys(NOTIF_KINDS) as NotifKind[];

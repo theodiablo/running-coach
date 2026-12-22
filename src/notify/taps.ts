@@ -4,10 +4,10 @@ import { notifKindOf, type NotifKind } from "./kinds";
 import type { ReminderStage } from "../utils/sessionReminders";
 
 // Where a tapped notification leads. Anything unknown still opens the app on Home.
-export type NotifTarget = "session" | "whatsNext" | "changePlan";
+export type NotifTarget = "session" | "whatsNext" | "changePlan" | "stretch";
 export type NotifTap = { kind: NotifKind; target: NotifTarget; stage: ReminderStage };
 
-const TARGETS: readonly NotifTarget[] = ["session", "whatsNext", "changePlan"];
+const TARGETS: readonly NotifTarget[] = ["session", "whatsNext", "changePlan", "stretch"];
 const STAGES: readonly ReminderStage[] = ["normal", "small", "drift", "race", "whatsNext"];
 
 export function notifTap(extra: unknown): NotifTap | null {

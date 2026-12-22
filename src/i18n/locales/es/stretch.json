@@ -373,5 +373,17 @@
     "n7": "La vuelta a la calma, la sesión de recuperación y el estiramiento del día de descanso tienen varias versiones. Cada vez, la app te propone la versión que sigue a la que hiciste la última vez, para no repetir los mismos movimientos todos los días. Toda vuelta a la calma cubre siempre gemelos, parte delantera del muslo, parte delantera de la cadera, parte trasera del muslo y glúteos. Puedes elegir otra versión antes de empezar.",
     "sources": "Fuentes: postura oficial del ACSM (2011), Behm et al. (2016), Herbert et al. (2011, Cochrane), Afonso et al. (2021), Lauersen et al. (2014)."
   },
-  "loadError": "No se pudieron abrir los estiramientos. Comprueba tu conexión e inténtalo de nuevo."
+  "loadError": "No se pudieron abrir los estiramientos. Comprueba tu conexión e inténtalo de nuevo.",
+  "notif": {
+    "title": "Movilidad de recuperación · {{min}} min",
+    "bodyLong": "La tirada larga de ayer sigue en tus piernas. Unos movimientos suaves sientan bien.",
+    "bodyRace": "La carrera de ayer sigue en tus piernas. Unos movimientos suaves sientan bien."
+  },
+  "remind": {
+    "toggle": "Estiramientos",
+    "toggleDesc": "La mañana siguiente a una tirada larga o una carrera.",
+    "offer": "Recordármelo mañana por la mañana",
+    "offerDesc": "Movilidad suave al día siguiente de una tirada larga. Puedes desactivarlo cuando quieras en Ajustes.",
+    "muted": "Las notificaciones de estiramientos están silenciadas en los ajustes de notificaciones de tu teléfono. Vuelve a activarlas allí, o desactívalas aquí."
+  }
 }

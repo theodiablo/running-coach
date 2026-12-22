@@ -6,7 +6,7 @@ import { INPUT_CLS, LABEL_CLS } from "../constants";
 import { fmt, ymd } from "../utils/format";
 import { DEFAULT_REMINDER_PREFS, nextReminderPreview, type ReminderContext } from "../utils/sessionReminders";
 import { ladderSince } from "../notify/sessionReminders";
-import { useSessionReminders } from "../hooks/useSessionReminders";
+import { useSessionReminders, useStretchReminders } from "../hooks/useSessionReminders";
 import { SessionReminderDisclosure } from "../modals/SessionReminderDisclosure";
 import type { Plan, SettingsState } from "../types";
 import { useNow } from "../hooks/useNow";
@@ -25,6 +25,7 @@ type SessionRemindersCardProps = {
 export function SessionRemindersCard({ settings, saveSettings, plan, reminderCtx }: SessionRemindersCardProps) {
   const { t } = useTranslation();
   const { prefs, on, checked, denied, muted, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "settings");
+  const stretch = useStretchReminders(settings, saveSettings, "settings");
   const now = useNow();
   if (!isNative) return null;
 
@@ -90,8 +91,22 @@ export function SessionRemindersCard({ settings, saveSettings, plan, reminderCtx
         </>
       )}
 
+      <label className="flex items-center justify-between gap-3 cursor-pointer border-t border-line-subtle pt-3">
+        <span className="min-w-0">
+          <span className="block text-sm text-fg-subtle">{t("stretch.remind.toggle")}</span>
+          <span className="block text-xs text-fg-muted mt-0.5">{t("stretch.remind.toggleDesc")}</span>
+        </span>
+        <input type="checkbox" checked={stretch.checked} onChange={stretch.onToggle}
+          className="w-4 h-4 accent-accent flex-shrink-0"/>
+      </label>
+      {stretch.denied && <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.denied")}</p>}
+      {stretch.muted && <p className="text-xs text-warn-fg leading-snug">{t("stretch.remind.muted")}</p>}
+
       {showDisclosure && (
         <SessionReminderDisclosure onCancel={cancel} onAccept={accept}/>
+      )}
+      {stretch.showDisclosure && (
+        <SessionReminderDisclosure kind="stretch" onCancel={stretch.cancel} onAccept={stretch.accept}/>
       )}
     </Card>
   );

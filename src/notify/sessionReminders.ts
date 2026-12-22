@@ -18,11 +18,21 @@ const OURS: NotifKind[] = ["session", "checkin"];
 const readMarker = (key: string) => {
   try { return localStorage.getItem(key) === "1"; } catch { return false; }
 };
+// Fired when this install's OS grant appears: whatever was waiting on it can be scheduled now.
+export const REMINDER_GRANT_EVENT = "rc-reminder-grant";
+
+// What this session last saw, so a marker that cannot be written (full storage) never re-announces.
+let grantSeen: boolean | null = null;
+
 const writeMarker = (key: string, on: boolean) => {
+  const isGrant = key === SESSION_NOTIF_AUTH_KEY;
+  const gained = isGrant && on && !(grantSeen ?? readMarker(key));
+  if (isGrant) grantSeen = on;
   try {
     if (on) localStorage.setItem(key, "1");
     else localStorage.removeItem(key);
   } catch { /* storage unavailable */ }
+  if (gained) window.dispatchEvent(new Event(REMINDER_GRANT_EVENT));
 };
 
 // Last known state of THIS install's OS grant (the synced preference says nothing about
@@ -120,9 +130,9 @@ export function syncSessionReminders(plan: Plan | null, prefs: ReminderPrefs, ct
   return queue;
 }
 
-// Drop every pending reminder (opt-out, sign-out).
+// Sign-out: drop every notification of ours, whatever its kind. They carry the account's plan.
 export async function clearSessionReminders(): Promise<void> {
   if (!isNative) return;
   clearLadderSince();
-  await cancelOurs();
+  await cancelKinds([...OURS, "stretch"]);
 }

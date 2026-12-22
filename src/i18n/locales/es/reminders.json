@@ -38,7 +38,8 @@
   },
   "kinds": {
     "session": "Recordatorios de entrenamiento",
-    "checkin": "Avisos del plan"
+    "checkin": "Avisos del plan",
+    "stretch": "Estiramientos"
   },
   "settings": {
     "title": "Notificaciones",
@@ -64,7 +65,10 @@
     "bullet2": "Siguen tu plan: completa u omite una sesión y su recordatorio desaparece.",
     "bullet3": "Puedes desactivarlos cuando quieras en los ajustes, o desde las notificaciones de tu dispositivo.",
     "accept": "Activar recordatorios",
-    "cancel": "Ahora no"
+    "cancel": "Ahora no",
+    "introStretch": "Running Coach puede enviarte un <bold>recordatorio de estiramientos la mañana siguiente a una tirada larga</bold>.",
+    "bullet2Stretch": "Solo llega después de una tirada larga o una carrera, y desaparece si ya has estirado esa mañana.",
+    "titleStretch": "Recordatorios de estiramientos"
   },
   "onboarding": {
     "title": "Recuérdame antes de cada sesión",

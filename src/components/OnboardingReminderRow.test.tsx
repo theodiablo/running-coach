@@ -14,6 +14,7 @@ vi.mock("../notify/sessionReminders", () => ({
   requestReminderPermission: (...a: unknown[]) => requestReminderPermission(...a as []),
   ladderSince: () => "",
   resetLadderSince: () => {},
+  REMINDER_GRANT_EVENT: "rc-reminder-grant",
 }));
 
 const { OnboardingReminderRow } = await import("./OnboardingReminderRow");

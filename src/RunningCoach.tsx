@@ -40,8 +40,11 @@ import { MomentShareGate } from "./modals/MomentShareGate";
 import { YearStoryGate } from "./modals/YearStoryGate";
 import { runAchievements, isPersonalBest, type EffortRank } from "./utils/bestEfforts";
 import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
-import { syncSessionReminders, clearSessionReminders, resetLadderSince } from "./notify/sessionReminders";
+import { syncSessionReminders, clearSessionReminders, resetLadderSince, REMINDER_GRANT_EVENT } from "./notify/sessionReminders";
 import { listenNotifTaps, type NotifTap } from "./notify/taps";
+import { syncStretchReminder } from "./notify/stretchReminder";
+import { stretchReminderDue, stretchRemindersOn } from "./utils/stretchReminder";
+import { StretchReminderRow } from "./components/StretchReminderRow";
 import { prefsFrom } from "./utils/sessionReminders";
 import { catalogueRaceLabel, findEdition, editionLabel, loadCatalogue, raceDateChanges, secondaryRaces } from "./utils/races";
 import { addRace, addEdition } from "./races";
@@ -231,7 +234,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Stretching (docs/stretching.md): the sheet, and the suggestion it was opened
   // from, if any. `afterRun` waits behind the post-run reward sheet.
   const [stretchLog, setStretchLog] = useState<StretchLogEntry[]>([]);
-  const [stretchOpen, setStretchOpen] = useState<{ target: StretchTarget | null; afterRun?: boolean } | null>(null);
+  const [stretchOpen, setStretchOpen] = useState<{ target: StretchTarget | null; afterRun?: boolean; offerReminder?: boolean } | null>(null);
   const [showLiveWatch, setShowLiveWatch] = useState(false);
   // An interrupted run's recovery buffer, surfaced as a Dashboard banner. Re-read when the
   // tracker closes via the derived-state-during-render pattern (see PlanView's plan !== prevPlan).
@@ -620,6 +623,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // launch. Same rule as the store: an unpopulated state must never become a destructive write.
   // The newest run and the race's name are in the key: a logged run resets the reminder ladder.
   const reminderRace = catalogueRaceLabel(mainRace(plan, settings)?.editionId, races.participations, "");
+  // A grant given on this device after the preference was already on changes nothing else: re-sync on it.
+  const [grantNonce, setGrantNonce] = useState(0);
+  useEffect(() => {
+    const bump = () => setGrantNonce(n => n + 1);
+    window.addEventListener(REMINDER_GRANT_EVENT, bump);
+    return () => window.removeEventListener(REMINDER_GRANT_EVENT, bump);
+  }, []);
   // Runs that arrive by import say nothing while the app is closed, so the ladder must not assume silence.
   const reminderImports = settings.runsWith === "watch" || runs.slice(0, 10).some(r => IMPORTED_SOURCES.has(String(r.source ?? "")));
   const reminderCtx = { runs, raceName: reminderRace, imports: reminderImports };
@@ -634,7 +644,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // key because the notification text is baked by t() at schedule time —
     // without it, pending reminders keep the language they were written in.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
-  }, [plan, reminderKey, ladderNonce, loading]);
+  }, [plan, reminderKey, grantNonce, ladderNonce, loading]);
 
   // Back online: retry queued route uploads straight away — they otherwise wait
   // for the next app load, and a killed app never reaches it. The app_state blob
@@ -874,6 +884,15 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const { previewTargetGoal, updateTargetGoal, updatePlanDays, horizonNote, dismissHorizon, setRaceInPlan, applyRaceDateChange, keepRaceDate } = usePlanActions({
     plan, settings, races, runs, uid, setPlan, savePlan, restorePlan, saveSettings, saveRaces, commitRaces, showToast });
   const today = useToday();
+  // The stretching notification: the morning after a long run, by Home's own rule. Same `loading` guard.
+  const stretchNotifOn = stretchRemindersOn(settings);
+  // The text is baked by t() at schedule time, so a language switch re-syncs.
+  const notifLang = i18n.language;
+  useEffect(() => {
+    if (loading) return;
+    void syncStretchReminder(stretchNotifOn
+      ? stretchReminderDue({ runs, plan, log: stretchLog, now: new Date(), dismissedOn: settings.stretchDismissed }) : null);
+  }, [runs, plan, stretchLog, stretchNotifOn, settings.stretchDismissed, notifLang, today, grantNonce, loading]);
   const dateChanges = raceDateChanges(races.participations, catalogue,
     { editionId: settings.targetEditionId, raceDate: settings.raceDate }, races.dateAcks, today);
 
@@ -1240,6 +1259,10 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // Opening a check-in is an answer, whatever the runner then changes: reminders start over.
     if (tap.kind === "checkin" && tap.target === "changePlan") { resetLadderSince(); setLadderNonce(n => n + 1); }
     if (tap.target === "changePlan" && plan) openChangePlan("notification");
+    else if (tap.target === "stretch") {
+      setTab("dash");
+      setStretchOpen({ target: stretchSuggestion({ runs, plan, log: stretchLog, now: new Date(), enabled: true, dismissedOn: undefined }) });
+    }
     else setTab("dash");
   });
   useEffect(() => {
@@ -1398,7 +1421,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const offerStretchAfterRun = (saved: Run[]) => {
     const s = stretchSuggestion({ runs: [...saved, ...runs], plan, log: stretchLog, now: new Date(),
       enabled: settings.stretchSuggest !== false, dismissedOn: settings.stretchDismissed });
-    if (s?.routine === "cooldown" && !recorderOpen) setStretchOpen({ target: s, afterRun: true });
+    if (s?.routine !== "cooldown" || recorderOpen) return;
+    // A run long enough for tomorrow's recovery mobility: offer the reminder once, here (shells only).
+    const offerReminder = isNative && !stretchRemindersOn(settings) && !settings.stretchReminderOffered
+      && !!stretchReminderDue({ runs: [...saved, ...runs], plan, log: stretchLog, now: new Date(), dismissedOn: settings.stretchDismissed });
+    setStretchOpen({ target: s, afterRun: true, offerReminder });
   };
   const onLogDone = () => { setLogPrefill(null); setTab("dash"); };
   const reviewDraft = (draft: RunPrefill) => { setRunDraft(draft); saveRunDraft(user?.id, draft); goLog(draft); };
@@ -1574,7 +1601,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         <LazyGate cover onError={() => { StretchS.reset(); setStretchOpen(null); showToast(t("stretch.loadError"), "err"); }}>
           <StretchS.C target={stretchOpen.target} weekCount={stretchesThisWeek(stretchLog, dayStart(today))} log={stretchLog}
             voice={settings.stretchVoice !== false} onVoiceChange={on => patchSettings({ stretchVoice: on })}
-            onComplete={logStretch} onClose={() => setStretchOpen(null)}/>
+            onComplete={logStretch}
+            onClose={() => { if (stretchOpen.offerReminder) patchSettings({ stretchReminderOffered: true }); setStretchOpen(null); }}
+            reminderOffer={stretchOpen.offerReminder ? <StretchReminderRow settings={settings} saveSettings={saveSettings}/> : undefined}/>
         </LazyGate>
       )}
       {showTracker && <LazyGate cover onError={chunkFail(TrackerS, () => { setShowTracker(false); setRecorderMinimized(false); setTrackerLink(null); setTrackerFindKm(undefined); })}><TrackerS.C showToast={showToast} hrMethod={settings.hrMethod} hrOptOut={settings.hrOptOut}

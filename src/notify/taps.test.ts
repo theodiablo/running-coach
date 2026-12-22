@@ -28,6 +28,10 @@ describe("notifTap", () => {
     expect(notifTap({ kind: "plan-checkin", target: "changePlan", stage: "drift" })).toEqual({ kind: "checkin", target: "changePlan", stage: "drift" });
   });
 
+  it("routes the stretching notification to the routine", () => {
+    expect(notifTap({ kind: "stretch-reminder", target: "stretch" })).toEqual({ kind: "stretch", target: "stretch", stage: "normal" });
+  });
+
   it("reads an unknown target or rung as the plain reminder", () => {
     expect(notifTap({ kind: "session-reminder", target: "elsewhere", stage: "loud" })).toEqual({ kind: "session", target: "session", stage: "normal" });
   });

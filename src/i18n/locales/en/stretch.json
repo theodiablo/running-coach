@@ -373,5 +373,17 @@
     "n7": "The cool-down, the recovery session and the rest-day stretch each come in several versions. Each time, the app offers the version after the one you did last, so you don't repeat the same moves every day. Every cool-down still covers calves, front of thigh, front of hip, back of thigh and glutes. You can pick another version before you start.",
     "sources": "Sources: ACSM position stand (2011), Behm et al. (2016), Herbert et al. (2011, Cochrane), Afonso et al. (2021), Lauersen et al. (2014)."
   },
-  "loadError": "Couldn't open stretching. Check your connection and try again."
+  "loadError": "Couldn't open stretching. Check your connection and try again.",
+  "notif": {
+    "title": "Recovery mobility · {{min}} min",
+    "bodyLong": "Yesterday's long run is still in your legs. A few easy moves feel good.",
+    "bodyRace": "Yesterday's race is still in your legs. A few easy moves feel good."
+  },
+  "remind": {
+    "toggle": "Stretching",
+    "toggleDesc": "The morning after a long run or a race.",
+    "offer": "Remind me tomorrow morning",
+    "offerDesc": "Easy mobility the day after a long run. Turn it off any time in Settings.",
+    "muted": "Stretching notifications are muted in your phone's notification settings. Turn them back on there, or switch them off here."
+  }
 }

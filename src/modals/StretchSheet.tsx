@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { StretchFigure } from "../components/StretchFigure";
@@ -24,6 +24,8 @@ type StretchSheetProps = {
   onVoiceChange: (on: boolean) => void;
   onComplete: (routine: RoutineId, variant: VariantId, sec: number) => void;
   onClose: () => void;
+  // After a long run, on a shell: the "remind me tomorrow morning" row (docs/motivation.md, Part 3).
+  reminderOffer?: ReactNode;
 };
 
 type Selection = { id: RoutineId; variant: VariantId };
@@ -91,7 +93,7 @@ function ItemRow({ item, onOpen }: { item: RoutineItem; onOpen: () => void }) {
 
 // The stretching flow: the routine list, one routine's preview, and the player
 // on top. Lazily loaded (docs/stretching.md).
-export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onComplete, onClose }: StretchSheetProps) {
+export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onComplete, onClose, reminderOffer }: StretchSheetProps) {
   const { t } = useTranslation();
   const [selection, setSelection] = useState<Selection | null>(() => (target ? { id: target.routine, variant: target.variant } : null));
   const [viaTarget, setViaTarget] = useState(!!target);
@@ -144,6 +146,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
                 <p className="text-sm text-fg-muted">{t(`stretch.routines.${selected.id}.when`)}</p>
               </div>
               {why && <p className="text-sm text-fg-subtle bg-surface rounded-xl px-3 py-2.5">{why}</p>}
+              {viaTarget && reminderOffer}
               <VariantPicker id={selected.id} value={selected.variant} onChange={variant => setSelection({ id: selected.id, variant })}/>
               <div>
                 <p className="text-xs text-fg-faint mb-1">{t("stretch.sheet.tapToPreview")}</p>
