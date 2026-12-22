@@ -6,6 +6,7 @@ import { StretchHistory } from "../modals/StretchHistory";
 import { stretchSummary } from "../utils/stretchSuggest";
 import type { StretchLogEntry } from "../utils/stretchSuggest";
 import { dayStart, useToday } from "../hooks/useToday";
+import { TextButton } from "./ui/TextButton";
 
 /** Stretching in Progress → Stats: its own card, never folded into the running totals (docs/stretching.md). */
 export function StretchStatsCard({ log, days }: { log: StretchLogEntry[]; days: number | null }) {
@@ -25,9 +26,9 @@ export function StretchStatsCard({ log, days }: { log: StretchLogEntry[]; days: 
         {count > 0 && <p className="text-xs text-fg-muted">{t("stretch.sheet.minutes", { count: Math.max(1, Math.round(sec / 60)) })}</p>}
       </div>
       <p className="text-xs text-fg-muted">{t("stretch.stats.perWeek", { n: perWeek.toLocaleString() })} · {t("stretch.sheet.weekAim")}</p>
-      <button onClick={() => setHistory(true)} className="text-xs font-semibold text-stretch-fg hover:text-stretch-fg-pale transition-colors">
+      <TextButton tone="stretch" size="xs" strong underline={false} onClick={() => setHistory(true)}>
         {t("stretch.stats.seeHistory")}
-      </button>
+      </TextButton>
       {history && <StretchHistory log={log} onClose={() => setHistory(false)}/>}
     </Card>
   );

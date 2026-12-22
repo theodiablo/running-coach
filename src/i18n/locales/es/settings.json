@@ -35,7 +35,7 @@
     "title": "Memoria del entrenador",
     "desc": "Anota lo que tu entrenador deba recordar para futuras conversaciones: lesiones recurrentes, preferencias de entrenamiento, limitaciones de horario o correcciones importantes. Puedes usar encabezados de Markdown como «## Horario» o «## Historial de lesiones». Se guarda en tu cuenta, se incluye en las consultas al entrenador de IA y puedes editarlo cuando quieras.",
     "placeholder": "p. ej., 2026-07-06: Prefiere las tiradas largas los domingos.",
-    "footer": "Solo se guardan las sugerencias de la IA que decidas añadir a la memoria desde tus <link>conversaciones con el entrenador de IA</link>."
+    "footer": "Solo se guardan las sugerencias de la IA que decidas añadir a la memoria desde tus <openLink>conversaciones con el entrenador de IA</openLink>."
   },
   "privacy": {
     "title": "Privacidad",
@@ -179,7 +179,7 @@
     "bullet1": "Bluetooth se usa <bold>solo para encontrar y leer tu sensor</bold>, nunca para la ubicación.",
     "bullet2": "Tu frecuencia cardíaca se guarda con el entrenamiento en tu cuenta.",
     "bullet3": "No se vende ni se comparte nada con terceros.",
-    "policy": "Consulta nuestra <link>Política de privacidad</link>. Al continuar, tu teléfono te preguntará si Running Coach puede usar los dispositivos Bluetooth cercanos.",
+    "policy": "Consulta nuestra <openLink>Política de privacidad</openLink>. Al continuar, tu teléfono te preguntará si Running Coach puede usar los dispositivos Bluetooth cercanos.",
     "accept": "Permitir y continuar"
   },
   "guides": {

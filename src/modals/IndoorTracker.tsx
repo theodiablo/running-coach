@@ -258,6 +258,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
               <p className="text-xs text-fg-muted mb-1.5">{t("tracker.indoor.machine")}</p>
               <div className="grid grid-cols-4 gap-2">
                 {RUN_ACTIVITIES.map(a => (
+                  // oxlint-disable-next-line local/no-raw-button -- machine cells in the cross-training colour
                   <button key={a} onClick={() => pickActivity(a)} aria-pressed={activity === a}
                     className={"py-2 rounded-xl text-xs font-semibold border transition-colors "
                       + (activity === a
@@ -313,6 +314,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
             <Ctrl onClick={handleSave} color="bg-accent hover:bg-accent-strong text-fg" disabled={busy}>
               {busy ? <Loader size={18} className="animate-spin" /> : null}{t("tracker.indoor.save")}
             </Ctrl>
+            {/* oxlint-disable-next-line local/no-raw-button -- Discard keeps its size so it never sits where Pause was */}
             <button onClick={handleClose} disabled={busy}
               style={{ marginBottom: "var(--safe-bottom)" }}
               className="self-center px-4 py-2 text-sm font-semibold text-fg-muted hover:text-fg-soft disabled:opacity-50">

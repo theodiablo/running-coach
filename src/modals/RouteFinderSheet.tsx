@@ -14,6 +14,7 @@ import { Notice } from "../components/ui/Notice";
 import { Segmented } from "../components/ui/Segmented";
 import { fmt } from "../utils/format";
 import type { SuggestedRoute } from "../types";
+import { TextButton } from "../components/ui/TextButton";
 
 type LatLng = { lat: number; lng: number };
 type RouteFinderSheetProps = {
@@ -235,9 +236,9 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
             <Notice tone="info" live>
               <p>{t("routeFinder.taste.usedUp", { date: fmt.sht(taste.resetsOn) })}</p>
               {onOpenPremium && (
-                <button onClick={onOpenPremium} className="mt-1.5 font-semibold underline underline-offset-2">
+                <TextButton tone="inherit" strong onClick={onOpenPremium} className="mt-1.5">
                   {t("routeFinder.taste.premiumLink")}
-                </button>
+                </TextButton>
               )}
             </Notice>
           )}
@@ -305,6 +306,7 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
                 return (
                   // Save sits beside the select button, never inside it.
                   <div key={c.id} className="relative">
+                    {/* oxlint-disable-next-line local/no-raw-button -- route card in the colour of its line on the map */}
                     <button type="button" onClick={() => setSelectedId(c.id)} aria-pressed={on}
                       className={"w-full text-left rounded-xl border p-3 transition-colors " + (on
                         ? "bg-info/10 border-info-bright"

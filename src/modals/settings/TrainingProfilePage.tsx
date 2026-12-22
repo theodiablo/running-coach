@@ -73,7 +73,7 @@ export function TrainingProfilePage({ settings, saveSettings, userContext, saveU
         <div className="flex items-center justify-between gap-3 text-xs">
           <p className="text-fg-faint">
             <Trans i18nKey="settings.memory.footer" components={{
-              link: onOpenCoach
+              openLink: onOpenCoach
                 ? <TextButton tone="accent" onClick={onOpenCoach}/>
                 : <span/>,
             }}/>

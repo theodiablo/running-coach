@@ -762,6 +762,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
           expandable onExpandedChange={setMapExpanded}
           location={location} className="h-full w-full" style={{}} />
         {live && !following && (
+          // oxlint-disable-next-line local/no-raw-button -- map overlay control
           <button type="button" onClick={() => setRecenterSignal(n => n + 1)} aria-label={t("tracker.map.recenter")}
             className={(mapExpanded ? "fixed z-[1050]" : "absolute z-[1000]")
               + " right-3 flex items-center justify-center w-11 h-11 rounded-full bg-page/85 text-accent-fg border border-line shadow-lg active:scale-95 transition-transform"}
@@ -912,6 +913,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
 
         {live && (
           <div className="flex gap-2">
+            {/* oxlint-disable-next-line local/no-raw-button -- mid-run toggle in the control row */}
             <button onClick={() => toggleAudio("run")} aria-pressed={audioOn}
               className={"flex-1 flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold "
                 + (audioOn ? "border-accent/40 text-accent-fg-soft bg-accent/10" : "border-line text-fg-muted bg-surface")}>
@@ -921,6 +923,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
             {/* The SAME share control during the run, not a read-only echo: a
                 broadcast in progress must be visible on the recording device,
                 and taking a run off the air mid-run is what the switch is for. */}
+            {/* oxlint-disable-next-line local/no-raw-button -- mid-run toggle in the control row, green while sharing */}
             <button onClick={() => setSheet("share")}
               className={"flex-1 flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold "
                 + (shareLive ? "border-ok/40 text-ok-fg bg-ok/10" : "border-line text-fg-muted bg-surface")}>
@@ -965,6 +968,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
             {/* Never beside Save, and never where Pause just was: the two live
                 rows share Ctrl's geometry, so a thumb reaching for Pause after
                 a slipped Finish would land on the one button that loses the run. */}
+            {/* oxlint-disable-next-line local/no-raw-button -- Discard keeps its size so it never sits where Pause was */}
             <button onClick={handleClose} disabled={busy}
               className="self-center px-4 py-2 text-sm font-semibold text-fg-muted hover:text-fg-soft disabled:opacity-50">
               {t("tracker.controls.discard")}

@@ -35,7 +35,7 @@
     "title": "Coach memory",
     "desc": "Things your coach should remember for future chats, like recurring injuries, training preferences, schedule constraints, or important corrections. Markdown headings like \"## Schedule\" or \"## Injury history\" are welcome. This is saved to your account, used in AI coach requests, and editable any time.",
     "placeholder": "e.g. 2026-07-06: Prefers Sunday long runs.",
-    "footer": "We only save the AI suggestions you choose to store in your <link>AI Coach conversations</link>."
+    "footer": "We only save the AI suggestions you choose to store in your <openLink>AI Coach conversations</openLink>."
   },
   "privacy": {
     "title": "Privacy",
@@ -179,7 +179,7 @@
     "bullet1": "Bluetooth is used <bold>only to find and read your sensor</bold> — never for location.",
     "bullet2": "Your heart rate is saved on your run, in your own account.",
     "bullet3": "Nothing is sold or shared with third parties.",
-    "policy": "See our <link>Privacy Policy</link>. When you continue, your phone asks whether Running Coach may use nearby Bluetooth devices.",
+    "policy": "See our <openLink>Privacy Policy</openLink>. When you continue, your phone asks whether Running Coach may use nearby Bluetooth devices.",
     "accept": "Allow & continue"
   },
   "guides": {

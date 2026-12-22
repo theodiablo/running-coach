@@ -52,9 +52,11 @@ export function Stepper({ name, value, onStep, muted, children }: {
         <p className="text-sm text-fg-subtle">{name}</p>
         {children}
       </div>
+      {/* oxlint-disable-next-line local/no-raw-button -- square stepper key, no fill like it in Button */}
       <button onClick={() => onStep(-1)} aria-label={t("tracker.setup.decrease", { name })}
         className="w-9 h-9 rounded-lg bg-surface hover:bg-raised text-lg text-fg-strong">−</button>
       <span className={"min-w-[88px] text-center text-sm tabular-nums " + (muted ? "text-fg-faint" : "font-semibold text-fg")}>{value}</span>
+      {/* oxlint-disable-next-line local/no-raw-button -- square stepper key, no fill like it in Button */}
       <button onClick={() => onStep(1)} aria-label={t("tracker.setup.increase", { name })}
         className="w-9 h-9 rounded-lg bg-surface hover:bg-raised text-lg text-fg-strong">+</button>
     </div>

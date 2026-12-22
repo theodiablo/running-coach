@@ -20,6 +20,7 @@ export function CheerButton({ token, cheers, compact = false, finish = false }: 
   return (
     <div className={compact ? "flex flex-col items-center gap-1" : "space-y-1.5"}>
       {compact ? (
+        // oxlint-disable-next-line local/no-raw-button -- cheer pill, the watch page's own control
         <button type="button" onClick={() => cheers.tap(token)} disabled={s.atLimit}
           className="inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full border border-ok/40 bg-ok/10 text-ok-fg text-sm font-bold disabled:opacity-50 active:scale-95 transition-transform">
           {icon}{label}

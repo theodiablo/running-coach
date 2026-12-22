@@ -9,6 +9,7 @@ import { Button } from "../components/ui/Button";
 import { Chip } from "../components/ui/Chip";
 import { fmt } from "../utils/format";
 import { BAND_MAX, BAND_MIN, CALLOUT_FREQS, HR_WARNS, LEFT_MODES, type AudioPrefs } from "../utils/callout";
+import { TextButton } from "../components/ui/TextButton";
 
 // How the coach TALKS about today's run (docs/guided-workouts.md). It has no
 // targets of its own: pace and heart rate come from the workout, which this
@@ -44,9 +45,9 @@ export function AudioGuideSheet({ on, prefs, pace, hr, hasHrSensor, sample, onTo
         <>
           <div className="rounded-xl bg-page px-3 py-2.5 text-xs text-fg-subtle space-y-1">
             <p>{targets ? t("tracker.audio.against", { targets }) : t("tracker.audio.noTargets")}</p>
-            <button onClick={onEditWorkout} className="font-semibold text-accent-fg-soft underline">
+            <TextButton tone="accent-soft" strong onClick={onEditWorkout}>
               {t(targets ? "tracker.audio.changeRun" : "tracker.audio.addTarget")}
-            </button>
+            </TextButton>
           </div>
 
           <SheetLabel>{t("tracker.audio.every")}</SheetLabel>

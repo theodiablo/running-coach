@@ -265,6 +265,7 @@ export default function MultiWatch() {
           {list.length ? t("liveShare.public.multi.header", { count: list.length, live: liveCount }) : t("liveShare.public.multi.headerNone")}
         </span>
       </div>
+      {/* oxlint-disable-next-line local/no-raw-button -- watch page header pill */}
       <button onClick={() => setAbout(true)}
         className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-accent/50 text-accent-fg hover:text-accent-fg-soft text-sm font-bold">
         <BrandLogo size={9} />{t("liveShare.public.getApp")}
@@ -312,6 +313,7 @@ export default function MultiWatch() {
           <div className="flex-1 min-h-0 relative">
             <MultiRunnerMap runners={mapRunners} focus={focused} track={selTrack} onPick={pick} refit={refit} />
             <div className="absolute left-12 top-2.5 z-[500] flex gap-1.5">
+              {/* oxlint-disable-next-line local/no-raw-button -- map overlay pill */}
               <button type="button" onClick={() => pick(null)} aria-pressed={!focused}
                 className={"min-h-9 rounded-full px-3 text-xs font-semibold border bg-page "
                   + (!focused ? "border-accent text-accent-fg-soft shadow-[inset_0_0_0_999px_rgba(249,115,22,0.2)]" : "border-line text-fg-soft")}>
@@ -330,6 +332,7 @@ export default function MultiWatch() {
             <ul className="divide-y divide-line-subtle @3xl:divide-y-0 @3xl:p-2 @3xl:space-y-1">
               {rows.map(({ r, name, data, state }) => (
                 <li key={r.token}>
+                  {/* oxlint-disable-next-line local/no-raw-button -- whole runner row with its map colour */}
                   <button type="button" onClick={() => pick(r.token)} aria-pressed={r.token === focused}
                     className={"w-full grid grid-cols-[28px_minmax(0,1fr)_auto] gap-3 items-center px-4 py-2.5 text-left @3xl:rounded-xl "
                       + (r.token === focused ? "bg-surface" : "hover:bg-surface/50")}>

@@ -25,6 +25,7 @@ import { CoachHistorySheet } from "./CoachHistorySheet";
 import { CoachUsageRing, CoachUsageRingSkeleton } from "./CoachUsageRing";
 import type { CoachTrajectorySummary, CoachTranscript, TrajectoryStatus } from "../coachHistory";
 import { coachSessionKey, type CoachSessionContext, type Plan } from "../types";
+import { TextButton } from "../components/ui/TextButton";
 
 
 // Tappable starter prompts for the empty chat — teach what the coach can do and
@@ -558,8 +559,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
             {exhausted && allowance ? (
               <p className="max-w-lg mx-auto text-xs text-fg-muted mb-2">
                 {t("coach.allowance.exhausted", { day: allowanceResetDay(allowance.resetsAt, currentLocaleTag()) })}
-                {onOpenPremium && <>{" "}<button type="button" onClick={onOpenPremium}
-                  className="text-accent-fg-soft underline underline-offset-2">{t("coach.allowance.premiumLink")}</button></>}
+                {onOpenPremium && <>{" "}<TextButton tone="accent-soft" onClick={onOpenPremium}>{t("coach.allowance.premiumLink")}</TextButton></>}
               </p>
             ) : exhausted && (
               <p className="max-w-lg mx-auto text-2xs text-warn-bright mb-2">{t("coach.usage.limitReached")}</p>

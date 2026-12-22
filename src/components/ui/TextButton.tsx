@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "./cx";
 
-export type TextButtonTone = "muted" | "faint" | "soft" | "accent" | "accent-soft" | "info" | "inherit";
+export type TextButtonTone = "muted" | "faint" | "soft" | "accent" | "accent-soft" | "info" | "stretch" | "inherit";
 
 const BASE = "[&_svg]:shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg "
   + "disabled:opacity-50 disabled:no-underline";
@@ -13,6 +13,7 @@ const TONE: Record<TextButtonTone, string> = {
   accent: "text-accent-fg hover:text-accent-fg-soft",
   "accent-soft": "text-accent-fg-soft hover:text-accent-fg-pale",
   info: "text-info-fg hover:text-info-fg-pale",
+  stretch: "text-stretch-fg hover:text-stretch-fg-pale",
   inherit: "hover:opacity-80",
 };
 

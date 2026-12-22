@@ -51,6 +51,7 @@ export function FollowSheet(
             <h2 id="follow-title" className="text-xl font-extrabold">{t("liveShare.public.follow.title")}</h2>
             <p className="mt-1 text-sm text-fg-muted leading-snug">{t("liveShare.public.follow.body", { max: FOLLOW_MAX })}</p>
           </div>
+          {/* oxlint-disable-next-line local/no-raw-button -- 44px round close on the watch page */}
           <button onClick={onClose} aria-label={t("liveShare.public.close")}
             className="shrink-0 grid place-items-center w-11 h-11 rounded-full bg-surface text-fg-muted hover:text-fg-soft">
             <X size={18} />
@@ -111,6 +112,7 @@ export function FollowControl({ token, large = false, label }: { token: string; 
             <UserPlus size={16} aria-hidden />{label ?? t("liveShare.public.follow.cta")}
           </Button>
         ) : (
+          // oxlint-disable-next-line local/no-raw-button -- watch page header pill
           <button type="button" onClick={() => setOpen(true)}
             className={pill + " text-fg-soft border border-line-strong hover:border-line-hover"}>
             <UserPlus size={14} aria-hidden />{label ?? t("liveShare.public.follow.cta")}

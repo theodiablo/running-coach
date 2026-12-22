@@ -141,6 +141,7 @@ export function PinnedPromo({ onAbout }: { onAbout: () => void }) {
         <p translate="no" className="text-sm font-bold leading-tight">Running Coach</p>
         <p className="text-xs text-fg-muted leading-snug truncate">{t("liveShare.public.rowBody")}</p>
       </div>
+      {/* oxlint-disable-next-line local/no-raw-button -- watch page brand button */}
       <button onClick={onAbout}
         className="shrink-0 min-h-10 px-3.5 rounded-xl bg-accent hover:bg-accent-fg text-ink text-sm font-bold">
         {t("liveShare.public.rowCta")}
@@ -204,6 +205,7 @@ export function AboutSheet({ platform, onClose }: { platform: VisitorPlatform; o
             <h2 translate="no" className="text-xl font-extrabold">Running Coach</h2>
             <p className="text-sm text-fg-muted">{t("liveShare.public.sheetSubtitle")}</p>
           </div>
+          {/* oxlint-disable-next-line local/no-raw-button -- 44px round close on the watch page */}
           <button onClick={onClose} aria-label={t("liveShare.public.close")}
             className="shrink-0 grid place-items-center w-11 h-11 rounded-full bg-surface text-fg-muted hover:text-fg-soft">
             <X size={18} />
