@@ -1,7 +1,7 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ChevronDown, Share2, Sparkles, TrendingUp } from "lucide-react";
+import { Share2, Sparkles, TrendingUp } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid, ReferenceLine } from "recharts";
 import { VERT_COST } from "../constants";
 import { fmt, weekKey, weekStart, ymd } from "../utils/format";
@@ -23,7 +23,12 @@ import { allTimeStats } from "../utils/yearStats";
 import { planPhase } from "../utils/planPhase";
 import { yearInReviewWindow, yearReview } from "../utils/yearReview";
 import { Card } from "../components/ui/Card";
+import { Button } from "../components/ui/Button";
+import { Disclosure } from "../components/ui/Disclosure";
+import { Notice } from "../components/ui/Notice";
 import { RowButton } from "../components/ui/RowButton";
+import { Segmented } from "../components/ui/Segmented";
+import { Tag } from "../components/ui/Tag";
 import type { Plan, RacesState, Run, SettingsState } from "../types";
 import { dayStart, useToday } from "../hooks/useToday";
 
@@ -39,7 +44,8 @@ type StatsViewProps = {
   openYearStory?: ((year: number) => void) | undefined;
 };
 type StatCard = { l: string; v: string; s: string; c: string };
-type Period = "4w" | "12w" | "all";
+const PERIODS = ["4w", "12w", "all"] as const;
+type Period = typeof PERIODS[number];
 type Windowed = StatsViewProps & { period: Period };
 
 // Whole Mon-Sun weeks, this one included, so the oldest weekly bar is never a partial week.
@@ -52,22 +58,6 @@ function periodRuns<T extends { date: string }>(items: T[], period: Period, toda
 }
 
 // Totals and the weekly bars lead; everything that takes explaining sits behind its own heading.
-function Fold({ title, children }: { title: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div>
-      <div className="px-4">
-        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open}
-          className="w-full flex items-center justify-between rounded-xl border border-line px-4 py-3 text-sm font-semibold text-fg-subtle">
-          <span>{title}</span>
-          <ChevronDown size={18} className={"text-fg-muted transition-transform " + (open ? "rotate-180" : "")}/>
-        </button>
-      </div>
-      {open && children}
-    </div>
-  );
-}
-
 export function StatsView(props: StatsViewProps) {
   const { t } = useTranslation();
   const { runs, settings } = props;
@@ -75,26 +65,19 @@ export function StatsView(props: StatsViewProps) {
   const [period, setPeriod] = useState<Period>("12w");
   return (
     <div className="max-w-lg mx-auto pb-4 space-y-4">
-      <div className="px-4 pt-6 pb-0 flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">{t("progress.stats.title")}</h2>
-        {runs.length > 0 && (
-          <div className="flex items-center gap-2 min-w-0">
+      <div className="px-4 pt-6 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-bold">{t("progress.stats.title")}</h2>
           {props.openShareMoment && canShareImage() && allTimeStats(runs).km > 0 && (
-            <button type="button" aria-label={t("shareCard.stats.openLabel")}
-              onClick={() => props.openShareMoment?.({ kind: "stats", runs, today: ymd(new Date()) }, "stats")}
-              className="shrink-0 w-9 h-9 rounded-xl bg-surface text-fg-muted hover:text-fg flex items-center justify-center">
+            <Button variant="secondary" iconOnly aria-label={t("shareCard.stats.openLabel")}
+              onClick={() => props.openShareMoment?.({ kind: "stats", runs, today: ymd(new Date()) }, "stats")}>
               <Share2 size={16} aria-hidden />
-            </button>
+            </Button>
           )}
-          <div className="flex bg-surface rounded-xl p-1 gap-0.5">
-            {(["4w","12w","all"] as const).map(p => (
-              <button key={p} onClick={() => setPeriod(p)} aria-pressed={period === p}
-                className={"text-xs px-3 py-1.5 rounded-lg transition-colors " + (period === p ? "bg-accent text-fg" : "text-fg-muted hover:text-fg")}>
-                {t("progress.stats.period." + p)}
-              </button>
-            ))}
-          </div>
-          </div>
+        </div>
+        {runs.length > 0 && (
+          <Segmented variant="track" label={t("progress.stats.periodLabel")} value={period} onChange={setPeriod}
+            options={PERIODS.map(value => ({ value, label: t("progress.stats.period." + value) }))}/>
         )}
       </div>
       <YearStoryRow {...props}/>
@@ -107,7 +90,7 @@ export function StatsView(props: StatsViewProps) {
         </>
       )}
       <RacePredictions {...props} period={period}/>
-      {runs.length > 0 && effectiveMaxHR(settings) - (settings.restHR || 60) > 0 && <Fold title={t("progress.zones.title")}><HRZonesCard runs={runs} settings={settings}/></Fold>}
+      {runs.length > 0 && effectiveMaxHR(settings) - (settings.restHR || 60) > 0 && <Disclosure className="px-4" title={t("progress.zones.title")}><HRZonesCard runs={runs} settings={settings}/></Disclosure>}
     </div>
   );
 }
@@ -223,15 +206,15 @@ function Overview({runs, settings, stretchLog = [], plan, races, period}: Window
       <p className="text-fg-muted text-xs">{t("progress.stats.totalsCaption")}</p>
       <div className="grid grid-cols-2 gap-3">
         {stats.map(s => (
-          <div key={s.l} className="bg-surface rounded-xl p-4">
+          <Card key={s.l}>
             <p className="text-fg-muted text-xs">{s.l}</p>
             <p className={"text-2xl font-bold mt-1 " + s.c}>{s.v}</p>
             <p className="text-fg-muted text-xs">{s.s}</p>
-          </div>
+          </Card>
         ))}
       </div>
       {wkBars.length > 1 && (
-        <div className="bg-surface rounded-2xl p-4">
+        <Card>
           <p className="text-fg-muted text-sm font-medium mb-3">{t("progress.stats.weeklyDistance")}</p>
           <ResponsiveContainer width="100%" height={150}>
             <BarChart data={wkBars} margin={{top:0,right:4,left:-18,bottom:0}}>
@@ -242,15 +225,15 @@ function Overview({runs, settings, stretchLog = [], plan, races, period}: Window
               <Bar dataKey="km" fill="#f97316" radius={[4,4,0,0]}/>
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </Card>
       )}
       {stretchCard}
       </div>
       {((totElev > 0 && wkElevBars.length > 1) || pLine.length > 2) && (
-      <Fold title={t("progress.stats.trends")}>
-      <div className="p-4 pb-0 space-y-4">
+      <Disclosure className="px-4" title={t("progress.stats.trends")}>
+      <div className="space-y-4">
       {totElev > 0 && wkElevBars.length > 1 && (
-        <div className="bg-surface rounded-2xl p-4">
+        <Card>
           <p className="text-fg-muted text-sm font-medium mb-3">{t("progress.stats.weeklyElevation")}</p>
           <ResponsiveContainer width="100%" height={150}>
             <BarChart data={wkElevBars} margin={{top:0,right:4,left:-18,bottom:0}}>
@@ -261,10 +244,10 @@ function Overview({runs, settings, stretchLog = [], plan, races, period}: Window
               <Bar dataKey="elev" fill="#10b981" radius={[4,4,0,0]}/>
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </Card>
       )}
       {pLine.length > 2 && (
-        <div className="bg-surface rounded-2xl p-4">
+        <Card>
           <div className="flex justify-between items-baseline mb-3">
             <p className="text-fg-muted text-sm font-medium">{t("progress.stats.paceTrend")}</p>
             <p className="text-fg-muted text-xs">{t("progress.stats.downFaster")}</p>
@@ -284,10 +267,10 @@ function Overview({runs, settings, stretchLog = [], plan, races, period}: Window
                 dot={{r:3.5, fill:"#38bdf8", strokeWidth:0}}/>
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </Card>
       )}
       </div>
-      </Fold>
+      </Disclosure>
       )}
     </div>
   );
@@ -335,7 +318,6 @@ const gapLabel = (diffSec: number, t: TFunction) =>
 function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
   const { t } = useTranslation();
   const today = useToday();
-  const [showLadder, setShowLadder] = useState(false);
   const [showHow, setShowHow] = useState(false);
 
   // Same period filter the Overview uses, so both halves of Stats agree.
@@ -375,6 +357,20 @@ function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
 
   if (!runs.length) return null;
 
+  const ladder = (
+    <div className="space-y-3">
+      {LADDER.map(d => {
+        const {bt, ht} = project(d, 0);
+        return (
+          <Card key={d}>
+            <p className="font-semibold mb-3">{t("progress.predictions.distanceKm", {d})}</p>
+            <EstimatePair bt={bt} ht={ht} km={d}/>
+          </Card>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className="px-4 space-y-4">
       <div>
@@ -386,9 +382,9 @@ function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
       </div>
 
       {!best ? (
-        <div className="bg-surface rounded-xl p-4 text-center">
+        <Card className="text-center">
           <p className="text-fg-muted text-sm">{t("progress.predictions.needRun")}</p>
-        </div>
+        </Card>
       ) : (
         <>
           {targets.length > 0 && (
@@ -399,81 +395,59 @@ function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
                 const gap = goalGap(settings, target, bt);
                 const hrGap = ht != null ? goalGap(settings, target, ht) : null;
                 return (
-                  <div key={target.key} className={"bg-surface rounded-xl p-4 space-y-3" + (target.isGoal ? " border border-accent/40" : "")}>
+                  <Card key={target.key} variant={target.isGoal ? "highlight" : "default"} className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-semibold">{target.label || t("progress.predictions.yourRace")}</p>
-                          {target.isGoal && <span className="text-2xs font-bold tracking-wide bg-accent text-fg rounded px-1.5 py-0.5">{t("progress.predictions.goalRace")}</span>}
+                          {target.isGoal && <Tag tone="solid">{t("progress.predictions.goalRace")}</Tag>}
                         </div>
                         <p className="text-fg-muted text-xs mt-1">
                           {fmt.sht(target.date)} · {t("progress.predictions.distanceKm", {d: target.distanceKm})}
                           {target.elevationKnown && target.elevation > 0 && " · +" + Math.round(target.elevation) + " m"}
                         </p>
                       </div>
-                      <span className={"flex-shrink-0 text-xs font-semibold rounded-lg px-2 py-1 " + (target.daysAway <= 14 ? "bg-warn/15 text-warn-bright" : "bg-raised/60 text-fg-subtle")}>
-                        {countdown(target.daysAway)}
-                      </span>
+                      <Tag size="md" tone={target.daysAway <= 14 ? "warn" : "neutral"} className="shrink-0">{countdown(target.daysAway)}</Tag>
                     </div>
 
                     <EstimatePair bt={bt} ht={ht} km={target.distanceKm}/>
 
                     {gap && (
-                      <div className="rounded-lg bg-warn/10 p-3 space-y-1">
+                      <Notice tone="warn">
                         <div className="flex items-baseline justify-between gap-3">
-                          <span className="text-warn-bright text-xs">{t("progress.predictions.goalLabel")}</span>
-                          <span className="text-warn-bright font-bold">{fmt.dur(gap.goalSec)}</span>
+                          <span>{t("progress.predictions.goalLabel")}</span>
+                          <span className="text-base font-bold">{fmt.dur(gap.goalSec)}</span>
                         </div>
-                        <p className="text-warn-bright/90 text-xs leading-relaxed">
+                        <p>
                           {t("progress.predictions.goalBest", {gap: gapLabel(gap.diffSec, t)})}
                           {hrGap && " " + t("progress.predictions.goalHr", {gap: gapLabel(hrGap.diffSec, t)})}
                         </p>
-                      </div>
+                      </Notice>
                     )}
 
                     {!target.elevationKnown && (
-                      <div className="rounded-lg bg-warn/10 p-3 flex items-center gap-3">
-                        <p className="text-warn-bright text-xs leading-relaxed flex-1">{t("progress.predictions.climbUnknown")}</p>
-                        {target.isGoal && goTab && (
-                          <button onClick={() => goTab("plan")} className="flex-shrink-0 text-xs font-semibold text-warn-bright border border-warn/40 rounded-lg px-2.5 py-1.5">
-                            {t("progress.predictions.addClimb")}
-                          </button>
-                        )}
-                      </div>
+                      <Notice tone="warn">
+                        <div className="flex items-center gap-3">
+                          <p className="flex-1">{t("progress.predictions.climbUnknown")}</p>
+                          {target.isGoal && goTab && (
+                            <Button variant="outline" size="sm" className="shrink-0" onClick={() => goTab("plan")}>{t("progress.predictions.addClimb")}</Button>
+                          )}
+                        </div>
+                      </Notice>
                     )}
-                  </div>
+                  </Card>
                 );
               })}
             </div>
           )}
 
-          {targets.length > 0 ? (
-            <button onClick={() => setShowLadder(v => !v)} aria-expanded={showLadder}
-              className="w-full flex items-center justify-between rounded-xl border border-line px-4 py-3 text-sm font-semibold text-fg-subtle">
-              <span>{t("progress.predictions.otherDistances")}</span>
-              <span className="text-fg-muted text-lg leading-none">{showLadder ? "−" : "+"}</span>
-            </button>
-          ) : null}
-
-          {(targets.length === 0 || showLadder) && (
-            <div className="space-y-3">
-              {LADDER.map(d => {
-                const {bt, ht} = project(d, 0);
-                return (
-                  <div key={d} className="bg-surface rounded-xl p-4">
-                    <p className="font-semibold mb-3">{t("progress.predictions.distanceKm", {d})}</p>
-                    <EstimatePair bt={bt} ht={ht} km={d}/>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          {targets.length > 0 ? <Disclosure title={t("progress.predictions.otherDistances")}>{ladder}</Disclosure> : ladder}
 
           <button type="button" onClick={() => setShowHow(v => !v)} aria-expanded={showHow}
             className="text-xs font-semibold text-fg-muted hover:text-fg-soft underline underline-offset-2">
             {t("progress.predictions.howWorked")}
           </button>
-          {showHow && <div className="bg-surface/50 rounded-xl p-4 space-y-2">
+          {showHow && <Card className="space-y-2">
             <p className="text-fg-muted text-xs">
               <Trans i18nKey="progress.predictions.bestEffortExplainer"
                 values={{run: (best.raw.elevation || 0) > 0
@@ -493,7 +467,7 @@ function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
               </p>
             )}
             <p className="text-fg-muted text-xs">{t("progress.predictions.gradeNote")}</p>
-          </div>}
+          </Card>}
         </>
       )}
     </div>

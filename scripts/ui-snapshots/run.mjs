@@ -9,7 +9,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { FIXED_ISO, USER_ID, buildAppState, buildRoute, fakeSession } from "./fixtures.mjs";
+import { CATALOGUE, FIXED_ISO, USER_ID, buildAppState, buildRoute, fakeSession, withRaces } from "./fixtures.mjs";
 import { compareDirs } from "./compare.mjs";
 import { groupStart, screens } from "./screens.mjs";
 
@@ -62,10 +62,20 @@ function supabaseHandler(ctx) {
       return json(route, req.headers().accept?.includes("pgrst.object") ? row : [row]);
     }
     if (p === "/rest/v1/profiles") {
-      const row = { id: USER_ID, premium_until: null, premium_since: null, public_name: null };
+      const row = { id: USER_ID, premium_until: ctx.racing ? "2030-01-01T00:00:00Z" : null, premium_since: null, public_name: null };
       return json(route, req.headers().accept?.includes("pgrst.object") ? row : [row]);
     }
     if (p === "/rest/v1/run_routes" && m === "GET" && url.searchParams.has("id")) return json(route, req.headers().accept?.includes("pgrst.object") ? buildRoute() : [buildRoute()]);
+    if (ctx.racing) {
+      if (p === "/rest/v1/races") return json(route, CATALOGUE);
+      if (p === "/rest/v1/race_editions") return json(route, CATALOGUE.flatMap((r) => r.editions));
+      if (p.endsWith("/rpc/search_races")) {
+        const none = req.postDataJSON().p_query === "nothing";
+        return json(route, none ? { races: [], next: null, total: 0 } : { races: CATALOGUE, next: { key: 1, slug: "z" }, total: 48 });
+      }
+      if (p.endsWith("/rpc/race_countries")) return json(route, ["FR", "GB", "ES", "DE", "IT", "CH", "BE", "PT", "NL", "US"].map((country, i) => ({ country, races: 90 - i * 8 })));
+      if (p.endsWith("/rpc/race_field")) return json(route, { open: true, joined: true, count: 9, named: [{ name: "Sam", goalSec: 6500 }] });
+    }
     if (p.startsWith("/rest/v1/rpc/")) return json(route, p.endsWith("race_field") ? { joined: 0 } : []);
     if (p.startsWith("/rest/v1/")) return req.headers().accept?.includes("pgrst.object") ? json(route, { code: "PGRST116", message: "no rows", details: "", hint: "" }, 406) : json(route, [], 200, { "content-range": "*/0" });
     if (p.startsWith("/functions/v1/")) return json(route, {});
@@ -133,15 +143,17 @@ async function main() {
     browser = await chromium.launch();
     const blob = await buildAppState(vite);
     const { key, session, user } = fakeSession(SUPABASE_URL);
-    const ctx = { key, session, user, blob: { rc_runs: blob.runs, rc_plan: blob.plan, rc_settings: blob.settings, rc_races: blob.races, rc_stretch_log: blob.stretch } };
+    const rows = (b) => ({ rc_runs: b.runs, rc_plan: b.plan, rc_settings: b.settings, rc_races: b.races, rc_stretch_log: b.stretch });
+    const ctx = { key, session, user, blob: rows(blob) };
+    const contexts = { signedIn: ctx, racing: { ...ctx, racing: true, blob: rows(withRaces(blob)) }, signedOut: ctx };
 
     // Warm Vite's dep optimizer so a mid-run "optimized dependencies changed" reload can't hit a screenshot.
     { const w = await newContext(browser, base, { signedIn: true, ctx }); await groupStart.signedIn({ page: w.page, base }); await settle(w.page); await w.page.waitForTimeout(1500); await w.context.close(); }
 
-    for (const group of ["signedIn", "signedOut"]) {
-      const list = screens.filter((s) => (s.signedOut ? "signedOut" : "signedIn") === group && (!only || only.includes(s.name)));
+    for (const group of Object.keys(contexts)) {
+      const list = screens.filter((s) => s.group === group && (!only || only.includes(s.name)));
       if (!list.length) continue;
-      const { context, page } = await newContext(browser, base, { signedIn: group === "signedIn", ctx });
+      const { context, page } = await newContext(browser, base, { signedIn: group !== "signedOut", ctx: contexts[group] });
       if (groupStart[group]) { await groupStart[group]({ page, base }); await settle(page); }
       for (const s of list) {
         try {

@@ -1,12 +1,13 @@
 import type { HTMLAttributes } from "react";
 import { cx } from "./cx";
 
-export type CardVariant = "default" | "bordered" | "inset";
+export type CardVariant = "default" | "bordered" | "highlight" | "inset";
 export type CardPadding = "none" | "sm" | "md" | "lg";
 
 const VARIANT: Record<CardVariant, string> = {
   default: "bg-surface rounded-2xl",
   bordered: "bg-surface border border-line rounded-2xl",
+  highlight: "bg-surface border border-accent/40 rounded-2xl",
   inset: "bg-page/50 rounded-xl",
 };
 

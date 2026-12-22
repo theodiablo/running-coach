@@ -6,8 +6,8 @@ import { addDays, fmt, weekKey, ymd } from "../utils/format";
 import { RunRow } from "../components/RunRow";
 import { RouteMap } from "../components/RouteMap";
 import { useRouteTrace } from "../hooks/useRouteTrace";
+import { Button } from "../components/ui/Button";
 import { EditRunModal } from "../modals/EditRunModal";
-import type { ReactNode } from "react";
 import { isCrossTraining } from "../types";
 import type { Run, RunPatch, RunHighlight, SettingsPage } from "../types";
 import { useToday } from "../hooks/useToday";
@@ -70,15 +70,9 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
     <div className="max-w-lg mx-auto flex flex-col items-center justify-center pt-24 text-center gap-3 p-4">
       <History size={48} className="text-fg-dim"/>
       <p className="text-fg-muted">{t("progress.history.empty")}</p>
-      <button onClick={() => goTab && goTab("log")}
-        className="bg-accent hover:bg-accent-strong text-fg px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
-        {t("progress.history.recordFirst")}
-      </button>
+      <Button onClick={() => goTab && goTab("log")}>{t("progress.history.recordFirst")}</Button>
       {openSettings && (
-        <button onClick={() => openSettings("integrations")}
-          className="text-sm text-fg-muted hover:text-fg-soft underline underline-offset-2">
-          {t("progress.history.bringRuns")}
-        </button>
+        <Button variant="ghost" onClick={() => openSettings("integrations")}>{t("progress.history.bringRuns")}</Button>
       )}
     </div>
   );
@@ -130,32 +124,23 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
                     highlight={!!(r.id && highlight?.ids.includes(r.id))}
                     badgeLabel={highlight?.label}
                     actions={
-                    confirmId === r.id ? (
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <button onClick={() => { if (r.id) deleteRun(r.id); setConfirmId(null); setMapId(m => m === r.id ? null : m); }}
-                          className="text-xs font-semibold text-danger-fg hover:text-danger-fg-soft px-2 py-2">{t("common.delete")}</button>
-                        <button onClick={() => setConfirmId(null)}
-                          className="text-xs text-fg-muted hover:text-fg-soft px-2 py-2">{t("common.cancel")}</button>
-                      </div>
-                    ) : (
                       <div className="flex items-center gap-0.5 flex-shrink-0">
                         {(r.routeId || r.routeTmp) && (
-                          <button onClick={() => setMapId(mapId === r.id ? null : r.id || null)} aria-label={t("progress.history.viewRoute")}
-                            className={"flex items-center justify-center transition-colors " + (mapId === r.id ? "text-accent-fg" : "text-fg-muted hover:text-accent-fg")} style={{minWidth:40, minHeight:40}}>
+                          <button type="button" onClick={() => setMapId(mapId === r.id ? null : r.id || null)} aria-label={t("progress.history.viewRoute")} aria-pressed={mapId === r.id}
+                            className={"p-3 rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg " + (mapId === r.id ? "bg-accent/15 text-accent-fg" : "text-fg-muted hover:text-fg-soft")}>
                             <MapIcon size={16}/>
                           </button>
                         )}
-                        <button onClick={() => setEditRun(r)} aria-label={t("progress.history.editRun")}
-                          className="flex items-center justify-center text-fg-muted hover:text-accent-fg transition-colors" style={{minWidth:40, minHeight:40}}>
-                          <Pencil size={16}/>
-                        </button>
-                        <button onClick={() => setConfirmId(r.id || null)} aria-label={t("progress.history.deleteRun")}
-                          className="flex items-center justify-center text-fg-muted hover:text-danger-fg transition-colors" style={{minWidth:40, minHeight:40}}>
-                          <Trash2 size={16}/>
-                        </button>
+                        <Button variant="ghost" size="lg" iconOnly onClick={() => setEditRun(r)} aria-label={t("progress.history.editRun")}><Pencil size={16}/></Button>
+                        <Button variant="ghost" size="lg" iconOnly onClick={() => setConfirmId(r.id || null)} aria-label={t("progress.history.deleteRun")}><Trash2 size={16}/></Button>
                       </div>
-                    ) as ReactNode
                   }/>
+                  {confirmId === r.id && (
+                    <div className="flex justify-end gap-2">
+                      <Button variant="secondary" size="sm" onClick={() => setConfirmId(null)}>{t("common.cancel")}</Button>
+                      <Button variant="danger" size="sm" onClick={() => { if (r.id) deleteRun(r.id); setConfirmId(null); setMapId(m => m === r.id ? null : m); }}>{t("common.delete")}</Button>
+                    </div>
+                  )}
                   {mapId === r.id && (r.routeId || r.routeTmp) && <RouteMapLoader run={r}/>}
                 </div>
               ))}

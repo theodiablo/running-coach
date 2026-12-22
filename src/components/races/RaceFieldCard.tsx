@@ -4,6 +4,8 @@ import { Users } from "lucide-react";
 import { currentUserId } from "../../db";
 import { fetchMyMembership, fetchRaceField, setFieldChoice } from "../../raceField";
 import type { FieldChoice, MyMembership, RaceFieldState } from "../../raceField";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
 import { FieldJoinSheet } from "../../modals/FieldJoinSheet";
 import { FieldListSheet } from "../../modals/FieldListSheet";
 
@@ -72,7 +74,7 @@ export function RaceFieldCard({ editionId, listed, ask, publicName, goalSec, onA
   const canSeeList = field.open && field.joined;
 
   return (
-    <div className="rounded-2xl bg-surface border border-line p-4 space-y-2.5">
+    <Card variant="bordered" className="space-y-2.5">
       <div className="flex items-center gap-3">
         <span className="w-9 h-9 shrink-0 rounded-full bg-info/15 text-info-fg grid place-items-center"><Users size={17}/></span>
         <div className="min-w-0">
@@ -88,16 +90,10 @@ export function RaceFieldCard({ editionId, listed, ask, publicName, goalSec, onA
       {(canChange || canSeeList) && (
         <div className="flex flex-wrap gap-2">
           {canSeeList && (
-            <button type="button" onClick={() => setList(true)}
-              className="min-h-[40px] px-3.5 rounded-xl bg-info/15 text-info-fg-pale hover:bg-info/25 text-xs font-bold transition-colors">
-              {t("races.field.card.seeList")}
-            </button>
+            <Button variant="secondary" onClick={() => setList(true)}>{t("races.field.card.seeList")}</Button>
           )}
           {canChange && (
-            <button type="button" onClick={() => setSheet(true)}
-              className="min-h-[40px] px-3.5 rounded-xl border border-line-strong hover:border-line-hover text-fg-soft text-xs font-bold transition-colors">
-              {joined ? t("races.field.card.change") : t("races.field.card.join")}
-            </button>
+            <Button variant="outline" onClick={() => setSheet(true)}>{joined ? t("races.field.card.change") : t("races.field.card.join")}</Button>
           )}
         </div>
       )}
@@ -109,6 +105,6 @@ export function RaceFieldCard({ editionId, listed, ask, publicName, goalSec, onA
         <FieldJoinSheet publicName={publicName ?? null} current={mine ?? null} others={others} hasGoal={!!goalSec}
           onNameSaved={onNameSaved} onDone={save} onClose={closeSheet}/>
       )}
-    </div>
+    </Card>
   );
 }

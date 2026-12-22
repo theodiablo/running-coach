@@ -120,7 +120,7 @@ describe("StatsView period filter", () => {
       run("2026-08-30", 11, 4000, 140),
     ];
     view({ runs });
-    fireEvent.click(screen.getAllByRole("button", { name: "4w" })[0]!);
+    fireEvent.click(screen.getByRole("radio", { name: "4w" }));
     expect(card("Total distance")).toHaveTextContent("15.0 km");
     expect(card("Total distance")).toHaveTextContent("3 runs");
   });
@@ -136,10 +136,10 @@ describe("StatsView stretching card", () => {
 
   it("summarises the selected period on its own card, apart from the running totals", () => {
     view({ isPremium: true, stretchLog: LOG });
-    fireEvent.click(screen.getAllByRole("button", { name: "4w" })[0]!);
+    fireEvent.click(screen.getByRole("radio", { name: "4w" }));
     expect(card("Stretching")).toHaveTextContent("3 sessions");
     expect(card("Stretching")).toHaveTextContent("0.8 a week on average");
-    fireEvent.click(screen.getAllByRole("button", { name: "12w" })[0]!);
+    fireEvent.click(screen.getByRole("radio", { name: "12w" }));
     expect(card("Stretching")).toHaveTextContent("4 sessions");
     fireEvent.click(screen.getByRole("button", { name: "See history" }));
     expect(screen.getByText("Stretch history")).toBeInTheDocument();

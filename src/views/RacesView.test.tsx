@@ -179,7 +179,7 @@ describe("RacesView · find", () => {
       .mockResolvedValueOnce({ races: Array.from({ length: 20 }, (_, i) => race(i)), next: { key: 30, slug: "race-19" }, total: 21 })
       .mockResolvedValueOnce({ races: [race(20, { name: "Last Race" })], next: null, total: null });
     renderRaces([]);
-    fireEvent.click(screen.getByRole("button", { name: "Find a race" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Find a race" }));
     expect(await screen.findByText("21 races coming up")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Load 1 more" }));
     expect(await screen.findByText("Last Race")).toBeInTheDocument();
@@ -192,11 +192,11 @@ describe("RacesView · find", () => {
     localStorage.clear();
     vi.mocked(searchRaces).mockResolvedValue({ races: [], next: null, total: 0 });
     renderRaces([]);
-    fireEvent.click(screen.getByRole("button", { name: "Find a race" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Find a race" }));
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     fireEvent.change(screen.getByRole("slider", { name: "Shortest distance" }), { target: { value: "2" } });
     fireEvent.change(screen.getByRole("slider", { name: "Longest distance" }), { target: { value: "4" } });
-    fireEvent.click(screen.getByRole("button", { name: "Trail" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Trail" }));
     await vi.waitFor(() => expect(vi.mocked(searchRaces).mock.calls.at(-1)?.[0]).toMatchObject({ minKm: 10, maxKm: 21.1, terrain: "trail" }));
     expect(JSON.parse(localStorage.getItem("rc_race_filters") || "{}")).toMatchObject({ distance: { min: 2, max: 4 }, terrain: "trail" });
     expect(await screen.findByText("No races match — try a different search.")).toBeInTheDocument();
@@ -208,7 +208,7 @@ describe("RacesView · countries and the session cache", () => {
     localStorage.clear();
     vi.mocked(searchRaces).mockResolvedValue({ races: [], next: null, total: 0 });
     renderRaces([]);
-    fireEvent.click(screen.getByRole("button", { name: "Find a race" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Find a race" }));
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     fireEvent.click(await screen.findByRole("button", { name: /Spain/ }));
     await vi.waitFor(() => expect(vi.mocked(searchRaces).mock.calls.at(-1)?.[0]).toMatchObject({ countries: ["ES"] }));

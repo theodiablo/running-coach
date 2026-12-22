@@ -4,7 +4,7 @@ import { cx } from "./cx";
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "quiet-danger" | "success";
 export type ButtonSize = "sm" | "md" | "lg" | "xl";
 
-const BASE = "inline-flex items-center justify-center gap-2 font-semibold transition-colors "
+const BASE = "[&_svg]:shrink-0 inline-flex items-center justify-center gap-2 font-semibold transition-colors "
   + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg "
   + "disabled:opacity-50 disabled:pointer-events-none";
 

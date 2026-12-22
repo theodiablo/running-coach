@@ -7,6 +7,7 @@ import { Page } from "./Page";
 import { PanelSheet } from "./PanelSheet";
 import { RadioRow } from "./RowButton";
 import { Segmented } from "./Segmented";
+import { Disclosure } from "./Disclosure";
 
 afterEach(cleanup);
 
@@ -15,6 +16,31 @@ describe("ui primitives", () => {
     render(<><Chip on>On</Chip><Chip on={false}>Off</Chip></>);
     expect(screen.getByRole("button", { name: "On" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "Off" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("an action Chip announces no pressed state", () => {
+    render(<Chip action on>Remove</Chip>);
+    expect(screen.getByRole("button", { name: "Remove" }).hasAttribute("aria-pressed")).toBe(false);
+  });
+
+  it("Segmented as tabs announces the selected view", () => {
+    const onChange = vi.fn();
+    render(<Segmented tabs variant="track" label="View" value="a" onChange={onChange} options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} />);
+    expect(screen.getByRole("tablist", { name: "View" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "A" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: "B" }));
+    expect(onChange).toHaveBeenCalledWith("b");
+  });
+
+  it("Disclosure renders its content only while open", () => {
+    render(<Disclosure title="More"><p>body</p></Disclosure>);
+    const btn = screen.getByRole("button", { name: "More" });
+    expect(screen.queryByText("body")).toBeNull();
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("body")).toBeTruthy();
+    fireEvent.click(btn);
+    expect(screen.queryByText("body")).toBeNull();
   });
 
   it("Segmented is a radiogroup that reports the picked value", () => {
