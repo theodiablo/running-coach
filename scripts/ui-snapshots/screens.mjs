@@ -204,7 +204,7 @@ const extras = [
   ...mocked("stretched", [
     { name: "119-home-stretch", fullPage: true, run: home },
     { name: "125-stretch-list", tall: true, run: stretching },
-    { name: "126-stretch-move", run: async (c) => { await routine(c); await c.page.locator("li button").nth(1).click(); await c.settle(); } },
+    { name: "126-stretch-move", run: async (c) => { await routine(c); await c.page.locator("li button").first().click(); await c.settle(); } },
     { name: "127-stretch-player", run: player },
     { name: "128-stretch-done", run: async (c) => { await player(c); for (let i = 0; i < 40 && await c.page.getByRole("timer").count(); i++) await c.page.locator('button[aria-label="Skip"]').click(); await c.settle(); } },
     { name: "129b-stretch-history", tall: true, run: async (c) => { await stretching(c); await btn(c.page, "History").last().click(); await c.settle(); } },
