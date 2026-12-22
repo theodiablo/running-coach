@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { HistoryView } from "./HistoryView";
 import type { Run } from "../types";
 
@@ -26,6 +26,27 @@ describe("HistoryView week grouping", () => {
   it("names the year on a week from another year", () => {
     view([run("2025-12-30", 5)]);
     expect(screen.getByText("29 Dec – 4 Jan 2026")).toBeInTheDocument();
+  });
+});
+
+describe("HistoryView delete", () => {
+  it("asks under the run it is about, and deletes that one only", () => {
+    const deleteRun = vi.fn();
+    render(<HistoryView runs={[run("2026-10-08", 8), run("2026-10-06", 9)]} deleteRun={deleteRun} updateRun={() => {}}/>);
+    const row = (id: string) => within(document.getElementById("run-" + id)!);
+    const ask = (id: string) => fireEvent.click(row(id).getByRole("button", { name: "Delete run" }));
+
+    ask("2026-10-08");
+    fireEvent.click(row("2026-10-08").getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("group", { name: "Delete run" })).toBeNull();
+
+    ask("2026-10-08");
+    ask("2026-10-06");
+    expect(screen.getAllByRole("group", { name: "Delete run" })).toHaveLength(1);
+    expect(deleteRun).not.toHaveBeenCalled();
+    fireEvent.click(row("2026-10-06").getByRole("button", { name: "Delete" }));
+    expect(deleteRun.mock.calls).toEqual([["2026-10-06"]]);
+    expect(screen.queryByRole("group", { name: "Delete run" })).toBeNull();
   });
 });
 

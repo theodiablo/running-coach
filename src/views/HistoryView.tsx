@@ -72,7 +72,10 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
       <p className="text-fg-muted">{t("progress.history.empty")}</p>
       <Button onClick={() => goTab && goTab("log")}>{t("progress.history.recordFirst")}</Button>
       {openSettings && (
-        <Button variant="ghost" onClick={() => openSettings("integrations")}>{t("progress.history.bringRuns")}</Button>
+        <button type="button" onClick={() => openSettings("integrations")}
+          className="text-sm text-fg-muted hover:text-fg-soft underline underline-offset-2">
+          {t("progress.history.bringRuns")}
+        </button>
       )}
     </div>
   );
@@ -136,7 +139,7 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
                       </div>
                   }/>
                   {confirmId === r.id && (
-                    <div className="flex justify-end gap-2">
+                    <div role="group" aria-label={t("progress.history.deleteRun")} className="flex justify-end gap-2">
                       <Button variant="secondary" size="sm" onClick={() => setConfirmId(null)}>{t("common.cancel")}</Button>
                       <Button variant="danger" size="sm" onClick={() => { if (r.id) deleteRun(r.id); setConfirmId(null); setMapId(m => m === r.id ? null : m); }}>{t("common.delete")}</Button>
                     </div>

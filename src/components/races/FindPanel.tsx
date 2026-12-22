@@ -98,7 +98,7 @@ export function FindPanel({ byId, targetEditionId, myDistanceKm, onOpen, openRac
           aria-label={t("races.find.searchPlaceholder")} className={INPUT_CLS + " pl-9"}/>
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-0.5 [scrollbar-width:none]">
+      <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 py-1 [scrollbar-width:none]">
         <Chip action on={panel || count > 0} size="pill" className="shrink-0 whitespace-nowrap" onClick={openPanel} aria-expanded={panel}>
           <SlidersHorizontal size={13}/>{count ? t("races.filters.buttonCount", { count }) : t("races.filters.button")}
         </Chip>

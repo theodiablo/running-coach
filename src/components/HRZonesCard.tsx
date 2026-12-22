@@ -37,7 +37,7 @@ export function HRZonesCard({runs, settings}: HRZonesCardProps) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-semibold text-fg">{t("progress.zones.zoneLabel", {n: z.n, name: t("progress.zones.names." + z.n)})}</span>
-                    <Tag tone={z.type === "Aerobic" ? "ok" : "accent"}>{t("progress.zones.types." + z.type)}</Tag>
+                    <Tag size="md" tone={z.type === "Aerobic" ? "ok" : "accent"}>{t("progress.zones.types." + z.type)}</Tag>
                   </div>
                   <p className="text-xs text-fg-faint mt-0.5 leading-snug">{t("progress.zones.descs." + z.n)}</p>
                 </div>

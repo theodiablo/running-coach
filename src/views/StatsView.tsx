@@ -69,7 +69,7 @@ export function StatsView(props: StatsViewProps) {
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-bold">{t("progress.stats.title")}</h2>
           {props.openShareMoment && canShareImage() && allTimeStats(runs).km > 0 && (
-            <Button variant="secondary" iconOnly aria-label={t("shareCard.stats.openLabel")}
+            <Button variant="secondary" size="lg" iconOnly aria-label={t("shareCard.stats.openLabel")}
               onClick={() => props.openShareMoment?.({ kind: "stats", runs, today: ymd(new Date()) }, "stats")}>
               <Share2 size={16} aria-hidden />
             </Button>
@@ -418,7 +418,7 @@ function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
                           <span>{t("progress.predictions.goalLabel")}</span>
                           <span className="text-base font-bold">{fmt.dur(gap.goalSec)}</span>
                         </div>
-                        <p>
+                        <p className="mt-1">
                           {t("progress.predictions.goalBest", {gap: gapLabel(gap.diffSec, t)})}
                           {hrGap && " " + t("progress.predictions.goalHr", {gap: gapLabel(hrGap.diffSec, t)})}
                         </p>
