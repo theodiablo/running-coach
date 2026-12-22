@@ -22,6 +22,20 @@ alter table public.admin_audit enable row level security;
 revoke all on public.admin_audit from anon, authenticated, service_role;
 grant select, insert on public.admin_audit to service_role;
 
+-- ── Sessions that gave an authenticator code ─────────────────────────────────
+-- The admin function checks the code itself; a row opens that one session for 12 hours. `step` is the
+-- code's time step, unique so a code works once.
+create table public.admin_unlocks (
+  session_id text primary key check (length(session_id) between 1 and 80),
+  user_id    uuid not null,
+  at         timestamptz not null default now(),
+  step       bigint not null unique
+);
+
+alter table public.admin_unlocks enable row level security;
+revoke all on public.admin_unlocks from anon, authenticated, service_role;
+grant select, insert, update on public.admin_unlocks to service_role;
+
 -- ── Reports the maintainer has dealt with ─────────────────────────────────────
 -- Its own table: race_reports is client-insertable, so a column there could be set by the reporter.
 create table public.admin_report_handled (
@@ -219,7 +233,7 @@ grant execute on function public.admin_metrics_range(date, date) to service_role
 
 -- ── Race queue ────────────────────────────────────────────────────────────────
 -- How many runners point at each edition: a saved race, the training target, a plan's race session,
--- the race field or a race group (the last two cascade on delete). Counts, never a row; one scan.
+-- the race field or a race group (the last two cascade on delete). Counts, never a row.
 create function public.admin_edition_refs(p_ids text[])
 returns table (edition_id text, refs integer)
 language sql
@@ -345,14 +359,16 @@ declare
 begin
   if p_slug is not null then
     select * into v_race from public.races r where r.slug = p_slug for update;
+    if not found then raise exception 'race % not found', p_slug using errcode = 'P0002'; end if;
     if p_seen ? 'race' and p_seen->'race' is distinct from jsonb_build_object(
-      'name', v_race.name, 'city', v_race.city, 'country', v_race.country, 'url', v_race.url, 'terrain', v_race.terrain
+      'name', v_race.name, 'city', v_race.city, 'country', v_race.country, 'url', v_race.url, 'terrain', v_race.terrain,
+      'lat', v_race.lat, 'lng', v_race.lng, 'distances', v_race.distances
     ) then
       raise exception 'the race changed since you loaded it: reload and check it again' using errcode = 'P0001';
     end if;
     update public.races r set
       name    = case when p_race ? 'name' then p_race->>'name' else r.name end,
-      city    = case when p_race ? 'city' then p_race->>'city' else r.city end,
+      city    = case when p_race ? 'city' then nullif(p_race->>'city', '') else r.city end,
       country = case when p_race ? 'country' then p_race->>'country' else r.country end,
       lat     = case when p_race ? 'lat' then (p_race->>'lat')::double precision else r.lat end,
       lng     = case when p_race ? 'lng' then (p_race->>'lng')::double precision else r.lng end,
@@ -366,6 +382,7 @@ begin
 
   if p_edition_id is not null then
     select * into v_edition from public.race_editions e where e.id = p_edition_id for update;
+    if not found then raise exception 'edition % not found', p_edition_id using errcode = 'P0002'; end if;
     if p_seen ? 'edition' and p_seen->'edition' is distinct from jsonb_build_object(
       'date', v_edition.date, 'distance_km', v_edition.distance_km, 'elevation', v_edition.elevation
     ) then
@@ -379,12 +396,11 @@ begin
     where e.id = p_edition_id and (p_slug is null or e.race_slug = p_slug)
     returning * into v_edition;
     if not found then raise exception 'edition % not found', p_edition_id using errcode = 'P0002'; end if;
-    if not exists (
-      select 1 from public.races r, jsonb_array_elements(r.distances) d
-      where r.slug = v_edition.race_slug and jsonb_typeof(d) = 'number' and (d #>> '{}')::double precision = v_edition.distance_km
-    ) then
-      raise exception 'distance % is not one of the race''s distances', v_edition.distance_km using errcode = '23514';
-    end if;
+    -- A runner adding an edition cannot extend the race's distances: the verified one joins the list.
+    update public.races r set distances = r.distances || to_jsonb(v_edition.distance_km)
+    where r.slug = v_edition.race_slug and not exists (
+      select 1 from jsonb_array_elements(r.distances) d
+      where jsonb_typeof(d) = 'number' and (d #>> '{}')::double precision = v_edition.distance_km);
   end if;
 
   if p_item is not null then
@@ -421,7 +437,19 @@ declare
   v_races integer := 0;
   v_items integer := 0;
 begin
+  -- A review item added nothing: refusing it only closes it, whatever race it was matched to.
+  if p_item is not null and (p_slug is not null or p_edition_id is not null) and exists (
+    select 1 from public.race_crawl_items i
+    where i.source = p_item->>'source' and i.source_key = p_item->>'source_key' and i.date = (p_item->>'date')::date
+      and i.status = 'review'
+  ) then
+    raise exception 'a review item is closed on its own: it added nothing to remove' using errcode = '22023';
+  end if;
+
   if p_edition_id is not null then
+    -- Race before edition, the order verify and a contributor's own delete take.
+    perform 1 from public.races r
+    where r.slug = (select e.race_slug from public.race_editions e where e.id = p_edition_id) for update;
     perform 1 from public.race_editions e where e.id = p_edition_id for update;
     select coalesce(sum(f.refs), 0) into v_refs from public.admin_edition_refs(array[p_edition_id]) f;
     if v_refs > 0 then
@@ -436,6 +464,7 @@ begin
       and not exists (select 1 from public.race_editions e where e.race_slug = r.slug);
     get diagnostics v_races = row_count;
   elsif p_slug is not null then
+    perform 1 from public.races r where r.slug = p_slug for update;
     perform 1 from public.race_editions e where e.race_slug = p_slug for update;
     if exists (select 1 from public.race_editions e where e.race_slug = p_slug and e.verified) then
       raise exception 'this race has a verified edition: reject its editions one by one' using errcode = '23503';

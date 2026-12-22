@@ -44,6 +44,8 @@ same day when it is in progress). Limits worth knowing:
   stood when the period ended.
 - Share-card counts are per UTC day; live sharing is windowed by the run's start.
 - A period is at most 800 days.
+- The weekly email will not match to the unit: it counts a rolling 7 days from
+  the moment it is sent, and its share-card figures stop at yesterday.
 
 ## Security model
 
@@ -54,55 +56,73 @@ code is not the lock. The lock is the `admin` edge function
 1. The token is verified (`auth.getUser`).
 2. The user is in `ADMIN_USER_ID` (a function secret; one id or several). A
    secret, not a table: nothing running in the project can change it.
-3. The session is `aal2`, and its last authenticator code is at most 12 hours
-   old (`MAX_CODE_AGE_SEC`), whatever the token's own lifetime.
+3. That session gave the function an authenticator code at most 12 hours ago
+   (`MAX_CODE_AGE_SEC`). The function checks the code itself against
+   `ADMIN_TOTP_SECRET` (RFC 6238) and records the session in `admin_unlocks`.
 4. The action is one of a fixed list; each write is one SQL function with
    validated arguments. There is no generic passthrough.
 5. A write is recorded in `admin_audit` before it runs.
 
-Every other account gets the same 403. An admin's password-only session gets
-`mfa_required`, which tells whoever holds that password the account is an
-admin. The pure half
-(`_shared/adminPanel.ts`) is tested in `src/utils/adminPanel.test.ts`.
+Every other account gets the same 403, with or without a code. The pure half
+(`_shared/adminPanel.ts`) is tested in `src/utils/adminPanel.test.ts`,
+including the RFC's test vectors.
+
+**Why the code is the panel's own and not Supabase MFA.** The admin is the
+maintainer's runner account, with one login. Supabase's MFA would sign every
+other session of that account out at each code (the phone, mid-run included),
+open authenticator enrolment to every runner, and ask the app for a code it has
+no screen for when changing an email or password. Checked here, the code
+touches nothing but the panel. What it costs: the code no longer protects the
+account itself, only this door, and the checking is ours to keep right:
+
+- a code works once (`admin_unlocks.step` is unique) and only within one time
+  step either side of now;
+- five wrong codes for an account inside 15 minutes close the step for the
+  rest of that window, each one audited as `code.fail`;
+- the secret is at least 160 bits, and an unset or malformed one closes the
+  door for everyone;
+- an unlock belongs to one session id: the phone's session of the same account
+  is not opened by it.
 
 What each piece is for:
 
-- **A stolen app session** (the maintainer's own included) has never passed MFA
-  and stops at step 3. The panel's session sits in the admin origin's storage,
-  which the app's code cannot read.
-- **A leaked password** gives an `aal1` session; adding or removing an
-  authenticator needs `aal2` once one is enrolled.
+- **A stolen app session or a leaked password** stops at step 3 without the
+  authenticator. The panel's session sits in the admin origin's storage, which
+  the app's code cannot read.
 - **Text written by strangers** (race names, crawler notes, report notes) is
   the panel's main risk: it exists to display it. It is rendered as text only,
-  links are limited to `http(s)` (`safeHref`) and open with
+  links are limited to `http(s)` (`safeHref`), show their host and open with
   `rel="noopener noreferrer"`, and the site is served with a strict
   Content-Security-Policy (`infra/admin.tf`, repeated as a `<meta>` by the
-  build): own scripts only, connections only to Supabase and `api.github.com`,
-  no framing. No third-party script, analytics or error reporter runs on it.
-- **Script running in the panel anyway** holds the admin account's own `aal2`
-  session. The CSP limits its connections to Supabase Auth and the `admin`
-  function (not the data API), so it can call the listed actions, and it can
-  act on the admin account itself through Auth: add an authenticator, change
-  the password. This is why the admin account should be a dedicated one (see
-  "Going live"): it then has no runs or routes to read and no app to lose.
-  A CSP does not stop a script from navigating the page elsewhere.
+  build): own scripts only, no framing, connections only to Supabase Auth, the
+  `admin` function and this repository's GitHub API. No third-party script,
+  analytics or error reporter runs on it.
+- **Script running in the panel anyway** would hold the maintainer's own
+  session. The CSP keeps it off the data API, so it cannot read runs or routes
+  from there, but it could call the listed actions, reach Supabase Auth as the
+  maintainer (change the password), and send the token elsewhere by navigating
+  the page; with the token, the data API is reachable from anywhere. That is
+  the accepted cost of one login, and the reason for the rules above.
 - **The audit trail** is append-only: `service_role` may insert and read
-  `admin_audit`, never update, delete or truncate it. Every request checks that
-  its session has a `session.start` row; the first one writes it and emails
-  `MAINTAINER_EMAIL`, whatever action it calls, so a sign-in the maintainer did
-  not make is heard about. A write's row is written before it runs, so a row
-  is a change that was asked for, not proof it went through.
+  `admin_audit`, never update, delete or truncate it. A session's first
+  accepted code writes `session.start` and emails `MAINTAINER_EMAIL`; no action
+  runs before it, so a sign-in the maintainer did not make is heard about. A
+  write's row is written before it runs, so a row is a change that was asked
+  for, not proof it went through.
 - **A row its owner can still edit**: an unverified race belongs to its
-  contributor, who could swap its link between the queue loading and the click.
-  Verify sends what was on screen and the SQL refuses a row that differs.
+  contributor, who could swap its link or coordinates between the queue loading
+  and the click. Verify sends what was on screen and the SQL refuses a row that
+  differs.
 - **The deploy role** can write the admin bucket (it publishes the site) but is
   denied changes to the admin headers policy; PR previews use another role with
   no access to either.
 - **CORS** names the admin origin only (plus `ADMIN_PANEL_DEV_ORIGIN` when that
   secret is set for local work), and a browser request from any other origin is
-  refused before the gate. This is hygiene, not the boundary: step 1 to 3 are.
+  refused before the gate. This is hygiene, not the boundary: steps 1 to 3 are.
 - **Signing out** of the panel ends that device's session only (`scope:
   "local"`); a global sign-out would also sign the phone out of the app.
+- **The older `admin-metrics` dashboard door** asks for a Supabase `aal2`
+  session, which no account has while Supabase MFA is off: it stays shut.
 
 The SQL side (`20261222140216_admin_panel.sql`): every function is `security
 definer` (they read `auth.users` and other runners' `app_state`, and write
@@ -118,48 +138,45 @@ which stay the way to check an item against the organiser:
 - **Verify** flips `verified` on the race and the edition, after applying any
   corrected field. The table checks still judge the values, and a corrected
   distance must be one of the race's distances.
+- **Verify** adds an edition's distance to the race's list when it is missing
+  (a runner adding an edition cannot extend it).
 - **Reject** on an edition deletes that unverified edition, and its unverified
   race only when no other edition is left; on a race with no edition listed, the
   whole unverified race. It closes the crawl item so it is never proposed
   again. An edition a runner points at (saved, training target, a plan's race
   session, the race field, a race group) is refused: fix it in place
-  (`docs/races.md`, "Catalogue date changes").
-- A crawler **review** item added nothing. Add it by hand if it holds up, then
-  "Mark as handled"; or reject it.
+  (`docs/races.md`, "Catalogue date changes"). A contributor who saved their
+  own junk entry counts too; that one goes through the SQL editor.
+- A crawler **review** item added nothing, so both of its buttons only close
+  the item, whatever race it was matched to. Add it by hand if it holds up,
+  then "Mark as handled"; or reject it.
 - The thank-you email to a contributor is still the `validate-contribution`
   skill; the in-app thanks happens by itself.
 
 ## Going live
 
-Use a **dedicated admin account**, not your runner account. Two reasons: a
-script that ever ran in the panel would hold that account's session (above),
-and Supabase Auth ends an account's other password-only sessions each time an
-authenticator code is verified, which would sign your phone out of the app at
-every panel sign-in. (The second is GoTrue's documented behaviour, not yet
-observed on this project.)
+1. Before merging, run `terraform apply` from a workstation on the branch
+   (`infra/README.md`, "Admin panel site").
+2. Merge. The migration, the function and the app deploy; the function refuses
+   everyone until both secrets below are set.
+3. Set the repo variable `ADMIN_DISTRIBUTION_ID` and re-run the Deploy workflow
+   to publish the site.
+4. Supabase Auth: add `https://admin.run.camboulive.solutions` to the redirect
+   allow-list (Google sign-in returns there).
+5. `node scripts/admin-totp-secret.mjs`, add the key it prints to your
+   authenticator app, then `supabase secrets set ADMIN_TOTP_SECRET=<key>`. The
+   key is shown once and stored nowhere else.
+6. `supabase secrets set ADMIN_USER_ID=<your auth.users id>`. Set it last:
+   with the code secret already in place there is no moment where the login
+   alone opens the panel.
 
-1. Run `terraform apply` from a workstation on the branch before merging
-   (`infra/README.md`, "Admin panel site"), then set the repo variable
-   `ADMIN_DISTRIBUTION_ID`.
-2. Supabase Auth: add `https://admin.run.camboulive.solutions` to the redirect
-   allow-list, and turn TOTP on (Authentication, Multi-Factor). TOTP is then
-   open to every account through the API; the app has no code screen, so a
-   runner who enrolled would be asked for `aal2` to change their email or
-   password.
-3. Create the admin account (email and a long unique password), then
-   `supabase secrets set ADMIN_USER_ID=<its auth.users id>`. Unset, the door is
-   closed to everyone. `admin-metrics` reads the same secret.
-4. Straight away, sign in on the panel and enrol the authenticator. Until one
-   is enrolled, the password alone could enrol one, so do not leave the gap.
-   Check afterwards that the account has exactly one verified factor.
+To add an admin, append their id to `ADMIN_USER_ID` (comma-separated) and give
+them the authenticator key; it is one key for the panel, not one per person.
+To shut the panel, unset `ADMIN_USER_ID`.
 
-To add an admin, append their account's id to the secret (comma-separated) and
-have them enrol at once. To shut the panel, unset the secret.
-
-**If a sign-in mail is not yours, or the authenticator is lost:** unset
-`ADMIN_USER_ID` first. Only then sign the account out everywhere, change its
-password and replace the authenticator, and set the secret again last. Removing
-the authenticator while the id is still listed reopens the gap in step 4.
+**If a sign-in mail is not yours:** unset `ADMIN_USER_ID` first. Then change
+your password, sign out everywhere, replace `ADMIN_TOTP_SECRET` (step 5), and
+set `ADMIN_USER_ID` again last. A lost phone is the same from "replace".
 
 ## Adding to it
 

@@ -190,8 +190,7 @@ function PeriodBody({ cur, prev }: { cur: RangeMetrics; prev: RangeMetrics | nul
 }
 
 export function Analytics() {
-  const [today] = useState(() => utcDay(new Date()));
-  const [period, setPeriod] = useState<Period>(() => ({ id: "last7", range: presetRange("last7", today) }));
+  const [period, setPeriod] = useState<Period>(() => ({ id: "last7", range: presetRange("last7", utcDay(new Date())) }));
   const [compare, setCompare] = useState(true);
   const [custom, setCustom] = useState(period.range);
   const prev = previousRange(period);
@@ -210,7 +209,7 @@ export function Analytics() {
       <Section title="Stats" aside={<Chip on={compare} onClick={() => setCompare((c) => !c)}>Compare with the period before</Chip>}>
         <div className="flex flex-wrap gap-2">
           {PRESETS.map((p) => (
-            <Chip key={p.id} on={period.id === p.id} size="pill" onClick={() => pick({ id: p.id, range: presetRange(p.id, today) })}>{p.label}</Chip>
+            <Chip key={p.id} on={period.id === p.id} size="pill" onClick={() => pick({ id: p.id, range: presetRange(p.id, utcDay(new Date())) })}>{p.label}</Chip>
           ))}
         </div>
         <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (customOk) setPeriod({ id: "custom", range: custom }); }}>

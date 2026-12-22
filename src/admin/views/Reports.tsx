@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { Modal } from "../../components/ui/Modal";
 import { Notice } from "../../components/ui/Notice";
 import { call, type Report } from "../api";
 import { stamp } from "../format";
@@ -10,7 +12,9 @@ const SITE = "https://run.camboulive.solutions";
 
 function ReportRow({ r, onChanged }: { r: Report; onChanged: () => void }) {
   const { busy, error, run } = useAction();
+  const [confirming, setConfirming] = useState(false);
   const resolve = (takedown: boolean) => {
+    setConfirming(false);
     void run(() => call("report.resolve", { id: r.id, takedown })).then((ok) => { if (ok) onChanged(); });
   };
   const token = r.card ? encodeURIComponent(r.card.token) : null;
@@ -35,10 +39,20 @@ function ReportRow({ r, onChanged }: { r: Report; onChanged: () => void }) {
         <img src={`${SITE}/c/${token}.png`} alt="The reported card's preview" loading="lazy" className="max-w-full w-80 rounded-xl border border-line" />
       )}
       <div className="flex flex-wrap gap-2">
-        {r.card?.live && <Button size="sm" variant="danger" disabled={busy} onClick={() => resolve(true)}>Take down</Button>}
+        {r.card?.live && <Button size="sm" variant="danger" disabled={busy} onClick={() => setConfirming(true)}>Take down</Button>}
         <Button size="sm" variant="outline" disabled={busy} onClick={() => resolve(false)}>Dismiss</Button>
       </div>
       {error && <Notice tone="error" live>{error}</Notice>}
+      {confirming && (
+        <Modal onClose={() => setConfirming(false)} label="Take this card down" spacing="loose">
+          <h3 className="font-semibold">Take this card down?</h3>
+          <p className="text-sm text-fg-muted">The card and its image are erased for good. Its link will read “no longer shared”.</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setConfirming(false)}>Cancel</Button>
+            <Button variant="danger" onClick={() => resolve(true)}>Take down</Button>
+          </div>
+        </Modal>
+      )}
     </li>
   );
 }

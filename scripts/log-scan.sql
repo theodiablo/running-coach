@@ -25,7 +25,7 @@ select src, code, what, n from (
               concat('/', s[2], '/v1/', if(has([
                 'token', 'signup', 'recover', 'verify', 'user', 'logout', 'otp', 'magiclink', 'authorize',
                 'callback', 'admin', 'settings', 'health', 'factors', 'resend', 'reauthenticate', 'invite',
-                'rpc', 'admin_audit', 'admin_report_handled', 'agent_rounds', 'agent_trajectories', 'agent_usage', 'app_config', 'app_state',
+                'rpc', 'admin_audit', 'admin_report_handled', 'admin_unlocks', 'agent_rounds', 'agent_trajectories', 'agent_usage', 'app_config', 'app_state',
                 'apple_auth_grants', 'beta_feedback', 'coach_feedback', 'contribution_notifications', 'email_preferences', 'entitlement_events',
                 'integration_connections', 'integration_staged_workouts', 'integration_sync_usage',
                 'live_broadcast_viewers', 'live_broadcasts', 'live_runs', 'live_share_tokens', 'polar_tokens',

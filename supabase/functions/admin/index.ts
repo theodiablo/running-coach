@@ -1,15 +1,16 @@
 // admin: the admin panel's one door (docs/admin-panel.md). A fixed list of named actions behind a gate checked here:
-// a verified session of an ADMIN_USER_ID account, at aal2, with a recent authenticator code. Everyone else gets the
-// same 403. Every write is recorded in admin_audit before it runs.
+// a verified session of an ADMIN_USER_ID account that gave this function a recent authenticator code
+// (ADMIN_TOTP_SECRET). Everyone else gets the same 403. Every write is recorded in admin_audit before it runs.
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { estimateCost } from "../_shared/adminMetrics.ts";
 import {
-  adminIds, allowedOrigin, checkAdmin, isUuid, parseCrawlKey, parseEditionFix, parseId, parseNote, parseRaceFix, parseRange, parseSeen,
+  CODE_FAIL_WINDOW_SEC, MAX_CODE_FAILS, adminIds, allowedOrigin, checkAdmin, codeState, isUuid, matchTotp, parseCrawlKey, parseEditionFix, parseId, parseNote, parseRaceFix, parseRange, parseSeen, totpKey,
 } from "../_shared/adminPanel.ts";
 import { canSendEmail, emailMaintainer } from "../_shared/sesEmail.ts";
 
 const ADMIN_IDS = adminIds(Deno.env.get("ADMIN_USER_ID"));
+const TOTP_KEY = totpKey(Deno.env.get("ADMIN_TOTP_SECRET"));
 // Local development only (e.g. http://localhost:5174). Unset in production.
 const DEV_ORIGIN = Deno.env.get("ADMIN_PANEL_DEV_ORIGIN") ?? "";
 const MAX_BODY = 16 * 1024;
@@ -52,23 +53,44 @@ async function audit(db: Db, who: Caller, action: string, target: string | null,
 const withCost = (m: { coach?: { tokens?: unknown } } | null) =>
   m ? { ...m, coach: { ...m.coach, cost: estimateCost(m.coach?.tokens) } } : m;
 
-// Every request passes here: a session's first one writes an audit row and mails the maintainer, so a
-// sign-in they did not make is heard about whatever it calls. The unique index settles a race.
-async function ensureSession(db: Db, who: Caller) {
-  const { data, error } = await db.from("admin_audit").select("id")
-    .eq("action", "session.start").eq("session_id", who.sessionId).limit(1);
+// The authenticator step. A right code opens this session for MAX_CODE_AGE_SEC; a session's first one is
+// recorded and mailed, so a sign-in the maintainer did not make is heard about. A code works once.
+async function unlock(db: Db, who: Caller, code: unknown) {
+  const since = new Date(Date.now() - CODE_FAIL_WINDOW_SEC * 1000).toISOString();
+  const { count, error } = await db.from("admin_audit").select("id", { count: "exact", head: true })
+    .eq("action", "code.fail").eq("user_id", who.userId).gte("at", since);
   if (error) throw error;
-  if (data?.length) return;
+  if ((count ?? 0) >= MAX_CODE_FAILS) throw new Refused(429, "too_many");
+
+  const step = await matchTotp(TOTP_KEY!, code, Math.floor(Date.now() / 1000));
+  const { error: saved } = step === null ? { error: { code: "bad" } } : await db.from("admin_unlocks")
+    .upsert({ session_id: who.sessionId, user_id: who.userId, at: new Date().toISOString(), step }, { onConflict: "session_id" });
+  // 23505: that code was already used, here or by another session.
+  if (saved && saved.code !== "bad" && saved.code !== "23505") throw saved;
+  if (saved) {
+    await audit(db, who, "code.fail", null);
+    throw new Refused(403, "bad_code");
+  }
+
   const { error: failed } = await db.from("admin_audit")
     .insert({ user_id: who.userId, session_id: who.sessionId, action: "session.start" });
-  if (failed?.code === "23505") return;
-  if (failed) throw failed;
-  if (canSendEmail()) {
-    await emailMaintainer(
+  if (failed && failed.code !== "23505") throw failed;
+  if (!failed) {
+    const sent = canSendEmail() && await emailMaintainer(
       "Running Coach admin: new sign-in",
-      `A new session opened the admin panel at ${new Date().toISOString()}.\n\nIf this was not you: unset ADMIN_USER_ID first, then sign out everywhere, change the password and replace the authenticator (docs/admin-panel.md).`,
-    ).catch((err) => console.error("admin sign-in mail failed", err));
+      `A new session opened the admin panel at ${new Date().toISOString()}.\n\nIf this was not you: unset ADMIN_USER_ID first, then sign out everywhere, change your password and replace ADMIN_TOTP_SECRET (docs/admin-panel.md).`,
+    ).catch(() => false);
+    if (!sent) console.error("admin sign-in mail not sent");
   }
+  return { ok: true };
+}
+
+// When this session last gave a code, in epoch seconds.
+async function unlockedAt(db: Db, who: Caller): Promise<number | null> {
+  const { data, error } = await db.from("admin_unlocks").select("at")
+    .eq("session_id", who.sessionId).eq("user_id", who.userId).limit(1);
+  if (error) throw error;
+  return data?.[0] ? Date.parse(data[0].at) / 1000 : null;
 }
 
 async function metrics(db: Db, body: Record<string, unknown>) {
@@ -155,11 +177,11 @@ Deno.serve(async (req) => {
 
   try {
     const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-    if (!ADMIN_IDS.length || !jwt) return json({ error: "forbidden" }, 403);
+    if (!ADMIN_IDS.length || !TOTP_KEY || !jwt) return json({ error: "forbidden" }, 403);
     const db = admin();
     const { data, error } = await db.auth.getUser(jwt);
     if (error || !data?.user) return json({ error: "forbidden" }, 403);
-    const gate = checkAdmin({ userId: data.user.id, jwt, ids: ADMIN_IDS, nowSec: Math.floor(Date.now() / 1000) });
+    const gate = checkAdmin({ userId: data.user.id, jwt, ids: ADMIN_IDS });
     if ("reason" in gate) return json({ error: gate.reason }, 403);
 
     const raw = await req.text();
@@ -168,10 +190,12 @@ Deno.serve(async (req) => {
     try { body = JSON.parse(raw); } catch { return json({ error: "bad_request" }, 400); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request" }, 400);
 
-    if (!gate.sessionId) return json({ error: "forbidden" }, 403);
     const who = { userId: data.user.id, sessionId: gate.sessionId };
-    await ensureSession(db, who);
-    return json({ data: await run(db, who, body as Record<string, unknown>) });
+    const req_ = body as Record<string, unknown>;
+    if (req_.action === "unlock") return json({ data: await unlock(db, who, req_.code) });
+    const state = codeState(await unlockedAt(db, who), Math.floor(Date.now() / 1000));
+    if (state !== "ok") return json({ error: state }, 403);
+    return json({ data: await run(db, who, req_) });
   } catch (err) {
     if (err instanceof Refused) return json({ error: err.code, detail: err.detail }, err.status);
     console.error("admin error", err);

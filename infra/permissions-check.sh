@@ -334,6 +334,10 @@ fi
 if [ -n "$ADMIN_HEADERS_ID" ] && [ "$ADMIN_HEADERS_ID" != "None" ]; then
   check "update the admin headers policy" "$APPLY_ROLE" cloudfront:UpdateResponseHeadersPolicy \
     "arn:aws:cloudfront::${ACCOUNT}:response-headers-policy/${ADMIN_HEADERS_ID}" allowed
+  check "deploy rewrites the admin headers policy" "$DEPLOY_ROLE" cloudfront:UpdateResponseHeadersPolicy \
+    "arn:aws:cloudfront::${ACCOUNT}:response-headers-policy/${ADMIN_HEADERS_ID}" denied
+  check "deploy deletes the admin headers policy" "$DEPLOY_ROLE" cloudfront:DeleteResponseHeadersPolicy \
+    "arn:aws:cloudfront::${ACCOUNT}:response-headers-policy/${ADMIN_HEADERS_ID}" denied
 else
   printf '  warn  %-58s policy not found, case skipped\n' "run-app-admin-headers"
 fi
