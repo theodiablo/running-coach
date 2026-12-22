@@ -29,12 +29,14 @@ type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "ch
   size?: keyof typeof SIZE;
   /** The chip does something rather than toggles (removes a filter, opens a panel): `on` is its look, not a pressed state. */
   action?: boolean;
+  /** The announced state, when it differs from the look (lit because a value is set, pressed only while picking). */
+  pressed?: boolean;
   /** Layout only. */
   className?: string;
   children: ReactNode;
 };
 
 /** A toggle or filter pill. Announces its state through aria-pressed, unless it is an `action`. */
-export function Chip({ on, variant = "tint", suggested, size = "sm", action, className, type = "button", ...rest }: ChipProps) {
-  return <button type={type} {...(!action && { "aria-pressed": on })} {...rest} className={cx(BASE, on ? ON[variant] : suggested ? SUGGESTED : OFF, SIZE[size], className)} />;
+export function Chip({ on, variant = "tint", suggested, size = "sm", action, pressed = on, className, type = "button", ...rest }: ChipProps) {
+  return <button type={type} {...(!action && { "aria-pressed": pressed })} {...rest} className={cx(BASE, on ? ON[variant] : suggested ? SUGGESTED : OFF, SIZE[size], className)} />;
 }

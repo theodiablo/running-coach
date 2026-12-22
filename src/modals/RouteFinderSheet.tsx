@@ -278,7 +278,7 @@ export function RouteFinderSheet({ location, onClose, onSelect, showToast, initi
               <Sparkles size={13} />{t("routeFinder.somewhereNew")}
             </Chip>
             {/* Lit while a custom start is set; pressed only while picking one. */}
-            <Chip variant="info" on={pickStart || !!customStart} {...{ "aria-pressed": pickStart }} onClick={() => setPickStart(v => !v)}>
+            <Chip variant="info" on={pickStart || !!customStart} pressed={pickStart} onClick={() => setPickStart(v => !v)}>
               <MapPin size={13} />{t("routeFinder.pickStart")}
             </Chip>
             {customStart && (

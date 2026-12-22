@@ -4,7 +4,8 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
 const h = vi.hoisted(() => ({ suggest: vi.fn() }));
 vi.mock("../utils/routeSuggest", async (orig) => ({ ...(await orig<typeof import("../utils/routeSuggest")>()), routeSuggest: h.suggest }));
 vi.mock("../components/RouteMap", () => ({ RouteMap: () => null }));
-vi.mock("../savedRoutes", () => ({ listSavedRoutes: () => Promise.resolve([]), saveRoute: vi.fn(), deleteSavedRoute: vi.fn(), renameSavedRoute: vi.fn() }));
+const saveRoute = vi.hoisted(() => vi.fn());
+vi.mock("../savedRoutes", () => ({ listSavedRoutes: () => Promise.resolve([]), saveRoute, deleteSavedRoute: vi.fn(), renameSavedRoute: vi.fn() }));
 vi.mock("../routes", () => ({ getRecentRoutePoints: () => Promise.resolve([]) }));
 
 import { RouteFinderSheet } from "./RouteFinderSheet";
@@ -76,6 +77,7 @@ describe("RouteFinderSheet picks", () => {
     find();
     const second = await screen.findByRole("button", { name: /route 2/i });
     fireEvent.click(screen.getAllByRole("button", { name: /save/i })[1]!);
+    expect(saveRoute).toHaveBeenCalledTimes(1);
     expect(second).toHaveAttribute("aria-pressed", "false");
   });
 });

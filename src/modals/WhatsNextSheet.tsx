@@ -103,7 +103,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
           </div>
         ) : (
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Eyebrow tone="muted">{t("whatsNext.race.suggested")}</Eyebrow>
               <Chip size="pill" on={near.nearMe} onClick={() => void near.toggleNearMe()} className="shrink-0">
                 <MapPin size={11}/>{near.status === "locating" ? t("whatsNext.race.locating") : t("whatsNext.race.nearMe")}
@@ -158,7 +158,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
             <p className="text-xs text-fg-muted mt-0.5">{t("whatsNext.lighter.sub")}</p>
           </div>
         </div>
-        <Button variant="success" fullWidth onClick={() => answer({ choice: "lighter" })}>{t("whatsNext.lighter.cta")}</Button>
+        <Button variant="ok" fullWidth onClick={() => answer({ choice: "lighter" })}>{t("whatsNext.lighter.cta")}</Button>
       </Card>
     );
   };

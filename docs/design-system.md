@@ -62,8 +62,8 @@ the scale.
 
 | Component | Use it for | Notes |
 |---|---|---|
-| `Button` | Any text or icon button | `variant` primary/secondary/outline/tint/ghost/danger/quiet-danger/success (tint: the one feature action on a hero card or a suggested row action; quiet-danger: a door to a destructive flow, e.g. "Delete account"; `danger` is the final confirm; success: a done state, e.g. "Copied", or a button that shares live), `size` sm/md/lg/xl (xl: the one button that commits a whole form; a small inline form stays md), `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
-| `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/highlight/inset/hero/hero-ok/hero-live/warn (highlight: the one card in a list that is the runner's own goal; hero: the race or plan leading a screen, `-ok` once the race is run, `-live` for race-day sharing; warn: sessions still open); `padding` none/sm/md/lg; `elevated` for one floating over the page. |
+| `Button` | Any text or icon button | `variant` primary/secondary/outline/tint/ghost/danger/quiet-danger/success/ok (tint: the one feature action on a hero card or a suggested row action; quiet-danger: a door to a destructive flow, e.g. "Delete account"; `danger` is the final confirm; success: a done state, e.g. "Copied", or a button that shares live; ok: the action on a `hero-ok` card), `size` sm/md/lg/xl (xl: the one button that commits a whole form; a small inline form stays md), `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
+| `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/highlight/inset/hero/hero-ok/hero-live/warn (highlight: the one card in a list that is the runner's own goal; hero: the race or plan leading a screen, `-ok` once the race is run or for the lighter plan after it, `-live` for race-day sharing; warn: sessions still open); `padding` none/sm/md/lg; `elevated` for one floating over the page. |
 | `PromptCard` | The app has something to say or ask (Home's attention slot, a steep plan, a moved race) | `icon`, `title`, `body`, `actions` (Button `sm`, or `md` when an answer changes the plan or a race; main answer first, "Not now" as ghost); `tone` colours the icon tile only; `ref` for `useSeenOnScreen`. |
 | `Eyebrow` | The small capitals line naming a card or section | `tone` accent/ok/muted. Never a session type or phase (sentence case). |
 | `Sheet` | Bottom action sheets | Registers `useDismissable` itself; pass the guarded close as `onClose`. Grab handle, safe-area padding and animations built in; `width`, `maxHeight`, `spacing` and `handle` cover the existing sheets' variations. A custom header goes in as children. |
@@ -113,7 +113,8 @@ palette colour (`text-sky-200`, `hover:bg-red-500/40`), as above.
 ## Checking a visual change
 
 `npm run ui:snapshots` renders the main signed-in and signed-out screens plus the gallery against a
-mocked Supabase with a pinned clock (`scripts/ui-snapshots/`). Take a baseline
+mocked Supabase with a pinned clock (`scripts/ui-snapshots/`). The route finder
+screens also need `VITE_MAPTILER_KEY=snapshot` (any value; tiles stay blocked), else they are skipped. Take a baseline
 before the change, then compare:
 
 ```bash

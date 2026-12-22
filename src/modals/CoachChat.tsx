@@ -571,7 +571,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
                 onKeyDown={e => { if (e.key === "Enter") void send(); }}
                 placeholder={trajectoryId ? t("coach.input.placeholderFollowUp") : t("coach.input.placeholder")}
                 className="flex-1 bg-surface border border-line rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint disabled:opacity-50"/>
-              <Button size="lg" iconOnly onClick={send} disabled={busy || !input.trim() || exhausted} aria-label={t("coach.send")}>
+              <Button size="lg" iconOnly className="w-12 shrink-0" onClick={send} disabled={busy || !input.trim() || exhausted} aria-label={t("coach.send")}>
                 <Send size={16}/>
               </Button>
             </div>
