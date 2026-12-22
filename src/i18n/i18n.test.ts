@@ -249,3 +249,11 @@ describe("plain words", () => {
       .toEqual(Object.keys(at(dicts[lang], "common.types") as Tree).sort());
   });
 });
+
+describe("Trans tags", () => {
+  // Trans parses copy as HTML, where these names hold no content: the words land outside the link and it can't be tapped.
+  it.each(Object.entries({ en, fr, es }))("%s wraps words in no void HTML tag", (_l, copy) => {
+    const bad = stringEntries(copy as Tree).filter(([, v]) => /<\/(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)>/.test(v));
+    expect(bad).toEqual([]);
+  });
+});

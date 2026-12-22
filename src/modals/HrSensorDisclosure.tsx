@@ -35,7 +35,7 @@ export function HrSensorDisclosure({ onAccept, onCancel }: HrSensorDisclosurePro
           <Trans
             i18nKey="settings.hrDisclosure.policy"
             components={{
-              link: (
+              openLink: (
                 <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer"
                   className="text-accent-fg underline" />
               ),

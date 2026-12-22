@@ -11,6 +11,7 @@ import { Modal } from "../components/ui/Modal";
 import { fmt } from "../utils/format";
 import { isFirstEffort, isPersonalBest, type EffortRank } from "../utils/bestEfforts";
 import type { Run } from "../types";
+import { Button } from "../components/ui/Button";
 
 type Props = {
   run: Run;
@@ -45,10 +46,9 @@ export function RunAchievementSheet({ run, efforts, confetti, onClose }: Props) 
         <div className="space-y-2">
           {efforts.map(e => <EffortRow key={e.key} effort={e} />)}
         </div>
-        <button onClick={onClose}
-          className="w-full py-2.5 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong text-fg">
+        <Button fullWidth onClick={onClose}>
           {t("bestEfforts.sheet.close")}
-        </button>
+        </Button>
       </Modal>
     </>
   );

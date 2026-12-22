@@ -63,6 +63,7 @@ import { RaceBriefingLink } from "../components/RaceBriefingLink";
 import { isCrossTraining } from "../types";
 import type { CoachSource, JoinedEdition, Plan, PlanSession, RacesState, Run, RunActivity, RunPatch, RunType, SettingsPage, SettingsState } from "../types";
 import { dayStart, useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 type DashboardSession = PlanSession & { wNum: number };
 type DashboardProps = {
@@ -391,6 +392,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       </div>
 
       {recovery && openTracker && (
+        // oxlint-disable-next-line local/no-raw-button -- full-width interrupted-run banner row
         <button onClick={() => openTracker()}
           className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-accent/40 bg-accent/10 hover:bg-accent/15 transition-colors">
           <Play size={18} className="text-accent-fg flex-shrink-0"/>
@@ -408,6 +410,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       )}
 
       {liveRun && openLiveWatch && (
+        // oxlint-disable-next-line local/no-raw-button -- live-run banner row with its pulsing dot
         <button onClick={openLiveWatch}
           className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-ok/40 bg-ok/10 hover:bg-ok/15 transition-colors">
           <span className="relative flex h-2.5 w-2.5 flex-shrink-0" aria-hidden>
@@ -472,6 +475,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           </div>
         </div>
         {nextRace && (
+          // oxlint-disable-next-line local/no-raw-button -- footer row inside a card, divider above and two ends
           <button onClick={() => goTab("races")}
             className="w-full text-left mt-3 pt-3 border-t border-accent/20 flex justify-between items-center gap-2">
             <span className="text-xs text-fg-subtle truncate">
@@ -527,6 +531,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           <Eyebrow className="mb-2">{nextIsToday ? t("dashboard.session.today") : t("dashboard.session.upNext")}</Eyebrow>
           <div key={"sess-" + advanced}
             className={"border-2 rounded-2xl p-4 " + (advanced ? "animate-slide-up " : "") + sessionTypeClass(nextSess.type, TBG)}>
+            {/* oxlint-disable-next-line local/no-raw-button -- the session summary block is the control */}
             <button onClick={() => goTab("plan")} className="w-full text-left group" title={t("dashboard.session.viewInPlan")}>
               <div className="flex items-start justify-between gap-2">
                 <span className={"text-xs font-bold " + sessionTypeClass(nextSess.type, TCLR)}>
@@ -540,11 +545,10 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
               </p>
             </button>
             <HRTarget type={nextSess.type} settings={settings} openSettings={openSettings}/>
-            <button onClick={() => setShowSteps(v => !v)}
-              className="mt-2 flex items-center gap-1 text-xs font-semibold text-fg-muted hover:text-fg-soft transition-colors">
+            <TextButton size="xs" strong underline={false} className="mt-2 flex items-center gap-1" onClick={() => setShowSteps(v => !v)}>
               <ChevronRight size={12} className={"transition-transform " + (showSteps ? "rotate-90" : "")}/>
               {t("dashboard.session.howItUnfolds")}
-            </button>
+            </TextButton>
             {showSteps && (
               <div className="mt-2 space-y-1.5 border-l-2 border-line pl-3">
                 <p className="text-xs text-fg-subtle leading-snug">{t("common.typeHints." + nextSess.type, {defaultValue: ""})}</p>
@@ -568,10 +572,9 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             </div>
             <p className="mt-2.5 text-center text-xs text-fg-faint">
               {t("dashboard.session.notToday")}{" "}
-              <button onClick={() => settleSess(nextSess, true)} title={t("dashboard.session.skipTitle")}
-                className="font-semibold text-fg-muted hover:text-fg-soft transition-colors">
+              <TextButton strong underline={false} onClick={() => settleSess(nextSess, true)} title={t("dashboard.session.skipTitle")}>
                 {t("common.skip")}
-              </button>
+              </TextButton>
             </p>
           </div>
         </div>
@@ -696,10 +699,9 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             ))}
           </div>
           {overdue.length > overdueShown.length && (
-            <button onClick={() => goTab("plan")}
-              className="mt-2 flex items-center gap-0.5 text-xs text-fg-muted hover:text-fg-soft transition-colors">
+            <TextButton size="xs" underline={false} className="mt-2 flex items-center gap-0.5" onClick={() => goTab("plan")}>
               {t("dashboard.overdue.more", {count: overdue.length - overdueShown.length})}<ChevronRight size={13}/>
-            </button>
+            </TextButton>
           )}
           <Button variant="secondary" fullWidth className="mt-3"
             onClick={() => {
@@ -716,6 +718,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
 
       <WeekStripCard plan={plan} runs={runs} today={today}>
         {nb && (
+          // oxlint-disable-next-line local/no-raw-button -- footer row inside the week card
           <button onClick={() => goProgress("badges")}
             className="w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-line/60 hover:bg-raised/40 transition-colors">
             <Award size={18} className="text-accent-fg flex-shrink-0"/>
@@ -733,6 +736,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           </button>
         )}
         {slot !== "stretch" && openStretch && !recorderOpen && (
+          // oxlint-disable-next-line local/no-raw-button -- footer row inside the week card
           <button onClick={() => openStretch()}
             className="w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-line/60 hover:bg-raised/40 transition-colors">
             <PersonStanding size={20} className="text-stretch-bright flex-shrink-0"/>
@@ -750,10 +754,9 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           <div className="flex items-center justify-between mb-2">
             <Eyebrow tone="muted">{t("dashboard.recentRuns")}</Eyebrow>
             {runs.length > 3 && (
-              <button onClick={() => goProgress("log")}
-                className="text-xs text-accent-fg hover:text-accent-fg-soft flex items-center gap-0.5 transition-colors">
+              <TextButton tone="accent" size="xs" underline={false} className="flex items-center gap-0.5" onClick={() => goProgress("log")}>
                 {t("dashboard.viewAll")}<ChevronRight size={13}/>
-              </button>
+              </TextButton>
             )}
           </div>
           <div className="space-y-2">
@@ -767,10 +770,9 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           <Activity size={32} className="mx-auto text-fg-dim"/>
           <p className="text-sm text-fg-muted">{t("dashboard.empty.noRuns")}</p>
           <p className="text-xs text-fg-muted">{t("dashboard.empty.hint")}</p>
-          <button onClick={() => openSettings("integrations")}
-            className="text-xs text-fg-muted hover:text-fg-soft underline underline-offset-2">
+          <TextButton size="xs" onClick={() => openSettings("integrations")}>
             {t("progress.history.bringRuns")}
-          </button>
+          </TextButton>
         </Card>
       )}
 

@@ -11,6 +11,7 @@ import { isIos, isNative } from "../../native";
 import { isPremiumActive, requestPremiumSync } from "../../premium";
 import { track } from "../../telemetry";
 import { fmt, ymd } from "../../utils/format";
+import { TextButton } from "../../components/ui/TextButton";
 
 // Settings › Premium: the one door of the no-nag contract (docs/monetization.md). The page never
 // grants premium: after a purchase it asks the server to re-read the store (premium-sync) and polls profiles.premium_until.
@@ -170,9 +171,9 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
       {phase === "slow" && (
         <Notice tone="info" live>
           <p>{t("premium.page.slow")}</p>
-          <button type="button" onClick={() => void waitForActivation("none")} className={`mt-1.5 font-semibold ${LINK}`}>
+          <TextButton tone="accent" strong underline={false} className="mt-1.5" onClick={() => void waitForActivation("none")}>
             {t("premium.page.checkAgain")}
-          </button>
+          </TextButton>
         </Notice>
       )}
       {pending && <Notice tone="info" live>{t("premium.page.pending")}</Notice>}
@@ -184,9 +185,9 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
       ) : plansFailed ? (
         <Notice tone="warn" live>
           <p>{t("premium.page.errors.plans")}</p>
-          <button type="button" onClick={() => { setPlansFailed(null); setLoadNonce(n => n + 1); }} className={`mt-1.5 font-semibold ${LINK}`}>
+          <TextButton tone="accent" strong underline={false} className="mt-1.5" onClick={() => { setPlansFailed(null); setLoadNonce(n => n + 1); }}>
             {t("premium.page.retry")}
-          </button>
+          </TextButton>
         </Notice>
       ) : !plans ? (
         <p role="status" className="text-sm text-fg-muted">{t("premium.page.loadingPlans")}</p>

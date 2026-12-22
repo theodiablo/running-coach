@@ -35,7 +35,7 @@
     "title": "Mémoire du coach",
     "desc": "Ce que ton coach doit retenir pour les prochains échanges : blessures récurrentes, préférences d'entraînement, contraintes d'emploi du temps ou corrections importantes. Tu peux utiliser des titres Markdown comme « ## Emploi du temps » ou « ## Antécédents de blessures ». Ces informations sont enregistrées dans ton compte, utilisées dans les requêtes au coach IA et modifiables à tout moment.",
     "placeholder": "p. ex. 2026-07-06 : Préfère les sorties longues le dimanche.",
-    "footer": "Seules les suggestions de l'IA que tu choisis d'enregistrer depuis tes <link>conversations avec le coach IA</link> sont ajoutées à la mémoire."
+    "footer": "Seules les suggestions de l'IA que tu choisis d'enregistrer depuis tes <openLink>conversations avec le coach IA</openLink> sont ajoutées à la mémoire."
   },
   "privacy": {
     "title": "Confidentialité",
@@ -179,7 +179,7 @@
     "bullet1": "Le Bluetooth sert <bold>uniquement à trouver et lire ton capteur</bold>, jamais à te localiser.",
     "bullet2": "Ta fréquence cardiaque est enregistrée avec ta sortie, dans ton compte.",
     "bullet3": "Aucune donnée n'est vendue ni partagée avec des tiers.",
-    "policy": "Consulte notre <link>Politique de confidentialité</link>. Quand tu continues, ton téléphone te demande si Running Coach peut utiliser les appareils Bluetooth à proximité.",
+    "policy": "Consulte notre <openLink>Politique de confidentialité</openLink>. Quand tu continues, ton téléphone te demande si Running Coach peut utiliser les appareils Bluetooth à proximité.",
     "accept": "Autoriser et continuer"
   },
   "guides": {

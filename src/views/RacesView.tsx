@@ -277,6 +277,7 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
                 );
                 return (
                   <Card key={p.editionId} variant="hero">
+                    {/* oxlint-disable-next-line local/no-raw-button -- the whole race card body is the control */}
                     <button onClick={() => openPart(p)} className="w-full flex justify-between items-start gap-3 text-left">
                       <div className="min-w-0">
                         <p className="font-semibold line-clamp-2 leading-snug">{p.label}<ChevronRight size={15} className="inline text-fg-faint ml-0.5 -mt-0.5"/></p>

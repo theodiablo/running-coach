@@ -159,6 +159,7 @@ function OneRunnerWatch({ token }: { token: string }) {
   // Only a broadcast that says it shows cheers afterwards (an older app never does) gets the button.
   const cheerButton = run?.accepts_cheers === true ? <CheerButton token={token} cheers={cheers} compact={ended} finish={ended} /> : undefined;
   const getApp = (
+    // oxlint-disable-next-line local/no-raw-button -- watch page header pill
     <button onClick={() => setAbout(true)}
       className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-accent/50 text-accent-fg hover:text-accent-fg-soft text-sm font-bold">
       <BrandLogo size={9} />{t("liveShare.public.getApp")}

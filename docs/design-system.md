@@ -63,6 +63,7 @@ the scale.
 | Component | Use it for | Notes |
 |---|---|---|
 | `Button` | Any text or icon button | `variant` primary/secondary/outline/tint/ghost/danger/quiet-danger/success/ok (tint: the one feature action on a hero card or a suggested row action; quiet-danger: a door to a destructive flow, e.g. "Delete account"; `danger` is the final confirm; success: a done state, e.g. "Copied", or a button that shares live; ok: the action on a `hero-ok` card), `size` sm/md/lg/xl (xl: the one button that commits a whole form; a small inline form stays md), `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
+| `TextButton` | A button that reads as a link or a quiet word: "Skip for now", "Change", "Retry" inside a notice | `tone` muted/faint/soft/accent/accent-soft/info/stretch/inherit (inherit takes the notice's colour); underlined unless `underline={false}`; `strong`; `size` xs/sm, else the size of the line it sits in. No padding of its own, so `className` may space it. |
 | `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/highlight/inset/hero/hero-ok/hero-live/warn (highlight: the one card in a list that is the runner's own goal; hero: the race or plan leading a screen, `-ok` once the race is run or for the lighter plan after it, `-live` for race-day sharing; warn: sessions still open); `padding` none/sm/md/lg; `elevated` for one floating over the page. |
 | `PromptCard` | The app has something to say or ask (Home's attention slot, a steep plan, a moved race) | `icon`, `title`, `body`, `actions` (Button `sm`, or `md` when an answer changes the plan or a race; main answer first, "Not now" as ghost); `tone` colours the icon tile only; `ref` for `useSeenOnScreen`. |
 | `Eyebrow` | The small capitals line naming a card or section | `tone` accent/ok/muted. Never a session type or phase (sentence case). |
@@ -87,7 +88,7 @@ Add a variant.
 
 Out of scope for primitives (bespoke for a reason): the recorders' live
 controls (`Ctrl`, `HoldCtrl`, the control rows, `RecorderSheet`'s shell), `BottomNav` and its FAB,
-map floaters, `OnboardingWizard`, the marketing page, the public watch pages'
+map floaters, `OnboardingWizard`'s intent card, the marketing page, the public watch pages'
 brand pieces (promo, store buttons, header pills; their forms and confirms use
 primitives).
 
@@ -109,6 +110,7 @@ string. Use a step or token, or add a token. `src/marketing/` is exempt: the
 landing page keeps its own palette (`docs/marketing.md`). Arbitrary shadows and
 sizes (`w-[34px]`) are still allowed. `local/no-raw-palette` rejects a raw
 palette colour (`text-sky-200`, `hover:bg-red-500/40`), as above.
+`local/no-raw-button` rejects a JSX `<button>` outside `src/components/ui/`, `src/marketing/`, `src/ds/` and tests; a bespoke control carries a disable comment saying why.
 
 ## Checking a visual change
 

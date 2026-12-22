@@ -418,6 +418,23 @@ const iconButtonLabel = {
   },
 };
 
+const noRawButton = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      raw: "A hand-made <button> drifts in size, colour and focus ring: use a primitive from src/components/ui/ (Button, TextButton, Chip, Segmented, RowButton, RadioRow, RadioTile). A bespoke control says why in an oxlint-disable comment. docs/design-system.md.",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        if (node.name.type === "JSXIdentifier" && node.name.name === "button") context.report({ node, messageId: "raw" });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "local" },
   rules: {
@@ -434,5 +451,6 @@ export default {
     "no-raw-palette": noRawPalette,
     "no-plugin-proxy-promise": noPluginProxyPromise,
     "icon-button-label": iconButtonLabel,
+    "no-raw-button": noRawButton,
   },
 };

@@ -7,6 +7,7 @@ import { INPUT_CLS } from "../../constants";
 import { Button } from "../../components/ui/Button";
 import { Notice } from "../../components/ui/Notice";
 import type { User } from "@supabase/supabase-js";
+import { TextButton } from "../../components/ui/TextButton";
 
 // Change the account email: one link to the new address only (double_confirm_changes is off),
 // the old address gets a notification. `user.new_email` marks it pending server-side. The link
@@ -74,22 +75,20 @@ export function EmailSection({ user, showToast }: { user: User; showToast?: ((ms
         </div>
         {/* The visible word alone ("Change") repeats on the password row below,
             so the accessible name spells out which one this is. */}
-        <button type="button" onClick={() => { setOpen(o => !o); setError(null); setSent(false); }}
-          aria-label={open ? t("settings.account.emailCancelAria") : t("settings.account.emailChangeAria")}
-          className="text-xs text-fg-muted hover:text-fg-soft shrink-0">
+        <TextButton size="xs" underline={false} className="shrink-0" onClick={() => { setOpen(o => !o); setError(null); setSent(false); }}
+          aria-label={open ? t("settings.account.emailCancelAria") : t("settings.account.emailChangeAria")}>
           {open ? t("common.cancel") : t("settings.account.emailChange")}
-        </button>
+        </TextButton>
       </div>
 
       {user.new_email && (
         <Notice tone="warn">
           <div className="space-y-1.5">
             <p>{t("settings.account.emailPending", { email: user.new_email })}</p>
-            <button type="button" onClick={() => { void recheck(); }} disabled={checking}
-              className="flex items-center gap-1.5 text-warn-fg hover:text-warn-fg-pale disabled:opacity-50">
+            <TextButton tone="inherit" strong className="flex items-center gap-1.5" onClick={() => { void recheck(); }} disabled={checking}>
               {checking && <Loader size={12} className="animate-spin"/>}
               {t("settings.account.emailPendingCheck")}
-            </button>
+            </TextButton>
           </div>
         </Notice>
       )}

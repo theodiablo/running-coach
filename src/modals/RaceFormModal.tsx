@@ -21,6 +21,8 @@ import { guessCountry } from "../utils/guessCountry";
 import { reverseGeocode } from "../utils/geocode";
 import { CountryPicker } from "../components/CountryPicker";
 import type { CatalogueRace, CatalogueEdition } from "../types";
+import { TextButton } from "../components/ui/TextButton";
+import { RowButton } from "../components/ui/RowButton";
 
 type LatLng = { lat: number; lng: number };
 type RaceForm = {
@@ -212,7 +214,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
             <p className="text-xs text-fg-muted">{t("races.form.addingDateTo")}</p>
             <p className="font-semibold truncate">{selected.name}</p>
           </div>
-          <button onClick={() => setSelected(null)} className="text-xs text-accent-fg hover:text-accent-fg-soft shrink-0">{t("races.form.change")}</button>
+          <TextButton tone="accent" size="xs" underline={false} className="shrink-0" onClick={() => setSelected(null)}>{t("races.form.change")}</TextButton>
         </div>
       ) : (
         <>
@@ -223,11 +225,8 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
             <div className="rounded-xl border border-line bg-page/40 p-2 space-y-1">
               <p className="text-2xs text-fg-muted px-1">{t("races.form.alreadyListed")}</p>
               {matches.map(r => (
-                <button key={r.slug} onClick={() => setSelected(r)}
-                  className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-raised/60 text-sm flex items-center gap-2">
-                  <Check size={13} className="text-ok-bright shrink-0"/>
-                  <span className="truncate">{r.name}<span className="text-fg-faint"> · {[r.city, r.country].filter(Boolean).join(", ")}</span></span>
-                </button>
+                <RowButton key={r.slug} variant="inset" trailing={null} icon={<Check size={13} className="text-ok-bright"/>}
+                  title={r.name} description={[r.city, r.country].filter(Boolean).join(", ")} onClick={() => setSelected(r)}/>
               ))}
             </div>
           )}
@@ -238,7 +237,7 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1.5 text-sm text-ok-bright"><MapPin size={14}/>{t("races.form.locationSet")}</span>
                 {locating && <Loader size={13} className="animate-spin text-fg-muted" aria-label={t("races.form.locating")}/>}
-                <button onClick={() => setShowPicker(true)} className="text-xs text-accent-fg hover:text-accent-fg-soft font-semibold">{t("races.form.change")}</button>
+                <TextButton tone="accent" size="xs" strong underline={false} onClick={() => setShowPicker(true)}>{t("races.form.change")}</TextButton>
               </div>
             ) : (
               <Button variant="secondary" onClick={() => setShowPicker(true)}><MapPin size={14}/>{t("races.form.setLocation")}</Button>
@@ -250,9 +249,9 @@ export function RaceFormModal({ addRace, addEdition, onContributed, showToast, o
             {pinCountryOff && pinCountry && (
               <p className="flex items-center gap-2 text-2xs text-warn-fg mt-1.5">
                 <span>{t("races.form.pinCountry", { country: countryName(pinCountry, i18n.language) || pinCountry })}</span>
-                <button onClick={() => set("country", pinCountry)} className="text-accent-fg hover:text-accent-fg-soft font-semibold">
+                <TextButton tone="accent" strong underline={false} onClick={() => set("country", pinCountry)}>
                   {t("races.form.usePinCountry", { country: countryName(pinCountry, i18n.language) || pinCountry })}
-                </button>
+                </TextButton>
               </p>
             )}</Field>
           <Field id="race-city" label={t("races.form.city")} error={fieldErr.city}>

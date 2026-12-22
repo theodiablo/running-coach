@@ -16,6 +16,7 @@ export function Ctrl({ onClick, color, children, disabled = false }: {
   onClick: () => void; color: string; children: ReactNode; disabled?: boolean;
 }) {
   return (
+    // oxlint-disable-next-line local/no-raw-button -- the recorders' large mid-run control
     <button onClick={onClick} disabled={disabled} className={CTRL_CLS + color}>
       {children}
     </button>
@@ -86,6 +87,7 @@ export function HoldCtrl({ onHold, color, children, hint, holdMs = HOLD_MS }: {
   const onClick = (e: { detail: number }) => { if (e.detail === 0) latest.current(); };
 
   return (
+    // oxlint-disable-next-line local/no-raw-button -- hold-to-confirm control
     <button
       onPointerDown={onPointerDown} onPointerUp={cancel} onPointerCancel={cancel}
       onKeyDown={onKeyDown} onKeyUp={onKeyUp} onBlur={cancel} onClick={onClick}
@@ -109,6 +111,7 @@ export function HoldCtrl({ onHold, color, children, hint, holdMs = HOLD_MS }: {
 export function CountdownOverlay({ count, onCancel }: { count: number; onCancel: () => void }) {
   const { t } = useTranslation();
   return (
+    // oxlint-disable-next-line local/no-raw-button -- full-screen countdown, a tap anywhere cancels
     <button type="button" onClick={onCancel} aria-label={t("common.cancel")}
       className="absolute inset-0 z-[1100] flex items-center justify-center bg-page/85">
       <span key={count} aria-live="assertive"
@@ -151,6 +154,7 @@ export function MinimizedRecorderBar({ state, title, detail, onOpen }: {
 }) {
   const { t } = useTranslation();
   return (
+    // oxlint-disable-next-line local/no-raw-button -- minimized recorder bar
     <button type="button" onClick={onOpen}
       className="fixed inset-x-3 z-30 flex items-center gap-2.5 px-3.5 py-3 rounded-2xl bg-surface border border-accent/50 shadow-lg text-left active:scale-[0.98] transition-transform animate-slide-up"
       style={{ bottom: "calc(64px + var(--safe-bottom) + 0.75rem)" }}>

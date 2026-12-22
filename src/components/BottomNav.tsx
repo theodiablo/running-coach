@@ -18,6 +18,7 @@ type NavItem = { id: string; labelKey: string; Icon: React.ComponentType<{ size?
 function NavBtn({ item, active, onClick }: { item: NavItem; active: boolean; onClick?: () => void }) {
   const { t } = useTranslation();
   return (
+    // oxlint-disable-next-line local/no-raw-button -- BottomNav tab and FAB are bespoke (docs/design-system.md)
     <button
       onClick={onClick}
       className={
@@ -65,6 +66,7 @@ export function BottomNav({ active, className = "", onTab, onRecord, onProgress 
       ))}
       {/* Center Record FAB — raised above the bar. */}
       <div className="flex-1 flex items-center justify-center">
+        {/* oxlint-disable-next-line local/no-raw-button -- BottomNav tab and FAB are bespoke (docs/design-system.md) */}
         <button
           onClick={onRecord}
           aria-label={t("nav.record")}

@@ -20,6 +20,7 @@ import type { ImportedRun } from "../imports/types";
 import { isCrossTraining } from "../types";
 import type { Run } from "../types";
 import { useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 
 // The manual run form and, alone on its own screen, the file importer. Never a
@@ -215,20 +216,18 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
           {/* The one control that makes this an offer rather than a silent
               plan edit: the run saves on its own and the session stays open. */}
           {offered && (
-            <button onClick={() => setDeclined(true)}
-              className="pt-1 text-xs font-semibold text-fg-muted hover:text-fg-soft underline underline-offset-2 transition-colors">
+            <TextButton size="xs" strong className="pt-1" onClick={() => setDeclined(true)}>
               {t("log.session.decline")}
-            </button>
+            </TextButton>
           )}
         </div>
       )}
 
       {/* Declining is undoable until the run is saved — nothing has happened yet. */}
       {undoable && prefill?.session && (
-        <button onClick={() => setDeclined(false)}
-          className="w-full text-xs text-fg-faint hover:text-fg-subtle underline underline-offset-2 mb-5 transition-colors">
+        <TextButton tone="faint" size="xs" className="w-full mb-5" onClick={() => setDeclined(false)}>
           {t("log.session.declineUndo", { date: fmt.sht(prefill.session.date) })}
-        </button>
+        </TextButton>
       )}
 
       {/* Edited out of its own session's reach. Saying so beats a banner that
@@ -251,10 +250,9 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
         {/* The one place outside Settings that mentions file import: you have
             just said a run happened and didn't arrive on its own. */}
         {!prefill && (
-          <button onClick={() => setImporting(true)}
-            className="w-full flex items-center justify-center gap-1.5 text-xs text-fg-faint hover:text-fg-subtle transition-colors">
+          <TextButton tone="faint" size="xs" underline={false} className="w-full flex items-center justify-center gap-1.5" onClick={() => setImporting(true)}>
             <Upload size={13}/>{t("log.haveAFile")}
-          </button>
+          </TextButton>
         )}
       </div>
     </div>

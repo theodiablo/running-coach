@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { RefreshCw, Trash2, Copy, EyeOff, Upload } from "lucide-react";
 import { getTrackLog, clearTrackLog, type GeoDiagEvent } from "../geo/trackLog";
 import { clearShellLog, fileShellReport, readShellLog, type FileReportResult, type ShellDiagReport } from "../diag/shellLog";
+import { Button } from "../components/ui/Button";
 
 // Hidden developer diagnostics for a run's sensor streams (GPS and live HR), revealed from
 // Settings → Connections by tapping the section title 5×. Shows raw events for recent runs to
@@ -138,10 +139,10 @@ function ShellSection({ report, onRefresh }: { report: ShellDiagReport; onRefres
     <div className="space-y-2 pt-3 mt-1 border-t border-line/60">
       <div className="flex items-center gap-2">
         <p className="text-xs font-semibold text-fg-muted uppercase tracking-wide flex-1">Shell / renderer log (dev)</p>
-        <button type="button" aria-label="Refresh shell log" onClick={onRefresh} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><RefreshCw size={13} /></button>
-        <button type="button" aria-label="Copy shell log as JSON" onClick={copy} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><Copy size={13} /></button>
-        <button type="button" aria-label="Send shell log to the maintainer" onClick={send} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><Upload size={13} /></button>
-        <button type="button" aria-label="Clear shell log" onClick={wipe} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><Trash2 size={13} /></button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Refresh shell log" onClick={onRefresh}><RefreshCw size={13} /></Button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Copy shell log as JSON" onClick={copy}><Copy size={13} /></Button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Send shell log to the maintainer" onClick={send}><Upload size={13} /></Button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Clear shell log" onClick={wipe}><Trash2 size={13} /></Button>
       </div>
       {sent && <p className={`text-2xs ${sent === "sent" ? "text-ok-bright" : "text-rose-400"}`}>
         {SEND_RESULT[sent]}
@@ -203,10 +204,10 @@ export function TrackDiagLog({ onHide }: { onHide: () => void }) {
     <div className="space-y-2 pt-3 mt-1 border-t border-line/60">
       <div className="flex items-center gap-2">
         <p className="text-xs font-semibold text-fg-muted uppercase tracking-wide flex-1">Sensor log — GPS + HR (dev)</p>
-        <button type="button" aria-label="Refresh GPS log" onClick={refresh} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><RefreshCw size={13} /></button>
-        <button type="button" aria-label="Copy GPS log as JSON" onClick={copy} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><Copy size={13} /></button>
-        <button type="button" aria-label="Clear GPS log" onClick={wipe} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><Trash2 size={13} /></button>
-        <button type="button" aria-label="Hide GPS developer log" onClick={hide} className="p-1.5 rounded-lg bg-raised hover:bg-raised-hover text-fg-subtle"><EyeOff size={13} /></button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Refresh GPS log" onClick={refresh}><RefreshCw size={13} /></Button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Copy GPS log as JSON" onClick={copy}><Copy size={13} /></Button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Clear GPS log" onClick={wipe}><Trash2 size={13} /></Button>
+        <Button variant="secondary" size="sm" iconOnly aria-label="Hide GPS developer log" onClick={hide}><EyeOff size={13} /></Button>
       </div>
       <p className="text-2xs text-fg-faint -mt-1">
         Fix and heart-beat stream for recent runs. Enabled now — do a run with the screen off, then

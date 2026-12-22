@@ -31,6 +31,7 @@ import { Segmented } from "../components/ui/Segmented";
 import { Tag } from "../components/ui/Tag";
 import type { Plan, RacesState, Run, SettingsState } from "../types";
 import { dayStart, useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 type StatsViewProps = {
   runs: Run[];
@@ -443,10 +444,9 @@ function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
 
           {targets.length > 0 ? <Disclosure title={t("progress.predictions.otherDistances")}>{ladder}</Disclosure> : ladder}
 
-          <button type="button" onClick={() => setShowHow(v => !v)} aria-expanded={showHow}
-            className="text-xs font-semibold text-fg-muted hover:text-fg-soft underline underline-offset-2">
+          <TextButton size="xs" strong onClick={() => setShowHow(v => !v)} aria-expanded={showHow}>
             {t("progress.predictions.howWorked")}
-          </button>
+          </TextButton>
           {showHow && <Card className="space-y-2">
             <p className="text-fg-muted text-xs">
               <Trans i18nKey="progress.predictions.bestEffortExplainer"

@@ -48,6 +48,7 @@ export function CoachUsageRing({ usage }: { usage: CoachUsage }) {
   return (
     <div className="relative flex items-center gap-1.5 animate-pop">
       {label && <span className="text-2xs font-medium" style={{ color }}>{label}</span>}
+      {/* oxlint-disable-next-line local/no-raw-button -- the usage ring is the control */}
       <button
         type="button"
         onClick={() => setOpen(o => !o)}

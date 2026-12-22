@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
+import { useBackdropClose } from "../../hooks/useBackdropClose";
 import { useDismissable } from "../../hooks/useDismissable";
 import { cx } from "./cx";
 
@@ -20,9 +21,10 @@ type PanelSheetProps = {
 export function PanelSheet({ onClose, title, subtitle, align = "bottom", spacing = "roomy", children }: PanelSheetProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
+  const backdrop = useBackdropClose(onClose);
   return (
     <div className={cx("fixed inset-0 bg-scrim/70 z-50 flex justify-center p-4 animate-overlay-fade", align === "bottom" ? "items-end" : "items-center")}
-      style={{ paddingTop: "calc(1rem + var(--safe-top))", paddingBottom: "calc(1rem + var(--safe-bottom))" }} onClick={onClose}>
+      style={{ paddingTop: "calc(1rem + var(--safe-top))", paddingBottom: "calc(1rem + var(--safe-bottom))" }} {...backdrop}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}
         className={cx("bg-surface rounded-2xl w-full max-w-lg border border-line flex flex-col max-h-full overflow-hidden",
           align === "bottom" ? "animate-slide-up" : "animate-scale-in")}>

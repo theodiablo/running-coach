@@ -2,6 +2,7 @@ import { useMemo, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { coachLinkTarget, type CoachLinkTarget } from "../utils/coachLinks";
+import { TextButton } from "./ui/TextButton";
 
 // Only an allowlisted in-app destination becomes pressable. The prompt says never emit a URL,
 // but that isn't enforcement: anything outside the allowlist keeps its text and loses its href.
@@ -10,10 +11,9 @@ const CoachLink = ({ target, onNavigate, children }: {
   onNavigate: (t: CoachLinkTarget) => void;
   children?: ReactNode;
 }) => (
-  <button type="button" onClick={() => onNavigate(target)}
-    className="text-accent-fg underline underline-offset-2 hover:text-accent-fg-soft text-left">
+  <TextButton tone="accent" className="text-left" onClick={() => onNavigate(target)}>
     {children}
-  </button>
+  </TextButton>
 );
 
 // The model replies in markdown, rendered via react-markdown (real React elements, so no HTML

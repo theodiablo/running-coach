@@ -6,6 +6,7 @@ import { Segmented } from "../components/ui/Segmented";
 import { WorkoutTimeline } from "../components/WorkoutCard";
 import { fmt, mmss } from "../utils/format";
 import { SPEC_LIMITS, WORKOUT_TYPES, compileSpec, isOpenSpec, type WorkoutSpec } from "../utils/workoutSpec";
+import { TextButton } from "../components/ui/TextButton";
 
 // "Today's run": what this recording is — kind of run, distance or duration,
 // structure, pace and heart-rate targets. Seeded from the plan session when
@@ -31,6 +32,7 @@ function UnitSwitch<T extends string>({ value, options, onChange, label }: {
   return (
     <span role="radiogroup" aria-label={label} className="mt-1 inline-flex gap-0.5 rounded-md bg-surface p-0.5">
       {options.map(([v, l]) => (
+        // oxlint-disable-next-line local/no-raw-button -- small unit switch under a stepper label
         <button key={v} role="radio" aria-checked={v === value} onClick={() => onChange(v)}
           className={"rounded px-2 py-0.5 text-2xs " + (v === value ? "bg-raised-hover text-fg" : "text-fg-muted")}>{l}</button>
       ))}
@@ -68,7 +70,7 @@ export function WorkoutSheet({ spec, fromPlan, edited, band, zoneBpm, onChange, 
         <Notice tone="accent">
           <div className="flex items-center gap-2">
             <span className="flex-1">{edited ? t("tracker.setup.thisRunOnly") : t("tracker.setup.fromPlan", { session: fromPlan })}</span>
-            {edited && <button onClick={onRestore} className="underline font-semibold">{t("tracker.setup.usePlan")}</button>}
+            {edited && <TextButton tone="inherit" strong onClick={onRestore}>{t("tracker.setup.usePlan")}</TextButton>}
           </div>
         </Notice>
       )}

@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { useEffect } from "react";
 import { useDismissable } from "../hooks/useDismissable";
 import { track } from "../telemetry";
+import { Button } from "./ui/Button";
 
 // One-time pointer at a fixed control (position prop: header Coach pill or feedback pill).
 // The dimmer is BELOW the header's z-20 so the pointed-at control stays lit and tappable.
@@ -30,6 +31,7 @@ export function Coachmark({ title, body, cta, onDismiss: spend, hint, anchor = "
       {/* Redundant with the close button for anyone who can see the dimmer, so
           it stays out of the accessibility tree rather than announcing a second
           identical "Dismiss". */}
+      {/* oxlint-disable-next-line local/no-raw-button -- the full-screen dimmer, a backdrop rather than a button to look at */}
       <button aria-hidden tabIndex={-1} onClick={onDismiss}
         className="fixed inset-0 z-10 w-full h-full bg-backdrop/60 cursor-default"/>
       <div role="dialog" aria-label={title}
@@ -45,16 +47,12 @@ export function Coachmark({ title, body, cta, onDismiss: spend, hint, anchor = "
         )}
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm font-semibold text-fg-strong">{title}</p>
-          <button onClick={onDismiss} aria-label={t("app.coachmark.dismiss")}
-            className="-mr-1 -mt-0.5 p-1 text-fg-faint hover:text-fg-soft transition-colors">
+          <Button variant="ghost" size="sm" iconOnly onClick={onDismiss} aria-label={t("app.coachmark.dismiss")} className="-mr-1.5 -mt-1">
             <X size={14}/>
-          </button>
+          </Button>
         </div>
         <p className="text-xs text-fg-muted mt-1.5 leading-relaxed">{body}</p>
-        <button onClick={onDismiss}
-          className="mt-3 bg-accent hover:bg-accent-strong text-fg px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-          {cta}
-        </button>
+        <Button size="sm" onClick={onDismiss} className="mt-3">{cta}</Button>
       </div>
     </>
   );

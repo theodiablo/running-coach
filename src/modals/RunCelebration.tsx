@@ -21,6 +21,7 @@ import { computeBadges } from "../utils/badges";
 import { readStretchLog } from "../utils/stretchSuggest";
 import { track } from "../telemetry";
 import { CHEERS_MAX, shownCheers } from "../live/cheerCount";
+import { Button } from "../components/ui/Button";
 
 // Long enough to read a headline and one line; best-effort rows wait for a tap.
 const AUTO_CLOSE_MS = 4000;
@@ -113,6 +114,7 @@ export function RunCelebration({ celebration, run, onClose, cheers, share }: Pro
                 {badge.more > 0 && <p className="text-xs text-fg-muted">{t("celebration.badge.more", { count: badge.more })}</p>}
               </div>
               {canShare && (
+                // oxlint-disable-next-line local/no-raw-button -- icon on the celebration overlay in the badge accent
                 <button type="button" aria-label={t("shareCard.badge.open")}
                   onClick={e => { e.stopPropagation(); if (armed) void shareBadge(badge.badge); }}
                   className="ml-auto shrink-0 p-2 rounded-lg text-accent-fg-soft hover:bg-accent/15 transition-colors">
@@ -134,17 +136,15 @@ export function RunCelebration({ celebration, run, onClose, cheers, share }: Pro
           {canShare && share && (
             <>
               <ShareCardPreviewGate {...share} run={shareRun} width={PREVIEW_W} onOpen={() => { if (armed) setSharing(true); }} />
-              <button type="button" onClick={e => { e.stopPropagation(); if (armed) setSharing(true); }}
-                className="w-full py-3 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong text-fg flex items-center justify-center gap-2">
+              <Button size="lg" fullWidth onClick={e => { e.stopPropagation(); if (armed) setSharing(true); }}>
                 <Share2 size={16} aria-hidden />{t("shareCard.open")}
-              </button>
+              </Button>
             </>
           )}
           {lingers ? (
-            <button onClick={e => { e.stopPropagation(); if (armed) onClose(); }}
-              className={"w-full py-3 rounded-xl text-sm font-semibold " + (canShare ? "bg-raised hover:bg-raised-hover text-fg" : "bg-accent hover:bg-accent-strong text-fg")}>
+            <Button size="lg" fullWidth variant={canShare ? "secondary" : "primary"} onClick={e => { e.stopPropagation(); if (armed) onClose(); }}>
               {t("celebration.continue")}
-            </button>
+            </Button>
           ) : (
             <p className="text-xs text-fg-faint">{t("celebration.tapHint")}</p>
           )}

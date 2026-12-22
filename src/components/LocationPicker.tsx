@@ -9,6 +9,7 @@ import { cachedTileLayer } from "./cachedTileLayer";
 import { geoSource } from "../geo/source";
 import { geocodePlace } from "../utils/geocode";
 import { wrapLng } from "../utils/geo";
+import { Button } from "./ui/Button";
 
 type LatLng = { lat: number; lng: number };
 
@@ -145,7 +146,7 @@ export function LocationPicker({ initial, geocodeQuery, onConfirm, onCancel }: L
       <header className="flex items-center justify-between px-4 border-b border-line-subtle shrink-0"
         style={{ height: "calc(44px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         <p className="text-sm font-semibold">{t("races.picker.title")}</p>
-        <button onClick={onCancel} aria-label={t("common.close")} className="text-fg-muted hover:text-fg p-1.5"><X size={18} /></button>
+        <Button variant="ghost" size="sm" iconOnly onClick={onCancel} aria-label={t("common.close")}><X size={18} /></Button>
       </header>
       <div className="px-4 pt-2 shrink-0 relative">
         <Search size={16} className="absolute left-7 top-1/2 -translate-y-1/2 text-fg-faint pointer-events-none" />
@@ -168,20 +169,13 @@ export function LocationPicker({ initial, geocodeQuery, onConfirm, onCancel }: L
         )}
       </div>
       <div className="p-4 space-y-2 border-t border-line-subtle shrink-0" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
-        <button onClick={useMyLocation} disabled={locating}
-          className="w-full flex items-center justify-center gap-2 bg-raised hover:bg-raised-hover text-fg-soft py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60">
+        <Button variant="secondary" fullWidth onClick={useMyLocation} disabled={locating}>
           {locating ? <Loader size={14} className="animate-spin" /> : <MapPin size={14} />}
           {t("races.picker.jump")}
-        </button>
+        </Button>
         <div className="flex gap-2">
-          <button onClick={onCancel}
-            className="flex-1 bg-raised hover:bg-raised-hover text-fg-soft py-2.5 rounded-xl text-sm font-semibold transition-colors">
-            {t("common.cancel")}
-          </button>
-          <button onClick={() => picked && onConfirm(picked)} disabled={!picked}
-            className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50">
-            {t("common.confirm")}
-          </button>
+          <Button variant="secondary" className="flex-1" onClick={onCancel}>{t("common.cancel")}</Button>
+          <Button className="flex-1" onClick={() => picked && onConfirm(picked)} disabled={!picked}>{t("common.confirm")}</Button>
         </div>
       </div>
     </div>

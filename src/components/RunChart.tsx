@@ -15,6 +15,7 @@ const tt = { background: "#1e293b", border: "none", borderRadius: 8, color: "#ff
 // One toggle chip for a chart series.
 export function Chip({ on, color, label, onToggle }: { on: boolean; color: string; label: string; onToggle: () => void }) {
   return (
+    // oxlint-disable-next-line local/no-raw-button -- chart legend toggle carrying its series colour
     <button aria-pressed={on} onClick={onToggle}
       className={"flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors " + (on ? "bg-raised text-fg" : "text-fg-faint")}>
       <span className="w-2.5 h-2.5 rounded-sm" style={{ background: on ? color : "#475569" }} />

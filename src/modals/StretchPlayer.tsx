@@ -200,6 +200,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
           <p className="text-sm font-semibold truncate">{routineName}</p>
           {!done && <p className="text-2xs text-fg-muted tabular-nums">{t("stretch.player.progress", { n: pos.index + 1, total: steps.length })}</p>}
         </div>
+        {/* oxlint-disable-next-line local/no-raw-button -- voice toggle, tinted while on */}
         <button onClick={() => onVoiceChange(!voice)} aria-pressed={voice}
           aria-label={t("stretch.player.voice")}
           className={"p-1.5 rounded-full transition-colors " + (voice
@@ -284,14 +285,17 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
       {!done && (
         <div className="shrink-0 flex items-center justify-center gap-7 pt-3"
           style={{ paddingBottom: "calc(1.25rem + var(--safe-bottom))" }}>
+          {/* oxlint-disable-next-line local/no-raw-button -- round player control */}
           <button onClick={() => seek(backTarget(steps, pos))} aria-label={t("stretch.player.previous")}
             className="w-12 h-12 rounded-full bg-surface hover:bg-raised flex items-center justify-center text-fg-soft">
             <SkipBack size={20}/>
           </button>
+          {/* oxlint-disable-next-line local/no-raw-button -- round player control */}
           <button onClick={togglePlay} aria-label={t(running ? "stretch.player.pause" : clock.elapsed > 0 ? "stretch.player.resume" : "stretch.player.play")}
             className="w-16 h-16 rounded-full bg-accent hover:bg-accent-strong flex items-center justify-center text-fg">
             {running ? <Pause size={26}/> : <Play size={26} className="ml-0.5"/>}
           </button>
+          {/* oxlint-disable-next-line local/no-raw-button -- round player control */}
           <button onClick={skip} aria-label={t("stretch.player.skip")}
             className="w-12 h-12 rounded-full bg-surface hover:bg-raised flex items-center justify-center text-fg-soft">
             <SkipForward size={20}/>

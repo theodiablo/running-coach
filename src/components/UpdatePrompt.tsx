@@ -5,6 +5,7 @@ import { PLAY_STORE_URL, APP_STORE_URL, UPDATE_DISMISSED_KEY } from "../constant
 import { isIos, isAndroid } from "../native";
 import { completePlayUpdate, openAppStorePage, playUpdateInfo, startPlayUpdate } from "../storeBridge";
 import { readUpdateDismissed, updateCardShows, type AppUpdate } from "../utils/version";
+import { Button } from "./ui/Button";
 
 // The store page, for when the store's own flow can't run. Android must NOT use
 // @capacitor/browser: its Custom Tabs path only catches ActivityNotFoundException
@@ -60,14 +61,13 @@ export function UpdateRequired({ pending = false, onRecheck }: { pending?: boole
         <p className="text-sm text-fg-muted">
           {pending ? t(isIos ? "app.update.pendingBodyIos" : "app.update.pendingBodyAndroid") : t("app.update.requiredBody")}
         </p>
-        <button onClick={pending ? recheck : updateNow} disabled={checking || pending === null}
-          className="w-full bg-accent hover:bg-accent-strong disabled:opacity-60 text-fg font-semibold py-3 rounded-xl transition-colors">
+        <Button size="xl" fullWidth onClick={pending ? recheck : updateNow} disabled={checking || pending === null}>
           {pending ? t("app.update.checkAgain") : t("app.update.updateNow")}
-        </button>
+        </Button>
         {pending && (
-          <button onClick={openStore} className="text-sm font-medium text-fg-muted hover:text-fg-soft py-1">
+          <Button variant="ghost" onClick={openStore}>
             {t(isIos ? "app.update.openStoreIos" : "app.update.openStoreAndroid")}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -95,10 +95,9 @@ export function UpdateCard({ update, recorderOpen = false, onDismiss }: { update
 
   if (dismissed || !updateCardShows(update, recorderOpen, readUpdateDismissed())) return null;
   const dismissButton = (onClick: () => void) => (
-    <button onClick={onClick} aria-label={t("app.update.dismiss")}
-      className="p-2 -mr-1 text-fg-faint hover:text-fg-subtle flex-shrink-0">
+    <Button variant="ghost" iconOnly onClick={onClick} aria-label={t("app.update.dismiss")} className="-mr-1 shrink-0">
       <X size={15}/>
-    </button>
+    </Button>
   );
 
   if (update.via === "play") {
@@ -158,10 +157,9 @@ function Row({ icon, title, sub, children }: { icon: ReactNode; title: string; s
 
 function Action({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) {
   return (
-    <button onClick={onClick} disabled={disabled}
-      className="bg-accent hover:bg-accent-strong disabled:opacity-60 text-fg text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors flex-shrink-0">
+    <Button size="sm" onClick={onClick} disabled={disabled} className="shrink-0">
       {children}
-    </button>
+    </Button>
   );
 }
 

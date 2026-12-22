@@ -8,6 +8,7 @@ import { Notice } from "../../components/ui/Notice";
 import { authErrorMessage, authNoticeTone } from "../../utils/authErrors";
 import { passwordProblem, hasEmailIdentity, socialProviderName } from "../../utils/account";
 import type { User } from "@supabase/supabase-js";
+import { TextButton } from "../../components/ui/TextButton";
 
 export function PasswordSection({ user, showToast }: { user: User; showToast?: ((msg: string, type?: string) => void) | undefined }) {
   const { t } = useTranslation();
@@ -54,11 +55,10 @@ export function PasswordSection({ user, showToast }: { user: User; showToast?: (
         </div>
         {/* See the matching note in EmailSection: "Change" appears twice on
             this page, so the accessible name says which. */}
-        <button type="button" onClick={() => { setOpen(o => !o); setError(null); }}
-          aria-label={open ? t("settings.account.passwordCancelAria") : (hasPassword ? t("settings.account.passwordChangeAria") : t("settings.account.passwordSet"))}
-          className="text-xs text-fg-muted hover:text-fg-soft shrink-0">
+        <TextButton size="xs" underline={false} className="shrink-0" onClick={() => { setOpen(o => !o); setError(null); }}
+          aria-label={open ? t("settings.account.passwordCancelAria") : (hasPassword ? t("settings.account.passwordChangeAria") : t("settings.account.passwordSet"))}>
           {open ? t("common.cancel") : (hasPassword ? t("settings.account.passwordChange") : t("settings.account.passwordSet"))}
-        </button>
+        </TextButton>
       </div>
 
       {open && (

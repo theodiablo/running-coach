@@ -151,6 +151,7 @@ export function YearStory({ runs, participations, stretch, year, today, showToas
             <span key={p.kind} className={"h-1 flex-1 rounded-full transition-colors " + (i <= at ? "bg-accent" : "bg-white/20")} />
           ))}
         </div>
+        {/* oxlint-disable-next-line local/no-raw-button -- story viewer's own 44px round close */}
         <button type="button" onClick={close} aria-label={t("shareCard.year.story.close")}
           className="w-11 h-11 -mr-2 rounded-full text-fg-muted hover:text-fg flex items-center justify-center">
           <X size={20} aria-hidden />
@@ -161,8 +162,10 @@ export function YearStory({ runs, participations, stretch, year, today, showToas
         <div key={at} className="animate-scale-in" style={{ width, height }}>
           <canvas ref={canvasRef} aria-hidden="true" className="block rounded-2xl shadow-2xl bg-backdrop" style={{ width, height }} />
         </div>
+        {/* oxlint-disable-next-line local/no-raw-button -- invisible half-screen tap zone of the story */}
         <button type="button" aria-label={t("shareCard.year.story.previous")} disabled={at === 0} onClick={() => go(-1)}
           className="absolute inset-y-0 left-0 w-1/2 focus-visible:outline-2 focus-visible:outline-accent-fg" />
+        {/* oxlint-disable-next-line local/no-raw-button -- invisible half-screen tap zone of the story */}
         <button type="button" aria-label={t("shareCard.year.story.next")} disabled={at === last} onClick={() => go(1)}
           className="absolute inset-y-0 right-0 w-1/2 focus-visible:outline-2 focus-visible:outline-accent-fg" />
       </div>
@@ -170,6 +173,7 @@ export function YearStory({ runs, participations, stretch, year, today, showToas
 
       {canShareImage() && (
         <div className="px-4 max-w-md w-full mx-auto">
+          {/* oxlint-disable-next-line local/no-raw-button -- share surfaces' one large call to action */}
           <button type="button" onClick={() => void share()} disabled={busy || !fontsReady}
             className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-on-accent font-extrabold">
             {busy || !fontsReady ? t("shareCard.year.story.preparing") : t(opensShareSheet() ? "shareCard.year.story.share" : "shareCard.year.story.download")}

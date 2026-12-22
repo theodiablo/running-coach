@@ -18,6 +18,7 @@ import { Tag } from "../components/ui/Tag";
 import { Sheet } from "../components/ui/Sheet";
 import { ConfirmButtons } from "../components/ModalPrimitives";
 import { INPUT_CLS, INPUT_ERR_CLS } from "../constants";
+import { TextButton, type TextButtonTone } from "../components/ui/TextButton";
 
 // Dev and PR-preview only (`?ds`): a living catalogue of the tokens and ui/ primitives. docs/design-system.md.
 
@@ -38,6 +39,7 @@ const COLOURS: [string, string[]][] = [
 const SIZES = ["text-2xs", "text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl"];
 const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "tint", "ghost", "danger", "quiet-danger", "success", "ok"];
 const BTN_SIZES: ButtonSize[] = ["sm", "md", "lg", "xl"];
+const TEXT_TONES: TextButtonTone[] = ["muted", "faint", "soft", "accent", "accent-soft", "info", "stretch", "inherit"];
 const TAGS = ["neutral", "accent", "ok", "warn", "solid", "info", "danger", "stretch", "build"] as const;
 const TONES: NoticeTone[] = ["info", "accent", "warn", "error", "success"];
 
@@ -156,6 +158,16 @@ export default function Gallery() {
           </div>
           <div role="radiogroup" aria-label="Good news tile" className="mt-2 grid"><RadioTile tone="ok" checked title="No, none apply" /></div>
           <div role="radiogroup" aria-label="Bad news tile" className="mt-2 grid"><RadioTile tone="danger" checked title="Yes, one or more" /></div>
+        </Section>
+
+        <Section id="text-buttons" title="TextButton">
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {TEXT_TONES.map(tone => <TextButton key={tone} tone={tone} size="sm">{tone}</TextButton>)}
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            <TextButton tone="accent" size="xs" underline={false} strong>No underline, strong</TextButton>
+            <TextButton size="xs" disabled>Disabled</TextButton>
+          </div>
         </Section>
 
         <Section id="rows" title="RowButton · RadioRow">

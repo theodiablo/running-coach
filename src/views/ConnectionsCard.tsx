@@ -16,6 +16,10 @@ import { ToggleSwitch } from "../components/ToggleSwitch";
 import { PLAY_STORE_URL, APP_STORE_URL, TESTFLIGHT_BETA_URL } from "../constants";
 import type { ImportProvider } from "../imports/types";
 import { track } from "../telemetry";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Notice } from "../components/ui/Notice";
+import { TextButton } from "../components/ui/TextButton";
 
 // ── Connections & sync ──────────────────────────────────────────────────────
 // The ONE settings card for every external source of runs or HR: BLE sensor row, one health-store row
@@ -31,6 +35,7 @@ export function HowItWorks({ label, icon, onOpen, children }: { label: string; i
   const [open, setOpen] = useState(false);
   return (
     <div>
+      {/* oxlint-disable-next-line local/no-raw-button -- inline disclosure in two layouts, lighter than the bordered Disclosure */}
       <button type="button" onClick={() => { if (!open) onOpen?.(); setOpen(o => !o); }} aria-expanded={open}
         className={icon ? "w-full flex items-center gap-2.5 text-sm text-fg-soft hover:text-fg text-left" : "flex items-center gap-1 text-xs text-fg-muted hover:text-fg-subtle"}>
         {icon}
@@ -80,8 +85,8 @@ function BleRow(props: ConnectionsProps) {
             <span className="truncate">{paired.name}</span>
           </span>
           <span className="flex items-center gap-3 shrink-0">
-            <button type="button" onClick={pairAnother}
-              className="text-xs text-fg-muted hover:text-fg-soft">{t("settings.hrSensor.pairAnother")}</button>
+            <TextButton size="xs" underline={false} onClick={pairAnother}>{t("settings.hrSensor.pairAnother")}</TextButton>
+            {/* oxlint-disable-next-line local/no-raw-button -- turns red on hover, a tone no icon button variant has */}
             <button type="button" onClick={forget} aria-label={t("settings.hrSensor.forgetAria")}
               className="text-fg-muted hover:text-danger-fg"><Trash2 size={15} /></button>
           </span>
@@ -98,13 +103,14 @@ function BleRow(props: ConnectionsProps) {
 function HrOptOutRow({ settings, saveSettings }: ConnectionsProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center justify-between gap-3 bg-warn/10 border border-warn/25 rounded-xl px-3 py-2">
-      <p className="text-xs text-warn-fg-pale min-w-0">{t("settings.connections.hrOptOut.note")}</p>
-      <button type="button" onClick={() => saveSettings({ ...settings, hrOptOut: false, hrSetupAsked: false })}
-        className="text-xs font-semibold text-warn-fg-pale hover:text-fg underline underline-offset-2 shrink-0">
-        {t("settings.connections.hrOptOut.undo")}
-      </button>
-    </div>
+    <Notice tone="warn">
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0">{t("settings.connections.hrOptOut.note")}</p>
+        <TextButton tone="inherit" strong className="shrink-0" onClick={() => saveSettings({ ...settings, hrOptOut: false, hrSetupAsked: false })}>
+          {t("settings.connections.hrOptOut.undo")}
+        </TextButton>
+      </div>
+    </Notice>
   );
 }
 
@@ -120,17 +126,15 @@ function HealthStoreRow(props: ConnectionsProps) {
         label={storeLabel}
         status={t(connected ? "settings.connections.connected" : checking ? "settings.connections.checking" : "settings.connections.notSetUp")}
         control={checking ? <CheckingSpinner /> : connected ? (
-          <button type="button" onClick={() => { void reconnect(); }} disabled={busy}
-            aria-label={t("settings.connections.reconnect")}
-            className="text-xs text-fg-muted hover:text-fg-soft disabled:opacity-50 shrink-0">
+          <TextButton size="xs" underline={false} className="shrink-0" onClick={() => { void reconnect(); }} disabled={busy}
+            aria-label={t("settings.connections.reconnect")}>
             {busy ? <Loader size={14} className="animate-spin" /> : t("settings.connections.reconnect")}
-          </button>
+          </TextButton>
         ) : (
-          <button type="button" onClick={connectFirstTime} disabled={busy}
-            className="px-3 py-2 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 disabled:opacity-50 shrink-0">
+          <Button variant="secondary" className="shrink-0" onClick={connectFirstTime} disabled={busy}>
             {busy && <Loader size={14} className="animate-spin" />}
             {t("settings.connections.connectBtn")}
-          </button>
+          </Button>
         )}
       />
       {connected && (
@@ -150,11 +154,10 @@ function HealthStoreRow(props: ConnectionsProps) {
             <ToggleSwitch on={watchOn} onToggle={() => { void toggleWatch(); }} label={t("settings.connections.store.watchToggle")} disabled={busy} />
           </div>
           {watchOn && (
-            <button type="button" onClick={scanOlder} disabled={scanning}
-              className="w-full py-2 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 disabled:opacity-50">
+            <Button variant="secondary" fullWidth onClick={scanOlder} disabled={scanning}>
               {scanning ? <Loader size={15} className="animate-spin" /> : <RefreshCw size={15} />}
               {t("settings.integrations.scan30")}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -183,22 +186,19 @@ function CloudRow({ provider, ...props }: ConnectionsProps & { provider: ImportP
           ? t("settings.integrations.syncProgress", { count: syncCount })
           : t(on ? "settings.connections.connected" : connected === null ? "settings.connections.checking" : "settings.connections.notSetUp")}
         control={connected === null ? <CheckingSpinner /> : on ? (
-          <button type="button" onClick={turnOff}
-            className="text-xs text-fg-muted hover:text-fg-soft shrink-0">{t("settings.integrations.turnOff")}</button>
+          <TextButton size="xs" underline={false} className="shrink-0" onClick={turnOff}>{t("settings.integrations.turnOff")}</TextButton>
         ) : (
-          <button type="button" onClick={connect} disabled={busy}
-            className="px-3 py-2 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 disabled:opacity-50 shrink-0">
+          <Button variant="secondary" className="shrink-0" onClick={connect} disabled={busy}>
             {busy && <Loader size={14} className="animate-spin" />}
             {t("settings.connections.connectBtn")}
-          </button>
+          </Button>
         )}
       />
       {on && (
-        <button type="button" onClick={syncNow} disabled={scanning}
-          className="w-full py-2 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 disabled:opacity-50">
+        <Button variant="secondary" fullWidth onClick={syncNow} disabled={scanning}>
           {scanning ? <Loader size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           {t("settings.integrations.syncNow")}
-        </button>
+        </Button>
       )}
       {/* Named after the provider and indented under its row, so it can't be
           mistaken for the card's own "How it works" disclosure just below. */}
@@ -272,7 +272,7 @@ export function ConnectionsCard(props: ConnectionsProps) {
   };
 
   return (
-    <div className="bg-surface rounded-2xl p-4 space-y-3">
+    <Card className="space-y-3">
       <div className="flex items-center gap-2">
         <p onClick={revealTap} className="text-sm font-semibold text-fg-soft select-none">{t("settings.connections.title")}</p>
         <BetaBadge label={t("settings.newBeta")} />
@@ -296,6 +296,6 @@ export function ConnectionsCard(props: ConnectionsProps) {
 
       {debug && <WatchSyncLog onHide={() => armDeveloperLogs(false)} />}
       {debug && isNative && <TrackDiagLog onHide={() => armDeveloperLogs(false)} />}
-    </div>
+    </Card>
   );
 }

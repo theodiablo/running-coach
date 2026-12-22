@@ -23,6 +23,7 @@ export function StretchBanner({ suggestion: s, onStart, onDismiss }: StretchBann
     : s.race ? t("stretch.banner.recoveryRace") : t("stretch.banner.recoveryLong", { km });
   return (
     <div className="w-full rounded-xl flex items-center border border-stretch/40 bg-stretch/10">
+      {/* oxlint-disable-next-line local/no-raw-button -- banner body in the stretch colour */}
       <button onClick={onStart} className="flex-1 min-w-0 p-3.5 pr-2 flex items-center gap-3 text-left rounded-l-xl hover:bg-stretch/10 transition-colors">
         <PersonStanding size={18} className="text-stretch-bright flex-shrink-0"/>
         <span className="flex-1 min-w-0">
@@ -31,6 +32,7 @@ export function StretchBanner({ suggestion: s, onStart, onDismiss }: StretchBann
         </span>
         <span className="text-xs font-semibold text-stretch-fg-pale flex-shrink-0">{t("stretch.banner.start")}</span>
       </button>
+      {/* oxlint-disable-next-line local/no-raw-button -- full-height dismiss edge of the banner */}
       <button onClick={onDismiss} aria-label={t("stretch.banner.notToday")} title={t("stretch.banner.notToday")}
         className="self-stretch px-3 text-stretch-fg/70 hover:text-stretch-fg-pale rounded-r-xl">
         <X size={16}/>

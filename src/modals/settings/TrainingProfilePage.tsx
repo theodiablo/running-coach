@@ -7,6 +7,7 @@ import { HRZones } from "../../views/HRZones";
 import { SessionRemindersCard } from "../../components/SessionRemindersCard";
 import { ToggleSwitch } from "../../components/ToggleSwitch";
 import type { Plan, SettingsState, UserContextState } from "../../types";
+import { TextButton } from "../../components/ui/TextButton";
 
 // Training Profile: what the coach and the plan reason about — your heart-rate
 // profile and the standing notes the coach carries between chats. Identity and
@@ -72,9 +73,8 @@ export function TrainingProfilePage({ settings, saveSettings, userContext, saveU
         <div className="flex items-center justify-between gap-3 text-xs">
           <p className="text-fg-faint">
             <Trans i18nKey="settings.memory.footer" components={{
-              link: onOpenCoach
-                ? <button type="button" onClick={onOpenCoach}
-                    className="text-accent-fg hover:text-accent-fg-soft underline underline-offset-2"/>
+              openLink: onOpenCoach
+                ? <TextButton tone="accent" onClick={() => { commitMemory(); onOpenCoach(); }}/>
                 : <span/>,
             }}/>
           </p>

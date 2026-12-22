@@ -20,6 +20,7 @@ import {
 } from "../utils/whatsNext";
 import type { OpenTarget, Participation, Run } from "../types";
 import { useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 // "What's next?": a recap of the block, how the runner feels, then the goals in
 // the order that answer suggests. One screen, one job: it only collects an
@@ -113,7 +114,7 @@ export function WhatsNextSheet({ variant, label, kmRef, recap, blockRunner, part
             {found.status === "loading" ? <p className="text-xs text-fg-faint">{t("races.find.searching")}</p>
               : found.status === "error" ? (
                 <p className="text-xs text-fg-muted">{t("races.find.searchFailed")}{" "}
-                  <button onClick={found.retry} className="font-semibold text-accent-fg hover:text-accent-fg-soft">{t("races.find.retry")}</button></p>
+                  <TextButton tone="accent" strong underline={false} onClick={found.retry}>{t("races.find.retry")}</TextButton></p>
               )
               : suggestions.length
               ? suggestions.map(({ e, distM }) => raceRow(String(e.name), e.edition.date, Number(e.edition.distanceKm) || 0,

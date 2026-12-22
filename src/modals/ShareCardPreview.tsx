@@ -36,6 +36,7 @@ export function ShareCardPreview({ width, onOpen, ...source }: SharePreviewProps
 
   return (
     // A pointer shortcut only: "Share this run" below is the control assistive tech meets.
+    // oxlint-disable-next-line local/no-raw-button -- pointer-only shortcut on the card preview canvas
     <button type="button" tabIndex={-1} aria-hidden onClick={e => { e.stopPropagation(); onOpen(); }}
       className="mx-auto block rounded-xl shadow-2xl animate-scale-in">
       <canvas ref={canvasRef} className="block rounded-xl bg-backdrop border border-line"

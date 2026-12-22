@@ -23,6 +23,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
 
   return (
     <Sheet onClose={onClose} label={t("log.sheet.title")} title={t("log.sheet.title")}>
+      {/* oxlint-disable-next-line local/no-raw-button -- accent-filled lead row, RowButton has no such variant */}
       <button onClick={pick("track", onTrack)}
         className="w-full flex items-center gap-3 bg-accent hover:bg-accent-strong text-fg px-4 py-3 rounded-xl text-left transition-colors">
         <span className="w-5 flex justify-center shrink-0"><MapPin size={18}/></span>
@@ -45,6 +46,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
           <div className="flex items-center gap-3 text-2xs uppercase tracking-widest text-fg-faint pt-1" aria-hidden>
             <span className="flex-1 h-px bg-raised"/>{t("stretch.record.or")}<span className="flex-1 h-px bg-raised"/>
           </div>
+          {/* oxlint-disable-next-line local/no-raw-button -- row bordered in the stretch colour */}
           <button onClick={pick("stretch", onStretch)}
             className="w-full flex items-center gap-3 bg-raised/60 hover:bg-raised border border-stretch/40 text-fg-strong px-4 py-3 rounded-xl text-left transition-colors">
             <span className="w-5 flex justify-center shrink-0 text-stretch-bright"><PersonStanding size={18}/></span>

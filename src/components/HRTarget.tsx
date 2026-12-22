@@ -2,6 +2,7 @@ import { Heart } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { sessionHR } from "../utils/hr";
 import type { RunType, SettingsPage, SettingsState } from "../types";
+import { TextButton } from "./ui/TextButton";
 
 type HRTargetProps = {
   type: RunType | string;
@@ -16,10 +17,9 @@ export function HRTarget({type, settings, openSettings}: HRTargetProps) {
     return (
       // Stop propagation: this nudge renders inside tappable cards (plan session
       // rows toggle their notes on body click) and must not trigger the parent.
-      <button type="button" onClick={e => { e.stopPropagation(); openSettings("training"); }}
-        className="text-xs mt-1 flex items-center gap-1.5 text-fg-muted hover:text-fg-soft underline underline-offset-2 transition-colors">
+      <TextButton size="xs" className="mt-1 flex items-center gap-1.5" onClick={e => { e.stopPropagation(); openSettings("training"); }}>
         <Heart size={12}/>{t("common.hrTargetNudge")}
-      </button>
+      </TextButton>
     );
   }
   const hr = sessionHR(type, settings);

@@ -15,6 +15,7 @@ import { StretchPlayer } from "./StretchPlayer";
 import { StretchMovePreview } from "./StretchMovePreview";
 import { StretchHistory } from "./StretchHistory";
 import { track } from "../telemetry";
+import { TextButton } from "../components/ui/TextButton";
 
 /** What opened the sheet: a Home suggestion goes straight to its routine. */
 export type StretchTarget = StretchSuggestion;
@@ -64,9 +65,9 @@ function WeekLine({ count, onHistory }: { count: number; onHistory?: (() => void
       </span>
       <span className="flex-1 min-w-0">{count > 0 ? t("stretch.sheet.week", { count }) : t("stretch.sheet.weekNone")} · {t("stretch.sheet.weekAim")}</span>
       {onHistory && (
-        <button onClick={onHistory} className="shrink-0 font-semibold text-stretch-fg hover:text-stretch-fg-pale transition-colors">
+        <TextButton tone="stretch" strong underline={false} onClick={onHistory} className="shrink-0">
           {t("stretch.history.open")}
-        </button>
+        </TextButton>
       )}
     </div>
   );
@@ -76,6 +77,7 @@ function ItemRow({ item, onOpen }: { item: RoutineItem; onOpen: () => void }) {
   const { t } = useTranslation();
   return (
     <li>
+      {/* oxlint-disable-next-line local/no-raw-button -- move row led by its figure */}
       <button onClick={onOpen} className="w-full flex items-center gap-3 py-1.5 text-left group">
         <StretchFigure move={item.move} crop bg="#0f172a" className="w-11 h-11 rounded-lg bg-page shrink-0"/>
         <span className="flex-1 min-w-0">
@@ -174,6 +176,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
                 {ROUTINE_ORDER.map(id => {
                   const r = routineVariant(id, nextVariant(id, log));
                   return (
+                    // oxlint-disable-next-line local/no-raw-button -- routine card led by its figure
                     <button key={id} onClick={() => setSelected(id)}
                       className="w-full flex items-center gap-3 bg-surface hover:bg-raised/70 rounded-2xl p-3.5 text-left transition-colors">
                       <StretchFigure move={r.items[0]!.move} crop bg="#0f172a" className="w-12 h-12 rounded-xl bg-page shrink-0"/>

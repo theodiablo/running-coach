@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 const { rpc, forgetUnsyncedSnapshot, signOut, getSession, revokeAppleGrants, deregisterGarmin, deregisterPolar, deregisterSuunto, deregisterCoros } = vi.hoisted(() => ({
   forgetUnsyncedSnapshot: vi.fn(),
@@ -21,6 +21,7 @@ vi.mock("../imports/providers/suunto", () => ({ deregisterSuunto }));
 vi.mock("../imports/providers/coros", () => ({ deregisterCoros }));
 
 import { DeleteAccountModal } from "./DeleteAccountModal";
+import { dismissTop } from "../utils/backDismiss";
 import { LANDING_INTENT_KEY, captureJoinIntent } from "../utils/landingIntent";
 
 const session = { user: { identities: [{ provider: "apple" }] } };
@@ -38,6 +39,22 @@ beforeEach(() => {
 });
 
 describe("DeleteAccountModal", () => {
+  it("closes on back when idle, and refuses to while the deletion runs", async () => {
+    const onClose = vi.fn();
+    let done: (v: { error: null }) => void = () => {};
+    rpc.mockReturnValue(new Promise(r => { done = r; }));
+    const onSignOut = vi.fn();
+    render(<DeleteAccountModal onSignOut={onSignOut} onClose={onClose} />);
+    act(() => { dismissTop(); });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+    await waitFor(() => expect(rpc).toHaveBeenCalled());
+    act(() => { dismissTop(); });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    done({ error: null });
+    await waitFor(() => expect(onSignOut).toHaveBeenCalled());
+  });
+
   it("revokes Apple's grant before the account (and the stored grant) is deleted", async () => {
     const onSignOut = vi.fn();
     render(<DeleteAccountModal onSignOut={onSignOut} onClose={() => {}} />);

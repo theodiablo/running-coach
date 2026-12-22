@@ -335,6 +335,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
               </h2>
 
               {/* Social first: the ways in with no password to forget. */}
+              {/* oxlint-disable-next-line local/no-raw-button -- Google's own button colours */}
               <button
                 type="button"
                 onClick={() => withOAuth("google")}
@@ -345,6 +346,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
                 {t("login.continueWithGoogle")}
               </button>
               {/* Black on the dark card, per Apple's button guidelines. */}
+              {/* oxlint-disable-next-line local/no-raw-button -- Apple's own button colours */}
               <button
                 type="button"
                 onClick={withApple}
