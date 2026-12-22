@@ -178,14 +178,14 @@ describe("reminderSchedule · what's next", () => {
     weeks: [{weekNumber: 1, startDate: "2026-03-09", phase: "RACE", sessions: [sess("race", "2026-03-14", {type: "RACE", km: 10, done: true})]}],
   } as unknown as Plan);
 
-  it("adds one reminder the evening the recovery ends", () => {
+  it("adds one reminder the day after the recovery ends, when Home asks the question", () => {
     const due = reminderSchedule(withRecovery(), on, now);
     expect(due).toHaveLength(1);
     expect(due[0]!.id).toBe(reminderId("whatsnext:2026-03-14"));
     expect(due[0]!.sessionId).toBe("whatsnext:2026-03-14");
     expect(due[0]!.title).toBe("What's next?");
-    // The evening before 2026-03-21, i.e. the day the last easy day ends.
-    expect([due[0]!.at.getMonth(), due[0]!.at.getDate(), due[0]!.at.getHours()]).toEqual([2, 20, 18]);
+    // 2026-03-21 whatever the lead: the evening before, Home still shows the recovery.
+    expect([due[0]!.at.getMonth(), due[0]!.at.getDate(), due[0]!.at.getHours()]).toEqual([2, 21, 18]);
   });
 
   it("morning-of preference fires the morning after the last easy day", () => {

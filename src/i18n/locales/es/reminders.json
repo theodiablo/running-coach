@@ -47,7 +47,7 @@
     "toggleDesc": "Un aviso antes de cada sesión planificada, para que el plan no se desvíe en silencio.",
     "checkins": "Los avisos del plan vienen incluidos: pocos, solo cuando tu plan necesita una decisión.",
     "checkinsAndroid": "Puedes silenciar cada tipo por separado en los ajustes de notificaciones de tu teléfono.",
-    "muted": "Los recordatorios de entrenamiento están silenciados en los ajustes de notificaciones de tu teléfono. Vuelve a activarlos allí.",
+    "muted": "Los recordatorios de entrenamiento están silenciados en los ajustes de notificaciones de tu teléfono. Vuelve a activarlos allí, o desactívalos aquí.",
     "time": "Recordarme a las",
     "lead": "Cuándo",
     "leadEveningBefore": "La noche anterior",

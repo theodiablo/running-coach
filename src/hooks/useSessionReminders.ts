@@ -48,14 +48,14 @@ export function useSessionReminders(settings: SettingsState, saveSettings: (sett
   };
 
   const onToggle = () => {
-    // Muted in system settings: only the OS can turn it back on, so the tap has nothing to do.
-    if (prefs.enabled && granted && muted) return;
-    if (on) { saveSettings({ ...settings, sessionReminders: false }); track("session_reminders_toggled", { on: false, from }); return; }
+    // Muted in system settings: the tap can only turn the preference off (check-ins ride it too).
+    if (on || (prefs.enabled && granted)) { saveSettings({ ...settings, sessionReminders: false }); track("session_reminders_toggled", { on: false, from }); return; }
     if (!marker(SESSION_NOTIF_DISCLOSED_KEY)) { setShowDisclosure(true); return; }
     void enable();
   };
 
   const accept = () => { setMarker(SESSION_NOTIF_DISCLOSED_KEY); setShowDisclosure(false); void enable(); };
   const cancel = () => setShowDisclosure(false);
-  return { prefs, on, denied, muted: muted && prefs.enabled && granted, showDisclosure, onToggle, accept, cancel };
+  // `checked` is the preference on this device; `on` is whether session reminders can actually fire.
+  return { prefs, on, checked: prefs.enabled && granted, denied, muted: muted && prefs.enabled && granted, showDisclosure, onToggle, accept, cancel };
 }

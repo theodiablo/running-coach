@@ -95,10 +95,12 @@ importance after creation, and a deleted channel shows up in system settings as
 deleted. So the list above is deliberately short, and "what's next" moves from
 the reminders channel to check-ins simply by being scheduled there.
 
-**A tap goes somewhere.** Today a tap only opens the app. One listener routes by
-kind: a training reminder lands on Home with that session in front (Start run /
-I did it); a check-in opens `ChangePlanSheet`; stretching opens the routine
-(`openStretch`, which already refuses while a recorder is open).
+**A tap goes somewhere.** One listener routes by kind: a training reminder and
+"what's next" land on Home, where the next session or the sheet is waiting; the
+drift and race check-ins open `ChangePlanSheet`; stretching opens the routine.
+A tap does nothing beyond opening the app while the recorder or any sheet is
+open. Not built: putting the reminded session itself in front (`sessionId` is
+stamped on the notification for it).
 
 **Not in v1:** buttons on the notification itself ("Move to tomorrow"). Needs a
 check of what the plugin can do without opening the app on both platforms.
