@@ -6,13 +6,18 @@ import { useDismissable } from "../hooks/useDismissable";
 import { useLatest } from "../hooks/useLatest";
 import { Loader, MessageSquarePlus, Send, X, Flag, History, ArrowLeft, MessageSquare } from "lucide-react";
 import { CoachAvatar } from "../components/CoachAvatar";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Chip } from "../components/ui/Chip";
+import { Notice } from "../components/ui/Notice";
+import { Tag } from "../components/ui/Tag";
 import { coachPropose, coachCritique, coachConfirm, coachPing, coachUsage, coachReview, CoachServerError } from "../coach";
 import { submitCoachFeedback } from "../coachFeedback";
 import { diffPlans } from "../utils/coachDiff";
 import { validatePlan } from "../utils/coachValidation";
 import { fmt } from "../utils/format";
 import { track } from "../telemetry";
-import { PRIVACY_URL, DISCLAIMER_URL, COACH_DETAIL_NOTICE_KEY } from "../constants";
+import { PRIVACY_URL, DISCLAIMER_URL, COACH_DETAIL_NOTICE_KEY, INPUT_CLS } from "../constants";
 import { usageLeft, coerceAllowance, allowanceLeft, allowanceResetDay, type CoachAllowance, type CoachUsage } from "../utils/coachUsage";
 import { currentLocaleTag } from "../i18n";
 import { buildSessionCard, plansDiffer, type CoachMessage } from "../utils/coachTranscript";
@@ -406,11 +411,8 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
         style={{height:"calc(44px + var(--safe-top))", paddingTop:"var(--safe-top)"}}>
         {viewingClosed ? (
           <div className="flex items-center gap-1 min-w-0">
-            <button onClick={() => setShowHistory(true)} aria-label={t("common.back")} className="text-fg-muted hover:text-fg p-1.5"><ArrowLeft size={18}/></button>
-            <span className="text-2xs font-bold uppercase tracking-wide"
-              style={{ color: viewingClosed === "accepted" ? "#34d399" : "#64748b" }}>
-              {t("coach.history.status." + viewingClosed)}
-            </span>
+            <Button variant="ghost" iconOnly onClick={() => setShowHistory(true)} aria-label={t("common.back")}><ArrowLeft size={18}/></Button>
+            <Tag tone={viewingClosed === "accepted" ? "ok" : "neutral"} size="md">{t("coach.history.status." + viewingClosed)}</Tag>
           </div>
         ) : (
           <div className="flex items-center gap-1.5 pl-1.5">
@@ -422,11 +424,11 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
           {/* Fresh chat from any ongoing conversation: a resumed OPEN trajectory has
               no other way out. Hidden on the untouched initial state (a no-op). */}
           {(viewingClosed !== null || trajectoryId !== null || msgs.length > 1) && (
-            <button onClick={startNewChat} aria-label={t("coach.history.startNew")} className="text-fg-muted hover:text-fg p-1.5"><MessageSquarePlus size={17}/></button>
+            <Button variant="ghost" iconOnly onClick={startNewChat} aria-label={t("coach.history.startNew")}><MessageSquarePlus size={17}/></Button>
           )}
-          <button onClick={onFeedback} aria-label={t("feedback.aria")} className="text-fg-muted hover:text-fg p-1.5"><MessageSquare size={17}/></button>
-          <button onClick={() => setShowHistory(true)} aria-label={t("coach.history.aria")} className="text-fg-muted hover:text-fg p-1.5"><History size={17}/></button>
-          <button onClick={onClose} aria-label={t("common.close")} className="text-fg-muted hover:text-fg p-1.5"><X size={18}/></button>
+          <Button variant="ghost" iconOnly onClick={onFeedback} aria-label={t("feedback.aria")}><MessageSquare size={17}/></Button>
+          <Button variant="ghost" iconOnly onClick={() => setShowHistory(true)} aria-label={t("coach.history.aria")}><History size={17}/></Button>
+          <Button variant="ghost" iconOnly onClick={onClose} aria-label={t("common.close")}><X size={18}/></Button>
         </div>
       </div>
 
@@ -448,7 +450,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
               {m.sessionCard && (
                 <div className="mt-3 pt-3 border-t border-line">
                   <div className="flex items-center gap-2">
-                    <span className={"text-xs font-bold uppercase " + m.sessionCard.typeColor}>{m.sessionCard.typeLabel}</span>
+                    <span className={"text-xs font-bold " + m.sessionCard.typeColor}>{m.sessionCard.typeLabel}</span>
                     <span className="text-xs text-fg-faint">{m.sessionCard.date}</span>
                   </div>
                   <p className="text-sm font-semibold text-fg-soft leading-snug mt-0.5">{m.sessionCard.title}</p>
@@ -465,12 +467,9 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
                   ))}
                   {i === lastProposalIndex && trajectoryId && (
                     applyBlocked ? (
-                      <p className="mt-1 text-xs text-warn-bright/90 leading-relaxed">{t("coach.history.planChanged")}</p>
+                      <Notice tone="warn">{t("coach.history.planChanged")}</Notice>
                     ) : (
-                      <button onClick={accept} disabled={busy}
-                        className="w-full mt-1 bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2 rounded-xl text-sm font-semibold transition-colors">
-                        {t("coach.apply")}
-                      </button>
+                      <Button fullWidth onClick={accept} disabled={busy} className="mt-1">{t("coach.apply")}</Button>
                     )
                   )}
                 </div>
@@ -483,14 +482,8 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
                     <p className="text-xs text-ok-bright">{t("coach.memory.saved")}</p>
                   ) : (
                     <div className="flex gap-2">
-                      <button onClick={() => saveMemorySuggestion(i, s.id, s.text)}
-                        className="text-xs bg-accent hover:bg-accent-strong text-fg px-2.5 py-1 rounded-lg transition-colors">
-                        {t("coach.memory.save")}
-                      </button>
-                      <button onClick={() => dismissMemorySuggestion(i, s.id)}
-                        className="text-xs text-fg-muted hover:text-fg px-2.5 py-1 rounded-lg transition-colors">
-                        {t("common.notNow")}
-                      </button>
+                      <Button size="sm" onClick={() => saveMemorySuggestion(i, s.id, s.text)}>{t("coach.memory.save")}</Button>
+                      <Button variant="ghost" size="sm" onClick={() => dismissMemorySuggestion(i, s.id)}>{t("common.notNow")}</Button>
                     </div>
                   )}
                 </div>
@@ -502,23 +495,18 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
                   <div className="mt-2 pt-2 border-t border-line space-y-1.5">
                     <textarea value={flagText} onChange={e => setFlagText(e.target.value)}
                       placeholder={t("coach.flag.placeholder")} rows={2} autoFocus
-                      className="w-full bg-page/60 border border-line rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-fg placeholder-fg-faint resize-none"/>
+                      className={INPUT_CLS + " resize-none"}/>
                     <div className="flex gap-2">
-                      <button onClick={() => submitFlag(m)} disabled={flagBusy || busy || !flagText.trim()}
-                        className="text-xs bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg px-2.5 py-1 rounded-lg transition-colors">
-                        {t("coach.send")}
-                      </button>
-                      <button onClick={() => { setFlaggingIndex(-1); setFlagText(""); }} disabled={flagBusy}
-                        className="text-xs text-fg-muted hover:text-fg px-2.5 py-1 rounded-lg transition-colors">
-                        {t("common.cancel")}
-                      </button>
+                      <Button size="sm" onClick={() => submitFlag(m)} disabled={flagBusy || busy || !flagText.trim()}>{t("coach.send")}</Button>
+                      <Button variant="ghost" size="sm" onClick={() => { setFlaggingIndex(-1); setFlagText(""); }} disabled={flagBusy}>{t("common.cancel")}</Button>
                     </div>
                   </div>
                 ) : (
-                  <button onClick={() => { setFlaggingIndex(i); setFlagText(""); }}
-                    className="mt-2 flex items-center gap-1 text-xs text-fg-faint hover:text-fg-subtle transition-colors">
-                    <Flag size={11}/> {t("coach.flag.cta")}
-                  </button>
+                  <div className="mt-1 -ml-3">
+                    <Button variant="ghost" size="sm" onClick={() => { setFlaggingIndex(i); setFlagText(""); }}>
+                      <Flag size={11}/> {t("coach.flag.cta")}
+                    </Button>
+                  </div>
                 )
               )}
             </div>
@@ -527,10 +515,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
         {msgs.length === 1 && !busy && !exhausted && !reviewing && trajectoryId === null && viewingClosed === null && (
           <div className="flex flex-wrap gap-2 pt-1">
             {(sessionContext ? COACH_SESSION_EXAMPLE_KEYS : COACH_EXAMPLE_KEYS).map(k => (
-              <button key={k} onClick={() => fillInput(t(k))}
-                className="text-xs text-fg-subtle bg-surface border border-line hover:border-accent-fg/60 hover:text-fg rounded-full px-3 py-1.5 transition-colors">
-                {t(k)}
-              </button>
+              <Chip key={k} action on={false} onClick={() => fillInput(t(k))}>{t(k)}</Chip>
             ))}
           </div>
         )}
@@ -538,13 +523,10 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
             restores msgs.length > 1) must still surface the privacy notice
             until the user dismisses it on this device. */}
         {showDetailNotice && (
-          <div className="flex items-start gap-2 text-2xs text-fg-muted bg-surface/60 border border-line/60 rounded-lg px-3 py-2">
-            <span className="flex-1">{t("coach.detailNotice.text")}</span>
-            <button onClick={dismissDetailNotice}
-              className="text-fg-subtle hover:text-fg font-medium shrink-0">
-              {t("coach.detailNotice.gotIt")}
-            </button>
-          </div>
+          <Card variant="bordered" padding="sm" className="flex items-start gap-2">
+            <span className="flex-1 text-2xs text-fg-muted">{t("coach.detailNotice.text")}</span>
+            <Button variant="ghost" size="sm" onClick={dismissDetailNotice} className="shrink-0 -mt-1.5 -mr-2">{t("coach.detailNotice.gotIt")}</Button>
+          </Card>
         )}
         {busy && <div className="flex items-center gap-2 text-fg-muted text-xs">
           <CoachAvatar chip className="w-7 h-7" size={14}/>
@@ -555,8 +537,8 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
       </div>
 
       <div className="border-t border-line-subtle p-3 flex-shrink-0" style={{paddingBottom:"calc(0.75rem + var(--safe-bottom))"}}>
-        <div className="max-w-lg mx-auto flex items-end gap-2 mb-2">
-          <div className="flex-1 text-2xs text-fg-faint">
+        <div className="max-w-lg mx-auto flex flex-wrap items-end justify-end gap-2 mb-2">
+          <div className="flex-1 min-w-48 text-2xs text-fg-faint">
             {/* Children stay in one text flow so the <1>/<3> element indices in the
                 dictionary string line up with the two anchors. */}
             <Trans i18nKey="coach.footer">Your coach uses your message, plan, recent runs, and saved memory to answer. See our <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-accent-fg-soft underline underline-offset-2">privacy policy</a> and <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-accent-fg-soft underline underline-offset-2">safety note</a>.</Trans>
@@ -569,10 +551,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
         {viewingClosed ? (
           <div className="max-w-lg mx-auto">
             <p className="text-2xs text-fg-faint mb-2 text-center">{t("coach.history.readOnly")}</p>
-            <button onClick={startNewChat}
-              className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-              {t("coach.history.startNew")}
-            </button>
+            <Button fullWidth onClick={startNewChat}>{t("coach.history.startNew")}</Button>
           </div>
         ) : (
           <>
@@ -592,10 +571,9 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
                 onKeyDown={e => { if (e.key === "Enter") void send(); }}
                 placeholder={trajectoryId ? t("coach.input.placeholderFollowUp") : t("coach.input.placeholder")}
                 className="flex-1 bg-surface border border-line rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint disabled:opacity-50"/>
-              <button onClick={send} disabled={busy || !input.trim() || exhausted} aria-label={t("coach.send")}
-                className="bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg px-4 rounded-xl transition-colors">
+              <Button size="lg" iconOnly onClick={send} disabled={busy || !input.trim() || exhausted} aria-label={t("coach.send")}>
                 <Send size={16}/>
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -612,7 +590,7 @@ export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserCon
 function AllowanceLine({ allowance }: { allowance: CoachAllowance }) {
   const { t } = useTranslation();
   return (
-    <span className="text-2xs text-fg-faint shrink-0 text-right">
+    <span className="text-2xs text-fg-faint text-right">
       {t("coach.allowance.left", { count: allowanceLeft(allowance) })}
       {" · "}{t("coach.allowance.resets", { day: allowanceResetDay(allowance.resetsAt, currentLocaleTag()) })}
     </span>
