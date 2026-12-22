@@ -11,6 +11,7 @@ import { Notice, type NoticeTone } from "../components/ui/Notice";
 import { Page } from "../components/ui/Page";
 import { PanelSheet } from "../components/ui/PanelSheet";
 import { PromptCard } from "../components/ui/PromptCard";
+import { RadioTile } from "../components/ui/RadioTile";
 import { RadioRow, RowButton } from "../components/ui/RowButton";
 import { Segmented } from "../components/ui/Segmented";
 import { Tag } from "../components/ui/Tag";
@@ -116,7 +117,7 @@ export default function Gallery() {
           </div>
           <Label>solid · size md · pill</Label>
           <div className="flex flex-wrap gap-1.5">
-            <Chip on variant="solid">1:30</Chip><Chip on={false} variant="solid">2:00</Chip>
+            <Chip on={false} variant="solid" suggested>1:00</Chip><Chip on variant="solid">1:30</Chip><Chip on={false} variant="solid">2:00</Chip>
             <Chip on size="md">Near me</Chip><Chip on={false} size="md">Anywhere</Chip>
             <Chip on size="pill">Spring</Chip><Chip on={false} size="pill">Summer</Chip>
             <Chip action on size="pill" aria-label="Remove filter: Trail">Trail<X size={12} /></Chip>
@@ -142,6 +143,14 @@ export default function Gallery() {
 
         <Section id="disclosure" title="Disclosure">
           <Disclosure title="Other distances"><Card><p className="text-sm text-fg-soft">Unfolded content</p></Card></Disclosure>
+        </Section>
+
+        <Section id="tiles" title="RadioTile">
+          <div role="radiogroup" aria-label="Tiles" className="grid grid-cols-2 gap-2">
+            <RadioTile checked={radio === "in"} onClick={() => setRadio("in")} title="Regular runner" description="2 to 3 times a week" />
+            <RadioTile checked={radio === "out"} onClick={() => setRadio("out")} title="Not yet" description="Starting from scratch" />
+            <RadioTile tone="ok" checked title="No, none apply" /><RadioTile tone="danger" checked title="Yes, one or more" />
+          </div>
         </Section>
 
         <Section id="rows" title="RowButton · RadioRow">

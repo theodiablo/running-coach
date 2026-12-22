@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Activity, ChevronLeft, ShieldAlert, AlertTriangle, Search, Check, Target, Sparkles, MapPin, Trophy, Navigation, Loader, Bluetooth, Radio } from "lucide-react";
-import { INPUT_CLS, DISCLAIMER_VERSION, DISCLAIMER_URL, LIVE_SHARE_KEY } from "../constants";
+import { INPUT_CLS, INPUT_ERR_CLS, DISCLAIMER_VERSION, DISCLAIMER_URL, LIVE_SHARE_KEY } from "../constants";
 import { LANGS, setLocale, currentLang, isLangId, type LangId } from "../i18n";
 import { AvailabilityEditor } from "../components/AvailabilityEditor";
 import { WhyField } from "../components/WhyField";
@@ -9,7 +9,6 @@ import { whyNow } from "../utils/why";
 import { GoalConfigurator } from "../components/GoalConfigurator";
 import { StylePicker } from "../components/StylePicker";
 import { runWalkConfig, type RunWalkConfig } from "../utils/runwalk";
-import { Chip } from "../components/RaceFilterChips";
 import { useNearMeFilter, fmtKm } from "../hooks/useNearMeFilter";
 import {
   trainingLevels, isStyleId, isTrainingLevel, recommendStyle, suggestPlanSessions,
@@ -31,8 +30,15 @@ import { ToggleSwitch } from "../components/ToggleSwitch";
 import { useShareLink } from "../hooks/useShareLink";
 import { isAndroid, isNative } from "../native";
 import { SIGNUP_SOURCES, countSignupSource, type SignupSource } from "../utils/signupSource";
-import { RadioRow } from "../components/ui/RowButton";
+import { RadioRow, RowButton } from "../components/ui/RowButton";
+import { RadioTile } from "../components/ui/RadioTile";
 import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Chip } from "../components/ui/Chip";
+import { Eyebrow } from "../components/ui/Eyebrow";
+import { Field } from "../components/ui/Field";
+import { Notice } from "../components/ui/Notice";
+import { Segmented } from "../components/ui/Segmented";
 import { useBlePairing, type BleDevice } from "../hooks/useBlePairing";
 import { BleScanList } from "../components/BleScanList";
 import { RunsWithPicker } from "../components/RunsWithPicker";
@@ -322,6 +328,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
     })();
     return () => { alive = false; };
   }, [invitedEdition, settings.targetEditionId]);
+  const dateInPast = !!raceDate && raceDate <= today;
   const onManualEdit = () => { if (targetEditionId) { setTargetEditionId(undefined); setPickedLabel(""); } };
 
   // A race contributed to the catalogue from here becomes the training target:
@@ -391,10 +398,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
         style={{height:"calc(44px + var(--safe-top))", paddingTop:"var(--safe-top)"}}>
         <div className="flex items-center gap-2">
           {stepIdx > 0 && (
-            <button onClick={back}
-              className="flex items-center gap-0.5 text-xs text-fg-muted hover:text-fg transition-colors -ml-1 pr-1">
-              <ChevronLeft size={16}/>{t("onboarding.back")}
-            </button>
+            <Button variant="ghost" size="sm" className="-ml-3" onClick={back}><ChevronLeft size={16}/>{t("onboarding.back")}</Button>
           )}
         </div>
         <div className="flex items-center gap-1.5">
@@ -408,10 +412,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
         ) : (
           // "Skip" the optional setup — but funnel to the mandatory health step
           // rather than out of onboarding, so the gate can't be bypassed.
-          <button onClick={skip}
-            className="text-xs text-fg-muted hover:text-fg transition-colors">
-            {t("onboarding.skip")}
-          </button>
+          <Button variant="ghost" size="sm" className="-mr-3" onClick={skip}>{t("onboarding.skip")}</Button>
         )}
       </header>
 
@@ -424,11 +425,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               <div className="w-12 h-12 rounded-full bg-accent/15 flex items-center justify-center mx-auto">
                 <Activity size={22} className="text-accent-fg"/>
               </div>
-              <div>
-                <p className="font-bold text-lg">{t("onboarding.welcome.title")}</p>
-                <p className="text-sm text-fg-muted mt-1">{t("onboarding.welcome.subtitle")}</p>
-              </div>
-              <ul className="text-left space-y-2.5 bg-surface rounded-2xl p-4">
+              <StepHeading title={t("onboarding.welcome.title")} sub={t("onboarding.welcome.subtitle")}/>
+              <Card><ul className="text-left space-y-2.5">
                 {[
                   {Icon: Target, text: t("onboarding.welcome.featurePlan")},
                   {Icon: MapPin, text: t("onboarding.welcome.featureGps")},
@@ -439,37 +437,23 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     <Icon size={16} className={(isLive ? "text-ok-bright" : "text-accent-fg") + " shrink-0 mt-0.5"}/>{text}
                   </li>
                 ))}
-              </ul>
-              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("settings.language.label")}>
-                {LANGS.map(l => (
-                  <button key={l.id} type="button" onClick={() => pickLang(l.id)}
-                    role="radio" aria-checked={uiLang === l.id}
-                    className={"py-2 rounded-xl text-sm font-semibold transition-colors " +
-                      (uiLang === l.id ? "bg-accent text-fg" : "bg-surface border border-line hover:bg-raised text-fg-soft")}>
-                    {l.label}
-                  </button>
-                ))}
-              </div>
+              </ul></Card>
+              <Segmented label={t("settings.language.label")} value={uiLang} onChange={pickLang}
+                options={LANGS.map(l => ({ value: l.id, label: l.label }))}/>
               <div className="space-y-2">
                 <input autoFocus type="text" value={name} maxLength={40}
                   onChange={e => setName(e.target.value)}
                   onKeyDown={e => { if (e.key === "Enter") go("source", {name: trimmedName}); }}
                   placeholder={t("onboarding.welcome.namePlaceholder")}
-                  className="w-full bg-surface border border-line rounded-xl p-3 text-sm text-fg text-center focus:outline-none focus:border-accent-fg placeholder-fg-faint"/>
-                <button onClick={() => go("source", {name: trimmedName})}
-                  className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                  {t("onboarding.getStarted")}
-                </button>
+                  aria-label={t("onboarding.welcome.namePlaceholder")} className={INPUT_CLS + " text-center"}/>
+                <Button size="lg" fullWidth onClick={() => go("source", {name: trimmedName})}>{t("onboarding.getStarted")}</Button>
               </div>
             </div>
           )}
 
           {cur === "source" && (
             <div className="space-y-5">
-              <div>
-                <p className="font-bold text-lg">{t("onboarding.source.title")}</p>
-                <p className="text-sm text-fg-muted mt-1">{t("onboarding.source.subtitle")}</p>
-              </div>
+              <StepHeading title={t("onboarding.source.title")} sub={t("onboarding.source.subtitle")}/>
               <div className="space-y-2" role="radiogroup" aria-label={t("onboarding.source.title")}>
                 {SIGNUP_SOURCES.map(s => (
                   <RadioRow key={s} title={t("onboarding.source.options." + s)} checked={source === s} onClick={() => answerSource(s)}/>
@@ -481,63 +465,30 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
 
           {cur === "intent" && (
             <div className="space-y-5">
-              <div>
-                <p className="font-bold text-lg">{trimmedName ? t("onboarding.intent.titleNamed", {name: trimmedName}) : t("onboarding.intent.title")}</p>
-                <p className="text-sm text-fg-muted mt-1">{t("onboarding.intent.subtitle")}</p>
-              </div>
+              <StepHeading title={trimmedName ? t("onboarding.intent.titleNamed", {name: trimmedName}) : t("onboarding.intent.title")} sub={t("onboarding.intent.subtitle")}/>
               <div className="space-y-3">
-                <button onClick={() => go("race", {}, "race")}
-                  className="w-full text-left bg-surface rounded-2xl p-4 border border-line hover:border-accent-fg/60 transition-colors flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-accent/15 flex items-center justify-center shrink-0">
-                    <Trophy size={20} className="text-accent-fg"/>
-                  </div>
-                  <div>
-                    <p className="font-semibold">{t("onboarding.intent.race.title")}</p>
-                    <p className="text-xs text-fg-muted mt-0.5">{t("onboarding.intent.race.sub")}</p>
-                  </div>
-                </button>
-                <button onClick={() => go("training", {}, "fitness")}
-                  className="w-full text-left bg-surface rounded-2xl p-4 border border-line hover:border-accent-fg/60 transition-colors flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-accent/15 flex items-center justify-center shrink-0">
-                    <Sparkles size={20} className="text-accent-fg"/>
-                  </div>
-                  <div>
-                    <p className="font-semibold">{t("onboarding.intent.fitness.title")}</p>
-                    <p className="text-xs text-fg-muted mt-0.5">{t("onboarding.intent.fitness.sub")}</p>
-                  </div>
-                </button>
-                <button onClick={() => go("liveRace", {}, "live")}
-                  className="w-full text-left bg-ok/5 rounded-2xl p-4 border border-ok/40 hover:border-ok-bright/70 transition-colors flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-ok/15 flex items-center justify-center shrink-0">
-                    <Radio size={20} className="text-ok-fg"/>
-                  </div>
-                  <div>
-                    <p className="font-semibold">{t("onboarding.intent.live.title")}</p>
-                    <p className="text-xs text-fg-muted mt-0.5">{t("onboarding.intent.live.sub")}</p>
-                  </div>
-                </button>
+                <IntentCard icon={<Trophy size={20}/>} name="race" onClick={() => go("race", {}, "race")}/>
+                <IntentCard icon={<Sparkles size={20}/>} name="fitness" onClick={() => go("training", {}, "fitness")}/>
+                <IntentCard live icon={<Radio size={20}/>} name="live" onClick={() => go("liveRace", {}, "live")}/>
               </div>
             </div>
           )}
 
           {(cur === "race" || cur === "liveRace") && (
             <div className="space-y-5">
-              <div>
-                <p className="font-bold text-lg">{t(live ? "onboarding.liveRace.title" : "onboarding.race.title")}</p>
-                <p className="text-sm text-fg-muted mt-1">{t(live ? "onboarding.liveRace.subtitle" : "onboarding.race.subtitle")}</p>
-              </div>
+              <StepHeading title={t(live ? "onboarding.liveRace.title" : "onboarding.race.title")} sub={t(live ? "onboarding.liveRace.subtitle" : "onboarding.race.subtitle")}/>
 
               {pickedLabel ? (
-                <div className="bg-surface rounded-2xl p-4 flex items-center gap-3">
+                <Card className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-ok/15 flex items-center justify-center shrink-0">
                     <Check size={18} className="text-ok-bright"/>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold truncate">{pickedLabel}</p>
+                    <p className="font-semibold">{pickedLabel}</p>
                     <p className="text-xs text-fg-muted">{fmt.date(raceDate) + " · " + distanceKm + " km" + (raceElevation ? " · +" + raceElevation + "m" : "")}</p>
                   </div>
-                  <button onClick={clearPick} className="text-xs text-fg-muted hover:text-fg shrink-0">{t("onboarding.race.change")}</button>
-                </div>
+                  <Button variant="ghost" size="sm" className="shrink-0 -mr-2" onClick={clearPick}>{t("onboarding.race.change")}</Button>
+                </Card>
               ) : (
                 <>
                   <div className="space-y-2">
@@ -548,14 +499,12 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     </div>
                     <DistanceRangeSlider value={distance} onChange={setDistance}/>
                     <div className="flex gap-1.5 flex-wrap items-center">
-                      <button onClick={toggleNearMe} disabled={locStatus === "locating"}
-                        className={"inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-colors border disabled:opacity-60 " +
-                          (nearMe ? "bg-accent text-fg border-accent" : "bg-surface text-fg-subtle border-line hover:border-line-hover")}>
+                      <Chip variant="solid" size="pill" on={nearMe} onClick={toggleNearMe} disabled={locStatus === "locating"}>
                         {locStatus === "locating" ? <Loader size={13} className="animate-spin"/> : <Navigation size={13}/>}
                         {t("races.find.nearMe")}
-                      </button>
+                      </Chip>
                       {nearMe && <span className="text-2xs text-fg-faint mx-1">{t("races.find.within")}</span>}
-                      {nearMe && RADII.map(r => <Chip key={r} active={radius === r} onClick={() => setRadius(r)}>{r} km</Chip>)}
+                      {nearMe && RADII.map(r => <Chip key={r} variant="solid" size="pill" on={radius === r} onClick={() => setRadius(r)}>{r} km</Chip>)}
                     </div>
                     {locStatus === "denied" && (
                       <p className="text-xs text-danger-fg">{t("races.find.locationDenied")}</p>
@@ -574,18 +523,12 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   {search.status === "ready" && editionResults.length > 0 && (
                     <div className="space-y-2 max-h-72 overflow-y-auto">
                       {editionResults.map(({ e, distKm }) => (
-                        <button key={e.edition.id} onClick={() => pick(e)}
-                          className="w-full text-left bg-surface rounded-xl border border-line px-4 py-3 hover:border-accent-fg/50 transition-colors">
-                          <p className="font-semibold truncate">{String(e.name)}</p>
-                          <p className="text-xs text-fg-muted">{[e.city, e.country].filter(Boolean).join(", ") + " · " + fmt.date(e.edition.date) + " · " + e.edition.distanceKm + " km"}
-                            {distKm != null && " · " + t("races.card.away", { dist: fmtKm(distKm * 1000) })}</p>
-                        </button>
+                        <RowButton key={e.edition.id} variant="boxed" onClick={() => pick(e)} title={String(e.name)}
+                          description={<>{[e.city, e.country].filter(Boolean).join(", ") + " · " + fmt.date(e.edition.date) + " · " + e.edition.distanceKm + " km"}
+                            {distKm != null && " · " + t("races.card.away", { dist: fmtKm(distKm * 1000) })}</>}/>
                       ))}
                       {search.hasMore && (
-                        <button onClick={search.loadMore} disabled={search.loadingMore}
-                          className="w-full py-2.5 rounded-xl border border-dashed border-line-strong text-sm font-semibold text-fg-subtle disabled:opacity-60">
-                          {search.loadingMore ? t("races.find.searching") : t("races.find.loadMore")}
-                        </button>
+                        <Button variant="outline" fullWidth onClick={search.loadMore} disabled={search.loadingMore}>{search.loadingMore ? t("races.find.searching") : t("races.find.loadMore")}</Button>
                       )}
                     </div>
                   )}
@@ -594,29 +537,21 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                       branch has no "just for myself" entry: adding the race is the way. */}
                   <AddRaceCard onClick={() => setShowAddRace(true)} subtitle={t(live ? "onboarding.liveRace.addSubtitle" : "onboarding.race.addSubtitle")}>
                     {live ? null : !manual ? (
-                      <button onClick={() => setManual(true)} className="text-xs text-fg-muted hover:text-fg-soft transition-colors">
-                        {t("onboarding.race.manualLink")}
-                      </button>
+                      <Button variant="ghost" size="sm" className="-ml-3" onClick={() => setManual(true)}>{t("onboarding.race.manualLink")}</Button>
                     ) : (
                       <div className="space-y-4 pt-1">
-                        <div>
-                          <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.race.dateLabel")}</label>
-                          <input type="date" value={raceDate} min={tomorrow} onChange={e => { setRaceDate(e.target.value); onManualEdit(); }}
-                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-accent-fg"/>
-                        </div>
-                        <div>
-                          <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.race.distanceLabel")}</label>
-                          <input type="number" min="1" max="200" step="0.1" value={distanceKm} placeholder={t("onboarding.race.distancePlaceholder")}
-                            onChange={e => { const n = parseFloat(e.target.value); setDist(isNaN(n) ? "" : n); onManualEdit(); }}
-                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint"/>
-                        </div>
-                        <div>
-                          <label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.race.elevationLabel")}</label>
-                          <input type="number" min="0" max="10000" step="10" value={raceElevation} placeholder="0"
-                            onChange={e => { const v = e.target.value; setElev(v === "" ? "" : Math.max(0, parseInt(v, 10) || 0)); onManualEdit(); }}
-                            className="w-full bg-surface border border-line rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint"/>
-                          <p className="text-fg-faint text-xs mt-1">{t("onboarding.race.elevationHint")}</p>
-                        </div>
+                        <Field id="onb-date" label={t("onboarding.race.dateLabel")} error={dateInPast && <span role="alert">{t("onboarding.race.dateInPast")}</span>}>
+                          <input id="onb-date" type="date" value={raceDate} min={tomorrow} onChange={e => { setRaceDate(e.target.value); onManualEdit(); }}
+                            aria-invalid={dateInPast || undefined} aria-describedby={dateInPast ? "onb-date-err" : undefined} className={dateInPast ? INPUT_ERR_CLS : INPUT_CLS}/>
+                        </Field>
+                        <Field id="onb-dist" label={t("onboarding.race.distanceLabel")}>
+                          <input id="onb-dist" type="number" min="1" max="200" step="0.1" value={distanceKm} placeholder={t("onboarding.race.distancePlaceholder")}
+                            onChange={e => { const n = parseFloat(e.target.value); setDist(isNaN(n) ? "" : n); onManualEdit(); }} className={INPUT_CLS}/>
+                        </Field>
+                        <Field id="onb-elev" label={t("onboarding.race.elevationLabel")} hint={t("onboarding.race.elevationHint")}>
+                          <input id="onb-elev" type="number" min="0" max="10000" step="10" value={raceElevation} placeholder="0" aria-describedby="onb-elev-hint"
+                            onChange={e => { const v = e.target.value; setElev(v === "" ? "" : Math.max(0, parseInt(v, 10) || 0)); onManualEdit(); }} className={INPUT_CLS}/>
+                        </Field>
                       </div>
                     )}
                   </AddRaceCard>
@@ -626,22 +561,13 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               {live ? (
                 <div className="space-y-3">
                   {pickedLabel && <p className="text-xs text-fg-muted">{t("onboarding.liveRace.savedNote")}</p>}
-                  <button onClick={() => go(nextAfter("liveRace"), {targetEditionId: targetEditionId || null})} disabled={!targetEditionId}
-                    className="w-full bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                    {t("onboarding.continue")}
-                  </button>
-                  <button onClick={() => { clearPick(); go(nextAfter("liveRace"), {targetEditionId: null}); }}
-                    className="w-full text-xs text-fg-muted hover:text-fg-soft transition-colors">
-                    {t("onboarding.liveRace.noRace")}
-                  </button>
+                  <Button size="lg" fullWidth onClick={() => go(nextAfter("liveRace"), {targetEditionId: targetEditionId || null})} disabled={!targetEditionId}>{t("onboarding.continue")}</Button>
+                  <Button variant="ghost" size="sm" fullWidth onClick={() => { clearPick(); go(nextAfter("liveRace"), {targetEditionId: null}); }}>{t("onboarding.liveRace.noRace")}</Button>
                 </div>
               ) : (
                 <>
-                  {raceDate && raceDate <= today && <p role="alert" className="text-warn-fg text-xs">{t("onboarding.race.dateInPast")}</p>}
-                  <button onClick={() => go("raceGoal", {raceDate, distanceKm, raceElevation: Number(raceElevation) || 0, targetEditionId: targetEditionId ?? null})} disabled={!raceDate || raceDate <= today || !distanceKm}
-                    className="w-full bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                    {t("onboarding.continue")}
-                  </button>
+                  {dateInPast && !manual && <p role="alert" className="text-danger-fg text-xs">{t("onboarding.race.dateInPast")}</p>}
+                  <Button size="lg" fullWidth onClick={() => go("raceGoal", {raceDate, distanceKm, raceElevation: Number(raceElevation) || 0, targetEditionId: targetEditionId ?? null})} disabled={!raceDate || dateInPast || !distanceKm}>{t("onboarding.continue")}</Button>
                 </>
               )}
             </div>
@@ -649,15 +575,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
 
           {cur === "liveReady" && (
             <div className="space-y-5">
-              <div>
-                <p className="font-bold text-lg">{t("onboarding.liveReady.title")}</p>
-                <p className="text-sm text-fg-muted mt-1">{t("onboarding.liveReady.subtitle")}</p>
-              </div>
+              <StepHeading title={t("onboarding.liveReady.title")} sub={t("onboarding.liveReady.subtitle")}/>
               <ReadinessChecklist/>
-              <button onClick={() => go(nextAfter("liveReady"))}
-                className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                {t("onboarding.continue")}
-              </button>
+              <Button size="lg" fullWidth onClick={() => go(nextAfter("liveReady"))}>{t("onboarding.continue")}</Button>
             </div>
           )}
 
@@ -668,64 +588,40 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
 
           {cur === "raceGoal" && (
             <div className="space-y-5">
-              <div>
-                <p className="font-bold text-lg">{t("onboarding.raceGoal.title")}</p>
-                <p className="text-sm text-fg-muted mt-1">{t("onboarding.raceGoal.subtitle")}</p>
-              </div>
+              <StepHeading title={t("onboarding.raceGoal.title")} sub={t("onboarding.raceGoal.subtitle")}/>
               <LevelTiles value={level} onChange={setLevel} missing={levelMissing}/>
               <GoalConfigurator distanceKm={distanceKm} goalSec={goalSec} onChange={setGoal}/>
               <WhyField value={why} onChange={setWhy} race/>
-              <button onClick={() => (level ? go("week", {goalSec, trainingLevel: level, why: why.trim(), whyFor: raceDate}) : setLevelMissing(true))}
-                className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                {t("onboarding.continue")}
-              </button>
+              <Button size="lg" fullWidth onClick={() => (level ? go("week", {goalSec, trainingLevel: level, why: why.trim(), whyFor: raceDate}) : setLevelMissing(true))}>{t("onboarding.continue")}</Button>
             </div>
           )}
 
           {cur === "training" && (
             <div className="space-y-5">
-              <div>
-                <p className="font-bold text-lg">{t("onboarding.training.title")}</p>
-                <p className="text-sm text-fg-muted mt-1">{t("onboarding.training.subtitle")}</p>
-              </div>
+              <StepHeading title={t("onboarding.training.title")} sub={t("onboarding.training.subtitle")}/>
               <LevelTiles value={level} onChange={setLevel} missing={levelMissing}/>
               <div>
-                <label className="text-xs text-fg-muted block mb-2">{t("onboarding.training.buildLabel")}</label>
-                <div className="grid grid-cols-2 gap-2">
+                <TileLabel id="onb-build">{t("onboarding.training.buildLabel")}</TileLabel>
+                <div role="radiogroup" aria-labelledby="onb-build" className="grid grid-cols-2 gap-2">
                   {distOptions.map(o => {
                     const id = o.key || String(o.km);
-                    const selected = (selKey === id);
-                    return (
-                      <button key={id} onClick={() => { setSelKey(id); setFitDist(o.km); }}
-                        className={"text-left rounded-xl border p-3 transition-colors " + (selected
-                          ? "bg-accent/15 border-accent/60"
-                          : "bg-surface border-line hover:border-line-strong")}>
-                        <p className="font-semibold text-sm">{o.label}</p>
-                        <p className="text-xs text-fg-muted">{o.sub}</p>
-                      </button>
-                    );
+                    return <RadioTile key={id} checked={selKey === id} title={o.label} description={o.sub} onClick={() => { setSelKey(id); setFitDist(o.km); }}/>;
                   })}
                 </div>
               </div>
               <WhyField value={fitWhy} onChange={setFitWhy} race={false}/>
-              <button onClick={() => (level ? finishTraining() : setLevelMissing(true))}
-                className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                {t("onboarding.continue")}
-              </button>
+              <Button size="lg" fullWidth onClick={() => (level ? finishTraining() : setLevelMissing(true))}>{t("onboarding.continue")}</Button>
             </div>
           )}
 
           {cur === "week" && (
             <div className="space-y-5">
-              <div>
-                <p className="font-bold text-lg">{t("onboarding.week.title")}</p>
-                <p className="text-sm text-fg-muted mt-1">{t("onboarding.week.subtitle")}</p>
-              </div>
+              <StepHeading title={t("onboarding.week.title")} sub={t("onboarding.week.subtitle")}/>
               <AvailabilityStep mode={availMode} setMode={setAvailMode} days={availDays} band={availBand}
                 sessions={customSessions} distanceKm={effectiveDist} trainingLevel={level}
                 onDaysChange={n => setAvailDays(clampDays(n))} onBandChange={setAvailBand} onSessionsChange={setSess}/>
               <div>
-                <label className="text-xs text-fg-muted block mb-2">{t("onboarding.styleLabel")}</label>
+                <p className="text-xs text-fg-muted mb-2">{t("onboarding.styleLabel")}</p>
                 <StylePicker value={effectiveStyle} onChange={setPlanStyle} recommended={recommendedStyle}
                   runWalk={ratio} onRunWalkChange={setRatio} onlyPicked={!styleOpen}/>
                 {!styleOpen && (
@@ -735,29 +631,20 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   </button>
                 )}
               </div>
-              <button onClick={() => go("hr", {planSessions, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta})}
-                className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                {t("onboarding.continue")}
-              </button>
+              <Button size="lg" fullWidth onClick={() => go("hr", {planSessions, planStyle: effectiveStyle, ...ratioMeta, trainingLevel: level, ...availMeta})}>{t("onboarding.continue")}</Button>
             </div>
           )}
 
           {cur === "hr" && (
             <div className="space-y-5">
-              <div>
-                <p className="font-bold text-lg">{t("onboarding.hr.title")}</p>
-                <p className="text-sm text-fg-muted mt-1">{t("onboarding.hr.subtitle")}</p>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div><label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.hr.birthYear")}</label>
-                  <input type="number" min={thisYear - 90} max={thisYear - 10} placeholder="1990" value={birthYear} onChange={e => setBirthYear(e.target.value)} className={INPUT_CLS}/></div>
-                <div><label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.hr.maxHR")}</label>
-                  <input type="number" min="100" max="230" placeholder={t("onboarding.hr.autoPlaceholder")} value={maxHR} onChange={e => setMaxHR(e.target.value)} className={INPUT_CLS}/></div>
-                <div><label className="text-xs text-fg-muted block mb-1.5">{t("onboarding.hr.restHR")}</label>
-                  <input type="number" min="30" max="120" placeholder="60" value={restHR} onChange={e => setRestHR(e.target.value)} className={INPUT_CLS}/></div>
+              <StepHeading title={t("onboarding.hr.title")} sub={t("onboarding.hr.subtitle")}/>
+              <div className="grid grid-cols-3 items-end gap-3">
+                <Field id="onb-birth" label={t("onboarding.hr.birthYear")}><input id="onb-birth" type="number" min={thisYear - 90} max={thisYear - 10} placeholder="1990" value={birthYear} onChange={e => setBirthYear(e.target.value)} className={INPUT_CLS}/></Field>
+                <Field id="onb-max" label={t("onboarding.hr.maxHR")}><input id="onb-max" type="number" min="100" max="230" placeholder={t("onboarding.hr.autoPlaceholder")} value={maxHR} onChange={e => setMaxHR(e.target.value)} className={INPUT_CLS}/></Field>
+                <Field id="onb-rest" label={t("onboarding.hr.restHR")}><input id="onb-rest" type="number" min="30" max="120" placeholder="60" value={restHR} onChange={e => setRestHR(e.target.value)} className={INPUT_CLS}/></Field>
               </div>
 
-              <div className="bg-surface rounded-2xl p-3 space-y-3">
+              <Card padding="sm" className="space-y-3">
                 <p className="text-sm font-semibold text-fg-soft">{t("runsWith.title")}</p>
                 <RunsWithPicker answer={runsWith ?? undefined} brand={watchBrand ?? undefined} from="onboarding" onAnswer={answerRunsWith}/>
                 {runsWith === "strap" && isNative && (
@@ -768,16 +655,15 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   ) : sensorOpen ? (
                     <BleScanList pairing={sensorPairing}/>
                   ) : (
-                    <button type="button" onClick={() => { setSensorOpen(true); sensorPairing.startScan(); }}
-                      className="w-full py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 transition-colors">
+                    <Button variant="secondary" fullWidth onClick={() => { setSensorOpen(true); sensorPairing.startScan(); }}>
                       <Bluetooth size={15}/>{t("onboarding.hr.sensorCta")}
-                    </button>
+                    </Button>
                   )
                 )}
                 {runsWith === "strap" && !isNative && <p className="text-xs text-fg-muted">{t("runsWith.paths.appBle")}</p>}
                 {(runsWith === "phone" || runsWith === "none") && <p className="text-xs text-fg-muted">{t("runsWith.paths.nothing")}</p>}
                 {runsWith === "watch" && watchBrand && <p className="text-xs text-fg-muted">{t("runsWith.afterPlan")}</p>}
-              </div>
+              </Card>
 
               <div>
                 {!(parseInt(maxHR, 10) || 0) && (
@@ -789,10 +675,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 {maxHRHint && <p className="text-xs text-fg-faint mt-1.5">{maxHRHint}</p>}
               </div>
 
-              <button onClick={() => go("health")}
-                className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                {t("onboarding.continue")}
-              </button>
+              <Button size="lg" fullWidth onClick={() => go("health")}>{t("onboarding.continue")}</Button>
             </div>
           )}
 
@@ -802,14 +685,11 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 <div className="w-12 h-12 rounded-full bg-accent/15 flex items-center justify-center mx-auto">
                   <ShieldAlert size={22} className="text-accent-fg"/>
                 </div>
-                <div>
-                  <p className="font-bold text-lg">{t("onboarding.health.title")}</p>
-                  <p className="text-sm text-fg-muted mt-1">{t("onboarding.health.subtitle")}</p>
-                </div>
+                <StepHeading title={t("onboarding.health.title")} sub={t("onboarding.health.subtitle")}/>
               </div>
 
-              <div className="bg-surface rounded-2xl p-4 space-y-3">
-                <p className="text-sm text-fg-soft">{t("onboarding.health.question")}</p>
+              <Card className="space-y-3">
+                <p id="onb-health-q" className="text-sm text-fg-soft">{t("onboarding.health.question")}</p>
                 <ul className="space-y-1.5">
                   {healthItems.map((item, i) => (
                     <li key={i} className="flex gap-2 text-xs text-fg-muted">
@@ -818,39 +698,27 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     </li>
                   ))}
                 </ul>
-                <div className="grid grid-cols-2 gap-2 pt-0.5">
-                  {[{v:false, l:t("onboarding.health.no")}, {v:true, l:t("onboarding.health.yes")}].map(opt => (
-                    <button key={opt.l} onClick={() => setScreenApplies(opt.v)}
-                      className={"py-2.5 rounded-xl border text-sm font-semibold transition-colors " + (
-                        screenApplies === opt.v
-                          ? (opt.v ? "bg-danger/15 border-danger/50 text-danger-fg-soft" : "bg-ok/15 border-ok/50 text-ok-fg")
-                          : "bg-raised border-line-strong text-fg-muted hover:text-fg-soft")}>
-                      {opt.l}
-                    </button>
-                  ))}
+                <div role="radiogroup" aria-labelledby="onb-health-q" className="grid grid-cols-2 gap-2 pt-0.5">
+                  <RadioTile tone="ok" checked={screenApplies === false} title={t("onboarding.health.no")} onClick={() => setScreenApplies(false)}/>
+                  <RadioTile tone="danger" checked={flagged} title={t("onboarding.health.yes")} onClick={() => setScreenApplies(true)}/>
                 </div>
-              </div>
+              </Card>
 
               {flagged && (
-                <div className="rounded-2xl border border-danger/40 bg-danger/10 p-4 space-y-3">
-                  <div className="flex items-start gap-2">
-                    <AlertTriangle size={18} className="text-danger-fg shrink-0 mt-0.5"/>
-                    <div>
-                      <p className="text-sm font-semibold text-danger-fg-pale">{t("onboarding.health.doctorTitle")}</p>
-                      <p className="text-xs text-danger-fg-pale/80 mt-1">{t("onboarding.health.doctorBody")}</p>
-                    </div>
-                  </div>
-                  <label className="flex items-start gap-2.5 cursor-pointer">
+                <Notice tone="error" live icon={<AlertTriangle size={18}/>}>
+                  <p className="text-sm font-semibold">{t("onboarding.health.doctorTitle")}</p>
+                  <p className="text-danger-fg-pale mt-1">{t("onboarding.health.doctorBody")}</p>
+                  <label className="mt-3 flex items-start gap-2.5 cursor-pointer">
                     <input type="checkbox" checked={medConfirm} onChange={e => setMedConfirm(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded accent-accent shrink-0"/>
                     <span className="text-xs text-danger-fg-pale">{t("onboarding.health.doctorConfirm")}</span>
                   </label>
-                </div>
+                </Notice>
               )}
 
               {/* Medical / liability disclaimer — PLACEHOLDER copy, pending review
                   by a qualified lawyer before launch. Do not treat as final. */}
-              <div className="bg-surface rounded-2xl p-4 space-y-3">
+              <Card className="space-y-3">
                 <p className="text-sm font-semibold text-fg-soft">{t("onboarding.health.disclaimerTitle")}</p>
                 <p className="text-xs text-fg-muted leading-relaxed">{t("onboarding.health.disclaimerBody")}</p>
                 <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer"
@@ -862,12 +730,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     className="mt-0.5 w-4 h-4 rounded accent-accent shrink-0"/>
                   <span className="text-xs text-fg-soft">{t("onboarding.health.ack")}</span>
                 </label>
-              </div>
+              </Card>
 
-              <button onClick={() => (buildsPlan ? go("summary") : complete())} disabled={!canPassHealth}
-                className="w-full bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                {t("onboarding.continue")}
-              </button>
+              <Button size="lg" fullWidth onClick={() => (buildsPlan ? go("summary") : complete())} disabled={!canPassHealth}>{t("onboarding.continue")}</Button>
             </div>
           )}
 
@@ -884,11 +749,8 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                 <div className="w-12 h-12 rounded-full bg-ok/15 flex items-center justify-center mx-auto animate-pop">
                   <Check size={24} className="text-ok-bright"/>
                 </div>
-                <div>
-                  <p className="font-bold text-lg">{trimmedName ? t("onboarding.summary.titleNamed", {name: trimmedName}) : t("onboarding.summary.title")}</p>
-                  <p className="text-sm text-fg-muted mt-1">{t("onboarding.summary.subtitle")}</p>
-                </div>
-                <div className="bg-surface rounded-2xl p-4 space-y-3 text-left">
+                <StepHeading title={trimmedName ? t("onboarding.summary.titleNamed", {name: trimmedName}) : t("onboarding.summary.title")} sub={t("onboarding.summary.subtitle")}/>
+                <Card className="space-y-3 text-left">
                   <div className="flex items-center gap-3">
                     <Target size={18} className="text-accent-fg shrink-0"/>
                     <div className="min-w-0">
@@ -906,7 +768,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                       <p className="text-xs text-fg-muted">{t("onboarding.summary.sessionsPerWeek")}</p>
                     </div>
                   </div>
-                </div>
+                </Card>
                 {preview?.horizon && (
                   <HorizonNote horizon={preview.horizon}
                     onAddDays={layout => { setAvailMode("custom"); setSess(layout); }}
@@ -916,7 +778,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     example (phrases a runner would actually type) rather than by
                     feature list, and the propose-and-confirm guarantee, which is
                     otherwise only discoverable by opening the chat. */}
-                <div className="bg-surface rounded-2xl p-4 space-y-3 text-left">
+                <Card className="space-y-3 text-left">
                   <div className="flex items-center gap-2.5">
                     <CoachAvatar chip size={15} className="w-7 h-7"/>
                     <p className="text-sm font-semibold">{t("onboarding.summary.coach.title")}</p>
@@ -929,13 +791,10 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                     ))}
                   </div>
                   <p className="text-xs text-info-fg">{t("onboarding.summary.coach.guarantee")}</p>
-                </div>
+                </Card>
                 <OnboardingReminderRow settings={settings}
                   saveSettings={next => onSaveProgress({ sessionReminders: next.sessionReminders }, Math.min(stepIdx, seq.indexOf("health")))}/>
-                <button onClick={complete}
-                  className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                  {t("onboarding.getStarted")}
-                </button>
+                <Button size="lg" fullWidth onClick={complete}>{t("onboarding.getStarted")}</Button>
               </div>
             );
           })()}
@@ -963,29 +822,50 @@ function LiveLinkStep({ shareOn, onShareOn, onSent, showToast, onContinue }: {
   const link = useShareLink(showToast, "onboarding");
   return (
     <div className="space-y-5">
-      <div>
-        <p className="font-bold text-lg">{t("onboarding.liveLink.title")}</p>
-        <p className="text-sm text-fg-muted mt-1">{t("onboarding.liveLink.subtitle")}</p>
-      </div>
+      <StepHeading title={t("onboarding.liveLink.title")} sub={t("onboarding.liveLink.subtitle")}/>
       <ShareLinkPanel link={link} active={shareOn} confirmCreate={false} onSent={onSent}/>
       <div className="rounded-2xl border border-dashed border-line bg-backdrop/40 p-3 space-y-1">
-        <p className="text-2xs uppercase tracking-widest text-fg-faint">{t("onboarding.liveLink.previewLabel")}</p>
+        <Eyebrow tone="muted">{t("onboarding.liveLink.previewLabel")}</Eyebrow>
         <p className="text-sm font-semibold text-fg-soft">{t("onboarding.liveLink.previewTitle")}</p>
         <p className="text-xs text-fg-muted">{t("onboarding.liveLink.previewBody")}</p>
       </div>
-      <div className="bg-surface rounded-2xl p-3 flex items-center gap-3">
+      <Card padding="sm" className="flex items-center gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold">{t("onboarding.liveLink.toggleTitle")}</p>
           <p className="text-xs text-fg-muted">{t("onboarding.liveLink.toggleSub")}</p>
         </div>
         <ToggleSwitch on={shareOn} onToggle={() => onShareOn(!shareOn)} label={t("onboarding.liveLink.toggleTitle")}/>
-      </div>
+      </Card>
       <p className="text-xs text-fg-faint">{t("liveShare.toggle.hint")}</p>
-      <button onClick={onContinue}
-        className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
-        {t("onboarding.continue")}
-      </button>
+      <Button size="lg" fullWidth onClick={onContinue}>{t("onboarding.continue")}</Button>
     </div>
+  );
+}
+
+function StepHeading({ title, sub }: { title: string; sub: string }) {
+  return (
+    <div>
+      <h1 className="font-bold text-lg">{title}</h1>
+      <p className="text-sm text-fg-muted mt-1">{sub}</p>
+    </div>
+  );
+}
+
+const TileLabel = ({ id, children }: { id: string; children: string }) => <p id={id} className="text-xs text-fg-muted mb-2">{children}</p>;
+
+// The live branch is green, as live sharing is everywhere.
+function IntentCard({ icon, name, live, onClick }: { icon: ReactNode; name: "race" | "fitness" | "live"; live?: boolean; onClick: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button type="button" onClick={onClick}
+      className={"w-full text-left rounded-2xl p-4 border transition-colors flex items-start gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg " +
+        (live ? "bg-ok/5 border-ok/40 hover:border-ok-bright/70" : "bg-surface border-line hover:border-accent-fg/60")}>
+      <span className={"w-10 h-10 rounded-full flex items-center justify-center shrink-0 " + (live ? "bg-ok/15 text-ok-fg" : "bg-accent/15 text-accent-fg")}>{icon}</span>
+      <span>
+        <span className="block font-semibold">{t(`onboarding.intent.${name}.title`)}</span>
+        <span className="block text-xs text-fg-muted mt-0.5">{t(`onboarding.intent.${name}.sub`)}</span>
+      </span>
+    </button>
   );
 }
 
@@ -996,18 +876,10 @@ function LevelTiles({ value, onChange, missing = false }: { value: TrainingLevel
   const { t } = useTranslation();
   return (
     <div>
-      <label className="text-xs text-fg-muted block mb-2">{t("onboarding.level.label")}</label>
-      {missing && <p role="alert" className="text-xs text-danger-fg-soft mb-2">{t("onboarding.level.missing")}</p>}
-      <div className="grid grid-cols-2 gap-2">
-        {trainingLevels().map(l => (
-          <button key={l.id} onClick={() => onChange(l.id)}
-            className={"text-left rounded-xl border p-3 transition-colors " + (value === l.id
-              ? "bg-accent/15 border-accent/60"
-              : "bg-surface border-line hover:border-line-strong")}>
-            <p className="font-semibold text-sm">{l.label}</p>
-            <p className="text-xs text-fg-muted">{l.sub}</p>
-          </button>
-        ))}
+      <TileLabel id="onb-level">{t("onboarding.level.label")}</TileLabel>
+      {missing && <p role="alert" className="text-xs text-danger-fg mb-2">{t("onboarding.level.missing")}</p>}
+      <div role="radiogroup" aria-labelledby="onb-level" className="grid grid-cols-2 gap-2">
+        {trainingLevels().map(l => <RadioTile key={l.id} checked={value === l.id} title={l.label} description={l.sub} onClick={() => onChange(l.id)}/>)}
       </div>
     </div>
   );
@@ -1027,17 +899,10 @@ function AvailabilityStep({ mode, setMode, days, band, sessions, distanceKm, tra
   const { t } = useTranslation();
   return (
     <div>
-      <div className="flex items-center justify-between mb-2 gap-2">
-        <label className="text-xs text-fg-muted">{t("onboarding.daysLabel")}</label>
-        <div className="flex bg-surface rounded-lg p-0.5 gap-0.5 flex-shrink-0">
-          {(["simple", "custom"] as AvailabilityMode[]).map(m => (
-            <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
-              className={"px-3 py-1 rounded-md text-xs font-semibold transition-colors " +
-                (mode === m ? "bg-accent text-on-accent" : "text-fg-muted hover:text-fg-soft")}>
-              {t("plan.avail.mode." + m)}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center justify-between mb-2 gap-2">
+        <p className="text-xs text-fg-muted">{t("onboarding.daysLabel")}</p>
+        <Segmented variant="track" className="shrink-0" label={t("onboarding.daysLabel")} value={mode} onChange={setMode}
+          options={(["simple", "custom"] as AvailabilityMode[]).map(value => ({ value, label: <span className="px-2">{t("plan.avail.mode." + value)}</span> }))}/>
       </div>
       <AvailabilityEditor mode={mode} days={days} band={band} sessions={sessions} distanceKm={distanceKm}
         trainingLevel={trainingLevel}
