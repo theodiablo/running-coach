@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader, MessageSquareText } from "lucide-react";
-import { useDismissable } from "../hooks/useDismissable";
+import { Button } from "../components/ui/Button";
+import { RowButton } from "../components/ui/RowButton";
+import { Sheet } from "../components/ui/Sheet";
+import { Tag, type TagTone } from "../components/ui/Tag";
 import { listCoachTrajectories, fetchCoachTranscript, type CoachTrajectorySummary, type CoachTranscript, type TrajectoryStatus } from "../coachHistory";
 import { fmt } from "../utils/format";
 import { track } from "../telemetry";
 import type { Plan } from "../types";
 
-// Per-status tag styling. `open` is the only actionable one (resume), so it gets
-// the orange accent + a highlighted row; the rest are read-only transcripts.
-const STATUS_STYLE: Record<TrajectoryStatus, { color: string; row: string }> = {
-  open: { color: "#f97316", row: "border-accent/25 bg-navy-raised" },
-  accepted: { color: "#34d399", row: "border-line/60 bg-surface/40" },
-  abandoned: { color: "#64748b", row: "border-line/60 bg-surface/40" },
-  no_valid_adjustment: { color: "#64748b", row: "border-line/60 bg-surface/40" },
+// `open` is the only actionable one (resume), so its tag takes the accent; the rest are read-only transcripts.
+const STATUS_TONE: Record<TrajectoryStatus, TagTone> = {
+  open: "accent",
+  accepted: "ok",
+  abandoned: "neutral",
+  no_valid_adjustment: "neutral",
 };
 
 type Props = {
@@ -29,7 +31,6 @@ type Props = {
 // free read — no model call).
 export function CoachHistorySheet({ currentPlan, onClose, onOpen, showToast }: Props) {
   const { t } = useTranslation();
-  useDismissable(true, onClose);
 
   const [state, setState] = useState<"loading" | "error" | "ready">("loading");
   const [rows, setRows] = useState<CoachTrajectorySummary[]>([]);
@@ -62,62 +63,32 @@ export function CoachHistorySheet({ currentPlan, onClose, onOpen, showToast }: P
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end">
-      <div className="absolute inset-0" style={{ background: "rgba(4,8,15,0.55)" }} onClick={onClose} />
-      <div
-        className="relative flex flex-col rounded-t-[20px] border-t border-line animate-slide-up"
-        style={{ background: "#0f1a2b", maxHeight: "72%", paddingBottom: "var(--safe-bottom)" }}
-      >
-        <div className="flex flex-col items-center pt-2.5 pb-1 flex-shrink-0">
-          <div className="h-1 w-9 rounded-full bg-raised-hover" />
+    <Sheet onClose={onClose} label={t("coach.history.title")} title={t("coach.history.title")} subtitle={t("coach.history.window")} width="lg" maxHeight="85vh">
+      {state === "loading" && (
+        <div className="flex items-center justify-center gap-2 py-10 text-fg-muted text-sm">
+          <Loader size={16} className="animate-spin" />{t("coach.history.loading")}
         </div>
-        <div className="flex items-baseline justify-between px-4 pb-2 flex-shrink-0">
-          <h2 className="text-sm font-semibold text-fg-strong">{t("coach.history.title")}</h2>
-          <span className="text-2xs text-fg-faint">{t("coach.history.window")}</span>
+      )}
+      {state === "error" && (
+        <div className="flex flex-col items-center gap-3 py-10 text-center">
+          <p className="text-sm text-fg-muted">{t("coach.history.loadFailed")}</p>
+          <Button variant="outline" size="sm" onClick={retry}>{t("coach.history.retry")}</Button>
         </div>
-
-        <div className="flex-1 overflow-y-auto px-3 pb-3 max-w-lg w-full mx-auto">
-          {state === "loading" && (
-            <div className="flex items-center justify-center gap-2 py-10 text-fg-muted text-sm">
-              <Loader size={16} className="animate-spin" />{t("coach.history.loading")}
-            </div>
-          )}
-          {state === "error" && (
-            <div className="flex flex-col items-center gap-3 py-10 text-center">
-              <p className="text-sm text-fg-muted">{t("coach.history.loadFailed")}</p>
-              <button onClick={retry} className="text-xs bg-surface border border-line hover:border-accent-fg/60 text-fg-soft rounded-full px-4 py-1.5 transition-colors">
-                {t("coach.history.retry")}
-              </button>
-            </div>
-          )}
-          {state === "ready" && rows.length === 0 && (
-            <div className="flex flex-col items-center gap-3 py-12 text-center px-6">
-              <MessageSquareText size={22} className="text-fg-dim" />
-              <p className="text-sm text-fg-muted">{t("coach.history.empty")}</p>
-            </div>
-          )}
-          {state === "ready" && rows.map(row => {
-            const st = STATUS_STYLE[row.status];
-            const busy = openingId === row.id;
-            return (
-              <button
-                key={row.id}
-                onClick={() => openRow(row)}
-                disabled={!!openingId}
-                className={"w-full text-left flex items-center gap-3 rounded-xl border px-3 py-2.5 mb-2 transition-colors disabled:opacity-60 " + st.row + " hover:border-accent-fg/50"}
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-fg-soft truncate">{row.review ? t("coach.review.title") : row.preview || t("coach.title")}</p>
-                  <p className="text-2xs text-fg-faint mt-0.5">{fmt.sht(row.createdAt.slice(0, 10))}</p>
-                </div>
-                {busy
-                  ? <Loader size={14} className="animate-spin text-fg-muted shrink-0" />
-                  : <span className="text-2xs font-bold uppercase tracking-wide shrink-0" style={{ color: st.color }}>{t("coach.history.status." + row.status)}</span>}
-              </button>
-            );
-          })}
+      )}
+      {state === "ready" && rows.length === 0 && (
+        <div className="flex flex-col items-center gap-3 py-12 text-center px-6">
+          <MessageSquareText size={22} className="text-fg-dim" />
+          <p className="text-sm text-fg-muted">{t("coach.history.empty")}</p>
         </div>
-      </div>
-    </div>
+      )}
+      {state === "ready" && rows.map(row => (
+        <RowButton key={row.id} variant="boxed" onClick={() => openRow(row)} disabled={!!openingId}
+          title={<span className="block truncate">{row.review ? t("coach.review.title") : row.preview || t("coach.title")}</span>}
+          description={fmt.sht(row.createdAt.slice(0, 10))}
+          trailing={openingId === row.id
+            ? <Loader size={14} className="animate-spin text-fg-muted shrink-0" />
+            : <Tag tone={STATUS_TONE[row.status]} className="shrink-0">{t("coach.history.status." + row.status)}</Tag>} />
+      ))}
+    </Sheet>
   );
 }

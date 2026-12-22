@@ -36,7 +36,7 @@ const COLOURS: [string, string[]][] = [
   ["Plan phase", ["bg-phase-build", "bg-phase-build-tint"]],
 ];
 const SIZES = ["text-2xs", "text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl"];
-const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "tint", "ghost", "danger", "quiet-danger", "success"];
+const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "tint", "ghost", "danger", "quiet-danger", "success", "ok"];
 const BTN_SIZES: ButtonSize[] = ["sm", "md", "lg", "xl"];
 const TAGS = ["neutral", "accent", "ok", "warn", "solid", "info", "danger", "stretch", "build"] as const;
 const TONES: NoticeTone[] = ["info", "accent", "warn", "error", "success"];
@@ -119,6 +119,7 @@ export default function Gallery() {
           <Label>solid · size md · pill</Label>
           <div className="flex flex-wrap gap-1.5">
             <Chip on={false} variant="solid" suggested>1:00</Chip><Chip on variant="solid">1:30</Chip><Chip on={false} variant="solid">2:00</Chip>
+            <Chip on variant="info">Somewhere new</Chip><Chip on variant="stretch">Standing</Chip>
             <Chip on size="md">Near me</Chip><Chip on={false} size="md">Anywhere</Chip>
             <Chip on size="pill">Spring</Chip><Chip on={false} size="pill">Summer</Chip>
             <Chip action on size="pill" aria-label="Remove filter: Trail">Trail<X size={12} /></Chip>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Card } from "../components/ui/Card";
 import { useDismissable } from "../hooks/useDismissable";
 import {
   usageLeft, usageFraction, usageTone, USAGE_COLORS, type CoachUsage,
@@ -63,10 +64,11 @@ export function CoachUsageRing({ usage }: { usage: CoachUsage }) {
           {/* transparent catcher: outside-tap closes the popover (Escape/back is
               handled by useDismissable above). */}
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div
+          <Card
+            variant="bordered" padding="sm" elevated
             role="dialog"
             aria-label={t("coach.usage.detail.title")}
-            className="absolute bottom-full right-0 mb-2 z-20 w-60 rounded-xl border border-line bg-surface p-3 shadow-xl animate-slide-up"
+            className="absolute bottom-full right-0 mb-2 z-20 w-60 animate-slide-up"
           >
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-xs font-semibold text-fg-strong">{t("coach.usage.detail.title")}</span>
@@ -80,7 +82,7 @@ export function CoachUsageRing({ usage }: { usage: CoachUsage }) {
               <span className="text-fg-subtle font-medium">{t("coach.usage.detail.used", { used: usage.used, limit: usage.limit })}</span>
             </div>
             <p className="mt-2 text-2xs leading-relaxed text-fg-faint">{t("coach.usage.detail.freeActions")}</p>
-          </div>
+          </Card>
         </>
       )}
     </div>

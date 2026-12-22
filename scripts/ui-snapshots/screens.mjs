@@ -115,6 +115,104 @@ const states = [
   ...at("steep", [{ name: "84-plan-steep", fullPage: true, run: plan }]),
 ];
 
+// Coach, route finder, "What's next?" and stretching. Each mocks the functions it needs on the page.
+const reply = (body, status = 200) => (route) => route.request().method() === "OPTIONS" ? route.fallback()
+  : route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
+const mock = (page, path, answer) => page.route(`**/${path}`, (route) => reply(...answer(route.request()))(route));
+const unmock = async ({ page, settle }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); await resetHome({ page, settle }); };
+const WEEK = { used: 3, limit: 3, resetsAt: "2026-10-19T00:00:00Z" };
+const TRAJ = "00000000-0000-4000-8000-0000000000c1";
+// A fresh load each time: a closed chat would otherwise be restored.
+const coach = (usage = { used: 2, limit: 10 }, answer) => async (c) => {
+  await mock(c.page, "functions/v1/coach-agent", (req) => {
+    const { action } = req.postDataJSON();
+    if (action === "usage") return [usage];
+    return [answer?.[action] ?? {}];
+  });
+  await home(c);
+  await btn(c.page, "Coach", { exact: true }).click();
+  await c.page.getByLabel("Message to coach").waitFor(); await c.settle();
+};
+const say = async (c, text) => {
+  await c.page.getByLabel("Message to coach").fill(text);
+  await btn(c.page, "Send", { exact: true }).click();
+  await c.page.getByText("Coach is thinking").waitFor({ state: "detached" }); await c.settle();
+};
+// The runner's own plan with its next long run shortened, so the card has a real diff.
+const proposal = async (c) => {
+  await home(c);
+  const plan = await c.page.evaluate(async () => (await import("/src/db.ts")).db.get("rc_plan"));
+  const next = plan.weeks.flatMap((w) => w.sessions).find((s) => s.date > "2026-10-14" && s.type === "LONG");
+  next.km = Math.round((next.km - 3) * 10) / 10;
+  const propose = { status: "proposed", changed: true, trajectoryId: TRAJ, roundIndex: 0, proposedPlan: plan, rationale: "A shorter long run this week keeps you fresh without losing the habit.", memorySuggestions: [{ id: "m1", text: "Prefers shorter long runs in busy weeks." }] };
+  await coach(undefined, { propose })(c);
+  await say(c, "Help me feel fresh for this weekend");
+};
+const history = (rows) => async (c) => {
+  await coach()(c);
+  await mock(c.page, "rest/v1/agent_trajectories*", () => rows);
+  await btn(c.page, "Conversation history").click(); await c.settle();
+};
+const trajectory = (status, i, preview) => ({ id: `${TRAJ.slice(0, -1)}${i}`, status, created_at: `2026-10-1${4 - i}T09:00:00Z`, updated_at: `2026-10-1${4 - i}T09:00:00Z`, agent_rounds: [{ preview }] });
+const PAST = [[
+  trajectory("open", 1, "Move my long run to Sunday"), trajectory("accepted", 2, "I have an extra day to train this week, can we use it without overdoing things?"),
+  trajectory("abandoned", 3, "Build confidence for race day"), trajectory("no_valid_adjustment", 4, "Double my distance"),
+]];
+const loop = (r, i) => ({ geometry: { coordinates: Array.from({ length: 61 }, (_, k) => { const a = (k / 60) * 2 * Math.PI; return [2.35 + r * Math.cos(a) * 1.5 + i * 0.001, 48.85 + r * Math.sin(a), 60 + 20 * Math.sin(a * 2 + i)]; }) }, properties: {} });
+// Needs a map key: run with VITE_MAPTILER_KEY=snapshot (tiles stay blocked), else these are skipped.
+const finder = async (c) => {
+  await c.page.context().grantPermissions(["geolocation"]);
+  await c.page.context().setGeolocation({ latitude: 48.85, longitude: 2.35, accuracy: 8 });
+  await mock(c.page, "rest/v1/saved_routes*", () => [[{ id: "s1", label: "Canal loop", km: 8.2, elevation: 40, points: [[48.85, 2.35, 60], [48.86, 2.36, 61]], created_at: "2026-10-01T00:00:00Z" }]]);
+  await mock(c.page, "functions/v1/route-suggest", () => [{ features: [0, 1, 2].map((i) => loop(0.0055 + i * 0.0008, i)) }]);
+  await home(c);
+  await btn(c.page, "Add a run").click(); await c.page.getByText("Track a run live").click();
+  await btn(c.page, /Find a route/).click({ timeout: 4000 }); await c.settle();
+};
+const whatsNext = async (c) => { await homeAny(c); await btn(c.page, "Set your next goal").click(); await c.page.getByRole("dialog").waitFor(); await c.settle(); };
+// The suggestion banner opens straight on its routine; the list is one step back.
+const routine = async (c) => { await home(c); await btn(c.page, /^Recovery mobility/).click(); await c.page.getByRole("group", { name: "Versions" }).waitFor(); await c.settle(); };
+const stretching = async (c) => { await routine(c); await btn(c.page, "All routines").first().click(); await c.page.getByRole("button", { name: /^Cool-down/ }).waitFor(); await c.settle(); };
+const player = async (c) => { await routine(c); await btn(c.page, "Start", { exact: true }).click(); await c.page.getByRole("timer").waitFor(); await c.settle(); };
+const mocked = (group, list) => list.map((s) => ({ ...s, group, after: unmock }));
+const extras = [
+  ...mocked("signedIn", [
+    { name: "110-coach-empty", run: coach() },
+    { name: "111-coach-proposal", tall: true, run: proposal },
+    { name: "112-coach-flag", tall: true, run: async (c) => { await proposal(c); await btn(c.page, "This isn't right").click(); await c.page.getByPlaceholder("What did the coach get wrong?").fill("Keep the distance."); await c.settle(); } },
+    { name: "113-coach-history", run: history(PAST) },
+    { name: "114-coach-history-error", run: history([{ message: "boom" }, 500]) },
+    { name: "115-coach-closed", run: async (c) => {
+      await history(PAST)(c);
+      await mock(c.page, "rest/v1/agent_rounds*", (req) => (req.url().includes("round_index=eq.0")
+        ? [{ report: "I have an extra day to train", baseline: null }]
+        : [[{ round_index: 0, user_feedback: null, rationale: "Added an easy run on Friday.", outcome: "accepted", proposed_plan: null }]]));
+      await btn(c.page, /^I have an extra day to train this week/).click(); await c.page.getByText("This conversation is closed", { exact: false }).waitFor(); await c.settle();
+    } },
+    { name: "116-coach-usage", run: async (c) => { await coach({ used: 8, limit: 10 })(c); await btn(c.page, /^Coach usage/).click(); await c.settle(); } },
+    { name: "117-coach-limit", run: coach({ used: 10, limit: 10 }) },
+    { name: "118-coach-allowance", run: coach({ used: 1, limit: 10, allowance: WEEK }) },
+  ]),
+  ...mocked("racing", [
+    { name: "120-route-finder", tall: true, run: finder },
+    { name: "121-route-finder-results", tall: true, run: async (c) => { await finder(c); await btn(c.page, "Find routes").click({ timeout: 4000 }); await c.page.getByText("Route 1").waitFor(); await c.settle(); } },
+  ]),
+  ...mocked("choosing", [
+    { name: "122-next-recap", run: whatsNext },
+    { name: "123-next-feeling", run: async (c) => { await whatsNext(c); await btn(c.page, "Continue", { exact: true }).click(); await c.settle(); } },
+    { name: "124-next-goals", tall: true, run: async (c) => { await whatsNext(c); await btn(c.page, "Continue", { exact: true }).click(); await c.page.getByRole("dialog").getByRole("button").first().click(); await c.settle(); } },
+  ]),
+  ...mocked("stretched", [
+    { name: "119-home-stretch", fullPage: true, run: home },
+    { name: "125-stretch-list", tall: true, run: stretching },
+    { name: "126-stretch-move", run: async (c) => { await routine(c); await c.page.locator("li button").first().click(); await c.settle(); } },
+    { name: "127-stretch-player", run: player },
+    { name: "128-stretch-done", run: async (c) => { await player(c); for (let i = 0; i < 40 && await c.page.getByRole("timer").count(); i++) await c.page.locator('button[aria-label="Skip"]').click(); await c.settle(); } },
+    { name: "129b-stretch-history", tall: true, run: async (c) => { await stretching(c); await btn(c.page, "History").last().click(); await c.settle(); } },
+    { name: "129-stretch-stats", fullPage: true, run: async (c) => { await home(c); await tab(c.page, "Progress").click(); await pick(c.page, "Stats").click(); await c.settle(); } },
+  ]),
+];
+
 // Onboarding, one branch per account. A branch is walked in order, so `--only` needs every screen before the one wanted.
 const onb = (group, list) => list.map(([name, run]) => ({ name, group, fullPage: true, tall: true, run: async (c) => { await run(c); await c.settle(); } }));
 const said = (page, text) => page.getByText(text, { exact: true }).first();
@@ -194,8 +292,6 @@ const signedOut = [
 ].map((s) => ({ ...s, group: "signedOut" }));
 
 // Login and the public /watch pages. Each screen sets its own mocks on the page and drops them after.
-const reply = (body, status = 200) => (route) => route.request().method() === "OPTIONS" ? route.fallback()
-  : route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
 const unroute = async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); };
 const login = (cta = "Log in") => async ({ page, base, settle }) => {
   await page.goto(base); await btn(page, cta).first().click(); await page.getByRole("textbox").first().waitFor(); await settle();
@@ -271,5 +367,5 @@ const ds = [
 
 // Each group's starting point, run before its first screen so `--only` can pick any one of them.
 const onbStart = async ({ page, base }) => { await page.goto(base); await page.getByText(/^Step \d/).waitFor({ timeout: 15000 }); };
-export const groupStart = { signedIn: home, recEdit: home, racing: home, ...Object.fromEntries(states.filter((s) => s.group !== "signedIn").map((s) => [s.group, homeAny])), newRace: onbStart, newFit: onbStart, newLive: onbStart, signedOut: null };
-export const screens = [...signedIn, ...racing, ...states, ...onboarding, ...recorder, ...signedOut, ...publicScreens, ...appScreens, ...ds];
+export const groupStart = { signedIn: home, recEdit: home, racing: home, ...Object.fromEntries([...states, ...extras].filter((s) => s.group !== "signedIn" && s.group !== "racing").map((s) => [s.group, homeAny])), newRace: onbStart, newFit: onbStart, newLive: onbStart, signedOut: null };
+export const screens = [...signedIn, ...racing, ...states, ...extras, ...onboarding, ...recorder, ...signedOut, ...publicScreens, ...appScreens, ...ds];

@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { StretchFigure } from "../components/StretchFigure";
 import { StretchInfo } from "../components/StretchInfo";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Chip } from "../components/ui/Chip";
 import { useDismissable } from "../hooks/useDismissable";
 import { ROUTINE_ORDER, ROUTINE_VARIANTS, cooldownFor, itemTime, nextVariant, routineVariant } from "../stretch/routines";
 import type { CooldownFocus, Routine, RoutineId, RoutineItem, VariantId } from "../stretch/routines";
@@ -33,11 +36,6 @@ type Selection = { id: RoutineId; variant: VariantId };
 const routineFor = (sel: Selection, focus: CooldownFocus): Routine =>
   sel.id === "cooldown" ? cooldownFor(focus, sel.variant) : routineVariant(sel.id, sel.variant);
 
-const CHIP = "px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ";
-const chipCls = (on: boolean) => CHIP + (on
-  ? "bg-stretch/10 border-stretch/40 text-stretch-fg"
-  : "bg-surface border-line text-fg-subtle hover:border-line-hover");
-
 /** The versions of one routine: the same muscles, other moves. */
 function VariantPicker({ id, value, onChange }: { id: RoutineId; value: VariantId; onChange: (v: VariantId) => void }) {
   const { t } = useTranslation();
@@ -47,9 +45,9 @@ function VariantPicker({ id, value, onChange }: { id: RoutineId; value: VariantI
     <div className="space-y-1.5">
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("stretch.sheet.versions")}>
         {all.map(r => (
-          <button key={r.variant} onClick={() => onChange(r.variant)} aria-pressed={r.variant === value} className={chipCls(r.variant === value)}>
+          <Chip key={r.variant} variant="stretch" on={r.variant === value} onClick={() => onChange(r.variant)}>
             {t(`stretch.variants.${id}.${r.variant}.name`)}
-          </button>
+          </Chip>
         ))}
       </div>
       <p className="text-xs text-fg-muted">{t(`stretch.variants.${id}.${value}.desc`)}</p>
@@ -124,14 +122,14 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
       <header className="flex items-center gap-2 px-3 border-b border-line-subtle shrink-0"
         style={{ height: "calc(48px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         {canGoBack ? (
-          <button onClick={() => setSelected(null)} aria-label={t("stretch.sheet.allRoutines")} className="text-fg-muted hover:text-fg p-1.5">
+          <Button variant="ghost" iconOnly onClick={() => setSelected(null)} aria-label={t("stretch.sheet.allRoutines")}>
             <ChevronLeft size={20}/>
-          </button>
-        ) : <span className="w-8"/>}
+          </Button>
+        ) : <span className="w-9"/>}
         <span className="flex-1 flex items-center justify-center gap-2 text-sm font-semibold">{t("stretch.sheet.title")}</span>
-        <button onClick={onClose} aria-label={t("common.close")} className="text-fg-muted hover:text-fg p-1.5">
+        <Button variant="ghost" iconOnly onClick={onClose} aria-label={t("common.close")}>
           <X size={20}/>
-        </button>
+        </Button>
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
@@ -145,7 +143,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
                 </div>
                 <p className="text-sm text-fg-muted">{t(`stretch.routines.${selected.id}.when`)}</p>
               </div>
-              {why && <p className="text-sm text-fg-subtle bg-surface rounded-xl px-3 py-2.5">{why}</p>}
+              {why && <Card padding="sm"><p className="text-sm text-fg-subtle">{why}</p></Card>}
               {viaTarget && reminderOffer}
               <VariantPicker id={selected.id} value={selected.variant} onChange={variant => setSelection({ id: selected.id, variant })}/>
               <div>
@@ -194,9 +192,7 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
           )}
           <div className="flex items-center gap-5">
             {viaTarget && selected && (
-              <button onClick={showList} className="text-xs text-fg-muted hover:text-accent-fg transition-colors">
-                {t("stretch.sheet.allRoutines")}
-              </button>
+              <Button variant="ghost" size="sm" onClick={showList} className="-ml-3">{t("stretch.sheet.allRoutines")}</Button>
             )}
             <StretchInfo/>
           </div>
@@ -205,10 +201,11 @@ export function StretchSheet({ target, weekCount, log, voice, onVoiceChange, onC
 
       {selected && (
         <div className="shrink-0 px-4 pt-2 border-t border-line-subtle" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
-          <button onClick={() => { track("stretch_started", { routine: selected.id, variant: selected.variant }); setPlaying(true); }}
-            className="w-full max-w-lg mx-auto block bg-accent hover:bg-accent-strong text-fg font-semibold rounded-xl py-3">
-            {t("stretch.sheet.start")}
-          </button>
+          <div className="max-w-lg mx-auto">
+            <Button size="xl" fullWidth onClick={() => { track("stretch_started", { routine: selected.id, variant: selected.variant }); setPlaying(true); }}>
+              {t("stretch.sheet.start")}
+            </Button>
+          </div>
         </div>
       )}
 

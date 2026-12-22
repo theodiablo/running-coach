@@ -18,6 +18,11 @@ describe("ui primitives", () => {
     expect(screen.getByRole("button", { name: "Off" }).getAttribute("aria-pressed")).toBe("false");
   });
 
+  it("a Chip can look on while announcing it is not pressed", () => {
+    render(<Chip on pressed={false}>Start point</Chip>);
+    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("an action Chip announces no pressed state", () => {
     render(<Chip action on>Remove</Chip>);
     expect(screen.getByRole("button", { name: "Remove" }).hasAttribute("aria-pressed")).toBe(false);
