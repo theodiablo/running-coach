@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "./cx";
 
-export type ChipVariant = "tint" | "solid";
+export type ChipVariant = "tint" | "solid" | "info" | "stretch";
 
 const BASE = "[&_svg]:shrink-0 inline-flex items-center justify-center gap-1.5 border font-semibold transition-colors "
   + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg "
@@ -10,6 +10,8 @@ const BASE = "[&_svg]:shrink-0 inline-flex items-center justify-center gap-1.5 b
 const ON: Record<ChipVariant, string> = {
   tint: "bg-accent/15 border-accent/50 text-accent-fg-soft",
   solid: "bg-accent border-accent text-fg",
+  info: "bg-info/20 border-info-bright text-info-fg-pale",
+  stretch: "bg-stretch/10 border-stretch/40 text-stretch-fg",
 };
 const OFF = "bg-surface border-line text-fg-subtle hover:border-line-hover";
 

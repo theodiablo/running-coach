@@ -119,6 +119,7 @@ export default function Gallery() {
           <Label>solid · size md · pill</Label>
           <div className="flex flex-wrap gap-1.5">
             <Chip on={false} variant="solid" suggested>1:00</Chip><Chip on variant="solid">1:30</Chip><Chip on={false} variant="solid">2:00</Chip>
+            <Chip on variant="info">Somewhere new</Chip><Chip on variant="stretch">Standing</Chip>
             <Chip on size="md">Near me</Chip><Chip on={false} size="md">Anywhere</Chip>
             <Chip on size="pill">Spring</Chip><Chip on={false} size="pill">Summer</Chip>
             <Chip action on size="pill" aria-label="Remove filter: Trail">Trail<X size={12} /></Chip>
