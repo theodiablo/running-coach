@@ -107,7 +107,8 @@ export function reminderSchedule(
   if (until && plan.recovery?.race) {
     // The day after the last easy day, so "your recovery is over" is true when it fires.
     const [y, m, d] = until.split("-").map(Number);
-    const at = fireAt(ymd(new Date(y!, (m || 1) - 1, (d || 1) + 1)), prefs);
+    // Never the evening before: until the day after, Home still shows the recovery, not the question.
+    const at = fireAt(ymd(new Date(y!, (m || 1) - 1, (d || 1) + 1)), {...prefs, leadDays: 0});
     const key = "whatsnext:" + plan.recovery.race;
     if (at.getTime() > now.getTime()) {
       const body = t("reminders.notif.whatsNextBody");

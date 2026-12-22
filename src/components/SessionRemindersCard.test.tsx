@@ -149,13 +149,13 @@ describe("timing controls", () => {
 });
 
 describe("the channel muted in Android's settings", () => {
-  it("shows the toggle as off and says where to turn it back on", async () => {
+  it("keeps the switch on and says where the mute is", async () => {
     localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
     channelMuted.mockResolvedValueOnce(true);
     renderCard({sessionReminders: true});
 
     expect(await screen.findByText(/muted in your phone's notification settings/i)).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", {name: /Training reminders/i})).not.toBeChecked();
+    expect(screen.getByRole("checkbox", {name: /Training reminders/i})).toBeChecked();
   });
 
   it("says nothing while the preference itself is off", async () => {
@@ -168,14 +168,13 @@ describe("the channel muted in Android's settings", () => {
     expect(screen.getByRole("checkbox", {name: /Training reminders/i})).toBeEnabled();
   });
 
-  it("disables the toggle, since only the OS can unmute", async () => {
+  it("still lets the runner turn the preference off, which the check-ins ride too", async () => {
     localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
     channelMuted.mockResolvedValueOnce(true);
     const saveSettings = renderCard({sessionReminders: true});
     await screen.findByText(/muted in your phone's notification settings/i);
     const toggle = screen.getByRole("checkbox", {name: /Training reminders/i});
-    expect(toggle).toBeDisabled();
     fireEvent.click(toggle);
-    expect(saveSettings).not.toHaveBeenCalled();
+    expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({sessionReminders: false}));
   });
 });

@@ -16,12 +16,12 @@ type SessionRemindersCardProps = {
   plan: Plan | null;
 };
 
-// The Notifications card: one row per kind (docs/motivation.md). Shells only: absent on
+// The Notifications card: a switch per kind the runner can turn off here (docs/motivation.md). Shells only: absent on
 // web, where there is nothing to turn on. The preference is synced; the OS grant is
 // per-device, so enabling on a second phone re-runs the disclosure and the prompt there.
 export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRemindersCardProps) {
   const { t } = useTranslation();
-  const { prefs, on, denied, muted, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "settings");
+  const { prefs, on, checked, denied, muted, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "settings");
   const now = useNow();
   if (!isNative) return null;
 
@@ -42,7 +42,7 @@ export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRe
           <span className="block text-sm text-fg-subtle">{t("reminders.settings.toggle")}</span>
           <span className="block text-xs text-fg-muted mt-0.5">{t("reminders.settings.toggleDesc")}</span>
         </span>
-        <input type="checkbox" checked={on} onChange={onToggle} disabled={muted}
+        <input type="checkbox" checked={checked} onChange={onToggle}
           className="w-4 h-4 accent-accent flex-shrink-0"/>
       </label>
 

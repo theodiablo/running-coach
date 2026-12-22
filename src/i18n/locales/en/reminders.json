@@ -16,7 +16,7 @@
     "toggleDesc": "A nudge before each planned session, so the plan does not quietly drift.",
     "checkins": "Plan check-ins come with them: rare, only when your plan needs a decision.",
     "checkinsAndroid": "You can mute each kind separately in your phone's notification settings.",
-    "muted": "Training reminders are muted in your phone's notification settings. Turn them back on there.",
+    "muted": "Training reminders are muted in your phone's notification settings. Turn them back on there, or switch them off here.",
     "time": "Remind me at",
     "lead": "When",
     "leadEveningBefore": "Evening before",

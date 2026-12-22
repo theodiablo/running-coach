@@ -76,9 +76,9 @@ today; that limitation is understood and accepted for v1.
 ### One non-session reminder: what's next
 
 `reminderSchedule` appends one entry, id `reminderId("whatsnext:" + race date)`,
-for a plan that carries a recovery (`plan.recovery.until`): the evening before /
-morning of the day after the last easy day (the same `fireAt` and lead-time
-preference), only when reminders are on and the time is still ahead. It lives on
+for a plan that carries a recovery (`plan.recovery.until`): the day after the last easy day at the
+reminder time, whatever the lead (the evening before, Home still shows the
+recovery, so a tap would find nothing to answer), only when reminders are on and the time is still ahead. It lives on
 the plan that carries the recovery, so answering "what's next" with a new plan
 drops it on the next sync; "Not now" leaves it, which is fine for a one-off.
 Copy: `reminders.notif.whatsNext*`.
