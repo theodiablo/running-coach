@@ -72,6 +72,13 @@ describe("ui primitives", () => {
     expect(screen.getAllByRole("radio").map(r => r.tabIndex)).toEqual([0, -1]);
   });
 
+  it("a disabled Segmented takes no pick", () => {
+    const onChange = vi.fn();
+    render(<Segmented disabled label="Warn" value={1} onChange={onChange} options={[{ value: 1, label: "One" }, { value: 2, label: "Two" }]} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Two" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("RadioRow is a radio", () => {
     render(<><RadioRow checked title="Count me in" /><RadioRow checked={false} title="Just me" /></>);
     expect(screen.getByRole("radio", { name: "Count me in" }).getAttribute("aria-checked")).toBe("true");

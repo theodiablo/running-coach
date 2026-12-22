@@ -132,6 +132,8 @@ export default function Gallery() {
           <Segmented tabs variant="track" label="View" value={period} onChange={setPeriod}
             options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "year", label: "Year" }]} />
           <Card><Segmented variant="track-inset" label="Distance unit" value={unit} onChange={setUnit} options={[{ value: "km", label: "km" }, { value: "mi", label: "miles" }]} /></Card>
+          <Card><Segmented variant="track-inset" size="sm" label="Small" value={unit} onChange={setUnit} options={[{ value: "km", label: "km" }, { value: "mi", label: "miles" }]} /></Card>
+          <Card><Segmented variant="track-inset" size="sm" disabled label="Unavailable" value={unit} onChange={setUnit} options={[{ value: "km", label: "km" }, { value: "mi", label: "miles" }]} /></Card>
         </Section>
 
         <Section id="tags" title="Tag">
