@@ -33,6 +33,7 @@
     "title": "Stats",
     "empty": "Record some runs to see your stats!",
     "totalsCaption": "Totals for the selected window",
+    "periodLabel": "Period",
     "period": {
       "4w": "4w",
       "12w": "12w",
@@ -150,7 +151,7 @@
     },
     "racesHeading": "Your next races",
     "yourRace": "Your race",
-    "goalRace": "GOAL RACE",
+    "goalRace": "Goal race",
     "raceToday": "today",
     "raceTomorrow": "tomorrow",
     "inDays": "in {{n}} days",

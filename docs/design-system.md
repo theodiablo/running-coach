@@ -52,9 +52,9 @@ the scale.
 
 - Cards, sheets, modals: `rounded-2xl` (bottom sheets `rounded-t-2xl`).
 - Inputs, primary buttons, nested panels and wells: `rounded-xl`.
-- Compact and icon buttons, segmented-control containers: `rounded-lg`.
-- Items inside a segmented container, static tags: `rounded-md`. `Segmented`
-  cells are separate buttons, so `rounded-xl`.
+- Compact and icon buttons: `rounded-lg`.
+- Static tags (`Tag`): `rounded-md`. `Segmented` cells are separate buttons, so
+  `rounded-xl`; its track is `rounded-xl` with `rounded-lg` items.
 - Filter pills, avatars, switches: `rounded-full` (`Chip size="pill"`). Toggle chips
   follow their size: `rounded-lg` (sm), `rounded-xl` (md).
 
@@ -63,13 +63,15 @@ the scale.
 | Component | Use it for | Notes |
 |---|---|---|
 | `Button` | Any text or icon button | `variant` primary/secondary/outline/ghost/danger/quiet-danger/success (quiet-danger: a door to a destructive flow, e.g. "Delete account"; `danger` is the final confirm; success: a done state, e.g. "Copied"), `size` sm/md/lg/xl (xl: the one button that commits a whole form; a small inline form stays md), `fullWidth`. `type="button"` by default. `iconOnly` makes `aria-label` required by type. Ships a `focus-visible` ring. |
-| `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/inset; `padding` none/sm/md/lg; `elevated` for one floating over the page. |
+| `Card` | `bg-surface rounded-2xl p-4` containers | `variant` default/bordered/highlight/inset (highlight: the one card in a list that is the runner's own goal); `padding` none/sm/md/lg; `elevated` for one floating over the page. |
 | `Sheet` | Bottom action sheets | Registers `useDismissable` itself; pass the guarded close as `onClose`. Grab handle, safe-area padding and animations built in; `width`, `maxHeight`, `spacing` and `handle` cover the existing sheets' variations. A custom header goes in as children. |
 | `PanelSheet` | Forms, tools and explainers in a floating panel | Pinned title bar with a close button, scrolling body; registers `useDismissable` itself. `align` bottom (forms) / center (reading), `spacing` loose/roomy. |
 | `Notice` | Inline tinted boxes | `tone` info/accent/warn/error/success; `live` sets `role="alert"` (error) or `status`. An auth message's tone goes through `authNoticeTone` (its `info` is the amber cooldown, Notice `warn`). |
 | `Field` | Label + control + error | Error renders on the field with `id={id}-err` (never a banner, CLAUDE.md), the hint as `{id}-hint`; point `aria-describedby` at them. Controls use `INPUT_CLS`, or `INPUT_ERR_CLS` while in error. |
-| `Chip` | Toggle and filter pills | `on` (required, sets `aria-pressed`, shows the state in colour); `variant` tint (filters) / solid (a picked value); `size` pill (rounded filter pill) / sm / md (44px tall, touch target). |
-| `Segmented` | One-of-N as equal cells (language, units) | A `radiogroup` with one tab stop: arrow keys move focus, Space/Enter picks (a pick can be costly, e.g. switching language); `label` names the group. |
+| `Chip` | Toggle and filter pills | `on` (required, sets `aria-pressed`, shows the state in colour); `variant` tint (filters) / solid (a picked value); `size` pill (rounded filter pill) / sm / md (44px tall, touch target). `action` for a chip that does something instead of toggling (removes a filter, opens the filter panel): same look, no pressed state announced. |
+| `Tag` | A static label: "Trail", "On your list", "in 46 days" | `tone` neutral (a fact) / accent (the runner's own target) / ok / warn / solid; `size` sm/md. Never tappable. |
+| `Disclosure` | A bordered row that unfolds a section of the page | Owns its open state; children render only while open. |
+| `Segmented` | One-of-N as equal cells (language, units) | A `radiogroup` with one tab stop: arrow keys move focus, Space/Enter picks (a pick can be costly, e.g. switching language); `label` names the group. `variant` cells (a choice in a card) / track (one strip that switches what the screen shows) / track-inset (that strip inside a card); `tabs` when the options are views of the screen, announced as a tablist. |
 | `RowButton` | A row that opens something or picks an action | `variant` list (flush, inside a `Card padding="none"`, chevron by default) / inset (a well among a card's other controls, chevron by default) / boxed (a standalone choice in a sheet); `icon`, `title`, `description`, `trailing` (null for none). |
 | `RadioRow` | One option of a radiogroup with a hint | Wrap the set in `role="radiogroup"` + `aria-label`. Each row is its own tab stop (no arrow keys yet). |
 | `Modal` | Centered dialogs: confirms, disclosures, announcements | Wraps `ModalOverlay`, registers `useDismissable`, sets `role="dialog"`; `onClose={null}` only for a gate that must be answered. `width` sm/lg (lg scrolls at 85vh), `padding` md/lg/none. |
@@ -118,7 +120,8 @@ A pure token or primitive swap must report 0 changed pixels; anything else is
 a design change to review in `<out>/_diff`. Navigation clicks English labels,
 so a copy change in `src/i18n/locales/en` can skip a screen (logged as a
 warning). `--only 02-plan,30-ds-gallery` renders a subset (each group starts
-from its own entry point, so any screen can run alone); `--verbose` logs every
+from its own entry point, so any screen can run alone; the `racing` account has
+races on its list, a filled catalogue and premium); `--verbose` logs every
 mocked request and page error.
 
 ## Motion and on/off controls (rules summarised in CLAUDE.md)

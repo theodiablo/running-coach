@@ -3,6 +3,7 @@ import { AlertTriangle, CalendarX, Check, Mountain, Target } from "lucide-react"
 import { currentLocaleTag } from "../../i18n";
 import { fmtKm } from "../../hooks/useNearMeFilter";
 import { countryName } from "../../utils/country";
+import { Tag } from "../ui/Tag";
 import type { CatalogueEdition, CatalogueRace } from "../../types";
 import { useToday } from "../../hooks/useToday";
 
@@ -47,28 +48,21 @@ export function RaceRow({ race, editions, highlightKm, onList, isTarget, onOpen 
         </p>
         <div className="flex flex-wrap items-center gap-1 mt-1.5">
           {kms.map(km => (
-            <span key={km} className={"text-2xs font-bold px-1.5 py-px rounded-md " +
-              (highlightKm(km) ? "bg-accent/20 text-accent-fg-soft" : "bg-raised/70 text-fg-soft")}>{km} km</span>
+            <Tag key={km} tone={highlightKm(km) ? "accent" : "neutral"}>{km} km</Tag>
           ))}
           {race.terrain === "trail" && (
-            <span className="inline-flex items-center gap-0.5 text-2xs font-bold px-1.5 py-px rounded-md bg-ok/10 text-ok-fg">
-              <Mountain size={10}/>{t("races.filters.trail")}
-            </span>
+            <Tag><Mountain size={10}/>{t("races.filters.trail")}</Tag>
           )}
           {noUpcoming && (
-            <span className="inline-flex items-center gap-0.5 text-2xs font-bold px-1.5 py-px rounded-md bg-raised/50 text-fg-muted">
-              <CalendarX size={10}/>{t("races.row.noUpcoming")}
-            </span>
+            <Tag><CalendarX size={10}/>{t("races.row.noUpcoming")}</Tag>
           )}
           {isTarget ? (
-            <span className="inline-flex items-center gap-0.5 text-2xs font-bold text-accent-fg-soft"><Target size={10}/>{t("races.upcoming.trainingTarget")}</span>
+            <Tag tone="accent"><Target size={10}/>{t("races.upcoming.trainingTarget")}</Tag>
           ) : onList && (
-            <span className="inline-flex items-center gap-0.5 text-2xs font-bold text-ok-bright"><Check size={10}/>{t("races.card.onYourList")}</span>
+            <Tag tone="ok"><Check size={10}/>{t("races.card.onYourList")}</Tag>
           )}
           {!race.verified && (
-            <span title={t("races.card.unverifiedTitle")} className="inline-flex items-center gap-0.5 text-2xs font-bold text-warn-fg">
-              <AlertTriangle size={10}/>{t("races.row.unverified")}
-            </span>
+            <Tag tone="warn" title={t("races.card.unverifiedTitle")}><AlertTriangle size={10}/>{t("races.row.unverified")}</Tag>
           )}
         </div>
       </div>

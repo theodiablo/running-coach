@@ -6,6 +6,7 @@ import { durToSec } from "../../utils/runForm";
 import { DurationInput } from "../DurationInput";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
+import { Tag } from "../ui/Tag";
 import type { JoinedEdition } from "../../types";
 
 // A participation's catalogue edition, or the snapshot standing in for one the catalogue lost.
@@ -19,11 +20,7 @@ export type JoinedRace = Omit<Partial<JoinedEdition>, "edition"> & {
 // Amber "this is user-submitted" tag for any unverified race/edition.
 export function UnverifiedTag() {
   const { t } = useTranslation();
-  return (
-    <span className="inline-flex items-center gap-1 text-2xs font-semibold text-warn-fg bg-warn/10 border border-warn/25 px-1.5 py-0.5 rounded-md">
-      <AlertTriangle size={10}/>{t("races.unverifiedTag")}
-    </span>
-  );
+  return <Tag tone="warn" size="md"><AlertTriangle size={12}/>{t("races.unverifiedTag")}</Tag>;
 }
 
 type ResultFormProps = {

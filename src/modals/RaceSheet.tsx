@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, ArrowRight, CalendarX, ChevronLeft, ExternalLink, Flag, Mountain, Navigation, Star, Target, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarX, Check, ChevronLeft, ExternalLink, Flag, Mountain, Navigation, Star, Target, Trash2 } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
 import { INPUT_CLS } from "../constants";
 import { fmt } from "../utils/format";
@@ -10,6 +10,10 @@ import { countryName } from "../utils/country";
 import { editionChoices } from "../utils/raceEditions";
 import { fmtKm } from "../hooks/useNearMeFilter";
 import { DurationInput } from "../components/DurationInput";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Chip } from "../components/ui/Chip";
+import { Tag } from "../components/ui/Tag";
 import { RaceMiniMap } from "../components/races/RaceMiniMap";
 import { ReportForm, ResultForm, UnverifiedTag } from "../components/races/RaceForms";
 import { PacingPlanLink } from "../components/PacingPlanLink";
@@ -131,17 +135,14 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
       <div className="max-w-lg mx-auto pb-12" style={{ paddingBottom: "calc(3rem + var(--safe-bottom))" }}>
         <div className="px-4 pb-5 border-b border-line-subtle"
           style={{ paddingTop: "calc(0.75rem + var(--safe-top))", background: "linear-gradient(160deg,rgba(249,115,22,.2),rgba(220,38,38,.08) 55%,transparent)" }}>
-          <button onClick={onClose} aria-label={t("common.back")}
-            className="w-9 h-9 rounded-full bg-surface/80 hover:bg-raised grid place-items-center text-fg-soft">
-            <ChevronLeft size={20}/>
-          </button>
+          <Button variant="secondary" iconOnly onClick={onClose} aria-label={t("common.back")}><ChevronLeft size={20}/></Button>
           <h2 className="text-2xl font-extrabold leading-tight mt-3">{race.name}</h2>
           <p className="text-sm text-fg-subtle mt-1">{[place, fmt.date(ed.date)].filter(Boolean).join(" · ")}</p>
           <div className="flex flex-wrap gap-1.5 mt-2">
-            {isTarget && <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent-fg-soft bg-accent/15 px-2 py-0.5 rounded-md"><Target size={12}/>{t("races.upcoming.trainingTarget")}</span>}
-            {!isTarget && part && !done && <span className="text-xs font-semibold text-ok-fg bg-ok/10 px-2 py-0.5 rounded-md">{t("races.card.onYourList")}</span>}
-            {race.terrain === "trail" && <span className="inline-flex items-center gap-1 text-xs font-semibold text-ok-fg bg-ok/10 px-2 py-0.5 rounded-md"><Mountain size={12}/>{t("races.filters.trail")}</span>}
-            {!editions.some(e => e.date >= today) && <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-subtle bg-raised/60 px-2 py-0.5 rounded-md"><CalendarX size={12}/>{t("races.row.noUpcoming")}</span>}
+            {isTarget && <Tag tone="accent" size="md"><Target size={12}/>{t("races.upcoming.trainingTarget")}</Tag>}
+            {!isTarget && part && !done && <Tag tone="ok" size="md"><Check size={12}/>{t("races.card.onYourList")}</Tag>}
+            {race.terrain === "trail" && <Tag size="md"><Mountain size={12}/>{t("races.filters.trail")}</Tag>}
+            {!editions.some(e => e.date >= today) && <Tag size="md"><CalendarX size={12}/>{t("races.row.noUpcoming")}</Tag>}
             {race.verified === false && <UnverifiedTag/>}
           </div>
           <div className="grid grid-cols-3 gap-2 mt-4">
@@ -166,12 +167,11 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
           <Section label={choices.chips.length > 0 ? t("races.sheet.editions") : undefined}>
             {choices.chips.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("races.sheet.editions")}>
               {choices.chips.map(e => (
-                <button key={e.id} aria-pressed={e.id === ed.id} onClick={() => { setSelId(e.id); setLogging(false); }}
-                  className={"text-left rounded-xl border px-3 py-1.5 text-xs transition-colors " + (e.id === ed.id
-                    ? "border-accent bg-accent/10 text-accent-fg-pale" : "border-line bg-surface text-fg-subtle hover:border-line-hover")
-                    + (e.date < today ? " opacity-70" : "")}>
-                  <span className="block text-sm font-bold">{e.distanceKm} km</span>{fmt.sht(e.date) + " " + e.date.slice(0, 4)}
-                </button>
+                <Chip key={e.id} size="md" on={e.id === ed.id} className={e.date < today ? "opacity-70" : ""} onClick={() => { setSelId(e.id); setLogging(false); }}>
+                  <span className="py-1.5 text-left text-xs font-normal">
+                    <span className="block text-sm font-bold">{e.distanceKm} km</span>{fmt.sht(e.date) + " " + e.date.slice(0, 4)}
+                  </span>
+                </Chip>
               ))}
             </div>}
             {choices.canTogglePast && (
@@ -186,7 +186,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
         {/* A goal is asked for once the runner trains for the race; a goal already saved stays visible. */}
         {!done && ((isTarget && upcoming) || (!isTarget && savedGoal > 0)) && (
           <Section label={t(isTarget ? "races.goal.targetLabel" : "races.goal.label")}>
-            <div className="bg-surface border border-line rounded-2xl p-3 space-y-3">
+            <Card variant="bordered" className="space-y-3">
               <div className="flex items-center gap-3">
                 <DurationInput id="race-goal" value={goalDraft} onChange={setGoalDraft} onCommit={commitGoal}
                   placeholder={t("races.goal.placeholder")} aria-label={t("races.goal.label")}
@@ -199,11 +199,9 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
               {suggestions.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {suggestions.map(s => (
-                    <button key={s.key} onClick={() => pickSuggestion(s.sec)} aria-pressed={goalSec === s.sec}
-                      className={"rounded-full border px-3 py-1 text-xs font-semibold transition-colors " + (goalSec === s.sec
-                        ? "bg-accent/15 border-accent/50 text-accent-fg-soft" : "bg-page border-line text-fg-subtle hover:border-line-hover")}>
+                    <Chip key={s.key} size="pill" on={goalSec === s.sec} onClick={() => pickSuggestion(s.sec)}>
                       {t("races.goal." + s.key, { time: fmt.dur(s.sec) })}
-                    </button>
+                    </Chip>
                   ))}
                 </div>
               )}
@@ -231,10 +229,9 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
                 </div>
               )}
               {isTarget && updateTargetGoal && (
-                <button onClick={() => updateTargetGoal(goalSec)} disabled={!goalChanged}
-                  className="w-full flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong disabled:opacity-40 text-fg py-2.5 rounded-xl text-sm font-bold transition-colors">
+                <Button fullWidth onClick={() => updateTargetGoal(goalSec)} disabled={!goalChanged}>
                   <Target size={15}/>{preview ? t("races.goal.updatePlan", { time: fmt.dur(goalSec) }) : t("races.goal.saveGoal")}
-                </button>
+                </Button>
               )}
               {isTarget && isPremium && (
                 <RaceBriefingLink plan={plan} settings={settings} participations={Object.values(byId)} runs={runs} today={today}
@@ -244,7 +241,7 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
                 <PacingPlanLink distanceKm={ed.distanceKm} goalSec={savedGoal} runs={runs}
                   elevation={Number(settings.raceElevation) || ed.elevation || 0} raceName={String(race.name)}/>
               )}
-            </div>
+            </Card>
           </Section>
         )}
 
@@ -266,32 +263,22 @@ export function RaceSheet({ race, editionId, byId, settings, plan, runs, addWish
         <Section>
           <div className="space-y-2">
             {!part && (
-              <button onClick={() => { addWishlist(joined); if (fieldEligible) setAskField(ed.id); }}
-                className="w-full flex items-center justify-center gap-1.5 bg-raised hover:bg-raised-hover text-fg-strong py-2.5 rounded-xl text-sm font-bold transition-colors">
+              <Button variant="secondary" fullWidth onClick={() => { addWishlist(joined); if (fieldEligible) setAskField(ed.id); }}>
                 <Star size={15}/>{t("races.sheet.addToList")}
-              </button>
+              </Button>
             )}
             {upcoming && !isTarget && !done && (
-              <button onClick={() => promote(joined)}
-                className="w-full flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-bold transition-colors">
-                <Target size={15}/>{t("races.sheet.setTarget")}
-              </button>
+              <Button fullWidth onClick={() => promote(joined)}><Target size={15}/>{t("races.sheet.setTarget")}</Button>
             )}
             {!done && (
               logging
                 ? <ResultForm joined={joined} onSave={(...a) => { saveResult(...a); setLogging(false); }} onCancel={() => setLogging(false)}/>
                 : (
-                  <button onClick={() => setLogging(true)}
-                    className="w-full flex items-center justify-center gap-1.5 bg-surface border border-line hover:border-line-hover text-fg-soft py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                    <Flag size={15}/>{t("races.sheet.logResult")}
-                  </button>
+                  <Button variant="outline" fullWidth onClick={() => setLogging(true)}><Flag size={15}/>{t("races.sheet.logResult")}</Button>
                 )
             )}
             {part && (
-              <button onClick={() => removePart(ed.id)}
-                className="w-full flex items-center justify-center gap-1.5 text-fg-muted hover:text-danger-fg py-2 text-xs font-semibold transition-colors">
-                <Trash2 size={13}/>{t("races.sheet.removeFromList")}
-              </button>
+              <Button variant="ghost" fullWidth onClick={() => removePart(ed.id)}><Trash2 size={14}/>{t("races.sheet.removeFromList")}</Button>
             )}
           </div>
         </Section>

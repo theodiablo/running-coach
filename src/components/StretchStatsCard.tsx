@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PersonStanding } from "lucide-react";
+import { Card } from "./ui/Card";
 import { StretchHistory } from "../modals/StretchHistory";
 import { stretchSummary } from "../utils/stretchSuggest";
 import type { StretchLogEntry } from "../utils/stretchSuggest";
@@ -14,7 +15,7 @@ export function StretchStatsCard({ log, days }: { log: StretchLogEntry[]; days: 
   const { count, sec, weeks } = stretchSummary(log, dayStart(today), days);
   const perWeek = Math.round((count / weeks) * 10) / 10;
   return (
-    <div className="bg-surface rounded-2xl p-4 space-y-2">
+    <Card className="space-y-2">
       <div className="flex items-center gap-2">
         <PersonStanding size={16} className="text-stretch-bright"/>
         <p className="flex-1 text-fg-muted text-sm font-medium">{t("stretch.stats.title")}</p>
@@ -28,6 +29,6 @@ export function StretchStatsCard({ log, days }: { log: StretchLogEntry[]; days: 
         {t("stretch.stats.seeHistory")}
       </button>
       {history && <StretchHistory log={log} onClose={() => setHistory(false)}/>}
-    </div>
+    </Card>
   );
 }
