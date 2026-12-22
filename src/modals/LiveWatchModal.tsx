@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { LiveWatchDot, LiveWatchView, type LiveWatchStatus } from "../components/LiveWatchView";
 import { useDismissable } from "../hooks/useDismissable";
+import { Button } from "../components/ui/Button";
 import type { LiveRunRow } from "../live/publisher";
 
 type LiveWatchModalProps = {
@@ -41,8 +42,7 @@ export function LiveWatchModal({ row, onClose }: LiveWatchModalProps) {
           <LiveWatchDot ended={status?.ended ?? !shown} paused={status?.paused ?? false} />
           <span className="text-sm font-semibold">{t("liveShare.watch.title")}</span>
         </div>
-        <button onClick={onClose} aria-label={t("common.close")}
-          className="text-fg-muted hover:text-fg p-1.5"><X size={18} /></button>
+        <Button variant="ghost" iconOnly onClick={onClose} aria-label={t("common.close")}><X size={18} /></Button>
       </header>
 
       <LiveWatchView run={shown} onStatus={onStatus} />

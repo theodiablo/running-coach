@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CloudOff, Loader } from "lucide-react";
+import { Button } from "./ui/Button";
 
 // Shown when the user's app_state row could not be read (offline cold start, aborted
 // request, PostgREST error). Falling through with an empty store would read as a new
@@ -24,14 +25,13 @@ export function StoreLoadError({ onRetry, onSignOut }: { onRetry: () => void; on
         </div>
         <h1 className="text-xl font-bold text-fg">{t("app.storeError.title")}</h1>
         <p className="text-sm text-fg-muted">{t("app.storeError.body")}</p>
-        <button onClick={retry} disabled={retrying}
-          className="w-full bg-accent hover:bg-accent-strong disabled:opacity-60 text-fg font-semibold py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
+        <Button size="xl" fullWidth onClick={retry} disabled={retrying}>
           {retrying && <Loader className="animate-spin" size={16} />}
           {t("app.storeError.retry")}
-        </button>
-        <button onClick={onSignOut} className="text-sm text-fg-muted hover:text-fg-soft underline">
+        </Button>
+        <Button variant="ghost" onClick={onSignOut}>
           {t("app.storeError.signOut")}
-        </button>
+        </Button>
       </div>
     </div>
   );

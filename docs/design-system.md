@@ -87,7 +87,9 @@ Add a variant.
 
 Out of scope for primitives (bespoke for a reason): the recorders
 (`RecorderChrome`, `HoldCtrl`, their layout invariants), `BottomNav` and its FAB,
-map floaters, `OnboardingWizard`, the marketing page, the public watch pages.
+map floaters, `OnboardingWizard`, the marketing page, the public watch pages'
+brand pieces (promo, store buttons, header pills; their forms and confirms use
+primitives).
 
 ## The gallery
 

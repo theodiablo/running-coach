@@ -14,6 +14,8 @@ import { flattenTrack, elevGainM } from "../utils/geo";
 import type { PublicLiveRun } from "../live/shareLink";
 import { freshness, liveRowState, type LiveRowState } from "../live/liveStatus";
 import { useNow } from "../hooks/useNow";
+import { Card } from "./ui/Card";
+import { Notice } from "./ui/Notice";
 
 export type LiveWatchStatus = {
   ended: boolean;
@@ -81,9 +83,7 @@ export function LiveRunStatus({ state }: { state: LiveRowState }) {
   return ended ? (
     <p className="text-sm text-center text-fg-muted">{t("liveShare.watch.ended")}</p>
   ) : quiet ? (
-    <p className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2 text-xs leading-snug text-warn-fg-pale text-center">
-      {t("liveShare.watch.signalLost")}
-    </p>
+    <Notice tone="warn" className="text-center">{t("liveShare.watch.signalLost")}</Notice>
   ) : (
     <p className="text-2xs text-center text-fg-faint">
       {paused ? t("liveShare.watch.paused") + " · " : ""}{fresh ? t(fresh.key, fresh.params ?? {}) : ""}
@@ -168,11 +168,11 @@ export function LiveWatchView(
             : <>{recap}{panelFooter}{hasElev && <Stat label={t("liveShare.watch.stats.elevGain")} value={elevGain + " m"} />}</>}
 
           {hasChart && (
-            <div className="bg-surface rounded-2xl p-3 space-y-2">
+            <Card padding="sm" className="space-y-2">
               <RunChart series={series} show={{ elev: true, pace: true, hr: false }}
                 hasElev={hasElev} hasHr={false} onCursor={onCursor} />
               <Readout row={active != null ? series[active] ?? null : null} hasHr={false} hasElev={hasElev} />
-            </div>
+            </Card>
           )}
 
           <LiveRunStatus state={state} />

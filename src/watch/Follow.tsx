@@ -9,6 +9,9 @@ import { useDismissable } from "../hooks/useDismissable";
 import { FOLLOW_MAX, FOLLOW_NAME_MAX, followRunner, sameNameAs, type FollowedRunner } from "../live/followList";
 import { useFollows } from "./useFollows";
 import { WATCH_LIST_PATH } from "../live/shareLink";
+import { Button } from "../components/ui/Button";
+import { Field } from "../components/ui/Field";
+import { INPUT_CLS } from "../constants";
 
 export function FollowSheet(
   { token, list, onDone, onClose }:
@@ -57,26 +60,21 @@ export function FollowSheet(
           <div className="space-y-3">
             <p className="text-sm text-fg-soft">{t("liveShare.public.follow.replaceQ", { name: replace.name })}</p>
             <div className="grid gap-2">
-              <button type="button" onClick={() => commit(replace.token)} autoFocus
-                className="rounded-xl bg-accent hover:bg-accent-fg text-fg font-bold py-2.5 text-sm">
+              <Button fullWidth onClick={() => commit(replace.token)} autoFocus>
                 {t("liveShare.public.follow.replaceYes")}
-              </button>
-              <button type="button" onClick={() => commit(null)}
-                className="rounded-xl bg-surface border border-line text-fg-soft font-semibold py-2.5 text-sm">
+              </Button>
+              <Button variant="secondary" fullWidth onClick={() => commit(null)}>
                 {t("liveShare.public.follow.replaceNo")}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-3">
-            <label htmlFor="follow-name" className="block text-xs font-semibold text-fg-subtle">{t("liveShare.public.follow.nameLabel")}</label>
-            <input id="follow-name" value={name} onChange={e => setName(e.target.value)} maxLength={FOLLOW_NAME_MAX}
-              autoFocus autoComplete="off" placeholder={t("liveShare.public.follow.namePlaceholder")}
-              className="w-full rounded-xl bg-page border border-line px-3 py-2.5 text-sm text-fg-strong placeholder:text-fg-faint focus:outline-none focus:border-accent" />
-            <button type="submit"
-              className="w-full rounded-xl bg-accent hover:bg-accent-fg text-fg font-bold py-2.5 text-sm">
-              {t("liveShare.public.follow.confirm")}
-            </button>
+            <Field id="follow-name" label={t("liveShare.public.follow.nameLabel")}>
+              <input id="follow-name" value={name} onChange={e => setName(e.target.value)} maxLength={FOLLOW_NAME_MAX}
+                autoFocus autoComplete="off" placeholder={t("liveShare.public.follow.namePlaceholder")} className={INPUT_CLS} />
+            </Field>
+            <Button type="submit" fullWidth>{t("liveShare.public.follow.confirm")}</Button>
           </form>
         )}
         {full && <p role="alert" className="text-xs text-warn-fg-pale">{t("liveShare.public.follow.full", { max: FOLLOW_MAX })}</p>}
@@ -108,10 +106,16 @@ export function FollowControl({ token, large = false, label }: { token: string; 
   return (
     <>
       <span className={large ? "flex flex-col items-center gap-2" : "contents"}>
-        <button type="button" onClick={() => setOpen(true)}
-          className={(large ? big : pill) + " text-fg-soft border border-line-strong hover:border-line-hover"}>
-          <UserPlus size={large ? 16 : 14} aria-hidden />{label ?? t("liveShare.public.follow.cta")}
-        </button>
+        {large ? (
+          <Button variant="outline" onClick={() => setOpen(true)}>
+            <UserPlus size={16} aria-hidden />{label ?? t("liveShare.public.follow.cta")}
+          </Button>
+        ) : (
+          <button type="button" onClick={() => setOpen(true)}
+            className={pill + " text-fg-soft border border-line-strong hover:border-line-hover"}>
+            <UserPlus size={14} aria-hidden />{label ?? t("liveShare.public.follow.cta")}
+          </button>
+        )}
         {large && list.length > 0 && (
           <a href={WATCH_LIST_PATH} className="inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-fg-soft">
             <Users size={13} aria-hidden />{t("liveShare.public.follow.seeAll", { count: list.length })}

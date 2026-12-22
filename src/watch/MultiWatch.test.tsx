@@ -112,6 +112,7 @@ describe("MultiWatch", () => {
     fireEvent.change(screen.getByLabelText("Add a runner"), { target: { value: "not a link" } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(screen.getByRole("alert")).toHaveTextContent(/isn't a live-run link/);
+    expect(screen.getByRole("textbox")).toHaveAccessibleDescription(/isn't a live-run link/);
 
     fireEvent.change(screen.getByLabelText("Add a runner"), { target: { value: `https://example.com/watch/${B}` } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
