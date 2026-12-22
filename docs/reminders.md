@@ -115,7 +115,7 @@ Designed in `docs/motivation.md` (Part 2); the rules live in
   the runner imports, so a logged run re-syncs the schedule.
 
 A runner who never starts therefore has about seven session notifications
-pending (plus the race's own reminder and the check-ins), not 32; `MAX_PENDING`
+pending (plus the check-ins), not 32; `MAX_PENDING`
 still caps an active runner's long plan.
 
 ### The runner's reason
@@ -143,7 +143,7 @@ Copy: `reminders.notif.whatsNext*`.
 ### The split: pure math, thin bridge
 
 - `src/utils/sessionReminders.ts` — everything that can be got wrong, device-free
-  and unit-tested. `reminderSchedule(plan, prefs, now, max)` returns the full
+  and unit-tested. `reminderSchedule(plan, prefs, now, ctx)` returns the full
   pending set, soonest first.
 - `src/notify/sessionReminders.ts` — talks to the OS and nothing else. Mirrors
   `src/geo/notifications.ts`: native-gated, never throws, never blocks the app.
@@ -205,7 +205,9 @@ from each — where the seventh would be forgotten — a **single effect** keyed
 
 This does not violate the no-setState-in-effects rule: syncing an *external*
 system is exactly what an effect is for, and no state is set. `reminderKey` is
-the serialized prefs **plus `i18n.language`** — the notification text is baked by
+the serialized prefs and what else the text depends on (the newest run's date,
+the race's name, whether the runner imports, their reason) **plus
+`i18n.language`** — the notification text is baked by
 `t()` at schedule time, so without the language in the key up to 32 pending
 reminders would keep the language they were written in after a switch.
 
