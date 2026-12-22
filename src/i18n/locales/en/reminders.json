@@ -18,7 +18,8 @@
     "runsToTomorrow_one": "Tomorrow · last run before race day",
     "runsToTomorrow_other": "Run tomorrow · {{count}} to race day",
     "runsToToday_one": "Today · last run before race day",
-    "runsToToday_other": "Run today · {{count}} to race day"
+    "runsToToday_other": "Run today · {{count}} to race day",
+    "youSaid": "You said: “{{why}}”."
   },
   "tips": {
     "general": [
@@ -73,5 +74,12 @@
   "onboarding": {
     "title": "Remind me before each session",
     "body": "A short nudge before each planned run, so the plan does not quietly slip. You can turn it off any time."
+  },
+  "why": {
+    "labelRace": "Why this race? (optional)",
+    "labelOpen": "Why are you training? (optional)",
+    "placeholder": "Finish with my brother",
+    "hint": "We'll remind you of this when training gets hard. It appears in your notifications.",
+    "hintWeb": "If you use the phone app, we'll remind you of this when training gets hard."
   }
 }

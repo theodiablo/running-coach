@@ -154,9 +154,11 @@ describe("OnboardingWizard: the fitness branch trains in blocks, not towards a d
     expect(screen.getByRole("alert")).toHaveTextContent("Pick the closest one");
     expect(screen.getByText("Your training")).toBeInTheDocument();
     pickLevel();
+    fireEvent.change(screen.getByLabelText(/Why are you training\?/i), { target: { value: " for my head " } });
     fireEvent.click(screen.getByText("Continue"));
     const saved = onSaveProgress.mock.calls[onSaveProgress.mock.calls.length - 1]![0];
-    expect(saved).toMatchObject({ raceDate: "", distanceKm: 10, goalSec: "", goalKind: "block", openTarget: "further", targetEditionId: null });
+    expect(saved).toMatchObject({ raceDate: "", distanceKm: 10, goalSec: "", goalKind: "block", openTarget: "further", targetEditionId: null,
+      why: "for my head", whyFor: "" });
   });
 
   it("completes as a block plan, and the summary speaks of blocks", () => {

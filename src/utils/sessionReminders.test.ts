@@ -448,3 +448,39 @@ describe("reminderSchedule · quiet stays quiet", () => {
     for (const r of reminderSchedule(plan, on, now)) expect(r.largeBody.split("\n")).toHaveLength(2);
   });
 });
+
+describe("reminderSchedule · the runner's own reason", () => {
+  const why = "finish with my brother";
+  const lapsed = [sess("p1", day(-5)), sess("p2", day(-3)), sess("p3", day(-1))];
+
+  it("is quoted on the smaller ask, in place of the generic line", () => {
+    const plan = planOf([...lapsed, sess("a", day(2)), sess("b", day(4)), sess("race", day(8), {type: "RACE"})]);
+    const r = reminderSchedule(plan, on, now, {why})[0]!;
+    expect(r.body).toBe("It still counts. You said: “finish with my brother”.");
+    expect(r.largeBody).toContain("you still get 2 runs in");
+    expect(r.largeBody).toContain("You said: “finish with my brother”.");
+  });
+
+  it("is quoted on the check-in, in the one line iOS shows", () => {
+    const drift = reminderSchedule(planOf(Array.from({length: 10}, (_, i) => sess("s" + i, day(2 + i)))), on, now, {why}).at(-1)!;
+    expect(drift.stage).toBe("drift");
+    expect(drift.body).toBe("Two taps to fit it to where you are now. You said: “finish with my brother”.");
+    expect(drift.largeBody).toBe(drift.body);
+  });
+
+  it("does not double the runner's own full stop", () => {
+    const r = reminderSchedule(planOf([...lapsed, sess("a", day(2))]), on, now, {why: "Do it for Dad."})[0]!;
+    expect(r.body).toBe("It still counts. You said: “Do it for Dad”.");
+  });
+
+  it("stays out of a reminder to a runner who is training", () => {
+    const r = reminderSchedule(planOf([sess("a", day(2))]), on, now, {why})[0]!;
+    expect(r.body + r.largeBody).not.toContain("You said");
+  });
+
+  it("adds nothing when the runner gave none", () => {
+    const r = reminderSchedule(planOf([...lapsed, sess("a", day(2))]), on, now, {why: "  "})[0]!;
+    expect(r.body).toBe("It still counts.");
+  });
+});
+

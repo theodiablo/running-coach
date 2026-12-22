@@ -140,7 +140,9 @@ export function usePlanActions({ plan, settings, races, runs, uid, setPlan, save
     saveRaces({ ...races, participations: parts });
     // A target moved to a date already run can't be rebuilt, so the plan's race date stays put too.
     const moveTarget = c.isTarget && c.newDate > ymd(new Date());
-    const nextSettings = moveTarget ? { ...settings, raceDate: c.newDate } : settings;
+    // The runner's reason is about the race, not its date: it moves with it (src/utils/why.ts).
+    const whyMoves = !!settings.why && (settings.whyFor ?? "") === (settings.raceDate ?? "");
+    const nextSettings = moveTarget ? { ...settings, raceDate: c.newDate, ...(whyMoves && { whyFor: c.newDate }) } : settings;
     if (moveTarget) saveSettings(nextSettings);
     const inPlan = c.isTarget ? moveTarget : parts.some(p => p.editionId === c.editionId && p.inPlan);
     const rebuilt = inPlan && rebuildPlanWith(nextSettings, parts);

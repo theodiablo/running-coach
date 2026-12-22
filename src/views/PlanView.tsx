@@ -6,6 +6,8 @@ import { addDays, fmt, ymd } from "../utils/format";
 import { runnerAge } from "../utils/hr";
 import { editionLabel, findEdition, secondaryRaces } from "../utils/races";
 import { routeSuggestEnabled } from "../constants";
+import { WhyField } from "../components/WhyField";
+import { whyNow, whyForGoal } from "../utils/why";
 import { GoalConfigurator } from "../components/GoalConfigurator";
 import { PlanInfo } from "../components/PlanInfo";
 import { HorizonNote } from "../components/HorizonNote";
@@ -155,6 +157,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const [draft,        setDraft]       = useState<PlanSessionInput[]>(settings.planSessions || [{dayOffset:2,minutes:30},{dayOffset:6,minutes:60}]);
   const [draftDate,    setDraftDate]   = useState<string>(planPrefill?.raceDate ?? futureDate(settings.raceDate, todayStr));
   const [draftGoal,    setDraftGoal]   = useState<PlanDraftValue>(planPrefill ? planPrefill.goalSec || "" : settings.goalSec);
+  const [draftWhy,     setDraftWhy]    = useState(whyNow(settings));
   const [draftDist,    setDraftDist]   = useState<PlanDraftValue>(planPrefill?.distanceKm ?? (settings.distanceKm || ""));
   const [draftElev,    setDraftElev]   = useState<PlanDraftValue>(planPrefill?.raceElevation ?? (settings.raceElevation || 0));
   const [draftStyle,   setDraftStyle]  = useState<StyleId | null>(isStyleId(settings.planStyle) ? settings.planStyle : null);
@@ -219,6 +222,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     setDraft(ps.slice());
     setDraftDate(futureDate(settings.raceDate, todayStr));
     setDraftGoal(settings.goalSec);
+    setDraftWhy(whyNow(settings));
     setDraftDist(settings.distanceKm || "");
     setDraftElev(settings.raceElevation || 0);
     setDraftStyle(isStyleId(settings.planStyle) ? settings.planStyle : null);
@@ -267,12 +271,13 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       : { availabilityMode: "custom" as const, availDays: ps.length, availTime: draftBand };
     const ratio = { runWalkRunSec: draftRatio.runSec, runWalkWalkSec: draftRatio.walkSec };
     const afterRace = recentRace({plan, participations: races?.participations, runs, settings}, ymd(new Date()));
+    const whyFor = (date: string, sameGoal: boolean) => whyForGoal(settings, draftWhy, date, sameGoal);
     let built: Plan, nextSettings: SettingsState;
     if (draftKind === "improve") {
       // Keep improving: no race, no date. The reference distance sets the pace and the long runs.
       const choice = { kind: (plan?.goal?.kind === "block" ? "block" : "open") as "block" | "open", target: draftTarget, light: draftLight,
         distanceKm: Number(draftDist) || Number(settings.distanceKm) || 10 };
-      nextSettings = {...settings, planSessions: ps, planStyle: style, ...ratio, ...availMeta, ...openSettingsPatch(choice)};
+      nextSettings = {...settings, planSessions: ps, planStyle: style, ...whyFor("", !settings.raceDate), ...ratio, ...availMeta, ...openSettingsPatch(choice)};
       built = buildOpenPlan(nextSettings, choice, {runs, races: secondaryRaces(races?.participations || [], null), afterRace, startNow: !plan});
     } else {
       const date = draftDate    || settings.raceDate;
@@ -284,6 +289,8 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       const sameAsTarget  = date === settings.raceDate && Number(dist) === Number(settings.distanceKm);
       const targetEditionId = sameAsPrefill ? planPrefill.editionId : (sameAsTarget ? (settings.targetEditionId ?? null) : null);
       nextSettings = {...settings, planSessions: ps, raceDate: date, goalSec: goal, distanceKm: dist, raceElevation: Number(elev) || 0, targetEditionId, planStyle: style,
+        // The same race, its date moved or not: the distance says so when there is no catalogue link.
+        ...whyFor(date, !!settings.raceDate && !planPrefill && Number(dist) === Number(settings.distanceKm)),
         ...ratio, ...availMeta, ...(openNow ? {goalKind: "race" as const, openTarget: undefined, lightPlan: false} : {})};
       const secRaces = secondaryRaces(races?.participations || [], targetEditionId);
       built = buildPlan(date, goal, ps, dist, elev, {recentRuns: runs, races: secRaces, mainEditionId: targetEditionId, style, level: settings.trainingLevel,
@@ -319,7 +326,13 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   if (plan && pending) {
     return <RebuildPreview diff={diffPlans(plan, pending.plan, today)} raceDate={String(pending.settings.raceDate)}
       onApply={() => commitBuild(pending)} onBack={() => setPending(null)}
-      onKeep={() => { setPending(null); if (promoting) cancelPromote(); else setEditing(false); }}/>;
+      onKeep={() => {
+        // The reason is not part of the plan: keeping the plan must not discard an edit to it.
+        const why = draftWhy.trim();
+        const sameGoal = (draftKind === "race" ? draftDate || settings.raceDate : "") === (settings.raceDate ?? "");
+        if (!promoting && sameGoal && why !== whyNow(settings)) saveSettings({...settings, why, whyFor: settings.raceDate ?? ""});
+        setPending(null); if (promoting) cancelPromote(); else setEditing(false);
+      }}/>;
   }
 
   // ── Edit / setup screen ───────────────────────────────────────────────────
@@ -423,6 +436,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
               <GoalConfigurator distanceKm={draftDist} goalSec={draftGoal} onChange={setDraftGoal}/>
             </div>
             )}
+            <div className="mt-4"><WhyField value={draftWhy} onChange={setDraftWhy} race={draftKind === "race"}/></div>
           </AccordionSection>}
 
           {/* 2 · Availability */}

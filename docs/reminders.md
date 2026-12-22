@@ -118,6 +118,18 @@ A runner who never starts therefore has about seven session notifications
 pending (plus the race's own reminder and the check-ins), not 32; `MAX_PENDING`
 still caps an active runner's long plan.
 
+### The runner's reason
+
+`why` arrives through `ReminderContext` (`docs/motivation.md`, Part 4). It is
+`whyNow(settings)` (`src/utils/why.ts`): the reason asked beside the goal by
+`WhyField`, while the goal it was written for (`settings.whyFor`, a race date
+or `""`) still stands. It is quoted back only where training has slipped: the
+smaller ask and the drift and race check-ins, in `body` as well as the
+expanded text, since iOS shows only `body`.
+
+A grant arriving on this device (`REMINDER_GRANT_EVENT`) re-runs both syncs:
+with the preference already on, nothing else would change.
+
 ### One non-session reminder: what's next
 
 `reminderSchedule` appends one entry, id `reminderId("whatsnext:" + race date)`,
