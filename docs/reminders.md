@@ -81,45 +81,49 @@ Designed in `docs/motivation.md` (Part 2); the rules live in
 - **The ladder.** Each session gets a rung from how many current-build
   sessions before it went untouched with no run logged since: normal, then
   (from `SMALL_ASK_AFTER`) "just 15 minutes", then one `drift` check-in (at
-  `CHECKIN_AFTER`, or two idle weeks) that opens `ChangePlanSheet`, then
-  nothing. The schedule is written assuming the future stays untouched: any
-  activity opens the app, which rebuilds it. The check-in belongs to the one
-  session where the threshold is first crossed, so once that moment has passed
-  it is never sent again and the runner is left alone.
-- **What resets it**, all derived, nothing stored: a done or skipped session, a
-  logged run on or after a session's date (`ctx.runs`), and a rebuild (carried
-  sessions are `past-` prefixed and do not count). A hand edit or a coach edit
-  does not.
-- **Quiet has one exception**: a `race` check-in `RACE_CHECKIN_DAYS` before the
-  main race, only if the reminders were already quiet by then.
+  `CHECKIN_AFTER`, or two idle weeks once a smaller ask has gone out) that
+  opens `ChangePlanSheet`, then nothing. The check-in belongs to the one
+  session where the threshold is first crossed.
+- **The future is assumed untouched, except for importers.** The schedule is
+  written ahead as if no session will be answered; opening the app rebuilds it.
+  A runner whose runs arrive by import (`ctx.imports`: a watch, Health
+  Connect, a file) can train for weeks without opening it, so for them only
+  sessions already in the past count, and future ones never escalate.
+- **What resets it**, all derived: a done session, a skipped one once its day
+  has come (skipping ahead is not activity), a logged run on or after a
+  session's date (`ctx.runs`), and a rebuild (carried sessions are `past-`
+  prefixed, which after a mid-week rebuild includes the rest of that week).
+- **What is never counted**: sessions before `ctx.since`, the one piece of
+  state, per device (`REMINDER_LADDER_SINCE_KEY`). It is set to today by the
+  first sync on a device (so an update or a second phone never starts a runner
+  in silence), by turning reminders on, and by tapping a check-in (opening it
+  is an answer, whatever the runner then changes).
+- **Quiet is quiet**: the race's own reminder and "what's next" are not sent
+  into it. The one exception is a `race` check-in `RACE_CHECKIN_DAYS` before
+  the main race, when the reminders were quiet or on the drift check-in by
+  then. Settings' card says "Paused" rather than "nothing planned".
 - **Runs left** (`src/utils/runsLeft.ts`, the one definition, also Home's race
   card): untouched training runs up to the main race, shown from
-  `RUNS_LEFT_WINDOW_DAYS` out. The race's name is used only when short enough
-  not to truncate the title.
+  `RUNS_LEFT_WINDOW_DAYS` out. The title carries the count but never the
+  race's name (it truncates in every language); the name, when short, is in
+  the text.
 - **The tip**: one line on evening-before reminders, picked by session id so a
   re-sync never changes it.
-- The effect's key carries the newest run's date and the race's name, so a
-  logged run re-syncs the schedule.
+- The effect's key carries the newest run's date, the race's name and whether
+  the runner imports, so a logged run re-syncs the schedule.
 
 A runner who never starts therefore has about seven session notifications
 pending (plus the race's own reminder and the check-ins), not 32; `MAX_PENDING`
 still caps an active runner's long plan.
 
-### The runner's reason and the projection
+### The runner's reason
 
-Both arrive through `ReminderContext` and are optional (`docs/motivation.md`,
-Parts 4 and 5):
-
-- `why` (`settings.why`, asked beside the goal by `WhyField`) is quoted back
-  only where training has slipped: the smaller ask and the two check-ins.
-- `projection` (`goalProjection`, `src/utils/goalProjection.ts`) is one line in
-  the expanded text of a normal training-run reminder firing within
-  `PROJECTION_LEAD_DAYS` (it is baked at schedule time). It uses
-  Stats' models for the goal race over its own fixed 12 weeks (so the two can
-  differ by a run at the window's edge), gated on 4 timed runs in 4 weeks and one in
-  the last 2; a gap is always printed with the goal beside it, and never on the
-  smaller ask or after the race. A gain compares the same model at both ends
-  and needs the earlier month to pass the same gate.
+`why` arrives through `ReminderContext` (`docs/motivation.md`, Part 4). It is
+`whyNow(settings)` (`src/utils/why.ts`): the reason asked beside the goal by
+`WhyField`, while the goal it was written for (`settings.whyFor`, a race date
+or `""`) still stands. It is quoted back only where training has slipped: the
+smaller ask and the drift and race check-ins, in `body` as well as the
+expanded text, since iOS shows only `body`.
 
 A grant arriving on this device (`REMINDER_GRANT_EVENT`) re-runs both syncs:
 with the preference already on, nothing else would change.
@@ -127,9 +131,9 @@ with the preference already on, nothing else would change.
 ### One non-session reminder: what's next
 
 `reminderSchedule` appends one entry, id `reminderId("whatsnext:" + race date)`,
-for a plan that carries a recovery (`plan.recovery.until`): the evening before /
-morning of the day after the last easy day (the same `fireAt` and lead-time
-preference), only when reminders are on and the time is still ahead. It lives on
+for a plan that carries a recovery (`plan.recovery.until`): the day after the last easy day at the
+reminder time, whatever the lead (the evening before, Home still shows the
+recovery, so a tap would find nothing to answer), only when reminders are on and the time is still ahead. It lives on
 the plan that carries the recovery, so answering "what's next" with a new plan
 drops it on the next sync; "Not now" leaves it, which is fine for a one-off.
 Copy: `reminders.notif.whatsNext*`.

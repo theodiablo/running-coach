@@ -5,6 +5,7 @@ import { INPUT_CLS, DISCLAIMER_VERSION, DISCLAIMER_URL, LIVE_SHARE_KEY } from ".
 import { LANGS, setLocale, currentLang, isLangId, type LangId } from "../i18n";
 import { AvailabilityEditor } from "../components/AvailabilityEditor";
 import { WhyField } from "../components/WhyField";
+import { whyNow } from "../utils/why";
 import { GoalConfigurator } from "../components/GoalConfigurator";
 import { StylePicker } from "../components/StylePicker";
 import { runWalkConfig, type RunWalkConfig } from "../utils/runwalk";
@@ -136,7 +137,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const [distanceKm,    setDist] = useState<string | number>(settings.distanceKm || "");
   const [raceElevation, setElev] = useState<string | number>(settings.raceElevation || 0);
   const [goalSec,       setGoal] = useState<string | number>(settings.goalSec || "");
-  const [why,           setWhy]  = useState(settings.why ?? "");
+  const [why,           setWhy]  = useState(whyNow(settings));
   // Availability: Simple (day count + duration band, coach places days) is the beginner default; Custom is the exact
   // editor. Both feed the weekly-load meter and resolve to planSessions on save. Drafts start null and track a
   // distance/level-aware suggestion until touched.
@@ -338,7 +339,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const fitTarget = selKey === "more" ? "healthy" as const : "further" as const;
   const finishTraining = () => {
     setRaceDate(""); setDist(fitDist); setGoal(""); setElev(0); setTargetEditionId(undefined); setPickedLabel("");
-    go("week", {raceDate: "", distanceKm: fitDist, goalSec: "", raceElevation: 0, targetEditionId: null, goalKind: "block", openTarget: fitTarget, trainingLevel: level});
+    go("week", {raceDate: "", distanceKm: fitDist, goalSec: "", raceElevation: 0, targetEditionId: null, goalKind: "block", openTarget: fitTarget, trainingLevel: level, why: "", whyFor: ""});
   };
 
   // Complete from the summary. HR is included only if the user entered any.
@@ -672,7 +673,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
               <LevelTiles value={level} onChange={setLevel} missing={levelMissing}/>
               <GoalConfigurator distanceKm={distanceKm} goalSec={goalSec} onChange={setGoal}/>
               <WhyField value={why} onChange={setWhy} race/>
-              <button onClick={() => (level ? go("week", {goalSec, trainingLevel: level, why: why.trim()}) : setLevelMissing(true))}
+              <button onClick={() => (level ? go("week", {goalSec, trainingLevel: level, why: why.trim(), whyFor: raceDate}) : setLevelMissing(true))}
                 className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
               </button>

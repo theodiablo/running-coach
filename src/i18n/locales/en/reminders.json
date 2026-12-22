@@ -4,10 +4,6 @@
     "tomorrow": "Training tomorrow",
     "whatsNext": "What's next?",
     "whatsNextBody": "Your recovery is over. Pick what to train for next, or just keep improving.",
-    "runTomorrow": "Run tomorrow",
-    "runToday": "Run today",
-    "runsTo_one": "{{day}} · last run before {{race}}",
-    "runsTo_other": "{{day}} · {{count}} runs to {{race}}",
     "raceDay": "race day",
     "smallTomorrow": "Tomorrow: just 15 minutes",
     "smallToday": "Today: just 15 minutes",
@@ -19,13 +15,11 @@
     "raceSoon": "{{race}} is in two weeks",
     "raceSoonGeneric": "Race day is in two weeks",
     "raceSoonBody": "Want a plan for the time left?",
-    "youSaid": "You said: “{{why}}”.",
-    "gained_one": "You've gained {{count}} min on your {{goal}} goal this month.",
-    "gained_other": "You've gained {{count}} min on your {{goal}} goal this month.",
-    "onCourse": "On course for your {{goal}} goal.",
-    "estimate": "Current estimate {{est}}, goal {{goal}}.",
-    "closeGap_one": "{{count}} run to close the gap.",
-    "closeGap_other": "{{count}} runs to close the gap."
+    "runsToTomorrow_one": "Tomorrow · last run before race day",
+    "runsToTomorrow_other": "Run tomorrow · {{count}} to race day",
+    "runsToToday_one": "Today · last run before race day",
+    "runsToToday_other": "Run today · {{count}} to race day",
+    "youSaid": "You said: “{{why}}”."
   },
   "tips": {
     "general": [
@@ -55,14 +49,15 @@
     "toggleDesc": "A nudge before each planned session, so the plan does not quietly drift.",
     "checkins": "Plan check-ins come with them: rare, only when your plan needs a decision.",
     "checkinsAndroid": "You can mute each kind separately in your phone's notification settings.",
-    "muted": "Training reminders are muted in your phone's notification settings. Turn them back on there.",
+    "muted": "Training reminders are muted in your phone's notification settings. Turn them back on there, or switch them off here.",
     "time": "Remind me at",
     "lead": "When",
     "leadEveningBefore": "Evening before",
     "leadMorningOf": "Morning of",
     "nextUp": "Next reminder: {{when}}",
     "nonePlanned": "No reminder scheduled yet. Build a plan and the next session will be queued.",
-    "denied": "Notifications are turned off for this app. Enable them in your device settings, then flip this back on."
+    "denied": "Notifications are turned off for this app. Enable them in your device settings, then flip this back on.",
+    "paused": "Paused until your next run or a change to your plan."
   },
   "disclosure": {
     "title": "Training reminders",
@@ -73,7 +68,7 @@
     "accept": "Turn on reminders",
     "cancel": "Not now",
     "introStretch": "Running Coach can send you a <bold>stretching reminder the morning after a long run</bold>.",
-    "bullet2Stretch": "It only comes after a long run or a race, and disappears if you have already stretched.",
+    "bullet2Stretch": "It only comes after a long run or a race, and disappears if you have already stretched that morning.",
     "titleStretch": "Stretching reminders"
   },
   "onboarding": {
@@ -84,6 +79,7 @@
     "labelRace": "Why this race? (optional)",
     "labelOpen": "Why are you training? (optional)",
     "placeholder": "Finish with my brother",
-    "hint": "We'll remind you of this when training gets hard. It appears in your notifications."
+    "hint": "We'll remind you of this when training gets hard. It appears in your notifications.",
+    "hintWeb": "If you use the phone app, we'll remind you of this when training gets hard."
   }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ReminderContext } from "../utils/sessionReminders";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, LogOut, MessageSquare, Star } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
@@ -39,8 +40,8 @@ type SettingsModalProps = {
   showToast?: ((msg: string, type?: string) => void) | undefined;
   scanImportsNow?: (() => Promise<number>) | undefined;
   plan?: Plan | null | undefined;
-  // The newest logged run's date: the reminder preview reads it (a run resets the ladder).
-  lastRunDate?: string | undefined;
+  // The reminder scheduler's inputs, for the Notifications card's preview.
+  reminderCtx?: ReminderContext | undefined;
   // Open straight onto a sub-page. Every nudge that sends the user here is
   // about one specific setting (the tracker's HR prompt means Integrations,
   // the plan builder's means Training profile), and the hub menu is a dead end
@@ -63,7 +64,7 @@ const trackSettingsPage = (page: string, direct: boolean) => { if (TRACKED_PAGES
 // mounts on top and registers its OWN dismiss handler, so back/Escape pops one level.
 // Flows that replace the whole screen (backup, restore, delete account, coach) close
 // settings first; RunningCoach wires their handlers that way.
-export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, lastRunDate, canRate = false, onRate, publicName, onPublicNameSaved, clearGroupNews, isPremium = false, premiumOpen = false, premiumUntil = null, onRefreshPremium = async () => null}: SettingsModalProps) {
+export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, reminderCtx, canRate = false, onRate, publicName, onPublicNameSaved, clearGroupNews, isPremium = false, premiumOpen = false, premiumUntil = null, onRefreshPremium = async () => null}: SettingsModalProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
   useEffect(() => { prefetchCloudStatus(); }, []);
@@ -160,7 +161,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
           )}
           {page === "training" && (
             <TrainingProfilePage settings={settings} saveSettings={saveSettings}
-              userContext={userContext} saveUserContext={saveUserContext} onOpenCoach={onOpenCoach} plan={plan} lastRunDate={lastRunDate}/>
+              userContext={userContext} saveUserContext={saveUserContext} onOpenCoach={onOpenCoach} plan={plan} reminderCtx={reminderCtx}/>
           )}
           {page === "premium" && premiumVisible && (
             <PremiumPage premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium} source={initialPage === "premium" ? "teaser" : "hub"}/>

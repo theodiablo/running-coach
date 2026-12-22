@@ -12,6 +12,9 @@ vi.mock("../notify/sessionReminders", () => ({
   hasReminderGrant: () => localStorage.getItem(SESSION_NOTIF_AUTH_KEY) === "1",
   refreshReminderGrant: async () => localStorage.getItem(SESSION_NOTIF_AUTH_KEY) === "1",
   requestReminderPermission: (...a: unknown[]) => requestReminderPermission(...a as []),
+  ladderSince: () => "",
+  resetLadderSince: () => {},
+  REMINDER_GRANT_EVENT: "rc-reminder-grant",
 }));
 
 const { OnboardingReminderRow } = await import("./OnboardingReminderRow");
