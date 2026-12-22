@@ -111,7 +111,7 @@ type LiveRunTrackerProps = {
 function Stat({ label, value, pulseKey, sub, valueCls = "text-fg" }: { label: string; value: ReactNode; pulseKey?: number | undefined; sub?: ReactNode; valueCls?: string }) {
   return (
     <div className="bg-surface rounded-xl px-2 py-2.5 text-center">
-      <p key={pulseKey} className={"text-2xl font-bold leading-tight tabular-nums " + valueCls + (pulseKey != null ? " animate-tick" : "")}>{value}</p>
+      <p key={pulseKey} className={"text-2xl font-bold leading-tight tabular-nums whitespace-nowrap " + valueCls + (pulseKey != null ? " animate-tick" : "")}>{value}</p>
       <p className="text-2xs text-fg-muted uppercase tracking-wide">{label}</p>
       {sub != null && <p className="text-2xs text-fg-faint tabular-nums">{sub}</p>}
     </div>
