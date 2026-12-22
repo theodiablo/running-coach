@@ -3,6 +3,9 @@ import { Trans, useTranslation } from "react-i18next";
 import { Check, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { StretchFigure } from "../components/StretchFigure";
 import { ConfirmButtons } from "../components/ModalPrimitives";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Tag } from "../components/ui/Tag";
 import { Modal } from "../components/ui/Modal";
 import { useDismissable } from "../hooks/useDismissable";
 import { useKeepAwake } from "../hooks/useKeepAwake";
@@ -190,9 +193,9 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
     <div className="fixed inset-0 bg-page z-[60] flex flex-col animate-slide-up">
       <header className="flex items-center gap-2 px-3 border-b border-line-subtle shrink-0"
         style={{ height: "calc(48px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
-        <button onClick={requestClose} aria-label={t("stretch.player.close")} className="text-fg-muted hover:text-fg p-1.5">
+        <Button variant="ghost" iconOnly onClick={requestClose} aria-label={t("stretch.player.close")}>
           <X size={20}/>
-        </button>
+        </Button>
         <div className="flex-1 min-w-0 text-center">
           <p className="text-sm font-semibold truncate">{routineName}</p>
           {!done && <p className="text-2xs text-fg-muted tabular-nums">{t("stretch.player.progress", { n: pos.index + 1, total: steps.length })}</p>}
@@ -216,9 +219,7 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
             {playedSec >= MIN_LOGGED_SEC ? t("stretch.player.doneBody", { min: Math.max(1, Math.round(playedSec / 60)) }) : t("stretch.player.doneShort")}
           </p>
           <p className="text-xs text-fg-faint">{weekCount > 0 ? t("stretch.sheet.week", { count: weekCount }) : t("stretch.sheet.weekNone")}</p>
-          <button onClick={onFinish} className="mt-3 px-6 py-2.5 rounded-xl bg-raised hover:bg-raised-hover text-sm font-semibold">
-            {t("stretch.player.doneClose")}
-          </button>
+          <Button variant="secondary" size="lg" onClick={onFinish} className="mt-3">{t("stretch.player.doneClose")}</Button>
         </div>
       ) : (
         <div className="flex-1 min-h-0 overflow-y-auto">
@@ -232,15 +233,15 @@ export function StretchPlayer({ routine, voice, onVoiceChange, weekCount, onComp
               ))}
             </div>
 
-            <div className="relative bg-surface rounded-2xl flex items-center justify-center" style={{ height: "min(38vh, 300px)" }}>
+            <Card padding="none" className="relative flex items-center justify-center" style={{ height: "min(38vh, 300px)" }}>
               <StretchFigure move={step.move} side={step.side} animate={running} bg="#1e293b"
                 className="h-full max-h-full aspect-square" label={name(step.move)}/>
               {step.side && (
-                <span className="absolute top-2.5 right-2.5 text-2xs font-bold uppercase tracking-wider text-stretch-fg-pale bg-stretch-bright/15 border border-stretch-bright/35 rounded-full px-2 py-0.5">
+                <Tag tone="stretch" size="md" className="absolute top-2.5 right-2.5">
                   {t(step.side === "left" ? "stretch.player.left" : "stretch.player.right")}
-                </span>
+                </Tag>
               )}
-            </div>
+            </Card>
 
             <div aria-live="polite">
               <p className="text-lg font-bold leading-tight">{name(step.move)}</p>
