@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReminderContext } from "../../utils/sessionReminders";
 import { useTranslation, Trans } from "react-i18next";
 import { Card } from "../../components/ui/Card";
 import { INPUT_CLS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_WARN_CHARS, USER_CONTEXT_NOTICE_CHARS } from "../../constants";
@@ -17,9 +18,10 @@ type TrainingProfilePageProps = {
   saveUserContext: (context: UserContextState) => void;
   onOpenCoach?: (() => void) | undefined;
   plan?: Plan | null | undefined;
+  reminderCtx?: ReminderContext | undefined;
 };
 
-export function TrainingProfilePage({ settings, saveSettings, userContext, saveUserContext, onOpenCoach, plan }: TrainingProfilePageProps) {
+export function TrainingProfilePage({ settings, saveSettings, userContext, saveUserContext, onOpenCoach, plan, reminderCtx }: TrainingProfilePageProps) {
   const { t } = useTranslation();
   const sourceMemory = userContext?.notes || "";
   const [memorySource, setMemorySource] = useState(sourceMemory);
@@ -40,7 +42,7 @@ export function TrainingProfilePage({ settings, saveSettings, userContext, saveU
         <HRZones settings={settings} saveSettings={saveSettings}/>
       </Card>
 
-      <SessionRemindersCard settings={settings} saveSettings={saveSettings} plan={plan ?? null}/>
+      <SessionRemindersCard settings={settings} saveSettings={saveSettings} plan={plan ?? null} reminderCtx={reminderCtx}/>
 
       <Card className="space-y-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-fg-soft">{t("stretch.settings.title")}</p>

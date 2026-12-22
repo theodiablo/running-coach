@@ -3,7 +3,38 @@
     "today": "Training today",
     "tomorrow": "Training tomorrow",
     "whatsNext": "What's next?",
-    "whatsNextBody": "Your recovery is over. Pick what to train for next, or just keep improving."
+    "whatsNextBody": "Your recovery is over. Pick what to train for next, or just keep improving.",
+    "raceDay": "race day",
+    "smallTomorrow": "Tomorrow: just 15 minutes",
+    "smallToday": "Today: just 15 minutes",
+    "smallBody": "It still counts.",
+    "stillTime_one": "There is still one run to get in before {{race}}.",
+    "stillTime_other": "Start now and you still get {{count}} runs in before {{race}}.",
+    "drift": "Your plan has moved on without you",
+    "driftBody": "Two taps to fit it to where you are now.",
+    "raceSoon": "{{race}} is in two weeks",
+    "raceSoonGeneric": "Race day is in two weeks",
+    "raceSoonBody": "Want a plan for the time left?",
+    "runsToTomorrow_one": "Tomorrow · last run before race day",
+    "runsToTomorrow_other": "Run tomorrow · {{count}} to race day",
+    "runsToToday_one": "Today · last run before race day",
+    "runsToToday_other": "Run today · {{count}} to race day"
+  },
+  "tips": {
+    "general": [
+      "Lay your kit out tonight.",
+      "Pick your route now, so tomorrow is just going.",
+      "Block the time in your calendar.",
+      "Tell someone you're running tomorrow."
+    ],
+    "long": [
+      "Plan where you'll get water.",
+      "Pick a loop that passes home, so you can cut it short."
+    ],
+    "hard": [
+      "Find a flat stretch for the fast parts.",
+      "The warm-up is part of the session: start slow."
+    ]
   },
   "kinds": {
     "session": "Training reminders",
@@ -23,7 +54,8 @@
     "leadMorningOf": "Morning of",
     "nextUp": "Next reminder: {{when}}",
     "nonePlanned": "No reminder scheduled yet. Build a plan and the next session will be queued.",
-    "denied": "Notifications are turned off for this app. Enable them in your device settings, then flip this back on."
+    "denied": "Notifications are turned off for this app. Enable them in your device settings, then flip this back on.",
+    "paused": "Paused until your next run."
   },
   "disclosure": {
     "title": "Training reminders",

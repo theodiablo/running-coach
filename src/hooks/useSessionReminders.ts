@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { SESSION_NOTIF_DISCLOSED_KEY } from "../constants";
 import { prefsFrom } from "../utils/sessionReminders";
-import { hasReminderGrant, refreshReminderGrant, requestReminderPermission } from "../notify/sessionReminders";
+import { hasReminderGrant, refreshReminderGrant, requestReminderPermission, resetLadderSince } from "../notify/sessionReminders";
 import { channelMuted } from "../notify/kinds";
 import { track } from "../telemetry";
 import type { SettingsState } from "../types";
@@ -44,7 +44,8 @@ export function useSessionReminders(settings: SettingsState, saveSettings: (sett
     const ok = granted || await requestReminderPermission();
     setGranted(ok);
     if (!ok) { setDenied(true); return; }
-    if (!prefs.enabled) { saveSettings({ ...settings, sessionReminders: true }); track("session_reminders_toggled", { on: true, from }); }
+    // A fresh opt-in starts the ladder today: sessions that never had a reminder are not counted.
+    if (!prefs.enabled) { resetLadderSince(); saveSettings({ ...settings, sessionReminders: true }); track("session_reminders_toggled", { on: true, from }); }
   };
 
   const onToggle = () => {

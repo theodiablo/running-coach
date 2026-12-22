@@ -10,6 +10,8 @@ vi.mock("../notify/sessionReminders", () => ({
   hasReminderGrant: () => localStorage.getItem(SESSION_NOTIF_AUTH_KEY) === "1",
   refreshReminderGrant: async () => localStorage.getItem(SESSION_NOTIF_AUTH_KEY) === "1",
   requestReminderPermission: (...a: unknown[]) => requestReminderPermission(...a as []),
+  ladderSince: () => "",
+  resetLadderSince: () => {},
 }));
 
 const channelMuted = vi.fn(async () => false);
@@ -145,6 +147,19 @@ describe("timing controls", () => {
     const saveSettings = renderCard({sessionReminders: true});
     fireEvent.change(screen.getByLabelText("When"), {target: {value: "0"}});
     expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({reminderLeadDays: 0}));
+  });
+});
+
+describe("reminders that went quiet", () => {
+  it("says they are paused, not that there is no plan", () => {
+    localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
+    const far = new Date(); far.setDate(far.getDate() + 3);
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const back = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+    const gone = Array.from({length: 8}, (_, i) => ({id: "p" + i, date: back(20 - i), type: "EASY", desc: "Easy", km: 5, pace: 360}));
+    const quiet = {weeks: [{weekNumber: 1, startDate: back(20), phase: "base", sessions: [...gone, {id: "a", date: iso(far), type: "EASY", desc: "Easy", km: 5, pace: 360}]}]} as unknown as Plan;
+    render(<SessionRemindersCard settings={{sessionReminders: true} as SettingsState} saveSettings={vi.fn()} plan={quiet}/>);
+    expect(screen.getByText(/Paused until your next run\./i)).toBeInTheDocument();
   });
 });
 

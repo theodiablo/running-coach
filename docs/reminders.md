@@ -73,6 +73,51 @@ Web gets nothing here, and the card is **absent** rather than disabled — there
 nothing a browser user could do with it. Native reach is roughly 10 of 25 users
 today; that limitation is understood and accepted for v1.
 
+### The ladder, runs left, tips and check-ins
+
+Designed in `docs/motivation.md` (Part 2); the rules live in
+`reminderSchedule`:
+
+- **The ladder.** Each session gets a rung from how many current-build
+  sessions before it went untouched with no run logged since: normal, then
+  (from `SMALL_ASK_AFTER`) "just 15 minutes", then one `drift` check-in (at
+  `CHECKIN_AFTER`, or two idle weeks once a smaller ask has gone out) that
+  opens `ChangePlanSheet`, then nothing. The check-in belongs to the one
+  session where the threshold is first crossed.
+- **The future is assumed untouched, except for importers.** The schedule is
+  written ahead as if no session will be answered; opening the app rebuilds it.
+  A runner whose runs arrive by import (`ctx.imports`: a watch, Health
+  Connect, a file) can train for weeks without opening it, so for them only
+  sessions already in the past count, and future ones never escalate.
+- **What resets it**, all derived: a done session, a skipped one once its day
+  has come (skipping ahead is not activity), a logged run on or after a
+  session's date (`ctx.runs`), and a rebuild (carried sessions are `past-`
+  prefixed, which after a mid-week rebuild includes the rest of that week).
+- **What is never counted**: sessions before `ctx.since`, the one piece of
+  state, per device (`REMINDER_LADDER_SINCE_KEY`). It is set to today by the
+  first sync that can deliver on a device (so an update or a second phone
+  never starts a runner in silence; it is dropped while reminders are off or
+  the OS grant is gone, and at sign-out), by turning reminders on, and by
+  tapping a check-in (opening it
+  is an answer, whatever the runner then changes).
+- **Quiet is quiet**: the race's own reminder and "what's next" are not sent
+  into it. The one exception is a `race` check-in `RACE_CHECKIN_DAYS` before
+  the main race, when the reminders were quiet or on the drift check-in by
+  then. Settings' card says "Paused" rather than "nothing planned".
+- **Runs left** (`src/utils/runsLeft.ts`, the one definition, also Home's race
+  card): untouched training runs up to the main race, shown from
+  `RUNS_LEFT_WINDOW_DAYS` out. The title carries the count but never the
+  race's name (it truncates in every language); the name, when short, is in
+  the text.
+- **The tip**: one line on evening-before reminders, picked by session id so a
+  re-sync never changes it.
+- The effect's key carries the newest run's date, the race's name and whether
+  the runner imports, so a logged run re-syncs the schedule.
+
+A runner who never starts therefore has about seven session notifications
+pending (plus the race's own reminder and the check-ins), not 32; `MAX_PENDING`
+still caps an active runner's long plan.
+
 ### One non-session reminder: what's next
 
 `reminderSchedule` appends one entry, id `reminderId("whatsnext:" + race date)`,
@@ -204,7 +249,7 @@ Three independent routes, none of which can strand a pending reminder:
    run-recording notification's channel — so muting them in system settings
    silences reminders only and leaves the live-run notification intact. On iOS
    the app-level notification switch does the same. The card reads the channel
-   back (`channelMuted`): a muted channel shows the toggle off with a line
+   back (`channelMuted`): a muted channel keeps the switch on (it can still turn the preference off) with a line
    saying where to turn it back on, since the app cannot unmute it.
 3. **Revoking the OS permission.** Every sync calls `refreshReminderGrant()`,
    which asks `LocalNotifications.checkPermissions()` and re-caches the answer,

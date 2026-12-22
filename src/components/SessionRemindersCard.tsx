@@ -4,7 +4,8 @@ import { BellRing } from "lucide-react";
 import { isAndroid, isNative } from "../native";
 import { INPUT_CLS, LABEL_CLS } from "../constants";
 import { fmt, ymd } from "../utils/format";
-import { DEFAULT_REMINDER_PREFS, nextReminderPreview } from "../utils/sessionReminders";
+import { DEFAULT_REMINDER_PREFS, nextReminderPreview, type ReminderContext } from "../utils/sessionReminders";
+import { ladderSince } from "../notify/sessionReminders";
 import { useSessionReminders } from "../hooks/useSessionReminders";
 import { SessionReminderDisclosure } from "../modals/SessionReminderDisclosure";
 import type { Plan, SettingsState } from "../types";
@@ -14,18 +15,25 @@ type SessionRemindersCardProps = {
   settings: SettingsState;
   saveSettings: (settings: SettingsState) => void;
   plan: Plan | null;
+  // What the scheduler is given, so the preview matches what will fire.
+  reminderCtx?: ReminderContext | undefined;
 };
 
 // The Notifications card: a switch per kind the runner can turn off here (docs/motivation.md). Shells only: absent on
 // web, where there is nothing to turn on. The preference is synced; the OS grant is
 // per-device, so enabling on a second phone re-runs the disclosure and the prompt there.
-export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRemindersCardProps) {
+export function SessionRemindersCard({ settings, saveSettings, plan, reminderCtx }: SessionRemindersCardProps) {
   const { t } = useTranslation();
   const { prefs, on, checked, denied, muted, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "settings");
   const now = useNow();
   if (!isNative) return null;
 
-  const preview = on ? nextReminderPreview(plan, prefs, new Date(now)) : null;
+  const preview = on ? nextReminderPreview(plan, prefs, new Date(now), { ...reminderCtx, since: ladderSince() }) : null;
+
+  // Sessions ahead but nothing queued: the reminders went quiet (docs/reminders.md, "The ladder").
+  // From the day after tomorrow: a nearer session's reminder may simply have fired already.
+  const soon = ymd(new Date(now + 2 * 86400000));
+  const paused = on && !preview && !!plan?.weeks?.some(w => w.sessions.some(s => s.date >= soon && !s.done && !s.skipped));
 
   return (
     <Card className="space-y-3">
@@ -74,7 +82,7 @@ export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRe
           <p className="text-xs text-fg-faint">
             {preview
               ? t("reminders.settings.nextUp", {when: fmt.sht(ymd(preview)) + " · " + prefs.time})
-              : t("reminders.settings.nonePlanned")}
+              : t(paused ? "reminders.settings.paused" : "reminders.settings.nonePlanned")}
           </p>
           <p className="text-xs text-fg-faint">
             {t("reminders.settings.checkins")}{isAndroid ? " " + t("reminders.settings.checkinsAndroid") : ""}

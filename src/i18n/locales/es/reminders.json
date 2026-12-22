@@ -3,7 +3,38 @@
     "today": "Entrenamiento hoy",
     "tomorrow": "Entrenamiento mañana",
     "whatsNext": "¿Y ahora qué?",
-    "whatsNextBody": "Tu recuperación ha terminado. Elige para qué entrenar ahora, o sigue mejorando sin más."
+    "whatsNextBody": "Tu recuperación ha terminado. Elige para qué entrenar ahora, o sigue mejorando sin más.",
+    "raceDay": "la carrera",
+    "smallTomorrow": "Mañana: solo 15 minutos",
+    "smallToday": "Hoy: solo 15 minutos",
+    "smallBody": "También cuenta.",
+    "stillTime_one": "Aún queda una sesión antes de {{race}}.",
+    "stillTime_other": "Empieza ahora y aún caben {{count}} sesiones antes de {{race}}.",
+    "drift": "Tu plan ha seguido sin ti",
+    "driftBody": "Dos toques para ajustarlo a donde estás ahora.",
+    "raceSoon": "{{race}} es en dos semanas",
+    "raceSoonGeneric": "La carrera es en dos semanas",
+    "raceSoonBody": "¿Quieres un plan para el tiempo que queda?",
+    "runsToTomorrow_one": "Mañana · última sesión antes de la carrera",
+    "runsToTomorrow_other": "Sesión mañana · {{count}} antes de la carrera",
+    "runsToToday_one": "Hoy · última sesión antes de la carrera",
+    "runsToToday_other": "Sesión hoy · {{count}} antes de la carrera"
+  },
+  "tips": {
+    "general": [
+      "Deja la ropa preparada esta noche.",
+      "Elige el recorrido ahora, así mañana solo queda salir.",
+      "Reserva el hueco en tu calendario.",
+      "Dile a alguien que mañana sales a correr."
+    ],
+    "long": [
+      "Piensa dónde vas a tener agua.",
+      "Elige un circuito que pase por casa, por si quieres acortar."
+    ],
+    "hard": [
+      "Busca un tramo llano para las partes rápidas.",
+      "El calentamiento es parte de la sesión: empieza suave."
+    ]
   },
   "kinds": {
     "session": "Recordatorios de entrenamiento",
@@ -23,7 +54,8 @@
     "leadMorningOf": "La mañana del día",
     "nextUp": "Próximo recordatorio: {{when}}",
     "nonePlanned": "Todavía no hay recordatorios programados. Crea un plan y la próxima sesión entrará en cola.",
-    "denied": "Las notificaciones están desactivadas para esta app. Actívalas en los ajustes de tu dispositivo y vuelve a encender esto."
+    "denied": "Las notificaciones están desactivadas para esta app. Actívalas en los ajustes de tu dispositivo y vuelve a encender esto.",
+    "paused": "En pausa hasta tu próximo entrenamiento."
   },
   "disclosure": {
     "title": "Recordatorios de entrenamiento",

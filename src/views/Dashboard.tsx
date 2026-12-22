@@ -9,6 +9,7 @@ import { fmt, ymd } from "../utils/format";
 import { describeSession } from "../utils/sessionDesc";
 import { computeBadges, nextBadge } from "../utils/badges";
 import { overdueSessions, nextSession } from "../utils/overdue";
+import { runsLeft } from "../utils/runsLeft";
 import { canRecordSession, planSessionPrefill, sessionMeta, sessionRecorderActivity } from "../utils/plan";
 import { candidateRuns, canMoveSessionTo, dayGap, raceRunCandidates, type SavedRun } from "../utils/sessionMatch";
 import { planPhase } from "../utils/planPhase";
@@ -157,6 +158,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const raceD    = new Date(settings.raceDate + "T00:00:00");
   const hasRace = !!(settings.raceDate && settings.distanceKm);
   const daysLeft = Math.max(0, Math.ceil((raceD.getTime() - today.getTime()) / 86400000));
+  const toRace = runsLeft(plan ?? null, todayStr);
   // The soonest secondary race folded into the plan before the main race — a
   // checkpoint to flag under the main-race countdown.
   const stretch = !recorderOpen
@@ -464,6 +466,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           <div className="text-right">
             <p className="text-5xl font-black text-accent-fg leading-none">{daysLeft}</p>
             <p className="text-fg-muted text-xs mt-1">{t("dashboard.race.daysToGo")}</p>
+            {!!toRace?.count && <p className="text-accent-fg-soft text-xs mt-0.5">{t("dashboard.race.runsLeft", {count: toRace.count})}</p>}
           </div>
         </div>
         {nextRace && (

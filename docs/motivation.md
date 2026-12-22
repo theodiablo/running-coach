@@ -1,7 +1,7 @@
 # Motivation: notifications that help a runner start, and keep going
 
-**Status: Part 1 is built (`docs/reminders.md` holds how); Parts 2 to 5 are
-design only.** This doc is the shared understanding before the code. The open
+**Status: Parts 1 and 2 are built (`docs/reminders.md` holds how); Parts 3 to 5
+are design only.** This doc is the shared understanding before the code. The open
 questions were decided by the maintainer on 2026-12-21; each is marked
 **Decided** where it sits.
 
@@ -119,10 +119,19 @@ untouched (neither done nor skipped) with no run logged since.
 |---|---|---|
 | 0–2 | the normal reminder (2b–2d) | Training reminders |
 | 3–5 | **a smaller ask**: "Tomorrow: just 15 minutes. It still counts." plus "still time" (2c) and the runner's own reason (Part 4) | Training reminders |
-| 6, or 14 days without a run | **one check-in**, instead of that reminder: "Your plan has moved on without you. Two taps to fit it to where you are now." Opens `ChangePlanSheet` | Plan check-ins |
-| after the check-in | **quiet.** No more reminders until the runner does something: logs a run, marks a session, or changes the plan | none |
+| 6, or 14 days without a run once the smaller ask has gone out | **one check-in**, instead of that reminder: "Your plan has moved on without you. Two taps to fit it to where you are now." Opens `ChangePlanSheet` | Plan check-ins |
+| after the check-in | **quiet.** No more reminders until the runner does something: logs a run, marks a session, rebuilds the plan, or opens the check-in | none |
 
 - A session marked **skipped** is not untouched: the runner answered.
+- "Changes the plan" means a rebuild (goal, availability, style): it is what the
+  check-in opens, and the only plan change the schedule can see without storing
+  anything. Moving one session by hand does not reset the ladder.
+- Sessions from before reminders could reach the runner are never counted:
+  turning reminders on, installing this version, or opening a check-in starts
+  the count from that day (`docs/reminders.md`).
+- Runners whose runs arrive by import are not assumed idle while the app is
+  closed.
+- Quiet also silences the race's own reminder and "what's next".
 - **It needs no state and works offline.** The whole schedule is written ahead
   (up to 32 reminders). Each future reminder is written *assuming the sessions
   before it stay untouched*: if the runner does run, they open the app, the

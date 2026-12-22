@@ -7,6 +7,8 @@
     "summary": "{{distance}} km · objectif {{goal}} · {{pace}}/km",
     "summaryNoGoal": "{{distance}} km · pas d'objectif de temps",
     "daysToGo": "jours restants",
+    "runsLeft_one": "1 séance restante",
+    "runsLeft_other": "{{count}} séances restantes",
     "nextUp": "À suivre : ",
     "daysShort": "{{days}} j",
     "setupLabel": "Ton plan",

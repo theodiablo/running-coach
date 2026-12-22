@@ -1,8 +1,9 @@
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { isNative, isAndroid } from "../native";
-import { SESSION_NOTIF_AUTH_KEY } from "../constants";
+import { SESSION_NOTIF_AUTH_KEY, REMINDER_LADDER_SINCE_KEY } from "../constants";
+import { ymd } from "../utils/format";
 import { requestRunNotifications } from "../geo/notifications";
-import { reminderSchedule, type ReminderPrefs } from "../utils/sessionReminders";
+import { reminderSchedule, type ReminderContext, type ReminderPrefs } from "../utils/sessionReminders";
 import { NOTIF_KINDS, cancelKinds, ensureChannel, type NotifKind } from "./kinds";
 import type { Plan } from "../types";
 
@@ -62,16 +63,30 @@ export async function requestReminderPermission(): Promise<boolean> {
 
 const cancelOurs = () => cancelKinds(OURS);
 
-async function doSync(plan: Plan | null, prefs: ReminderPrefs): Promise<void> {
+// The day the ladder starts counting on this device: sessions before reminders could reach the
+// runner here (before the first sync, a fresh opt-in, an answered check-in) are never held against them.
+export function ladderSince(): string {
+  try { return localStorage.getItem(REMINDER_LADDER_SINCE_KEY) ?? ""; } catch { return ""; }
+}
+const clearLadderSince = () => {
+  try { localStorage.removeItem(REMINDER_LADDER_SINCE_KEY); } catch { /* storage unavailable */ }
+};
+export function resetLadderSince(): void {
+  try { localStorage.setItem(REMINDER_LADDER_SINCE_KEY, ymd(new Date())); } catch { /* storage unavailable */ }
+}
+
+async function doSync(plan: Plan | null, prefs: ReminderPrefs, ctx: ReminderContext): Promise<void> {
   try {
     // Off, or not granted on this device: make sure nothing is left pending.
     // The grant is re-read from the OS, not trusted from the cache, so a
     // revoked permission tears the schedule down instead of scheduling silently.
-    if (!prefs.enabled || !(await refreshReminderGrant())) { await cancelOurs(); return; }
+    // Not deliverable: the ladder's start day goes too, so sessions from this stretch never count.
+    if (!prefs.enabled || !(await refreshReminderGrant())) { await cancelOurs(); clearLadderSince(); return; }
 
     await cancelOurs();
 
-    const due = reminderSchedule(plan, prefs, new Date());
+    if (!ladderSince()) resetLadderSince();
+    const due = reminderSchedule(plan, prefs, new Date(), {...ctx, since: ladderSince()});
     if (!due.length) return;
     for (const kind of OURS) if (due.some(r => r.kind === kind)) await ensureChannel(kind);
 
@@ -85,7 +100,7 @@ async function doSync(plan: Plan | null, prefs: ReminderPrefs): Promise<void> {
         iconColor: "#F97316",
         channelId: NOTIF_KINDS[r.kind].channel,
         schedule: {at: r.at, allowWhileIdle: false},
-        extra: {kind: NOTIF_KINDS[r.kind].tag, target: r.target, sessionId: r.sessionId},
+        extra: {kind: NOTIF_KINDS[r.kind].tag, target: r.target, stage: r.stage, sessionId: r.sessionId},
       })),
     });
   } catch { /* diagnostics only — a reminder must never break the app */ }
@@ -99,14 +114,15 @@ let queue: Promise<void> = Promise.resolve();
 // Recompute the whole pending set from the plan and hand it to the OS. Cancel-then-
 // schedule, not a diff: a full replace is the only version that cannot leave a reminder
 // behind for a session that was rebuilt, completed or deleted.
-export function syncSessionReminders(plan: Plan | null, prefs: ReminderPrefs): Promise<void> {
+export function syncSessionReminders(plan: Plan | null, prefs: ReminderPrefs, ctx: ReminderContext = {}): Promise<void> {
   if (!isNative) return Promise.resolve();
-  queue = queue.then(() => doSync(plan, prefs));
+  queue = queue.then(() => doSync(plan, prefs, ctx));
   return queue;
 }
 
 // Drop every pending reminder (opt-out, sign-out).
 export async function clearSessionReminders(): Promise<void> {
   if (!isNative) return;
+  clearLadderSince();
   await cancelOurs();
 }
