@@ -4,6 +4,7 @@ import { PRIVACY_URL } from "../constants";
 import { PermissionPrimerButtons } from "../components/ModalPrimitives";
 import { Modal } from "../components/ui/Modal";
 import { BetaBadge } from "../components/BetaBadge";
+import { Notice } from "../components/ui/Notice";
 
 type HrSensorDisclosureProps = { onAccept: () => void; onCancel: () => void };
 
@@ -21,9 +22,7 @@ export function HrSensorDisclosure({ onAccept, onCancel }: HrSensorDisclosurePro
         <BetaBadge label={t("settings.newBeta")} />
       </div>
       <div className="p-4 space-y-3 text-sm text-fg-subtle">
-        <div className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2 text-xs leading-snug text-warn-fg-pale">
-          {t("settings.hrDisclosure.warning")}
-        </div>
+        <Notice tone="warn">{t("settings.hrDisclosure.warning")}</Notice>
         <p>
           <Trans i18nKey="settings.hrDisclosure.intro" components={{ bold: <strong /> }} />
         </p>

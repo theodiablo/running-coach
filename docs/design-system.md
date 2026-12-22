@@ -73,7 +73,7 @@ the scale.
 | `Chip` | Toggle and filter pills | `on` (required, sets `aria-pressed`, shows the state in colour); `variant` tint (filters) / solid (a picked value); `size` pill (rounded filter pill) / sm / md (44px tall, touch target) / cell (fills a grid cell: days, durations); `suggested` draws the coach's pick as a dashed outline until it is on. `action` for a chip that does something instead of toggling (removes a filter, opens the filter panel): same look, no pressed state announced. |
 | `Tag` | A static label: "Trail", "On your list", "in 46 days" | `tone` neutral (a fact) / accent (the runner's own target) / ok / warn / solid, plus info / danger / stretch / build for plan phases; `size` sm/md. Never tappable. |
 | `Disclosure` | A bordered row that unfolds a section of the page | Owns its open state; children render only while open. |
-| `Segmented` | One-of-N as equal cells (language, units) | A `radiogroup` with one tab stop: arrow keys move focus, Space/Enter picks (a pick can be costly, e.g. switching language); `label` names the group. `variant` cells (a choice in a card) / track (one strip that switches what the screen shows) / track-inset (that strip inside a card); `tabs` when the options are views of the screen, announced as a tablist. |
+| `Segmented` | One-of-N as equal cells (language, units) | A `radiogroup` with one tab stop: arrow keys move focus, Space/Enter picks (a pick can be costly, e.g. switching language); `label` names the group. `variant` cells (a choice in a card) / track (one strip that switches what the screen shows) / track-inset (that strip inside a card); `tabs` when the options are views of the screen, announced as a tablist; `size="sm"` for four or more options in a narrow sheet; `disabled` for the whole group. |
 | `RowButton` | A row that opens something or picks an action | `variant` list (flush, inside a `Card padding="none"`, chevron by default) / inset (a well among a card's other controls, chevron by default) / boxed (a standalone choice in a sheet); `icon`, `title`, `description`, `trailing` (null for none). |
 | `RadioRow` | One option of a radiogroup with a hint | Wrap the set in `role="radiogroup"` + `aria-label`. Each row is its own tab stop (no arrow keys yet). |
 | `RadioTile` | One option of a radiogroup laid out as a grid of tiles (training level, time per run) | Same wrapper as `RadioRow`. `tone` ok/danger only for an answer that is itself good or bad news (the health check). `center` for short options three to a row; the default without a `description`. |
@@ -85,8 +85,8 @@ between children). There is no class merging, so a colour, padding or radius
 passed in fights the variant's own classes in CSS order. Need a different look?
 Add a variant.
 
-Out of scope for primitives (bespoke for a reason): the recorders
-(`RecorderChrome`, `HoldCtrl`, their layout invariants), `BottomNav` and its FAB,
+Out of scope for primitives (bespoke for a reason): the recorders' live
+controls (`Ctrl`, `HoldCtrl`, the control rows, `RecorderSheet`'s shell), `BottomNav` and its FAB,
 map floaters, `OnboardingWizard`, the marketing page, the public watch pages'
 brand pieces (promo, store buttons, header pills; their forms and confirms use
 primitives).

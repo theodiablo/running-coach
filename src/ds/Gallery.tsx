@@ -57,6 +57,7 @@ export default function Gallery() {
   const [unit, setUnit] = useState<"km" | "mi">("km");
   const [period, setPeriod] = useState<"week" | "month" | "year">("month");
   const [radio, setRadio] = useState<"in" | "out">("in");
+  const [secs, setSecs] = useState(60);
   const [name, setName] = useState("");
   const [open, setOpen] = useState<null | "sheet" | "panel" | "modal" | "page">(null);
   const close = () => setOpen(null);
@@ -132,6 +133,8 @@ export default function Gallery() {
           <Segmented tabs variant="track" label="View" value={period} onChange={setPeriod}
             options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "year", label: "Year" }]} />
           <Card><Segmented variant="track-inset" label="Distance unit" value={unit} onChange={setUnit} options={[{ value: "km", label: "km" }, { value: "mi", label: "miles" }]} /></Card>
+          <Card><Segmented variant="track-inset" size="sm" label="Small" value={secs} onChange={setSecs} options={[30, 60, 90, 120].map(v => ({ value: v, label: v + " s" }))} /></Card>
+          <Card><Segmented variant="track-inset" size="sm" disabled label="Unavailable" value={unit} onChange={setUnit} options={[{ value: "km", label: "km" }, { value: "mi", label: "miles" }]} /></Card>
         </Section>
 
         <Section id="tags" title="Tag">

@@ -4,6 +4,8 @@ import { HeartPulse } from "lucide-react";
 import { ConfirmButtons } from "./ModalPrimitives";
 import { Modal } from "./ui/Modal";
 import { BetaBadge } from "./BetaBadge";
+import { Button } from "./ui/Button";
+import { Notice } from "./ui/Notice";
 import { track } from "../telemetry";
 import type { HrNudgeChoice } from "../utils/hrNudge";
 
@@ -39,17 +41,14 @@ export function HrNudgeSheet({ choice, recorder, onDismiss, onConfigure, onDecli
         <BetaBadge label={t("tracker.hrNudge.newBeta")} />
       </div>
       <p className="text-sm text-fg-subtle">{copy.body}</p>
-      <p className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2 text-xs leading-snug text-warn-fg-pale">
-        {t("tracker.hrNudge.betaWarning")}
-      </p>
+      <Notice tone="warn">{t("tracker.hrNudge.betaWarning")}</Notice>
       <ConfirmButtons cancelLabel={t("common.notNow")} acceptLabel={copy.acceptLabel}
         onCancel={() => { answer("skip"); onDismiss(true); }}
         onAccept={() => { answer("accept"); onDismiss(false); onConfigure?.(); }} />
       {choice.allowOptOut && (
-        <button onClick={() => { answer("optOut"); onDismiss(true); onDecline?.(); }}
-          className="w-full text-center text-xs text-fg-faint hover:text-fg-subtle">
+        <Button variant="ghost" size="sm" fullWidth onClick={() => { answer("optOut"); onDismiss(true); onDecline?.(); }}>
           {t("tracker.hrNudge.optOut")}
-        </button>
+        </Button>
       )}
     </Modal>
   );

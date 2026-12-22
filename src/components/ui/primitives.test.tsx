@@ -67,9 +67,25 @@ describe("ui primitives", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("Segmented takes numbers, zero included", () => {
+    const onChange = vi.fn();
+    render(<Segmented label="Warn" value={0} onChange={onChange} options={[{ value: -1, label: "Never" }, { value: 0, label: "Above" }, { value: 5, label: "5 above" }]} />);
+    expect(screen.getByRole("radio", { name: "Above" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getAllByRole("radio").map(r => r.tabIndex)).toEqual([-1, 0, -1]);
+    fireEvent.click(screen.getByRole("radio", { name: "5 above" }));
+    expect(onChange).toHaveBeenCalledWith(5);
+  });
+
   it("Segmented stays reachable by Tab when the value matches no option", () => {
     render(<Segmented label="Pick" value="" onChange={() => {}} options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} />);
     expect(screen.getAllByRole("radio").map(r => r.tabIndex)).toEqual([0, -1]);
+  });
+
+  it("a disabled Segmented takes no pick", () => {
+    const onChange = vi.fn();
+    render(<Segmented disabled label="Warn" value={1} onChange={onChange} options={[{ value: 1, label: "One" }, { value: 2, label: "Two" }]} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Two" }));
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("RadioRow is a radio", () => {

@@ -16,6 +16,9 @@ import { LiveHrZone } from "../components/LiveHrZone";
 import { HRTarget } from "../components/HRTarget";
 import { Ctrl, HoldCtrl, CountdownOverlay, DiscardConfirm, RecorderExitBtn, MinimizedRecorderBar } from "../components/RecorderChrome";
 import { BetaBadge } from "../components/BetaBadge";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Chip } from "../components/ui/Chip";
 import { RunCelebration } from "./RunCelebration";
 import { celebrate } from "../utils/celebrationHistory";
 import type { Celebration } from "../utils/runCelebration";
@@ -235,11 +238,9 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
               no way to set a sensor up — on the screen where HR is the session.
               Same affordance as the run recorder's. */}
           {isNative && !hrSrc && state === "idle" && (
-            <button onClick={() => onConfigureHr?.()}
-              className="mt-2 mx-auto bg-surface hover:bg-raised rounded-xl px-3 py-2 flex items-center justify-center gap-2 transition-colors">
-              <HeartPulse size={16} className="text-fg-faint shrink-0" />
-              <span className="text-xs font-semibold text-accent-fg-soft">{t("tracker.hr.offChipCta")}</span>
-            </button>
+            <Chip action on={false} suggested size="md" className="mt-2" onClick={() => onConfigureHr?.()}>
+              <HeartPulse size={16} />{t("tracker.hr.offChipCta")}
+            </Chip>
           )}
         </div>
 
@@ -278,16 +279,14 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
 
       <div className="p-4 space-y-3 border-t border-line-subtle" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
         {state === "idle" && pending && (
-          <div className="bg-surface rounded-xl p-3 space-y-2 border border-line">
+          <Card variant="bordered" padding="sm" className="space-y-2">
             <p className="text-sm text-fg-soft">{t("tracker.indoor.resumeTitle")}
               <span className="text-fg-muted"> {t("tracker.indoor.resumeElapsed", { time: fmt.dur(Math.round(pending.accSec)) })}</span></p>
             <div className="flex gap-2">
-              <button onClick={rt.resumePrevious}
-                className="flex-1 bg-accent hover:bg-accent-strong text-fg py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.resume")}</button>
-              <button onClick={() => setConfirmRecovered(true)}
-                className="px-4 bg-raised hover:bg-raised-hover text-fg-soft py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.discard")}</button>
+              <Button className="flex-1" onClick={rt.resumePrevious}>{t("tracker.resume.resume")}</Button>
+              <Button variant="secondary" onClick={() => setConfirmRecovered(true)}>{t("tracker.resume.discard")}</Button>
             </div>
-          </div>
+          </Card>
         )}
 
         {state === "idle" && (

@@ -142,6 +142,52 @@ const onboarding = [
   ]),
 ];
 
+// The two recorders. The frozen clock keeps every timer at 0:00.
+const clearRecorder = async ({ page, settle }) => {
+  await page.context().clearPermissions();
+  // Reload first: leaving a running recorder writes its recovery buffer once more.
+  await page.reload();
+  await page.evaluate(() => ["rc_live_run", "rc_indoor_run"].forEach((k) => localStorage.removeItem(k)));
+  await page.reload(); await page.getByText("Up next", { exact: false }).first().waitFor({ timeout: 15000 }); await settle();
+};
+const recBtn = (page, name) => page.locator("div.fixed.inset-0.z-50").getByRole("button", { name, exact: true });
+const openTracker = async ({ page, settle }) => {
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 48.8566, longitude: 2.3522, accuracy: 8 });
+  await btn(page, "Add a run").click(); await page.getByText("Track a run").click();
+  await recBtn(page, "Start run").waitFor(); await settle();
+};
+const openIndoor = async ({ page, settle }) => {
+  await btn(page, "Add a run").click(); await page.getByText("Indoor session").click();
+  await btn(page, "Start session").waitFor(); await settle();
+};
+const startRun = async (c) => { await openTracker(c); await recBtn(c.page, "Start run").click(); await btn(c.page, "Pause").waitFor(); await c.settle(); };
+const pauseRun = async (c) => { await startRun(c); await btn(c.page, "Pause").click(); };
+const stopRun = async (c) => { await startRun(c); await btn(c.page, "Finish").click({ delay: 1700 }); await btn(c.page, "Continue", { exact: true }).waitFor(); };
+const startIndoor = async (c) => { await openIndoor(c); await btn(c.page, "Start session").click(); await btn(c.page, "Pause").waitFor(); };
+const recovered = async ({ page, settle }, key, open) => {
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ points: [], accSec: 754, savedAt: Date.now(), startedAt: Date.now() - 754000, hrSamples: [] })), key);
+  await open({ page, settle });
+};
+const recorder = [
+  { name: "130-rec-idle", run: openTracker },
+  { name: "133-rec-share-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Share/).first().click(); await c.settle(); } },
+  { name: "134-rec-tracking", run: startRun },
+  { name: "135-rec-paused", run: pauseRun },
+  { name: "136-rec-stopped", run: stopRun },
+  { name: "137-rec-discard-confirm", run: async (c) => { await stopRun(c); await btn(c.page, "Discard", { exact: true }).click(); } },
+  { name: "138-rec-minimized", run: async (c) => { await startRun(c); await btn(c.page, /^Back to the app/).click(); await c.settle(); } },
+  { name: "139-rec-recovery", run: (c) => recovered(c, "rc_live_run", openTracker) },
+  { name: "140-indoor-idle", run: openIndoor },
+  { name: "141-indoor-tracking", run: startIndoor },
+  { name: "142-indoor-stopped", run: async (c) => { await startIndoor(c); await btn(c.page, "Finish").click({ delay: 1700 }); await btn(c.page, "Continue", { exact: true }).waitFor(); } },
+  { name: "143-indoor-recovery", run: (c) => recovered(c, "rc_indoor_run", openIndoor) },
+  // These two save settings, so one runs last in its account and the other gets a fresh one.
+  { name: "131-rec-audio-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Audio guidance/).first().click(); const sw = c.page.getByRole("switch", { name: "Audio guidance" }); if (await sw.getAttribute("aria-checked") !== "true") await sw.click(); await c.settle(); } },
+].map((s) => ({ ...s, group: "signedIn", after: clearRecorder })).concat([
+  { group: "recEdit", name: "132-rec-workout-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Edit/).first().click(); await pick(c.page, "Intervals").click(); await c.settle(); } },
+]);
+
 const signedOut = [
   { name: "20-marketing-top", run: async ({ page, base }) => { await page.goto(base); await page.getByRole("button", { name: "Log in" }).waitFor({ timeout: 15000 }); } },
   { name: "21-login", run: async ({ page, settle }) => { await btn(page, "Log in").first().click(); await page.getByRole("textbox").first().waitFor(); await settle(); } },
@@ -225,5 +271,5 @@ const ds = [
 
 // Each group's starting point, run before its first screen so `--only` can pick any one of them.
 const onbStart = async ({ page, base }) => { await page.goto(base); await page.getByText(/^Step \d/).waitFor({ timeout: 15000 }); };
-export const groupStart = { signedIn: home, racing: home, ...Object.fromEntries(states.filter((s) => s.group !== "signedIn").map((s) => [s.group, homeAny])), newRace: onbStart, newFit: onbStart, newLive: onbStart, signedOut: null };
-export const screens = [...signedIn, ...racing, ...states, ...onboarding, ...signedOut, ...publicScreens, ...appScreens, ...ds];
+export const groupStart = { signedIn: home, recEdit: home, racing: home, ...Object.fromEntries(states.filter((s) => s.group !== "signedIn").map((s) => [s.group, homeAny])), newRace: onbStart, newFit: onbStart, newLive: onbStart, signedOut: null };
+export const screens = [...signedIn, ...racing, ...states, ...onboarding, ...recorder, ...signedOut, ...publicScreens, ...appScreens, ...ds];
