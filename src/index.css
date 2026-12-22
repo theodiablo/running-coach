@@ -105,9 +105,11 @@ textarea,
   --color-fg-dim: var(--color-slate-600);
   --color-on-accent: var(--color-slate-900);
   --color-scrim: var(--color-black);
+  --color-backdrop: var(--color-slate-950);
 
   --color-accent: var(--color-orange-500);
   --color-accent-strong: var(--color-orange-600);
+  --color-accent-stronger: var(--color-orange-700);
   --color-accent-fg: var(--color-orange-400);
   --color-accent-fg-soft: var(--color-orange-300);
   --color-accent-fg-pale: var(--color-orange-200);
@@ -127,6 +129,10 @@ textarea,
   --color-warn-fg-pale: var(--color-amber-200);
   --color-danger-fg-soft: var(--color-red-300);
   --color-info-bright: var(--color-sky-400);
+  --color-ok-strong: var(--color-emerald-600);
+  --color-ok-fg-pale: var(--color-emerald-200);
+  --color-danger-fg-pale: var(--color-red-200);
+  --color-info-fg-pale: var(--color-sky-200);
 
   --color-stretch: var(--color-teal-500);
   --color-stretch-bright: var(--color-teal-400);
@@ -148,6 +154,10 @@ textarea,
   --color-type-walk: var(--color-cyan-400);
   --color-type-other-tint: var(--color-violet-500);
   --color-type-other: var(--color-violet-400);
+
+  /* The Build phase; the other phases borrow status tokens. */
+  --color-phase-build-tint: var(--color-yellow-500);
+  --color-phase-build: var(--color-yellow-400);
 
   --color-ink: #0b1220;
   --color-navy: #111c33;

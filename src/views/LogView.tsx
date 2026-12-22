@@ -4,6 +4,9 @@ import { Check, Loader, Plus, Upload } from "lucide-react";
 import { fmt } from "../utils/format";
 import { track } from "../telemetry";
 import { RunFields } from "../components/RunFields";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Notice } from "../components/ui/Notice";
 import { runFormComplete, runFormErrors, runFormHasDetail, runFormToPatch, secToDur, setRunField, type RunFormValues } from "../utils/runForm";
 import { MAX_GPX_BYTES } from "../utils/gpx";
 import { fileProvider } from "../imports/providers/file";
@@ -78,8 +81,8 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
       // under the page title, several hundred pixels above the button they had
       // just pressed, then deleted itself after three seconds.
       setAttempted(true);
-      const bad = runFormErrors(f).km ? "km" : "duration";
-      formRef.current?.querySelector<HTMLElement>(`[data-field="${bad}"]`)
+      const bad = runFormErrors(f).km ? "km" : "dur";
+      formRef.current?.querySelector<HTMLElement>(`#log-${bad}`)
         ?.scrollIntoView?.({ behavior: "smooth", block: "center" });
       return;
     }
@@ -146,8 +149,7 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
     else reader.readAsText(file);
   };
 
-  const msgCls = "mb-4 py-2.5 px-4 rounded-xl text-sm text-center " +
-    (csvOk ? "bg-ok/15 text-ok-fg" : "bg-danger/15 text-danger-fg-soft");
+  const importMsg = csvMsg && <Notice tone={csvOk ? "success" : "error"} live className="mb-4">{csvMsg}</Notice>;
 
   // Logging a plan session: saving it also ticks the session off (RunningCoach's
   // onSaved), so the screen says so rather than letting it happen silently.
@@ -165,8 +167,8 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
   if (importing) return (
     <div className="p-4 max-w-lg mx-auto">
       <h2 className="text-xl font-bold mt-4 mb-5">{title}</h2>
-      {csvMsg && <div className={msgCls}>{csvMsg}</div>}
-      <div className="bg-surface rounded-2xl p-4 border border-line space-y-2.5">
+      {importMsg}
+      <Card variant="bordered" className="space-y-2.5">
         <p className="text-xs text-fg-faint">
           <Trans i18nKey="log.import.gpx"><span className="text-fg-subtle">FIT / GPX / TCX:</span> one activity with its route map, elevation and heart rate</Trans><br/>
           <Trans i18nKey="log.import.perActivity"><span className="text-fg-subtle">Get one run from Strava:</span> on strava.com open the activity, then ••• → Export Original (the .fit file) or Export GPX, and import the file here</Trans><br/>
@@ -174,16 +176,10 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
           <Trans i18nKey="log.import.strava"><span className="text-fg-subtle">Strava CSV:</span> Settings → My Account → Download or Delete → Request Archive</Trans>
         </p>
         <input ref={fRef} type="file" accept={fileProvider.fileAccept} onChange={handleFile} className="hidden"/>
-        <button onClick={() => fRef.current?.click()}
-          className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-medium transition-colors">
-          {t("log.import.chooseFile")}
-        </button>
+        <Button fullWidth onClick={() => fRef.current?.click()}>{t("log.import.chooseFile")}</Button>
         <p className="text-xs text-fg-faint">{t("log.import.dedupeNote")}</p>
-      </div>
-      <button onClick={() => setImporting(false)}
-        className="w-full mt-4 py-2.5 text-sm font-semibold text-fg-muted hover:text-fg-soft transition-colors">
-        {t("log.import.enterInstead")}
-      </button>
+      </Card>
+      <Button variant="ghost" fullWidth className="mt-4" onClick={() => setImporting(false)}>{t("log.import.enterInstead")}</Button>
     </div>
   );
 
@@ -191,7 +187,7 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
     <div className="p-4 max-w-lg mx-auto">
       <h2 className="text-xl font-bold mt-4 mb-5">{title}</h2>
 
-      {csvMsg && <div className={msgCls}>{csvMsg}</div>}
+      {importMsg}
 
       {/* Which session you're logging, and what saving will do to it. */}
       {session && (
@@ -238,22 +234,19 @@ export function LogView({addRuns, onDone, onSaved, prefill, runs, openImport}: L
       {/* Edited out of its own session's reach. Saying so beats a banner that
           silently vanishes, having promised a tick that is no longer coming. */}
       {linked && !fits && (
-        <p className="text-xs text-warn-fg/90 bg-warn/10 border border-warn/25 rounded-xl px-4 py-2.5 mb-5">
-          {t("log.session.noLongerFits", { date: fmt.sht(linked.date) })}
-        </p>
+        <Notice tone="warn" className="mb-5">{t("log.session.noLongerFits", { date: fmt.sht(linked.date) })}</Notice>
       )}
 
       <div className="space-y-4" ref={formRef}>
         <RunFields form={f} onChange={set} phScope="log.fields"
           errors={attempted ? runFormErrors(f) : null}
           detailsOpen={runFormHasDetail(INIT)}/>
-        <button onClick={submit} disabled={busy}
-          className="w-full bg-accent hover:bg-accent-strong disabled:opacity-50 text-fg py-3.5 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2">
+        <Button size="xl" fullWidth onClick={submit} disabled={busy}>
           {busy ? <Loader size={18} className="animate-spin"/> : session ? <Check size={18}/> : <Plus size={18}/>}
           {session ? t("log.saveAndTick") : t("log.saveRun")}
-        </button>
+        </Button>
         {attempted && !runFormComplete(f) && (
-          <p className="text-xs text-danger-fg-soft text-center -mt-2">{t("log.validation.fixAbove")}</p>
+          <p className="text-xs text-danger-fg text-center -mt-2">{t("log.validation.fixAbove")}</p>
         )}
         {/* The one place outside Settings that mentions file import: you have
             just said a run happened and didn't arrive on its own. */}

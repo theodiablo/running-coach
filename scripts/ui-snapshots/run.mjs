@@ -9,7 +9,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { FIXED_ISO, USER_ID, buildAppState, fakeSession } from "./fixtures.mjs";
+import { FIXED_ISO, USER_ID, buildAppState, buildRoute, fakeSession } from "./fixtures.mjs";
 import { compareDirs } from "./compare.mjs";
 import { groupStart, screens } from "./screens.mjs";
 
@@ -44,6 +44,7 @@ const json = (route, body, status = 200, headers = {}) =>
   route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*", ...headers }, body: JSON.stringify(body) });
 
 function supabaseHandler(ctx) {
+  let row = { data: ctx.blob, updated_at: "2026-10-14T09:00:00+00:00" };
   return async (route) => {
     const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
     if (m === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } });
@@ -51,14 +52,20 @@ function supabaseHandler(ctx) {
     if (p === "/auth/v1/user") return json(route, ctx.user);
     if (p.startsWith("/auth/v1/")) return json(route, { access_token: ctx.session.access_token, refresh_token: ctx.session.refresh_token, token_type: "bearer", expires_in: 31536000, expires_at: ctx.session.expires_at, user: ctx.user });
     if (p === "/rest/v1/app_state") {
-      if (m !== "GET") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
-      const row = { data: ctx.blob, updated_at: "2026-10-14T09:00:00+00:00" };
+      // A save must echo the row back: zero rows means "another device wrote first" and remounts the app.
+      if (m !== "GET") {
+        const seen = url.searchParams.get("updated_at");
+        if (seen && seen !== `eq.${row.updated_at}`) return json(route, []);
+        row = { ...row, ...req.postDataJSON() };
+        return json(route, [{ updated_at: row.updated_at }]);
+      }
       return json(route, req.headers().accept?.includes("pgrst.object") ? row : [row]);
     }
     if (p === "/rest/v1/profiles") {
       const row = { id: USER_ID, premium_until: null, premium_since: null, public_name: null };
       return json(route, req.headers().accept?.includes("pgrst.object") ? row : [row]);
     }
+    if (p === "/rest/v1/run_routes" && m === "GET" && url.searchParams.has("id")) return json(route, req.headers().accept?.includes("pgrst.object") ? buildRoute() : [buildRoute()]);
     if (p.startsWith("/rest/v1/rpc/")) return json(route, p.endsWith("race_field") ? { joined: 0 } : []);
     if (p.startsWith("/rest/v1/")) return req.headers().accept?.includes("pgrst.object") ? json(route, { code: "PGRST116", message: "no rows", details: "", hint: "" }, 406) : json(route, [], 200, { "content-range": "*/0" });
     if (p.startsWith("/functions/v1/")) return json(route, {});
@@ -139,6 +146,7 @@ async function main() {
       for (const s of list) {
         try {
           await s.run({ page, base, settle: () => settle(page) });
+          if (s.tall) await page.setViewportSize({ width: 390, height: 2000 });
           await settle(page);
           await page.screenshot({ path: path.join(outDir, `${s.name}.png`), animations: "disabled", caret: "hide", fullPage: !!s.fullPage });
           log("ok  ", s.name);
@@ -147,6 +155,7 @@ async function main() {
           failed.push(s.name);
           await page.screenshot({ path: path.join(outDir, `_failed-${s.name}.png`) }).catch(() => {});
         }
+        if (s.tall) await page.setViewportSize({ width: 390, height: 844 });
         await s.after?.({ page, settle: () => settle(page) }).catch(() => {});
       }
       await context.close();

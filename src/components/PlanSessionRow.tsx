@@ -72,7 +72,7 @@ export function PlanSessionRow({
       <div className="rounded-xl bg-surface/60 px-4 py-3 opacity-75 flex items-start gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-2xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-500/20 text-fg-muted">
+            <span className="text-2xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-fg-faint/20 text-fg-muted">
               {t("plan.session.skipped")}
             </span>
             <span className="text-xs text-fg-faint">{fmt.sht(s.date)}</span>

@@ -7,30 +7,32 @@ import { Field } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
 import { Notice, type NoticeTone } from "../components/ui/Notice";
 import { Page } from "../components/ui/Page";
+import { PanelSheet } from "../components/ui/PanelSheet";
 import { RadioRow, RowButton } from "../components/ui/RowButton";
 import { Segmented } from "../components/ui/Segmented";
 import { Sheet } from "../components/ui/Sheet";
 import { ConfirmButtons } from "../components/ModalPrimitives";
-import { INPUT_CLS } from "../constants";
+import { INPUT_CLS, INPUT_ERR_CLS } from "../constants";
 
 // Dev and PR-preview only (`?ds`): a living catalogue of the tokens and ui/ primitives. docs/design-system.md.
 
 const COLOURS: [string, string[]][] = [
   ["Surfaces", ["bg-page", "bg-surface", "bg-raised", "bg-raised-hover", "bg-ink", "bg-navy", "bg-navy-raised"]],
   ["Lines", ["bg-line-subtle", "bg-line", "bg-line-strong", "bg-line-hover"]],
-  ["Text", ["bg-fg", "bg-fg-strong", "bg-fg-soft", "bg-fg-subtle", "bg-fg-muted", "bg-fg-faint", "bg-fg-dim", "bg-on-accent", "bg-scrim"]],
-  ["Accent", ["bg-accent", "bg-accent-strong", "bg-accent-fg", "bg-accent-fg-soft", "bg-accent-fg-pale"]],
-  ["Status", ["bg-ok", "bg-ok-bright", "bg-ok-fg", "bg-warn", "bg-warn-bright", "bg-warn-fg", "bg-warn-fg-pale", "bg-danger", "bg-danger-strong", "bg-danger-stronger", "bg-danger-fg", "bg-danger-fg-soft", "bg-info", "bg-info-bright", "bg-info-fg"]],
+  ["Text", ["bg-fg", "bg-fg-strong", "bg-fg-soft", "bg-fg-subtle", "bg-fg-muted", "bg-fg-faint", "bg-fg-dim", "bg-on-accent", "bg-scrim", "bg-backdrop"]],
+  ["Accent", ["bg-accent", "bg-accent-strong", "bg-accent-stronger", "bg-accent-fg", "bg-accent-fg-soft", "bg-accent-fg-pale"]],
+  ["Status", ["bg-ok", "bg-ok-strong", "bg-ok-bright", "bg-ok-fg", "bg-ok-fg-pale", "bg-warn", "bg-warn-bright", "bg-warn-fg", "bg-warn-fg-pale", "bg-danger", "bg-danger-strong", "bg-danger-stronger", "bg-danger-fg", "bg-danger-fg-soft", "bg-danger-fg-pale", "bg-info", "bg-info-bright", "bg-info-fg", "bg-info-fg-pale"]],
   ["Stretching", ["bg-stretch", "bg-stretch-bright", "bg-stretch-fg", "bg-stretch-fg-pale"]],
   ["Session types", [
     "bg-type-easy", "bg-type-easy-tint", "bg-type-tempo", "bg-type-tempo-tint", "bg-type-intervals", "bg-type-intervals-tint",
     "bg-type-long", "bg-type-long-tint", "bg-type-race", "bg-type-race-tint", "bg-type-walk", "bg-type-walk-tint",
     "bg-type-other", "bg-type-other-tint",
   ]],
+  ["Plan phase", ["bg-phase-build", "bg-phase-build-tint"]],
 ];
 const SIZES = ["text-2xs", "text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl"];
-const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "danger", "success"];
-const BTN_SIZES: ButtonSize[] = ["sm", "md", "lg"];
+const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "danger", "quiet-danger", "success"];
+const BTN_SIZES: ButtonSize[] = ["sm", "md", "lg", "xl"];
 const TONES: NoticeTone[] = ["info", "accent", "warn", "error", "success"];
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -50,7 +52,7 @@ export default function Gallery() {
   const [period, setPeriod] = useState<"week" | "month" | "year">("month");
   const [radio, setRadio] = useState<"in" | "out">("in");
   const [name, setName] = useState("");
-  const [open, setOpen] = useState<null | "sheet" | "modal" | "page">(null);
+  const [open, setOpen] = useState<null | "sheet" | "panel" | "modal" | "page">(null);
   const close = () => setOpen(null);
 
   return (
@@ -126,6 +128,7 @@ export default function Gallery() {
             <RowButton icon={<Settings size={18} className="text-accent-fg" />} title="Account" description="Email, password, language" />
             <RowButton icon={<HeartPulse size={18} className="text-accent-fg" />} title="Training profile" description="Heart-rate zones, coach memory" />
           </Card>
+          <Card><RowButton variant="inset" icon={<Bell size={16} className="text-accent-fg" />} title="Public name" description="Off" /></Card>
           <RowButton variant="boxed" icon={<CalendarDays size={18} />} title="Change the days" description="Pick which days you train" />
           <div role="radiogroup" aria-label="Race field" className="space-y-2">
             <RadioRow checked={radio === "in"} onClick={() => setRadio("in")} title="Count me in" description="Others see that one more runner is going" />
@@ -148,13 +151,14 @@ export default function Gallery() {
             <input id="ds-name" className={INPUT_CLS} value={name} onChange={e => setName(e.target.value)} />
           </Field>
           <Field id="ds-km" label="Distance (km)" error="Enter a distance">
-            <input id="ds-km" className={INPUT_CLS} inputMode="decimal" aria-invalid aria-describedby="ds-km-err" />
+            <input id="ds-km" className={INPUT_ERR_CLS} inputMode="decimal" aria-invalid aria-describedby="ds-km-err" />
           </Field>
         </Section>
 
         <Section id="overlays" title="Overlays">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             <Button variant="secondary" onClick={() => setOpen("sheet")}>Sheet</Button>
+            <Button variant="secondary" onClick={() => setOpen("panel")}>Panel</Button>
             <Button variant="secondary" onClick={() => setOpen("modal")}>Modal</Button>
             <Button variant="secondary" onClick={() => setOpen("page")}>Page</Button>
           </div>
@@ -166,6 +170,12 @@ export default function Gallery() {
           <RowButton variant="boxed" icon={<MapPin size={18} />} title="Add the run's details" description="Distance, time, how it felt" onClick={close} />
           <RowButton variant="boxed" icon={<CalendarDays size={18} />} title="Just tick it off" onClick={close} />
         </Sheet>
+      )}
+      {open === "panel" && (
+        <PanelSheet title="Edit run" subtitle="Easy run · Tue 8 km" onClose={close}>
+          <Field id="ds-panel-km" label="Distance (km)"><input id="ds-panel-km" className={INPUT_CLS} /></Field>
+          <Button size="xl" fullWidth onClick={close}>Save changes</Button>
+        </PanelSheet>
       )}
       {open === "modal" && (
         <Modal onClose={close} label="Discard this run?">

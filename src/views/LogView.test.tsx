@@ -24,6 +24,19 @@ describe("LogView", () => {
     expect(screen.queryByText(/Indoor session/i)).not.toBeInTheDocument();
   });
 
+  it("takes the runner to the first field that still needs an answer", () => {
+    const scrolled: string[] = [];
+    const proto = HTMLElement.prototype as { scrollIntoView?: unknown }, had = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: HTMLElement) { scrolled.push(this.id); };
+    try {
+      setup();
+      fireEvent.click(screen.getByRole("button", { name: "Save run" }));
+      fireEvent.change(screen.getByLabelText("Distance (km)"), { target: { value: "8" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save run" }));
+      expect(scrolled).toEqual([screen.getByLabelText("Distance (km)").id, screen.getByLabelText("Duration").id]);
+    } finally { proto.scrollIntoView = had; }
+  });
+
   it("names the plan session being logged, and that saving ticks it off", () => {
     setup({ prefill: { date: "2026-08-18", type: "TEMPO", km: 8, pace: 310,
       session: { id: "w3-tue", wNum: 3, date: "2026-08-18", type: "TEMPO", desc: "Tempo 8km", km: 8, pace: 310 } } });

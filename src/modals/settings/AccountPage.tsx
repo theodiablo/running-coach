@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Upload, Trash2, Shield, Link2, RefreshCw, Loader, Copy, Check, ChevronRight, Users } from "lucide-react";
+import { Download, Upload, Trash2, Shield, Link2, RefreshCw, Loader, Copy, Check, Users } from "lucide-react";
+import { Button } from "../../components/ui/Button";
+import { Card } from "../../components/ui/Card";
+import { Field } from "../../components/ui/Field";
+import { RowButton } from "../../components/ui/RowButton";
 import { Segmented } from "../../components/ui/Segmented";
 import { LANGS, setLocale, currentLang, isLangId, type LangId } from "../../i18n";
-import { INPUT_CLS, PRIVACY_URL, DISCLAIMER_URL } from "../../constants";
+import { INPUT_CLS, LABEL_CLS, PRIVACY_URL, DISCLAIMER_URL } from "../../constants";
 import { getConsent, setConsent, getCrashConsent, setCrashConsent, track } from "../../telemetry";
 import { ToggleSwitch } from "../../components/ToggleSwitch";
 import { ShareLinkConfirm } from "../../components/ShareLinkConfirm";
@@ -112,53 +116,39 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
   return (
     <>
       {/* Identity */}
-      <div className="bg-surface rounded-2xl p-4 space-y-4">
-        <div>
-          <label className="text-xs text-fg-muted block mb-1.5">{t("settings.profile.name")}</label>
-          <input type="text" maxLength={40} value={name} placeholder={t("settings.profile.name")}
+      <Card className="space-y-4">
+        <Field id="settings-name" label={t("settings.profile.name")}>
+          <input id="settings-name" type="text" maxLength={40} value={name} placeholder={t("settings.profile.name")}
             onChange={e => setName(e.target.value)} onBlur={commitName}
             onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} className={INPUT_CLS}/>
-        </div>
+        </Field>
         {onOpenPublicName && (
-          <button type="button" onClick={onOpenPublicName}
-            className="w-full flex items-center gap-3 rounded-xl bg-page/50 hover:bg-page px-3 py-2.5 text-left transition-colors">
-            <Users size={16} className="text-accent-fg shrink-0"/>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-fg-soft">{t("settings.publicName.title")}</span>
-              <span className="block text-xs text-fg-muted truncate">{publicName === undefined ? "" : publicName || t("settings.publicName.off")}</span>
-            </span>
-            <ChevronRight size={16} className="text-fg-faint shrink-0"/>
-          </button>
+          <RowButton variant="inset" onClick={onOpenPublicName} icon={<Users size={16} className="text-accent-fg"/>}
+            title={t("settings.publicName.title")} description={publicName === undefined ? undefined : publicName || t("settings.publicName.off")}/>
         )}
         {onOpenSharedCards && (
-          <button type="button" onClick={onOpenSharedCards}
-            className="w-full flex items-center gap-3 rounded-xl bg-page/50 hover:bg-page px-3 py-2.5 text-left transition-colors">
-            <Link2 size={16} className="text-accent-fg shrink-0"/>
-            <span className="min-w-0 flex-1 text-sm font-semibold text-fg-soft">
-              {sharedCount == null ? t("settings.sharedCards.title") : t("settings.sharedCards.row", { count: sharedCount })}
-            </span>
-            <ChevronRight size={16} className="text-fg-faint shrink-0"/>
-          </button>
+          <RowButton variant="inset" onClick={onOpenSharedCards} icon={<Link2 size={16} className="text-accent-fg"/>}
+            title={sharedCount == null ? t("settings.sharedCards.title") : t("settings.sharedCards.row", { count: sharedCount })}/>
         )}
         <div>
-          <label className="text-xs text-fg-muted block mb-1.5">{t("settings.language.label")}</label>
+          <p className={LABEL_CLS} aria-hidden="true">{t("settings.language.label")}</p>
           <Segmented label={t("settings.language.label")} value={lang} onChange={pickLang}
             options={LANGS.map(l => ({ value: l.id, label: l.label }))}/>
         </div>
-      </div>
+      </Card>
 
       {/* Sign-in credentials. Hidden entirely when the session hasn't reached us
           (defensive — App only renders the app with one). */}
       {user && (
-        <div className="bg-surface rounded-2xl p-4 space-y-3">
+        <Card className="space-y-3">
           <p className="text-sm font-semibold text-fg-soft">{t("settings.account.signInTitle")}</p>
           <EmailSection user={user} showToast={showToast}/>
           <PasswordSection user={user} showToast={showToast}/>
-        </div>
+        </Card>
       )}
 
       {/* Privacy */}
-      <div className="bg-surface rounded-2xl p-4 space-y-3">
+      <Card className="space-y-3">
         <div className="flex items-center gap-2">
           <Shield size={15} className="text-accent-fg"/>
           <p className="text-sm font-semibold text-fg-soft">{t("settings.privacy.title")}</p>
@@ -188,30 +178,28 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
             {t("settings.privacy.disclaimerLink")}
           </a>
         </div>
-      </div>
+      </Card>
 
       {/* Live-run share link */}
       {shareToken && (
-        <div className="bg-surface rounded-2xl p-4 space-y-3">
+        <Card className="space-y-3">
           <div className="flex items-center gap-2">
             <Link2 size={15} className="text-accent-fg"/>
             <p className="text-sm font-semibold text-fg-soft">{t("liveShare.link.settingsTitle")}</p>
           </div>
-          <p className="font-mono text-xs text-sky-200 break-all">{watchUrl(shareToken).replace(/^https?:\/\//, "")}</p>
+          <p className="font-mono text-xs text-info-fg-pale break-all">{watchUrl(shareToken).replace(/^https?:\/\//, "")}</p>
           <p className="text-xs text-fg-muted leading-snug">{t("liveShare.link.settingsDesc")}</p>
-          <div className="flex gap-2">
-            <button onClick={() => { void copyLink(); }}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold bg-accent hover:bg-accent-strong text-fg">
+          <div className="flex flex-wrap gap-2">
+            <Button className="flex-[1_1_40%] whitespace-nowrap" onClick={() => { void copyLink(); }}>
               {copied ? <Check size={15}/> : <Copy size={15}/>}
               {t(copied ? "liveShare.link.copied" : "liveShare.link.copy")}
-            </button>
-            <button onClick={() => setConfirmReplace(true)} disabled={replacing}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft disabled:opacity-60">
+            </Button>
+            <Button variant="secondary" className="flex-[1_1_40%] whitespace-nowrap" onClick={() => setConfirmReplace(true)} disabled={replacing}>
               {replacing ? <Loader size={15} className="animate-spin"/> : <RefreshCw size={15}/>}
               {t("liveShare.link.replace")}
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       )}
       {confirmReplace && (
         <ShareLinkConfirm title={t("liveShare.link.replaceTitle")} body={t("liveShare.link.replaceBody")}
@@ -220,33 +208,30 @@ export function AccountPage({ settings, saveSettings, user, onBackup, onRestore,
       )}
 
       {/* Backup & restore */}
-      <div className="bg-surface rounded-2xl p-4 space-y-3">
+      <Card className="space-y-3">
         <p className="text-sm font-semibold text-fg-soft">{t("settings.backup.title")}</p>
         <p className="text-xs text-fg-muted">{t("settings.backup.desc")}</p>
         <div className="grid grid-cols-2 gap-2">
-          <button onClick={onBackup}
-            className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 transition-colors">
+          <Button variant="secondary" onClick={onBackup}>
             <Download size={15}/>{t("settings.backup.backupBtn")}
-          </button>
-          <button onClick={onRestore}
-            className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 transition-colors">
+          </Button>
+          <Button variant="secondary" onClick={onRestore}>
             <Upload size={15}/>{t("settings.backup.restoreBtn")}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* Deletion */}
       {onDeleteAccount && (
-        <div className="bg-surface rounded-2xl p-4 space-y-2">
+        <Card className="space-y-2">
           {/* In-app account deletion must be reachable on every platform:
               the App Store REQUIRES it for apps with account creation, and
               Play's data-deletion policy is happiest with it too. The flow
               is a plain Supabase RPC — nothing web-only about it. */}
-          <button onClick={onDeleteAccount}
-            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-danger-fg flex items-center justify-center gap-2 transition-colors">
+          <Button variant="quiet-danger" fullWidth onClick={onDeleteAccount}>
             <Trash2 size={15}/>{t("settings.deleteAccount.title")}
-          </button>
-        </div>
+          </Button>
+        </Card>
       )}
     </>
   );

@@ -86,7 +86,7 @@ export function FieldIntroCard({ candidates, goals, publicName, onSeen, onNameSa
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "acted" }); setSheet(true); }}
-          className="min-h-[40px] px-3.5 rounded-xl bg-info/15 text-sky-200 hover:bg-info/25 text-xs font-bold transition-colors">
+          className="min-h-[40px] px-3.5 rounded-xl bg-info/15 text-info-fg-pale hover:bg-info/25 text-xs font-bold transition-colors">
           {t("races.field.intro.choose")}
         </button>
         <button type="button" onClick={() => { track("hint_resolved", { hint: "race_field_intro", how: "dismissed" }); setGone(true); onSeen(); }}

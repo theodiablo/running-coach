@@ -244,6 +244,8 @@ export const VERT_COST = 8;
 // Shared Tailwind class strings for form controls, previously duplicated across
 // several components.
 export const INPUT_CLS = "w-full bg-raised border border-line-strong rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint";
+// Swapped, not appended: two border-* utilities tie on specificity, so the last one in the class list needn't win.
+export const INPUT_ERR_CLS = INPUT_CLS.replace("border-line-strong", "border-danger-fg");
 export const LABEL_CLS = "block text-xs text-fg-muted mb-1.5";
 
 // Colored accent bar per run type, shared by the dashboard and history list.

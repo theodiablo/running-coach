@@ -81,7 +81,7 @@ export function LiveRunStatus({ state }: { state: LiveRowState }) {
   return ended ? (
     <p className="text-sm text-center text-fg-muted">{t("liveShare.watch.ended")}</p>
   ) : quiet ? (
-    <p className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2 text-xs leading-snug text-amber-100 text-center">
+    <p className="rounded-xl border border-warn-bright/30 bg-warn-bright/10 px-3 py-2 text-xs leading-snug text-warn-fg-pale text-center">
       {t("liveShare.watch.signalLost")}
     </p>
   ) : (

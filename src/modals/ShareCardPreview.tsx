@@ -38,7 +38,7 @@ export function ShareCardPreview({ width, onOpen, ...source }: SharePreviewProps
     // A pointer shortcut only: "Share this run" below is the control assistive tech meets.
     <button type="button" tabIndex={-1} aria-hidden onClick={e => { e.stopPropagation(); onOpen(); }}
       className="mx-auto block rounded-xl shadow-2xl animate-scale-in">
-      <canvas ref={canvasRef} className="block rounded-xl bg-slate-950 border border-line"
+      <canvas ref={canvasRef} className="block rounded-xl bg-backdrop border border-line"
         style={{ width, height }} />
     </button>
   );

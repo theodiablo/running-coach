@@ -42,7 +42,7 @@ export function Badge({ badge, onClick }: BadgeProps) {
       {!u && (
         <>
           <div className="w-full h-1 bg-raised rounded-full overflow-hidden mt-0.5">
-            <div className="h-full bg-slate-500 rounded-full transition-[width] duration-500" style={{width: Math.round(badge.progress * 100) + "%"}}/>
+            <div className="h-full bg-fg-faint rounded-full transition-[width] duration-500" style={{width: Math.round(badge.progress * 100) + "%"}}/>
           </div>
           {badge.hint && <p className="text-2xs text-fg-faint">{badge.hint}</p>}
         </>

@@ -1,3 +1,4 @@
+/* oxlint-disable local/no-raw-palette -- developer log: event kinds are a rainbow, not roles */
 import { useState } from "react";
 import { RefreshCw, Trash2, Copy, ChevronDown, ChevronRight, EyeOff } from "lucide-react";
 import { getScanLog, clearScanLog, type ScanLogEntry, type ScanLogSession } from "../watch/scanLog";
