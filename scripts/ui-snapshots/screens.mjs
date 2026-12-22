@@ -92,7 +92,7 @@ const states = [
     { name: "64-session-delete", run: async (c) => { await plan(c); await btn(c.page, "Change", { exact: true }).first().click(); await c.settle(); await btn(c.page, /^Delete/).click(); await c.settle(); } },
     { name: "65-plan-edit-goal", fullPage: true, run: change(/^My race or goal/) },
     { name: "66-plan-edit-days", fullPage: true, run: change(/^The days I can run/) },
-    { name: "67-plan-preview", fullPage: true, run: async (c) => { await change(/^How hard it feels/)(c); await btn(c.page, /^Mostly easy/).click(); await btn(c.page, "Preview changes").click(); await c.settle(); } },
+    { name: "67-plan-preview", fullPage: true, run: async (c) => { await change(/^How hard it feels/)(c); await c.page.getByRole("radio", { name: /^Mostly easy/ }).click(); await btn(c.page, "Preview changes").click(); await c.settle(); } },
   ]),
   ...at("overdue", [
     { name: "70-home-overdue", fullPage: true, run: asOpened },
@@ -291,7 +291,7 @@ const recorder = [
   // These two save settings, so one runs last in its account and the other gets a fresh one.
   { name: "131-rec-audio-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Audio guidance/).first().click(); const sw = c.page.getByRole("switch", { name: "Audio guidance" }); if (await sw.getAttribute("aria-checked") !== "true") await sw.click(); await c.settle(); } },
 ].map((s) => ({ ...s, group: "recorder", after: clearRecorder })).concat([
-  { group: "recEdit", name: "132-rec-workout-sheet", run: async (c) => { await openTracker(c); await btn(c.page, /^Edit/).first().click(); await pick(c.page, "Intervals").click(); await c.settle(); } },
+  { group: "recEdit", name: "132-rec-workout-sheet", after: clearRecorder, run: async (c) => { await openTracker(c); await btn(c.page, /^Edit/).first().click(); await pick(c.page, "Intervals").click(); await c.settle(); } },
   // Leaves an unsaved session, which would cover or replace later screens: last in this account.
   { group: "recEdit", name: "44-indoor-review", tall: true, run: indoorReview },
 ]);
