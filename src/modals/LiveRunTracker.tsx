@@ -414,7 +414,7 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   const pendingStartRef = useRef<(() => void) | null>(null); // deferred Start/Resume action, run once consented/nudged
   const pendingHrCheckRef = useRef(false); // whether that deferred action should also offer the HR nudge
   const mountedRef = useRef(true);
-  useEffect(() => () => { mountedRef.current = false; }, []);
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
 
   const live = state === "tracking" || state === "paused";
   // Android refused the location service, so screen-off GPS isn't recording (docs/live-tracking.md).
