@@ -61,3 +61,21 @@ describe("RouteFinderSheet free taste", () => {
     await waitFor(() => expect(onPremiumRequired).toHaveBeenCalledOnce());
   });
 });
+
+describe("RouteFinderSheet picks", () => {
+  it("announces the terrain as one choice", () => {
+    mount();
+    fireEvent.click(screen.getByRole("radio", { name: "Hilly" }));
+    expect(screen.getByRole("radio", { name: "Hilly" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Rolling" })).not.toBeChecked();
+  });
+
+  it("saving a candidate does not select it", async () => {
+    h.suggest.mockResolvedValue({ status: "ok", routes: [route, { ...route, id: "r2" }] });
+    mount();
+    find();
+    const second = await screen.findByRole("button", { name: /route 2/i });
+    fireEvent.click(screen.getAllByRole("button", { name: /save/i })[1]!);
+    expect(second).toHaveAttribute("aria-pressed", "false");
+  });
+});
