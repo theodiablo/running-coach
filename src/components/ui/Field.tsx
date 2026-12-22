@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { LABEL_CLS } from "../../constants";
 
 type FieldProps = {
-  /** The control's id; the error line gets `${id}-err` for aria-describedby. */
+  /** The control's id; the error and hint lines get `${id}-err` / `${id}-hint` for aria-describedby. */
   id: string;
   label: ReactNode;
   hint?: ReactNode;
@@ -17,7 +17,7 @@ export function Field({ id, label, hint, error, className, children }: FieldProp
     <div className={className}>
       <label htmlFor={id} className={LABEL_CLS}>{label}</label>
       {children}
-      {hint && !error && <p className="text-2xs text-fg-faint mt-1">{hint}</p>}
+      {hint && !error && <p id={`${id}-hint`} className="text-2xs text-fg-faint mt-1">{hint}</p>}
       {error && <p id={`${id}-err`} className="text-xs text-danger-fg mt-1">{error}</p>}
     </div>
   );

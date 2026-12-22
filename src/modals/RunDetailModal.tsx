@@ -4,6 +4,9 @@ import { HandHeart, Pencil, Share2, X } from "lucide-react";
 import { RouteMap } from "../components/RouteMap";
 import { RunChart, Readout, Chip, ELEV_CLR, PACE_CLR, HR_CLR } from "../components/RunChart";
 import { EffortRow } from "../components/EffortRow";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Notice } from "../components/ui/Notice";
 import { useDismissable } from "../hooks/useDismissable";
 import { useRouteTrace } from "../hooks/useRouteTrace";
 import { buildRunSeries } from "../utils/runSeries";
@@ -37,10 +40,10 @@ type Props = {
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-surface rounded-xl p-4">
+    <Card>
       <p className="text-fg-muted text-xs">{label}</p>
       <p className="text-fg text-2xl font-bold mt-1">{value}</p>
-    </div>
+    </Card>
   );
 }
 
@@ -156,21 +159,12 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
       </div>
       <div className="flex items-center gap-2">
         {onEdit && (
-          <button onClick={onEdit} aria-label={t("progress.history.editRun")}
-            className="flex items-center justify-center text-fg-muted hover:text-fg p-1.5 rounded-lg border border-line hover:border-line-hover transition-colors">
-            <Pencil size={18} />
-          </button>
+          <Button iconOnly size="sm" variant="outline" onClick={onEdit} aria-label={t("progress.history.editRun")}><Pencil size={18} /></Button>
         )}
         {canShareImage() && !(route === undefined && hasGpsTrace) && (
-          <button onClick={() => setSharing(true)} aria-label={t("shareCard.open")}
-            className="flex items-center justify-center text-fg-muted hover:text-fg p-1.5 rounded-lg border border-line hover:border-line-hover transition-colors">
-            <Share2 size={18} />
-          </button>
+          <Button iconOnly size="sm" variant="outline" onClick={() => setSharing(true)} aria-label={t("shareCard.open")}><Share2 size={18} /></Button>
         )}
-        <button onClick={onClose} aria-label={t("common.close")}
-          className="flex items-center justify-center text-fg-muted hover:text-fg p-1.5 rounded-lg border border-line hover:border-line-hover transition-colors">
-          <X size={18} />
-        </button>
+        <Button iconOnly size="sm" variant="outline" onClick={onClose} aria-label={t("common.close")}><X size={18} /></Button>
       </div>
     </header>
   );
@@ -224,7 +218,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
               expandable className="h-56 rounded-xl overflow-hidden" />
 
             {/* Series toggles + combined chart + highlighted-point readout */}
-            <div className="bg-surface rounded-2xl p-4 space-y-3">
+            <Card className="space-y-3">
               <div className="flex flex-wrap gap-1">
                 {hasElev && <Chip on={show.elev} color={ELEV_CLR} label={t("progress.detail.series.elevation")}
                   onToggle={() => setShow(s => ({ ...s, elev: !s.elev }))} />}
@@ -235,7 +229,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
               </div>
               <RunChart series={series} show={show} hasElev={hasElev} hasHr={hasHr} onCursor={onCursor} />
               <Readout row={active != null ? (series[active] ?? null) : null} hasHr={hasHr} hasElev={hasElev} />
-            </div>
+            </Card>
           </>
         )}
 
@@ -244,7 +238,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
             Connect) still gets its zone breakdown; the distance-based chart/splits
             above stay GPS-only because they need a distance axis. */}
         {route && zoneTotal > 0 && (
-          <div className="bg-surface rounded-2xl p-4">
+          <Card>
             <p className="text-fg-muted text-sm font-medium mb-3">{t("progress.detail.zones.title")}</p>
             <div className="flex rounded-lg overflow-hidden h-4 mb-3">
               {zones.map(z => z.sec > 0 && (
@@ -265,7 +259,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         )}
 
         {/* Run/walk breakdown: what the RUNNING was, with the walk breaks taken
@@ -273,11 +267,11 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
             labelled an estimate — nothing on the run records which seconds were
             walked. */}
         {runWalk && (
-          <div className="bg-surface rounded-2xl p-4 space-y-3">
+          <Card className="space-y-3">
             <p className="text-fg-muted text-sm font-medium">{t("progress.detail.runWalk.title")}</p>
             <div className="grid grid-cols-2 gap-3">
               {([["running", runWalk.run, "text-ok-bright"], ["walking", runWalk.walk, "text-fg-subtle"]] as const).map(([key, part, clr]) => (
-                <div key={key} className="rounded-xl bg-page/60 p-3">
+                <Card key={key} variant="inset">
                   <p className="text-fg-muted text-xs">{t("progress.detail.runWalk." + key)}</p>
                   <p className={"text-xl font-bold mt-1 tabular-nums " + clr}>{fmt.pace(part.paceSecPerKm)}<span className="text-xs font-medium text-fg-faint">/km</span></p>
                   <p className="text-fg-muted text-xs mt-1 tabular-nums">
@@ -285,16 +279,16 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
                     {part.avgHr != null && " · " + t("progress.detail.tooltip.hr", { bpm: part.avgHr })}
                   </p>
                   <p className="text-fg-faint text-xs">{t("progress.detail.runWalk.segments", { count: part.bouts })}</p>
-                </div>
+                </Card>
               ))}
             </div>
             <p className="text-fg-faint text-xs leading-snug">{t("progress.detail.runWalk.note")}</p>
-          </div>
+          </Card>
         )}
 
         {/* Per-km splits (GPS only — needs a distance axis) */}
         {hasPoints && route && splits.length > 0 && (
-          <div className="bg-surface rounded-2xl p-4">
+          <Card>
             <p className="text-fg-muted text-sm font-medium mb-3">{t("progress.detail.splits.title")}</p>
             <table className="w-full text-sm">
               <thead>
@@ -316,7 +310,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
                 ))}
               </tbody>
             </table>
-          </div>
+          </Card>
         )}
 
         {/* Resolved but no map: an empty GPS route or no trace at all. Suppressed for
@@ -329,26 +323,24 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
         {/* A dropped sensor leaves a stream that measured part of the run. Say so
             here, so a short HR line reads as a dropout rather than as the run. */}
         {hasHr && coverage < 0.9 && (
-          <p className="text-xs text-warn-bright/90 bg-warn-bright/10 rounded-xl px-3 py-2">
-            {t("progress.detail.hrPartial", { pct: Math.round(coverage * 100) })}
-          </p>
+          <Notice tone="warn">{t("progress.detail.hrPartial", { pct: Math.round(coverage * 100) })}</Notice>
         )}
 
         {/* Best efforts + where they sit in the log. Not gated on a trace: a
             manually logged 5K still ranks, off its own time. */}
         {efforts.length > 0 && (
-          <div className="bg-surface rounded-2xl p-4 space-y-2">
+          <Card className="space-y-2">
             <p className="text-fg-muted text-sm font-medium">{t("bestEfforts.card.title")}</p>
             {efforts.map(e => <EffortRow key={e.key} effort={e} />)}
             {efforts.some(e => e.estimated) && <p className="text-fg-faint text-xs">{t("bestEfforts.card.estimated")}</p>}
-          </div>
+          </Card>
         )}
 
         {run.debrief && (
-          <div className="bg-surface rounded-2xl p-4 space-y-1.5">
+          <Card className="space-y-1.5">
             <p className="text-fg-muted text-sm font-medium">{t("coach.debrief.title")}</p>
             <p className="text-fg text-sm leading-relaxed">{run.debrief}</p>
-          </div>
+          </Card>
         )}
 
         {run.notes && <p className="text-fg-muted text-sm">{run.notes}</p>}

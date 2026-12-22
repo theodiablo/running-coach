@@ -7,11 +7,12 @@ import { Field } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
 import { Notice, type NoticeTone } from "../components/ui/Notice";
 import { Page } from "../components/ui/Page";
+import { PanelSheet } from "../components/ui/PanelSheet";
 import { RadioRow, RowButton } from "../components/ui/RowButton";
 import { Segmented } from "../components/ui/Segmented";
 import { Sheet } from "../components/ui/Sheet";
 import { ConfirmButtons } from "../components/ModalPrimitives";
-import { INPUT_CLS } from "../constants";
+import { INPUT_CLS, INPUT_ERR_CLS } from "../constants";
 
 // Dev and PR-preview only (`?ds`): a living catalogue of the tokens and ui/ primitives. docs/design-system.md.
 
@@ -31,7 +32,7 @@ const COLOURS: [string, string[]][] = [
 ];
 const SIZES = ["text-2xs", "text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl"];
 const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "danger", "quiet-danger", "success"];
-const BTN_SIZES: ButtonSize[] = ["sm", "md", "lg"];
+const BTN_SIZES: ButtonSize[] = ["sm", "md", "lg", "xl"];
 const TONES: NoticeTone[] = ["info", "accent", "warn", "error", "success"];
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -51,7 +52,7 @@ export default function Gallery() {
   const [period, setPeriod] = useState<"week" | "month" | "year">("month");
   const [radio, setRadio] = useState<"in" | "out">("in");
   const [name, setName] = useState("");
-  const [open, setOpen] = useState<null | "sheet" | "modal" | "page">(null);
+  const [open, setOpen] = useState<null | "sheet" | "panel" | "modal" | "page">(null);
   const close = () => setOpen(null);
 
   return (
@@ -150,13 +151,14 @@ export default function Gallery() {
             <input id="ds-name" className={INPUT_CLS} value={name} onChange={e => setName(e.target.value)} />
           </Field>
           <Field id="ds-km" label="Distance (km)" error="Enter a distance">
-            <input id="ds-km" className={INPUT_CLS} inputMode="decimal" aria-invalid aria-describedby="ds-km-err" />
+            <input id="ds-km" className={INPUT_ERR_CLS} inputMode="decimal" aria-invalid aria-describedby="ds-km-err" />
           </Field>
         </Section>
 
         <Section id="overlays" title="Overlays">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             <Button variant="secondary" onClick={() => setOpen("sheet")}>Sheet</Button>
+            <Button variant="secondary" onClick={() => setOpen("panel")}>Panel</Button>
             <Button variant="secondary" onClick={() => setOpen("modal")}>Modal</Button>
             <Button variant="secondary" onClick={() => setOpen("page")}>Page</Button>
           </div>
@@ -168,6 +170,12 @@ export default function Gallery() {
           <RowButton variant="boxed" icon={<MapPin size={18} />} title="Add the run's details" description="Distance, time, how it felt" onClick={close} />
           <RowButton variant="boxed" icon={<CalendarDays size={18} />} title="Just tick it off" onClick={close} />
         </Sheet>
+      )}
+      {open === "panel" && (
+        <PanelSheet title="Edit run" subtitle="Easy run · Tue 8 km" onClose={close}>
+          <Field id="ds-panel-km" label="Distance (km)"><input id="ds-panel-km" className={INPUT_CLS} /></Field>
+          <Button size="xl" fullWidth onClick={close}>Save changes</Button>
+        </PanelSheet>
       )}
       {open === "modal" && (
         <Modal onClose={close} label="Discard this run?">
