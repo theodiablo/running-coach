@@ -25,6 +25,12 @@ const indoorReview = async ({ page, settle }) => {
   await btn(page, "Save session").click(); await page.getByText("Fill in the highlighted fields above.").waitFor();
 };
 
+// Five taps on the card title toggle the developer logs; the toast is left to fade.
+const devLogTaps = async ({ page, settle }) => {
+  for (let i = 0; i < 5; i++) await page.getByText("Connections & sync", { exact: true }).click();
+  await settle();
+};
+
 const signedIn = [
   { name: "01-home", fullPage: true, run: home },
   { name: "02-plan", fullPage: true, run: async (c) => { await tab(c.page, "Plan").click(); await c.settle(); } },
@@ -48,8 +54,11 @@ const signedIn = [
   { name: "41-run-edit-details", tall: true, run: async (c) => { await tab(c.page, "Progress").click(); await pick(c.page, "History").click(); await c.settle(); await btn(c.page, "Edit run").first().click(); await c.page.getByLabel("Distance (km)").fill(""); await btn(c.page, "Save changes").click(); await c.settle(); } },
   { name: "42-log-errors", fullPage: true, run: async (c) => { await btn(c.page, "Add a run").click(); await c.page.getByText("Enter it manually").click(); await btn(c.page, "Save run").click(); await c.settle(); } },
   { name: "43-race-form", tall: true, run: async (c) => { await tab(c.page, "Races").click(); await c.settle(); await pick(c.page, "Find a race").click(); await c.settle(); await btn(c.page, /^Add it to the catalogue/).first().click(); await c.page.getByText("Add a race", { exact: true }).waitFor(); } },
+  { name: "170-settings-dev-log", tall: true, run: async (c) => { await settingsPage("Integrations")(c); await devLogTaps(c); }, after: async (c) => { await devLogTaps(c); await c.page.getByText("Developer logs hidden").waitFor({ state: "detached" }); await resetHome(c); } },
+  { name: "171-feedback-compose", run: async (c) => { await btn(c.page, "Send feedback").first().click(); await c.page.getByRole("textbox").waitFor(); await c.settle(); } },
+  { name: "172-location-picker", run: async (c) => { await tab(c.page, "Races").click(); await c.settle(); await pick(c.page, "Find a race").click(); await c.settle(); await btn(c.page, /^Add it to the catalogue/).first().click(); await btn(c.page, /Set location on map/).click(); await c.page.getByRole("dialog", { name: /./ }).last().waitFor(); await c.settle(); } },
   { name: "44-indoor-review", tall: true, run: indoorReview },
-].map((s) => ({ ...s, group: "signedIn", after: resetHome }));
+].map((s) => ({ after: resetHome, ...s, group: "signedIn" }));
 
 const races = async (c) => { await tab(c.page, "Races").click(); await c.settle(); };
 const find = async (c) => { await races(c); await pick(c.page, "Find a race").click(); await c.page.getByText("Ridge Trail").waitFor(); };
