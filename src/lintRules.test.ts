@@ -244,6 +244,18 @@ tester.run("icon-button-label", rule("icon-button-label"), {
   ],
 });
 
+tester.run("no-raw-button", rule("no-raw-button"), {
+  valid: [
+    'const a = <Button onClick={f}>Save</Button>;',
+    'const a = <ui.button>Save</ui.button>;',
+    'const a = <input type="button" value="Save"/>;',
+  ],
+  invalid: [
+    { code: 'const a = <button type="button" onClick={f}>Save</button>;', errors: [{ messageId: "raw" }] },
+    { code: 'const a = <button/>;', errors: [{ messageId: "raw" }] },
+  ],
+});
+
 describe(".oxlintrc.json seam rules", () => {
   const root = mkdtempSync(join(tmpdir(), "oxlint-seams-"));
   afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -329,7 +341,12 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/views/Img.tsx", 'export const I = () => <img src="x.png"/>;'), "jsx-a11y/alt-text"],
     [probe("src/utils/rad.ts", 'export const n = parseInt("12");'), "eslint/radix"],
   ];
+  expected.push([probe("src/views/Btn.tsx", "export const B = () => <button>x</button>;"), "local/no-raw-button"]);
   const clean: [string, string][] = [
+    [probe("src/components/ui/Btn.tsx", "export const B = () => <button>x</button>;"), "local/no-raw-button"],
+    [probe("src/marketing/Btn.tsx", "export const B = () => <button>x</button>;"), "local/no-raw-button"],
+    [probe("src/ds/Btn.tsx", "export const B = () => <button>x</button>;"), "local/no-raw-button"],
+    [probe("src/views/Btn.test.tsx", "export const B = () => <button>x</button>;"), "local/no-raw-button"],
     [probe("src/geo/web.ts", "navigator.geolocation.clearWatch(1);"), "seams/gps-through-geo-source"],
     [probe("src/views/P.tsx", 'import { Browser } from "@capacitor/browser"; Browser.open({ url: "" });'), "seams/no-native-in-ui"],
     [probe("src/views/Q.tsx", 'import { x } from "./capacitorish"; x();'), "seams/no-native-in-ui"],

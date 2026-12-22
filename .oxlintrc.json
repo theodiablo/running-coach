@@ -205,7 +205,8 @@
         "seams/lazy-through-surfaces": "error",
         "seams/app-state-through-db": "error",
         "local/no-plugin-proxy-promise": "error",
-        "local/icon-button-label": "error"
+        "local/icon-button-label": "error",
+        "local/no-raw-button": "error"
       }
     },
     {
@@ -376,7 +377,8 @@
         "seams/lazy-through-surfaces": "off",
         "seams/app-state-through-db": "off",
         "local/no-plugin-proxy-promise": "off",
-        "local/icon-button-label": "off"
+        "local/icon-button-label": "off",
+        "local/no-raw-button": "off"
       }
     },
     {
@@ -442,7 +444,17 @@
       ],
       "rules": {
         "local/no-arbitrary-design-values": "off",
-        "local/no-raw-palette": "off"
+        "local/no-raw-palette": "off",
+        "local/no-raw-button": "off"
+      }
+    },
+    {
+      "files": [
+        "src/components/ui/**",
+        "src/ds/**"
+      ],
+      "rules": {
+        "local/no-raw-button": "off"
       }
     },
     {
