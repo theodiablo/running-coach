@@ -167,7 +167,7 @@ function OneRunnerWatch({ token }: { token: string }) {
 
   return (
     <div className="fixed inset-0 bg-page text-fg-strong flex flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-x-3 px-4 border-b border-line-subtle"
+      <header className="flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-x-3 px-4 border-b border-line-subtle"
         style={{ minHeight: "calc(52px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         {/* Nothing here names the runner: the link is theirs to hand out, not
             an introduction. The edge function never returns the account id. */}
@@ -185,7 +185,7 @@ function OneRunnerWatch({ token }: { token: string }) {
             <span translate="no" className="text-base font-bold text-fg-strong truncate">Running Coach</span>
           </div>
         )}
-        {run ? (ended ? null : <div className="flex items-center gap-2 ml-auto py-1.5"><FollowControl token={token} />{getApp}</div>) : settled && (
+        {run ? (ended ? null : <div className="shrink-0 flex items-center gap-2 ml-auto py-1.5"><FollowControl token={token} />{getApp}</div>) : settled && (
           <span className="shrink-0 flex items-center gap-1.5 text-xs text-fg-muted">
             <span className="w-1.5 h-1.5 rounded-full bg-fg-faint" aria-hidden />{t("liveShare.public.notLive")}
           </span>

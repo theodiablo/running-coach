@@ -276,7 +276,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
   );
 
   const message = shownMsg && (
-    <Notice tone={MSG_TONE[shownMsg.type]} className="mt-4 text-center">{shownMsg.text}</Notice>
+    <Notice live tone={MSG_TONE[shownMsg.type]} className="mt-4 text-center">{shownMsg.text}</Notice>
   );
 
   return (

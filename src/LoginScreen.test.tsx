@@ -265,6 +265,7 @@ describe("LoginScreen — sign-up", () => {
     const note = await screen.findByText(/We just sent you an email/);
     expect(note.parentElement).toHaveClass("text-warn-fg");
     expect(note.parentElement).not.toHaveClass("text-danger-fg");
+    expect(screen.getByRole("status")).toContainElement(note);
   });
 
   it("still styles a real failure as one", async () => {
@@ -279,6 +280,7 @@ describe("LoginScreen — sign-up", () => {
     signUpAndSubmit();
 
     expect((await screen.findByText(/couldn't send that email/)).parentElement).toHaveClass("text-danger-fg");
+    expect(screen.getByRole("alert")).toHaveTextContent(/couldn't send that email/);
   });
 
   it("keeps the server's own message when nothing maps", async () => {

@@ -178,13 +178,13 @@ function AddRunner({ onToken }: { onToken: (token: string) => void }) {
       <div className="flex gap-2">
         <input id="watch-add" value={value} onChange={e => { setValue(e.target.value); setInvalid(false); }}
           inputMode="url" autoComplete="off" placeholder={t("liveShare.public.multi.addPlaceholder")}
-          aria-invalid={invalid || undefined}
+          aria-invalid={invalid || undefined} aria-describedby={invalid ? "watch-add-err" : undefined}
           className={(invalid ? INPUT_ERR_CLS : INPUT_CLS) + " flex-1 min-w-0"} />
         <Button type="submit" variant="secondary" className="shrink-0">
           {t("liveShare.public.multi.addButton")}
         </Button>
       </div>
-      {invalid && <p role="alert" className="text-xs text-warn-fg-pale">{t("liveShare.public.multi.addInvalid")}</p>}
+      {invalid && <p id="watch-add-err" role="alert" className="text-xs text-danger-fg">{t("liveShare.public.multi.addInvalid")}</p>}
     </form>
   );
 }

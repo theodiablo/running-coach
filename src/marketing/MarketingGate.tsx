@@ -327,7 +327,7 @@ export default function MarketingGate() {
 
       {/* Login modal — reuses the full LoginScreen over a backdrop. */}
       {showLogin && (
-        <div className="fixed inset-0 z-50">
+        <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="relative min-h-screen">
             <button
               type="button"
