@@ -136,7 +136,6 @@ export function syncSessionReminders(plan: Plan | null, prefs: ReminderPrefs, ct
 // Queued behind a sync in flight, whose schedule would otherwise land after the cancel.
 export function clearSessionReminders(): Promise<void> {
   if (!isNative) return Promise.resolve();
-  clearLadderSince();
-  queue = queue.then(() => cancelKinds([...OURS, "stretch"]).catch(() => {}));
+  queue = queue.then(() => { clearLadderSince(); return cancelKinds([...OURS, "stretch"]).catch(() => {}); });
   return queue;
 }
