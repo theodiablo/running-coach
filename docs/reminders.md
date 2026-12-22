@@ -95,8 +95,10 @@ Designed in `docs/motivation.md` (Part 2); the rules live in
   prefixed, which after a mid-week rebuild includes the rest of that week).
 - **What is never counted**: sessions before `ctx.since`, the one piece of
   state, per device (`REMINDER_LADDER_SINCE_KEY`). It is set to today by the
-  first sync on a device (so an update or a second phone never starts a runner
-  in silence), by turning reminders on, and by tapping a check-in (opening it
+  first sync that can deliver on a device (so an update or a second phone
+  never starts a runner in silence; it is dropped while reminders are off or
+  the OS grant is gone, and at sign-out), by turning reminders on, and by
+  tapping a check-in (opening it
   is an answer, whatever the runner then changes).
 - **Quiet is quiet**: the race's own reminder and "what's next" are not sent
   into it. The one exception is a `race` check-in `RACE_CHECKIN_DAYS` before
@@ -259,7 +261,7 @@ Three independent routes, none of which can strand a pending reminder:
    run-recording notification's channel — so muting them in system settings
    silences reminders only and leaves the live-run notification intact. On iOS
    the app-level notification switch does the same. The card reads the channel
-   back (`channelMuted`): a muted channel shows the toggle off with a line
+   back (`channelMuted`): a muted channel keeps the switch on (it can still turn the preference off) with a line
    saying where to turn it back on, since the app cannot unmute it.
 3. **Revoking the OS permission.** Every sync calls `refreshReminderGrant()`,
    which asks `LocalNotifications.checkPermissions()` and re-caches the answer,

@@ -57,7 +57,7 @@
     "nextUp": "Próximo recordatorio: {{when}}",
     "nonePlanned": "Todavía no hay recordatorios programados. Crea un plan y la próxima sesión entrará en cola.",
     "denied": "Las notificaciones están desactivadas para esta app. Actívalas en los ajustes de tu dispositivo y vuelve a encender esto.",
-    "paused": "En pausa hasta tu próximo entrenamiento o un cambio de plan."
+    "paused": "En pausa hasta tu próximo entrenamiento."
   },
   "disclosure": {
     "title": "Recordatorios de entrenamiento",

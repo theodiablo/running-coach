@@ -160,7 +160,7 @@ describe("reminders that went quiet", () => {
     const gone = Array.from({length: 8}, (_, i) => ({id: "p" + i, date: back(20 - i), type: "EASY", desc: "Easy", km: 5, pace: 360}));
     const quiet = {weeks: [{weekNumber: 1, startDate: back(20), phase: "base", sessions: [...gone, {id: "a", date: iso(far), type: "EASY", desc: "Easy", km: 5, pace: 360}]}]} as unknown as Plan;
     render(<SessionRemindersCard settings={{sessionReminders: true} as SettingsState} saveSettings={vi.fn()} plan={quiet}/>);
-    expect(screen.getByText(/Paused until your next run/i)).toBeInTheDocument();
+    expect(screen.getByText(/Paused until your next run\./i)).toBeInTheDocument();
   });
 });
 

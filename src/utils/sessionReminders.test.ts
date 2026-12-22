@@ -418,6 +418,10 @@ describe("reminderSchedule · what the ladder never holds against the runner", (
   it("an unopened app, when runs arrive by import: the future is not assumed untouched", () => {
     const plan = planOf(Array.from({length: 10}, (_, i) => sess("s" + i, day(2 + i))));
     expect(stages(plan, {imports: true})).toEqual(Array(10).fill("normal"));
+    // Nor do idle days run on into the future: two weeks from the first miss to a future session is not two idle weeks.
+    const sparse = planOf([sess("p1", day(-9)), sess("p2", day(-7)), sess("p3", day(-4)), sess("p4", day(-2)),
+      ...[2, 3, 5, 8, 10, 12].map(n => sess("f" + n, day(n)))]);
+    expect(stages(sparse, {imports: true})).toEqual(Array(6).fill("small"));
     // What already went untouched still counts.
     const lapsed = planOf([sess("p1", day(-5)), sess("p2", day(-3)), sess("p3", day(-1)), sess("a", day(2)), sess("b", day(4))]);
     expect(stages(lapsed, {imports: true})).toEqual(["small", "small"]);
