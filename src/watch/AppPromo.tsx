@@ -26,7 +26,7 @@ function StoreButton({ store, href, primary, compact }: {
         aria-label={t(ios ? "liveShare.public.store.iosAria" : "liveShare.public.store.playAria")}
         className={`flex items-center justify-center gap-2.5 rounded-2xl ${NAVY} transition-colors
           ${compact ? "min-h-[50px] px-3 py-1.5" : "min-h-14 px-4 py-2"}
-          ${primary ? "bg-accent hover:bg-accent-fg" : "bg-slate-100 hover:bg-white"}`}>
+          ${primary ? "bg-accent hover:bg-accent-fg" : "bg-fg-strong hover:bg-white"}`}>
         <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden className="shrink-0">
           <path d={ios ? APPLE_PATH : PLAY_PATH} />
         </svg>
@@ -40,6 +40,7 @@ function StoreButton({ store, href, primary, compact }: {
         </span>
       </a>
       {ios && (
+        // oxlint-disable-next-line local/no-raw-palette -- a one-off sticker yellow, not a status
         <span aria-hidden className={`pointer-events-none absolute ${compact ? "-top-3.5" : "top-[5px]"} right-2 rotate-[4deg] rounded-full bg-yellow-300 ${NAVY}
           px-1.5 py-[3px] text-2xs font-extrabold uppercase tracking-wide whitespace-nowrap shadow-[0_2px_0_rgba(2,6,23,0.45)]`}>
           {t("liveShare.public.store.betaSticker")}

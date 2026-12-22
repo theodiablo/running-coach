@@ -81,7 +81,7 @@ export function RaceDayCard({ race, today, linkSent, testDone, onLinkSent, onSta
 
       <button onClick={onStart}
         className={"w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-fg transition-colors "
-          + (shareOn ? "bg-emerald-600 hover:bg-ok" : "bg-accent hover:bg-accent-strong")}>
+          + (shareOn ? "bg-ok-strong hover:bg-ok" : "bg-accent hover:bg-accent-strong")}>
         {shareOn ? <Radio size={16}/> : <Play size={16}/>}
         {t(raceToday ? "raceDay.card.startRace" : "raceDay.card.startRun") + (shareOn ? " · " + t("raceDay.card.sharedLive") : "")}
       </button>

@@ -39,7 +39,7 @@ export function RecordSheet({ onTrack, onIndoor, onManual, onStretch, onClose }:
           <MapPin size={18} className="flex-shrink-0"/>
           <span>
             <span className="block text-sm font-semibold">{t("log.sheet.track")}</span>
-            <span className="block text-xs text-orange-50/80">{t("log.sheet.trackSub")}</span>
+            <span className="block text-xs text-fg/80">{t("log.sheet.trackSub")}</span>
           </span>
         </button>
 

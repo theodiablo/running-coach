@@ -64,7 +64,7 @@ export function ShareLinkPanel({ link, active, publicUnavailable = false, confir
         <div className={"flex items-center gap-2 rounded-xl bg-info/10 border border-info/30 px-3 py-2 text-sm transition-opacity "
           + (state.active ? "" : "opacity-50")}>
           <Link2 size={15} className="text-info-fg shrink-0" />
-          <span className="flex-1 min-w-0 truncate text-left font-mono text-xs text-sky-200">
+          <span className="flex-1 min-w-0 truncate text-left font-mono text-xs text-info-fg-pale">
             {state.url.replace(/^https?:\/\//, "")}
           </span>
           <button onClick={() => { void send(); }} disabled={!state.sendable}

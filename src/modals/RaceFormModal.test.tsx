@@ -268,7 +268,7 @@ describe("RaceFormModal duplicates and terrain", () => {
     const { addRace } = setup();
     typeName("Trail des Crêtes");
     pickCountry("fra", "France");
-    fireEvent.click(screen.getByRole("button", { name: "Trail" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Trail" }));
     submit();
     await waitFor(() => expect(addRace).toHaveBeenCalledWith(expect.objectContaining({ terrain: "trail" })));
   });

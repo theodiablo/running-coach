@@ -109,7 +109,7 @@ export function FollowControl({ token, large = false, label }: { token: string; 
     <>
       <span className={large ? "flex flex-col items-center gap-2" : "contents"}>
         <button type="button" onClick={() => setOpen(true)}
-          className={(large ? big : pill) + " text-fg-soft border border-line-strong hover:border-slate-400"}>
+          className={(large ? big : pill) + " text-fg-soft border border-line-strong hover:border-line-hover"}>
           <UserPlus size={large ? 16 : 14} aria-hidden />{label ?? t("liveShare.public.follow.cta")}
         </button>
         {large && list.length > 0 && (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Card } from "../../components/ui/Card";
 import { Loader } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
@@ -48,17 +49,17 @@ export function SharedCardsPage({ showToast, onCount }: { showToast?: ((msg: str
   }
   if (cards === null) {
     return (
-      <div className="rounded-2xl bg-surface p-4 space-y-3">
+      <Card className="space-y-3">
         <p className="text-sm text-fg-subtle">{t("settings.sharedCards.loadError")}</p>
         <Button variant="secondary" onClick={retry}>{t("settings.publicName.retry")}</Button>
-      </div>
+      </Card>
     );
   }
   return (
     <div className="space-y-4">
       <p className="text-sm text-fg-subtle leading-relaxed">{t("settings.sharedCards.intro")}</p>
       {cards.length === 0 ? (
-        <p className="rounded-2xl bg-surface p-4 text-sm text-fg-muted">{t("settings.sharedCards.empty")}</p>
+        <Card><p className="text-sm text-fg-muted">{t("settings.sharedCards.empty")}</p></Card>
       ) : (
         <>
           <ul className="space-y-1.5">

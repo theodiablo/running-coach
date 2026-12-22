@@ -4,6 +4,7 @@ import { dismissTop } from "../../utils/backDismiss";
 import { Chip } from "./Chip";
 import { Modal } from "./Modal";
 import { Page } from "./Page";
+import { PanelSheet } from "./PanelSheet";
 import { RadioRow } from "./RowButton";
 import { Segmented } from "./Segmented";
 
@@ -49,6 +50,18 @@ describe("ui primitives", () => {
     render(<><RadioRow checked title="Count me in" /><RadioRow checked={false} title="Just me" /></>);
     expect(screen.getByRole("radio", { name: "Count me in" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: "Just me" }).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("PanelSheet closes from its button, its backdrop and Android back, not from its body", () => {
+    const onClose = vi.fn();
+    render(<PanelSheet title="Edit run" onClose={onClose}><p>body</p></PanelSheet>);
+    const dialog = screen.getByRole("dialog", { name: "Edit run" });
+    fireEvent.click(screen.getByText("body"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(dialog.parentElement!);
+    act(() => { dismissTop(); });
+    expect(onClose).toHaveBeenCalledTimes(3);
   });
 
   it("Page's back button and Android back both leave it", () => {

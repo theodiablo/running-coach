@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Card } from "../../components/ui/Card";
 import { User, Cable, HeartPulse, CircleHelp, Sparkles } from "lucide-react";
 import { RowButton } from "../../components/ui/RowButton";
 import type { SettingsPage } from "../../types";
@@ -17,12 +18,12 @@ const ROWS: { page: SettingsPage; Icon: typeof User }[] = [
 export function SettingsHub({ onOpen, showPremium = false }: { onOpen: (page: SettingsPage) => void; showPremium?: boolean }) {
   const { t } = useTranslation();
   return (
-    <div className="bg-surface rounded-2xl divide-y divide-line/60 overflow-hidden">
+    <Card padding="none" className="divide-y divide-line/60 overflow-hidden">
       {ROWS.filter(r => r.page !== "premium" || showPremium).map(({ page, Icon }) => (
         <RowButton key={page} onClick={() => onOpen(page)}
           icon={<Icon size={18} className="text-accent-fg"/>}
           title={t(`settings.hub.${page}.title`)} description={t(`settings.hub.${page}.desc`)}/>
       ))}
-    </div>
+    </Card>
   );
 }

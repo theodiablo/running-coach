@@ -185,7 +185,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
         </div>
       )}
       toggles={(
-        <div className="rounded-2xl bg-surface divide-y divide-slate-900">
+        <div className="rounded-2xl bg-surface divide-y divide-page">
           {style === "route" && (
             <CardToggle label={t("shareCard.toggles.route")} hint={t("shareCard.toggles.routeHint")} on={showRoute} onChange={setShowRoute} />
           )}

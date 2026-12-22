@@ -253,7 +253,7 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
           )}
           {!parts.length && (
             <div className="bg-surface rounded-2xl p-6 text-center space-y-3">
-              <Trophy size={32} className="mx-auto text-slate-700"/>
+              <Trophy size={32} className="mx-auto text-fg-dim"/>
               <p className="text-sm text-fg-muted">
                 {settings.raceDate && Number(settings.distanceKm) > 0
                   ? t("races.empty.planRace", { dist: Number(settings.distanceKm), date: fmt.date(String(settings.raceDate)) })

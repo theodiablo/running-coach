@@ -142,7 +142,7 @@ function Shown({ token, card, platform }: { token: string; card: PublicCardData;
       <div className="w-full flex justify-center" style={{ minHeight: (SHOWN_W * CARD_H) / CARD_W }}>
         {view ? (
           <canvas ref={canvasRef} role="img" aria-label={alt}
-            className="block rounded-2xl shadow-2xl bg-slate-950"
+            className="block rounded-2xl shadow-2xl bg-backdrop"
             style={{ width: "100%", maxWidth: SHOWN_W, aspectRatio: `${CARD_W} / ${CARD_H}` }} />
         ) : (
           <div className="grid place-items-center" role="status" aria-label={t("cardPage.loading")}>

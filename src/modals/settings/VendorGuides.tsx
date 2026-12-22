@@ -1,4 +1,6 @@
 import { useTranslation } from "react-i18next";
+import { Button } from "../../components/ui/Button";
+import { Card } from "../../components/ui/Card";
 import { Upload } from "lucide-react";
 import { isNative, isAndroid } from "../../native";
 import { HowItWorks } from "../../views/ConnectionsCard";
@@ -20,7 +22,7 @@ export function VendorGuides({ onImportFile, garminConnects = garminEnabled }: {
   const syncKey = !isNative ? "syncWeb" : isAndroid ? "syncAndroid" : "syncIos";
 
   return (
-    <div className="bg-surface rounded-2xl p-4 space-y-3">
+    <Card className="space-y-3">
       <p className="text-sm font-semibold text-fg-soft">{t(garminConnects ? "settings.guides.titleNoGarmin" : "settings.guides.title")}</p>
       <p className="text-xs text-fg-muted -mt-1">{t("settings.guides.subtitle")}</p>
 
@@ -30,10 +32,9 @@ export function VendorGuides({ onImportFile, garminConnects = garminEnabled }: {
             <p className="text-fg-muted font-medium">{t("settings.guides.pastRuns")}</p>
             <p>{t(`settings.guides.${v}.history`)}</p>
             {onImportFile && (
-              <button type="button" onClick={onImportFile}
-                className="w-full mt-1 py-2 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft flex items-center justify-center gap-2 transition-colors">
+              <Button variant="secondary" fullWidth className="mt-1" onClick={onImportFile}>
                 <Upload size={15}/>{t("settings.guides.importCta")}
-              </button>
+              </Button>
             )}
             <p className="text-fg-muted font-medium pt-1">{t("settings.guides.newRuns")}</p>
             <p>{t(`settings.guides.${v}.${syncKey}`)}</p>
@@ -42,6 +43,6 @@ export function VendorGuides({ onImportFile, garminConnects = garminEnabled }: {
       ))}
 
       <p className="text-xs text-fg-faint pt-1">{t("settings.guides.recordNote")}</p>
-    </div>
+    </Card>
   );
 }

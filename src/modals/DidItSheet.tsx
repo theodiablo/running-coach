@@ -35,7 +35,7 @@ export function DidItSheet({ session, canTick, hasSavedRuns, onPick, onClose }: 
       <span className="w-5 flex justify-center flex-shrink-0">{icon}</span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold">{title}</span>
-        <span className={"block text-xs " + (primary ? "text-orange-50/80" : "text-fg-muted")}>{sub}</span>
+        <span className={"block text-xs " + (primary ? "text-fg/80" : "text-fg-muted")}>{sub}</span>
       </span>
     </button>
   );
