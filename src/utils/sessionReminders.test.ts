@@ -344,6 +344,28 @@ describe("reminderSchedule · the night-before tip", () => {
     expect(lines(on)[2]).toBe(lines(on)[2]);
   });
 
+  it("does not count down to a race the runner will not start", () => {
+    const plan = (extra: Record<string, unknown>) => planOf([sess("a", day(2)), sess("b", day(4)), sess("race", day(12), {type: "RACE", km: 10, ...extra})]);
+    expect(reminderSchedule(plan({}), on, now)[0]!.title).toContain("2");
+    expect(reminderSchedule(plan({skipped: true}), on, now)[0]!.title).not.toMatch(/\d/);
+  });
+
+  it("quotes nothing when the reason is only punctuation", () => {
+    const past = [-9, -8, -7].map(d => sess("p" + d, day(d)));
+    const [r] = reminderSchedule(planOf([...past, sess("a", day(2))]), on, now, {why: "..."});
+    expect(r!.stage).toBe("small");
+    expect(r!.body).not.toContain("“");
+  });
+
+  it("rides the short line where the platform shows nothing else", () => {
+    const plan = planOf([sess("a", day(2))]);
+    const android = reminderSchedule(plan, on, now)[0]!;
+    const ios = reminderSchedule(plan, on, now, {bodyOnly: true})[0]!;
+    expect(android.body).not.toContain("\n");
+    expect(ios.body).toBe(android.body + "\n" + android.largeBody.split("\n").at(-1));
+    expect(reminderSchedule(plan, {...on, leadDays: 0}, now, {bodyOnly: true})[0]!.body).not.toContain("\n");
+  });
+
   it("is absent on the morning of, when there is nothing left to prepare", () => {
     expect(lines({...on, leadDays: 0})).toHaveLength(2);
   });

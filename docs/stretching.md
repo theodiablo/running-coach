@@ -165,8 +165,8 @@ notification.
   the cool-down sheet after a recorded run that qualifies (an imported run
   never opens that sheet, so those runners find it in Settings),
   and always in Settings' Notifications card; turning it on turns suggestions
-  back on, since it follows them. The first notification switch a runner turns
-  on shows the disclosure, in its stretching wording.
+  back on, since it follows them. If stretching is the first notification
+  switch a runner turns on, the disclosure uses its stretching wording.
 - **Tap** opens the stretch sheet on today's suggestion, or the routine list if
   there is none any more.
 - Copy stays inside this doc's claims: "feels good", nothing about soreness,

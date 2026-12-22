@@ -167,6 +167,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const [draftDate,    setDraftDate]   = useState<string>(planPrefill?.raceDate ?? futureDate(settings.raceDate, todayStr));
   const [draftGoal,    setDraftGoal]   = useState<PlanDraftValue>(planPrefill ? planPrefill.goalSec || "" : settings.goalSec);
   const [draftWhy,     setDraftWhy]    = useState(whyNow(settings));
+  const [whyTouched,   setWhyTouched]  = useState(false);
   const [draftDist,    setDraftDist]   = useState<PlanDraftValue>(planPrefill?.distanceKm ?? (settings.distanceKm || ""));
   const [draftElev,    setDraftElev]   = useState<PlanDraftValue>(planPrefill?.raceElevation ?? (settings.raceElevation || 0));
   const [draftStyle,   setDraftStyle]  = useState<StyleId | null>(isStyleId(settings.planStyle) ? settings.planStyle : null);
@@ -232,6 +233,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     setDraftDate(futureDate(settings.raceDate, todayStr));
     setDraftGoal(settings.goalSec);
     setDraftWhy(whyNow(settings));
+    setWhyTouched(false);
     setDraftDist(settings.distanceKm || "");
     setDraftElev(settings.raceElevation || 0);
     setDraftStyle(isStyleId(settings.planStyle) ? settings.planStyle : null);
@@ -280,13 +282,12 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       : { availabilityMode: "custom" as const, availDays: ps.length, availTime: draftBand };
     const ratio = { runWalkRunSec: draftRatio.runSec, runWalkWalkSec: draftRatio.walkSec };
     const afterRace = recentRace({plan, participations: races?.participations, runs, settings}, ymd(new Date()));
-    const whyFor = (date: string, sameGoal: boolean) => whyForGoal(settings, draftWhy, date, sameGoal);
     let built: Plan, nextSettings: SettingsState;
     if (draftKind === "improve") {
       // Keep improving: no race, no date. The reference distance sets the pace and the long runs.
       const choice = { kind: (plan?.goal?.kind === "block" ? "block" : "open") as "block" | "open", target: draftTarget, light: draftLight,
         distanceKm: Number(draftDist) || Number(settings.distanceKm) || 10 };
-      nextSettings = {...settings, planSessions: ps, planStyle: style, ...whyFor("", !settings.raceDate), ...ratio, ...availMeta, ...openSettingsPatch(choice)};
+      nextSettings = {...settings, planSessions: ps, planStyle: style, ...whyForGoal(settings, draftWhy, "", sameGoal || whyTouched), ...ratio, ...availMeta, ...openSettingsPatch(choice)};
       built = buildOpenPlan(nextSettings, choice, {runs, races: secondaryRaces(races?.participations || [], null), afterRace, startNow: !plan});
     } else {
       const date = draftDate    || settings.raceDate;
@@ -298,8 +299,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       const sameAsTarget  = date === settings.raceDate && Number(dist) === Number(settings.distanceKm);
       const targetEditionId = sameAsPrefill ? planPrefill.editionId : (sameAsTarget ? (settings.targetEditionId ?? null) : null);
       nextSettings = {...settings, planSessions: ps, raceDate: date, goalSec: goal, distanceKm: dist, raceElevation: Number(elev) || 0, targetEditionId, planStyle: style,
-        // The same race, its date moved or not: the distance says so when there is no catalogue link.
-        ...whyFor(date, !!settings.raceDate && !planPrefill && Number(dist) === Number(settings.distanceKm)),
+        ...whyForGoal(settings, draftWhy, date, sameGoal || whyTouched),
         ...ratio, ...availMeta, ...(openNow ? {goalKind: "race" as const, openTarget: undefined, lightPlan: false} : {})};
       const secRaces = secondaryRaces(races?.participations || [], targetEditionId);
       built = buildPlan(date, goal, ps, dist, elev, {recentRuns: runs, races: secRaces, mainEditionId: targetEditionId, style, level: settings.trainingLevel,
@@ -330,6 +330,11 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   };
 
   const dateInPast = !!draftDate && draftDate <= todayStr;
+  // Whether the draft is still the goal the saved reason was written for: no race both ways, or
+  // the same upcoming race (its distance says so without a catalogue link), its date moved or not.
+  const sameGoal = draftKind === "improve" ? !settings.raceDate
+    : !!settings.raceDate && settings.raceDate >= todayStr && !planPrefill
+      && Number(draftDist || settings.distanceKm || 20) === Number(settings.distanceKm);
   const canBuild = draftKind === "improve" ? !!draftDist : !!draftDate && !dateInPast && !!draftDist;
 
   if (plan && pending) {
@@ -415,7 +420,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
               <GoalConfigurator distanceKm={draftDist} goalSec={draftGoal} onChange={setDraftGoal}/>
             </div>
             )}
-            <div className="mt-4"><WhyField value={draftWhy} onChange={setDraftWhy} race={draftKind === "race"}/></div>
+            <div className="mt-4"><WhyField value={sameGoal || whyTouched ? draftWhy : ""} onChange={v => { setDraftWhy(v); setWhyTouched(true); }} race={draftKind === "race"}/></div>
           </AccordionSection>}
 
           {/* 2 · Availability */}

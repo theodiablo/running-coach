@@ -17,6 +17,7 @@ import { UpdateRequired } from "./components/UpdatePrompt";
 import { initStore, clearStore, flushNow, subscribeStoreRefresh, clearOfflineMirror, forgetUnsyncedSnapshot } from "./db";
 import { clearCloudStatus } from "./imports/cloudStatus";
 import { clearShareLinkCache } from "./live/shareLinkStore";
+import { clearSessionReminders } from "./notify/sessionReminders";
 import { clearPendingCardRemovals } from "./share/pendingRemovals";
 import { readOfflineSession } from "./utils/offlineSession";
 import { readRecoveryBuffer } from "./utils/runRecovery";
@@ -203,6 +204,7 @@ export default function App() {
         clearShareLinkCache();
         clearPendingCardRemovals();
         clearCloudStatus();
+        void clearSessionReminders(); // they quote the account's plan, and outlive the session
       } else if (offlineSessionRef.current) {
         return; // offline refresh failure — keep the adopted session
       }

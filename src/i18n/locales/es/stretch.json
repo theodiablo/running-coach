@@ -383,7 +383,7 @@
     "toggle": "Estiramientos",
     "toggleDesc": "La mañana siguiente a una tirada larga o una carrera.",
     "offer": "Recordármelo mañana por la mañana",
-    "offerDesc": "Movilidad suave al día siguiente de una tirada larga. Puedes desactivarlo cuando quieras en Ajustes.",
+    "offerDesc": "Movilidad suave al día siguiente de una tirada larga o una carrera. Puedes desactivarlo cuando quieras en Ajustes.",
     "muted": "Las notificaciones de estiramientos están silenciadas en los ajustes de notificaciones de tu teléfono. Vuelve a activarlas allí, o desactívalas aquí."
   }
 }
