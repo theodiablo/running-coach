@@ -28,6 +28,8 @@ export type ReminderContext = {
   since?: string | null | undefined;
   // Runs reach the log by import: an unopened app proves nothing, so the future is not assumed untouched.
   imports?: boolean | undefined;
+  // The runner's own reason (whyNow), quoted back only once training has slipped.
+  why?: string | null | undefined;
   max?: number;
 };
 
@@ -146,13 +148,19 @@ const tipFor = (s: PlanSession): string => {
 // No pace suffix: describeSession already embeds it wherever it is meaningful,
 // and appending fmt.pace unconditionally rendered "· --:--/km" on WALK, OTHER
 // and any coach-authored session without one.
-function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, small: boolean, race: string) {
+// The copy closes the quote with a full stop of its own.
+const youSaid = (why: string) => (why ? t("reminders.notif.youSaid", {why: why.replace(/[.!?…\s]+$/, "")}) : "");
+
+function textFor(s: PlanSession, prefs: ReminderPrefs, plan: Plan, small: boolean, race: string, why: string) {
   const eve = prefs.leadDays === 1;
   const left = isTrainingRun(s) ? runsLeft(plan, s.date) : null;
   const tip = eve && isTrainingRun(s) ? "\n" + tipFor(s) : "";
   if (small && isTrainingRun(s)) {
-    const body = [t("reminders.notif.smallBody"), left?.count ? t("reminders.notif.stillTime", {count: left.count, race}) : ""].filter(Boolean).join(" ");
-    return {title: t(eve ? "reminders.notif.smallTomorrow" : "reminders.notif.smallToday"), body, largeBody: body + tip};
+    const still = left?.count ? t("reminders.notif.stillTime", {count: left.count, race}) : "";
+    // The collapsed line has room for one reason: theirs, when they gave one.
+    const body = [t("reminders.notif.smallBody"), youSaid(why) || still].filter(Boolean).join(" ");
+    const large = [t("reminders.notif.smallBody"), still, youSaid(why)].filter(Boolean).join(" ");
+    return {title: t(eve ? "reminders.notif.smallTomorrow" : "reminders.notif.smallToday"), body, largeBody: large + tip};
   }
   // No race name here: with it the title truncates in every language.
   const title = left?.count
@@ -188,6 +196,9 @@ export function reminderSchedule(
   const named = bare.length <= RACE_NAME_MAX ? bare : "";
   const race = named || t("reminders.notif.raceDay");
   const ahead = (at: Date) => at.getTime() > now.getTime();
+  const why = (ctx.why ?? "").trim();
+  // In `body` too: iOS shows nothing else.
+  const quoted = (text: string) => [text, youSaid(why)].filter(Boolean).join(" ");
   const out: ScheduledReminder[] = [];
 
   for (const s of sessions) {
@@ -196,14 +207,14 @@ export function reminderSchedule(
     const rung = rungs.get(s.id) ?? "normal";
     if (!ahead(at) || rung === "quiet") continue;
     if (rung === "drift") {
-      const body = t("reminders.notif.driftBody");
+      const body = quoted(t("reminders.notif.driftBody"));
       out.push({id: reminderId(s.id), kind: "checkin", target: "changePlan", stage: "drift", at, sessionId: s.id,
         title: t("reminders.notif.drift"), body, largeBody: body});
       continue;
     }
     const small = rung === "small";
     out.push({id: reminderId(s.id), kind: "session", target: "session", stage: small && isTrainingRun(s) ? "small" : "normal",
-      at, sessionId: s.id, ...textFor(s, prefs, plan, small, race)});
+      at, sessionId: s.id, ...textFor(s, prefs, plan, small, race, why)});
   }
 
   // Quiet has one exception: the date still moves while the app is closed.
@@ -215,7 +226,7 @@ export function reminderSchedule(
     const rung = before && rungs.get(before.id);
     if (ahead(at) && (rung === "quiet" || rung === "drift")) {
       const key = "racecheck:" + raceDate;
-      const body = t("reminders.notif.raceSoonBody");
+      const body = quoted(t("reminders.notif.raceSoonBody"));
       out.push({id: reminderId(key), kind: "checkin", target: "changePlan", stage: "race", at, sessionId: key,
         title: named ? t("reminders.notif.raceSoon", {race: named}) : t("reminders.notif.raceSoonGeneric"),
         body, largeBody: body});

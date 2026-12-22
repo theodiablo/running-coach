@@ -1,7 +1,8 @@
 # Motivation: notifications that help a runner start, and keep going
 
-**Status: Parts 1 to 3 are built (`docs/reminders.md` and `docs/stretching.md`
-hold how); Parts 4 and 5 are design only.** This doc is the shared understanding before the code. The open
+**Status: Parts 1 to 4 are built (`docs/reminders.md` and `docs/stretching.md`
+hold how); Part 5 was built, reviewed and taken out (its section says why);
+"Later" is design only.** This doc is the shared understanding before the code. The open
 questions were decided by the maintainer on 2026-12-21; each is marked
 **Decided** where it sits.
 
@@ -223,29 +224,39 @@ plans) or **"Why are you training?"** (open plans). Played back when it matters
 most: on the smaller-ask rung and the check-in ("You said: finish with my
 brother").
 
-- `settings.why?: string`, ≤ 80 characters, editable wherever the goal is.
-- An optional field on the existing goal step, not a new onboarding step.
+- `settings.why?: string`, ≤ 80 characters, editable wherever the goal is, and
+  saved even when the runner keeps the plan as it is.
+- It belongs to the goal it was written for (`settings.whyFor`): a new race,
+  or no race, stops it being quoted until the runner writes one again. A date
+  move of the same race (by the runner or the organiser) carries it.
+- An optional field on onboarding's goal step (the race goal, or "Your
+  training" without a race) and in plan setup, not a new onboarding step.
 - The field says where it shows: "We'll remind you of this when training gets
   hard. It appears in your notifications."
-- **Decided:** it stays on the runner's own devices in v1. Adding it to the
+- **Decided:** it is not sent to the coach in v1. It lives in the runner's own
+  synced settings (`app_state`), like the rest of them. Adding it to the
   coach's context (as untrusted runner-provided text, like Coach memory) is a
   later call.
 
-## Part 5: where the training is heading (runners with data)
+## Part 5: where the training is heading (not built)
 
-The projection against the goal, for runners who have the runs to support it.
-Unchanged from the first draft:
+The idea: the projection against the goal on a reminder ("Current estimate
+2:14, goal 2:00. 9 runs to close the gap."), for runners with the runs to
+support it. A first version was built on Stats' models and removed after
+review, because a reminder is a bad place for this number:
 
-- **Source:** the estimates Progress → Stats already shows (`predictions.ts`,
-  `goalGap`): the HR model when `hrModelUsable`, else best-effort.
-- **Shown only when:** a goal time is set and `goalGap` is non-null; 4+
-  qualifying runs (≥ 3 km, timed) in the last 4 weeks; a run in the last 14
-  days; only on reminders firing within 7 days of the sync (it is baked at
-  schedule time and goes stale).
-- **Copy:** "You've gained 4 min on your 2:00 goal this month." / "On course
-  for your 2:00 goal." / "Current estimate 2:14, goal 2:00. 9 runs to close the
-  gap." Only ever the positive trend; never a finish time without the goal
-  beside it; never on the smaller-ask rung.
+- **It is baked days ahead.** A break, or a run logged since, leaves "On
+  course" on the lock screen when Stats no longer says so.
+- **The models are noisy at this grain.** One hard run or one heart-rate spike
+  read as "gained 28 min this month", then the line vanished or flipped.
+- **A beginner's estimate barely moves**, so the same gap repeated on every
+  reminder for weeks, and "N runs to close the gap" promised what the plan
+  cannot.
+- **iOS shows only the collapsed line**, where there is no room for it.
+
+**Decided (maintainer, 2026-12-22):** it stays out. If it comes back it belongs on a screen that is computed when it is read
+(Home's race card, beside runs left), with the positive-only rule kept: a gain
+or "on course", never a bare finish time, never a promise about closing a gap.
 
 ## Later (designed in outline, not scheduled)
 
@@ -278,7 +289,7 @@ Unchanged from the first draft:
 | 1 | Notification kinds: channels, the Notifications card, per-kind sync, tap routing. No new content; "what's next" moves to check-ins |
 | 2 | Training reminders: the ladder, runs left (reminder and Home), "still time", night-before tips, the check-in |
 | 3 | Stretching notification |
-| 4 | The runner's own reason, and the projection line |
+| 4 | The runner's own reason (the projection line was removed, see Part 5) |
 
 No PR here adds a model call or a server change. All copy ships in en/fr/es
 (`tu` / `tú`, no em dashes in fr/es). `docs/reminders.md` is updated by the PR
@@ -288,8 +299,9 @@ that changes what it describes.
 
 - `plan_generated` → `run_logged`, and 7-day activity, for runners with
   reminders on.
-- New, analytics consent only: `notification_opened` `{kind}` and
-  `notification_kind_toggled` `{kind, on, from}`. Which rung a reminder was on
+- New, analytics consent only: `notification_opened` `{kind}`, and one toggle
+  event per kind (`session_reminders_toggled`, `stretch_reminders_toggled`,
+  `{on, from}`). Which rung a reminder was on
   rides `notification_opened` as `{stage}`: whether the smaller ask and the
   check-in get opened is the first thing to learn.
 - The runners who asked for this.

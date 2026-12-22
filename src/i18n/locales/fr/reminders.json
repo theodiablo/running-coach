@@ -18,7 +18,8 @@
     "runsToTomorrow_one": "Demain · dernière séance avant la course",
     "runsToTomorrow_other": "Séance demain · {{count}} avant la course",
     "runsToToday_one": "Dernière séance avant la course",
-    "runsToToday_other": "Séance du jour · {{count}} avant la course"
+    "runsToToday_other": "Séance du jour · {{count}} avant la course",
+    "youSaid": "Tu as dit : « {{why}} »."
   },
   "tips": {
     "general": [
@@ -73,5 +74,12 @@
   "onboarding": {
     "title": "Me rappeler avant chaque séance",
     "body": "Un petit rappel avant chaque sortie prévue, pour que le plan ne glisse pas sans que tu t'en rendes compte. Tu peux le couper à tout moment."
+  },
+  "why": {
+    "labelRace": "Pourquoi cette course ? (facultatif)",
+    "labelOpen": "Pourquoi tu t'entraînes ? (facultatif)",
+    "placeholder": "Finir avec mon frère",
+    "hint": "On te le rappellera quand l'entraînement deviendra difficile. Ça apparaît dans tes notifications.",
+    "hintWeb": "Si tu utilises l'appli sur ton téléphone, on te le rappellera quand l'entraînement deviendra difficile."
   }
 }

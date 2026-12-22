@@ -44,6 +44,7 @@ import { syncSessionReminders, clearSessionReminders, resetLadderSince, REMINDER
 import { listenNotifTaps, type NotifTap } from "./notify/taps";
 import { syncStretchReminder } from "./notify/stretchReminder";
 import { stretchReminderDue, stretchRemindersOn } from "./utils/stretchReminder";
+import { whyNow } from "./utils/why";
 import { StretchReminderRow } from "./components/StretchReminderRow";
 import { prefsFrom } from "./utils/sessionReminders";
 import { catalogueRaceLabel, findEdition, editionLabel, loadCatalogue, raceDateChanges, secondaryRaces } from "./utils/races";
@@ -630,12 +631,14 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     window.addEventListener(REMINDER_GRANT_EVENT, bump);
     return () => window.removeEventListener(REMINDER_GRANT_EVENT, bump);
   }, []);
+  const today = useToday();
   // Runs that arrive by import say nothing while the app is closed, so the ladder must not assume silence.
   const reminderImports = settings.runsWith === "watch" || runs.slice(0, 10).some(r => IMPORTED_SOURCES.has(String(r.source ?? "")));
-  const reminderCtx = { runs, raceName: reminderRace, imports: reminderImports };
+  const reminderWhy = whyNow(settings);
+  const reminderCtx = { runs, raceName: reminderRace, imports: reminderImports, why: reminderWhy };
   // Bumped when the runner answers a check-in: the ladder starts over from today.
   const [ladderNonce, setLadderNonce] = useState(0);
-  const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace, reminderImports].join("|");
+  const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace, reminderImports, reminderWhy].join("|");
   useEffect(() => {
     if (loading) return;
     void syncSessionReminders(plan, prefsFrom(settings), reminderCtx);
@@ -883,7 +886,6 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
 
   const { previewTargetGoal, updateTargetGoal, updatePlanDays, horizonNote, dismissHorizon, setRaceInPlan, applyRaceDateChange, keepRaceDate } = usePlanActions({
     plan, settings, races, runs, uid, setPlan, savePlan, restorePlan, saveSettings, saveRaces, commitRaces, showToast });
-  const today = useToday();
   // The stretching notification: the morning after a long run, by Home's own rule. Same `loading` guard.
   const stretchNotifOn = stretchRemindersOn(settings);
   // The text is baked by t() at schedule time, so a language switch re-syncs.
