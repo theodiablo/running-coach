@@ -95,10 +95,12 @@ importance after creation, and a deleted channel shows up in system settings as
 deleted. So the list above is deliberately short, and "what's next" moves from
 the reminders channel to check-ins simply by being scheduled there.
 
-**A tap goes somewhere.** Today a tap only opens the app. One listener routes by
-kind: a training reminder lands on Home with that session in front (Start run /
-I did it); a check-in opens `ChangePlanSheet`; stretching opens the routine
-(`openStretch`, which already refuses while a recorder is open).
+**A tap goes somewhere.** One listener routes by kind: a training reminder and
+"what's next" land on Home, where the next session or the sheet is waiting; the
+drift and race check-ins open `ChangePlanSheet`; stretching opens the routine.
+A tap does nothing beyond opening the app while the recorder or any sheet is
+open. Not built: putting the reminded session itself in front (`sessionId` is
+stamped on the notification for it).
 
 **Not in v1:** buttons on the notification itself ("Move to tomorrow"). Needs a
 check of what the plugin can do without opening the app on both platforms.
@@ -124,8 +126,12 @@ untouched (neither done nor skipped) with no run logged since.
 - "Changes the plan" means a rebuild (goal, availability, style): it is what the
   check-in opens, and the only plan change the schedule can see without storing
   anything. Moving one session by hand does not reset the ladder.
-- A runner who turns reminders on while already past the check-in gets none
-  until they act; the race check-in still applies.
+- Sessions from before reminders could reach the runner are never counted:
+  turning reminders on, installing this version, or opening a check-in starts
+  the count from that day (`docs/reminders.md`).
+- Runners whose runs arrive by import are not assumed idle while the app is
+  closed.
+- Quiet also silences the race's own reminder and "what's next".
 - **It needs no state and works offline.** The whole schedule is written ahead
   (up to 32 reminders). Each future reminder is written *assuming the sessions
   before it stay untouched*: if the runner does run, they open the app, the

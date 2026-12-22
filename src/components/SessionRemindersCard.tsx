@@ -4,7 +4,8 @@ import { BellRing } from "lucide-react";
 import { isAndroid, isNative } from "../native";
 import { INPUT_CLS, LABEL_CLS } from "../constants";
 import { fmt, ymd } from "../utils/format";
-import { DEFAULT_REMINDER_PREFS, nextReminderPreview } from "../utils/sessionReminders";
+import { DEFAULT_REMINDER_PREFS, nextReminderPreview, type ReminderContext } from "../utils/sessionReminders";
+import { ladderSince } from "../notify/sessionReminders";
 import { useSessionReminders, useStretchReminders } from "../hooks/useSessionReminders";
 import { SessionReminderDisclosure } from "../modals/SessionReminderDisclosure";
 import type { Plan, SettingsState } from "../types";
@@ -14,20 +15,25 @@ type SessionRemindersCardProps = {
   settings: SettingsState;
   saveSettings: (settings: SettingsState) => void;
   plan: Plan | null;
-  lastRunDate?: string | undefined;
+  // What the scheduler is given, so the preview matches what will fire.
+  reminderCtx?: ReminderContext | undefined;
 };
 
-// The Notifications card: one row per kind (docs/motivation.md). Shells only: absent on
+// The Notifications card: a switch per kind the runner can turn off here (docs/motivation.md). Shells only: absent on
 // web, where there is nothing to turn on. The preference is synced; the OS grant is
 // per-device, so enabling on a second phone re-runs the disclosure and the prompt there.
-export function SessionRemindersCard({ settings, saveSettings, plan, lastRunDate }: SessionRemindersCardProps) {
+export function SessionRemindersCard({ settings, saveSettings, plan, reminderCtx }: SessionRemindersCardProps) {
   const { t } = useTranslation();
-  const { prefs, on, denied, muted, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "settings");
+  const { prefs, on, checked, denied, muted, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "settings");
   const stretch = useStretchReminders(settings, saveSettings, "settings");
   const now = useNow();
   if (!isNative) return null;
 
-  const preview = on ? nextReminderPreview(plan, prefs, new Date(now), { runs: lastRunDate ? [{ date: lastRunDate }] : [] }) : null;
+  const preview = on ? nextReminderPreview(plan, prefs, new Date(now), { ...reminderCtx, since: ladderSince() }) : null;
+
+  // Sessions ahead but nothing queued: the reminders went quiet (docs/reminders.md, "The ladder").
+  const today = ymd(new Date(now));
+  const paused = on && !preview && !!plan?.weeks?.some(w => w.sessions.some(s => s.date >= today && !s.done && !s.skipped));
 
   return (
     <Card className="space-y-3">
@@ -44,7 +50,7 @@ export function SessionRemindersCard({ settings, saveSettings, plan, lastRunDate
           <span className="block text-sm text-fg-subtle">{t("reminders.settings.toggle")}</span>
           <span className="block text-xs text-fg-muted mt-0.5">{t("reminders.settings.toggleDesc")}</span>
         </span>
-        <input type="checkbox" checked={on} onChange={onToggle} disabled={muted}
+        <input type="checkbox" checked={checked} onChange={onToggle}
           className="w-4 h-4 accent-accent flex-shrink-0"/>
       </label>
 
@@ -76,7 +82,7 @@ export function SessionRemindersCard({ settings, saveSettings, plan, lastRunDate
           <p className="text-xs text-fg-faint">
             {preview
               ? t("reminders.settings.nextUp", {when: fmt.sht(ymd(preview)) + " · " + prefs.time})
-              : t("reminders.settings.nonePlanned")}
+              : t(paused ? "reminders.settings.paused" : "reminders.settings.nonePlanned")}
           </p>
           <p className="text-xs text-fg-faint">
             {t("reminders.settings.checkins")}{isAndroid ? " " + t("reminders.settings.checkinsAndroid") : ""}
@@ -89,7 +95,7 @@ export function SessionRemindersCard({ settings, saveSettings, plan, lastRunDate
           <span className="block text-sm text-fg-subtle">{t("stretch.remind.toggle")}</span>
           <span className="block text-xs text-fg-muted mt-0.5">{t("stretch.remind.toggleDesc")}</span>
         </span>
-        <input type="checkbox" checked={stretch.on} onChange={stretch.onToggle} disabled={stretch.muted}
+        <input type="checkbox" checked={stretch.checked} onChange={stretch.onToggle}
           className="w-4 h-4 accent-accent flex-shrink-0"/>
       </label>
       {stretch.denied && <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.denied")}</p>}

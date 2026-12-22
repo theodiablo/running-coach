@@ -4,10 +4,6 @@
     "tomorrow": "Séance demain",
     "whatsNext": "Et maintenant ?",
     "whatsNextBody": "Ta récupération est terminée. Choisis ton prochain objectif, ou continue simplement à progresser.",
-    "runTomorrow": "Séance demain",
-    "runToday": "Séance aujourd'hui",
-    "runsTo_one": "{{day}} · la dernière avant {{race}}",
-    "runsTo_other": "{{day}} · {{count}} séances avant {{race}}",
     "raceDay": "la course",
     "smallTomorrow": "Demain : juste 15 minutes",
     "smallToday": "Aujourd'hui : juste 15 minutes",
@@ -18,7 +14,11 @@
     "driftBody": "Deux gestes pour l'ajuster à là où tu en es.",
     "raceSoon": "{{race}}, c'est dans deux semaines",
     "raceSoonGeneric": "La course, c'est dans deux semaines",
-    "raceSoonBody": "Tu veux un plan pour le temps qu'il reste ?"
+    "raceSoonBody": "Tu veux un plan pour le temps qu'il reste ?",
+    "runsToTomorrow_one": "Demain · dernière séance avant la course",
+    "runsToTomorrow_other": "Séance demain · {{count}} avant la course",
+    "runsToToday_one": "Dernière séance avant la course",
+    "runsToToday_other": "Séance du jour · {{count}} avant la course"
   },
   "tips": {
     "general": [
@@ -48,14 +48,15 @@
     "toggleDesc": "Un rappel avant chaque séance prévue, pour que le plan ne dérive pas en silence.",
     "checkins": "Les points sur le plan arrivent avec : rares, seulement quand ton plan demande une décision.",
     "checkinsAndroid": "Tu peux couper chaque type séparément dans les réglages de notifications de ton téléphone.",
-    "muted": "Les rappels d'entraînement sont coupés dans les réglages de notifications de ton téléphone. Réactive-les là-bas.",
+    "muted": "Les rappels d'entraînement sont coupés dans les réglages de notifications de ton téléphone. Réactive-les là-bas, ou désactive-les ici.",
     "time": "Me rappeler à",
     "lead": "Quand",
     "leadEveningBefore": "La veille au soir",
     "leadMorningOf": "Le matin même",
     "nextUp": "Prochain rappel : {{when}}",
     "nonePlanned": "Aucun rappel programmé pour l'instant. Crée un plan et la prochaine séance sera mise en file.",
-    "denied": "Les notifications sont désactivées pour cette app. Active-les dans les réglages de ton appareil, puis réactive ce bouton."
+    "denied": "Les notifications sont désactivées pour cette app. Active-les dans les réglages de ton appareil, puis réactive ce bouton.",
+    "paused": "En pause jusqu'à ta prochaine sortie ou un changement de plan."
   },
   "disclosure": {
     "title": "Rappels d'entraînement",
@@ -66,7 +67,7 @@
     "accept": "Activer les rappels",
     "cancel": "Plus tard",
     "introStretch": "Running Coach peut t'envoyer un <bold>rappel d'étirements le lendemain matin d'une sortie longue</bold>.",
-    "bullet2Stretch": "Il n'arrive qu'après une sortie longue ou une course, et disparaît si tu t'es déjà étiré.",
+    "bullet2Stretch": "Il n'arrive qu'après une sortie longue ou une course, et disparaît si tu t'es déjà étiré ce matin-là.",
     "titleStretch": "Rappels d'étirements"
   },
   "onboarding": {

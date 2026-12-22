@@ -247,3 +247,18 @@ describe("web", () => {
     expect(getPending).not.toHaveBeenCalled();
   });
 });
+
+describe("where the ladder starts counting on this device", () => {
+  it("is stamped by the first sync and kept by the next", async () => {
+    const { ladderSince } = await import("./sessionReminders");
+    const { REMINDER_LADDER_SINCE_KEY } = await import("../constants");
+    localStorage.removeItem(REMINDER_LADDER_SINCE_KEY);
+    expect(ladderSince()).toBe("");
+    await syncSessionReminders(null, { enabled: true, time: "18:00", leadDays: 1 });
+    const stamped = ladderSince();
+    expect(stamped).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    localStorage.setItem(REMINDER_LADDER_SINCE_KEY, "2020-01-01");
+    await syncSessionReminders(null, { enabled: true, time: "18:00", leadDays: 1 });
+    expect(ladderSince()).toBe("2020-01-01");
+  });
+});

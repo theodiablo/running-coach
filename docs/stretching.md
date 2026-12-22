@@ -159,8 +159,11 @@ notification.
 - **Its own kind** (`stretch`, channel `stretching`, silent), synced by its own
   effect in `RunningCoach` through `syncStretchReminder`; it never touches the
   training reminders, and sign-out cancels it with them.
-- **Off until asked for** (`settings.stretchReminders`). Offered once
-  (`stretchReminderOffered`) on the cool-down sheet after a run that qualifies,
+- **Off until asked for** (`settings.stretchReminders`). Offered once per
+  account (`stretchReminderOffered`; absent means not offered yet, a deliberate
+  exception to the seeded-`false` signpost rule so existing runners get it) on
+  the cool-down sheet after a recorded run that qualifies (an imported run
+  never opens that sheet, so those runners find it in Settings),
   and always in Settings' Notifications card; turning it on turns suggestions
   back on, since it follows them. The first notification switch a runner turns
   on shows the disclosure, in its stretching wording.

@@ -20,6 +20,10 @@ describe("runsLeft", () => {
     expect(runsLeft(plan, "2026-03-10")?.count).toBe(1);
   });
 
+  it("leaves out a session on race day itself", () => {
+    expect(runsLeft(planOf([sess("a", "2026-03-12"), sess("same", "2026-04-05"), race]), "2026-03-10")?.count).toBe(1);
+  });
+
   it("is null without a race ahead", () => {
     expect(runsLeft(planOf([sess("a", "2026-03-12")]), "2026-03-10")).toBeNull();
     expect(runsLeft(planOf([sess("a", "2026-03-12"), race]), "2026-04-06")).toBeNull();

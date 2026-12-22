@@ -1,6 +1,7 @@
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { isNative, isAndroid } from "../native";
-import { SESSION_NOTIF_AUTH_KEY } from "../constants";
+import { SESSION_NOTIF_AUTH_KEY, REMINDER_LADDER_SINCE_KEY } from "../constants";
+import { ymd } from "../utils/format";
 import { requestRunNotifications } from "../geo/notifications";
 import { reminderSchedule, type ReminderContext, type ReminderPrefs } from "../utils/sessionReminders";
 import { NOTIF_KINDS, cancelKinds, ensureChannel, type NotifKind } from "./kinds";
@@ -20,8 +21,13 @@ const readMarker = (key: string) => {
 // Fired when this install's OS grant appears: whatever was waiting on it can be scheduled now.
 export const REMINDER_GRANT_EVENT = "rc-reminder-grant";
 
+// What this session last saw, so a marker that cannot be written (full storage) never re-announces.
+let grantSeen: boolean | null = null;
+
 const writeMarker = (key: string, on: boolean) => {
-  const gained = on && key === SESSION_NOTIF_AUTH_KEY && !readMarker(key);
+  const isGrant = key === SESSION_NOTIF_AUTH_KEY;
+  const gained = isGrant && on && !(grantSeen ?? readMarker(key));
+  if (isGrant) grantSeen = on;
   try {
     if (on) localStorage.setItem(key, "1");
     else localStorage.removeItem(key);
@@ -67,6 +73,15 @@ export async function requestReminderPermission(): Promise<boolean> {
 
 const cancelOurs = () => cancelKinds(OURS);
 
+// The day the ladder starts counting on this device: sessions before reminders could reach the
+// runner here (before the first sync, a fresh opt-in, an answered check-in) are never held against them.
+export function ladderSince(): string {
+  try { return localStorage.getItem(REMINDER_LADDER_SINCE_KEY) ?? ""; } catch { return ""; }
+}
+export function resetLadderSince(): void {
+  try { localStorage.setItem(REMINDER_LADDER_SINCE_KEY, ymd(new Date())); } catch { /* storage unavailable */ }
+}
+
 async function doSync(plan: Plan | null, prefs: ReminderPrefs, ctx: ReminderContext): Promise<void> {
   try {
     // Off, or not granted on this device: make sure nothing is left pending.
@@ -76,7 +91,8 @@ async function doSync(plan: Plan | null, prefs: ReminderPrefs, ctx: ReminderCont
 
     await cancelOurs();
 
-    const due = reminderSchedule(plan, prefs, new Date(), ctx);
+    if (!ladderSince()) resetLadderSince();
+    const due = reminderSchedule(plan, prefs, new Date(), {...ctx, since: ladderSince()});
     if (!due.length) return;
     for (const kind of OURS) if (due.some(r => r.kind === kind)) await ensureChannel(kind);
 

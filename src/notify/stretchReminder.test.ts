@@ -68,6 +68,7 @@ describe("syncStretchReminder", () => {
 
 describe("the grant arriving on this device", () => {
   it("announces itself once, so a preference that was already on gets scheduled", async () => {
+    vi.resetModules();
     const { refreshReminderGrant, REMINDER_GRANT_EVENT } = await import("./sessionReminders");
     localStorage.removeItem(SESSION_NOTIF_AUTH_KEY);
     const heard = vi.fn();
@@ -75,6 +76,19 @@ describe("the grant arriving on this device", () => {
     await refreshReminderGrant();
     await refreshReminderGrant();
     window.removeEventListener(REMINDER_GRANT_EVENT, heard);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not announce itself again when the marker cannot be written", async () => {
+    vi.resetModules();
+    const { refreshReminderGrant, REMINDER_GRANT_EVENT } = await import("./sessionReminders");
+    localStorage.removeItem(SESSION_NOTIF_AUTH_KEY);
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
+    const heard = vi.fn();
+    window.addEventListener(REMINDER_GRANT_EVENT, heard);
+    for (let i = 0; i < 4; i++) await refreshReminderGrant();
+    window.removeEventListener(REMINDER_GRANT_EVENT, heard);
+    full.mockRestore();
     expect(heard).toHaveBeenCalledTimes(1);
   });
 });

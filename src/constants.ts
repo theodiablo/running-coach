@@ -107,6 +107,8 @@ export const REC_NOTIF_ASKED_KEY = "rc_rec_notif_asked";
 // on THIS install, and disclosure shown once. A synced preference never assumes a grant.
 export const SESSION_NOTIF_AUTH_KEY = "rc_session_notif_auth";
 export const SESSION_NOTIF_DISCLOSED_KEY = "rc_session_notif_disclosed";
+// The day the reminder ladder started counting on this device (docs/reminders.md, "The ladder").
+export const REMINDER_LADDER_SINCE_KEY = "rc_reminder_ladder_since";
 
 // localStorage flag: asked once for ACCESS_BACKGROUND_LOCATION (declared in the main
 // manifest), only after foreground fine location is granted. Once per

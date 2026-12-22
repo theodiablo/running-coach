@@ -40,7 +40,7 @@ import { MomentShareGate } from "./modals/MomentShareGate";
 import { YearStoryGate } from "./modals/YearStoryGate";
 import { runAchievements, isPersonalBest, type EffortRank } from "./utils/bestEfforts";
 import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
-import { syncSessionReminders, clearSessionReminders, REMINDER_GRANT_EVENT } from "./notify/sessionReminders";
+import { syncSessionReminders, clearSessionReminders, resetLadderSince, REMINDER_GRANT_EVENT } from "./notify/sessionReminders";
 import { listenNotifTaps, type NotifTap } from "./notify/taps";
 import { syncStretchReminder } from "./notify/stretchReminder";
 import { stretchReminderDue, stretchRemindersOn } from "./utils/stretchReminder";
@@ -153,6 +153,8 @@ function computeVerifiedThanks(cat: CatalogueRace[], racesObj: RacesState, uid: 
 
 const memoryKey = (line: unknown) => String(line || "").toLowerCase().replace(/^\d{4}-\d{2}-\d{2}:\s*/, "").replace(/[^a-z0-9]+/g, " ").trim();
 const weekMs = 7 * 86400000;
+
+const IMPORTED_SOURCES = new Set(["watch", "healthconnect", "file"]);
 
 export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil = null, premiumOpen = false, garminIntroOpen = false, onRefreshPremium = async () => null, availableUpdate = null, reviewChannel = null }: {
   onSignOut?: () => void;
@@ -628,16 +630,21 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     window.addEventListener(REMINDER_GRANT_EVENT, bump);
     return () => window.removeEventListener(REMINDER_GRANT_EVENT, bump);
   }, []);
-  const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace].join("|");
+  // Runs that arrive by import say nothing while the app is closed, so the ladder must not assume silence.
+  const reminderImports = settings.runsWith === "watch" || runs.slice(0, 10).some(r => IMPORTED_SOURCES.has(String(r.source ?? "")));
+  const reminderCtx = { runs, raceName: reminderRace, imports: reminderImports };
+  // Bumped when the runner answers a check-in: the ladder starts over from today.
+  const [ladderNonce, setLadderNonce] = useState(0);
+  const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace, reminderImports].join("|");
   useEffect(() => {
     if (loading) return;
-    void syncSessionReminders(plan, prefsFrom(settings), { runs, raceName: reminderRace });
+    void syncSessionReminders(plan, prefsFrom(settings), reminderCtx);
     // `settings` is read through the serialized reminderKey so an unrelated
     // settings edit doesn't re-schedule the whole plan. The language is in the
     // key because the notification text is baked by t() at schedule time —
     // without it, pending reminders keep the language they were written in.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
-  }, [plan, reminderKey, grantNonce, loading]);
+  }, [plan, reminderKey, grantNonce, ladderNonce, loading]);
 
   // Back online: retry queued route uploads straight away — they otherwise wait
   // for the next app load, and a killed app never reaches it. The app_state blob
@@ -1249,6 +1256,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const onNotifTap = useEffectEvent((tap: NotifTap) => {
     track("notification_opened", { kind: tap.kind, stage: tap.stage });
     if (recorderOpen || hasDismissable()) return;
+    // Opening a check-in is an answer, whatever the runner then changes: reminders start over.
+    if (tap.kind === "checkin" && tap.target === "changePlan") { resetLadderSince(); setLadderNonce(n => n + 1); }
     if (tap.target === "changePlan" && plan) openChangePlan("notification");
     else if (tap.target === "stretch") {
       setTab("dash");
@@ -1623,7 +1632,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       {showRestore && <LazyGate onError={chunkFail(RestoreS, () => setShowRestore(false))}><RestoreS.C onRestore={handleRestore}     onClose={() => setShowRestore(false)}/></LazyGate>}
       {showSettings && <LazyGate cover onError={() => { SettingsS.reset(); closeSettings(); showToast(t("coach.errors.transport.offline"), "err"); }}><SettingsS.C
         settings={settings} saveSettings={saveSettings} userContext={userContext} saveUserContext={saveUserContext} showToast={showToast}
-        scanImportsNow={shared.scanImportsNow} user={user} plan={plan} lastRunDate={runs[0]?.date} initialPage={settingsPage ?? undefined}
+        scanImportsNow={shared.scanImportsNow} user={user} plan={plan} reminderCtx={reminderCtx} initialPage={settingsPage ?? undefined}
         publicName={publicName} onPublicNameSaved={setPublicName} clearGroupNews={clearGroupNews}
         isPremium={isPremium} premiumOpen={premiumOpen} premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium}
         canRate={!!reviewChannel?.link} onRate={review.rateFromSettings}

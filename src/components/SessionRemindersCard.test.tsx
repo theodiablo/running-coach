@@ -10,6 +10,9 @@ vi.mock("../notify/sessionReminders", () => ({
   hasReminderGrant: () => localStorage.getItem(SESSION_NOTIF_AUTH_KEY) === "1",
   refreshReminderGrant: async () => localStorage.getItem(SESSION_NOTIF_AUTH_KEY) === "1",
   requestReminderPermission: (...a: unknown[]) => requestReminderPermission(...a as []),
+  ladderSince: () => "",
+  resetLadderSince: () => {},
+  REMINDER_GRANT_EVENT: "rc-reminder-grant",
 }));
 
 const channelMuted = vi.fn(async () => false);
@@ -148,14 +151,27 @@ describe("timing controls", () => {
   });
 });
 
+describe("reminders that went quiet", () => {
+  it("says they are paused, not that there is no plan", () => {
+    localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
+    const far = new Date(); far.setDate(far.getDate() + 3);
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const back = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+    const gone = Array.from({length: 8}, (_, i) => ({id: "p" + i, date: back(20 - i), type: "EASY", desc: "Easy", km: 5, pace: 360}));
+    const quiet = {weeks: [{weekNumber: 1, startDate: back(20), phase: "base", sessions: [...gone, {id: "a", date: iso(far), type: "EASY", desc: "Easy", km: 5, pace: 360}]}]} as unknown as Plan;
+    render(<SessionRemindersCard settings={{sessionReminders: true} as SettingsState} saveSettings={vi.fn()} plan={quiet}/>);
+    expect(screen.getByText(/Paused until your next run/i)).toBeInTheDocument();
+  });
+});
+
 describe("the channel muted in Android's settings", () => {
-  it("shows the toggle as off and says where to turn it back on", async () => {
+  it("keeps the switch on and says where the mute is", async () => {
     localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
     channelMuted.mockResolvedValueOnce(true);
     renderCard({sessionReminders: true});
 
     expect(await screen.findByText(/muted in your phone's notification settings/i)).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", {name: /Training reminders/i})).not.toBeChecked();
+    expect(screen.getByRole("checkbox", {name: /Training reminders/i})).toBeChecked();
   });
 
   it("says nothing while the preference itself is off", async () => {
@@ -168,15 +184,14 @@ describe("the channel muted in Android's settings", () => {
     expect(screen.getByRole("checkbox", {name: /Training reminders/i})).toBeEnabled();
   });
 
-  it("disables the toggle, since only the OS can unmute", async () => {
+  it("still lets the runner turn the preference off, which the check-ins ride too", async () => {
     localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1");
     channelMuted.mockResolvedValueOnce(true);
     const saveSettings = renderCard({sessionReminders: true});
     await screen.findByText(/muted in your phone's notification settings/i);
     const toggle = screen.getByRole("checkbox", {name: /Training reminders/i});
-    expect(toggle).toBeDisabled();
     fireEvent.click(toggle);
-    expect(saveSettings).not.toHaveBeenCalled();
+    expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({sessionReminders: false}));
   });
 });
 

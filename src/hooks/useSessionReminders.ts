@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { SESSION_NOTIF_DISCLOSED_KEY } from "../constants";
 import { prefsFrom } from "../utils/sessionReminders";
-import { hasReminderGrant, refreshReminderGrant, requestReminderPermission } from "../notify/sessionReminders";
+import { hasReminderGrant, refreshReminderGrant, requestReminderPermission, resetLadderSince, REMINDER_GRANT_EVENT } from "../notify/sessionReminders";
 import { channelMuted, type NotifKind } from "../notify/kinds";
 import { stretchRemindersOn } from "../utils/stretchReminder";
 import { track } from "../telemetry";
@@ -31,8 +31,14 @@ export function useNotifSwitch(kind: NotifKind, enabled: boolean, save: (on: boo
       void channelMuted(kind).then(setMuted);
     };
     read();
+    // The other switch on the same card may be what obtained the grant.
+    const onGrant = () => setGranted(true);
     document.addEventListener("visibilitychange", read);
-    return () => document.removeEventListener("visibilitychange", read);
+    window.addEventListener(REMINDER_GRANT_EVENT, onGrant);
+    return () => {
+      document.removeEventListener("visibilitychange", read);
+      window.removeEventListener(REMINDER_GRANT_EVENT, onGrant);
+    };
   }, [kind]);
 
   // The synced preference alone is NOT enough to call it on: it arrives true on a fresh second phone with no
@@ -48,22 +54,24 @@ export function useNotifSwitch(kind: NotifKind, enabled: boolean, save: (on: boo
   };
 
   const onToggle = () => {
-    // Muted in system settings: only the OS can turn it back on, so the tap has nothing to do.
-    if (enabled && granted && muted) return;
-    if (on) { save(false); return; }
+    // Muted in system settings: the tap can only turn the preference off.
+    if (enabled && granted) { save(false); return; }
     if (!marker(SESSION_NOTIF_DISCLOSED_KEY)) { setShowDisclosure(true); return; }
     void enable();
   };
 
   const accept = () => { setMarker(SESSION_NOTIF_DISCLOSED_KEY); setShowDisclosure(false); void enable(); };
   const cancel = () => setShowDisclosure(false);
-  return { on, denied, muted: muted && enabled && granted, showDisclosure, onToggle, accept, cancel };
+  // `checked` is the preference on this device; `on` is whether this kind can actually fire.
+  return { on, checked: enabled && granted, denied, muted: muted && enabled && granted, showDisclosure, onToggle, accept, cancel };
 }
 
 // Training reminders: Settings and onboarding's summary both run it.
 export function useSessionReminders(settings: SettingsState, saveSettings: (settings: SettingsState) => void, from: "settings" | "onboarding") {
   const prefs = prefsFrom(settings);
   const sw = useNotifSwitch("session", prefs.enabled, on => {
+    // A fresh opt-in starts the ladder today: sessions that never had a reminder are not counted.
+    if (on) resetLadderSince();
     saveSettings({ ...settings, sessionReminders: on });
     track("session_reminders_toggled", { on, from });
   });

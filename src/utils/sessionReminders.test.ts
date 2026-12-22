@@ -178,14 +178,14 @@ describe("reminderSchedule · what's next", () => {
     weeks: [{weekNumber: 1, startDate: "2026-03-09", phase: "RACE", sessions: [sess("race", "2026-03-14", {type: "RACE", km: 10, done: true})]}],
   } as unknown as Plan);
 
-  it("adds one reminder the evening the recovery ends", () => {
+  it("adds one reminder the day after the recovery ends, when Home asks the question", () => {
     const due = reminderSchedule(withRecovery(), on, now);
     expect(due).toHaveLength(1);
     expect(due[0]!.id).toBe(reminderId("whatsnext:2026-03-14"));
     expect(due[0]!.sessionId).toBe("whatsnext:2026-03-14");
     expect(due[0]!.title).toBe("What's next?");
-    // The evening before 2026-03-21, i.e. the day the last easy day ends.
-    expect([due[0]!.at.getMonth(), due[0]!.at.getDate(), due[0]!.at.getHours()]).toEqual([2, 20, 18]);
+    // 2026-03-21 whatever the lead: the evening before, Home still shows the recovery.
+    expect([due[0]!.at.getMonth(), due[0]!.at.getDate(), due[0]!.at.getHours()]).toEqual([2, 21, 18]);
   });
 
   it("morning-of preference fires the morning after the last easy day", () => {
@@ -285,24 +285,33 @@ describe("reminderSchedule · runs left before the race", () => {
 
   it("counts the untouched runs up to the race, this one included", () => {
     const plan = planOf([sess("a", day(2)), sess("b", day(4)), sess("c", day(6)), race(day(8))]);
-    expect(title(plan)).toBe("Run tomorrow · 3 runs to race day");
+    expect(title(plan)).toBe("Run tomorrow · 3 to race day");
   });
 
-  it("names the race when its name is short enough for a title", () => {
+  it("keeps the race's name out of the title, which has no room for it", () => {
     const plan = planOf([sess("a", day(2)), sess("b", day(4)), race(day(8))]);
-    expect(title(plan, {raceName: "Behobia"})).toBe("Run tomorrow · 2 runs to Behobia");
-    // The catalogue's label carries the edition's year; the title drops it.
-    expect(title(plan, {raceName: "Marathon de Paris 2027"})).toBe("Run tomorrow · 2 runs to Marathon de Paris");
-    expect(title(plan, {raceName: "Marathon International de Paris 2026"})).toBe("Run tomorrow · 2 runs to race day");
+    expect(title(plan, {raceName: "Behobia"})).toBe("Run tomorrow · 2 to race day");
+  });
+
+  it("names the race in the text when the name is short, without the edition's year", () => {
+    const lapsed = (name: string) => reminderSchedule(planOf([sess("p1", day(-5)), sess("p2", day(-3)), sess("p3", day(-1)),
+      sess("a", day(2)), sess("b", day(4)), race(day(8))]), on, now, {raceName: name})[0]!.body;
+    expect(lapsed("Marathon de Paris 2027")).toContain("before Marathon de Paris.");
+    expect(lapsed("Marathon International de Paris 2026")).toContain("before race day.");
+  });
+
+  it("never counts down to zero", () => {
+    // A session moved onto race day itself has no runs left before it.
+    expect(title(planOf([sess("a", day(2)), race(day(2))]))).toBe("Training tomorrow");
   });
 
   it("says so when it is the last one", () => {
-    expect(title(planOf([sess("a", day(2)), race(day(8))]))).toBe("Run tomorrow · last run before race day");
+    expect(title(planOf([sess("a", day(2)), race(day(8))]))).toBe("Tomorrow · last run before race day");
   });
 
   it("leaves out done sessions and cross-training", () => {
     const plan = planOf([sess("a", day(2)), sess("b", day(4), {done: true}), sess("x", day(5), {type: "OTHER", km: 0}), sess("c", day(6)), race(day(8))]);
-    expect(title(plan)).toBe("Run tomorrow · 2 runs to race day");
+    expect(title(plan)).toBe("Run tomorrow · 2 to race day");
   });
 
   it("stays out of the title further than eight weeks out, and without a race", () => {
@@ -348,9 +357,8 @@ describe("reminderSchedule · two weeks before the race", () => {
   const checks = (plan: Plan, ctx = {}) => reminderSchedule(plan, on, now, ctx).filter(r => r.stage === "race");
 
   it("breaks the quiet once, on that day", () => {
-    // The race's own reminder still fires; everything else is quiet.
     const got = reminderSchedule(planOf([...gone, ...ahead, race]), on, now, {raceName: "Behobia"});
-    expect(got.map(r => r.sessionId)).toEqual(["racecheck:" + race.date, "race"]);
+    expect(got.map(r => r.sessionId)).toEqual(["racecheck:" + race.date]);
     expect(got[0]).toMatchObject({kind: "checkin", target: "changePlan", stage: "race", title: "Behobia is in two weeks"});
     expect([got[0]!.at.getDate(), got[0]!.at.getHours()]).toEqual([new Date(2026, 2, 10 + 40 - RACE_CHECKIN_DAYS).getDate(), 18]);
   });
@@ -364,12 +372,75 @@ describe("reminderSchedule · two weeks before the race", () => {
   it("still fires when the drift check-in was the last session before that day", () => {
     const plan = planOf([sess("p1", day(-6)), sess("p2", day(-4)), sess("p3", day(-2)), sess("a", day(5)), sess("b", day(24)), race]);
     const got = reminderSchedule(plan, on, now);
-    expect(got.map(r => r.stage)).toEqual(["small", "drift", "race", "normal"]);
+    expect(got.map(r => r.stage)).toEqual(["small", "drift", "race"]);
     expect(got[1]!.sessionId).toBe("b");
   });
 
   it("is not sent once that day has passed", () => {
     const late = sess("race", day(RACE_CHECKIN_DAYS - 1), {type: "RACE", km: 21.1});
     expect(checks(planOf([...gone, sess("a", day(3)), late]))).toEqual([]);
+  });
+});
+
+describe("reminderSchedule · what the ladder never holds against the runner", () => {
+  const stages = (plan: Plan, ctx = {}) => reminderSchedule(plan, on, now, ctx).map(r => r.stage);
+  const gone = Array.from({length: CHECKIN_AFTER + 2}, (_, i) => sess("p" + i, day(-20 + i)));
+  const ahead = [sess("a", day(2)), sess("b", day(4)), sess("c", day(6)), sess("d", day(8))];
+
+  it("sessions from before reminders could reach them on this device", () => {
+    expect(stages(planOf([...gone, ...ahead]))).toEqual([]);
+    expect(stages(planOf([...gone, ...ahead]), {since: day(0)})).toEqual(["normal", "normal", "normal", "small"]);
+  });
+
+  it("a run logged on the session's own day", () => {
+    const plan = planOf([sess("p1", day(-5)), sess("p2", day(-3)), sess("p3", day(-1)), sess("a", day(2))]);
+    expect(stages(plan, {runs: [{date: day(-1)}]})).toEqual(["normal"]);
+    expect(stages(plan, {runs: [{date: day(-2)}]})).toEqual(["normal"]);
+    expect(stages(plan, {runs: [{date: day(-6)}]})).toEqual(["small"]);
+  });
+
+  it("reads the newest run, wherever it sits in the log", () => {
+    const plan = planOf([sess("p1", day(-5)), sess("p2", day(-3)), sess("p3", day(-1)), sess("a", day(2))]);
+    expect(stages(plan, {runs: [{date: day(-9)}, {date: day(-1)}, {date: day(-7)}]})).toEqual(["normal"]);
+  });
+
+  it("a session skipped ahead of time: it neither counts nor restarts the reminders", () => {
+    const plan = planOf([...gone, sess("a", day(2)), sess("later", day(5), {skipped: true}), sess("b", day(7))]);
+    expect(stages(plan)).toEqual([]);
+  });
+
+  it("can send the check-in again after the runner came back and drifted once more", () => {
+    const back = sess("back", day(-1), {done: true});
+    const plan = planOf([...gone, back, ...Array.from({length: 8}, (_, i) => sess("n" + i, day(2 + i)))]);
+    expect(stages(plan).filter(s => s === "drift")).toHaveLength(1);
+  });
+
+  it("an unopened app, when runs arrive by import: the future is not assumed untouched", () => {
+    const plan = planOf(Array.from({length: 10}, (_, i) => sess("s" + i, day(2 + i))));
+    expect(stages(plan, {imports: true})).toEqual(Array(10).fill("normal"));
+    // What already went untouched still counts.
+    const lapsed = planOf([sess("p1", day(-5)), sess("p2", day(-3)), sess("p3", day(-1)), sess("a", day(2)), sess("b", day(4))]);
+    expect(stages(lapsed, {imports: true})).toEqual(["small", "small"]);
+  });
+});
+
+describe("reminderSchedule · quiet stays quiet", () => {
+  const gone = Array.from({length: CHECKIN_AFTER + 2}, (_, i) => sess("p" + i, day(-20 + i)));
+
+  it("skips the race's own reminder for a runner who stopped", () => {
+    const race = sess("race", day(5), {type: "RACE", km: 10});
+    expect(reminderSchedule(planOf([...gone, sess("a", day(2)), race]), on, now)).toEqual([]);
+    expect(reminderSchedule(planOf([sess("a", day(2)), race]), on, now).map(r => r.sessionId)).toEqual(["a", "race"]);
+  });
+
+  it("does not announce the end of a recovery that never happened", () => {
+    const plan = {...planOf([...gone, sess("race", day(-12), {type: "RACE", km: 10}), sess("r1", day(-10))]),
+      recovery: {race: day(-12), km: 10, until: day(1)}} as unknown as Plan;
+    expect(reminderSchedule(plan, on, now)).toEqual([]);
+  });
+
+  it("keeps the tip off the race and off cross-training", () => {
+    const plan = planOf([sess("x", day(2), {type: "OTHER", km: 0}), sess("race", day(3), {type: "RACE", km: 10})]);
+    for (const r of reminderSchedule(plan, on, now)) expect(r.largeBody.split("\n")).toHaveLength(2);
   });
 });
