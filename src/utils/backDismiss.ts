@@ -29,6 +29,9 @@ export function dismissTop(): boolean {
   return true;
 }
 
+// Whether any overlay is open. A notification tap must not reset the app over one.
+export const hasDismissable = (): boolean => stack.length > 0;
+
 // Invoke every handler, topmost first: the "go home" reset behind the brand mark. Iterates a
 // snapshot, so a handler opening a confirmation on its way out isn't itself dismissed; a
 // guarded handler that refuses stays open.

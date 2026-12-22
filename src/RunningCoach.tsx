@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect, useEffectEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { isNative } from "./native";
 import { App as CapApp } from "@capacitor/app";
 import type { PluginListenerHandle } from "@capacitor/core";
 import type { User } from "@supabase/supabase-js";
-import { dismissAll, dismissTop } from "./utils/backDismiss";
+import { dismissAll, dismissTop, hasDismissable } from "./utils/backDismiss";
 import i18n, { isLangId, setLocale } from "./i18n";
 import { Loader, MessageCircle, Settings } from "lucide-react";
 import { BrandLogo } from "./components/BrandLogo";
@@ -41,6 +41,7 @@ import { YearStoryGate } from "./modals/YearStoryGate";
 import { runAchievements, isPersonalBest, type EffortRank } from "./utils/bestEfforts";
 import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
 import { syncSessionReminders, clearSessionReminders } from "./notify/sessionReminders";
+import { listenNotifTaps, type NotifTap } from "./notify/taps";
 import { prefsFrom } from "./utils/sessionReminders";
 import { findEdition, editionLabel, loadCatalogue, raceDateChanges, secondaryRaces } from "./utils/races";
 import { addRace, addEdition } from "./races";
@@ -1221,6 +1222,17 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (d.routes)   { void restoreRoutes(d.routes as Parameters<typeof restoreRoutes>[0]); }
     showToast(t("app.toasts.restored", { n: d.runs ? d.runs.length : 0 }));
   };
+
+  // A tapped notification lands on Home, where the session (or the "what's next" sheet) is
+  // waiting. A tab switch only, never goHome: dismissing an open sheet answers it for the runner.
+  const onNotifTap = useEffectEvent((tap: NotifTap) => {
+    track("notification_opened", { kind: tap.kind });
+    if (!recorderOpen && !hasDismissable()) setTab("dash");
+  });
+  useEffect(() => {
+    if (loading) return;
+    return listenNotifTaps(onNotifTap);
+  }, [loading]);
 
   if (loading) return (
     <div className="h-screen bg-page flex items-center justify-center">

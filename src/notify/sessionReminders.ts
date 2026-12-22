@@ -3,6 +3,7 @@ import { isNative, isAndroid } from "../native";
 import { SESSION_NOTIF_AUTH_KEY } from "../constants";
 import { requestRunNotifications } from "../geo/notifications";
 import { reminderSchedule, type ReminderPrefs } from "../utils/sessionReminders";
+import { NOTIF_KINDS, cancelKinds, ensureChannel, type NotifKind } from "./kinds";
 import type { Plan } from "../types";
 
 // Native seam for plan-session reminders; decisions live in the pure reminderSchedule
@@ -10,11 +11,8 @@ import type { Plan } from "../types";
 // throws, never blocks. Scheduling is deliberately INEXACT: SCHEDULE_EXACT_ALARM /
 // USE_EXACT_ALARM invite a Play policy review for nothing.
 
-const CHANNEL_ID = "session-reminders";
-// Stamped on every reminder we schedule so cancelling only ever touches OUR
-// notifications. Without it, turning reminders off would clear the whole
-// pending queue, including anything a later feature schedules.
-const KIND = "session-reminder";
+// The plan-derived schedule spans two kinds: the per-session reminder and the rare plan check-in.
+const OURS: NotifKind[] = ["session", "checkin"];
 
 const readMarker = (key: string) => {
   try { return localStorage.getItem(key) === "1"; } catch { return false; }
@@ -62,26 +60,7 @@ export async function requestReminderPermission(): Promise<boolean> {
   }
 }
 
-async function ensureChannel(): Promise<void> {
-  if (!isAndroid) return;
-  try {
-    await LocalNotifications.createChannel({
-      id: CHANNEL_ID,
-      name: "Training reminders",
-      importance: 3,
-      visibility: 1,
-    });
-  } catch { /* channel already exists, or the API is unavailable */ }
-}
-
-// Drop every reminder WE scheduled, leaving anything else pending alone.
-async function cancelOurs(): Promise<void> {
-  try {
-    const pending = await LocalNotifications.getPending();
-    const ours = pending.notifications.filter(n => n.extra?.kind === KIND);
-    if (ours.length) await LocalNotifications.cancel({notifications: ours.map(n => ({id: n.id}))});
-  } catch { /* nothing pending, or the bridge is unavailable */ }
-}
+const cancelOurs = () => cancelKinds(OURS);
 
 async function doSync(plan: Plan | null, prefs: ReminderPrefs): Promise<void> {
   try {
@@ -90,11 +69,11 @@ async function doSync(plan: Plan | null, prefs: ReminderPrefs): Promise<void> {
     // revoked permission tears the schedule down instead of scheduling silently.
     if (!prefs.enabled || !(await refreshReminderGrant())) { await cancelOurs(); return; }
 
-    await ensureChannel();
     await cancelOurs();
 
     const due = reminderSchedule(plan, prefs, new Date());
     if (!due.length) return;
+    for (const kind of OURS) if (due.some(r => r.kind === kind)) await ensureChannel(kind);
 
     await LocalNotifications.schedule({
       notifications: due.map(r => ({
@@ -104,9 +83,9 @@ async function doSync(plan: Plan | null, prefs: ReminderPrefs): Promise<void> {
         largeBody: r.largeBody,
         smallIcon: "ic_stat_notify",
         iconColor: "#F97316",
-        channelId: CHANNEL_ID,
+        channelId: NOTIF_KINDS[r.kind].channel,
         schedule: {at: r.at, allowWhileIdle: false},
-        extra: {kind: KIND, sessionId: r.sessionId},
+        extra: {kind: NOTIF_KINDS[r.kind].tag, target: r.target, sessionId: r.sessionId},
       })),
     });
   } catch { /* diagnostics only — a reminder must never break the app */ }

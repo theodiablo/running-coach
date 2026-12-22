@@ -17,6 +17,9 @@ export type ReminderPrefs = {
 
 export type ScheduledReminder = {
   id: number;
+  // Which notification kind carries it (src/notify/kinds.ts), and where a tap on it leads.
+  kind: "session" | "checkin";
+  target: "session" | "whatsNext";
   at: Date;
   sessionId: string;
   title: string;
@@ -95,7 +98,7 @@ export function reminderSchedule(
       const at = fireAt(s.date, prefs);
       if (at.getTime() <= now.getTime()) continue;
       const {title, body, largeBody} = textFor(s, prefs);
-      out.push({id: reminderId(s.id), at, sessionId: s.id, title, body, largeBody});
+      out.push({id: reminderId(s.id), kind: "session", target: "session", at, sessionId: s.id, title, body, largeBody});
     }
   }
   // The one non-session reminder: the recovery after the race is over. It lives
@@ -104,11 +107,12 @@ export function reminderSchedule(
   if (until && plan.recovery?.race) {
     // The day after the last easy day, so "your recovery is over" is true when it fires.
     const [y, m, d] = until.split("-").map(Number);
-    const at = fireAt(ymd(new Date(y!, (m || 1) - 1, (d || 1) + 1)), prefs);
+    // Never the evening before: until the day after, Home still shows the recovery, not the question.
+    const at = fireAt(ymd(new Date(y!, (m || 1) - 1, (d || 1) + 1)), {...prefs, leadDays: 0});
     const key = "whatsnext:" + plan.recovery.race;
     if (at.getTime() > now.getTime()) {
       const body = t("reminders.notif.whatsNextBody");
-      out.push({id: reminderId(key), at, sessionId: key, title: t("reminders.notif.whatsNext"), body, largeBody: body});
+      out.push({id: reminderId(key), kind: "checkin", target: "whatsNext", at, sessionId: key, title: t("reminders.notif.whatsNext"), body, largeBody: body});
     }
   }
   return out.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, Math.max(0, max));

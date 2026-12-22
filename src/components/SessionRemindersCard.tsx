@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Card } from "./ui/Card";
 import { BellRing } from "lucide-react";
-import { isNative } from "../native";
+import { isAndroid, isNative } from "../native";
 import { INPUT_CLS, LABEL_CLS } from "../constants";
 import { fmt, ymd } from "../utils/format";
 import { DEFAULT_REMINDER_PREFS, nextReminderPreview } from "../utils/sessionReminders";
@@ -16,13 +16,12 @@ type SessionRemindersCardProps = {
   plan: Plan | null;
 };
 
-// Plan-session reminders. Native shells only: on web the whole card is absent
-// rather than disabled, because there is nothing a browser user could do with it
-// (docs/reminders.md). The preference is synced; the OS grant is per-device, so
-// enabling on a second phone re-runs the disclosure and the prompt there.
+// The Notifications card: a switch per kind the runner can turn off here (docs/motivation.md). Shells only: absent on
+// web, where there is nothing to turn on. The preference is synced; the OS grant is
+// per-device, so enabling on a second phone re-runs the disclosure and the prompt there.
 export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRemindersCardProps) {
   const { t } = useTranslation();
-  const { prefs, on, denied, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "settings");
+  const { prefs, on, checked, denied, muted, showDisclosure, onToggle, accept, cancel } = useSessionReminders(settings, saveSettings, "settings");
   const now = useNow();
   if (!isNative) return null;
 
@@ -39,10 +38,17 @@ export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRe
       </div>
 
       <label className="flex items-center justify-between gap-3 cursor-pointer">
-        <span className="text-sm text-fg-subtle">{t("reminders.settings.toggle")}</span>
-        <input type="checkbox" checked={on} onChange={onToggle}
+        <span className="min-w-0">
+          <span className="block text-sm text-fg-subtle">{t("reminders.settings.toggle")}</span>
+          <span className="block text-xs text-fg-muted mt-0.5">{t("reminders.settings.toggleDesc")}</span>
+        </span>
+        <input type="checkbox" checked={checked} onChange={onToggle}
           className="w-4 h-4 accent-accent flex-shrink-0"/>
       </label>
+
+      {muted && (
+        <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.muted")}</p>
+      )}
 
       {denied && (
         <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.denied")}</p>
@@ -69,6 +75,9 @@ export function SessionRemindersCard({ settings, saveSettings, plan }: SessionRe
             {preview
               ? t("reminders.settings.nextUp", {when: fmt.sht(ymd(preview)) + " · " + prefs.time})
               : t("reminders.settings.nonePlanned")}
+          </p>
+          <p className="text-xs text-fg-faint">
+            {t("reminders.settings.checkins")}{isAndroid ? " " + t("reminders.settings.checkinsAndroid") : ""}
           </p>
         </>
       )}

@@ -393,6 +393,8 @@ choice either way.
   - `session_reminders_toggled` `{on, from:"settings"|"onboarding"}`
     (`useSessionReminders`: Settings' card, and the onboarding summary's row), when
     the switch actually takes effect (after the OS grant).
+  - `notification_opened` `{kind:"session"|"checkin"}` (`RunningCoach`, via
+    `listenNotifTaps`): the runner tapped one of our scheduled notifications.
   - `stretch_started` `{routine, variant}` (`StretchSheet`, same enums as
     `stretch_completed`): the denominator for completion.
 - Also firing, with their real props: `guided_workout_started`

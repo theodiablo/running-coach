@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { SESSION_NOTIF_DISCLOSED_KEY } from "../constants";
 import { prefsFrom } from "../utils/sessionReminders";
 import { hasReminderGrant, refreshReminderGrant, requestReminderPermission } from "../notify/sessionReminders";
+import { channelMuted } from "../notify/kinds";
 import { track } from "../telemetry";
 import type { SettingsState } from "../types";
 
@@ -19,12 +20,24 @@ export function useSessionReminders(settings: SettingsState, saveSettings: (sett
   const [denied, setDenied] = useState(false);
   // Cached for first paint, then reconciled against the OS: the runner may have revoked notifications in system settings.
   const [granted, setGranted] = useState(hasReminderGrant);
-  useEffect(() => { void refreshReminderGrant().then(setGranted); }, []);
+  // Android: the runner muted the reminders channel in system settings, which the app cannot undo.
+  const [muted, setMuted] = useState(false);
+  // Re-read on every return to the app: both can change in system settings while it is in the background.
+  useEffect(() => {
+    const read = () => {
+      if (document.visibilityState !== "visible") return;
+      void refreshReminderGrant().then(setGranted);
+      void channelMuted("session").then(setMuted);
+    };
+    read();
+    document.addEventListener("visibilitychange", read);
+    return () => document.removeEventListener("visibilitychange", read);
+  }, []);
 
   const prefs = prefsFrom(settings);
   // The synced preference alone is NOT enough to call these on: it arrives true on a fresh second phone with no
   // OS grant and nothing scheduled, where "on" would offer only "turn off" and no way to reach the permission prompt.
-  const on = prefs.enabled && granted;
+  const on = prefs.enabled && granted && !muted;
 
   const enable = async () => {
     setDenied(false);
@@ -35,12 +48,14 @@ export function useSessionReminders(settings: SettingsState, saveSettings: (sett
   };
 
   const onToggle = () => {
-    if (on) { saveSettings({ ...settings, sessionReminders: false }); track("session_reminders_toggled", { on: false, from }); return; }
+    // Muted in system settings: the tap can only turn the preference off (check-ins ride it too).
+    if (on || (prefs.enabled && granted)) { saveSettings({ ...settings, sessionReminders: false }); track("session_reminders_toggled", { on: false, from }); return; }
     if (!marker(SESSION_NOTIF_DISCLOSED_KEY)) { setShowDisclosure(true); return; }
     void enable();
   };
 
   const accept = () => { setMarker(SESSION_NOTIF_DISCLOSED_KEY); setShowDisclosure(false); void enable(); };
   const cancel = () => setShowDisclosure(false);
-  return { prefs, on, denied, showDisclosure, onToggle, accept, cancel };
+  // `checked` is the preference on this device; `on` is whether session reminders can actually fire.
+  return { prefs, on, checked: prefs.enabled && granted, denied, muted: muted && prefs.enabled && granted, showDisclosure, onToggle, accept, cancel };
 }

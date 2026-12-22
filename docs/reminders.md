@@ -76,9 +76,9 @@ today; that limitation is understood and accepted for v1.
 ### One non-session reminder: what's next
 
 `reminderSchedule` appends one entry, id `reminderId("whatsnext:" + race date)`,
-for a plan that carries a recovery (`plan.recovery.until`): the evening before /
-morning of the day after the last easy day (the same `fireAt` and lead-time
-preference), only when reminders are on and the time is still ahead. It lives on
+for a plan that carries a recovery (`plan.recovery.until`): the day after the last easy day at the
+reminder time, whatever the lead (the evening before, Home still shows the
+recovery, so a tap would find nothing to answer), only when reminders are on and the time is still ahead. It lives on
 the plan that carries the recovery, so answering "what's next" with a new plan
 drops it on the next sync; "Not now" leaves it, which is fine for a one-off.
 Copy: `reminders.notif.whatsNext*`.
@@ -90,6 +90,17 @@ Copy: `reminders.notif.whatsNext*`.
   pending set, soonest first.
 - `src/notify/sessionReminders.ts` — talks to the OS and nothing else. Mirrors
   `src/geo/notifications.ts`: native-gated, never throws, never blocks the app.
+- `src/notify/kinds.ts` — the notification kinds (`docs/motivation.md`): each
+  has its own Android channel and its own `extra.kind` tag. Session reminders
+  are `session`; the "what's next" entry is a `checkin`, so muting reminders in
+  system settings leaves it alone. A channel is created only when something is
+  scheduled on it. Channel ids are permanent: never rename or reuse one.
+- `src/notify/taps.ts` — a tap on one of ours (`notifTap`, pure) switches to
+  Home, where the session or the "what's next" sheet is waiting. A tab switch
+  only, never `goHome`: its `dismissAll` would close an open sheet, and closing
+  "what's next" answers it "later" for good. Nothing happens over a recording
+  or while any overlay is open (`hasDismissable`). The plugin retains a cold-start tap until the listener
+  registers, which `RunningCoach` does only once the store has loaded.
 
 ### Contracts worth not breaking
 
@@ -192,7 +203,9 @@ Three independent routes, none of which can strand a pending reminder:
    (`session-reminders`, "Training reminders"), deliberately *not* the
    run-recording notification's channel — so muting them in system settings
    silences reminders only and leaves the live-run notification intact. On iOS
-   the app-level notification switch does the same.
+   the app-level notification switch does the same. The card reads the channel
+   back (`channelMuted`): a muted channel shows the toggle off with a line
+   saying where to turn it back on, since the app cannot unmute it.
 3. **Revoking the OS permission.** Every sync calls `refreshReminderGrant()`,
    which asks `LocalNotifications.checkPermissions()` and re-caches the answer,
    so the next sync after a revoke tears the schedule down. The localStorage
@@ -200,14 +213,15 @@ Three independent routes, none of which can strand a pending reminder:
    "scheduling" into a permission it no longer holds.
 
 Cancellation is **scoped to our own notifications**: every reminder carries
-`extra.kind === "session-reminder"` and `cancelOurs()` filters on it, so turning
+its kind's tag in `extra.kind` and `cancelKinds()` filters on it, so turning
 reminders off never clears something another feature scheduled. All three routes
 are covered in `src/notify/sessionReminders.test.ts` and
 `src/components/SessionRemindersCard.test.tsx`.
 
 UI lives on the **Training Profile** settings sub-page
-(`src/components/SessionRemindersCard.tsx`), next to HR zones and coach memory,
-because it is training behaviour rather than an account setting.
+(`src/components/SessionRemindersCard.tsx`, the "Notifications" card: one row
+per kind), next to HR zones and coach memory, because it is training behaviour
+rather than an account setting.
 
 It is also offered **once, where the plan has just been built**: a row on the
 onboarding summary of the plan branches (`OnboardingReminderRow`), shells only,

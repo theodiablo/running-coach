@@ -5,10 +5,18 @@
     "whatsNext": "Et maintenant ?",
     "whatsNextBody": "Ta récupération est terminée. Choisis ton prochain objectif, ou continue simplement à progresser."
   },
+  "kinds": {
+    "session": "Rappels d'entraînement",
+    "checkin": "Points sur le plan"
+  },
   "settings": {
-    "title": "Rappels d'entraînement",
-    "subtitle": "Un rappel avant chaque séance prévue, pour que le plan ne dérive pas en silence.",
-    "toggle": "Me rappeler mes séances",
+    "title": "Notifications",
+    "subtitle": "Choisis les notifications que Running Coach peut t'envoyer.",
+    "toggle": "Rappels d'entraînement",
+    "toggleDesc": "Un rappel avant chaque séance prévue, pour que le plan ne dérive pas en silence.",
+    "checkins": "Les points sur le plan arrivent avec : rares, seulement quand ton plan demande une décision.",
+    "checkinsAndroid": "Tu peux couper chaque type séparément dans les réglages de notifications de ton téléphone.",
+    "muted": "Les rappels d'entraînement sont coupés dans les réglages de notifications de ton téléphone. Réactive-les là-bas, ou désactive-les ici.",
     "time": "Me rappeler à",
     "lead": "Quand",
     "leadEveningBefore": "La veille au soir",
