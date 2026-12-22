@@ -228,8 +228,8 @@ brother").
   saved even when the runner keeps the plan as it is.
 - It belongs to the goal it was written for (`settings.whyFor`): a new race,
   or no race, stops it being quoted until the runner writes one again.
-- An optional field on the race-goal step and in plan setup, not a new
-  onboarding step. Onboarding's fitness branch does not ask yet.
+- An optional field on onboarding's goal step (the race goal, or "Your
+  training" without a race) and in plan setup, not a new onboarding step.
 - The field says where it shows: "We'll remind you of this when training gets
   hard. It appears in your notifications."
 - **Decided:** it is not sent to the coach in v1. It lives in the runner's own
@@ -253,7 +253,7 @@ review, because a reminder is a bad place for this number:
   cannot.
 - **iOS shows only the collapsed line**, where there is no room for it.
 
-If it comes back it belongs on a screen that is computed when it is read
+**Decided (maintainer, 2026-12-22):** it stays out. If it comes back it belongs on a screen that is computed when it is read
 (Home's race card, beside runs left), with the positive-only rule kept: a gain
 or "on course", never a bare finish time, never a promise about closing a gap.
 

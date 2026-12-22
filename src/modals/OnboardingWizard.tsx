@@ -137,7 +137,9 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const [distanceKm,    setDist] = useState<string | number>(settings.distanceKm || "");
   const [raceElevation, setElev] = useState<string | number>(settings.raceElevation || 0);
   const [goalSec,       setGoal] = useState<string | number>(settings.goalSec || "");
-  const [why,           setWhy]  = useState(whyNow(settings));
+  const [why,           setWhy]  = useState(settings.raceDate ? whyNow(settings) : "");
+  // Its own draft: a reason typed for a race is not carried into training without one.
+  const [fitWhy,        setFitWhy] = useState(settings.raceDate ? "" : whyNow(settings));
   // Availability: Simple (day count + duration band, coach places days) is the beginner default; Custom is the exact
   // editor. Both feed the weekly-load meter and resolve to planSessions on save. Drafts start null and track a
   // distance/level-aware suggestion until touched.
@@ -339,7 +341,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
   const fitTarget = selKey === "more" ? "healthy" as const : "further" as const;
   const finishTraining = () => {
     setRaceDate(""); setDist(fitDist); setGoal(""); setElev(0); setTargetEditionId(undefined); setPickedLabel("");
-    go("week", {raceDate: "", distanceKm: fitDist, goalSec: "", raceElevation: 0, targetEditionId: null, goalKind: "block", openTarget: fitTarget, trainingLevel: level, why: "", whyFor: ""});
+    go("week", {raceDate: "", distanceKm: fitDist, goalSec: "", raceElevation: 0, targetEditionId: null, goalKind: "block", openTarget: fitTarget, trainingLevel: level, why: fitWhy.trim(), whyFor: ""});
   };
 
   // Complete from the summary. HR is included only if the user entered any.
@@ -705,6 +707,7 @@ export function OnboardingWizard({settings, onSaveProgress, onComplete, addRace,
                   })}
                 </div>
               </div>
+              <WhyField value={fitWhy} onChange={setFitWhy} race={false}/>
               <button onClick={() => (level ? finishTraining() : setLevelMissing(true))}
                 className="w-full bg-accent hover:bg-accent-strong text-fg py-2.5 rounded-xl text-sm font-semibold transition-colors">
                 {t("onboarding.continue")}
