@@ -689,6 +689,15 @@ compiler:
    entry or raise the floor again — and if you raise it, raise `build.target`
    with it.
 
+   **Android has no such floor.** `minSdkVersion` says nothing about the WebView,
+   which is a separate Play-updated app: Android 11 with WebView **Chrome 90** has
+   been seen in crash reports. `src/polyfills.ts` (first import of `main.tsx`)
+   installs, only when missing, the APIs the bundle calls that Chrome 90 lacks:
+   `Array.prototype.at`, `Object.hasOwn`, `structuredClone` (plain data only) and
+   `crypto.randomUUID`. It stops crashes, not degraded looks: Tailwind 4 puts its
+   CSS in `@layer` (Chrome 99) and expects Chrome 111, so an older WebView renders
+   the app largely unstyled.
+
 ### `@capacitor-community/background-geolocation`
 
 Nine independent changes.

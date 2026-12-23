@@ -1,3 +1,5 @@
+// First: installs the APIs an old Android WebView lacks before any module can call one.
+import './polyfills'
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
