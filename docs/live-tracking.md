@@ -676,8 +676,8 @@ compiler:
    polyfills a method. `Object.hasOwn` and `structuredClone` (both Safari
    **15.4**) reach the bundle via `es-toolkit`, pulled in by `recharts` for the
    Progress charts, and would throw on iOS 15.0–15.3. **This is why the floor is
-   15.4, not 15.0** — the alternative was polyfilling for every user, and a
-   correct `structuredClone` is not cheap. The band it drops was 0.21% of iOS
+   15.4, not 15.0**: a full `structuredClone` polyfill is not cheap, and the
+   plain-data one below was added later, for Android. The band it drops was 0.21% of iOS
    devices worldwide (~1 in 480, and 9.6% of iOS 15 itself; ~90% of iOS 15 was
    already on 15.4+, since Apple still ships 15.8.x security updates to the
    iPhone 6s/7/SE1 generation that is stuck there), lower again in Europe, on
@@ -688,6 +688,15 @@ compiler:
    dependency ever pulls in one that matters, either polyfill at the `main.tsx`
    entry or raise the floor again — and if you raise it, raise `build.target`
    with it.
+
+   **Android has no such floor.** `minSdkVersion` says nothing about the WebView,
+   which is a separate Play-updated app: Android 11 with WebView **Chrome 90** has
+   been seen in crash reports. `src/polyfills.ts` (first import of `main.tsx`)
+   installs, only when missing, the APIs the bundle calls that Chrome 90 lacks:
+   `Array.prototype.at`, `Object.hasOwn`, `structuredClone` (plain data only) and
+   `crypto.randomUUID`. It stops crashes, not degraded looks: Tailwind 4 puts its
+   CSS in `@layer` (Chrome 99) and expects Chrome 111, so an older WebView renders
+   the app largely unstyled.
 
 ### `@capacitor-community/background-geolocation`
 
