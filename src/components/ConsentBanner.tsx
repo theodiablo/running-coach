@@ -58,7 +58,8 @@ export function ConsentBanner({ onConsentChange }: ConsentBannerProps) {
           <Button variant="secondary" onClick={() => choose({ analytics: false, crashes: false })}>
             {t("app.consent.decline")}
           </Button>
-          <Button onClick={() => choose({ analytics: true, crashes: true })}>
+          {/* Same look as Decline: consent must not be steered. */}
+          <Button variant="secondary" onClick={() => choose({ analytics: true, crashes: true })}>
             {t("app.consent.accept")}
           </Button>
         </div>

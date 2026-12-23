@@ -68,6 +68,11 @@ describe("web consent bar", () => {
     expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
   });
 
+  it("gives Accept and Decline the same look", () => {
+    render(<ConsentBanner />);
+    expect(screen.getByRole("button", { name: "Accept" }).className).toBe(screen.getByRole("button", { name: "Decline" }).className);
+  });
+
   it("grants both channels on Accept and neither on Decline", () => {
     render(<ConsentBanner />);
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));

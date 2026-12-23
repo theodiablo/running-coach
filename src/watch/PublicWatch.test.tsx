@@ -335,6 +335,19 @@ describe("PublicWatch", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
+  it("keeps the follow sheet open when a selection in the name is dragged out of it", async () => {
+    fetchLiveWatch.mockResolvedValue({ kind: "none" });
+    render(<PublicWatch token={TOKEN} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
+    const backdrop = screen.getByRole("dialog").parentElement!;
+    fireEvent.pointerDown(screen.getByRole("textbox"));
+    fireEvent.click(backdrop);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.pointerDown(backdrop);
+    fireEvent.click(backdrop);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   // Cheers (docs/cheers.md): a button only for a broadcast that says it shows them afterwards.
   describe("cheers", () => {
     const posted = () => (fetchMock.mock.calls as unknown as [string, RequestInit][]).filter(([u]) => u.endsWith("/live-cheer"))

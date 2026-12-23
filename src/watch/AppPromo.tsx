@@ -3,6 +3,7 @@
 import { useTranslation } from "react-i18next";
 import { CalendarDays, ExternalLink, MapPin, MessageCircle, X } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
+import { useBackdropClose } from "../hooks/useBackdropClose";
 import { useDismissable } from "../hooks/useDismissable";
 import { getLink, siteLink, type PromoPlacement, type VisitorPlatform } from "./storeLinks";
 
@@ -190,9 +191,10 @@ export function EndedCard({ platform }: { platform: VisitorPlatform }) {
 export function AboutSheet({ platform, onClose }: { platform: VisitorPlatform; onClose: () => void }) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
+  const backdrop = useBackdropClose(onClose);
   return (
     <div className="fixed inset-0 z-[2000] flex items-end md:items-center justify-center bg-scrim/70 animate-overlay-fade"
-      onClick={onClose}>
+      {...backdrop}>
       <section role="dialog" aria-modal="true" aria-label={t("liveShare.public.aboutTitle")}
         onClick={e => e.stopPropagation()}
         className="w-full md:max-w-md max-h-full overflow-y-auto bg-navy border-t md:border border-line
