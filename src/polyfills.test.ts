@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { installPolyfills } from "./polyfills";
 
@@ -7,7 +7,13 @@ const oldEngine = () => {
   const g = {
     Array: { prototype: {} as { at: (this: unknown[], i: number) => unknown } },
     Object: {} as { hasOwn: typeof Object.hasOwn },
-    crypto: { getRandomValues: crypto.getRandomValues.bind(crypto) } as Crypto,
+    // Rejects an unbound call, as a browser does ("Illegal invocation").
+    crypto: {
+      getRandomValues(b: Uint8Array<ArrayBuffer>) {
+        if (this !== g.crypto) throw new TypeError("Illegal invocation");
+        return crypto.getRandomValues(b);
+      },
+    } as Crypto,
     structuredClone: undefined as unknown as typeof structuredClone,
   };
   delete (g as { structuredClone?: unknown }).structuredClone;
@@ -47,9 +53,24 @@ describe("polyfills for an old Android WebView", () => {
 
   it("leaves a native implementation alone", () => {
     const native = () => "native";
-    const g = { Array: { prototype: { at: native } }, Object: { hasOwn: native }, structuredClone: native };
+    const g = {
+      Array: { prototype: { at: native } }, Object: { hasOwn: native }, structuredClone: native,
+      crypto: { getRandomValues: crypto.getRandomValues, randomUUID: native },
+    };
     installPolyfills(g);
-    expect([g.Array.prototype.at, g.Object.hasOwn, g.structuredClone]).toEqual([native, native, native]);
+    expect([g.Array.prototype.at, g.Object.hasOwn, g.structuredClone, g.crypto.randomUUID]).toEqual([native, native, native, native]);
+  });
+
+  it("importing the module installs on the real globals", async () => {
+    const native = Object.getOwnPropertyDescriptor(globalThis, "structuredClone")!;
+    vi.resetModules();
+    try {
+      delete (globalThis as { structuredClone?: unknown }).structuredClone;
+      await import("./polyfills");
+      expect(globalThis.structuredClone({ a: [1] })).toEqual({ a: [1] });
+    } finally {
+      Object.defineProperty(globalThis, "structuredClone", native);
+    }
   });
 
   it("is the entry's first import, so it runs before any module that needs it", () => {
