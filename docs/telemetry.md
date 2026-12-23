@@ -93,7 +93,7 @@ choice either way.
     does **not** register `useDismissable`.
   - **web** → the compact bottom bar. A full-screen interstitial over the
     marketing landing is the wrong trade, so Accept/Decline there answers both
-    channels together.
+    channels together. The two buttons share one look, so neither answer is steered.
 
   Either way the choice is changeable any time in **Settings → Privacy**, which
   carries the same two toggles.

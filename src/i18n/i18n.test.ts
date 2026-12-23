@@ -8,7 +8,7 @@ import marketingEn from "../marketing/marketing.en.json";
 import marketingFr from "../marketing/marketing.fr.json";
 import marketingCopy from "../marketing/copy.json";
 import { detectInitialLocale, isLangId, RC_LANG_KEY } from "./detect";
-import { dayName, setLocale } from "./index";
+import { dayName, setLocale, t } from "./index";
 
 // ---- key-set parity ---------------------------------------------------------
 // A key present in en but missing in es/fr would silently fall back to English
@@ -219,6 +219,13 @@ describe("setLocale", () => {
     await setLocale("fr", { persist: false });
     expect(document.documentElement.lang).toBe("fr");
     expect(localStorage.getItem(RC_LANG_KEY)).toBeNull();
+  });
+
+  it("ends a sentence on an abbreviated month with one period, and leaves an ellipsis alone", async () => {
+    await setLocale("fr", { persist: false });
+    expect(t("tracker.resume.from", { date: "14 oct." })).toBe("Enregistrée le 14 oct.");
+    expect(t("tracker.resume.from", { date: "14 mai" })).toBe("Enregistrée le 14 mai.");
+    expect(t("tracker.resume.from", { date: "14.." })).toBe("Enregistrée le 14...");
   });
 
   it("localizes weekday labels", async () => {

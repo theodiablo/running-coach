@@ -25,15 +25,23 @@ const loaders: Record<LangId, () => Promise<{ default: object }>> = {
   fr: () => import("./locales/fr"),
 };
 
+// fr/es short months end in a period ("14 oct."), so a sentence closing on a date would show two.
+const onePeriod = {
+  type: "postProcessor" as const,
+  name: "onePeriod",
+  process: (value: string) => typeof value === "string" ? value.replace(/([^.])\.\.(?!\.)/g, "$1.") : value,
+};
+
 export function initI18n(initial: LangId): Promise<void> {
   // With inline resources and no backend plugin this init is synchronous, so
   // t() works immediately — main.tsx calls it before createRoot.
-  void i18n.use(initReactI18next).init({
+  void i18n.use(initReactI18next).use(onePeriod).init({
     lng: "en",
     fallbackLng: "en",
     resources: { en: { translation: en } },
     interpolation: { escapeValue: false }, // React escapes already
     returnNull: false,
+    postProcess: ["onePeriod"],
   });
   if (typeof document !== "undefined") document.documentElement.lang = "en";
   // Boot detection must not persist the browser language to localStorage; only an explicit
