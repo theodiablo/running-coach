@@ -26,6 +26,12 @@ Baselines (Supabase project `run-app`, PG 17, eu-central-2; pg_stat_statements 2
 
 **Revisit seq scans on `races` and `race_editions` above a few thousand rows** (about 400 and 470 rows now; the planner is right today).
 
+**Vector search: nothing to build until a feature needs it; then pgvector first** (decision, 2026-12-24).
+No current use case: race search is names, places, distances and dates (`pg_trgm`, available but not installed, is the simpler fix for typos), a runner's Coach memory fits in the prompt, and similar runs are plain SQL. The trigger is search by meaning over more text than fits in a prompt, most plausibly a coach knowledge base.
+- **Start with pgvector** in the existing Supabase project (`vector` 0.8.0 available, not installed): no new service, about no extra cost, and at this size (33 MB database, 445 races) an exact scan needs no index.
+- **Alternatives only at millions of vectors, or if vector search slows the main database** (prices from a web search, partly third-party; re-check): Amazon S3 Vectors is pay per use (about $0.06/GB-month stored, $0.20/GB uploaded, $2.50 per million queries plus data scanned); turbopuffer has a $16/month minimum; Aurora Serverless v2 can pause at zero but takes about 15 s to wake.
+- **Embeddings:** Supabase's built-in `gte-small` is English-only, so French and Spanish text needs a multilingual model, usually a paid API. Sending runner text to one is a new data processor: privacy review first.
+
 ## CI
 
 Baselines (30 days to 2026-12-18, measured before #445's CI split and the test-config work, so re-measure before using as a target): about 360 CI runs, 56 PR branches, about 5 CI runs per PR; queue time about 0 s; the repo is public so hosted runners are free. Median wall clock: CI 2.8 min (p90 3.5), Deploy PR preview 1.0, Semgrep 0.9, Android PR APK 3.4 (gradle 145 s warm), Android seed 1.9, iOS PR compile 3.3 (p90 10.3 = cold SPM cache), Release mobile 6.0 (p90 13.4), DB backup 1.2, Race crawler 21.8 (max 58). Monthly estimate: about 3,640 Linux minutes and 470 macOS minutes. Cancelled runs (35 CI) are superseded pushes and show `cancel-in-progress` works. Every workflow job now has `timeout-minutes`; CI is two parallel jobs; `deploy.yml` sets cache-control on S3 objects.
