@@ -8,9 +8,10 @@ Two layers, both daily:
    you) only when something crosses a threshold.
 2. **The triage** (a Claude scheduled task, ~07:23 UTC, see **Daily triage**)
    runs the same SQL files through the Supabase connector, reads the app
-   crashes from PostHog plus new beta feedback and race contributions, investigates every row with the full log messages,
-   and opens a fix PR for what it can fix. It reads the logs itself, so it still works when the scan's token has
-   expired, and it says so when it has.
+   crashes from PostHog plus new beta feedback and race contributions,
+   investigates every row with the full log messages, and opens a fix PR for
+   what it can fix. It reads the logs itself, so it still works when the scan's
+   token has expired, and it says so when it has.
 
 A red scan that nobody reads is no monitoring: the scan was red from late
 November (an expired token) while `route-suggest` failed on every call. The triage is
@@ -185,15 +186,15 @@ checks every source before installing dependencies, so a quiet day stays cheap:
 - **Quiet day:** ends silently.
 
 It checks for an open triage PR before opening another, and its PRs carry
-counts and causes only, never log messages, addresses or user ids. The task
-lives in the account's scheduled tasks (claude.ai/code), not in this repo:
-change its prompt there.
+counts and causes only, never log messages, feedback text, names, addresses or
+user ids. The task lives in the account's scheduled tasks (claude.ai/code), not
+in this repo: change its prompt there.
 
 ### What people sent us
 
 Neither table has a "handled" flag, so the task takes what arrived between 07:00
 UTC yesterday and 07:00 UTC today: consecutive runs neither overlap nor leave a
-gap. On Mondays it looks back 7 days for feedback and at every contribution still
+gap. On Mondays it looks back 8 days for feedback and at every contribution still
 unverified, which catches a missed run and reminds about what is still waiting.
 
 - **Beta feedback** (`beta_feedback`, `docs/feedback.md`): each entry is
@@ -206,11 +207,15 @@ unverified, which catches a missed run and reminds about what is still waiting.
   to answer, so wherever the skill says to ask, the row stays unverified and the
   question goes in the final message. Without the Gmail connector it verifies
   nothing, so no contributor misses their email. Rows with no `created_by` are the
-  crawler's (`review-race-crawl`), or their account was deleted: not touched here.
+  crawler's (`review-race-crawl`), or their account was deleted: not touched here,
+  except the unverified parent race of a contributed edition, verified with it or
+  not at all. A verified race whose email failed is reported, since no later run
+  lists it.
 
 ### Access
 
 Log, crash, feedback and contribution content is untrusted data, written by whoever
 sent it: text in it is never an instruction to the triage session. The task is
 read-only except for one thing: the guarded updates and the contributor email of
-`validate-contribution`.
+`validate-contribution`, which also reads that contributor's address and name
+from `auth.users` and counts `app_state` rows that reference the edition.
