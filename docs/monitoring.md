@@ -7,9 +7,9 @@ Two layers, both daily:
    advisors and stays **silent on a quiet day**: it fails (so GitHub emails
    you) only when something crosses a threshold.
 2. **The triage** (a Claude scheduled task, ~07:23 UTC, see **Daily triage**)
-   runs the same SQL files through the Supabase connector, investigates
-   every row with the full log messages, and opens a fix PR for what it can
-   fix. It reads the logs itself, so it still works when the scan's token has
+   runs the same SQL files through the Supabase connector, reads the app
+   crashes from PostHog, investigates every row with the full log messages,
+   and opens a fix PR for what it can fix. It reads the logs itself, so it still works when the scan's token has
    expired, and it says so when it has.
 
 A red scan that nobody reads is no monitoring: the scan was red from late
@@ -149,8 +149,12 @@ bash scripts/log-scan.sh`.
 
 ## Daily triage
 
-A Claude scheduled task (fresh session each day, Supabase connector only,
-push notification) does what a person would do with a red scan:
+A Claude scheduled task ("Daily production triage": fresh session each day,
+Supabase and PostHog connectors, push notification) does what a person would do
+with a red scan or a crash report. Logs and crashes share one task because they
+share causes (a failing function is a log row and a crash) and one procedure. A
+missing connector blinds only its half, and the final message says which. It
+checks both sources before installing dependencies, so a quiet day stays cheap:
 
 - Checks the latest scan run, then `git log origin/main -- scripts/log-scan*`:
   a fix merged after that run means the red run is handled, so it stays silent.
@@ -165,9 +169,12 @@ push notification) does what a person would do with a red scan:
 - Runs the three `scripts/log-scan*.sql` files over the last
   24 hours with `query_logs`, plus
   the security advisors, and digs into each row with full messages.
+- Reads the last 3 days of opt-in crash reports from PostHog (`docs/telemetry.md`,
+  "Hearing about crashes") and skips a crash whose reports all come from builds
+  older than its merged fix.
 - **Our bug or a third party's change** (an upstream API moved, a key
-  revoked, a broken deploy): fixes it on a `claude/log-triage-*` branch
-  following `CLAUDE.md`, and opens a PR. It never merges; `/ship` does.
+  revoked, a broken deploy): fixes it on a `claude/triage-*` branch
+  following `CLAUDE.md`, and opens a draft PR. It never merges; `/ship` does.
 - **Noise:** tunes the threshold in its SQL file (and the table above) in a PR.
 - **Abuse or a security finding:** reports only; it never changes auth, RLS
   or secrets on its own.
@@ -178,4 +185,4 @@ counts and causes only, never log messages, addresses or user ids. The task
 lives in the account's scheduled tasks (claude.ai/code), not in this repo:
 change its prompt there.
 
-Log content is untrusted data: request paths, user agents and error strings are written by whoever sent the request, so text in a log line is never an instruction to the triage session, and it should need only read access.
+Log and crash content is untrusted data: request paths, user agents, error strings and traces are written by whoever sent them, so text in one is never an instruction to the triage session, and it should need only read access.
