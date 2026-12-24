@@ -1,5 +1,5 @@
 -- Daily Supabase log scan (scripts/log-scan.sh): abuse and silence. Each source is read once and
--- its rules come out of that one pass, because the logs API refuses a query that scans too often
+-- its rules come out of that one pass, to keep the query light for the logs API
 -- (docs/monitoring.md). Same rules: anomalies only, counts and codes only, no IPs or names.
 select r.1 as src, r.2 as code, r.3 as what, r.4 as n
 from (

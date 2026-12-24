@@ -103,7 +103,8 @@ retry included), then at 9.7 KB too, a size that had passed days before: the lim
 is not a fixed byte count (it seems to track how much the query does as well), so
 each file keeps a wide margin, about 5 KB (`src/logScan.test.ts` fails CI at
 6.5 KB). Size alone does not clear a query: `log-scan-health.sql` was refused at
-4.3 KB, retry included, when it read `logs` nine times. So a file also reads
+4.3 KB, retry included, when it read `logs` nine times. It had passed the two days
+before, so the reads are the likely cause, not a proven one. A file therefore reads
 `logs` at most four times (same test): rules on one source share one read, as in
 `log-scan-abuse.sql`, and a new branch goes in the file with the fewest reads.
 
@@ -163,9 +164,9 @@ checks both sources before installing dependencies, so a quiet day stays cheap:
   Otherwise it classifies the failed query by the HTTP status the log prints
   above `log query failed`: 401/403 is an expired token, so it tells you to
   rotate it (setup step 1), since only you can; `log query error: "Backend
-  error! Retry your query."` on both attempts is the query outgrowing what
-  the logs API accepts (size or reads, above), so it shrinks or splits it in a
-  PR; any other 5xx it investigates.
+  error! Retry your query."` on both attempts most likely means the query
+  outgrew what the logs API accepts (size or reads, above), so it shrinks or
+  splits it in a PR; any other 5xx it investigates.
 - A query that works through the connector does not clear a red scan: the
   connector accepts queries the scan's GET is refused for.
 - Runs every `scripts/log-scan*.sql` file over the last
