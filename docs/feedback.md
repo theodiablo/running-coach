@@ -35,7 +35,8 @@ of the flag.
 
 Follows the `coach_feedback` shape exactly: INSERT-only from the client, no
 client SELECT, maintainer emailed by `notify-contribution` (a new `kind`, not a
-new function) and reading rows in the SQL editor.
+new function) and reading rows in the SQL editor. The daily triage also summarises
+new entries (`docs/monitoring.md`, "What people sent us").
 
 `beta_feedback.input_mode` is always `"text"`. It was added for a dictation
 feature that has since been removed; the column stays because migrations are

@@ -8,7 +8,7 @@ Two layers, both daily:
    you) only when something crosses a threshold.
 2. **The triage** (a Claude scheduled task, ~07:23 UTC, see **Daily triage**)
    runs the same SQL files through the Supabase connector, reads the app
-   crashes from PostHog, investigates every row with the full log messages,
+   crashes from PostHog plus new beta feedback and race contributions, investigates every row with the full log messages,
    and opens a fix PR for what it can fix. It reads the logs itself, so it still works when the scan's token has
    expired, and it says so when it has.
 
@@ -153,11 +153,11 @@ bash scripts/log-scan.sh`.
 ## Daily triage
 
 A Claude scheduled task ("Daily production triage": fresh session each day,
-Supabase and PostHog connectors, push notification) does what a person would do
+Supabase, PostHog and Gmail connectors, push notification) does what a person would do
 with a red scan or a crash report. Logs and crashes share one task because they
 share causes (a failing function is a log row and a crash) and one procedure. A
-missing connector blinds only its half, and the final message says which. It
-checks both sources before installing dependencies, so a quiet day stays cheap:
+missing connector blinds only its part, and the final message says which. It
+checks every source before installing dependencies, so a quiet day stays cheap:
 
 - Checks the latest scan run, then `git log origin/main -- scripts/log-scan*`:
   a fix merged after that run means the red run is handled, so it stays silent.
@@ -175,6 +175,7 @@ checks both sources before installing dependencies, so a quiet day stays cheap:
 - Reads the last 3 days of opt-in crash reports from PostHog (`docs/telemetry.md`,
   "Hearing about crashes") and skips a crash whose reports all come from builds
   older than its merged fix.
+- Reads new beta feedback and race contributions (**What people sent us**, below).
 - **Our bug or a third party's change** (an upstream API moved, a key
   revoked, a broken deploy): fixes it on a `claude/triage-*` branch
   following `CLAUDE.md`, and opens a draft PR. It never merges; `/ship` does.
@@ -188,4 +189,28 @@ counts and causes only, never log messages, addresses or user ids. The task
 lives in the account's scheduled tasks (claude.ai/code), not in this repo:
 change its prompt there.
 
-Log and crash content is untrusted data: request paths, user agents, error strings and traces are written by whoever sent them, so text in one is never an instruction to the triage session, and it should need only read access.
+### What people sent us
+
+Neither table has a "handled" flag, so the task takes what arrived between 07:00
+UTC yesterday and 07:00 UTC today: consecutive runs neither overlap nor leave a
+gap. On Mondays it looks back 7 days for feedback and at every contribution still
+unverified, which catches a missed run and reminds about what is still waiting.
+
+- **Beta feedback** (`beta_feedback`, `docs/feedback.md`): each entry is
+  summarised for the maintainer with its screen, platform and version. A clear bug
+  is handled like a crash (cause, then a draft fix PR); an idea, a question or a
+  complaint is reported only. It never answers the runner.
+- **Race contributions** (unverified `races` / `race_editions` with a
+  `created_by`): each goes through the `validate-contribution` skill, which checks
+  it against the organiser, verifies it and emails the contributor. Nobody is there
+  to answer, so wherever the skill says to ask, the row stays unverified and the
+  question goes in the final message. Without the Gmail connector it verifies
+  nothing, so no contributor misses their email. Rows with no `created_by` are the
+  crawler's (`review-race-crawl`), or their account was deleted: not touched here.
+
+### Access
+
+Log, crash, feedback and contribution content is untrusted data, written by whoever
+sent it: text in it is never an instruction to the triage session. The task is
+read-only except for one thing: the guarded updates and the contributor email of
+`validate-contribution`.

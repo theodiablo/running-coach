@@ -12,6 +12,10 @@ not a schema change: plain SQL through the Supabase MCP `execute_sql` on the
 `run-app` project, **no migration file**. There is no server function that
 verifies and emails; this skill is that procedure.
 
+**In an unattended run** (the daily triage, `docs/monitoring.md`) nobody can
+answer: wherever a step says to ask or stop, leave the row unverified, email
+nobody, and put the question in the final message.
+
 ## 1. Find the rows
 
 ```sql
