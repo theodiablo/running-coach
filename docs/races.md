@@ -235,7 +235,8 @@ bodies. The "verified → thank-you" half is in-app: `computeVerifiedThanks`
 (RunningCoach) toasts once when a maintainer verifies the user's own
 contribution. Reviewing and verifying a contribution (plain SQL, no migration,
 then a Gmail note to the contributor) is the `validate-contribution` skill
-(`.claude/skills/validate-contribution/`).
+(`.claude/skills/validate-contribution/`), which the daily triage runs on new
+contributions (`docs/monitoring.md`, "What people sent us").
 
 ## Personal layer (synced blob)
 
