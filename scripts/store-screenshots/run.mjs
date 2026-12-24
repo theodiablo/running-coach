@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { buildContexts, newContext, settle } from "../ui-snapshots/harness.mjs";
-import { PLATFORMS, featureHtml, screenshotHtml } from "./frame.mjs";
+import { CREATIVES, PLATFORMS, creativeHtml, featureHtml, screenshotHtml } from "./frame.mjs";
 import { serveTiles } from "./map.mjs";
 import { copy, scenes } from "./scenes.mjs";
 
@@ -33,6 +33,7 @@ const outDir = path.resolve(root, opt("--out") ?? "store-assets/screenshots");
 const langs = (opt("--lang") ?? "en,fr,es").split(",");
 const only = opt("--only")?.split(",");
 const rawDir = opt("--raw") && path.resolve(root, opt("--raw"));
+const guide = args.includes("--guides");
 
 // Looks a label up by its English text, so a scene reads like the screen it drives.
 function translator(lang) {
@@ -112,6 +113,10 @@ async function main() {
           const [eyebrow, headline] = copy[lang].captions[s.name];
           await render(screenshotHtml({ platform, eyebrow, headline, shot: shots[s.name], bg }), p.w, p.h, path.join(outDir, platform, lang, `${String(i + 1).padStart(2, "0")}-${s.name}.png`));
         }
+      }
+      const art = ["home", "coach", "plan", "run", "progress", "record", "races"].map((n) => shots[n]);
+      if (art.every(Boolean)) {
+        for (const [kind, c] of Object.entries(CREATIVES)) await render(creativeHtml({ kind, lines: copy[lang].feature, sub: copy[lang].featureSub, shots: art, bg, guide }), c.w, c.h, path.join(outDir, "ios", lang, `${kind}-${c.w}x${c.h}.png`));
       }
       if (shots.home && shots.coach) await render(featureHtml({ lines: copy[lang].feature, sub: copy[lang].featureSub, shots: [shots.home, shots.coach], bg }), 1024, 500, path.join(outDir, "android", lang, "feature-graphic.png"));
     }

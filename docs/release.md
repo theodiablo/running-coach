@@ -313,8 +313,15 @@ publication: run "Publish app version" once the release is live.
 - **Images** come from `npm run store:screenshots` (`scripts/store-screenshots/`):
   ten screens of the real app per locale, driven through the UI-snapshot
   harness and its fixtures, each framed with a headline at Play's size
-  (1080x1920) and the App Store's 6.9" size (1320x2868), plus Play's 1024x500
-  feature graphic. Output goes to `store-assets/screenshots/` (git-ignored:
+  (1080x1920) and the App Store's two iPhone sizes (1206x2622, the required
+  Dynamic Island medium display, in `ios-6.3in/`; 1320x2868 in `ios/`), plus
+  Play's 1024x500 feature graphic and the App Store's creative assets
+  (`CREATIVES` in `frame.mjs`: product page header 3840x1646, search result
+  3840x2560, universal 5244x2950; text and the hero phone stay inside Apple's
+  safe area, `--guides` draws it). Apple's rules for them: one idea, a short
+  localized phrase, no price, URL, award or other platform; App Review 2.3
+  for the text. iPhone Duo screenshots become required in April 2027 for
+  builds on the iOS 27.1 SDK and are not generated yet. Output goes to `store-assets/screenshots/` (git-ignored:
   regenerate, never commit). `--lang fr`, `--only home,coach` and
   `--out <dir>` narrow a run. Play takes 8 phone screenshots, the App Store 10.
 - A scene finds its buttons by their English label and clicks the translated

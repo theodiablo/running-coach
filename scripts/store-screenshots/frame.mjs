@@ -16,6 +16,14 @@ const data = (png) => `data:image/png;base64,${png.toString("base64")}`;
 export const PLATFORMS = {
   android: { w: 1080, h: 1920, phone: 0.8, head: 78, island: false },
   ios: { w: 1320, h: 2868, phone: 0.8, head: 104, island: true },
+  "ios-6.3in": { w: 1206, h: 2622, phone: 0.8, head: 95, island: true },
+};
+
+// The App Store's creative assets: only the safe area survives every crop, the rest is backdrop.
+export const CREATIVES = {
+  header: { w: 3840, h: 1646, safe: { x: 1097, y: 493, w: 1646, h: 661 } },
+  search: { w: 3840, h: 2560, safe: { x: 836, y: 765, w: 2168, h: 1030 } },
+  universal: { w: 5244, h: 2950, safe: { x: 1921, y: 660, w: 1402, h: 962 } },
 };
 
 const BASE = `${FONTS}*{box-sizing:border-box;margin:0}
@@ -52,4 +60,25 @@ h1{font-weight:800;font-size:50px;line-height:1.06;letter-spacing:-.015em;margin
 p{font-weight:600;font-size:19px;color:#b6c2d9}
 </style><div class="txt"><div class="brand">${ICON}<span>Running Coach</span></div><h1>${esc(lines[0])}<br><em>${esc(lines[1])}</em></h1><p>${esc(sub)}</p></div>
 ${tilt(shots[1], 800, 96, 7)}${tilt(shots[0], 588, 48, -5)}`;
+}
+
+export function creativeHtml({ kind, lines, sub, shots, bg, guide = false }) {
+  const { w, h, safe: s } = CREATIVES[kind], u = (s.w * 0.4) / 400, pw = 400 * u, step = pw * 1.22;
+  const at = (shot, x, y, deg, dim) => `<div style="position:absolute;left:${x}px;top:${y}px;transform:rotate(${deg}deg);opacity:${dim}">${phone(u, shot, bg, true)}</div>`;
+  const side = (dir) => {
+    const out = [];
+    for (let k = 0, x = dir < 0 ? s.x - step : s.x + s.w + step - pw; x > -pw && x < w; k++, x += dir * step) {
+      out.push(at(shots[(k * 2 + (dir < 0 ? 1 : 2)) % shots.length], x, s.y - s.h * (k % 2 ? 0.1 : 0.45), dir * 4, 0.42));
+    }
+    return out.join("");
+  };
+  return `<!doctype html><meta charset="utf-8"><style>${BASE}
+body{width:${w}px;height:${h}px;position:relative;background:radial-gradient(ellipse 34% 70% at 50% 50%,rgba(249,115,22,.3),transparent 70%),linear-gradient(120deg,#0b1220,#111c36 50%,#0b1220)}
+.txt{position:absolute;left:${s.x}px;top:${s.y}px;width:${s.w * 0.57}px;height:${s.h}px;display:flex;flex-direction:column;justify-content:center}
+.brand{display:flex;align-items:center;gap:${s.w * 0.012}px;font-weight:800;font-size:${s.w * 0.03}px}.brand svg{width:${s.w * 0.052}px;height:${s.w * 0.052}px}
+h1{font-weight:800;font-size:${s.w * 0.058}px;line-height:1.06;letter-spacing:-.015em;margin:${s.w * 0.03}px 0 ${s.w * 0.022}px}
+p{font-weight:600;font-size:${s.w * 0.022}px;color:#b6c2d9}
+.guide{position:absolute;left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px;outline:6px dashed #22d3ee}
+</style>${side(-1)}${side(1)}${at(shots[0], s.x + s.w - pw, s.y + s.h * 0.03, 0, 1)}
+<div class="txt"><div class="brand">${ICON}<span>Running Coach</span></div><h1>${esc(lines[0])}<br><em>${esc(lines[1])}</em></h1><p>${esc(sub)}</p></div>${guide ? '<div class="guide"></div>' : ""}`;
 }
