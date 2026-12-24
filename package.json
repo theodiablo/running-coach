@@ -20,6 +20,7 @@
     "ui:snapshots": "node scripts/ui-snapshots/run.mjs",
     "og:image": "node scripts/og-image/generate.mjs",
     "store:icon": "node scripts/store-icon/generate.mjs",
+    "store:screenshots": "node scripts/store-screenshots/run.mjs",
     "ios:dist-cert": "node scripts/ios-dist-cert.mjs",
     "ios:appstore-profile": "node scripts/ios-appstore-profile.mjs",
     "ios:icon": "node scripts/store-icon/generate.mjs",

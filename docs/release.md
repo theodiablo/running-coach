@@ -301,6 +301,33 @@ ended). `dry_run` resolves and prints every write without making it. Reads retry
 transient failures; writes never do. As on Android, promotion is not
 publication: run "Publish app version" once the release is live.
 
+## Store listing: screenshots and descriptions
+
+- **Text** lives in `store-assets/listing/<en|fr|es>.md`: one block per store
+  field, within each field's limit. It is pasted into Play Console and App
+  Store Connect by hand. Keep it true to `docs/monetization.md` (nothing
+  premium while the tier is dormant, "everything you need to train is free")
+  and to the copy commitments in `docs/marketing.md`; the App Store text names
+  no other platform. French and Spanish follow the same register rules as the
+  app.
+- **Images** come from `npm run store:screenshots` (`scripts/store-screenshots/`):
+  ten screens of the real app per locale, driven through the UI-snapshot
+  harness and its fixtures, each framed with a headline at Play's size
+  (1080x1920) and the App Store's 6.9" size (1320x2868), plus Play's 1024x500
+  feature graphic. Output goes to `store-assets/screenshots/` (git-ignored:
+  regenerate, never commit). `--lang fr`, `--only home,coach` and
+  `--out <dir>` narrow a run. Play takes 8 phone screenshots, the App Store 10.
+- A scene finds its buttons by their English label and clicks the translated
+  one (`scenes.mjs`), so a renamed label fails the run loudly instead of
+  capturing the wrong screen. Headlines are in `scenes.mjs` (`copy`).
+- **The map in these images is drawn** (`map.mjs`): no tile provider is
+  reachable from a cloud sandbox, so streets are generated and the sample run
+  follows them. `STORE_REAL_TILES=1` with a real `VITE_MAPTILER_KEY` uses
+  MapTiler instead, from a machine that can reach it.
+- Two things differ from a plain browser render, both to match the store apps:
+  the recorder's browser-only "keep this screen on" note is hidden, and Share
+  buttons read "Share" rather than "Download".
+
 ## What App Review checks beyond the binary
 
 - **Permission primers (5.1.1(iv)).** A screen that explains a permission before

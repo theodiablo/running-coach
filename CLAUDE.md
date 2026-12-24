@@ -566,7 +566,7 @@ writes; the safety detectors read it, so reword it only with
 ## Deep-dive docs (`docs/`)
 - `docs/marketing.md` — landing page, copy commitments, SEO, brand mark.
 - `docs/training-plan.md` — buildPlan opts, methodology styles, fitness signal.
-- `docs/release.md` — store releases, iOS signing, versioning/update gate, edge-function deploys, CI caching.
+- `docs/release.md` — store releases, store listing text and screenshots, iOS signing, versioning/update gate, edge-function deploys, CI caching.
 - `docs/auth.md` — auth callbacks, GoTrue errors, the login form, Apple/Google, email change, SES auth mail and template sync.
 - `docs/live-tracking.md` — GPS pipeline, routes, native shells, native rules, permission gotchas, R8, npm patches.
 - `docs/health-integrations.md` — HR sources, watch/file/cloud imports, dedupe rules, Health Connect/HealthKit.
