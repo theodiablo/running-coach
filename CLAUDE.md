@@ -11,6 +11,17 @@ something durable, put a one-line rule here only if it applies across tasks;
 otherwise update the relevant `docs/` file in the same change. Record reusable
 rules, not a changelog; delete anything stale.
 
+## Talking to the maintainer
+- **No progress updates mid-task.** Work silently and report once, when the task
+  is finished: narration costs tokens and buries the messages that matter.
+  Write earlier only when blocked on the maintainer's decision or approval, or
+  before something risky or irreversible.
+- **The final message stands alone:** the outcome first, then anything that needs
+  the maintainer (a question, a failure, a skipped check), never only in an
+  earlier message. Don't repeat what was already reported.
+- **Same for PR and CI events:** say nothing while checks are pending or an event
+  changes nothing; write when CI is green, or when something needs the maintainer.
+
 ## Sub-agents
 Pick the model per task, don't inherit by default. Sonnet 5.5 is strong enough
 at coding that `sonnet` is the default for implementation, refactors, test
