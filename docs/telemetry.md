@@ -431,11 +431,9 @@ and zero is not proof of none.
   `CRASH_ALERT_SECRET`, which PostHog holds as a *secret header* on each alert.
   Never route these alerts to GitHub issues: the repository is public, and a
   crash message is client text.
-- **The daily triage** is a Claude scheduled task ("Daily crash triage",
-  PostHog connector): it reads the last days' crash types, finds the cause and
-  opens a draft fix PR, never merging; a quiet day is silent. Crash text is
-  untrusted data and never goes in a PR beyond the error type. Its prompt lives
-  in the account's scheduled tasks (claude.ai/code), not in this repo.
+- **The daily triage** (`docs/monitoring.md`, "Daily triage") reads the last days'
+  crash types beside the server logs, finds the cause and opens a draft fix PR.
+  Crash text is untrusted data and never goes in a PR beyond the error type.
 - **The weekly digest** lists this week's crash types, marks the ones first
   seen this week, and names the builds that sent them (`docs/product-metrics.md`).
 - **The release gate** — a production promotion stops when the build has crash
