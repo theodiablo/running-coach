@@ -22,10 +22,11 @@ hours, and on the free plan that is all Supabase keeps.
 ## What it alerts on
 
 All thresholds live in `scripts/log-scan.sql` (gateway and edge functions),
-`scripts/log-scan-health.sql` (function lifecycle, Postgres, realtime, abuse,
-silence) and `scripts/log-scan-errors.sql`, which return only anomaly rows. They
-run as three queries, so one failing (a
-logs-API timeout, 5xx) never blinds the other; the log names which failed.
+`scripts/log-scan-health.sql` (function lifecycle, Postgres, realtime, signup
+bursts), `scripts/log-scan-abuse.sql` (failed sign-ins, coach volume, silence)
+and `scripts/log-scan-errors.sql`, which return only anomaly rows. They
+run as four queries, so one failing (a
+logs-API timeout, 5xx) never blinds the others; the log names which failed.
 A failed query is tried once more first: the logs backend drops a heavy query
 now and then (`Backend error! Retry your query.`) with nothing wrong on our side.
 Each sits well above a normal day (baselines from November 2026: ~400
@@ -101,9 +102,10 @@ in a GET URL: the script strips comments and whitespace. The logs backend refuse
 retry included), then at 9.7 KB too, a size that had passed days before: the limit
 is not a fixed byte count (it seems to track how much the query does as well), so
 each file keeps a wide margin, about 5 KB (`src/logScan.test.ts` fails CI at
-6.5 KB). A new branch goes in the smaller file, or a fourth file; a new branch
-reading `function_logs` goes in `log-scan-errors.sql`, and one branch per source
-rather than one per rule.
+6.5 KB). Size alone does not clear a query: `log-scan-health.sql` was refused at
+4.3 KB, retry included, when it read `logs` nine times. So a file also reads
+`logs` at most four times (same test): rules on one source share one read, as in
+`log-scan-abuse.sql`, and a new branch goes in the file with the fewest reads.
 
 ## Shared cards
 
@@ -161,12 +163,12 @@ checks both sources before installing dependencies, so a quiet day stays cheap:
   Otherwise it classifies the failed query by the HTTP status the log prints
   above `log query failed`: 401/403 is an expired token, so it tells you to
   rotate it (setup step 1), since only you can; `log query error: "Backend
-  error! Retry your query."` on both attempts is the query outgrowing the
-  logs API's size limit (below), so it shrinks or splits it in a PR; any other
-  5xx it investigates.
+  error! Retry your query."` on both attempts is the query outgrowing what
+  the logs API accepts (size or reads, above), so it shrinks or splits it in a
+  PR; any other 5xx it investigates.
 - A query that works through the connector does not clear a red scan: the
   connector accepts queries the scan's GET is refused for.
-- Runs the three `scripts/log-scan*.sql` files over the last
+- Runs every `scripts/log-scan*.sql` file over the last
   24 hours with `query_logs`, plus
   the security advisors, and digs into each row with full messages.
 - Reads the last 3 days of opt-in crash reports from PostHog (`docs/telemetry.md`,

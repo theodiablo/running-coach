@@ -75,20 +75,32 @@ describe("log-scan error query", () => {
   });
 });
 
-// The logs API refused log-scan.sql at 9.7 KB encoded with "Backend error! Retry your query."
-// (docs/monitoring.md). Spaces count as %20, the unit those figures use (curl sends +).
-describe("log-scan query size", () => {
+// The logs API refuses a query that is too long or reads `logs` too often with "Backend error!
+// Retry your query." (docs/monitoring.md). Spaces count as %20, the unit its figures use.
+describe("log-scan query weight", () => {
+  const files = readdirSync(join(root, "scripts")).filter((f) => /^log-scan.*\.sql$/.test(f));
+  const query = (f: string) =>
+    readFileSync(join(root, "scripts", f), "utf8")
+      .split("\n")
+      .filter((l) => !/^\s*--/.test(l))
+      .join("\n")
+      .replace(/[ \n]+/g, " ");
   const encoded = (f: string) =>
-    encodeURIComponent(
-      readFileSync(join(root, "scripts", f), "utf8")
-        .split("\n")
-        .filter((l) => !/^\s*--/.test(l))
-        .join("\n")
-        .replace(/[ \n]+/g, " "),
-    ).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`).length;
+    encodeURIComponent(query(f)).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`).length;
 
-  it.each(["log-scan.sql", "log-scan-health.sql", "log-scan-errors.sql"])("%s stays under the logs API's limit", (f) => {
+  it("runs every query file", () => {
+    const loop = readFileSync(join(root, "scripts", "log-scan.sh"), "utf8").match(/for q in ([^;]+);/)?.[1] ?? "";
+    expect(loop.split(" ").map((q) => `${q}.sql`).sort()).toEqual([...files].sort());
+  });
+
+  it.each(files)("%s stays under the logs API's limit", (f) => {
     expect(encoded(f)).toBeGreaterThan(500);
     expect(encoded(f)).toBeLessThan(6_500);
+  });
+
+  it.each(files)("%s reads logs at most four times", (f) => {
+    const reads = query(f).match(/\bfrom logs\b/g)?.length ?? 0;
+    expect(reads).toBeGreaterThan(0);
+    expect(reads).toBeLessThanOrEqual(4);
   });
 });

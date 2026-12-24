@@ -1,5 +1,5 @@
 -- Daily Supabase log scan (scripts/log-scan.sh): gateway and edge functions; the rest is in
--- log-scan-health.sql. Returns ONLY anomalies: a quiet day is zero rows.
+-- log-scan-health.sql and log-scan-abuse.sql. Returns ONLY anomalies: a quiet day is zero rows.
 -- Thresholds live here; see docs/monitoring.md before tuning.
 -- Columns are counts and codes only: the job summary is public. Never output an
 -- IP, a user id, a name or a log message. A path is attacker-chosen text, so it
