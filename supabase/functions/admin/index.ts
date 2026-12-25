@@ -5,7 +5,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { estimateCost } from "../_shared/adminMetrics.ts";
 import {
-  CODE_FAIL_WINDOW_SEC, MAX_CODE_FAILS, adminIds, allowedOrigin, checkAdmin, codeState, isUuid, matchTotp, parseCrawlKey, parseEditionFix, parseId, parseNote, parseRaceFix, parseRange, parseSeen, totpKey,
+  CODE_TRY_WINDOW_SEC, adminIds, allowedOrigin, checkAdmin, codeState, isUuid, matchTotp, parseCrawlKey, parseEditionFix, parseId, parseNote, parseRaceFix, parseRange, parseSeen, takeCodeTry, totpKey,
 } from "../_shared/adminPanel.ts";
 import { canSendEmail, emailMaintainer } from "../_shared/sesEmail.ts";
 
@@ -56,11 +56,15 @@ const withCost = (m: { coach?: { tokens?: unknown } } | null) =>
 // The authenticator step. A right code opens this session for MAX_CODE_AGE_SEC; a session's first one is
 // recorded and mailed, so a sign-in the maintainer did not make is heard about. A code works once.
 async function unlock(db: Db, who: Caller, code: unknown) {
-  const since = new Date(Date.now() - CODE_FAIL_WINDOW_SEC * 1000).toISOString();
-  const { count, error } = await db.from("admin_audit").select("id", { count: "exact", head: true })
-    .eq("action", "code.fail").eq("user_id", who.userId).gte("at", since);
-  if (error) throw error;
-  if ((count ?? 0) >= MAX_CODE_FAILS) throw new Refused(429, "too_many");
+  const since = new Date(Date.now() - CODE_TRY_WINDOW_SEC * 1000).toISOString();
+  const tries = async () => {
+    const { count, error } = await db.from("admin_audit").select("id", { count: "exact", head: true })
+      .eq("action", "code.try").eq("user_id", who.userId).gte("at", since);
+    // No count is not zero: an unreadable limit must not open the door.
+    if (error || count === null) throw error ?? new Error("no attempt count");
+    return count;
+  };
+  if (!await takeCodeTry(tries, () => audit(db, who, "code.try", null))) throw new Refused(429, "too_many");
 
   const step = await matchTotp(TOTP_KEY!, code, Math.floor(Date.now() / 1000));
   const { error: saved } = step === null ? { error: { code: "bad" } } : await db.from("admin_unlocks")

@@ -9,7 +9,7 @@ import { toApiError } from "./useLoad";
 
 const MESSAGE: Record<string, string> = {
   bad_code: "That code was not accepted. Wait for the next one and try again.",
-  too_many: "Too many wrong codes. Try again in 15 minutes.",
+  too_many: "Too many attempts. Try again in 15 minutes.",
   network: "The server could not be reached.",
 };
 

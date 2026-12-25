@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ADMIN_ORIGIN, MAX_CODE_AGE_SEC, adminIds, allowedOrigin, checkAdmin, codeState, matchTotp, parseCrawlKey, parseEditionFix, parseRaceFix, parseRange, parseSeen, totpAt, totpKey,
+  ADMIN_ORIGIN, MAX_CODE_AGE_SEC, MAX_CODE_TRIES, adminIds, allowedOrigin, checkAdmin, codeState, matchTotp, parseCrawlKey, parseEditionFix, parseRaceFix, parseRange, parseSeen, takeCodeTry, totpAt, totpKey,
 } from "../../supabase/functions/_shared/adminPanel.ts";
 
 const b64url = (obj: unknown) => btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -147,5 +147,25 @@ describe("request parsing", () => {
     expect(parseSeen({ race: { ...race, name: { $ne: 1 } } })).toBeNull();
     expect(parseSeen({ race: { name: "A" } })).toBeNull();
     expect(parseSeen("race")).toBeNull();
+  });
+});
+
+describe("takeCodeTry", () => {
+  const log = () => {
+    const rows: number[] = [];
+    return { rows, count: async () => rows.length, record: async () => { await Promise.resolve(); rows.push(1); } };
+  };
+
+  it("lets the limit through, then refuses without recording", async () => {
+    const { rows, count, record } = log();
+    for (let i = 0; i < MAX_CODE_TRIES; i++) expect(await takeCodeTry(count, record)).toBe(true);
+    expect(await takeCodeTry(count, record)).toBe(false);
+    expect(rows).toHaveLength(MAX_CODE_TRIES);
+  });
+
+  it("holds the limit when every guess arrives at once", async () => {
+    const { count, record } = log();
+    const taken = await Promise.all(Array.from({ length: 200 }, () => takeCodeTry(count, record)));
+    expect(taken.filter(Boolean).length).toBeLessThanOrEqual(MAX_CODE_TRIES);
   });
 });

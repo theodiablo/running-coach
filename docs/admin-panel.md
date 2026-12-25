@@ -77,8 +77,10 @@ account itself, only this door, and the checking is ours to keep right:
 
 - a code works once (`admin_unlocks.step` is unique) and only within one time
   step either side of now;
-- five wrong codes for an account inside 15 minutes close the step for the
-  rest of that window, each one audited as `code.fail`;
+- five attempts for an account inside 15 minutes, right or wrong, close the step
+  until the oldest is 15 minutes old. Each is audited as `code.try` before the
+  code is checked, so parallel guesses cannot slip under the limit; a wrong one
+  is also audited as `code.fail`;
 - the secret is at least 160 bits, and an unset or malformed one closes the
   door for everyone;
 - an unlock belongs to one session id: the phone's session of the same account
