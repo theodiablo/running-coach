@@ -6,9 +6,9 @@ import { jwtClaims } from "./appleAuth.ts";
 // A session is admitted only while its last authenticator code is this recent.
 export const MAX_CODE_AGE_SEC = 12 * 3600;
 export const MAX_RANGE_DAYS = 800;
-// Wrong codes allowed per account inside the window before the door shuts for its remainder.
-export const MAX_CODE_FAILS = 5;
-export const CODE_FAIL_WINDOW_SEC = 15 * 60;
+// Code attempts allowed per account inside the window before the door shuts for its remainder.
+export const MAX_CODE_TRIES = 5;
+export const CODE_TRY_WINDOW_SEC = 15 * 60;
 
 export const ADMIN_ORIGIN = "https://admin.run.camboulive.solutions";
 
@@ -81,6 +81,14 @@ export async function matchTotp(key: Uint8Array, code: unknown, nowSec: number):
     if (diff === 0 && hit === null) hit = step;
   }
   return hit;
+}
+
+// Claims one attempt: recorded first and counted after, so parallel guesses cannot all read a count
+// below the limit. A shut door records nothing, so it reopens when the window has passed.
+export async function takeCodeTry(count: () => Promise<number>, record: () => Promise<void>): Promise<boolean> {
+  if (await count() >= MAX_CODE_TRIES) return false;
+  await record();
+  return await count() <= MAX_CODE_TRIES;
 }
 
 // The Origin a response may name: the panel's own, or the one extra a dev secret allows. Never `*`.
