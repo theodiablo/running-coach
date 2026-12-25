@@ -14,7 +14,11 @@ export default defineConfig({
   base,
   // Must not outrun the iOS deployment target (16.4): WKWebView's engine is the OS version. Pinned (today it equals
   // Vite's `baseline-widely-available`) so a Vite bump cannot move it. Syntax only: no API is polyfilled.
-  build: { target: ['safari16.4', 'ios16.4', 'chrome111', 'edge111', 'firefox114'] },
+  // cssTarget stays lower: Safari before 16.4 and WebView before 104 cannot read `@media (width >= …)`.
+  build: {
+    target: ['safari16.4', 'ios16.4', 'chrome111', 'edge111', 'firefox114'],
+    cssTarget: ['safari15.4', 'ios15.4', 'chrome111', 'edge111', 'firefox114'],
+  },
   // jsdom boot dominated the suite's wall time, so only component suites (.tsx)
   // pay for it; a .ts suite that needs a DOM opts in with a
   // `// @vitest-environment jsdom` docblock.

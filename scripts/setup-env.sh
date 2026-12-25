@@ -11,6 +11,20 @@ cd "${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]:-.}")/.." 2>/dev/nul
 
 log() { printf '\n▸ %s\n' "$1"; }
 
+# ── Node 24 ─────────────────────────────────────────────────────────────────
+# The Capacitor 9 CLI refuses older Node. The cloud image defaults to 22 and
+# keeps 24 beside it, so select it for this script and for the session.
+node_major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
+if [ "$node_major" -lt 24 ] && [ -x /opt/node24/bin/node ]; then
+  export PATH="/opt/node24/bin:$PATH"
+  if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+    echo 'export PATH="/opt/node24/bin:$PATH"' >>"$CLAUDE_ENV_FILE"
+  fi
+  log "Using Node $(node -v) from /opt/node24"
+elif [ "$node_major" -lt 24 ]; then
+  log "WARNING: Node $(node -v 2>/dev/null) found; \`npx cap\` needs Node 24"
+fi
+
 # ── npm dependencies ────────────────────────────────────────────────────────
 # `npm ci`, not `npm install`: postinstall runs patch-package, and patch-package
 # cannot re-apply a patch to an already-patched tree. A clean install always

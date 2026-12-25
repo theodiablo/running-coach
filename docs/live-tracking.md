@@ -444,8 +444,8 @@ framework is built from source: the manifest points at
 `CapApp-SPM/symlinks/capacitor-ios`, a link `cap sync` creates to
 `node_modules/@capacitor/ios` (ignored by git), and the same sync rewrites each
 plugin's `Package.swift` in `node_modules` to use it, so always sync before
-opening Xcode. Commit the Xcode workspace `Package.resolved`; it now lists only
-the plugins' own remote dependencies. SwiftPM can retain an old plugin manifest
+opening Xcode. Commit the Xcode workspace `Package.resolved` (the plugins' own
+remote dependencies; regenerate it from Xcode after a plugin bump). SwiftPM can retain an old plugin manifest
 by package identity after an npm upgrade; if it reports a Capacitor
 constraint conflict, reset package caches or resolve with fresh DerivedData
 rather than replacing Capacitor's generated package path.
@@ -650,21 +650,35 @@ the Capacitor 9 plugins do (`lint {}`, `proguard-android-optimize.txt`,
 `kotlin { jvmToolchain(21) }`, no Kotlin plugin). Re-check on a bump; drop the
 hunk once upstream ships its own.
 
-### `@capacitor/geolocation` (no location-button chunk)
+### `@capacitor/geolocation` (no location button)
 
-9.0 loads `location-button.js` (the Android 17 `<os-location-button>` element,
-about 226 kB minified) from the plugin's entry point as an unawaited dynamic
-import. We do not use the element, the import would cost every web visit that
-chunk, and a failed fetch is an unhandled rejection. The patch removes that one
-import from `dist/esm/index.js`; the version is pinned exactly so it matches.
+9.0 ships the Android 17 `<os-location-button>` element, which we do not use,
+and switches it on at every launch. The patch removes both halves; the version
+is pinned exactly so it matches.
+
+- **JS:** the entry point loads `location-button.js` (about 226 kB minified) as
+  an unawaited dynamic import: a cost on every web visit, and an unhandled
+  rejection when the fetch fails. Removed from `dist/esm/index.js`.
+- **Android:** `GeolocationPlugin.load()` installs web-message listeners and an
+  overlay container beside the WebView, and `handleOnResume` pokes that
+  container, which holds the WebView. `MainActivity` destroys the WebView when
+  the renderer is reclaimed during a run, and nothing guards that resume call
+  against a destroyed WebView, so the overlay is never created (the `runOnUiThread` block and
+  the two host resume/pause calls are removed). The app manifest also removes
+  the `USE_LOCATION_BUTTON` permission the library merges in.
+
+The Compose and overlay libraries still ship in the APK as dependencies of
+`iongeolocation-android` 4.x; R8 strips what nothing reaches.
 
 ## The iOS 16.4 compatibility floor
 
 `IPHONEOS_DEPLOYMENT_TARGET` is **16.4**. Capacitor 9 requires iOS 16, and 16.4
 rather than 16.0 because every iPhone that runs 16.0 can update to 16.7, and
 16.4 is where JavaScriptCore gained regex lookbehind, so no dependency needs a
-patch for one any more. Phones stuck on iOS 15 (iPhone 6s, 7, first SE) keep the
-last build they installed and get no further update.
+patch for one any more. Devices stuck on iOS 15 (iPhone 6s, 7, first SE, some
+iPads) keep the last build they installed and get no further update; the update
+gate cannot tell them apart (`docs/release.md`, "Build numbers & the update
+gate").
 
 Two things have to agree, and only the first is enforced:
 
@@ -674,7 +688,10 @@ Two things have to agree, and only the first is enforced:
    to Vite's `baseline-widely-available`, pinned so a Vite bump cannot move it),
    and `src/iosCompat.test.ts` fails CI if it ever drifts past
    `IPHONEOS_DEPLOYMENT_TARGET`. Raise both together, never just one. One bundle
-   serves the web too, so the same floor applies to Safari on the website.
+   serves the web too, so the same floor applies to Safari on the website:
+   below 16.4 the site still loads, but the coach chunk (the markdown parser
+   uses lookbehind) fails to parse and opening the coach shows the crash screen.
+   `build.cssTarget` stays at the old values so the stylesheet is unchanged.
 2. **Runtime APIs: nothing.** A target lowers syntax; it never polyfills a
    method. **An API newer than the floor is invisible to the build**, so it
    stays a review question (`ctx.letterSpacing` is iOS 18, the Screen Wake Lock
@@ -780,7 +797,7 @@ epoch-ms value arrives as a `Long` — which is how `chronometerStartMs` was
 silently dropped (no ticking clock) until this was found. The
 dependency is **pinned exact** (no `^`) so the patch always matches; on a
 version bump, check whether upstream fixed the lifecycle permission check (repo
-issue tracker was silent as of 1.2.26; 1.3.1 still has it, and only moved the
+issue tracker was silent as of 1.2.26; 2.0.1 still has it, and 1.3.1 only moved the
 service's `startForeground` into a `promote()` it also calls on permission grant —
 see its issues #153 and #156), then regenerate
 (`npx patch-package @capacitor-community/background-geolocation`) or delete the

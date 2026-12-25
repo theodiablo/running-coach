@@ -92,6 +92,8 @@ State on 2026-12-25: TypeScript 7.1, Oxlint, fast-check 5, jsdom 31.3, Vitest 5 
 
 **Open after the Capacitor 9 move:**
 - The move was compiled (debug APK, release bundle, iOS simulator build in CI) but not run on a device here. Before a store release, check on a phone: GPS recording with the screen off, the run notification, Bluetooth heart rate (9.0 changed `connect`: it now waits for services and retries an empty discovery), sign-in deep links on both platforms, Health Connect import, a purchase.
+- Dispatch `release.yml` with `dry_run` before the first Capacitor 9 release: only a Debug simulator build has compiled the source-built Capacitor, never a signed Release archive.
+- `Package.resolved` was edited by hand (capacitor-swift-pm pin dropped, ion-ios-geolocation 3.0.0) and does not list every remote package; regenerate it in Xcode after `cap sync`. No workflow enforces it.
 - targetSdk stays 36 while compileSdk is 37. Raising it opts into Android 17 behaviour changes and needs its own device pass; Play wants API 37 about August 2027.
 - iOS still boots from `Main.storyboard` + `SceneDelegate` (the UIKit scene path Capacitor 9 keeps supporting). Capacitor 9's template is a SwiftUI `App` struct; moving means `CapacitorView` wrapping `MainViewController` and re-testing every URL callback.
 - Edge-to-edge on Android 14 and below is left off (`EdgeToEdge.enable` not called), so those phones look as before.

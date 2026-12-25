@@ -1,3 +1,58 @@
+diff --git a/node_modules/@capacitor/geolocation/android/src/main/kotlin/com/capacitorjs/plugins/geolocation/GeolocationPlugin.kt b/node_modules/@capacitor/geolocation/android/src/main/kotlin/com/capacitorjs/plugins/geolocation/GeolocationPlugin.kt
+index cacdee5..2149bee 100644
+--- a/node_modules/@capacitor/geolocation/android/src/main/kotlin/com/capacitorjs/plugins/geolocation/GeolocationPlugin.kt
++++ b/node_modules/@capacitor/geolocation/android/src/main/kotlin/com/capacitorjs/plugins/geolocation/GeolocationPlugin.kt
+@@ -3,7 +3,6 @@ package com.capacitorjs.plugins.geolocation
+ import android.Manifest
+ import android.os.Build
+ import androidx.activity.result.contract.ActivityResultContracts
+-import androidx.lifecycle.Lifecycle
+ import com.getcapacitor.JSObject
+ import com.getcapacitor.PermissionState
+ import com.getcapacitor.Plugin
+@@ -18,7 +17,6 @@ import io.ionic.libs.iongeolocationlib.model.IONGLOCLocationOptions
+ import io.ionic.libs.iongeolocationlib.model.IONGLOCLocationResult
+ import io.ionic.libs.iongeolocationlib.view.IONGLOCLocationButtonRegistry
+ import io.ionic.libs.ionnativeislandslib.NativeIslandsController
+-import io.ionic.libs.ionnativeislandslib.NativeIslandsScrollChannel
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.cancel
+@@ -68,21 +66,6 @@ class GeolocationPlugin : Plugin() {
+             ::mapButtonPosition,
+         )
+         nativeIslandsController.bind(bridge.webView, activity)
+-        activity.runOnUiThread {
+-            NativeIslandsScrollChannel.install(
+-                bridge.webView,
+-                "Geolocation",
+-                bridge.allowedOriginRules,
+-                nativeIslandsController::receiveScrollOffsets,
+-                nativeIslandsController::receiveDirect,
+-            )
+-            nativeIslandsController.ensureContainer()
+-            if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+-                nativeIslandsController.onHostResume()
+-            } else {
+-                nativeIslandsController.onHostPause()
+-            }
+-        }
+     }
+ 
+     @PluginMethod
+@@ -129,12 +112,10 @@ class GeolocationPlugin : Plugin() {
+ 
+     override fun handleOnResume() {
+         super.handleOnResume()
+-        nativeIslandsController.onHostResume()
+     }
+ 
+     override fun handleOnPause() {
+         super.handleOnPause()
+-        nativeIslandsController.onHostPause()
+     }
+ 
+     @PluginMethod
 diff --git a/node_modules/@capacitor/geolocation/dist/esm/index.js b/node_modules/@capacitor/geolocation/dist/esm/index.js
 index 78ca7fc..8331054 100644
 --- a/node_modules/@capacitor/geolocation/dist/esm/index.js

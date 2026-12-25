@@ -127,7 +127,7 @@ public class StoreBridgePlugin: CAPPlugin, CAPBridgedPlugin, SKStoreProductViewC
         // The lookup is cached for hours by the CDN: a fresh query keeps the live version honest.
         var items = [URLQueryItem(name: "bundleId", value: bundleId),
                      URLQueryItem(name: "t", value: String(Int(Date().timeIntervalSince1970)))]
-        if let region = Locale.current.regionCode {
+        if let region = Locale.current.region?.identifier {
             items.append(URLQueryItem(name: "country", value: region.lowercased()))
         }
         comps.queryItems = items

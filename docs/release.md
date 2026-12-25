@@ -150,7 +150,12 @@ THAT flips the update prompt on. Don't reintroduce a direct `latest_version`
 write in `release.yml`. `min_supported_version` / `min_supported_version_ios`
 (hard gates) are bumped by hand on a breaking change.
 Clients below a `min_supported_version*` get a non-dismissible "update required"
-screen. `pending_version*` is excluded from the client SELECT grant (column-level
+screen. **The gate does not know the device's iOS version.** The first build
+with the 16.4 floor cannot be installed on iOS 15, so raising
+`min_supported_version_ios` to it or above locks those phones out for good;
+leave it at or below the last 15.4-floor build unless that is the intent. They
+also see the dismissible "update available" card for a version the App Store
+will not offer them. `pending_version*` is excluded from the client SELECT grant (column-level
 privileges), so an unreleased version number is never readable by app clients.
 The release and publish workflows need the `SUPABASE_ACCESS_TOKEN` secret and
 `SUPABASE_PROJECT_REF` variable (a CI secret only, never in `config.ts` or a
@@ -588,8 +593,8 @@ objects it uploads, so an asset unchanged since before this rule keeps none.
   restore-key matching, which is exactly what lets PRs read main's seed above.
 - **iOS:** SPM clones are pinned to `ios/SourcePackages`
   (`-clonedSourcePackagesDirPath`, gitignored) and cached via `actions/cache`
-  keyed on the repo name + the *synced* `CapApp-SPM/Package.swift` — the cache
-  step must stay AFTER `npx cap sync ios`, which rewrites that manifest, and
+  keyed on the repo name + `package-lock.json` (the plugin versions decide the
+  remote packages; the synced `CapApp-SPM/Package.swift` only holds local paths), and
   the repo name is in the key because SwiftPM bakes the runner's absolute
   workspace path (`/Users/runner/work/<repo>/<repo>`) into `SourcePackages`
   state, so a cache surviving a repo rename fails the archive with "no

@@ -425,9 +425,9 @@ jobs:
 
       # Cache the SPM package clones (Capacitor + plugin packages) so xcodebuild
       # skips the resolve/clone on warm runs — worth real money at the macOS ×10
-      # minute multiplier. Keyed on the synced CapApp-SPM manifest (cap sync
-      # rewrites it from package-lock.json, which is why this step sits AFTER
-      # Sync Capacitor). Deliberately NOT caching DerivedData: its invalidation
+      # minute multiplier. Keyed on package-lock.json: the plugin
+      # versions decide the remote packages, and the synced CapApp-SPM manifest
+      # only holds local paths. Deliberately NOT caching DerivedData: its invalidation
       # is unreliable and the caches are huge for a small win. The repo name is
       # part of the key because SwiftPM bakes the runner's absolute workspace
       # path (which contains the repo name) into SourcePackages state — a cache
@@ -437,7 +437,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/SourcePackages
-          key: spm-${{ runner.os }}-${{ github.event.repository.name }}-${{ hashFiles('ios/App/CapApp-SPM/Package.swift') }}
+          key: spm-${{ runner.os }}-${{ github.event.repository.name }}-${{ hashFiles('package-lock.json') }}
           restore-keys: spm-${{ runner.os }}-${{ github.event.repository.name }}-
 
       # CFBundleShortVersionString from the resolved release version (prepare
@@ -471,8 +471,7 @@ jobs:
 
       # Apple's cloud-managed "Distribution Managed" certificate produces IPAs
       # that App Store Connect REJECTS with "Invalid Signature" when the app
-      # embeds frameworks — and Capacitor apps always embed Capacitor.framework
-      # + Cordova.framework (known defect: developer.apple.com/forums/thread/815235).
+      # embeds frameworks (known defect: developer.apple.com/forums/thread/815235).
       # The reliable fix is a MANUALLY created Apple Distribution certificate
       # imported into a throwaway keychain: BOTH the archive and the export
       # re-sign with this local cert (manual distribution signing — see the
