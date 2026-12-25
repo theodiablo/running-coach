@@ -9,8 +9,9 @@ skill) verifies, fixes or rejects them.
 ## Running it
 
 - **Scheduled:** `.github/workflows/race-crawler.yml`, Mondays. It writes
-  through the Supabase Management API with the `SUPABASE_ACCESS_TOKEN` secret
-  the release workflows already use; without it, or with `dry_run`, it only
+  through the Supabase Management API with the `SUPABASE_APP_CONFIG_TOKEN` of the
+  main-only `supabase-app-config` environment, which the release workflows also
+  use (`docs/release.md`, "Supabase access tokens"); without it, or with `dry_run`, it only
   reports. The report is the job summary and the `race-crawl-report` artifact.
   A failed run emails the maintainer through SES (the `SES_REPORT_AWS_*` user
   `ses-weekly-report.yml` already uses, to the `MAINTAINER_EMAIL` repo secret),
