@@ -308,7 +308,9 @@ publication: run "Publish app version" once the release is live.
   store listing" workflow (`scripts/store-listing.mjs`) pushes it, with
   regenerated screenshots, to both stores; `dry_run` is on by default (Play
   validates then discards its edit, the App Store side only reads) and the
-  images are attached to the run. It feeds every store locale that already
+  images are attached to the run. A merge to `main` that touches the
+  listing text, the generator or the uploader runs it as a dry run only;
+  publishing is always a manual run with `dry_run` off. It feeds every store locale that already
   exists for a language (`es-ES` and `es-419`), else the default. On the App
   Store everything but the promotional text needs a version being prepared,
   and What's New is skipped on a first version. Not covered: Play release

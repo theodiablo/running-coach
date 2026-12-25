@@ -2,8 +2,17 @@ name: Update store listing
 
 # Pushes store-assets/listing/*.md and freshly generated screenshots to Google
 # Play and App Store Connect. Dry run by default: it prints every change and
-# attaches the images to the run. Detail: docs/release.md ("Store listing").
+# attaches the images to the run. A merge that touches the listing runs it as a
+# dry run only; publishing is always a manual run with dry_run off.
+# Detail: docs/release.md ("Store listing").
 on:
+  push:
+    branches: [main]
+    paths:
+      - store-assets/listing/**
+      - scripts/store-screenshots/**
+      - scripts/store-listing.mjs
+      - .github/workflows/store-listing.yml
   workflow_dispatch:
     inputs:
       store:
@@ -58,7 +67,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm run store:screenshots -- --lang "$LANGS"
         env:
-          LANGS: ${{ inputs.languages }}
+          LANGS: ${{ inputs.languages || 'en,fr,es' }}
           STORE_REAL_TILES: ${{ inputs.real_map_tiles && '1' || '0' }}
           VITE_MAPTILER_KEY: ${{ secrets.VITE_MAPTILER_KEY }}
 
@@ -77,7 +86,8 @@ jobs:
           ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
           ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
-          STORE: ${{ inputs.store }}
-          WHAT: ${{ inputs.what }}
-          LANGS: ${{ inputs.languages }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          STORE: ${{ inputs.store || 'both' }}
+          WHAT: ${{ inputs.what || 'all' }}
+          LANGS: ${{ inputs.languages || 'en,fr,es' }}
+          # Only a manual run can publish.
+          DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run }}
