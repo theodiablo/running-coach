@@ -3,14 +3,14 @@
 // Play and App Store Connect. See docs/release.md ("Store listing").
 //
 // Env: STORE both|play|appstore, WHAT all|text|images, LANGS (default en,fr,es),
-//   DRY_RUN "true" = Play validates and discards its edit, App Store only reads,
+//   DRY_RUN anything but "false" = Play validates and discards its edit, App Store only reads,
 //   SHOTS_DIR (default store-assets/screenshots), plus the promote scripts' keys.
 
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { tokenFactory } from "./asc-promote.mjs";
+import { hasReleased, tokenFactory } from "./asc-promote.mjs";
 import { accessToken } from "./play-promote.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,6 +22,7 @@ const PLAY_SHOTS_MAX = 8, ASC_SHOTS_MAX = 10;
 export const ASC_SHOT_SETS = { APP_IPHONE_67: "ios", APP_IPHONE_61: "ios-6.3in" };
 const ASC_EDITABLE = new Set(["PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"]);
 const ASC_LIVE = new Set(["READY_FOR_SALE", "READY_FOR_DISTRIBUTION"]);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const FIELDS = {
   play: { title: ["Title", 30], short: ["Short description", 80], full: ["Full description", 4000] },
@@ -70,7 +71,21 @@ export function screenshotFiles(dir, max) {
   return files;
 }
 
-async function http(method, url, { token, json, body, headers = {} } = {}) {
+// Reads and chunk uploads retry; a write that timed out may still have landed.
+async function http(method, url, opts = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await httpOnce(method, url, opts);
+    } catch (err) {
+      const transient = err.status === undefined || err.status === 429 || err.status >= 500;
+      if (!(method === "GET" || opts.retry) || !transient || attempt === 4) throw err;
+      console.log(`${err.message.split("\n")[0]}; retrying...`);
+      await sleep(2_000 * 2 ** attempt);
+    }
+  }
+}
+
+async function httpOnce(method, url, { token, json, body, headers = {} }) {
   const res = await fetch(url, {
     method,
     headers: { ...(token && { authorization: `Bearer ${token}` }), ...(json && { "content-type": "application/json" }), ...headers },
@@ -92,6 +107,7 @@ async function syncPlay(env, { listings, text, images, dryRun, shotsDir, log }) 
     const current = (await call("GET", `edits/${edit}/listings`)).listings ?? [];
     for (const [lang, l] of Object.entries(listings)) {
       for (const locale of localesFor(lang, current.map((c) => c.language))) {
+        if (!text && !current.some((c) => c.language === locale)) throw new Error(`Play has no ${locale} listing yet: run with what=all first.`);
         if (text) {
           const was = current.find((c) => c.language === locale);
           await call("PUT", `edits/${edit}/listings/${locale}`, { ...was, language: locale, title: l.play.title, shortDescription: l.play.short, fullDescription: l.play.full });
@@ -128,12 +144,15 @@ async function syncAppStore(env, { listings, text, images, dryRun, shotsDir, log
     log(`App Store${dryRun ? " (dry run)" : ""}: ${what}`);
     return dryRun ? { data: { id: "dry-run", attributes: {} } } : http(method, `${ASC}${p}`, { token: jwt(), json });
   };
+  const uploaded = [];
   const stateOf = (v) => v.attributes.appVersionState ?? v.attributes.appStoreState ?? v.attributes.state;
   const rel = (type, id) => ({ data: { type, id } });
 
-  const app = (await get(`/apps?filter[bundleId]=${env.BUNDLE_ID || "solutions.camboulive.run"}`)).data[0];
+  const bundleId = env.BUNDLE_ID || "solutions.camboulive.run";
+  const app = (await get(`/apps?filter[bundleId]=${bundleId}`)).data.find((x) => x.attributes.bundleId === bundleId);
   if (!app) throw new Error("App not found in App Store Connect.");
-  const versions = (await get(`/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`)).data;
+  const versions = (await get(`/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=200`)).data;
+  const released = hasReleased(versions.map((v) => v.attributes));
   const editable = versions.find((v) => ASC_EDITABLE.has(stateOf(v))), live = versions.find((v) => ASC_LIVE.has(stateOf(v)));
   const target = editable ?? live;
   if (!target) throw new Error("No App Store version is editable or live; nothing to update.");
@@ -143,7 +162,9 @@ async function syncAppStore(env, { listings, text, images, dryRun, shotsDir, log
   const locs = (await get(`/appStoreVersions/${target.id}/appStoreVersionLocalizations?limit=50`)).data;
   const infos = (await get(`/apps/${app.id}/appInfos`)).data;
   const info = infos.find((i) => ASC_EDITABLE.has(stateOf(i)));
-  const infoLocs = info ? (await get(`/appInfos/${info.id}/appInfoLocalizations?limit=50`)).data : [];
+  const readInfoLocs = async () => (info ? (await get(`/appInfos/${info.id}/appInfoLocalizations?limit=50`)).data : []);
+  let infoLocs = await readInfoLocs();
+  const urls = locs.find((x) => x.attributes.locale === "en-US")?.attributes ?? locs[0]?.attributes ?? {};
   if (text && !info) log("App Store: name and subtitle are locked until a new version is being prepared");
 
   for (const [lang, l] of Object.entries(listings)) {
@@ -152,10 +173,15 @@ async function syncAppStore(env, { listings, text, images, dryRun, shotsDir, log
       let loc = locs.find((x) => x.attributes.locale === locale);
       if (text) {
         const attributes = editable
-          ? { description: a.description, keywords: a.keywords, promotionalText: a.promo, ...(live && { whatsNew: a.whatsNew }) }
+          ? { description: a.description, keywords: a.keywords, promotionalText: a.promo, ...(released && { whatsNew: a.whatsNew }) }
           : { promotionalText: a.promo };
         if (loc) await write(`${locale} ${Object.keys(attributes).join(", ")}`, "PATCH", `/appStoreVersionLocalizations/${loc.id}`, { data: { type: "appStoreVersionLocalizations", id: loc.id, attributes } });
-        else if (editable) loc = (await write(`${locale} created with ${Object.keys(attributes).join(", ")}`, "POST", "/appStoreVersionLocalizations", { data: { type: "appStoreVersionLocalizations", attributes: { locale, ...attributes }, relationships: { appStoreVersion: rel("appStoreVersions", editable.id) } } })).data;
+        else if (editable) {
+          const copied = { ...(urls.supportUrl && { supportUrl: urls.supportUrl }), ...(urls.marketingUrl && { marketingUrl: urls.marketingUrl }) };
+          loc = (await write(`${locale} created with ${Object.keys(attributes).join(", ")}`, "POST", "/appStoreVersionLocalizations", { data: { type: "appStoreVersionLocalizations", attributes: { locale, ...copied, ...attributes }, relationships: { appStoreVersion: rel("appStoreVersions", editable.id) } } })).data;
+          // App Store Connect may add the matching app-info localization on its own.
+          if (!dryRun) infoLocs = await readInfoLocs();
+        } else log(`App Store ${locale}: not on the live version, nothing to update`);
         if (info) {
           const il = infoLocs.find((x) => x.attributes.locale === locale), attrs = { name: a.name, subtitle: a.subtitle };
           if (il) await write(`${locale} name, subtitle`, "PATCH", `/appInfoLocalizations/${il.id}`, { data: { type: "appInfoLocalizations", id: il.id, attributes: attrs } });
@@ -163,7 +189,8 @@ async function syncAppStore(env, { listings, text, images, dryRun, shotsDir, log
         }
       }
       if (!images) continue;
-      if (!editable || !loc) { log(`App Store ${locale}: screenshots skipped, they need a version being prepared`); continue; }
+      if (!editable) { log(`App Store ${locale}: screenshots skipped, they need a version being prepared`); continue; }
+      if (!loc) throw new Error(`The App Store version has no ${locale} localization yet: run with what=all first.`);
       const sets = loc.id === "dry-run" ? [] : (await get(`/appStoreVersionLocalizations/${loc.id}/appScreenshotSets?limit=50`)).data;
       for (const [type, dir] of Object.entries(ASC_SHOT_SETS)) {
         const files = screenshotFiles(path.join(shotsDir, dir, lang), ASC_SHOTS_MAX);
@@ -176,18 +203,29 @@ async function syncAppStore(env, { listings, text, images, dryRun, shotsDir, log
           const shot = (await write(`${locale} ${type} upload ${fileName}`, "POST", "/appScreenshots", { data: { type: "appScreenshots", attributes: { fileName, fileSize: bytes.length }, relationships: { appScreenshotSet: rel("appScreenshotSets", set.id) } } })).data;
           if (dryRun) continue;
           for (const op of shot.attributes.uploadOperations ?? []) {
-            await http(op.method, op.url, { body: bytes.subarray(op.offset, op.offset + op.length), headers: Object.fromEntries((op.requestHeaders ?? []).map((h) => [h.name, h.value])) });
+            await http(op.method, op.url, { retry: true, body: bytes.subarray(op.offset, op.offset + op.length), headers: Object.fromEntries((op.requestHeaders ?? []).map((h) => [h.name, h.value])) });
           }
           await http("PATCH", `${ASC}/appScreenshots/${shot.id}`, { token: jwt(), json: { data: { type: "appScreenshots", id: shot.id, attributes: { uploaded: true, sourceFileChecksum: crypto.createHash("md5").update(bytes).digest("hex") } } } });
+          uploaded.push({ id: shot.id, name: `${locale} ${type} ${fileName}` });
         }
       }
     }
   }
+  // Apple checks each image after the upload; a refused one must not read as success.
+  for (const u of uploaded) {
+    for (let i = 0; ; i++) {
+      const state = (await get(`/appScreenshots/${u.id}`)).data.attributes.assetDeliveryState ?? {};
+      if (state.state === "COMPLETE") break;
+      if (state.state === "FAILED" || i === 30) throw new Error(`App Store refused or never finished ${u.name}: ${JSON.stringify(state.errors ?? state.state)}. Running again replaces the set.`);
+      await sleep(4_000);
+    }
+  }
+  if (uploaded.length) log(`App Store: ${uploaded.length} screenshots processed`);
   log("App Store: creative assets (header, search, universal) are not uploaded here; add them in App Store Connect under Asset Library");
 }
 
 async function main(env) {
-  const store = env.STORE || "both", what = env.WHAT || "all", dryRun = env.DRY_RUN === "true";
+  const store = env.STORE || "both", what = env.WHAT || "all", dryRun = env.DRY_RUN !== "false";
   if (!["both", "play", "appstore"].includes(store)) throw new Error(`Unknown store '${store}'.`);
   if (!["all", "text", "images"].includes(what)) throw new Error(`Unknown what '${what}'.`);
   const listings = {}, problems = [];
@@ -198,6 +236,13 @@ async function main(env) {
   if (problems.length) throw new Error(`Listing text is over a limit:\n${problems.join("\n")}`);
   const lines = [], log = (s) => { console.log(s); lines.push(s); };
   const opts = { listings, text: what !== "images", images: what !== "text", dryRun, shotsDir: path.resolve(root, env.SHOTS_DIR || "store-assets/screenshots"), log };
+  // Every image must be on disk before either store is touched.
+  if (opts.images) {
+    for (const lang of Object.keys(listings)) {
+      if (store !== "appstore") { screenshotFiles(path.join(opts.shotsDir, "android", lang), PLAY_SHOTS_MAX); if (!fs.existsSync(path.join(opts.shotsDir, "android", lang, "feature-graphic.png"))) throw new Error(`No feature graphic for ${lang}.`); }
+      if (store !== "play") for (const dir of Object.values(ASC_SHOT_SETS)) screenshotFiles(path.join(opts.shotsDir, dir, lang), ASC_SHOTS_MAX);
+    }
+  }
   try {
     if (store !== "appstore") await syncPlay(env, opts);
     if (store !== "play") await syncAppStore(env, opts);

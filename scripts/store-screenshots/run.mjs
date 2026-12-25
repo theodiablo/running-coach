@@ -30,7 +30,8 @@ const { chromium } = (() => {
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
 const outDir = path.resolve(root, opt("--out") ?? "store-assets/screenshots");
-const langs = (opt("--lang") ?? "en,fr,es").split(",");
+const langs = (opt("--lang") || "en,fr,es").split(",").map((l) => l.trim()).filter(Boolean);
+for (const l of langs) if (!fs.existsSync(path.join(root, `src/i18n/locales/${l}`))) { console.error(`Unknown language "${l}".`); process.exit(2); }
 const only = opt("--only")?.split(",");
 const rawDir = opt("--raw") && path.resolve(root, opt("--raw"));
 const guide = args.includes("--guides");
@@ -86,7 +87,10 @@ async function main() {
         // A phone opens a share sheet where a desktop browser downloads, and the buttons say so.
         await page.addInitScript(() => { navigator.canShare = () => true; navigator.share = async () => {}; });
         await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".leaflet-tile{opacity:1!important}" }))));
-        if (realTiles) await page.route("https://api.maptiler.com/**", (route) => route.continue()); else await serveTiles(page);
+        const tiles = () => (realTiles ? page.route("https://api.maptiler.com/**", (route) => route.continue()) : serveTiles(page));
+        // Drawn tiles are nobody's map data, so they carry no provider credit.
+        if (!realTiles) await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".leaflet-control-attribution{display:none}" }))));
+        await tiles();
         for (const s of list) {
           const c = { page, base, t, lang, copy: copy[lang], settle: () => settle(page) };
           try {
@@ -103,7 +107,7 @@ async function main() {
           }
           await s.after?.(c).catch(() => {});
           await page.unrouteAll({ behavior: "ignoreErrors" });
-          if (!realTiles) await serveTiles(page);
+          await tiles();
         }
         await context.close();
       }

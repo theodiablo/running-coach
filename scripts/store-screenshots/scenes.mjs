@@ -79,6 +79,12 @@ const watching = async (c) => {
   await c.page.route(/\/functions\/v1\/live-watch/, reply({ live: true, run }));
   await c.page.goto(`${c.base}/watch/AAAAAAAAAAAAAAAAAAAAAA`);
   await c.page.locator("header").first().waitFor({ timeout: 15000 });
+  await c.settle();
+  // The page's own install prompts have no place in a store screenshot (App Review 2.3.10).
+  for (const key of ["public.getApp", "public.rowCta"]) {
+    await c.page.getByText(c.t("liveShare", key), { exact: true }).evaluateAll((els) => els.forEach((el) => { (el.closest("a,button,aside") ?? el).style.display = "none"; }));
+  }
+  for (let i = 0; i < 2; i++) { await c.page.locator(".leaflet-control-zoom-out").click(); await c.page.waitForTimeout(400); }
 };
 
 export const scenes = [
