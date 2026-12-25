@@ -70,6 +70,73 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # The admin panel (docs/admin-panel.md) in jobs of its own: a broken admin build never holds back the site.
+  build-admin:
+    if: vars.ADMIN_DISTRIBUTION_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          check-latest: true
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build admin panel
+        run: npm run build:admin
+        env:
+          VITE_SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+
+      - name: Upload admin build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-admin
+          path: dist-admin/
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy-admin:
+    needs: build-admin
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Download admin build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-admin
+          path: dist-admin/
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-region: ${{ secrets.AWS_REGION }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+
+      - name: Deploy admin panel
+        env:
+          ADMIN_DISTRIBUTION_ID: ${{ vars.ADMIN_DISTRIBUTION_ID }}
+        run: |
+          set -euo pipefail
+          # One user, and a reload recovers: old hashed assets are pruned.
+          aws s3 sync dist-admin/assets/ s3://run-app-admin/assets/ --delete \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 sync dist-admin/ s3://run-app-admin --delete \
+            --exclude "assets/*" --cache-control "no-cache"
+          aws cloudfront create-invalidation \
+            --distribution-id "$ADMIN_DISTRIBUTION_ID" \
+            --paths "/*"
+
   deploy:
     needs: build
     runs-on: ubuntu-latest

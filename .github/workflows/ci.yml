@@ -69,3 +69,7 @@ jobs:
       # by a dependency, so the built bundle is the only place to catch it.
       - name: Build
         run: npm run build
+
+      # Its own bundle (docs/admin-panel.md); deploy.yml builds it before the site ships.
+      - name: Build admin panel
+        run: npm run build:admin

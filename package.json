@@ -8,11 +8,13 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:admin": "vite --config vite.admin.config.ts",
     "typecheck": "tsc --noEmit",
     "typecheck:supabase": "deno task check:supabase",
     "typecheck:all": "npm run typecheck && npm run typecheck:supabase",
     "infra:validate": "terraform -chdir=infra init -backend=false -input=false -lockfile=readonly >/dev/null && terraform -chdir=infra fmt -check && terraform -chdir=infra validate",
     "build": "npm run typecheck && vite build && node scripts/check-bundle-regex.mjs && node scripts/watch-page.mjs && node scripts/card-page.mjs && node scripts/support-email.mjs",
+    "build:admin": "vite build --config vite.admin.config.ts",
     "lint": "oxlint --type-aware --report-unused-disable-directives-severity=error",
     "preview": "vite preview",
     "test": "vitest run",

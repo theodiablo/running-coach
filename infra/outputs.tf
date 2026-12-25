@@ -72,3 +72,10 @@ output "preview_bucket" {
   description = "Bucket holding PR previews."
   value       = aws_s3_bucket.previews.bucket
 }
+
+# --- Admin panel (admin.tf) -------------------------------------------------
+
+output "admin_distribution_id" {
+  description = "CloudFront distribution serving the admin panel (repo variable ADMIN_DISTRIBUTION_ID)."
+  value       = aws_cloudfront_distribution.admin.id
+}

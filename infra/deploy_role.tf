@@ -35,24 +35,41 @@ resource "aws_iam_role_policy" "deploy" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Sid    = "VisualEditor0"
-      Effect = "Allow"
-      Action = [
-        "s3:PutObject",
-        "s3:ListBucket",
-        "s3:DeleteObject",
-        "cloudfront:CreateInvalidation",
-      ]
-      Resource = [
-        "${aws_s3_bucket.site.arn}/*",
-        aws_s3_bucket.site.arn,
-        # The resource, not the literal ID: a distribution that ever gets
-        # recreated would otherwise leave this granting invalidation on a dead
-        # ID, with nothing in the plan to show for it.
-        aws_cloudfront_distribution.site.arn,
-      ]
-    }]
+    Statement = [
+      {
+        Sid    = "VisualEditor0"
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:ListBucket",
+          "s3:DeleteObject",
+          "cloudfront:CreateInvalidation",
+        ]
+        Resource = [
+          "${aws_s3_bucket.site.arn}/*",
+          aws_s3_bucket.site.arn,
+          # The resource, not the literal ID: a distribution that ever gets
+          # recreated would otherwise leave this granting invalidation on a dead
+          # ID, with nothing in the plan to show for it.
+          aws_cloudfront_distribution.site.arn,
+        ]
+      },
+      {
+        Sid    = "AdminSite"
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:ListBucket",
+          "s3:DeleteObject",
+          "cloudfront:CreateInvalidation",
+        ]
+        Resource = [
+          "${aws_s3_bucket.admin.arn}/*",
+          aws_s3_bucket.admin.arn,
+          aws_cloudfront_distribution.admin.arn,
+        ]
+      },
+    ]
   })
 }
 
@@ -82,6 +99,13 @@ resource "aws_iam_role_policy" "deploy_headers" {
           "cloudfront:UpdateResponseHeadersPolicy",
         ]
         Resource = "*"
+      },
+      {
+        # The admin panel's policy is Terraform's (admin.tf): a deploy never rewrites its CSP.
+        Sid      = "NotTheAdminHeaders"
+        Effect   = "Deny"
+        Action   = ["cloudfront:UpdateResponseHeadersPolicy", "cloudfront:DeleteResponseHeadersPolicy"]
+        Resource = aws_cloudfront_response_headers_policy.admin.arn
       },
     ]
   })

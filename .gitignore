@@ -70,3 +70,4 @@ race-crawl-report/
 
 # Store listing images (scripts/store-screenshots): regenerated, never committed
 /store-assets/screenshots/
+dist-admin

@@ -1,0 +1,3 @@
+@import "../index.css";
+/* Vite's root is admin/, so Tailwind is told where the classes are. */
+@source "../";
