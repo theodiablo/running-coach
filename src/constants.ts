@@ -201,15 +201,12 @@ export const PLAY_STORE_URL =
 
 // The App Store's numeric app id: the number in the app's App Store Connect URL
 // (appstoreconnect.apple.com/apps/<id>/…). Optional for the shell, which finds it by
-// bundle id once the app is public; web "get the app" links need it.
-export const APP_STORE_ID = "";
+// bundle id; web "get the app" links need it.
+export const APP_STORE_ID = "6791111927";
 
 // The developer's first name, signing the review card in every language.
 export const DEVELOPER_SIGNATURE = "Théo";
-export const APP_STORE_URL = APP_STORE_ID ? `https://apps.apple.com/app/id${APP_STORE_ID}` : "";
-
-// Public TestFlight opt-in for the iOS beta, surfaced on the marketing landing.
-export const TESTFLIGHT_BETA_URL = "https://testflight.apple.com/join/T73yu15A";
+export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 
 // Tip jar (Buy Me a Coffee). Rendered ONLY inside the web-only marketing chunk
 // (MarketingGate footer) — never in native surfaces: Apple rejects external

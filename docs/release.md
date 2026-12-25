@@ -164,8 +164,8 @@ upload instead of silently skipping the staging. Local/debug builds fall back to
 install the *soft* prompt then follows Play instead (next section), so
 `latest_version` matters there only for installs Play can't answer for.
 `APP_STORE_ID` (`src/constants.ts`) is the number in the app's App Store
-Connect URL. The shell doesn't need it (it looks its listing up by bundle id
-once public); the web's "get the app" links do, at launch.
+Connect URL. The shell can also look its listing up by bundle id; the web's
+"get the app" links need the constant.
 
 ## Store prompts (updates and reviews)
 

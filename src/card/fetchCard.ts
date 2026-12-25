@@ -1,7 +1,7 @@
 // The public card page's one read: POST /c with the anon key, the token in the body. A standalone leaf like
 // src/raceGroupInvite.ts (this chunk imports no src/supabase.ts, no session). Detail: docs/share-link.md, "Level B".
 
-import { PLAY_STORE_URL, TESTFLIGHT_BETA_URL, WEB_APP_ORIGIN } from "../constants";
+import { APP_STORE_URL, PLAY_STORE_URL, WEB_APP_ORIGIN } from "../constants";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config";
 import { validatePublicCard } from "../share/publicCard";
 import type { PublicCard } from "../share/publicCard";
@@ -74,5 +74,5 @@ export type CardTarget = "play" | "ios" | "web";
 export function cardGetLink(to: CardTarget, origin = typeof window === "undefined" ? "" : window.location.origin): string {
   if (origin === WEB_APP_ORIGIN) return `/get?src=share-page-${to}&to=${to}`;
   const utm = "utm_source=share_page&utm_medium=card_page";
-  return to === "play" ? `${PLAY_STORE_URL}&${utm}` : to === "ios" ? TESTFLIGHT_BETA_URL : `/?${utm}`;
+  return to === "play" ? `${PLAY_STORE_URL}&${utm}` : to === "ios" ? APP_STORE_URL : `/?${utm}`;
 }

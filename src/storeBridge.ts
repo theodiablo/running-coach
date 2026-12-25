@@ -73,7 +73,7 @@ export async function requestStoreReview() {
 /** iOS: the App Store page in-app (TestFlight for a beta build). False when it couldn't open. */
 export async function openAppStorePage() {
   if (!isIos) return false;
-  try { await StoreBridge.openStorePage({ appId: APP_STORE_ID || undefined }); return true; } catch { return false; }
+  try { await StoreBridge.openStorePage({ appId: APP_STORE_ID }); return true; } catch { return false; }
 }
 
 // `fromStore`: the store installed this copy (not sideloaded, debug, TestFlight
@@ -97,5 +97,5 @@ export async function openStoreReview() {
     return true;
   }
   if (!isIos) return false;
-  try { await StoreBridge.openStorePage({ appId: APP_STORE_ID || undefined, review: true }); return true; } catch { return false; }
+  try { await StoreBridge.openStorePage({ appId: APP_STORE_ID, review: true }); return true; } catch { return false; }
 }

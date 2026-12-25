@@ -234,10 +234,9 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
   cover (unverified on a real story, `docs/share-link.md`). A footer beside a device
   name that does not fit at its smallest size becomes "Running Coach" alone
   (`fitFooter`), never a cut word. The public card page names the device brand, with a Garmin
-  model only in a constrained shape (`normalizeSource`, `docs/share-link.md`). Footer: "Tracked with Running Coach". The canvas's "free on iPhone and
-  Android" is a claim that's only true once `APP_STORE_URL` is set (iOS is still
-  TestFlight, `docs/marketing.md`). So the platforms line is derived from that
-  constant, not written into the copy.
+  model only in a constrained shape (`normalizeSource`, `docs/share-link.md`). Footer: "Tracked with Running Coach". The route style adds "free on iPhone and
+  Android" (`shareCard.footerStores`), except in the iOS app, where App Review
+  2.3.10 discourages naming another platform.
 
 **A: Route line**
 

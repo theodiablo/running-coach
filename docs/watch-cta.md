@@ -6,7 +6,7 @@ is built; B (race context) is design only.**
 
 | | What | Backend | Status |
 |---|---|---|---|
-| **D** | Finish recap, then one primary CTA by platform (Android: the app; iPhone and desktop: "Start my plan, free" on the web), then Follow | `/get` learns explicit targets; no migration | built |
+| **D** | Finish recap, then one primary CTA by platform (phones: the app; desktop: "Start my plan, free" on the web), then Follow | `/get` learns explicit targets; no migration | built |
 | **B** | Race context: race name, progress along its distance, expected finish, plan for the race's next edition | one column, `live-watch` read | design only |
 
 Out of scope: "Do you run too?", a course line (the catalogue has no course
@@ -54,13 +54,11 @@ Only what **ended** renders changes; live, paused and idle are untouched.
   | Visitor | Primary | Secondary |
   |---|---|---|
   | Android | **Get the app, free** (Play) | text link "Or start your plan in the browser" |
-  | iPhone / iPad | **Start my plan, free** (web) | iPhone beta button |
+  | iPhone / iPad | **Get the app, free** (App Store) | text link "Or start your plan in the browser" |
   | Desktop | **Start my plan, free** (web) | both store buttons |
 
-  Android is app-first because the app is the product (GPS recording and live
-  sharing need it) and Play is measurable. iPhone stays web-first only while the
-  app is TestFlight-only; when the App Store listing exists, iPhone moves to the
-  Android row. Desktop visitors are not on the device that records runs.
+  Phones are app-first because the app is the product (GPS recording and live
+  sharing need it). Desktop visitors are not on the device that records runs.
 - **Follow** is the large outline button under the card ("Follow, to see their
   next run here", `liveShare.public.follow.endedCta`); its behaviour and storage
   rules are unchanged (`docs/live-sharing.md`, "The list lives in the visitor's
@@ -106,8 +104,7 @@ flag: `/get?src=watch-ended-web&to=web&start=plan` →
 The flyer redirect (`docs/store-redirect.md`) counts server-side (platform + a
 `src` slug, **no IP, no user agent stored**, so no consent is needed), then
 302s. Every **store button** on the page (all placements) and every **plan
-button** goes through it, so taps are counted even for iPhone (TestFlight ignores
-query strings) and for visitors who never accept analytics. "Learn more" and
+button** goes through it, so taps are counted even for iPhone and for visitors who never accept analytics. "Learn more" and
 footer site links stay direct (`siteLink`).
 
 `routeScan` (`_shared/storeRedirect.ts`) takes, with the printed flyers'
@@ -151,7 +148,7 @@ Edges:
 Measurable: **taps** by placement, target and platform (`qr_scans`, everyone);
 **Play installs** by `utm_content` (Play Console); **web sign-ups** only via
 PostHog's initial UTM properties for visitors who accept analytics; **iPhone
-installs** are unmeasured until the App Store listing (`APP_STORE_PROVIDER_TOKEN`,
+installs** are unmeasured until the provider token is set (`APP_STORE_PROVIDER_TOKEN`,
 `docs/store-redirect.md`). No new telemetry events (`track()` is dead on the
 public page).
 
@@ -479,7 +476,6 @@ stays the default. If it is built, the web CTA remains the fallback.
    sell the finish line and the start line instead.
 6. **Race-day mode only** in PR 2; runners with a plan and a RACE session are a
    follow-up on the same column.
-7. **Platform split**: Android app-first, iPhone (until the App Store listing)
-   and desktop web-first, for both D and B.
+7. **Platform split**: phones app-first, desktop web-first, for both D and B.
 8. **Every store and plan tap goes through `/get`**, counted server-side;
    site links stay direct.

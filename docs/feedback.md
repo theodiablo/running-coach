@@ -1,4 +1,7 @@
-# Beta feedback
+# Feedback
+
+The code still says "beta feedback" (table, functions); the copy never does: the
+app is public, and the App Store takes no betas (App Review 2.2).
 
 One button, reachable from anywhere, for "this is broken / confusing /
 annoying".
@@ -12,7 +15,7 @@ which opens `src/modals/FeedbackSheet.tsx`:
    inside it (`BottomNav` is presentational and the marketing mockup renders it
    too). `z-30`, above the nav, below the `z-50` sheets. Visible on the tabs;
    hidden **only** during the live-run recorder, the indoor recorder and
-   onboarding, where a beta badge is noise at the worst moment.
+   onboarding, where it is noise at the worst moment.
 2. **The coach chat header.** Not a pill: the composer's send button already
    owns bottom-right.
 3. **A row in the Settings hub**, below the three sub-page entries and separated
@@ -26,7 +29,7 @@ otherwise reach the UI as the raw i18n key and land in the stored row.
 ## Not the same thing as `coach_feedback`
 
 The per-round flag under a coach bubble (`src/coachFeedback.ts`) reports one
-wrong ANSWER, is keyed to its trajectory + round, and is eval signal. Beta
+wrong ANSWER, is keyed to its trajectory + round, and is eval signal. This
 feedback reports the product. Different targets, different lifetimes — keep
 both, and keep the copy distinct so the header icon doesn't read as a duplicate
 of the flag.

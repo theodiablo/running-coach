@@ -15,7 +15,7 @@
     "ctaPrimary": "Commencer gratuitement",
     "ctaSecondary": "J'ai déjà un compte",
     "freeNote": "Tout ce qu'il te faut pour t'entraîner est gratuit : plans, suivi GPS, partage en direct, courses et coach, avec une limite d'usage raisonnable par jour afin de préserver la gratuité du service.",
-    "iosBeta": "Rejoindre la bêta iOS",
+    "ios": "Télécharger dans l'App Store",
     "android": "Télécharger sur Google Play"
   },
   "stats": {
@@ -66,9 +66,9 @@
   },
   "cta": {
     "heading": "Envie de réaliser ta meilleure course ?",
-    "body": "Crée un compte gratuit et obtiens ton plan d'entraînement en quelques minutes. Tout ce qu'il te faut pour t'entraîner est inclus, avec une limite d'usage raisonnable par jour pour le coach. L'application Android est disponible sur Google Play et celle pour iOS est en bêta.",
+    "body": "Crée un compte gratuit et obtiens ton plan d'entraînement en quelques minutes. Tout ce qu'il te faut pour t'entraîner est inclus, avec une limite d'usage raisonnable par jour pour le coach. L'application est disponible sur l'App Store et Google Play.",
     "primary": "Commencer gratuitement",
-    "iosBeta": "Rejoindre la bêta iOS",
+    "ios": "Télécharger dans l'App Store",
     "android": "Télécharger sur Google Play"
   },
   "footer": {

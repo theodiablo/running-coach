@@ -111,15 +111,10 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
           {/* An action, not a fourth destination — hence the rule above it and
               the hint below, rather than another chevron row. */}
           <div className="border-t border-line-subtle pt-4 space-y-1.5">
-            {/* oxlint-disable-next-line local/no-raw-button -- accent-bordered beta feedback row with its badge */}
+            {/* oxlint-disable-next-line local/no-raw-button -- accent-bordered feedback row */}
             <button onClick={onFeedback}
-              className="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl bg-surface border border-accent/40 hover:border-accent/70 transition-colors">
-              <span className="flex items-center gap-2 text-sm font-medium text-accent-fg-soft">
-                <MessageSquare size={15}/>{t("feedback.settingsRow")}
-              </span>
-              <span className="text-2xs font-bold uppercase tracking-wide bg-accent/20 text-accent-fg-soft px-1.5 py-0.5 rounded">
-                {t("feedback.badge")}
-              </span>
+              className="w-full flex items-center gap-2 px-3.5 py-3 rounded-xl bg-surface border border-accent/40 hover:border-accent/70 transition-colors text-sm font-medium text-accent-fg-soft">
+              <MessageSquare size={15}/>{t("feedback.settingsRow")}
             </button>
             <p className="text-2xs text-fg-faint px-1">{t("feedback.settingsHint")}</p>
           </div>

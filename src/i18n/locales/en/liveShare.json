@@ -117,10 +117,8 @@
     "close": "Close",
     "store": {
       "getItOn": "Get it on",
-      "betaSticker": "Be a beta tester",
       "playAria": "Get it on Google Play",
-      "iosAria": "Get it on iPhone, free beta",
-      "iosNote": "Free beta through Apple's TestFlight app. App Store release coming."
+      "iosAria": "Get it on iPhone"
     },
     "follow": {
       "cta": "Follow",
