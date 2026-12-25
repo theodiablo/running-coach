@@ -3,12 +3,13 @@ name: Deploy Supabase functions
 # Deploys only the Edge Functions that actually changed in a push to main —
 # diffed against the previous commit, not "deploy everything every time".
 # _shared/** is a real dependency (coach-agent imports supabase/functions/
-# _shared/coach/*.mjs), so a _shared change redeploys every function whose
+# _shared/coach/*.ts), so a _shared change redeploys every function whose
 # source actually imports from _shared, not just coach-agent by name.
 #
-# Uses the Supabase CLI (a devDependency) — CLI deploy reads files straight off
-# disk, unlike the interactive-session path (docs/release.md) which goes through
-# the Supabase MCP tools instead.
+# Uses the Supabase CLI (a devDependency), targeting --remote=<ref> with --yes
+# (CLI v3 refuses unattended hosted changes otherwise) — CLI deploy reads files
+# straight off disk, unlike the interactive-session path (docs/release.md) which
+# goes through the Supabase MCP tools instead.
 #
 # Two jobs, like deploy.yml: `plan` runs npm install scripts and the typecheck
 # with no credential in reach; only `deploy` holds the token, a scoped one
@@ -41,6 +42,7 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       functions: ${{ steps.changed.outputs.functions }}
     steps:
@@ -51,7 +53,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           check-latest: true
@@ -128,13 +130,14 @@ jobs:
     needs: plan
     if: needs.plan.outputs.functions != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: supabase-functions
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           check-latest: true
@@ -167,7 +170,7 @@ jobs:
           fi
           for name in $FUNCS; do
             echo "::group::Deploying $name"
-            ./node_modules/.bin/supabase functions deploy "$name" --project-ref "$SUPABASE_PROJECT_REF"
+            ./node_modules/.bin/supabase functions deploy "$name" --remote="$SUPABASE_PROJECT_REF" --yes
             echo "::endgroup::"
           done
           echo "### Deployed functions" >> "$GITHUB_STEP_SUMMARY"

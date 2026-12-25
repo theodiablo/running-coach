@@ -120,10 +120,10 @@ function perpM(pt: TrackPoint, a: TrackPoint, b: TrackPoint) {
 // Douglas–Peucker simplification of a single gap-free segment.
 function simplifyOne(seg: TrackPoint[], epsilonM: number): TrackPoint[] {
   if (seg.length <= 2) return seg.slice();
-  const a = seg[0], b = seg[seg.length - 1];
+  const a = seg[0]!, b = seg[seg.length - 1]!;
   let idx = 0, max = 0;
   for (let i = 1; i < seg.length - 1; i++) {
-    const d = perpM(seg[i], a, b);
+    const d = perpM(seg[i]!, a, b);
     if (d > max) { max = d; idx = i; }
   }
   if (max > epsilonM) {
@@ -173,4 +173,10 @@ export function segments(points: TrackPointOrGap[]): [number, number][][] {
 export function accuracyOK(pos: { coords?: { accuracy?: number | null } } | null | undefined, maxM = 35) {
   const acc = pos?.coords?.accuracy;
   return acc == null || acc <= maxM;
+}
+
+// A longitude folded into [-180, 180]: a map scrolled past the antimeridian reports e.g. -183.
+export function wrapLng(lng: number) {
+  if (lng >= -180 && lng <= 180) return lng;
+  return ((((lng + 180) % 360) + 360) % 360) - 180;
 }

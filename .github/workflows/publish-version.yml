@@ -53,6 +53,7 @@ env:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Holds the scoped app-config token; main-only (docs/release.md, "Supabase access tokens").
     environment: supabase-app-config
     steps:

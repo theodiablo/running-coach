@@ -1,10 +1,8 @@
 // Display copy for a WorkoutSpec — the recorder card's title/subline and the
 // sheet's "from your plan" line. i18n-bound but React-free.
 import type { TFunction } from "i18next";
-import { fmt } from "./format";
+import { fmt, mmss } from "./format";
 import { isOpenSpec, type WorkoutSpec } from "./workoutSpec";
-
-const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
 export function workoutTitle(spec: WorkoutSpec, t: TFunction): string {
   const at = spec.pace ? " " + t("tracker.setup.atPace", { pace: fmt.pace(spec.pace) }) : "";
@@ -15,6 +13,7 @@ export function workoutTitle(spec: WorkoutSpec, t: TFunction): string {
       return `${spec.reps} × ${spec.repUnit === "m" ? `${spec.repM} m` : mmss(spec.repSec)}${at}`;
     case "runwalk":
       return t("tracker.setup.title.runwalk", { run: mmss(spec.runSec), walk: mmss(spec.walkSec) });
+    case "regular":
     default:
       if (isOpenSpec(spec)) return t("tracker.setup.title.open");
       return (spec.goal === "km" ? `${spec.goalKm} km` : spec.goal === "time" ? fmt.mins(spec.goalMin) : t("tracker.setup.title.anyDistance")) + at;

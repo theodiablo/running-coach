@@ -90,7 +90,7 @@ const writeConnectValue = (key: string, value: string): void => {
 // a provider's connect() navigates to (PKCE params present only when opted in).
 export function buildAuthUrl(
   spec: Pick<CloudOauthSpec, "authUrl" | "clientId" | "scope">,
-  opts: { state: string; redirectUri: string; challenge?: string | null },
+  opts: { state: string; redirectUri: string; challenge?: string | null | undefined },
 ): string {
   const url = new URL(spec.authUrl);
   url.searchParams.set("response_type", "code");

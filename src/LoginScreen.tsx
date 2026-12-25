@@ -1,14 +1,19 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader, Mail, MailCheck, Lock } from "lucide-react";
+import { Loader, MailCheck } from "lucide-react";
 import { BrandLogo } from "./components/BrandLogo";
+import { Button } from "./components/ui/Button";
+import { Card } from "./components/ui/Card";
+import { Field } from "./components/ui/Field";
+import { Notice, type NoticeTone } from "./components/ui/Notice";
 import { Browser } from "@capacitor/browser";
 import { supabase, authRedirectTo } from "./supabase";
 import { authErrorMessage, isInvalidCredentials, isEmailTaken } from "./utils/authErrors";
 import { passwordProblem } from "./utils/account";
 import { isNative, isAndroid } from "./native";
 import { nativeAppleSignIn } from "./auth/appleSignIn";
-import { PRIVACY_URL, PASSWORD_MIN_LENGTH } from "./constants";
+import { oauthClosedByUser, oauthOpened, oauthPageLoaded, settleOAuth, trackAuthCancelled, trackAuthCompleted, trackAuthFailed, trackAuthStarted } from "./auth/authTelemetry";
+import { INPUT_CLS, PRIVACY_URL, PASSWORD_MIN_LENGTH } from "./constants";
 
 // What the visitor came here to do. It picks the copy and which call the one
 // submit button makes first — NOT a mode the user has to choose: there are no
@@ -18,11 +23,10 @@ type LoginIntent = "signin" | "signup";
 // "info" is amber: nothing failed and nothing succeeded — an email is already
 // on its way, or a limiter wants a moment.
 type LoginMessage = { type: "err" | "ok" | "info"; text: string };
-const MSG_CLS: Record<LoginMessage["type"], string> = {
-  err: "text-red-400",
-  ok: "text-emerald-400",
-  info: "text-amber-400",
-};
+const MSG_TONE: Record<LoginMessage["type"], NoticeTone> = { err: "error", ok: "success", info: "warn" };
+// Provider brand buttons (white Google, black Apple): no Button variant, sized like its `lg`.
+const PROVIDER_CLS = "w-full flex items-center justify-center gap-2 text-sm font-semibold py-3 rounded-xl transition-colors "
+  + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg disabled:opacity-50 disabled:pointer-events-none";
 // The two dead ends the one form can hit, each with both ways out offered
 // inline. Cleared as soon as the email or password changes — a fork is about
 // the exact pair that was just tried.
@@ -34,17 +38,32 @@ type LoginScreenProps = {
   authError?: string | null;
   onClearAuthError?: () => void;
   // Defaults to signing in; the marketing "Get started" CTAs pass "signup".
-  intent?: LoginIntent;
+  intent?: LoginIntent | undefined;
   // A password-reset link that GoTrue refused (expired, or already used). Opens
   // on the reset form with the failure shown, so asking for a fresh link is the
   // next tap rather than a hunt.
   resetLinkFailed?: boolean;
 };
 
+// iOS only: the sheet reports its own load and a user-initiated close, the one
+// sign of a sign-in that never came back (docs/telemetry.md, "Sign-in").
+// Telemetry only: a listener that fails to attach must never block the sign-in.
+async function watchOAuthSheet(provider: "google" | "apple") {
+  const attached = await Promise.allSettled([
+    Browser.addListener("browserPageLoaded", oauthPageLoaded),
+    Browser.addListener("browserFinished", oauthClosedByUser),
+  ]);
+  oauthOpened(provider, () => {
+    for (const r of attached) if (r.status === "fulfilled") void r.value.remove();
+  });
+}
+
 // `authError` is a native deep-link sign-in failure surfaced by App.tsx (e.g. the
 // user cancels Google/Apple consent); shown until the user takes another action.
 export default function LoginScreen({ authError, onClearAuthError, intent = "signin", resetLinkFailed = false }: LoginScreenProps) {
   const { t } = useTranslation();
+  const emailId = useId();
+  const passwordId = useId();
   const [askingReset, setAskingReset] = useState(resetLinkFailed);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -78,7 +97,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
   // maps, rather than trading a specific error for a vaguer one.
   const noteError = (err: unknown) => {
     const mapped = authErrorMessage(err);
-    if (mapped) note(mapped.tone === "info" ? "info" : "err", t(mapped.key, mapped.vars));
+    if (mapped) note(mapped.tone === "info" ? "info" : "err", t(mapped.key, mapped.vars ?? {}));
     else note("err", err instanceof Error ? err.message : t("login.genericError"));
   };
   // Local form messages take precedence; otherwise fall back to a deep-link error.
@@ -94,6 +113,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
   async function withOAuth(provider: "google" | "apple") {
     setBusy(true);
     setMsg(null);
+    trackAuthStarted(provider);
     // In the shell, open the provider in the system browser ourselves and let the
     // deep link bring the result back (App.tsx completes the exchange). On the web
     // Supabase performs the redirect for us.
@@ -102,6 +122,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
       options: { redirectTo: authRedirectTo(), skipBrowserRedirect: isNative },
     });
     if (error) {
+      trackAuthFailed(provider, "request", error);
       noteError(error);
       setBusy(false);
       return;
@@ -112,6 +133,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
       // A top-frame navigation is handed to the OS browser by Bridge.launchIntent and the
       // provider returns via deep link (App.tsx); the WebView stays put, so re-enabling the form is correct.
       if (isAndroid) {
+        oauthOpened(provider);
         window.location.assign(data.url);
         setBusy(false);
         return;
@@ -120,8 +142,11 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
       // intent interception there) and stays over the app until the deep link
       // lands, when App.tsx closes it.
       try {
+        await watchOAuthSheet(provider);
         await Browser.open({ url: data.url });
       } catch (err) {
+        settleOAuth();
+        trackAuthFailed(provider, "browser", err);
         noteError(err);
       }
       // The external tab handles the rest; the WebView itself is NOT redirected, so
@@ -143,21 +168,30 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
     try {
       outcome = await nativeAppleSignIn();
     } catch (err) {
+      trackAuthStarted("apple_native");
+      trackAuthFailed("apple_native", "request", err);
       noteError(err);
       setBusy(false);
       return;
     }
     if (outcome === null) return withOAuth("apple");
+    // Counted once the sheet has answered: a null outcome means it never showed.
+    trackAuthStarted("apple_native");
+    if (outcome === "signed-in") trackAuthCompleted("apple_native");
+    else trackAuthCancelled("apple_native");
     // Signed in: App.tsx's auth listener swaps the screen. Cancelled: say nothing.
     setBusy(false);
   }
 
   async function signIn() {
+    trackAuthStarted("password");
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
+      trackAuthCompleted("password");
       // onAuthStateChange in App handles the transition
     } catch (err) {
+      trackAuthFailed("password", "request", err);
       // Neither we nor the user can tell "no account" from "wrong password"
       // here — but the user knows which they meant, so offer both doors.
       if (isInvalidCredentials(err)) { onClearAuthError?.(); setMsg(null); setFork("signin-failed"); }
@@ -173,6 +207,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
       note("err", t("settings.account.passwordRules"));
       return;
     }
+    trackAuthStarted("signup");
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -183,14 +218,17 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
       onClearAuthError?.();
       // An address that already has an account gets a decoy user with no identities and no email.
       if (data?.user?.identities?.length === 0) {
+        trackAuthFailed("signup", "request", "email_exists");
         setMsg(null);
         setFork("email-taken");
         return;
       }
+      trackAuthCompleted("signup");
       setMsg(null);
       setFork(null);
       setSent({ kind: "signup", email: email.trim() });
     } catch (err) {
+      trackAuthFailed("signup", "request", err);
       noteError(err);
       if (isEmailTaken(err)) setFork("email-taken");
     }
@@ -223,45 +261,42 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
   const backToForm = () => { setSent(null); setAskingReset(false); setMsg(null); setFork(null); };
 
   const emailField = (
-    <label className="block">
-      <span className="text-xs text-slate-400">{t("login.email")}</span>
-      <div className="mt-1 flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3">
-        <Mail size={16} className="text-slate-500" />
-        <input
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={edit(setEmail)}
-          className="flex-1 bg-transparent py-2 text-sm text-white outline-none"
-          placeholder={t("login.emailPlaceholder")}
-        />
-      </div>
-    </label>
+    <Field id={emailId} label={t("login.email")}>
+      <input
+        id={emailId}
+        type="email"
+        required
+        autoComplete="email"
+        value={email}
+        onChange={edit(setEmail)}
+        className={INPUT_CLS}
+        placeholder={t("login.emailPlaceholder")}
+      />
+    </Field>
   );
 
   const message = shownMsg && (
-    <p className={"mt-4 text-sm text-center " + MSG_CLS[shownMsg.type]}>{shownMsg.text}</p>
+    <Notice live tone={MSG_TONE[shownMsg.type]} className="mt-4 text-center">{shownMsg.text}</Notice>
   );
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-page flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="flex items-center justify-center gap-2 mb-6">
-          <BrandLogo className="text-orange-400" size={26} />
-          <h1 className="text-xl font-bold text-white">{t("login.brand")}</h1>
+          <BrandLogo className="text-accent-fg" size={26} />
+          <h1 className="text-xl font-bold text-fg">{t("login.brand")}</h1>
         </div>
 
-        <div className="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
+        <Card variant="bordered" padding="lg" elevated>
           {sent ? (
             /* An email is out. Show where it went and how to get out of here,
                with nothing left to press. */
             <div className="text-center space-y-3">
-              <div className="mx-auto w-12 h-12 rounded-2xl bg-orange-500/15 flex items-center justify-center">
-                <MailCheck className="text-orange-400" size={24} />
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-accent/15 flex items-center justify-center">
+                <MailCheck className="text-accent-fg" size={24} />
               </div>
-              <h2 className="text-lg font-bold text-white">{t("login.sent.title")}</h2>
-              <p className="text-sm text-slate-300">
+              <h2 className="text-lg font-bold text-fg">{t("login.sent.title")}</h2>
+              <p className="text-sm text-fg-subtle">
                 {/* Reset never claims an email was sent: Supabase answers a
                     reset request the same way for a known and an unknown
                     address, so "we sent it" would be a claim the server never
@@ -270,142 +305,129 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
                   ? t("login.reset.sentBody", { email: sent.email })
                   : t("login.sent.body", { email: sent.email })}
               </p>
-              <p className="text-xs text-slate-500">{t("login.sent.spam")}</p>
-              <button type="button" onClick={backToForm}
-                className="text-sm text-slate-400 hover:text-slate-200 underline">
+              <p className="text-xs text-fg-faint">{t("login.sent.spam")}</p>
+              <Button variant="ghost" fullWidth onClick={backToForm}>
                 {sent.kind === "reset" ? t("login.reset.back") : t("login.sent.back")}
-              </button>
+              </Button>
             </div>
           ) : askingReset ? (
             <>
               <div className="text-center space-y-1 mb-4">
-                <h2 className="text-lg font-bold text-white">{t("login.reset.title")}</h2>
-                <p className="text-sm text-slate-400">{t("login.reset.intro")}</p>
+                <h2 className="text-lg font-bold text-fg">{t("login.reset.title")}</h2>
+                <p className="text-sm text-fg-muted">{t("login.reset.intro")}</p>
               </div>
               <form onSubmit={run(sendResetLink)} className="space-y-3">
                 {emailField}
-                <button type="submit" disabled={busy}
-                  className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-medium py-2.5 rounded-lg transition">
+                <Button type="submit" size="lg" fullWidth disabled={busy}>
                   {busy && <Loader size={16} className="animate-spin" />}
                   {t("login.reset.send")}
-                </button>
+                </Button>
               </form>
-              <button type="button" onClick={backToForm}
-                className="mt-3 w-full text-sm text-slate-400 hover:text-slate-200 underline">
+              <Button variant="ghost" fullWidth onClick={backToForm} className="mt-3">
                 {t("login.reset.back")}
-              </button>
+              </Button>
               {message}
             </>
           ) : (
             <>
-              <h2 className="text-lg font-bold text-white text-center mb-4">
+              <h2 className="text-lg font-bold text-fg text-center mb-4">
                 {intent === "signup" ? t("login.headingSignup") : t("login.heading")}
               </h2>
 
               {/* Social first: the ways in with no password to forget. */}
+              {/* oxlint-disable-next-line local/no-raw-button -- Google's own button colours */}
               <button
                 type="button"
                 onClick={() => withOAuth("google")}
                 disabled={busy}
-                className="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-100 disabled:opacity-60 text-slate-800 font-medium py-2.5 rounded-lg transition"
+                className={PROVIDER_CLS + " bg-white hover:bg-fg-strong text-on-accent"}
               >
                 <GoogleIcon />
                 {t("login.continueWithGoogle")}
               </button>
               {/* Black on the dark card, per Apple's button guidelines. */}
+              {/* oxlint-disable-next-line local/no-raw-button -- Apple's own button colours */}
               <button
                 type="button"
                 onClick={withApple}
                 disabled={busy}
-                className="mt-2 w-full flex items-center justify-center gap-2 bg-black hover:bg-slate-950 disabled:opacity-60 text-white font-medium py-2.5 rounded-lg border border-slate-600 transition"
+                className={"mt-2 " + PROVIDER_CLS + " bg-scrim hover:bg-backdrop text-fg border border-line-strong"}
               >
                 <AppleIcon />
                 {t("login.continueWithApple")}
               </button>
 
               <div className="flex items-center gap-3 my-4">
-                <div className="h-px flex-1 bg-slate-700" />
-                <span className="text-xs text-slate-500">{t("login.orWithEmail")}</span>
-                <div className="h-px flex-1 bg-slate-700" />
+                <div className="h-px flex-1 bg-raised" />
+                <span className="text-xs text-fg-faint">{t("login.orWithEmail")}</span>
+                <div className="h-px flex-1 bg-raised" />
               </div>
 
               <form onSubmit={onSubmit} className="space-y-3">
                 {emailField}
 
-                <label className="block">
-                  <span className="text-xs text-slate-400">{t("login.password")}</span>
-                  <div className="mt-1 flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3">
-                    <Lock size={16} className="text-slate-500" />
-                    <input
-                      type="password"
-                      required
-                      // Sign-in must still accept accounts made under the old
-                      // rule; the stronger policy is checked in createAccount,
-                      // which is the only path that can create one.
-                      minLength={intent === "signup" ? PASSWORD_MIN_LENGTH : 6}
-                      autoComplete={intent === "signup" ? "new-password" : "current-password"}
-                      value={password}
-                      onChange={edit(setPassword)}
-                      className="flex-1 bg-transparent py-2 text-sm text-white outline-none"
-                      placeholder={t("login.passwordPlaceholder")}
-                    />
-                  </div>
-                </label>
+                <Field id={passwordId} label={t("login.password")}
+                  hint={intent === "signup" ? t("settings.account.passwordRules") : undefined}>
+                  <input
+                    id={passwordId}
+                    type="password"
+                    required
+                    // Sign-in must still accept accounts made under the old
+                    // rule; the stronger policy is checked in createAccount,
+                    // which is the only path that can create one.
+                    minLength={intent === "signup" ? PASSWORD_MIN_LENGTH : 6}
+                    autoComplete={intent === "signup" ? "new-password" : "current-password"}
+                    aria-describedby={intent === "signup" ? `${passwordId}-hint` : undefined}
+                    value={password}
+                    onChange={edit(setPassword)}
+                    className={INPUT_CLS}
+                    placeholder={t("login.passwordPlaceholder")}
+                  />
+                </Field>
 
-                {intent === "signup" && (
-                  <p className="text-xs text-slate-500">{t("settings.account.passwordRules")}</p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-medium py-2.5 rounded-lg transition"
-                >
+                <Button type="submit" size="lg" fullWidth disabled={busy}>
                   {busy && <Loader size={16} className="animate-spin" />}
                   {intent === "signup" ? t("login.createAccount") : t("login.continue")}
-                </button>
+                </Button>
               </form>
 
               {fork ? (
-                <div className="mt-4 border border-slate-600 rounded-xl p-3 space-y-2.5 bg-slate-900/50">
-                  <p className="text-sm text-slate-300">
+                <Card variant="inset" className="mt-4 space-y-2.5">
+                  <p className="text-sm text-fg-subtle">
                     {fork === "email-taken" ? t("login.fork.takenTitle") : t("login.fork.signInFailedTitle")}
                   </p>
                   {fork === "signin-failed" ? (
                     <>
-                      <button type="button" disabled={busy} onClick={run(createAccount)}
-                        className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-sm font-medium py-2.5 rounded-lg transition">
+                      <Button size="lg" fullWidth disabled={busy} onClick={run(createAccount)}>
                         {t("login.fork.create")}
-                      </button>
-                      <p className="text-xs text-slate-500">{t("settings.account.passwordRules")}</p>
+                      </Button>
+                      <p className="text-xs text-fg-faint">{t("settings.account.passwordRules")}</p>
                     </>
                   ) : (
-                    <button type="button" disabled={busy} onClick={run(signIn)}
-                      className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-sm font-medium py-2.5 rounded-lg transition">
+                    <Button size="lg" fullWidth disabled={busy} onClick={run(signIn)}>
                       {t("login.fork.signIn")}
-                    </button>
+                    </Button>
                   )}
-                  <button type="button" disabled={busy} onClick={run(sendResetLink)}
-                    className="w-full bg-slate-700 hover:bg-slate-600 disabled:opacity-60 text-slate-200 text-sm font-medium py-2.5 rounded-lg transition">
+                  <Button variant="secondary" size="lg" fullWidth disabled={busy} onClick={run(sendResetLink)}>
                     {t("login.fork.reset")}
-                  </button>
-                </div>
+                  </Button>
+                </Card>
               ) : (
-                <button type="button" onClick={() => { setAskingReset(true); setMsg(null); onClearAuthError?.(); }}
-                  className="mt-3 w-full text-sm text-slate-400 hover:text-slate-200 underline">
+                <Button variant="ghost" fullWidth className="mt-3"
+                  onClick={() => { setAskingReset(true); setMsg(null); onClearAuthError?.(); }}>
                   {t("login.forgot")}
-                </button>
+                </Button>
               )}
 
               {message}
             </>
           )}
-        </div>
+        </Card>
 
-        <p className="text-center text-xs text-slate-600 mt-4">
+        <p className="text-center text-xs text-fg-dim mt-4">
           {t("login.dataSync")}{" "}
           <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer"
-            className="text-slate-500 underline hover:text-slate-300">{t("login.privacy")}</a>
+            className="text-fg-faint underline hover:text-fg-subtle">{t("login.privacy")}</a>
         </p>
       </div>
     </div>

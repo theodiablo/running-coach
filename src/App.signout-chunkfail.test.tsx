@@ -42,7 +42,9 @@ vi.mock("./db", () => ({
   currentUserId: () => "u1",
   flushNow: vi.fn(async () => {}),
   subscribeStoreRefresh: () => () => {},
+  subscribeStoreReconciled: () => () => {},
   clearOfflineMirror: vi.fn(),
+  forgetUnsyncedSnapshot: vi.fn(),
 }));
 
 // Reproduce the real failure: a signed-in user never loaded the marketing chunk and the CDN

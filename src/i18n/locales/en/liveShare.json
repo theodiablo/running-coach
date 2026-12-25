@@ -8,8 +8,10 @@
     "create": "Create your link",
     "share": "Send link",
     "copied": "Copied",
+    "notSent": "Not sent yet",
     "copy": "Copy link",
     "hint": "Anyone with this link can follow the runs you share, no account needed. It is the same link every time, and shows nothing in between. Replace it any time to cut off everyone who has it.",
+    "cheersNote": "People watching can send cheers. You'll see how many when you finish.",
     "working": "Working...",
     "replace": "Replace link",
     "createTitle": "Create your sharing link?",
@@ -25,6 +27,21 @@
     "replaced": "New link ready to share",
     "settingsTitle": "Live-run share link",
     "settingsDesc": "The link people use to follow your runs while you record. Replacing it stops the current one working for everyone you have sent it to."
+  },
+  "raceWeek": {
+    "titleToday": "Who's following you today?",
+    "titleTomorrow": "Who's following you tomorrow?",
+    "titleDay": "Who's following you on {{day}}?",
+    "titleNext": "Who's following you next {{day}}?",
+    "body": "Your link shows where you are during the race. No app needed.",
+    "bodyOff": "Turn on “{{toggle}}” for the race and your link shows where you are. No app needed. Not a safety device: never rely on it for help.",
+    "send": "Send my link",
+    "sendOn": "Turn on and send my link",
+    "notNow": "Not now",
+    "sent": "Link sent. It shows your race as soon as you set off.",
+    "copied": "Link copied. Paste it in a message.",
+    "ready": "Your link is ready. Tap the green button again to send it.",
+    "message": "Follow me live during my race, no app needed: {{url}}"
   },
   "banner": {
     "title": "Run in progress",
@@ -70,11 +87,33 @@
     "getApp": "Get the app",
     "rowBody": "Plans, GPS tracking and live sharing, free.",
     "rowCta": "Get it",
+    "recap": {
+      "headline": "{{distance}} in {{time}}",
+      "pace": "{{pace}} average"
+    },
+    "cheer": {
+      "button": "Cheer",
+      "finish": "Cheer the finish",
+      "sent_one": "Cheer sent. They'll see it when they finish.",
+      "sent_other": "You sent {{count}} cheers. They'll see them when they finish.",
+      "limit": "That's {{count}} cheers from you. They'll see them all at the finish.",
+      "error": "Couldn't send your cheer. Try again in a moment.",
+      "sentEnded_one": "Cheer sent. They'll see it in the app.",
+      "sentEnded_other": "You sent {{count}} cheers. They'll see them in the app.",
+      "limitEnded": "That's {{count}} cheers from you. They'll see them all in the app."
+    },
+    "cta": {
+      "title": "Ready for your own finish line?",
+      "body": "Pick a race and a free plan takes you all the way there.",
+      "button": "Start my plan, free",
+      "note": "Right here in the browser with a free account. Get the app later to record runs.",
+      "appButton": "Get the app, free",
+      "appNote": "Your plan, GPS tracking and live sharing, in one free app.",
+      "webLink": "Or start your plan in the browser"
+    },
     "aboutTitle": "About Running Coach",
     "sheetSubtitle": "The app tracking this run",
     "sheetBody": "Training for your own race? Running Coach builds your plan, records your runs and lets friends follow along live, just like this. Everything you need to train is free.",
-    "endedTitle": "Got a race of your own coming up?",
-    "endedBody": "Get a plan for it, track your runs and share them live, for free.",
     "close": "Close",
     "store": {
       "getItOn": "Get it on",
@@ -98,7 +137,8 @@
       "replaceNo": "No, it's someone else",
       "full": "You already follow {{max}} runners. Remove one to add another.",
       "savedHere": "Saved in this browser only, and the names you type never leave this device. You can remove anyone at any time.",
-      "unnamed": "Runner {{n}}"
+      "unnamed": "Runner {{n}}",
+      "endedCta": "Follow, to see their next run here"
     },
     "multi": {
       "docTitle": "Runners you follow · Running Coach",

@@ -88,20 +88,20 @@ describe("RouteMap track drawing", () => {
   it("grows the live track in place instead of rebuilding the polyline", () => {
     const { rerender } = render(<RouteMap points={[pt(0), pt(1), pt(2)]} />);
     expect(polylines).toHaveLength(1); // one segment, no gaps
-    const line = polylines[0];
+    const line = polylines[0]!;
 
     // A GPS fix lands: same segment count, so the existing path is mutated.
     rerender(<RouteMap points={[pt(0), pt(1), pt(2), pt(3)]} />);
     expect(polylines).toHaveLength(1);
     expect(line.setLatLngs).toHaveBeenCalledTimes(1);
     expect(line.remove).not.toHaveBeenCalled();
-    expect((line.setLatLngs.mock.calls[0][0] as unknown[])).toHaveLength(4);
+    expect((line.setLatLngs.mock.calls[0]![0] as unknown[])).toHaveLength(4);
   });
 
   it("rebuilds when a gap splits the track into a new segment", () => {
     const { rerender } = render(<RouteMap points={[pt(0), pt(1)]} />);
     expect(polylines).toHaveLength(1);
-    const first = polylines[0];
+    const first = polylines[0]!;
 
     // A gap marker adds a second segment plus the dashed bridge between them,
     // so the layer count changes and reuse must not be attempted.
@@ -150,7 +150,7 @@ describe("RouteMap resizing", () => {
 
   it("leaves the camera alone once the user has panned", () => {
     const { container } = render(<RouteMap points={[pt(0), pt(1), pt(2)]} />);
-    act(() => { mapHandlers.dragstart.forEach(h => h()); });
+    act(() => { mapHandlers.dragstart!.forEach(h => h()); });
     const fitsBefore = mapCalls.fitBounds;
     resizeTo(mapEl(container), 320, 160);
     expect(mapCalls.invalidateSize).toBe(1);     // the size is still refreshed

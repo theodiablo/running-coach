@@ -34,7 +34,7 @@ const pairDay = (date: string, before: PlanSession[], after: PlanSession[]): Ses
   for (const b of before) {
     let i = left.findIndex(a => a.type === b.type);
     if (i < 0) i = left.length ? 0 : -1;
-    const a = i < 0 ? null : left.splice(i, 1)[0];
+    const a = i < 0 ? null : left.splice(i, 1)[0] ?? null;
     if (!a || !same(b, a)) out.push({ date, before: b, after: a });
   }
   left.forEach(a => out.push({ date, before: null, after: a }));

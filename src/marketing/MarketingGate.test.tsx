@@ -1,9 +1,35 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import MarketingGate from "./MarketingGate";
 import { TIP_JAR_URL } from "../constants";
+import { LANDING_INTENT_KEY, captureJoinIntent, capturePlanIntent } from "../utils/landingIntent";
+
+const TOKEN = "0123456789abcdef0123456789abcdef";
 
 describe("MarketingGate", () => {
+  beforeEach(() => localStorage.clear());
+
+  it.each([["signup", "Create your account"], ["signin", "Sign in or create your account"]] as const)(
+    "opens the form straight away for an invite stashed with auth %s, without spending it", (auth, heading) => {
+      captureJoinIntent({ token: TOKEN, editionId: "bilbao-half-2027-04-11", auth });
+      render(<MarketingGate />);
+      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+      expect(localStorage.getItem(LANDING_INTENT_KEY)).not.toBeNull();
+    });
+
+  it("opens the sign-up form on arrival from the watch page's Start my plan, without spending it", () => {
+    capturePlanIntent();
+    render(<MarketingGate />);
+    expect(screen.getByRole("heading", { name: "Create your account" })).toBeInTheDocument();
+    expect(localStorage.getItem(LANDING_INTENT_KEY)).not.toBeNull();
+  });
+
+  it("ignores an expired stash", () => {
+    captureJoinIntent({ token: TOKEN, editionId: "bilbao-half-2027-04-11", auth: "signup" }, Date.now() - 25 * 3600 * 1000);
+    render(<MarketingGate />);
+    expect(screen.queryByPlaceholderText(/you@example.com/i)).toBeNull();
+  });
+
   it("renders the marketing landing without a login form until asked", () => {
     render(<MarketingGate />);
     expect(screen.getByText(/Train for your race/i)).toBeInTheDocument();

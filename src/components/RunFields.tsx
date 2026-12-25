@@ -1,10 +1,13 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Plus } from "lucide-react";
-import { INPUT_CLS, LABEL_CLS } from "../constants";
-import { RUN_ACTIVITIES } from "../types";
+import { AlertTriangle, ChevronDown, Plus } from "lucide-react";
+import { INPUT_CLS, INPUT_ERR_CLS, LABEL_CLS } from "../constants";
+import { RUN_ACTIVITIES, isCrossTraining } from "../types";
+import { DurationInput } from "./DurationInput";
+import { Field } from "./ui/Field";
+import { Notice } from "./ui/Notice";
 import { fmt } from "../utils/format";
-import { EFFORT_UNSET, canonicalDur, durToSec, formatDur, normalizeDur, type RunFormErrors, type RunFormValues } from "../utils/runForm";
+import { EFFORT_UNSET, durToSec, paceWarning, type RunFormErrors, type RunFormValues } from "../utils/runForm";
 
 const RUN_TYPES = ["EASY", "TEMPO", "LONG", "INTERVALS", "RACE", "WALK", "OTHER"];
 
@@ -32,108 +35,78 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
   const ph = phScope === "log.edit"
     ? { km: t("log.edit.kmPh"), avgHr: t("log.edit.avgHrPh"), maxHr: t("log.edit.maxHrPh"), elev: t("log.edit.elevPh") }
     : { km: t("log.fields.kmPh"), avgHr: t("log.fields.avgHrPh"), maxHr: t("log.fields.maxHrPh"), elev: t("log.fields.elevPh") };
-  const isCross = f.type === "OTHER";
-  const optional = <span className="text-slate-500">{t("log.fields.optional")}</span>;
-  // Swap the border colour rather than appending one: two border-* utilities
-  // have equal specificity, so the winner is whichever Tailwind emits last, not
-  // whichever is last in the class attribute.
-  const errCls = (bad?: boolean) => bad ? INPUT_CLS.replace("border-slate-600", "border-red-400") : INPUT_CLS;
-
+  const isCross = isCrossTraining(f);
+  const optional = <span className="text-fg-faint">{t("log.fields.optional")}</span>;
   // The one number that confirms the entry at a glance — and exposes 80 km or
   // 4 minutes as the typo it is. Meaningless without a running distance.
   const sec = durToSec(f.dur);
   const km = parseFloat(f.km);
   const pace = !isCross && km > 0 && sec > 0 ? sec / km : 0;
+  const warning = paceWarning(f);
 
   const effort = Number(f.effort);
 
-  const durRef = useRef<HTMLInputElement | null>(null);
   // Ids are scoped per form instance so the Log view and an open Edit modal
   // can't collide on them, which would point a label at the wrong input.
   const fid = (name: string) => (phScope === "log.edit" ? "edit-" : "log-") + name;
   const durId = fid("dur");
-  // React restores the caret by index, landing before a colon the format just
-  // inserted; put it back at the end once the value settles. A range selected in
-  // the meantime (select-all then retype) is left alone, or the replacement would
-  // become an append.
-  const pinEnd = () => requestAnimationFrame(() => {
-    const el = durRef.current;
-    if (!el || el.selectionStart !== el.selectionEnd) return;
-    el.setSelectionRange(el.value.length, el.value.length);
-  });
-
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <div><label className={LABEL_CLS} htmlFor={fid("date")}>{t("log.fields.date")}</label>
-          <input id={fid("date")} type="date" value={f.date} onChange={e => set("date", e.target.value)} className={INPUT_CLS}/></div>
-        <div><label className={LABEL_CLS} htmlFor={fid("type")}>{t("log.fields.type")}</label>
+        <Field id={fid("date")} label={t("log.fields.date")}>
+          <input id={fid("date")} type="date" value={f.date} onChange={e => set("date", e.target.value)} className={INPUT_CLS}/></Field>
+        <Field id={fid("type")} label={t("log.fields.type")}>
           <select id={fid("type")} value={f.type} onChange={e => set("type", e.target.value)} className={INPUT_CLS}>
             {RUN_TYPES.map(ty =>
               <option key={ty} value={ty}>{t("common.types." + ty, { defaultValue: ty })}</option>)}
           </select>
-        </div>
+        </Field>
       </div>
       {/* Cross-training only: which machine. It gets no distance field — a
           bike's kilometres are not running kilometres, and letting them in
           distorts volume, pace, PBs and the plan's fitness signal. */}
       {isCross && (
-        <div><label className={LABEL_CLS} htmlFor={fid("activity")}>{t("log.fields.activity")}</label>
+        <Field id={fid("activity")} label={t("log.fields.activity")}>
           <select id={fid("activity")} value={f.activity} onChange={e => set("activity", e.target.value)} className={INPUT_CLS}>
             <option value="">{t("log.fields.activityNone")}</option>
             {RUN_ACTIVITIES.map(a =>
               <option key={a} value={a}>{t("common.activities." + a)}</option>)}
           </select>
-        </div>
+        </Field>
       )}
       {!isCross && (
-        <div data-field="km"><label className={LABEL_CLS} htmlFor={fid("km")}>{t("log.fields.distanceKm")}</label>
+        <Field id={fid("km")} label={t("log.fields.distanceKm")} error={errors?.km && t("log.validation.km")}>
           <input id={fid("km")} type="number" step="0.01" min="0" placeholder={ph.km} value={f.km}
             aria-invalid={errors?.km || undefined} aria-describedby={errors?.km ? fid("km") + "-err" : undefined}
-            onChange={e => set("km", e.target.value)} className={errCls(errors?.km)}/>
-          {errors?.km && <p id={fid("km") + "-err"} className="text-xs text-red-300 mt-1.5">{t("log.validation.km")}</p>}
-        </div>
+            onChange={e => set("km", e.target.value)} className={errors?.km ? INPUT_ERR_CLS : INPUT_CLS}/>
+        </Field>
       )}
-      <div data-field="duration"><label className={LABEL_CLS} htmlFor={durId}>{t("log.fields.duration")}</label>
-        {/* One masked field, not three boxes: digits fill from the right, so a
-            time is typed in the order a watch face shows it. Editing is
-            append/backspace only — the caret is pinned to the end, which is
-            what keeps this free of caret arithmetic. */}
-        <input id={durId} type="text" inputMode="numeric" autoComplete="off"
-          placeholder={t("log.fields.durationPh")} value={formatDur(f.dur)}
-          aria-invalid={errors?.duration || undefined}
-          aria-describedby={errors?.duration ? durId + "-err" : durId + "-hint"}
-          // Settled on blur, not per digit: mid-entry "1571" is half of 1:57:13, not 15:71.
-          onChange={e => { set("dur", normalizeDur(e.target.value)); pinEnd(); }}
-          onBlur={() => { const c = canonicalDur(f.dur); if (c !== f.dur) set("dur", c); }}
-          onKeyDown={e => {
-            // Only intercept when the caret is a point. Over a selection the
-            // browser's own delete is what makes select-all-then-retype work,
-            // and popping one digit instead would be actively wrong.
-            const el = e.currentTarget;
-            if (e.key !== "Backspace" || el.selectionStart !== el.selectionEnd) return;
-            e.preventDefault();
-            set("dur", f.dur.slice(0, -1));
-          }}
-          onFocus={pinEnd} onClick={pinEnd}
-          ref={durRef}
-          className={errCls(errors?.duration) + " text-lg font-semibold tabular-nums text-center"}/>
-        {errors?.duration
-          ? <p id={durId + "-err"} className="text-xs text-red-300 mt-1.5">{t("log.validation.duration")}</p>
-          : !f.dur && <p id={durId + "-hint"} className="text-xs text-slate-500 mt-1.5">{t("log.fields.durationHint")}</p>}
-      </div>
+      <Field id={durId} label={t("log.fields.duration")} hint={!f.dur && t("log.fields.durationHint")}
+        error={errors?.duration && t("log.validation.duration")}>
+        <DurationInput id={durId} value={f.dur} onChange={v => set("dur", v)}
+          placeholder={t("log.fields.durationPh")}
+          {...(errors?.duration && { "aria-invalid": true as const })}
+          aria-describedby={errors?.duration ? durId + "-err" : f.dur ? undefined : durId + "-hint"}
+          className={(errors?.duration ? INPUT_ERR_CLS : INPUT_CLS) + " text-lg font-semibold tabular-nums text-center"}/>
+      </Field>
 
-      {pace > 0 && (
-        <div className="flex items-baseline justify-between rounded-xl bg-orange-500/10 border border-orange-500/25 px-4 py-2.5">
-          <span className="text-xs text-slate-400">{t("log.fields.paceLabel")}</span>
-          <span className="text-base font-bold text-orange-300 tabular-nums">{fmt.pace(pace)}/km</span>
+      {warning && (
+        <Notice tone="warn" live icon={<AlertTriangle size={14}/>}>
+          {t(warning.kind === "fast" ? "log.fields.paceFast" : "log.fields.paceSlow", { pace: fmt.pace(warning.pace) })}
+        </Notice>
+      )}
+      {pace > 0 && !warning && (
+        <div className="flex items-baseline justify-between rounded-xl bg-accent/10 border border-accent/25 px-4 py-2.5">
+          <span className="text-xs text-fg-muted">{t("log.fields.paceLabel")}</span>
+          <span className="text-base font-bold text-accent-fg-soft tabular-nums">{fmt.pace(pace)}/km</span>
         </div>
       )}
-      {isCross && <p className="text-xs text-slate-500">{t("log.fields.crossNoDistance")}</p>}
+      {isCross && <p className="text-xs text-fg-faint">{t("log.fields.crossNoDistance")}</p>}
 
       {!open && (
+        // oxlint-disable-next-line local/no-raw-button -- dashed add row, no row primitive has a dashed outline
         <button type="button" onClick={() => setOpen(true)} aria-expanded={false} aria-controls={fid("details")}
-          className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-dashed border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-500 text-sm font-medium transition-colors">
+          className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-dashed border-line-strong text-fg-muted hover:text-fg-soft hover:border-line-hover text-sm font-medium transition-colors">
           <Plus size={14}/>{isCross ? t("log.fields.addDetailsCross") : t("log.fields.addDetails")}
           <ChevronDown size={14}/>
         </button>
@@ -142,19 +115,19 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
       {open && (
         <div id={fid("details")} className="space-y-4 animate-expand">
           <div className="grid grid-cols-2 gap-2">
-            <div><label className={LABEL_CLS} htmlFor={fid("hr")}>{t("log.fields.avgHr")} {optional}</label>
-              <input id={fid("hr")} type="number" min="0" max="250" placeholder={ph.avgHr} value={f.hr} onChange={e => set("hr", e.target.value)} className={INPUT_CLS}/></div>
-            <div><label className={LABEL_CLS} htmlFor={fid("hrMax")}>{t("log.fields.maxHr")} {optional}</label>
-              <input id={fid("hrMax")} type="number" min="0" max="250" placeholder={ph.maxHr} value={f.hrMax} onChange={e => set("hrMax", e.target.value)} className={INPUT_CLS}/></div>
+            <Field id={fid("hr")} label={<>{t("log.fields.avgHr")} {optional}</>}>
+              <input id={fid("hr")} type="number" min="0" max="250" placeholder={ph.avgHr} value={f.hr} onChange={e => set("hr", e.target.value)} className={INPUT_CLS}/></Field>
+            <Field id={fid("hrMax")} label={<>{t("log.fields.maxHr")} {optional}</>}>
+              <input id={fid("hrMax")} type="number" min="0" max="250" placeholder={ph.maxHr} value={f.hrMax} onChange={e => set("hrMax", e.target.value)} className={INPUT_CLS}/></Field>
           </div>
           {afterHr}
           {!isCross && (
-            <div><label className={LABEL_CLS} htmlFor={fid("elev")}>{t("log.fields.elevM")} {optional}</label>
-              <input id={fid("elev")} type="number" placeholder={ph.elev} value={f.elev} onChange={e => set("elev", e.target.value)} className={INPUT_CLS}/></div>
+            <Field id={fid("elev")} label={<>{t("log.fields.elevM")} {optional}</>}>
+              <input id={fid("elev")} type="number" placeholder={ph.elev} value={f.elev} onChange={e => set("elev", e.target.value)} className={INPUT_CLS}/></Field>
           )}
           <div>
             <label className={LABEL_CLS}>
-              {t("log.fields.effort")} <span className={effort > EFFORT_UNSET ? "text-white font-semibold" : "text-slate-500"}>
+              {t("log.fields.effort")} <span className={effort > EFFORT_UNSET ? "text-fg font-semibold" : "text-fg-faint"}>
                 {effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortUnset")}
               </span>
             </label>
@@ -162,16 +135,16 @@ export function RunFields({ form: f, onChange: set, phScope, afterHr, errors, de
             <input type="range" min="0" max="10" value={effort} onChange={e => set("effort", e.target.value)}
               aria-label={t("log.fields.effort")}
               aria-valuetext={effort > EFFORT_UNSET ? t("log.fields.effortValue", { value: effort }) : t("log.fields.effortUnset")}
-              className="w-full accent-orange-500"/>
-            <div className="flex justify-between text-[10px] text-slate-500 -mt-0.5">
+              className="w-full accent-accent"/>
+            <div className="flex justify-between text-2xs text-fg-faint -mt-0.5">
               <span>{t("log.fields.effortEasy")}</span>
               <span>{t("log.fields.effortSteady")}</span>
               <span>{t("log.fields.effortMax")}</span>
             </div>
           </div>
-          <div><label className={LABEL_CLS} htmlFor={fid("notes")}>{t("log.fields.notes")} {optional}</label>
+          <Field id={fid("notes")} label={<>{t("log.fields.notes")} {optional}</>}>
             <textarea id={fid("notes")} rows={2} placeholder={t("log.fields.notesPh")} value={f.notes}
-              onChange={e => set("notes", e.target.value)} className={INPUT_CLS + " resize-none"}/></div>
+              onChange={e => set("notes", e.target.value)} className={INPUT_CLS + " resize-none"}/></Field>
         </div>
       )}
     </>

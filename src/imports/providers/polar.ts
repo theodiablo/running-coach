@@ -21,6 +21,11 @@ export const polarEnabled = oauth.enabled;
 export const expectedPolarStates = oauth.expectedStates;
 export const completePolarAuth = oauth.completeAuth;
 
+// Account deletion cascades the stored grant away, so tell Polar first (best effort, never throws).
+export async function deregisterPolar(): Promise<void> {
+  if (polarEnabled) await oauth.invoke({ action: "disconnect" }).catch(() => null);
+}
+
 // Sports we import as runs (Polar `detailed-sport-info` / `sport`). Anything else
 // (cycling, swimming…) is skipped. Walking/hiking → WALK, the rest → EASY.
 const WALK_SPORTS = new Set(["WALKING", "HIKING", "NORDIC_WALKING"]);
@@ -103,7 +108,8 @@ export const polarProvider: ImportProvider = {
   isConnected: async () => {
     if (!polarEnabled) return false;
     const res = await oauth.invoke<{ connected?: boolean }>({ action: "status" });
-    return !!res?.connected;
+    if (!res) throw new Error("status call failed");
+    return !!res.connected;
   },
   connect: oauth.connect,
   disconnect: () => { void oauth.invoke({ action: "disconnect" }); },

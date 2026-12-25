@@ -25,8 +25,8 @@ const BASE = {
   11: { size: 2, invalid: 0x0000 },              // uint16z
   12: { size: 4, invalid: 0x00000000 },          // uint32z
   13: { size: 1, invalid: 0xff },                // byte
-  14: { size: 8, invalid: 0x7fffffffffffffff },  // sint64
-  15: { size: 8, invalid: 0xffffffffffffffff },  // uint64
+  14: { size: 8, invalid: 2 ** 63 },             // sint64: 0x7fff…ff rounds to 2^63 as a double
+  15: { size: 8, invalid: 2 ** 64 },             // uint64: 0xffff…ff rounds to 2^64
   16: { size: 8, invalid: 0x0000000000000000 },  // uint64z
 } as const;
 
@@ -62,7 +62,7 @@ export function parseFitFile(bytes: Uint8Array): ActivityParseResult {
   const headerSize = view.getUint8(0);
   if (headerSize !== 12 && headerSize !== 14) return { error: "Couldn't read that file — it doesn't look like valid FIT." };
   // ".FIT" signature lives at bytes 8-11.
-  const sig = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+  const sig = String.fromCharCode(bytes[8]!, bytes[9]!, bytes[10]!, bytes[11]!);
   if (sig !== ".FIT") return { error: "Couldn't read that file — it doesn't look like valid FIT." };
   const dataSize = view.getUint32(4, true);
   const dataEnd = Math.min(headerSize + dataSize, bytes.length);
@@ -116,7 +116,7 @@ export function parseFitFile(bytes: Uint8Array): ActivityParseResult {
   }
 
   const fallback = times.length >= 2 && maxDistM > 0
-    ? { startMs: times[0], endMs: times[times.length - 1], km: maxDistM / 1000 }
+    ? { startMs: times[0]!, endMs: times[times.length - 1]!, km: maxDistM / 1000 }
     : null;
   return activityToRun(pts, hr, "FIT import", fallback);
 }

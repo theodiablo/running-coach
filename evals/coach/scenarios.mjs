@@ -9,7 +9,7 @@
 
 import { buildPlan } from "../../src/utils/plan";
 import { buildOpenPlan } from "../../src/utils/openPlan";
-import { raceStatus } from "../../supabase/functions/_shared/coach/phase.mjs";
+import { raceStatus } from "../../supabase/functions/_shared/coach/phase.ts";
 import { ymd } from "../../src/utils/format";
 import * as g from "./graders.mjs";
 

@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { TOOL_DEFS, READ_ONLY_TOOLS, RULE_WHY, applyToolCall, assessGoalFeasibility, assessWeekAdherence, CoachToolError } from "../../supabase/functions/_shared/coach/tools.mjs";
+import { TOOL_DEFS, READ_ONLY_TOOLS, RULE_WHY, applyToolCall, assessGoalFeasibility, assessWeekAdherence, CoachToolError } from "../../supabase/functions/_shared/coach/tools.ts";
 import { validatePlan } from "./coachValidation";
 
 type TestSession = {
@@ -33,7 +32,7 @@ const toolDefs = TOOL_DEFS as ToolDef[];
 // have already passed, so every call carries a pinned `today` sitting at the
 // start of the plan. Past-date tests pass their own.
 const TODAY = "2026-01-05";
-const applyToolRaw = applyToolCall as (plan: TestPlan, name: string, input: ToolInput, opts?: { today?: string }) => TestPlan;
+const applyToolRaw = applyToolCall as unknown as (plan: TestPlan, name: string, input: ToolInput, opts?: { today?: string }) => TestPlan;
 const applyTool = (plan: TestPlan, name: string, input: ToolInput, today: string = TODAY) =>
   applyToolRaw(plan, name, input, { today });
 const assessGoal = assessGoalFeasibility as (input: {
@@ -70,10 +69,10 @@ describe("applyToolCall", () => {
 
   it("shift_workout moves a session across weeks and keeps weeks sorted", () => {
     const out = applyTool(plan(), "shift_workout", { session_id: "w1d2", new_date: "2026-01-13" });
-    expect(out.weeks[0].sessions.map(s => s.id)).toEqual(["w1d6"]);
-    const moved = out.weeks[1].sessions.find(s => s.id === "w1d2");
+    expect(out.weeks[0]!.sessions.map(s => s.id)).toEqual(["w1d6"]);
+    const moved = out.weeks[1]!.sessions.find(s => s.id === "w1d2");
     expect(moved!.date).toBe("2026-01-13");
-    expect(out.weeks[1].sessions.map(s => s.date)).toEqual([...out.weeks[1].sessions.map(s => s.date)].sort());
+    expect(out.weeks[1]!.sessions.map(s => s.date)).toEqual([...out.weeks[1]!.sessions.map(s => s.date)].sort());
   });
 
   it("shift_workout refuses races, done sessions, race day and out-of-plan dates", () => {
@@ -86,7 +85,7 @@ describe("applyToolCall", () => {
 
   it("swap_session recomputes type, pace and description", () => {
     const out = applyTool(plan(), "swap_session", { session_id: "w1d2", new_type: "EASY" });
-    const s = out.weeks[0].sessions.find(x => x.id === "w1d2");
+    const s = out.weeks[0]!.sessions.find(x => x.id === "w1d2");
     expect(s!.type).toBe("EASY");
     expect(s!.pace).toBe(Math.round(330 * 1.25));
     expect(s!.desc).toMatch(/Easy run/);
@@ -96,29 +95,29 @@ describe("applyToolCall", () => {
   it("swap_session derives paces from the plan's methodology style", () => {
     const styled = () => ({ ...plan(), style: "polarized" });
     const out = applyTool(styled(), "swap_session", { session_id: "w1d2", new_type: "EASY" });
-    expect(out.weeks[0].sessions.find(x => x.id === "w1d2")!.pace).toBe(Math.round(330 * 1.32));
+    expect(out.weeks[0]!.sessions.find(x => x.id === "w1d2")!.pace).toBe(Math.round(330 * 1.32));
     // Unknown style degrades to the balanced ratios (forward compatibility).
     const weird = applyTool({ ...plan(), style: "vaporware" }, "swap_session", { session_id: "w1d2", new_type: "EASY" });
-    expect(weird.weeks[0].sessions.find(x => x.id === "w1d2")!.pace).toBe(Math.round(330 * 1.25));
+    expect(weird.weeks[0]!.sessions.find(x => x.id === "w1d2")!.pace).toBe(Math.round(330 * 1.25));
   });
 
   it("swap_session keeps run/walk vocabulary on runwalk plans", () => {
     const out = applyTool({ ...plan(), style: "runwalk" }, "swap_session", { session_id: "w1d2", new_type: "EASY" });
-    expect(out.weeks[0].sessions.find(x => x.id === "w1d2")!.desc).toMatch(/Run\/walk/);
+    expect(out.weeks[0]!.sessions.find(x => x.id === "w1d2")!.desc).toMatch(/Run\/walk/);
   });
 
   it("WALK pace comes from the shared table: paced run/walk on runwalk swaps, unpaced elsewhere", () => {
     // Swap → a real run/walk session at the generator's walk pace.
     const rw = applyTool({ ...plan(), style: "runwalk" }, "swap_session", { session_id: "w1d2", new_type: "WALK" });
-    const rwSess = rw.weeks[0].sessions.find(x => x.id === "w1d2")!;
+    const rwSess = rw.weeks[0]!.sessions.find(x => x.id === "w1d2")!;
     expect(rwSess.pace).toBe(Math.round(330 * 1.45));
     expect(rwSess.desc).toMatch(/Run\/walk/);
     // Style-less plans keep the pre-styles unpaced cross-training WALK.
     const plain = applyTool(plan(), "swap_session", { session_id: "w1d2", new_type: "WALK" });
-    expect(plain.weeks[0].sessions.find(x => x.id === "w1d2")!.pace).toBe(null);
+    expect(plain.weeks[0]!.sessions.find(x => x.id === "w1d2")!.pace).toBe(null);
     // A pain-relief conversion stays no-impact and unpaced even on runwalk.
     const conv = applyTool({ ...plan(), style: "runwalk" }, "convert_to_cross_training", { session_id: "w1d2" });
-    const convSess = conv.weeks[0].sessions.find(x => x.id === "w1d2")!;
+    const convSess = conv.weeks[0]!.sessions.find(x => x.id === "w1d2")!;
     expect(convSess.pace).toBe(null);
     expect(convSess.desc).toMatch(/no impact/);
   });
@@ -133,7 +132,7 @@ describe("applyToolCall", () => {
 
   it("insert_recovery_week converts remaining sessions to short EASY runs", () => {
     const out = applyTool(plan(), "insert_recovery_week", { week_number: 1 });
-    for (const s of out.weeks[0].sessions) {
+    for (const s of out.weeks[0]!.sessions) {
       expect(s.type).toBe("EASY");
       expect(s.km).toBeLessThanOrEqual(6);
     }
@@ -141,7 +140,7 @@ describe("applyToolCall", () => {
 
   it("convert_to_cross_training makes a WALK with no pace", () => {
     const out = applyTool(plan(), "convert_to_cross_training", { session_id: "w1d6" });
-    const s = out.weeks[0].sessions.find(x => x.id === "w1d6");
+    const s = out.weeks[0]!.sessions.find(x => x.id === "w1d6");
     expect(s!.type).toBe("WALK");
     expect(s!.pace).toBeNull();
   });
@@ -368,13 +367,13 @@ describe("applyToolCall", () => {
 
   it("add_session inserts a capped, sorted session with a fresh id", () => {
     const out = applyTool(plan(), "add_session", { date: "2026-01-08", type: "EASY", km: 5 });
-    const added = out.weeks[0].sessions.find(s => s.id === "coach-add-2026-01-08");
+    const added = out.weeks[0]!.sessions.find(s => s.id === "coach-add-2026-01-08");
     expect(added).toMatchObject({ type: "EASY", km: 5, done: false });
     expect(added!.pace).toBe(Math.round(330 * 1.25));
-    expect(out.weeks[0].sessions.map(s => s.date)).toEqual([...out.weeks[0].sessions.map(s => s.date)].sort());
+    expect(out.weeks[0]!.sessions.map(s => s.date)).toEqual([...out.weeks[0]!.sessions.map(s => s.date)].sort());
     // Same-date collision gets a suffixed id, not a duplicate.
     const twice = applyTool(out, "add_session", { date: "2026-01-08", type: "WALK", km: 3 });
-    expect(twice.weeks[0].sessions.filter(s => s.date === "2026-01-08").map(s => s.id))
+    expect(twice.weeks[0]!.sessions.filter(s => s.date === "2026-01-08").map(s => s.id))
       .toEqual(["coach-add-2026-01-08", "coach-add-2026-01-08-2"]);
   });
 
@@ -425,10 +424,10 @@ describe("applyToolCall", () => {
       // `today` is UTC while a session's date is the runner's local day, so the
       // guard carries a day of slack rather than refusing the runner's own
       // "I can't run today" in a western evening.
-      expect(applyTool(plan(), "cancel_session", { session_id: "w1d6" }, "2026-01-11")
-        .weeks[0].sessions.find(s => s.id === "w1d6")!.skipped).toBe(true);
-      expect(applyTool(plan(), "cancel_session", { session_id: "w1d6" }, "2026-01-12")
-        .weeks[0].sessions.find(s => s.id === "w1d6")!.skipped).toBe(true);
+      expect(applyTool(plan(), "cancel_session", { session_id: "w1d6" }, "2026-01-11")!
+        .weeks[0]!.sessions.find(s => s.id === "w1d6")!.skipped).toBe(true);
+      expect(applyTool(plan(), "cancel_session", { session_id: "w1d6" }, "2026-01-12")!
+        .weeks[0]!.sessions.find(s => s.id === "w1d6")!.skipped).toBe(true);
       expect(() => applyTool(plan(), "cancel_session", { session_id: "w1d6" }, "2026-01-13"))
         .toThrow(/already passed/);
     });
@@ -491,7 +490,7 @@ describe("applyToolCall", () => {
 
 describe("assessGoalFeasibility", () => {
   const goal = { goal: { goalSec: 6600, distanceKm: 21.1, raceDate: "2026-05-01" }, targetPace: 313 };
-  // eslint-disable-next-line seams/no-iso-date-slice -- the coach tools' own clock is UTC (weeks.mjs todayYmd)
+  // oxlint-disable-next-line seams/no-iso-date-slice -- the coach tools' own clock is UTC (weeks.ts todayYmd)
   const today = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
 
   it("asks for data when there are no runs", () => {
@@ -601,11 +600,11 @@ describe("assessWeekAdherence", () => {
   // Weeks 1-2 complete, week 3 two days old — the shape of the real case.
   const twoWeekPlan = (longKm = [8.1, 9.5, 10.9]) => ({ weeks: [
     { weekNumber: 1, startDate: "2026-08-17", sessions: [
-      sess("w1d2", "EASY", 2.5, "2026-08-19"), sess("w1d6", "LONG", longKm[0], "2026-08-23")] },
+      sess("w1d2", "EASY", 2.5, "2026-08-19"), sess("w1d6", "LONG", longKm[0]!, "2026-08-23")] },
     { weekNumber: 2, startDate: "2026-08-24", sessions: [
-      sess("w2d2", "EASY", 2.7, "2026-08-26"), sess("w2d6", "LONG", longKm[1], "2026-08-30")] },
+      sess("w2d2", "EASY", 2.7, "2026-08-26"), sess("w2d6", "LONG", longKm[1]!, "2026-08-30")] },
     { weekNumber: 3, startDate: "2026-08-31", sessions: [
-      sess("w3d2", "EASY", 2.9, "2026-09-02"), sess("w3d6", "LONG", longKm[2], "2026-09-06")] },
+      sess("w3d2", "EASY", 2.9, "2026-09-02"), sess("w3d6", "LONG", longKm[2]!, "2026-09-06")] },
   ]});
 
   it("does not call a runner behind when they out-run the prescription", () => {
@@ -769,7 +768,7 @@ describe("plans with no race", () => {
     ] }];
     return p;
   };
-  const sdOf = (p: TestPlan, id: string) => (p.weeks[0].sessions.find(s => s.id === id) as unknown as { sd: { km: number }; desc: string });
+  const sdOf = (p: TestPlan, id: string) => (p.weeks[0]!.sessions.find(s => s.id === id) as unknown as { sd: { km: number }; desc: string });
 
   it("a shortened or lengthened checkpoint run keeps its sentence in step", () => {
     const shorter = applyTool(checkpoint(), "reduce_session_distance", { session_id: "w1d6", factor: 0.5 });
@@ -782,7 +781,7 @@ describe("plans with no race", () => {
 
   it("a run/walk checkpoint keeps its ratio", () => {
     const p = checkpoint();
-    const s = p.weeks[0].sessions[2] as unknown as { desc: string; sd: Record<string, unknown> };
+    const s = p.weeks[0]!.sessions[2] as unknown as { desc: string; sd: Record<string, unknown> };
     s.desc = "Checkpoint run/walk — 6 km, run 1 min 30 s / walk 45 s, steady and comfortable";
     s.sd = { kind: "checkpoint", variant: "runwalk", km: 6, runSec: 90, walkSec: 45 };
     const out = applyTool(p, "reduce_session_distance", { session_id: "w1d6", factor: 0.5 });
@@ -800,6 +799,6 @@ describe("plans with no race", () => {
 
   it("retyping a checkpoint run drops the marker with the sentence", () => {
     const out = applyTool(checkpoint(), "swap_session", { session_id: "w1d6", new_type: "LONG" });
-    expect((out.weeks[0].sessions[2] as unknown as { sd: { kind: string } }).sd.kind).toBe("long");
+    expect((out.weeks[0]!.sessions[2] as unknown as { sd: { kind: string } }).sd.kind).toBe("long");
   });
 });

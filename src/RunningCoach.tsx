@@ -1,26 +1,31 @@
-import { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect, useEffectEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { isNative } from "./native";
 import { App as CapApp } from "@capacitor/app";
 import type { PluginListenerHandle } from "@capacitor/core";
 import type { User } from "@supabase/supabase-js";
-import { dismissAll, dismissTop } from "./utils/backDismiss";
+import { dismissAll, dismissTop, hasDismissable } from "./utils/backDismiss";
 import i18n, { isLangId, setLocale } from "./i18n";
 import { Loader, MessageCircle, Settings } from "lucide-react";
 import { BrandLogo } from "./components/BrandLogo";
-import { db, currentUserId, isCached, isStoreLoaded, isStoreReconciled } from "./db";
+import { db, currentUserId, isCached, isStoreLoaded, isStoreReconciled, subscribeStoreReconciled } from "./db";
 import { isPremiumActive } from "./premium";
 import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from "./constants";
+import { clearLandingIntent } from "./utils/landingIntent";
+import { LINK_SENT_EVENT, linkSentPatch } from "./live/linkSent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
+import { reportScreen, resetScreenReport, screenForTab } from "./telemetry/screens";
 import { buildPlan, carryProgress } from "./utils/plan";
+import { hasGarminData } from "./utils/attribution";
+import { seenHorizon } from "./utils/horizon";
 import { applySessionEdit, findSession, lightenRecovery, type SessionEdit } from "./utils/planEdit";
 import { recentRace, goalKind } from "./utils/recovery";
 import { autoStartDue, buildOpenPlan, extendedOpenPlan, extensionDue, openSettingsPatch, raceKey, type OpenChoice } from "./utils/openPlan";
 import { whatsNextDue, type Feeling, type WhatsNextVariant } from "./utils/whatsNext";
 import { blockRecap } from "./utils/blockRecap";
 import type { CoachLinkTarget } from "./utils/coachLinks";
-import { bestSessionForRun, canMoveSessionTo, claimedElsewhere, releaseRun } from "./utils/sessionMatch";
+import { bestSessionForRun, linkSession, patchSession, releaseRun, skipSession, toggleSession, unlinkSession } from "./utils/sessionMatch";
 import { mainRace, planPhase, type MainRace } from "./utils/planPhase";
 import { detectRaceCompletion } from "./utils/raceCompletion";
 import type { SessionWithWeek } from "./utils/overdue";
@@ -28,54 +33,72 @@ import { readRecoveryBuffer, type RecoveryBuffer } from "./utils/runRecovery";
 import { distanceKm } from "./utils/geo";
 import { ymd, fmt } from "./utils/format";
 import { computeBadges, unlockedIds } from "./utils/badges";
+import { canShareImage } from "./share/shareImage";
+import { unlockMoment } from "./share/moments";
+import type { MomentEntry, ShareMoment } from "./share/moments";
+import { MomentShareGate } from "./modals/MomentShareGate";
+import { YearStoryGate } from "./modals/YearStoryGate";
 import { runAchievements, isPersonalBest, type EffortRank } from "./utils/bestEfforts";
 import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
-import { syncSessionReminders, clearSessionReminders } from "./notify/sessionReminders";
+import { syncSessionReminders, clearSessionReminders, resetLadderSince, REMINDER_GRANT_EVENT } from "./notify/sessionReminders";
+import { listenNotifTaps, type NotifTap } from "./notify/taps";
+import { syncStretchReminder } from "./notify/stretchReminder";
+import { stretchReminderDue, stretchRemindersOn } from "./utils/stretchReminder";
+import { whyNow } from "./utils/why";
+import { StretchReminderRow } from "./components/StretchReminderRow";
 import { prefsFrom } from "./utils/sessionReminders";
-import { findEdition, editionLabel, loadCatalogue, raceDateChanges, secondaryRaces } from "./utils/races";
-import type { RaceDateChange } from "./utils/races";
+import { catalogueRaceLabel, findEdition, editionLabel, loadCatalogue, raceDateChanges, secondaryRaces } from "./utils/races";
 import { addRace, addEdition } from "./races";
 import { deleteRoute, removePendingRoute, getAllRoutes, restoreRoutes, flushPendingRoutes } from "./routes";
 import { clearStaleLiveRun } from "./live/publisher";
+import { removeRunCardsOrQueue } from "./share/shareLinkPublish";
 import { useLiveRun } from "./hooks/useLiveRun";
 import { flushPendingHr, hasHealthConnectAuthorization } from "./hr/healthconnect";
 import { flushPendingHkHr } from "./hr/healthkit";
-import { markSeen, WATCH_MANUAL_SCAN_DAYS, WATCH_AUTO_SCAN_COOLDOWN_MS } from "./watch/import";
-import { scanAllProviders, providerEnabledInSettings, cloudAuthCompleters, commitCloudScans, cloudBackfillPending, scanSourceId } from "./imports/registry";
-import { persistImportedRoutes } from "./imports/persistRoutes";
+import { markSeen, WATCH_MANUAL_SCAN_DAYS } from "./watch/import";
+import { cloudAuthCompleters, commitCloudScans } from "./imports/registry";
+import { setCloudStatus } from "./imports/cloudStatus";
 import { Toast } from "./components/Toast";
 import { Confetti } from "./components/Confetti";
-import { ChunkLoadBoundary } from "./components/ChunkLoadBoundary";
+import { LazyGate } from "./components/LazyGate";
+// Static: the medical gate must never depend on a chunk load.
+import { OnboardingWizard } from "./modals/OnboardingWizard";
+import { ProgressS, RacesS, RunDetailS, EditRunS, LiveWatchS, SettingsS, BackupS, RestoreS, DeleteAccountS, RaceFormS, TrackerS, IndoorS, WhatsNextS, CoachS, StretchS, preloadSurfaces } from "./lazySurfaces";
 import { Coachmark } from "./components/Coachmark";
 import { FeedbackSheet, FeedbackButton } from "./modals/FeedbackSheet";
 import { feedbackSourceForTab, type FeedbackSource } from "./betaFeedback";
 import { usePresence } from "./hooks/usePresence";
-import { OnboardingWizard } from "./modals/OnboardingWizard";
 import { onboardedSettings, onboardingBuildsPlan } from "./utils/onboarding";
-import { BackupModal } from "./modals/BackupModal";
-import { RestoreModal } from "./modals/RestoreModal";
-import { SettingsModal } from "./modals/SettingsModal";
-import { DeleteAccountModal } from "./modals/DeleteAccountModal";
-import { RaceFormModal } from "./modals/RaceFormModal";
-import { LiveRunTracker } from "./modals/LiveRunTracker";
-import { IndoorTracker } from "./modals/IndoorTracker";
 import { RecordSheet } from "./modals/RecordSheet";
 import { appendStretchLog, readStretchLog, stretchSuggestion, stretchesThisWeek } from "./utils/stretchSuggest";
 import type { StretchLogEntry } from "./utils/stretchSuggest";
 import type { StretchTarget } from "./modals/StretchSheet";
-import type { RoutineId } from "./stretch/routines";
-import { LiveWatchModal } from "./modals/LiveWatchModal";
-import { RunDetailModal } from "./modals/RunDetailModal";
+import type { RoutineId, VariantId } from "./stretch/routines";
 import { RunAchievementSheet } from "./modals/RunAchievementSheet";
-import { WhatsNextSheet, type Promotable, type WhatsNextAnswer } from "./modals/WhatsNextSheet";
-import { RACE_DAY_SOURCE } from "./utils/raceDay";
+import { coachDebrief } from "./coach";
+import { wantsDebrief } from "./utils/runDebrief";
+import { StorePrompts } from "./components/StorePrompts";
+import type { ReviewChannel } from "./storeBridge";
+import { ranRecently } from "./utils/storePrompts";
+import { useReviewPrompt } from "./hooks/useReviewPrompt";
+import type { AppUpdate } from "./utils/version";
+import type { Promotable, WhatsNextAnswer } from "./modals/WhatsNextSheet";
+import { RACE_DAY_SOURCE, inRaceDayMode, openRaceDayPlan, upcomingRace } from "./utils/raceDay";
 import { Dashboard } from "./views/Dashboard";
 import { PlanView } from "./views/PlanView";
 import { LogView } from "./views/LogView";
-import { RacesView } from "./views/RacesView";
-import { ProgressView } from "./views/ProgressView";
+import { RunReview } from "./views/RunReview";
+import { isRecordedArrival, type RunPrefill } from "./utils/runPrefill";
+import { clearRunDraft, loadRunDraft, saveRunDraft } from "./utils/runDraft";
+import { MinimizedRecorderBar } from "./components/RecorderChrome";
 import { BottomNav } from "./components/BottomNav";
-import { coachSessionKey } from "./types";
+import { usePublicName } from "./hooks/usePublicName";
+import { useLatest } from "./hooks/useLatest";
+import { useGroupJoinClaim } from "./hub/useGroupJoinClaim";
+import { useRaceFieldNews } from "./hub/useRaceFieldNews";
+import { usePlanActions, withGoal } from "./hub/usePlanActions";
+import { makeScanImports } from "./hub/importScan";
+import { coachSessionKey, isCrossTraining } from "./types";
 import type {
   CatalogueRace,
   CoachSessionContext,
@@ -93,6 +116,7 @@ import type {
   RunPatch,
   SettingsPage,
   SettingsState,
+  ReviewPromptState,
   ToastAction,
   ToastState,
   UserContextState,
@@ -100,12 +124,16 @@ import type {
 
 type ProgressSub = "log" | "stats" | "badges";
 
-// Lazy: react-markdown + remark-gfm (~47 KB gz) only loads on first chat open on web;
-// native warms it at boot (isNative branch below) since the bundle is local.
-const CoachChat = lazy(() => import("./modals/CoachChat").then(m => ({ default: m.CoachChat })));
 import type { CoachChatSnapshot } from "./modals/CoachChat";
-// Lazy: the stretching sheet, player and figures load on first open.
-const StretchSheet = lazy(() => import("./modals/StretchSheet").then(m => ({ default: m.StretchSheet })));
+import { dayStart, useToday } from "./hooks/useToday";
+
+// Every catalogue edition the account refers to: its races, its target, and the plan's RACE sessions.
+function referencedEditionIds(parts: Participation[] = [], settings: Partial<SettingsState> | null, plan: Plan | null) {
+  const ids = parts.map(p => p.editionId);
+  ids.push(settings?.targetEditionId);
+  for (const w of plan?.weeks || []) for (const x of w.sessions || []) ids.push(x.editionId);
+  return [...new Set(ids.filter((id): id is string => !!id))];
+}
 
 // Pure helper: thanks the user once when a maintainer verifies their OWN catalogue contribution.
 // `ackVerified` (personal blob) records acknowledged ids; returns updated races + fresh ids.
@@ -127,7 +155,9 @@ function computeVerifiedThanks(cat: CatalogueRace[], racesObj: RacesState, uid: 
 const memoryKey = (line: unknown) => String(line || "").toLowerCase().replace(/^\d{4}-\d{2}-\d{2}:\s*/, "").replace(/[^a-z0-9]+/g, " ").trim();
 const weekMs = 7 * 86400000;
 
-export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil = null, onRefreshPremium = async () => null, availableUpdate = null }: {
+const IMPORTED_SOURCES = new Set(["watch", "healthconnect", "file"]);
+
+export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil = null, premiumOpen = false, garminIntroOpen = false, onRefreshPremium = async () => null, availableUpdate = null, reviewChannel = null }: {
   onSignOut?: () => void;
   // The auth user, owned by App — refreshed via onAuthStateChange (USER_UPDATED
   // after an email/password change), so Settings -> Account stays current.
@@ -136,9 +166,14 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // onRefreshPremium re-reads it and RESOLVES with the fresh value, so a caller
   // can act on this read rather than on pre-refresh state.
   premiumUntil?: string | null;
+  // This account may see premium affordances and paywall spots (feature flag); app-raised surfaces stay `isPremium`.
+  premiumOpen?: boolean;
+  // The `garmin_intro` flag: Home may show the Garmin announcement.
+  garminIntroOpen?: boolean;
   onRefreshPremium?: () => Promise<string | null>;
   // Store version newer than the installed one (native only), for the Home card.
-  availableUpdate?: string | null;
+  availableUpdate?: AppUpdate | null;
+  reviewChannel?: ReviewChannel | null;
 }) {
   const { t } = useTranslation();
   const [loading,     setLoading]     = useState(true);
@@ -147,7 +182,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const [plan,        setPlan]        = useState<Plan | null>(null);
   const [settings,    setSettings]    = useState<SettingsState>({
     raceDate:"", goalSec:"", distanceKm:"", raceElevation:0, name:"",
-    age:0, maxHR:0, restHR:60, onboarded:false, onboardStep:0, intent:null,
+    maxHR:0, restHR:60, onboarded:false, onboardStep:0, intent:null,
     healthAck:null, hrMethod:"off", hrOptOut:false,
     planSessions:[{dayOffset:2,minutes:30},{dayOffset:6,minutes:60}],
   });
@@ -165,7 +200,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // race-first variant (a live-first runner's race just ran) or the manual one.
   // Home opens the post-race variant itself, derived from the plan phase below.
   const [whatsNext, setWhatsNext] = useState<{ variant: WhatsNextVariant; label?: string; km?: number } | null>(null);
-  const [logPrefill,  setLogPrefill]  = useState<(Partial<Run> & { session?: SessionWithWeek | null; sessionOffered?: boolean }) | null>(null);
+  const [logPrefill,  setLogPrefill]  = useState<RunPrefill | null>(null);
+  // A recorded run waiting on the review screen: kept on the device until it is saved or discarded.
+  const [runDraft, setRunDraft] = useState<RunPrefill | null>(() => loadRunDraft(user?.id));
   const [prefillVer,  setPrefillVer]  = useState(0);
   const [logImportOpen, setLogImportOpen] = useState(false);
   const [showBackup,  setShowBackup]  = useState(false);
@@ -184,12 +221,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // from showTracker: the two screens share nothing but the tracker hook, and
   // an indoor session must never appear in the GPS recovery flow below.
   const [showIndoor, setShowIndoor] = useState(false);
-  const [indoorLink, setIndoorLink] = useState<{ wNum: number; sId: string; activity?: RunActivity } | null>(null);
+  const [indoorLink, setIndoorLink] = useState<{ wNum: number; sId: string; activity?: RunActivity | undefined } | null>(null);
   // A started recording can be minimized to browse the app: the recorder stays
   // mounted (hidden), so the run keeps recording, and a bar above the nav leads
   // back. Any way into a recorder while one is open returns to that one.
   const [recorderMinimized, setRecorderMinimized] = useState(false);
   const recorderOpen = showTracker || showIndoor;
+  const recorderOpenRef = useLatest(recorderOpen);
   // The center FAB's chooser (GPS / indoor / by hand). The FAB used to navigate
   // straight to the Log tab, which then had to offer every way of recording at
   // once; the sheet asks first so each destination does one thing.
@@ -197,7 +235,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Stretching (docs/stretching.md): the sheet, and the suggestion it was opened
   // from, if any. `afterRun` waits behind the post-run reward sheet.
   const [stretchLog, setStretchLog] = useState<StretchLogEntry[]>([]);
-  const [stretchOpen, setStretchOpen] = useState<{ target: StretchTarget | null; afterRun?: boolean } | null>(null);
+  const [stretchOpen, setStretchOpen] = useState<{ target: StretchTarget | null; afterRun?: boolean; offerReminder?: boolean } | null>(null);
   const [showLiveWatch, setShowLiveWatch] = useState(false);
   // An interrupted run's recovery buffer, surfaced as a Dashboard banner. Re-read when the
   // tracker closes via the derived-state-during-render pattern (see PlanView's plan !== prevPlan).
@@ -219,6 +257,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       ageMin: recovery.savedAt ? Math.max(0, Math.round((Date.now() - recovery.savedAt) / 60000)) : null,
     });
   }, [recovery, showTracker]);
+  const garminData = useMemo(() => hasGarminData(runs), [runs]);
   const recoveryInfo = useMemo(() => recovery ? {
     km: distanceKm(recovery.points || []),
     startedAt: recovery.startedAt || recovery.savedAt || null,
@@ -230,7 +269,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Live run sharing: subscribed ONCE here (not per consumer) so the dashboard
   // banner and the watch modal share a single Realtime channel. Free feature —
   // no premium gate (see docs/live-sharing.md).
-  const liveRun = useLiveRun(user?.id);
+  const liveRun = useLiveRun(user?.id, settings.liveShareUsed === true);
   // Plan session the tracker was opened from ("Record run" on a session card),
   // threaded into the save prefill so LogView's onSaved ticks it off.
   const [trackerLink, setTrackerLink] = useState<{ wNum: number; sId: string } | null>(null);
@@ -240,11 +279,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const [trackerFindKm, setTrackerFindKm] = useState<number | undefined>(undefined);
   // The full session row behind trackerLink — the link only carries ids (for
   // the save prefill); the tracker's guided-workout mode needs the row itself.
-  const trackerSession = useMemo(() => {
-    if (!trackerLink || !plan?.weeks) return null;
-    const wk = plan.weeks.find(w => w.weekNumber === trackerLink.wNum);
-    return wk?.sessions?.find(s => s.id === trackerLink.sId) ?? null;
-  }, [trackerLink, plan]);
+  const linkedRow = (link: { wNum: number; sId: string } | null) =>
+    link && plan?.weeks ? plan.weeks.find(w => w.weekNumber === link.wNum)?.sessions?.find(s => s.id === link.sId) ?? null : null;
+  const trackerSession = linkedRow(trackerLink);
+  // The indoor finish screen's share card reads it the same way.
+  const indoorSession = linkedRow(indoorLink);
   const [backupRoutes,setBackupRoutes]= useState<RouteBackup[]>([]);
   // Personal races layer (wishlist / completed + seen-badge set). seenBadges is
   // null until first-run seeding so we can tell "never computed" from "none".
@@ -254,18 +293,34 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // merge onto the latest state, not a stale snapshot captured before the user
   // could touch their races mid-load. Synced in an effect, and seeded by the boot
   // load itself.
-  const racesRef = useRef(races);
-  useEffect(() => { racesRef.current = races; }, [races]);
+  const racesRef = useLatest(races);
   // Native only: warm the lazy CoachChat chunk after boot (web fetches on first open to keep
   // react-markdown off the initial load). Caught: an uncaught warm-up failure reaches
   // ErrorBoundary's `unhandledrejection` and crash-screens a working app.
-  useEffect(() => { if (isNative) import("./modals/CoachChat").catch(() => {}); }, []);
+  useEffect(() => { if (isNative) CoachS.load().catch(() => {}); }, []);
+  useEffect(() => preloadSurfaces(), []);
   // Freshest runs, for the foreground Health Connect HR retry below (an effect
   // with [] deps must read current runs from a ref, not a stale closure).
-  const runsRef = useRef(runs);
-  useEffect(() => { runsRef.current = runs; }, [runs]);
-  const settingsRef = useRef(settings);
-  useEffect(() => { settingsRef.current = settings; }, [settings]);
+  const runsRef = useLatest(runs);
+  const runDraftRef = useLatest(runDraft);
+  // An offline trace that uploads is relinked to its run, or to the unsaved draft still holding its tmp id.
+  const relinkRoute = (tmpId: string, routeId: string) => {
+    setRuns(prev => {
+      const next = prev.map(r => r.routeTmp === tmpId
+        ? { ...r, routeId, routePending: false, routeTmp: undefined } : r);
+      db.set(STORAGE_KEYS.RUNS, next);
+      return next;
+    });
+    const d = runDraftRef.current;
+    if (d?.routeTmp === tmpId) {
+      const linked = { ...d, routeId, routePending: false, routeTmp: undefined };
+      setRunDraft(linked); saveRunDraft(user?.id, linked);
+    }
+    // The review on screen saves from its prefill: patched in place, no remount.
+    setLogPrefill(p => p?.routeTmp === tmpId ? { ...p, routeId, routePending: false, routeTmp: undefined } : p);
+  };
+  const relinkRouteRef = useLatest(relinkRoute);
+  const settingsRef = useLatest(settings);
   const saveSettings = (s: SettingsState) => { setSettings(s); db.set(STORAGE_KEYS.SETTINGS, s); };
   // For long-lived screens (the recorder) whose captured `settings` can be a
   // few changes behind: merge into whatever is current, never a stale copy.
@@ -274,10 +329,33 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     db.set(STORAGE_KEYS.SETTINGS, next);
     return next;
   }), []);
+  useEffect(() => {
+    // Decided against `prev`: a create and its send can both fire before a render.
+    const onSent = (e: Event) => setSettings(prev => {
+      const patch = linkSentPatch(prev.liveLinkSent, (e as CustomEvent<boolean>).detail);
+      if (!patch) return prev;
+      const next = { ...prev, ...patch };
+      db.set(STORAGE_KEYS.SETTINGS, next);
+      return next;
+    });
+    window.addEventListener(LINK_SENT_EVENT, onSent);
+    return () => window.removeEventListener(LINK_SENT_EVENT, onSent);
+  }, []);
+  const patchReviewPrompt = useCallback((f: (s: ReviewPromptState | undefined) => ReviewPromptState | undefined) => setSettings(prev => {
+    const reviewPrompt = f(prev.reviewPrompt);
+    if (reviewPrompt === prev.reviewPrompt) return prev;
+    const next = { ...prev, reviewPrompt };
+    db.set(STORAGE_KEYS.SETTINGS, next);
+    return next;
+  }), []);
+  const review = useReviewPrompt(reviewChannel, patchReviewPrompt);
   // Both one-time coach signposts mark themselves seen the moment they actually have been
   // (they ride the synced settings blob). The overdue explainer waits for `useSeenOnScreen`;
   // the coachmark overlay only needs Home.
   const markCoachIntroSeen = () => saveSettings({...settings, coachIntroSeen: true});
+  const coachIntroActed = () => {
+    if (settings.coachIntroSeen === false && tab === "dash" && plan && !onboarding) track("hint_resolved", { hint: "coach_intro", how: "acted" });
+  };
   const markFeedbackIntroSeen = () => saveSettings({...settings, feedbackIntroSeen: true});
   // Every tab change spends the coachmarks: the bottom nav (z-20) sits above the pointer's
   // z-10 dimmer, so a tab tap unmounts it without `onDismiss`. Write ONE patch of only the
@@ -285,23 +363,27 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // patchSettings queued in the same tick.
   const setTab = (next: string) => {
     // The editor request is one-shot: left set, every later Plan visit would reopen it.
-    if (next !== "plan") setPlanEditNonce(0);
+    if (next !== "plan") { setPlanEditNonce(0); setPlanChangeNonce(0); }
     if (next !== "dash") {
       const spend: Partial<SettingsState> = {};
       let spent = false;
-      if (settings.coachIntroSeen === false) { spend.coachIntroSeen = true; spent = true; }
+      if (settings.coachIntroSeen === false) {
+        if (tab === "dash" && plan && !onboarding) track("hint_resolved", { hint: "coach_intro", how: "left" });
+        spend.coachIntroSeen = true; spent = true;
+      }
       // Only if it could actually have been on screen: the feedback pointer
       // waits for the coach one, so spending it on the same tap that spends the
       // coach pointer would burn it unread ("seen" must mean seen).
       if (settings.feedbackIntroSeen === false && settings.coachIntroSeen !== false) {
+        if (tab === "dash" && !onboarding) track("hint_resolved", { hint: "feedback_intro", how: "left" });
         spend.feedbackIntroSeen = true; spent = true;
       }
       if (spent) patchSettings(spend);
     }
+    if (next !== "races") leaveRacesIntent();
     setTabState(next);
   };
-  const planRef = useRef(plan);
-  useEffect(() => { planRef.current = plan; }, [plan]);
+  const planRef = useLatest(plan);
   // Latest watch-import scanner, refreshed each render so the long-lived boot /
   // foreground listeners always call a closure with current runs, plan and
   // addRuns/goLog (not a stale mount-time one).
@@ -317,13 +399,15 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // + readRecords + per-session aggregates) until something is found. A watch
   // takes minutes to sync anyway, so a cooldown loses nothing.
   const watchLastScanRef = useRef(0);
-  const userContextRef = useRef(userContext);
-  useEffect(() => { userContextRef.current = userContext; }, [userContext]);
+  const userContextRef = useLatest(userContext);
   // Shared race catalogue (fetched, NOT in the blob). [] until it loads / on a
   // failed fetch — the app renders regardless.
   const [catalogue,   setCatalogue]   = useState<CatalogueRace[]>([]);
-  const [showRaceForm,setShowRaceForm]= useState(false);
+  // Open with what to do when the runner picks an already-listed race over adding theirs.
+  const [raceForm,setRaceForm]= useState<{ onPicked?: ((race: CatalogueRace, editionId: string | null) => void) | undefined } | null>(null);
+  const showRaceForm = !!raceForm;
   const [detailRun,   setDetailRun]   = useState<Run | null>(null);
+  const [editingDetail, setEditingDetail] = useState(false);
   const [showCoach,   setShowCoach]   = useState(false);
   // Set when the coach is opened about a specific plan session (see openCoach) so
   // the chat greets/steers about it and rides its context; null on a plain open.
@@ -333,6 +417,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // links close the chat to land the runner on a screen, and coming back should
   // continue where they left off.
   const [coachResume, setCoachResume] = useState<CoachChatSnapshot | null>(null);
+  // The week whose review the chat was opened for (Home's card), null for any other open.
+  const [coachReviewWeek, setCoachReviewWeek] = useState<string | null>(null);
+  const [coachDraft, setCoachDraft] = useState<string | null>(null);
   // Non-null while the beta feedback sheet is open; the value is the screen it
   // was opened from.
   const [feedbackSource, setFeedbackSource] = useState<FeedbackSource | null>(null);
@@ -341,6 +428,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Set only by the coach's "change your goal" link: PlanView opens straight
   // into its editor rather than the plan it is asking the runner to rebuild.
   const [planEditNonce, setPlanEditNonce] = useState(0);
+  // Same one-shot shape for "Change my plan" opened from Home: the Plan tab arrives on its sheet.
+  const [planChangeNonce, setPlanChangeNonce] = useState(0);
   // Which Progress sub-tab to open, and a nonce so navigating there again (even
   // to the same sub-tab) re-applies it.
   const [progressSub,  setProgressSub]  = useState<ProgressSub>("log");
@@ -351,15 +440,31 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Bumped by goHome so the Home view remounts even when it's already the active
   // tab — with no router, remounting IS how a view's own screen state is dropped.
   const [homeNonce,    setHomeNonce]    = useState(0);
+  // A new view opens at its top. Layout effect: before paint, and before a view's own
+  // passive scroll-to-target (History's highlight, Plan's session hint) runs.
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [tab, progressNonce, homeNonce]);
+  // A group invite carried through sign-up, spent once the app is ready (docs/race-group.md).
+  const [pendingGroupJoin, setPendingGroupJoin] = useState<{ token: string; editionId: string } | null>(null);
+  // Walking away from the Races tab ends an invite still being resolved or answered there.
+  const pendingGroupJoinRef = useLatest(pendingGroupJoin);
+  const leaveRacesIntent = () => {
+    if (pendingGroupJoinRef.current) clearLandingIntent();
+    setPendingGroupJoin(null); setOpenGroupEdition(null);
+  };
+  const leaveRacesRef = useLatest(leaveRacesIntent);
+  // Home's "someone joined your group" card, and the race page "See the group" opens (docs/race-group.md).
+  const [shareMoment, setShareMoment] = useState<{ moment: ShareMoment; entry: MomentEntry } | null>(null);
+  const openShareMoment = (moment: ShareMoment, entry: MomentEntry) => setShareMoment({ moment, entry });
+  const [yearStory, setYearStory] = useState<{ year: number; today: string } | null>(null);
+  const openYearStory = (year: number) => setYearStory({ year, today: ymd(new Date()) });
+  const [openGroupEdition, setOpenGroupEdition] = useState<string | null>(null);
 
   // An optional `action` ({label, onClick}) turns the toast into an undoable one.
   const showToast = (msg: string, type = "ok", action?: ToastAction) =>
     setToast({id: toastIdRef.current++, msg, type, action});
   // Latest-ref so the once-registered window listeners below (auth notices)
   // don't have to re-subscribe on every render to reach this render's closure.
-  const showToastRef = useRef(showToast);
-  // eslint-disable-next-line react-hooks/refs
-  showToastRef.current = showToast;
+  const showToastRef = useLatest(showToast);
   const withLimitNotice = (ctx: UserContextState) => {
     const notes = ctx?.notes || "";
     if (notes.length < USER_CONTEXT_NOTICE_CHARS) return ctx;
@@ -402,7 +507,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   };
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       const r = await db.get(STORAGE_KEYS.RUNS) as Run[] | null;
       const p = await db.get(STORAGE_KEYS.PLAN) as Plan | null;
       const s = await db.get(STORAGE_KEYS.SETTINGS) as Partial<SettingsState> | null;
@@ -439,7 +544,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // Load the shared catalogue WITHOUT blocking the splash: a slow/down
       // Supabase must not delay the app. On resolve, publish it and thank the
       // user for any of their contributions that a maintainer has since verified.
-      loadCatalogue().then(cat => {
+      void loadCatalogue({ editionIds: referencedEditionIds(loaded.participations, s, p), userId: currentUserId() }).then(cat => {
         setCatalogue(cat);
         // Merge onto the freshest races (racesRef), NOT the boot snapshot: the
         // user may have wishlisted/logged during the load, and that change must
@@ -455,14 +560,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       });
       // Retry any GPS traces that couldn't be uploaded on a previous (offline)
       // save, and relink each to its run once it lands.
-      flushPendingRoutes((tmpId, routeId) => {
-        setRuns(prev => {
-          const next = prev.map(r => r.routeTmp === tmpId
-            ? { ...r, routeId, routePending: false, routeTmp: undefined } : r);
-          db.set(STORAGE_KEYS.RUNS, next);
-          return next;
-        });
-      });
+      void flushPendingRoutes(relinkRouteRef.current);
       // Sweep a live-sharing row left on the air by a killed app. Scoped to a broadcast THIS
       // device published and never confirmed torn down (the row is per-account; an unscoped sweep
       // would delete the run a watching session opened the app to follow). No-op while a
@@ -483,7 +581,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // The iOS sibling runs alongside — each flusher only resolves (and only
       // clears) its own source's markers, so both are safe on either platform.
       // Notify once, after both settle, with a link to the filled-in runs.
-      Promise.all([
+      void Promise.all([
         flushPendingHr(bootRuns, patchBootRunHr, {
           enabled: s?.hrMethod === "healthconnect",
           allowNativeRead: hasHealthConnectAuthorization(),
@@ -500,7 +598,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         if (backfillDone(user?.id)) return;
         return backfillBestEfforts(bootRuns, user?.id).then(patches => {
           if (!patches.length) return;
-          // eslint-disable-next-line seams/best-efforts-through-helpers -- a backfill patch, not a run read
+          // oxlint-disable-next-line seams/best-efforts-through-helpers -- a backfill patch, not a run read
           const byId = new Map(patches.map(p => [p.id, p.bestEfforts]));
           setRuns(prev => {
             const next = prev.map(x => (x.id && byId.has(x.id)) ? { ...x, bestEfforts: byId.get(x.id) } : x);
@@ -512,7 +610,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     })();
     // Boot-once load: `t` is stable and must not re-trigger the whole boot on a
     // language switch, so it is intentionally omitted from the deps.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
   }, []);
 
   // The ONE rescheduling seam for plan-session reminders: `plan` mutates from six places, so
@@ -524,32 +622,42 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // `loading` is load-bearing: before hydration `plan` is null and `settings` is defaults, so
   // an unguarded run would take the disabled branch and cancel every pending reminder on ANY
   // launch. Same rule as the store: an unpopulated state must never become a destructive write.
-  const reminderKey = JSON.stringify(prefsFrom(settings)) + "|" + i18n.language;
+  // The newest run and the race's name are in the key: a logged run resets the reminder ladder.
+  const reminderRace = catalogueRaceLabel(mainRace(plan, settings)?.editionId, races.participations, "");
+  // A grant given on this device after the preference was already on changes nothing else: re-sync on it.
+  const [grantNonce, setGrantNonce] = useState(0);
+  useEffect(() => {
+    const bump = () => setGrantNonce(n => n + 1);
+    window.addEventListener(REMINDER_GRANT_EVENT, bump);
+    return () => window.removeEventListener(REMINDER_GRANT_EVENT, bump);
+  }, []);
+  const today = useToday();
+  // Runs that arrive by import say nothing while the app is closed, so the ladder must not assume silence.
+  const reminderImports = settings.runsWith === "watch" || runs.slice(0, 10).some(r => IMPORTED_SOURCES.has(String(r.source ?? "")));
+  // Not once the race it was written for has been run: recovery reminders are not about it.
+  const reminderWhy = settings.raceDate && settings.raceDate < today ? "" : whyNow(settings);
+  const reminderCtx = { runs, raceName: reminderRace, imports: reminderImports, why: reminderWhy };
+  // Bumped when the runner answers a check-in: the ladder starts over from today.
+  const [ladderNonce, setLadderNonce] = useState(0);
+  const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace, reminderImports, reminderWhy].join("|");
   useEffect(() => {
     if (loading) return;
-    void syncSessionReminders(plan, prefsFrom(settings));
+    void syncSessionReminders(plan, prefsFrom(settings), reminderCtx);
     // `settings` is read through the serialized reminderKey so an unrelated
     // settings edit doesn't re-schedule the whole plan. The language is in the
     // key because the notification text is baked by t() at schedule time —
     // without it, pending reminders keep the language they were written in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan, reminderKey, loading]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
+  }, [plan, reminderKey, grantNonce, ladderNonce, loading]);
 
   // Back online: retry queued route uploads straight away — they otherwise wait
   // for the next app load, and a killed app never reaches it. The app_state blob
   // retries itself (src/db.ts owns that seam).
   useEffect(() => {
-    const onOnline = () => flushPendingRoutes((tmpId, routeId) => {
-      setRuns(prev => {
-        const next = prev.map(r => r.routeTmp === tmpId
-          ? { ...r, routeId, routePending: false, routeTmp: undefined } : r);
-        db.set(STORAGE_KEYS.RUNS, next);
-        return next;
-      });
-    });
+    const onOnline = () => { void flushPendingRoutes(relinkRouteRef.current); };
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
-  }, []);
+  }, [relinkRouteRef]);
 
   // Auto-dismiss the toast. setState here runs from a timer callback (not
   // synchronously in the effect body), and clears on unmount / re-show. An
@@ -572,16 +680,16 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // returns to the home tab, and on Android a back press already home exits. Registered once;
   // the live tab is read through a ref. Onboarding deliberately does NOT register, so it
   // stays an unskippable gate.
-  const tabRef = useRef(tab);
-  useEffect(() => { tabRef.current = tab; }, [tab]);
-  const recorderMinimizedRef = useRef(recorderMinimized);
-  useEffect(() => { recorderMinimizedRef.current = recorderMinimized; }, [recorderMinimized]);
+  const tabRef = useLatest(tab);
+  useEffect(() => { if (!onboarding && tab !== "progress") reportScreen(screenForTab(tab)); }, [tab, onboarding]);
+  useEffect(() => resetScreenReport, []);
+  const recorderMinimizedRef = useLatest(recorderMinimized);
   useEffect(() => {
     const goBack = (): boolean => {
       if (dismissTop()) return true;
       // Raw setter: this listener is registered once, and going TO Home is the
       // one tab change with nothing to spend (see `setTab`).
-      if (tabRef.current !== "dash") { setTabState("dash"); return true; }
+      if (tabRef.current !== "dash") { if (tabRef.current === "races") leaveRacesRef.current(); setTabState("dash"); return true; }
       // Never exit over a minimized recording: finishing the activity stops the
       // services recording it. Back returns to the recorder instead.
       if (recorderMinimizedRef.current) { setRecorderMinimized(false); return true; }
@@ -594,15 +702,15 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     let active = true;
     let handle: PluginListenerHandle | undefined;
     if (isNative) {
-      CapApp.addListener("backButton", () => { if (!goBack()) CapApp.exitApp(); })
-        .then(h => { if (active) handle = h; else h.remove?.(); });
+      void CapApp.addListener("backButton", () => { if (!goBack()) void CapApp.exitApp(); })
+        .then(h => { if (active) handle = h; else void h.remove?.(); });
     }
     return () => {
       active = false;
       window.removeEventListener("keydown", onKey);
-      handle?.remove?.();
+      void handle?.remove?.();
     };
-  }, []);
+  }, [tabRef, recorderMinimizedRef, leaveRacesRef]);
 
   // Health Connect HR often lands minutes after a run finishes (once the watch
   // syncs), so retry the deferred relink whenever the app returns to the
@@ -615,7 +723,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         patchRunHr(runId, patch);
         if (patch.hr != null) filled.push(runId);
       };
-      Promise.all([
+      void Promise.all([
         flushPendingHr(runsRef.current, collect, {
           enabled: settingsRef.current.hrMethod === "healthconnect",
           allowNativeRead: hasHealthConnectAuthorization(),
@@ -631,7 +739,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
     // patchRunHr only closes over stable setters — see the boot effect above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
   }, []);
 
   // First watch-import scan once the initial data load has finished (runs are
@@ -642,6 +750,22 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     checkWatchRef.current().catch(() => {});
     planAutomationRef.current();
   }, [loading]);
+  // A slow or offline boot reconciles after loading; the automation's once-per-boot turn is then.
+  useEffect(() => subscribeStoreReconciled(() => planAutomationRef.current()), []);
+
+  // The watch page's plan intent (docs/watch-cta.md) lands on the plan, or on the race-day plan.
+  const landPlanIntent = () => {
+    if (plan || logPrefill) return;
+    if (inRaceDayMode(settings, plan)) openRaceDayPlan(upcomingRace(races.participations, ymd(new Date())), { promote: promoteEdition, goTab: setTab });
+    else setTab("plan");
+  };
+  const { endGroupJoin } = useGroupJoinClaim({ loading, onboarding, recorderOpen, pendingGroupJoin, setPendingGroupJoin, setTab, landPlanIntent });
+
+  // Race field (docs/race-field.md). The public name lives on profiles, never in the blob;
+  // undefined = not read (yet, or the read failed).
+  const uid = user?.id ?? null;
+  const { publicName, setPublicName, reloadPublicName } = usePublicName(uid);
+  const { groupNews, clearGroupNews, spendGroupNews } = useRaceFieldNews({ uid, loading, racesRef, participations: races.participations });
 
   const savePlan     = (p: Plan) => { setPlan(p); db.set(STORAGE_KEYS.PLAN, p); track("plan_generated", {}); };
   const restorePlan  = (p: Plan) => { setPlan(p); db.set(STORAGE_KEYS.PLAN, p); };
@@ -663,22 +787,19 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // without this, the "scan straight away" would skip it until the next boot.
       settingsRef.current = next;
       showToast(t("settings.integrations.connectSuccess"));
-      // Let an open settings panel flip this provider's row to "connected"
-      // without a reopen (its per-provider isConnected checks only run on
-      // mount). The id in detail scopes it to the one row.
+      // Cache it for the next Settings open, and flip an open panel's row now
+      // (the event's id scopes it to that one row).
+      setCloudStatus(id, true);
+      track("integration_connect", { provider: id, outcome: "connected" });
       window.dispatchEvent(new CustomEvent("rc-cloud-connected", { detail: { id } }));
       checkWatchRef.current({ manual: true }).catch(() => {});
     }).catch(() => {});
   };
-  const finishCloudReturnRef = useRef(finishCloudReturn);
-  // Latest-ref pattern (same as checkWatchRef above): the long-lived deep-link
-  // listener below must call this render's closure, not a stale one.
-  // eslint-disable-next-line react-hooks/refs
-  finishCloudReturnRef.current = finishCloudReturn;
+  const finishCloudReturnRef = useLatest(finishCloudReturn);
   useEffect(() => {
     if (loading) return;
     for (const id of Object.keys(cloudAuthCompleters)) finishCloudReturnRef.current(id);
-  }, [loading]);
+  }, [loading, finishCloudReturnRef]);
   useEffect(() => {
     const onCloudReturn = (e: Event) => {
       const id = (e as CustomEvent).detail?.id;
@@ -686,7 +807,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     };
     window.addEventListener("rc-cloud-oauth-return", onCloudReturn);
     return () => window.removeEventListener("rc-cloud-oauth-return", onCloudReturn);
-  }, []);
+  }, [finishCloudReturnRef]);
 
   // App.tsx handles auth callbacks (deep link on native, URL params on web) but
   // has no toast of its own — it emits this instead. Today that's the
@@ -700,7 +821,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     drain(); // a deep link that cold-started the app was handled before this mounted
     window.addEventListener(AUTH_NOTICE_EVENT, drain);
     return () => window.removeEventListener(AUTH_NOTICE_EVENT, drain);
-  }, [t]);
+  }, [t, showToastRef]);
   const saveUserContext = (next: Partial<UserContextState>) => {
     const clean = withLimitNotice({ notes: String(next?.notes || "").slice(0, USER_CONTEXT_MAX_CHARS), lastLimitNoticeAt: next?.lastLimitNoticeAt || null });
     userContextRef.current = clean;
@@ -744,7 +865,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     const fresh = unlocked.filter(id => !seenBadges.includes(id));
     if (!fresh.length) return nextRaces;
     const first = badges.find(b => b.id === fresh[0]);
-    showToast(fresh.length === 1 ? t("app.toasts.badgeUnlocked", { count: 1, label: first?.label || t("app.toasts.newBadge") }) : t("app.toasts.badgeUnlocked", { count: fresh.length }), "badge");
+    const moment = unlockMoment(badges, fresh, unlocked.length);
+    const share = moment && canShareImage()
+      ? { label: t("shareCard.badges.open"), onClick: () => setShareMoment({ moment, entry: "toast" }) }
+      : undefined;
+    showToast(fresh.length === 1 ? t("app.toasts.badgeUnlocked", { count: 1, label: first?.label || t("app.toasts.newBadge") }) : t("app.toasts.badgeUnlocked", { count: fresh.length }), "badge", share);
     return { ...nextRaces, seenBadges: unlocked };
   };
   const commitRaces = (next: RacesState) => { setRaces(next); db.set(STORAGE_KEYS.RACES, next); };
@@ -760,82 +885,59 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     db.set(STORAGE_KEYS.PLAN, merged);
   };
 
-  // Toggle whether a wishlisted race is folded into the current plan: persists the flag and,
-  // with an active plan, rebuilds it keeping done/skipped. False when there is no plan or race.
-  const rebuildPlanWith = (s: SettingsState, parts: Participation[]) => {
-    // A plan with no race folds the races in too: rebuilt from what it was built for.
-    if (plan && goalKind(plan) !== "race") {
-      const g = plan.goal;
-      const built = buildOpenPlan(s, {
-        kind: goalKind(plan) as "block" | "open", target: g?.target ?? "healthy", light: !!g?.light,
-        distanceKm: Number(g?.distanceKm) || Number(s.distanceKm) || 10, goalSec: g?.paceSource === "goal" ? s.goalSec : "",
-      }, { runs, races: secondaryRaces(parts, null), afterRace: recentRace({ plan, participations: parts, runs, settings: s }, ymd(new Date())) });
-      savePlan(carryProgress(plan, built, "rebuild"));
-      return true;
-    }
-    // A race already run is not rebuilt: it would collapse the plan and drop its recovery.
-    if (!plan || !s.raceDate || !s.distanceKm || s.raceDate <= ymd(new Date())) return false;
-    const np = buildPlan(s.raceDate, s.goalSec, s.planSessions, s.distanceKm, s.raceElevation,
-      { recentRuns: runs, races: secondaryRaces(parts, s.targetEditionId), mainEditionId: s.targetEditionId ?? null,
-        style: s.planStyle, level: s.trainingLevel, runWalk: s, recovery: true,
-        afterRace: recentRace({ plan, participations: parts, runs, settings: s }, ymd(new Date())) });
-    savePlan(carryProgress(plan, np, "rebuild"));
-    return true;
-  };
-
-  const setRaceInPlan = (editionId: string, inPlan: boolean) => {
-    const prevRaces = races;
-    const parts = (races.participations || []).map(p => p.editionId === editionId ? { ...p, inPlan } : p);
-    saveRaces({ ...races, participations: parts });
-    if (inPlan) track("plan_race_added", {});
-    const prevPlan = plan;
-    if (prevPlan && rebuildPlanWith(settings, parts)) {
-      showToast(t(inPlan ? "plan.toast.raceAdded" : "plan.toast.raceRemoved"), "ok", { label: t("common.undo"), onClick: () => {
-        commitRaces(prevRaces);
-        restorePlan(prevPlan);
-        showToast(t("plan.toast.restored"));
-      } });
-    }
-  };
-
-  // A race's catalogue date moved after the user planned around it: adopt the
-  // new date on their list and, when the plan uses the race, rebuild around it.
-  const applyRaceDateChange = (c: RaceDateChange) => {
-    const prevRaces = races, prevSettings = settings, prevPlan = plan;
-    const joined = findEdition(c.editionId);
-    const label = joined ? editionLabel({ name: String(joined.name) }, joined.edition) : null;
-    const parts = (races.participations || []).map(p => p.editionId === c.editionId
-      ? { ...p, raceDate: c.newDate, ...(label ? { label } : {}) } : p);
-    saveRaces({ ...races, participations: parts });
-    // A target moved to a date already run can't be rebuilt, so the plan's race date stays put too.
-    const moveTarget = c.isTarget && c.newDate > ymd(new Date());
-    const nextSettings = moveTarget ? { ...settings, raceDate: c.newDate } : settings;
-    if (moveTarget) saveSettings(nextSettings);
-    const inPlan = c.isTarget ? moveTarget : parts.some(p => p.editionId === c.editionId && p.inPlan);
-    const rebuilt = inPlan && rebuildPlanWith(nextSettings, parts);
-    showToast(t(rebuilt ? "races.dateChange.planUpdated" : "races.dateChange.updated"), "ok", { label: t("common.undo"), onClick: () => {
-      commitRaces(prevRaces);
-      if (moveTarget) saveSettings(prevSettings);
-      if (rebuilt && prevPlan) restorePlan(prevPlan);
-    } });
-  };
-  const keepRaceDate = (c: RaceDateChange) =>
-    saveRaces({ ...races, dateAcks: { ...(races.dateAcks || {}), [c.editionId]: c.newDate } });
+  const { previewTargetGoal, updateTargetGoal, updatePlanDays, horizonNote, dismissHorizon, setRaceInPlan, applyRaceDateChange, keepRaceDate } = usePlanActions({
+    plan, settings, races, runs, uid, setPlan, savePlan, restorePlan, saveSettings, saveRaces, commitRaces, showToast });
+  // The stretching notification: the morning after a long run, by Home's own rule. Same `loading` guard.
+  const stretchNotifOn = stretchRemindersOn(settings);
+  // The text is baked by t() at schedule time, so a language switch re-syncs.
+  const notifLang = i18n.language;
+  useEffect(() => {
+    if (loading) return;
+    void syncStretchReminder(stretchNotifOn
+      ? stretchReminderDue({ runs, plan, log: stretchLog, now: new Date(), dismissedOn: settings.stretchDismissed }) : null);
+  }, [runs, plan, stretchLog, stretchNotifOn, settings.stretchDismissed, notifLang, today, grantNonce, loading]);
   const dateChanges = raceDateChanges(races.participations, catalogue,
-    { editionId: settings.targetEditionId, raceDate: settings.raceDate }, races.dateAcks, ymd(new Date()));
+    { editionId: settings.targetEditionId, raceDate: settings.raceDate }, races.dateAcks, today);
 
   // Re-fetch + re-hydrate the catalogue (after a user contributes), so the new
   // entry shows immediately — contributions are instant + global.
-  const refreshCatalogue = async () => { setCatalogue(await loadCatalogue()); };
+  const refreshCatalogue = async () => {
+    setCatalogue([...await loadCatalogue({ editionIds: referencedEditionIds(races.participations, settings, plan), userId: currentUserId() })]);
+  };
 
-  // Promote a catalogue edition to the training target: stash the prefill and open PlanView's
-  // setup. Nothing is committed until the user picks a goal and builds (PlanView sets
-  // targetEditionId), so no unrealistic auto-goal is left behind.
+  // Promote a catalogue edition to the training target: list it, stash the prefill and open
+  // PlanView's setup. The target itself waits for the build (PlanView sets targetEditionId),
+  // so no unrealistic auto-goal is left behind; a cancelled setup leaves a wishlist race.
   const promoteEdition = (joined: JoinedEdition | Promotable) => {
     const e = joined.edition;
-    setPlanPrefill({ raceDate: e.date, distanceKm: e.distanceKm, raceElevation: e.elevation || 0, editionId: e.id, label: editionLabel({ name: String(joined.name) }, e) });
+    const goalSec = (races.participations || []).find(p => p.editionId === e.id)?.goalSec || null;
+    // The outgoing target keeps the goal it was trained for on its own race.
+    const outgoing = settings.targetEditionId !== e.id ? settings.targetEditionId : null;
+    const withOutgoing = withGoal(races.participations || [], outgoing, Number(settings.goalSec) || 0);
+    // The race trained for is always on the list: the Races tab lists participations only.
+    const kept = withOutgoing.some(p => p.editionId === e.id) ? withOutgoing : [...withOutgoing, {
+      editionId: e.id, raceId: joined.raceId || "", label: editionLabel({ name: String(joined.name) }, e),
+      raceDate: e.date, distanceKm: e.distanceKm, status: "wishlist", timeSec: null, runId: null, source: "manual", notes: "",
+    }];
+    if (kept !== races.participations) commitRaces({ ...races, participations: kept });
+    setPlanPrefill({ raceDate: e.date, distanceKm: e.distanceKm, raceElevation: e.elevation || 0, editionId: e.id, label: editionLabel({ name: String(joined.name) }, e), goalSec });
     setTab("plan");
     track("race_target_set", {});
+  };
+
+  // Take a race off the list, with an Undo that puts back that race alone, into the list as it is
+  // by then (racesRef), so a change made in between survives.
+  const removeRace = (editionId: string) => {
+    const before = racesRef.current;
+    const removed = (before.participations || []).find(p => p.editionId === editionId);
+    if (!removed) return;
+    // Neither side can unlock a badge, so no reconcile: a stale one could rewrite seenBadges.
+    commitRaces({ ...before, participations: (before.participations || []).filter(p => p.editionId !== editionId) });
+    showToast(t("races.toast.removed"), "ok", { label: t("common.undo"), onClick: () => {
+      const cur = racesRef.current;
+      if ((cur.participations || []).some(p => p.editionId === editionId)) return;
+      commitRaces({ ...cur, participations: [...(cur.participations || []), removed] });
+    } });
   };
 
   // Race-day auto-detect (src/utils/raceCompletion.ts): a saved run matching a plan race's
@@ -924,13 +1026,14 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     savePlan(np); planRef.current = np;
     track("open_plan_autostarted", { hadRuns: due.hadRuns });
   };
-  // eslint-disable-next-line react-hooks/refs
+  // oxlint-disable-next-line react/refs -- assigned in render so the once-run effects never call a stale planner
   planAutomationRef.current = runPlanAutomation;
 
   // `opts.skipDetect` is set when the run is created by the Races "log result"
   // flow, which already marks the race done — so we don't double-detect it.
   // `opts.celebrated`: the recorder's finish screen already showed the efforts.
-  const addRuns = (rs: Partial<Run>[], opts: { skipDetect?: boolean; celebrated?: boolean } = {}) => {
+  // `opts.fresh`: saved by the runner from a recorder or the form, not imported.
+  const addRuns = (rs: Partial<Run>[], opts: { skipDetect?: boolean; celebrated?: boolean; fresh?: boolean } = {}) => {
     const added: Run[] = rs.map((r, i) => ({...r, date: r.date || ymd(new Date()), km: Number(r.km) || 0, id: r.id || ("r" + Date.now() + i)} as Run));
     const nextRuns = added.concat(runs).sort((a, b) => b.date.localeCompare(a.date));
     setRuns(nextRuns); db.set(STORAGE_KEYS.RUNS, nextRuns);
@@ -959,58 +1062,37 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // Post-run reward: how the run that just landed ranks against the log. Only
     // for a SINGLE run — a CSV/watch batch would otherwise stack sheets over an
     // import the user is only skimming. Pure and local, so this costs nothing.
+    if (opts.fresh && added.length === 1 && !isCrossTraining(added[0]!) && ranRecently(added[0]!.date)) review.armMoment();
     if (added.length === 1 && !opts.celebrated) {
-      const efforts = runAchievements(added[0], nextRuns);
+      const efforts = runAchievements(added[0]!, nextRuns);
       // One burst per save: race day already fires its own confetti.
-      if (efforts.length) setAchievement({ run: added[0], efforts, confetti: !det?.isMain && efforts.some(isPersonalBest) });
+      if (efforts.length) setAchievement({ run: added[0]!, efforts, confetti: !det?.isMain && efforts.some(isPersonalBest) });
     }
     // Return the runs as stored (with generated ids) so a caller can flag them.
     return added;
   };
 
-  // One writer for every session-progress edit, so done/skipped/runId/date can
-  // never drift apart across the handlers below.
-  const patchSess = (wNum: number, sId: string, patch: (s: PlanSession) => PlanSession, allow?: (plan: Plan) => boolean) => {
+  // Every session-progress edit goes through the pure writers in sessionMatch.ts,
+  // so done/skipped/runId/date can never drift apart across the handlers below.
+  const updatePlan = (fn: (plan: Plan) => Plan) => {
     setPlan(prev => {
-      if (!prev || (allow && !allow(prev))) return prev;
-      const p = {...prev,
-        weeks: prev.weeks.map(w => {
-          if (w.weekNumber !== wNum) return w;
-          return {...w, sessions: w.sessions.map(s => s.id !== sId ? s : patch(s))};
-        }),
-      };
+      if (!prev) return prev;
+      const p = fn(prev);
+      if (p === prev) return prev;
       db.set(STORAGE_KEYS.PLAN, p);
       return p;
     });
   };
-
-  // Unticking releases the run it claimed, or the session keeps pointing at a
-  // run that no longer settles it — and that run stays invisible to every other
-  // session's candidate list (src/utils/sessionMatch.ts).
-  const toggleSess = (wNum: number, sId: string) =>
-    patchSess(wNum, sId, s => ({...s, done: !s.done, skipped: false, runId: s.done ? null : s.runId}));
-
-  // Tick a session off AND record which run did it. `date` re-dates the session
-  // to the day the run actually happened — the plan's own dates feed the coach
-  // and the load rules, so a tempo left dated Thursday that the legs did on
-  // Wednesday misstates recovery. Only ever called from a confirmed tap.
-  const linkSess = (wNum: number, sId: string, runId: string | null, date?: string) => {
-    // The containment rule lives with the writer, not only with the sheet that
-    // offers the move: a session re-dated out of its own week would be filed
-    // under a week it no longer falls in (src/utils/sessionMatch.ts).
-    const moveTo = date && canMoveSessionTo(planRef.current, wNum, date) ? date : null;
-    // One run settles one session: a run another session already claims is refused.
-    patchSess(wNum, sId, s => ({...s, done: true, skipped: false, runId: runId || null, ...(moveTo ? {date: moveTo} : {})}),
-      p => !runId || !claimedElsewhere(p, runId, wNum, sId));
-  };
-
-  // The inverse, for the confirmation card's Undo: `date` puts back whatever the
-  // session was dated before the link moved it.
+  const patchSess = (wNum: number, sId: string, patch: (s: PlanSession) => PlanSession) =>
+    updatePlan(p => patchSession(p, wNum, sId, patch));
+  const toggleSess = (wNum: number, sId: string) => updatePlan(p => toggleSession(p, wNum, sId));
+  // Only ever called from a confirmed tap; `date` re-dates the session to the day the run happened.
+  const linkSess = (wNum: number, sId: string, runId: string | null, date?: string) =>
+    updatePlan(p => linkSession(p, wNum, sId, runId, date));
+  // The confirmation card's Undo: `date` puts back the date the link moved it from.
   const unlinkSess = (wNum: number, sId: string, date?: string) =>
-    patchSess(wNum, sId, s => ({...s, done: false, runId: null, ...(date ? {date} : {})}));
-
-  const skipSess = (wNum: number, sId: string) =>
-    patchSess(wNum, sId, s => ({...s, skipped: !s.skipped, done: false, runId: null}));
+    updatePlan(p => unlinkSession(p, wNum, sId, date));
+  const skipSess = (wNum: number, sId: string) => updatePlan(p => skipSession(p, wNum, sId));
 
   // The main race's outcome from outside the recorder (the debrief, Races): the
   // RACE session is ticked and, for a catalogue race, its participation written.
@@ -1055,6 +1137,10 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Opens the Plan tab straight on its goal editor (the one-shot request is
   // cleared by setTab on the way out).
   const openPlanGoalEdit = () => { setPlanEditNonce(n => n + 1); setTab("plan"); };
+  const openChangePlan = (source: "overdue" | "notification") => {
+    track("plan_change_opened", { source });
+    setPlanChangeNonce(n => n + 1); setTab("plan");
+  };
 
   // The runner's own plan edit (src/utils/planEdit.ts). Warnings were already
   // shown and accepted in the sheet; the toast's Undo restores the plan as it
@@ -1099,14 +1185,16 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   };
 
   const deleteRun = (id: string) => {
+    // The run's public card pages go with it; a failure is remembered for the card sweep.
+    if (uid) void removeRunCardsOrQueue(uid, id);
     setRuns(prev => {
       const r = prev.find(x => x.id === id);
       // Drop the trace too (privacy) — whether already synced (routeId, or an
       // HR-only sidecar under hrRouteId) or still waiting in the offline queue
       // (routeTmp), so a deleted run never leaks its route/HR to the cloud on a
       // later flush.
-      if (r?.routeId) deleteRoute(r.routeId);
-      if (r?.hrRouteId) deleteRoute(r.hrRouteId);
+      if (r?.routeId) void deleteRoute(r.routeId);
+      if (r?.hrRouteId) void deleteRoute(r.hrRouteId);
       if (r?.routeTmp) removePendingRoute(r.routeTmp);
       const next = prev.filter(x => x.id !== id);
       db.set(STORAGE_KEYS.RUNS, next);
@@ -1134,6 +1222,16 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     showToast(t("app.toasts.runUpdated"));
   };
 
+  // A fresher cheer count for a published run (RunDetailModal's gated re-read); silent, and only a change is written.
+  const onCheers = (id: string, cheers: number) => {
+    setRuns(prev => {
+      if (!prev.some(r => r.id === id && r.cheers !== cheers)) return prev;
+      const next = prev.map(r => r.id === id ? { ...r, cheers } : r);
+      db.set(STORAGE_KEYS.RUNS, next);
+      return next;
+    });
+  };
+
   const exportData    = async () => {
     // GPS traces live in their own table, so pull them in to make the backup
     // self-contained (and portable for data-export requests).
@@ -1142,7 +1240,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     setBackupRoutes(routes);
     setShowBackup(true);
   };
-  const handleRestore = (d: { runs?: Run[]; plan?: Plan | null; settings?: Partial<SettingsState>; races?: RacesState; userContext?: UserContextState; routes?: RouteBackup[]; stretchLog?: StretchLogEntry[] }) => {
+  const handleRestore = (d: { runs?: Run[] | undefined; plan?: Plan | null | undefined; settings?: Partial<SettingsState> | undefined; races?: RacesState | undefined; userContext?: UserContextState | undefined; routes?: RouteBackup[] | undefined; stretchLog?: StretchLogEntry[] | undefined }) => {
     if (d.runs)     { setRuns(d.runs);         db.set(STORAGE_KEYS.RUNS, d.runs); }
     if (d.plan)     { setPlan(d.plan);          db.set(STORAGE_KEYS.PLAN, d.plan); }
     if (d.settings) { const nextSettings = { ...settings, ...d.settings }; setSettings(nextSettings);  db.set(STORAGE_KEYS.SETTINGS, nextSettings);
@@ -1152,17 +1250,36 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (d.races)    { setRaces(d.races);         db.set(STORAGE_KEYS.RACES, d.races); }
     if (d.userContext) saveUserContext(d.userContext);
     if (Array.isArray(d.stretchLog)) { const sl = readStretchLog(d.stretchLog); setStretchLog(sl); db.set(STORAGE_KEYS.STRETCH_LOG, sl); }
-    if (d.routes)   { restoreRoutes(d.routes as Parameters<typeof restoreRoutes>[0]); }
+    if (d.routes)   { void restoreRoutes(d.routes as Parameters<typeof restoreRoutes>[0]); }
     showToast(t("app.toasts.restored", { n: d.runs ? d.runs.length : 0 }));
   };
 
+  // A tapped notification lands on Home, where the session (or the "what's next" sheet) is
+  // waiting. A tab switch only, never goHome: dismissing an open sheet answers it for the runner.
+  const onNotifTap = useEffectEvent((tap: NotifTap) => {
+    track("notification_opened", { kind: tap.kind, stage: tap.stage });
+    if (recorderOpen || hasDismissable()) return;
+    // Opening a check-in is an answer, whatever the runner then changes: reminders start over.
+    if (tap.kind === "checkin" && tap.target === "changePlan") { resetLadderSince(); setLadderNonce(n => n + 1); }
+    if (tap.target === "changePlan" && plan) openChangePlan("notification");
+    else if (tap.target === "stretch") {
+      setTab("dash");
+      setStretchOpen({ target: stretchSuggestion({ runs, plan, log: stretchLog, now: new Date(), enabled: true, dismissedOn: undefined }) });
+    }
+    else setTab("dash");
+  });
+  useEffect(() => {
+    if (loading) return;
+    return listenNotifTaps(onNotifTap);
+  }, [loading]);
+
   if (loading) return (
-    <div className="h-screen bg-slate-900 flex items-center justify-center">
-      <Loader className="text-orange-400 animate-spin" size={32}/>
+    <div className="h-screen bg-page flex items-center justify-center">
+      <Loader className="text-accent-fg animate-spin" size={32}/>
     </div>
   );
 
-  // Always remounts LogView (prefillVer is its key) so a bare goLog() can pull it back to the
+  // Always remounts the log screen (prefillVer is its key) so a bare goLog() can pull it back to the
   // form. A recorder hand-off carries the session this run most likely settles
   // (src/utils/sessionMatch.ts): an OFFER the log form lets the runner decline, never a silent
   // plan edit. An explicit link (Start run from a plan row) is already chosen, not an offer.
@@ -1182,78 +1299,18 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     return chosen ? { session: chosen, sessionOffered: false } : offeredSession(run);
   };
 
-  const goLog = (prefill?: Partial<Run> & { session?: SessionWithWeek | null; sessionOffered?: boolean }) => { setLogPrefill(prefill || null); setLogImportOpen(false); setTab("log"); setPrefillVer(v => v + 1); };
+  const goLog = (prefill?: RunPrefill) => { setLogPrefill(prefill || null); setLogImportOpen(false); setTab("log"); setPrefillVer(v => v + 1); };
   // Land on the Log tab with the file-import panel open (Settings ->
   // Integrations vendor guides). Bumps prefillVer so LogView remounts and reads
   // openImport as initial state even when already on the Log tab.
   const goImport = () => { setLogPrefill(null); setLogImportOpen(true); setTab("log"); setPrefillVer(v => v + 1); };
 
-  // Scan every registered import integration (src/imports/registry.ts) for finished runs.
-  // Auto scans a 7-day window once per session; the Settings button passes manual + a wider
-  // window. One run goes through the LogView review, several land as a batch. Returns the
-  // count of new runs found.
-  const scanImports = async ({ days, manual = false }: { days?: number; manual?: boolean } = {}) => {
-    // The once-per-session gate exists to keep health-store round-trips quiet;
-    // a cloud backfill mid-flight (more history behind the page cap) is exempt
-    // so it can continue on later foreground scans. The cooldown still applies.
-    if (!manual && ((watchAutoShownRef.current && !cloudBackfillPending()) || Date.now() - watchLastScanRef.current < WATCH_AUTO_SCAN_COOLDOWN_MS)) return 0;
-    watchLastScanRef.current = Date.now();
-    const scanned = await scanAllProviders(runsRef.current, {
-      ...(days ? { days } : {}),
-      trigger: manual ? "manual" : "auto", // diagnostics label for the sync-log
-      // The synced preference gates the health-store providers (watchImport is
-      // shared by Health Connect and HealthKit); providers only check
-      // device-local state (grant markers) themselves.
-      enabled: p => providerEnabledInSettings(settingsRef.current, p.id) || !p.connect,
-    });
-    // Persist any route trace / raw HR series a provider returned and swap them
-    // for a routeId (GPS) or hrRouteId (HR-only) — the transient points/hrSamples
-    // never belong in the stored run (blob bloat). HealthKit imports Apple Watch
-    // routes + HR; Health Connect imports HR series (no routes exist there yet).
-    const found = scanned.length ? await persistImportedRoutes(scanned) : [];
-    if (!found.length) {
-      // Nothing survived dedupe → nothing for the user to confirm, but a cloud
-      // provider may still hold a deferred ack for pages whose candidates all
-      // collapsed as duplicates — commit it or those pages re-serve forever.
-      await commitCloudScans();
-      return 0;
-    }
-    if (!manual) watchAutoShownRef.current = true;
-    // Both toast actions navigate to a tab, and a manual scan is started from
-    // Settings — which stays open over the destination, so tapping the action
-    // looked like the sync button had done nothing. Close what's open through
-    // its own handler first, the same way the header's go-Home reset does.
-    const goVia = (nav: () => void) => { dismissAll(); nav(); };
-    // Name the integration that delivered these runs ("from Suunto"). Read off `scanned`: the
-    // stamp is transient and persistImportedRoutes already stripped it from `found`. A merged
-    // scan falls back to the generic name.
-    const source = t(`app.toasts.sources.${scanSourceId(scanned) ?? "generic"}`,
-      { defaultValue: t("app.toasts.sources.generic") });
-    if (found.length === 1) {
-      const r = found[0];
-      // The deferred cloud ack for this run rides LogView's onSaved (the
-      // prefill carries extId) — a dismissed review re-serves it next scan.
-      showToast(t("app.toasts.foundRun", { source, km: r.km, date: fmt.sht(r.date || "") }), "ok",
-        // Imports only ever map to running types (watch/mapping.ts), so this
-        // must not reach that day's cross-training session either.
-        { label: t("app.toasts.review"), onClick: () => goVia(() => goLog({ ...r, ...offeredSession(r) })) });
-    } else {
-      showToast(t("app.toasts.foundRuns", { source, n: found.length }), "ok",
-        { label: t("app.toasts.importAll"), onClick: () => {
-          const added = addRuns(found);
-          // The runs are saved — cloud providers may now ack their pages
-          // (a missed toast would instead re-serve them next scan).
-          commitCloudScans();
-          // Jump to History and flag the freshly imported runs as "New".
-          goVia(() => goToRuns(added.map(a => a.id).filter((id): id is string => !!id), t("progress.history.newBadge")));
-        } });
-    }
-    return found.length;
-  };
-  // Latest-ref pattern: keep the ref pointing at this render's scanner so the
-  // long-lived boot/foreground listeners always call one with fresh runs/plan.
-  // eslint-disable-next-line react-hooks/refs
-  checkWatchRef.current = scanImports;
+  // oxlint-disable-next-line react/refs -- assigned in render so the boot/foreground listeners never call a stale scanner
+  checkWatchRef.current = makeScanImports({ t, showToast,
+    autoShown: { get: () => watchAutoShownRef.current, set: v => { watchAutoShownRef.current = v; } },
+    lastScan: { get: () => watchLastScanRef.current, set: v => { watchLastScanRef.current = v; } },
+    getRuns: () => runDraftRef.current ? [runDraftRef.current as Run, ...runsRef.current] : runsRef.current,
+    getSettings: () => settingsRef.current, goLog, offeredSession, addRuns, goToRuns });
   const goProgress = (sub?: string) => { setProgressSub(sub === "stats" || sub === "badges" ? sub : "log"); setProgressNonce(n => n + 1); setTab("progress"); };
   // Header brand mark's "back to Home": a full reset. Every overlay is dismissed through its
   // OWN close handler (a guarded one can refuse) and every pending navigation intent is dropped.
@@ -1275,16 +1332,16 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     resumeRecorderRef.current = null;
     dismissAll();
     setLogPrefill(null); setLogImportOpen(false); setPlanPrefill(null); setCoachResume(null);
-    setProgressSub("log"); setHighlight(null); setStretchOpen(null);
+    setProgressSub("log"); setHighlight(null); setStretchOpen(null); setShareMoment(null); setYearStory(null);
+    setPendingGroupJoin(null); setOpenGroupEdition(null); clearLandingIntent();
     setTab("dash"); setHomeNonce(n => n + 1);
-    window.scrollTo(0, 0);
   };
   // A page id deep-links onto that sub-page; a bare call (or an event from
   // onClick={openSettings}) opens the hub menu. Guard on value so a click event
   // never counts as a page, the same shape openTracker/openCoach use.
   const openSettings = (page?: unknown) => {
     saveUserContext(userContextRef.current);
-    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" ? page : null);
+    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" || page === "sharedCards" || page === "premium" ? page : null);
     setShowSettings(true);
   };
   // Leaving settings FOR another full-screen flow (backup, restore, coach,
@@ -1293,6 +1350,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const leaveSettings = () => { resumeRecorderRef.current = null; setShowSettings(false); };
   const closeSettings = () => {
     setShowSettings(false);
+    reloadPublicName();
     const resume = resumeRecorderRef.current;
     resumeRecorderRef.current = null;
     if (resume === "tracker") setShowTracker(true);
@@ -1312,7 +1370,10 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const openFeedback = (source: FeedbackSource) => {
     setFeedbackSource(source);
     // Opening it answers the pointer, whatever led here.
-    if (settings.feedbackIntroSeen === false) markFeedbackIntroSeen();
+    if (settings.feedbackIntroSeen === false) {
+      if (tab === "dash" && settings.coachIntroSeen !== false && !onboarding) track("hint_resolved", { hint: "feedback_intro", how: "acted" });
+      markFeedbackIntroSeen();
+    }
     track("feedback_opened", { source });
   };
   // A session-context object opens the coach about that session; a bare call
@@ -1324,19 +1385,33 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // retained conversation is already about that same session. A bare open
     // (header pill, dashboard) always resumes what was left.
     if (ctx) setCoachResume(r => (r && r.sessionKey === coachSessionKey(ctx) ? r : null));
-    setCoachSession(ctx); setShowCoach(true);
+    setCoachSession(ctx); setCoachReviewWeek(null); setCoachDraft(null); setShowCoach(true);
     // Opening the coach answers the pointer, whatever led here.
+    coachIntroActed();
     if (settings.coachIntroSeen === false) markCoachIntroSeen();
     track("coach_opened", { source: source || (ctx ? "plan_session" : "other") });
   };
-  const logStretch = (routine: RoutineId, sec: number) => {
+  const openWeekReview = (week: string) => {
+    setCoachResume(null); setCoachSession(null); setCoachReviewWeek(week); setCoachDraft(null); setShowCoach(true);
+    coachIntroActed();
+    if (settings.coachIntroSeen === false) markCoachIntroSeen();
+    track("coach_opened", { source: "weekly_review" });
+  };
+  // Home's coach signal: a fresh chat with the message waiting in the input, for the runner to send.
+  const openCoachWith = (draft: string, seen: { kind: string; week: string }) => {
+    setCoachResume(null); setCoachSession(null); setCoachReviewWeek(null); setCoachDraft(draft); setShowCoach(true);
+    coachIntroActed();
+    patchSettings({ coachSignalSeen: seen, ...(settings.coachIntroSeen === false ? { coachIntroSeen: true } : {}) });
+    track("coach_opened", { source: "signal" });
+  };
+  const logStretch = (routine: RoutineId, variant: VariantId, sec: number) => {
     const now = new Date();
-    const next = appendStretchLog(stretchLog, { date: ymd(now), at: now.getTime(), routine, sec });
+    const next = appendStretchLog(stretchLog, { date: ymd(now), at: now.getTime(), routine, variant, sec });
     setStretchLog(next);
     db.set(STORAGE_KEYS.STRETCH_LOG, next);
     const reconciled = reconcileBadges(runs, races, next);
     if (reconciled !== races) commitRaces(reconciled);
-    track("stretch_completed", { routine });
+    track("stretch_completed", { routine, variant });
   };
   // Premium affordances show when the tier is unveiled too; a free tap re-reads the
   // entitlement first (an offline sign-in reads as free) and only then gets the teaser.
@@ -1349,12 +1424,85 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const offerStretchAfterRun = (saved: Run[]) => {
     const s = stretchSuggestion({ runs: [...saved, ...runs], plan, log: stretchLog, now: new Date(),
       enabled: settings.stretchSuggest !== false, dismissedOn: settings.stretchDismissed });
-    if (s?.routine === "cooldown" && !recorderOpen) setStretchOpen({ target: s, afterRun: true });
+    if (s?.routine !== "cooldown" || recorderOpen) return;
+    // A run long enough for tomorrow's recovery mobility: offer the reminder once, here (shells only).
+    const offerReminder = isNative && !stretchRemindersOn(settings) && !settings.stretchReminderOffered
+      && !!stretchReminderDue({ runs: [...saved, ...runs], plan, log: stretchLog, now: new Date(), dismissedOn: settings.stretchDismissed });
+    setStretchOpen({ target: s, afterRun: true, offerReminder });
+  };
+  const onLogDone = () => { setLogPrefill(null); setTab("dash"); };
+  const reviewDraft = (draft: RunPrefill) => { setRunDraft(draft); saveRunDraft(user?.id, draft); goLog(draft); };
+  const dropDraft = () => { setRunDraft(null); clearRunDraft(); };
+  // The draft's session was matched at finish time; the plan may have moved on since.
+  const openDraft = () => {
+    if (!runDraft) return;
+    const s = runDraft.session;
+    const live = s && plan?.weeks.find(w => w.weekNumber === s.wNum)?.sessions.find(x => x.id === s.id);
+    const draft = !s || (live && live.date === s.date && !live.done && !live.skipped) ? runDraft
+      : { ...runDraft, session: null, sessionOffered: false };
+    if (draft !== runDraft) { setRunDraft(draft); saveRunDraft(user?.id, draft); }
+    goLog(draft);
+  };
+  // One unsaved run at a time: a second recording would overwrite the first.
+  const draftBlocksRecording = () => {
+    if (!runDraft) return false;
+    setShowRecordSheet(false);
+    // Already on screen: reopening would remount the review and drop what was typed.
+    if (!reviewingDraft) openDraft();
+    showToast(t("tracker.minimize.saveFirst"), "info");
+    return true;
+  };
+  const reviewingDraft = tab === "log" && !!logPrefill && logPrefill.source !== "watch" && isRecordedArrival(logPrefill);
+  const discardDraft = () => {
+    if (runDraft?.routeId) void deleteRoute(runDraft.routeId);
+    if (runDraft?.hrRouteId) void deleteRoute(runDraft.hrRouteId);
+    if (runDraft?.routeTmp) removePendingRoute(runDraft.routeTmp);
+    dropDraft(); onLogDone();
+  };
+  // The link is whatever the save screen ended up with: the session the runner arrived on,
+  // or the offered one they didn't decline.
+  const onLogSaved = (saved: Run[], link: { wNum: number; sId: string } | null) => {
+    if (link) {
+      // A race addRuns detected is already linked, and its own toast carries the Undo that also reverts the result.
+      const before = planRef.current?.weeks.find(w => w.weekNumber === link.wNum)?.sessions.find(s => s.id === link.sId);
+      const byDetection = !!before?.done && !!saved[0]?.id && before.runId === saved[0].id;
+      linkSess(link.wNum, link.sId, saved[0]?.id || null);
+      const ticked = before;
+      if (ticked && !byDetection) showToast(t("log.session.ticked", { date: fmt.sht(ticked.date) }), "ok",
+        { label: t("common.undo"), onClick: () => unlinkSess(link.wNum, link.sId) });
+    }
+    // A saved single-run import review (prefill carries the provider extId) confirms the cloud page.
+    if (logPrefill?.extId) void commitCloudScans();
+    if (logPrefill?.source === "gps") offerStretchAfterRun(saved);
+    // Premium only, and only a run saved through the finish/review flow, never a batch or an imported one
+    // (the server refuses those too).
+    if (wantsDebrief(isPremium, logPrefill, saved)) requestDebrief(saved[0]!);
+    if (reviewingDraft) dropDraft();
+  };
+  const requestDebrief = (run: Run) => {
+    const id = run.id;
+    if (!id) return;
+    void coachDebrief(id).then(text => {
+      track("run_debrief", { outcome: text ? "ready" : "none" });
+      if (!text) return;
+      setRuns(prev => {
+        const next = prev.map(r => r.id === id ? { ...r, debrief: text } : r);
+        db.set(STORAGE_KEYS.RUNS, next);
+        return next;
+      });
+      // Never opens a sheet: a quiet toast the runner can ignore (the note stays on the run's detail).
+      if (!recorderOpenRef.current) {
+        showToastRef.current(t("coach.debrief.toast"), "ok",
+          { label: t("coach.debrief.toastAction"), onClick: () => setDetailRun({ ...run, debrief: text }) });
+      }
+    });
   };
   // "What's next?": the post-race trigger is derived from where the runner
   // stands (and waits for anything else that is up); the race-first and manual
   // variants are opened by state. An answer of any kind spends the trigger.
-  const todayStr = ymd(new Date());
+  const todayStr = today;
+  // A lazy surface whose chunk can't load closes itself and says so; the next open retries.
+  const chunkFail = (s: { reset: () => void }, close: () => void) => () => { s.reset(); close(); showToast(t("coach.errors.transport.offline"), "err"); };
   const phaseInfo = planPhase({ plan, settings, participations: races.participations || [], runs }, todayStr);
   const calm = tab === "dash" && !onboarding && !recorderOpen && !achievement && !showSettings && !showCoach && !showRecordSheet
     && !stretchOpen && !detailRun && !feedbackSource && !showRaceForm && !showLiveWatch && !showBackup && !showRestore && !showDeleteAccount
@@ -1362,12 +1510,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const nextSheet = whatsNext ?? (calm && whatsNextDue(phaseInfo, plan, settings.whatsNextFor, todayStr)
     && !autoStartDue({ plan, settings, participations: races.participations || [], runs }, todayStr) ? { variant: "afterRace" as const } : null);
   const nextSheetKm = (nextSheet && "km" in nextSheet ? nextSheet.km : 0) || phaseInfo?.race?.km || Number(settings.distanceKm) || Number(plan?.goal?.distanceKm) || 0;
-  const shared = {openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, stretchLog, openStretch, recorderOpen, availableUpdate, runs, plan, settings, races, catalogue, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, saveRaces, setRaceInPlan, promoteEdition, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: () => setShowRaceForm(true),
+  const shared = {groupNews, spendGroupNews, clearGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, premiumOpen, garminIntroOpen, stretchLog, openStretch, openShareMoment, openYearStory, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, patchSettings, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
     // A {wNum, sId} link opens the tracker from that plan session so the saved
     // run auto-ticks it; a bare call (or an event from onClick={openTracker})
     // opens it unlinked. Guard on shape so a click event never counts as a link.
     openTracker: (link?: unknown) => {
       if (recorderOpen) { setRecorderMinimized(false); return; }
+      if (draftBlocksRecording()) return;
       const l = link && typeof link === "object" && "sId" in link && "wNum" in link ? link as { wNum: number; sId: string; findRouteKm?: number } : null;
       setTrackerLink(l ? { wNum: l.wNum, sId: l.sId } : null);
       setTrackerFindKm(l && typeof l.findRouteKm === "number" && l.findRouteKm > 0 ? l.findRouteKm : undefined);
@@ -1377,7 +1526,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // a plan's cross-training day records here rather than through GPS.
     openIndoor: (link?: unknown) => {
       if (recorderOpen) { setRecorderMinimized(false); return; }
-      const l = link && typeof link === "object" && "sId" in link && "wNum" in link ? link as { wNum: number; sId: string; activity?: RunActivity } : null;
+      if (draftBlocksRecording()) return;
+      const l = link && typeof link === "object" && "sId" in link && "wNum" in link ? link as { wNum: number; sId: string; activity?: RunActivity | undefined } : null;
       setIndoorLink(l ? { wNum: l.wNum, sId: l.sId, activity: l.activity } : null);
       setShowIndoor(true);
     },
@@ -1389,7 +1539,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       const r = run && typeof run === "object" && "durationSec" in run ? run as Run : null;
       if (r) setDetailRun(r);
     },
-    openCoach, markCoachOverdueIntroSeen,
+    openCoach, openCoachWith, openWeekReview, markCoachOverdueIntroSeen,
     // An interrupted run waiting to be resumed/saved (Dashboard banner). The
     // tracker owns the actual resume/discard; the banner is just the way in.
     recovery: recoveryInfo,
@@ -1403,11 +1553,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Record is a center FAB (an action, not a destination), so the row holds the
   // four real destinations, split 2 / 2 around it.
   return (
-    <div className="bg-slate-900 text-white min-h-screen" style={{fontFamily:"system-ui,-apple-system,sans-serif"}}>
+    <div className="bg-page text-fg min-h-screen" style={{fontFamily:"system-ui,-apple-system,sans-serif"}}>
       {toastP.rendered && <Toast key={toastP.rendered.id} {...toastP.rendered} closing={toastP.closing}/>}
       {celebrate   && <Confetti onDone={() => setCelebrate(false)}/>}
       {onboarding  && <OnboardingWizard settings={settings}
-        catalogue={catalogue} addRace={addRace} addEdition={addEdition}
+        addRace={addRace} addEdition={addEdition}
         refreshCatalogue={refreshCatalogue} showToast={showToast}
         onSaveProgress={(partial, step) => saveSettings({...settings, ...partial, onboardStep: step})}
         onComplete={result => {
@@ -1418,8 +1568,9 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
             const afterRace = recentRace({ plan: null, participations: races.participations, runs, settings: next }, ymd(new Date()));
             // A fitness runner trains in blocks of their own, not towards an invented race.
             savePlan(next.goalKind === "block"
-              ? buildOpenPlan(next, { kind: "block", target: next.openTarget ?? "further", distanceKm: Number(next.distanceKm) || 5 }, { runs, afterRace })
-              : buildPlan(next.raceDate, next.goalSec, next.planSessions, next.distanceKm, next.raceElevation, {recentRuns: runs, style: next.planStyle, level: next.trainingLevel, runWalk: next, recovery: true, afterRace}));
+              ? buildOpenPlan(next, { kind: "block", target: next.openTarget ?? "further", distanceKm: Number(next.distanceKm) || 5 }, { runs, afterRace, startNow: true, races: secondaryRaces(races.participations, null) })
+              : seenHorizon(buildPlan(next.raceDate, next.goalSec, next.planSessions, next.distanceKm, next.raceElevation, {recentRuns: runs, style: next.planStyle, level: next.trainingLevel, runWalk: next, recovery: true, afterRace, startNow: true,
+                races: secondaryRaces(races.participations, next.targetEditionId), mainEditionId: next.targetEditionId ?? null})));
           }
           // A catalogue race picked in onboarding is the training target — also
           // surface it in the Races tab as a wishlist participation (the tab lists
@@ -1428,11 +1579,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
           const joined = findEdition(pickedEdition);
           if (joined && !(races.participations || []).some(p => p.editionId === pickedEdition)) {
             const ed = joined.edition;
-            saveRaces({ ...races, participations: [...(races.participations || []), {
+            const participations = [...(races.participations || []), {
               editionId: ed.id, raceId: joined.raceId, label: editionLabel({ name: String(joined.name) }, ed),
               raceDate: ed.date, distanceKm: ed.distanceKm,
-              status: "wishlist", timeSec: null, runId: null, source: live ? RACE_DAY_SOURCE : "onboarding", notes: "",
-            }] });
+              status: "wishlist" as const, timeSec: null, runId: null, source: live ? RACE_DAY_SOURCE : "onboarding", notes: "",
+            }];
+            // Seen without a toast: the first Home already carries the Coach pointer, and a badge over it hid the greeting.
+            commitRaces({ ...races, participations, seenBadges: unlockedIds(computeBadges(runs, participations, stretchLog)) });
           }
           setOnboarding(false);
           track("onboarding_completed", {intent: live ? "live" : settings.intent || "race"});
@@ -1448,84 +1601,91 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         onStretch={() => openStretch()}
         onClose={() => setShowRecordSheet(false)}/>}
       {stretchOpen && !(stretchOpen.afterRun && achievement) && (
-        <ChunkLoadBoundary fallback={null}
-          onError={() => { setStretchOpen(null); showToast(t("stretch.loadError"), "err"); }}>
-          <Suspense fallback={<div className="fixed inset-0 bg-slate-900 z-50"/>}>
-            <StretchSheet target={stretchOpen.target} weekCount={stretchesThisWeek(stretchLog, new Date())} log={stretchLog}
-              voice={settings.stretchVoice !== false} onVoiceChange={on => patchSettings({ stretchVoice: on })}
-              onComplete={logStretch} onClose={() => setStretchOpen(null)}/>
-          </Suspense>
-        </ChunkLoadBoundary>
+        <LazyGate cover onError={() => { StretchS.reset(); setStretchOpen(null); showToast(t("stretch.loadError"), "err"); }}>
+          <StretchS.C target={stretchOpen.target} weekCount={stretchesThisWeek(stretchLog, dayStart(today))} log={stretchLog}
+            voice={settings.stretchVoice !== false} onVoiceChange={on => patchSettings({ stretchVoice: on })}
+            onComplete={logStretch}
+            onClose={() => { if (stretchOpen.offerReminder) patchSettings({ stretchReminderOffered: true }); setStretchOpen(null); }}
+            reminderOffer={stretchOpen.offerReminder ? <StretchReminderRow settings={settings} saveSettings={saveSettings}/> : undefined}/>
+        </LazyGate>
       )}
-      {showTracker && <LiveRunTracker showToast={showToast} hrMethod={settings.hrMethod} hrOptOut={settings.hrOptOut}
-        initialFindKm={trackerFindKm} session={trackerSession} runs={runs} isPremium={isPremium} onRefreshPremium={onRefreshPremium}
+      {showTracker && <LazyGate cover onError={chunkFail(TrackerS, () => { setShowTracker(false); setRecorderMinimized(false); setTrackerLink(null); setTrackerFindKm(undefined); })}><TrackerS.C showToast={showToast} hrMethod={settings.hrMethod} hrOptOut={settings.hrOptOut}
+        initialFindKm={trackerFindKm} session={trackerSession} runs={runs} plan={plan} participations={races.participations} isPremium={isPremium} premiumOpen={premiumOpen} onRefreshPremium={onRefreshPremium}
         settings={settings} onSettingsPatch={patchSettings}
         minimized={recorderMinimized} onMinimize={() => setRecorderMinimized(true)} onRestore={() => setRecorderMinimized(false)}
         onConfigureHr={page => configureHrFrom("tracker", page)}
-        onDeclineHr={() => saveSettings({ ...settings, hrOptOut: true })}
-        onFinish={prefill => { setShowTracker(false); setRecorderMinimized(false); goLog({ ...prefill, ...chosenOrOffered(trackerLink, prefill) }); setTrackerLink(null); setTrackerFindKm(undefined); }}
-        onClose={() => { setShowTracker(false); setRecorderMinimized(false); setTrackerLink(null); setTrackerFindKm(undefined); }}/>}
-      {showIndoor && <IndoorTracker showToast={showToast} settings={settings} runs={runs} initialActivity={indoorLink?.activity}
+        onDeclineHr={() => patchSettings({ hrOptOut: true })} onHrSetupAsked={() => patchSettings({ hrSetupAsked: true })}
+        onFinish={prefill => { setShowTracker(false); setRecorderMinimized(false); reviewDraft({ ...prefill, ...chosenOrOffered(trackerLink, prefill) }); setTrackerLink(null); setTrackerFindKm(undefined); }}
+        onClose={() => { setShowTracker(false); setRecorderMinimized(false); setTrackerLink(null); setTrackerFindKm(undefined); }}/></LazyGate>}
+      {showIndoor && <LazyGate cover onError={chunkFail(IndoorS, () => { setShowIndoor(false); setRecorderMinimized(false); setIndoorLink(null); })}><IndoorS.C showToast={showToast} settings={settings} runs={runs} plan={plan} participations={races.participations} session={indoorSession} initialActivity={indoorLink?.activity}
         minimized={recorderMinimized} onMinimize={() => setRecorderMinimized(true)} onRestore={() => setRecorderMinimized(false)}
         onConfigureHr={page => configureHrFrom("indoor", page)}
-        onDeclineHr={() => saveSettings({ ...settings, hrOptOut: true })}
+        onDeclineHr={() => patchSettings({ hrOptOut: true })} onHrSetupAsked={() => patchSettings({ hrSetupAsked: true })}
         // An indoor save can only tick a cross-training day, never that day's
         // easy run — and the GPS tracker above is filtered the other way.
-        onFinish={prefill => { setShowIndoor(false); setRecorderMinimized(false); goLog({ ...prefill, ...chosenOrOffered(indoorLink, prefill) }); setIndoorLink(null); }}
-        onClose={() => { setShowIndoor(false); setRecorderMinimized(false); setIndoorLink(null); }}/>}
-      {showLiveWatch && <LiveWatchModal row={liveRun.row} onClose={() => setShowLiveWatch(false)}/>}
-      {showBackup && <BackupModal
+        onFinish={prefill => { setShowIndoor(false); setRecorderMinimized(false); reviewDraft({ ...prefill, ...chosenOrOffered(indoorLink, prefill) }); setIndoorLink(null); }}
+        onClose={() => { setShowIndoor(false); setRecorderMinimized(false); setIndoorLink(null); }}/></LazyGate>}
+      {showLiveWatch && <LazyGate cover onError={chunkFail(LiveWatchS, () => setShowLiveWatch(false))}><LiveWatchS.C row={liveRun.row} onClose={() => setShowLiveWatch(false)}/></LazyGate>}
+      {showBackup && <LazyGate onError={chunkFail(BackupS, () => setShowBackup(false))}><BackupS.C
         data={{runs, plan, settings, races, userContext, ...(stretchLog.length ? {stretchLog} : {}), ...(backupRoutes.length ? {routes: backupRoutes} : {})}}
-        onClose={() => setShowBackup(false)}/>
+        onClose={() => setShowBackup(false)}/></LazyGate>
       }
-      {showRestore && <RestoreModal onRestore={handleRestore}     onClose={() => setShowRestore(false)}/>}
-      {showSettings && <SettingsModal
+      {yearStory && <YearStoryGate runs={runs} participations={races?.participations || []} stretch={stretchLog} year={yearStory.year} today={yearStory.today} showToast={showToast} onClose={() => setYearStory(null)}/>}
+      {shareMoment && <MomentShareGate moment={shareMoment.moment} entry={shareMoment.entry} showToast={showToast} onClose={() => setShareMoment(null)}/>}
+      {showRestore && <LazyGate onError={chunkFail(RestoreS, () => setShowRestore(false))}><RestoreS.C onRestore={handleRestore}     onClose={() => setShowRestore(false)}/></LazyGate>}
+      {showSettings && <LazyGate cover onError={() => { SettingsS.reset(); closeSettings(); showToast(t("coach.errors.transport.offline"), "err"); }}><SettingsS.C
         settings={settings} saveSettings={saveSettings} userContext={userContext} saveUserContext={saveUserContext} showToast={showToast}
-        scanImportsNow={shared.scanImportsNow} user={user} plan={plan} initialPage={settingsPage ?? undefined}
-        onBackup={()  => { leaveSettings(); exportData(); }}
+        scanImportsNow={shared.scanImportsNow} user={user} plan={plan} reminderCtx={reminderCtx} initialPage={settingsPage ?? undefined}
+        publicName={publicName} onPublicNameSaved={setPublicName} clearGroupNews={clearGroupNews}
+        isPremium={isPremium} premiumOpen={premiumOpen} premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium}
+        canRate={!!reviewChannel?.link} onRate={review.rateFromSettings}
+        onBackup={()  => { leaveSettings(); void exportData(); }}
         onRestore={() => { leaveSettings(); setShowRestore(true); }}
         onSignOut={signOutClearingReminders}
         onOpenCoach={plan ? () => { leaveSettings(); openCoach(null, "settings"); } : undefined}
         onImportFile={() => { leaveSettings(); goImport(); }}
         onFeedback={() => openFeedback("settings")}
         onDeleteAccount={() => { leaveSettings(); setShowDeleteAccount(true); }}
-        onClose={closeSettings}/>}
-      {showDeleteAccount && <DeleteAccountModal
+        onClose={closeSettings}/></LazyGate>}
+      {showDeleteAccount && <LazyGate onError={chunkFail(DeleteAccountS, () => setShowDeleteAccount(false))}><DeleteAccountS.C
         onSignOut={signOutClearingReminders}
-        onClose={() => setShowDeleteAccount(false)}/>}
+        onClose={() => setShowDeleteAccount(false)}/></LazyGate>}
       {showCoach && plan && (
-        // A stale-chunk / transient network failure loading the lazy CoachChat
-        // module must not white-screen the app: close the modal and toast instead
-        // (unmounting resets the boundary so re-opening retries the import).
-        <ChunkLoadBoundary fallback={null}
-          onError={() => { setShowCoach(false); showToast(t("coach.errors.transport.offline"), "err"); }}>
-          <Suspense fallback={<div className="fixed inset-0 bg-slate-900 z-50"/>}>
-            <CoachChat plan={plan} onApplyPlan={applyCoachPlan} sessionContext={coachSession}
-              appendUserContext={appendUserContext} showToast={showToast}
-              onFeedback={() => openFeedback("coach")} onClose={() => setShowCoach(false)}
-              onNavigate={goCoachLink} resume={coachResume} onSuspend={setCoachResume}/>
-          </Suspense>
-        </ChunkLoadBoundary>
+        <LazyGate cover onError={chunkFail(CoachS, () => setShowCoach(false))}>
+          <CoachS.C plan={plan} garminData={garminData} onApplyPlan={applyCoachPlan} sessionContext={coachSession}
+            appendUserContext={appendUserContext} showToast={showToast}
+            onFeedback={() => openFeedback("coach")} onClose={() => setShowCoach(false)}
+            onNavigate={goCoachLink} resume={coachResume} onSuspend={setCoachResume}
+            reviewWeek={coachReviewWeek} initialDraft={coachDraft}
+            onOpenPremium={isPremium || premiumOpen ? () => { setShowCoach(false); openSettings("premium"); } : undefined}
+            onReviewShown={week => patchSettings({ weeklyReviewSeen: week })}/>
+        </LazyGate>
       )}
-      {showRaceForm && <RaceFormModal
-        catalogue={catalogue} addRace={addRace} addEdition={addEdition}
+      {showRaceForm && <LazyGate onError={chunkFail(RaceFormS, () => setRaceForm(null))}><RaceFormS.C
+        addRace={addRace} addEdition={addEdition}
         onContributed={refreshCatalogue} showToast={showToast} onCreated={undefined}
-        onClose={() => setShowRaceForm(false)}/>}
-      {detailRun && <RunDetailModal run={detailRun} settings={settings} runs={runs} onClose={() => setDetailRun(null)}/>}
+        onUseExisting={raceForm?.onPicked} onClose={() => setRaceForm(null)}/></LazyGate>}
+      {detailRun && <LazyGate cover onError={chunkFail(RunDetailS, () => setDetailRun(null))}><RunDetailS.C run={detailRun} settings={settings} runs={runs} plan={plan} participations={races.participations} showToast={showToast} onCheers={onCheers} onOpenSharedCards={() => { setDetailRun(null); openSettings("sharedCards"); }} onClose={() => setDetailRun(null)}
+        {...(detailRun.id ? { onEdit: () => setEditingDetail(true) } : {})}/></LazyGate>}
+      {detailRun?.id && editingDetail && <LazyGate onError={chunkFail(EditRunS, () => setEditingDetail(false))}><EditRunS.C run={detailRun}
+        onSave={(patch: RunPatch) => { updateRun(detailRun.id!, patch); setDetailRun(d => (d ? { ...d, ...patch } : d)); }}
+        onClose={() => setEditingDetail(false)}/></LazyGate>}
       {achievement && <RunAchievementSheet {...achievement} onClose={() => setAchievement(null)}/>}
+      <StorePrompts calm={calm && !nextSheet} update={availableUpdate} runs={runs}
+        reviewChannel={reviewChannel} reviewState={settings.reviewPrompt} reviewMoment={review.moment} onMomentSpent={review.spendMoment}/>
       {/* After the achievement sheet, never stacked on it. Spent on any answer. */}
-      {nextSheet && !achievement && <WhatsNextSheet key={nextSheet.variant} variant={nextSheet.variant}
+      {nextSheet && !achievement && <LazyGate onError={chunkFail(WhatsNextS, () => setWhatsNext(null))}><WhatsNextS.C key={nextSheet.variant} variant={nextSheet.variant}
         label={"label" in nextSheet ? nextSheet.label : undefined} kmRef={nextSheetKm}
         recap={nextSheet.variant === "raceFirst" ? null : blockRecap({ plan, runs, today: todayStr, settings,
           race: phaseInfo?.race ? { date: phaseInfo.race.date, runId: phaseInfo.raceRunId } : null })}
         blockRunner={!!plan && goalKind(plan) !== "race"} participations={races.participations || []} runs={runs}
-        onAnswer={(a, f) => startNextGoal(a, f, nextSheet.variant, nextSheetKm)}/>}
+        onAnswer={(a, f) => startNextGoal(a, f, nextSheet.variant, nextSheetKm)}/></LazyGate>}
 
       {/* The one-time pointer at the header's Coach pill (seeded at onboarding
           completion). Home only, and gated on `plan` exactly like the pill it
           points at — with no plan there is no pill to point to. */}
       {plan && !onboarding && tab === "dash" && settings.coachIntroSeen === false && (
-        <Coachmark title={t("app.coachmark.title")} body={t("app.coachmark.body")}
+        <Coachmark hint="coach_intro" title={t("app.coachmark.title")} body={t("app.coachmark.body")}
           cta={t("app.coachmark.cta")} onDismiss={markCoachIntroSeen}/>
       )}
 
@@ -1544,18 +1704,19 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
           stack on a fresh account's first Home. */}
       {!onboarding && tab === "dash" && settings.feedbackIntroSeen === false
         && settings.coachIntroSeen !== false && (
-        <Coachmark anchor="feedback" title={t("feedback.coachmark.title")}
+        <Coachmark hint="feedback_intro" anchor="feedback" title={t("feedback.coachmark.title")}
           body={t("feedback.coachmark.body")} cta={t("app.coachmark.cta")}
           onDismiss={markFeedbackIntroSeen}/>
       )}
 
-      <header className="fixed top-0 inset-x-0 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 z-20"
+      <header className="fixed top-0 inset-x-0 bg-page border-b border-line-subtle flex items-center justify-between px-4 z-20"
         style={{height:"calc(44px + var(--safe-top))", paddingTop:"var(--safe-top)"}}>
         {/* The brand mark doubles as the way Home from anywhere. No aria-label:
             the wordmark beside it is the accessible name. */}
+        {/* oxlint-disable-next-line local/no-raw-button -- the header brand mark is the wordmark itself */}
         <button onClick={goHome} title={t("app.header.home")}
-          className="flex items-center gap-1.5 -mx-1 px-1 py-1 rounded-lg hover:bg-slate-800 transition-colors">
-          <BrandLogo size={15} className="text-orange-400"/>
+          className="flex items-center gap-1.5 -mx-1 px-1 py-1 rounded-lg hover:bg-surface transition-colors">
+          <BrandLogo size={15} className="text-accent-fg"/>
           <span translate="no" className="text-sm font-semibold">Running Coach</span>
         </button>
         <div className="flex items-center gap-2">
@@ -1566,40 +1727,42 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
             // Labelled, not icon-only: a speech bubble alone doesn't say "AI
             // coach". The cog beside it stays bare on purpose — see the comment
             // there. No aria-label: the visible text is the accessible name.
+            // oxlint-disable-next-line local/no-raw-button -- header pill sized to the 44px app bar, outside the button sizes
             <button onClick={() => openCoach(null, "header")} title={t("app.header.coachTitle")}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-orange-400 hover:text-orange-300 rounded-full border border-orange-500/50 bg-orange-500/10 hover:bg-orange-500/20 transition-colors">
+              className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-semibold text-accent-fg hover:text-accent-fg-soft rounded-full border border-accent/50 bg-accent/10 hover:bg-accent/20 transition-colors">
               <MessageCircle size={14}/>{t("app.header.coach")}
             </button>
           )}
+          {/* oxlint-disable-next-line local/no-raw-button -- bordered header icon paired with the Coach pill */}
           <button onClick={openSettings} aria-label={t("app.header.settings")}
-            className="flex items-center justify-center text-slate-400 hover:text-white p-1.5 rounded-lg border border-slate-700 hover:border-slate-500 hover:bg-slate-800 transition-colors">
+            className="flex items-center justify-center text-fg-muted hover:text-fg p-1.5 rounded-lg border border-line hover:border-line-hover hover:bg-surface transition-colors">
             <Settings size={15}/>
           </button>
         </div>
       </header>
 
-      <div key={`${tab}:${homeNonce}`} className="animate-view-fade" style={{paddingTop:"calc(44px + var(--safe-top))", paddingBottom:`calc(64px + var(--safe-bottom)${recorderMinimized ? " + 80px" : ""})`}}>
+      <div key={`${tab}:${homeNonce}`} className="animate-view-fade" style={{paddingTop:"calc(44px + var(--safe-top))", paddingBottom:`calc(64px + var(--safe-bottom)${recorderMinimized || (runDraft && !reviewingDraft) ? " + 80px" : ""})`}}>
         {tab === "dash"  && <Dashboard  {...shared}/>}
         {tab === "plan"  && <PlanView   {...shared} planPrefill={planPrefill} clearPlanPrefill={() => setPlanPrefill(null)}
-          openEditNonce={planEditNonce}/>}
-        {tab === "log"   && <LogView    {...shared} key={prefillVer} prefill={logPrefill} openImport={logImportOpen}
-          onSaved={(saved, link) => {
-            // The link is whatever the form ended up with: the session the
-            // runner arrived on, or the offered one they didn't decline.
-            if (link) linkSess(link.wNum, link.sId, saved[0]?.id || null);
-            // A saved single-run import review (prefill carries the provider
-            // extId) confirms the cloud page — release its deferred ack.
-            if (logPrefill?.extId) commitCloudScans();
-            if (logPrefill?.source === "gps") offerStretchAfterRun(saved);
-          }}
-          onDone={() => { setLogPrefill(null); setTab("dash"); }}/>}
-        {tab === "races" && <RacesView {...shared}/>}
-        {tab === "progress" && <ProgressView {...shared} initialSub={progressSub} navKey={progressNonce}/>}
+          openEditNonce={planEditNonce} openChangeNonce={planChangeNonce}/>}
+        {tab === "log" && (isRecordedArrival(logPrefill)
+          ? <RunReview addRuns={addRuns} key={prefillVer} prefill={logPrefill!} onSaved={onLogSaved} onDone={onLogDone}
+              {...(reviewingDraft ? { onDiscard: discardDraft } : {})}/>
+          : <LogView {...shared} key={prefillVer} prefill={logPrefill} openImport={logImportOpen} onSaved={onLogSaved} onDone={onLogDone}/>)}
+        {tab === "races" && <LazyGate onError={chunkFail(RacesS, () => setTabState("dash"))}><RacesS.C {...shared} pendingGroupJoin={pendingGroupJoin} onGroupJoinClosed={endGroupJoin} onGroupJoinResolved={() => clearLandingIntent()}
+          openEditionId={openGroupEdition} onEditionOpened={() => setOpenGroupEdition(null)}/></LazyGate>}
+        {tab === "progress" && <LazyGate onError={chunkFail(ProgressS, () => setTab("dash"))}><ProgressS.C {...shared} initialSub={progressSub} navKey={progressNonce}/></LazyGate>}
       </div>
 
       {!onboarding && !showTracker && !showIndoor && (
         <FeedbackButton collapsed={settings.feedbackSent === true}
           onClick={() => openFeedback(feedbackSourceForTab(tab))}/>
+      )}
+
+      {runDraft && !reviewingDraft && !recorderOpen && !onboarding && (
+        <MinimizedRecorderBar state="stopped" title={t(runDraft.source === "indoor" ? "tracker.minimize.stoppedSession" : "tracker.minimize.stopped")}
+          detail={[runDraft.km ? `${runDraft.km} km` : "", fmt.dur(runDraft.durationSec || 0)].filter(Boolean).join(" · ")}
+          onOpen={openDraft}/>
       )}
 
       <BottomNav

@@ -1,14 +1,26 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ChevronDown, Plus } from "lucide-react";
+import { ToggleSwitch } from "../components/ToggleSwitch";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Eyebrow } from "../components/ui/Eyebrow";
+import { Field } from "../components/ui/Field";
+import { Notice } from "../components/ui/Notice";
+import { RadioRow } from "../components/ui/RowButton";
+import { Segmented } from "../components/ui/Segmented";
+import { Tag, type TagTone } from "../components/ui/Tag";
+import { ArrowLeft, ChevronDown, Lightbulb, Plus, SlidersHorizontal, X } from "lucide-react";
 import { dayName } from "../i18n";
-import { fmt, ymd } from "../utils/format";
+import { addDays, fmt, ymd } from "../utils/format";
 import { runnerAge } from "../utils/hr";
-import { secondaryRaces } from "../utils/races";
-import { routeSuggestEnabled } from "../constants";
-import { canShowPremiumTeaser } from "../premium";
+import { editionLabel, findEdition, secondaryRaces } from "../utils/races";
+import { INPUT_CLS, INPUT_ERR_CLS, routeSuggestEnabled } from "../constants";
+import { WhyField } from "../components/WhyField";
+import { whyNow, whyForGoal } from "../utils/why";
 import { GoalConfigurator } from "../components/GoalConfigurator";
 import { PlanInfo } from "../components/PlanInfo";
+import { HorizonNote } from "../components/HorizonNote";
+import type { HorizonCheck } from "../utils/horizon";
 import { StylePicker } from "../components/StylePicker";
 import { runWalkConfig, type RunWalkConfig } from "../utils/runwalk";
 import { AvailabilityEditor } from "../components/AvailabilityEditor";
@@ -16,22 +28,28 @@ import { PlanSessionRow } from "../components/PlanSessionRow";
 import { SessionEditSheet, type SessionEditTarget } from "../modals/SessionEditSheet";
 import { addSlot, isEditableSession, type SessionEdit } from "../utils/planEdit";
 import { RebuildPreview } from "../components/RebuildPreview";
+import { ChangePlanSheet, type ChangePlanChoice } from "../modals/ChangePlanSheet";
+import { DidItSheet } from "../modals/DidItSheet";
+import { ReconcileSheet } from "../modals/ReconcileSheet";
+import { candidateRuns, canMoveSessionTo } from "../utils/sessionMatch";
+import { track } from "../telemetry";
 import { styleMeta, isStyleId, recommendStyle, stylePacing, type StyleId } from "../utils/planStyles";
 import { sessionsFromSimple, clampDays, isBand, type AvailabilityMode, type DurationBand } from "../utils/availability";
-import type { CoachSessionContext, CoachSource, OpenTarget, Plan, PlanPrefill, PlanWeek, RacesState, Run, RunActivity, SettingsPage, SettingsState, ToastAction } from "../types";
-import { canRecordSession, carryProgress, isElapsedWeek, planSessionPrefill, sessionRecorderActivity, startOfToday, weekStart, type BuildPlanOptions, type PlanSessionInput } from "../utils/plan";
+import type { CoachSessionContext, CoachSource, OpenTarget, Plan, PlanPrefill, PlanSession, PlanWeek, RacesState, Run, RunActivity, SettingsPage, SettingsState, ToastAction } from "../types";
+import { canRecordSession, carryProgress, isElapsedWeek, planSessionPrefill, sessionRecorderActivity, weekStart, type BuildPlanOptions, type PlanSessionInput } from "../utils/plan";
 import { overdueByWeek } from "../utils/overdue";
 import { planPhase } from "../utils/planPhase";
 import { recentRace, goalKind } from "../utils/recovery";
 import { buildOpenPlan, openSettingsPatch } from "../utils/openPlan";
 import { OPEN_TARGETS } from "../utils/openBlocks";
 import { diffPlans } from "../utils/planDiff";
+import { dayStart, useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 // The plan list shows weeks still ahead first and pushes finished ones to the
 // bottom, so "now" is always at the top without having to scroll to it. A
 // rebuild keeps up to 8 elapsed weeks, so `past` is a real list, not a stub.
-const splitWeeks = (plan: Plan | null) => {
-  const today = startOfToday();
+const splitWeeks = (plan: Plan | null, today: Date) => {
   const weeks = plan?.weeks || [];
   return {
     upcoming: weeks.filter(w => !isElapsedWeek(w, today)),
@@ -41,12 +59,12 @@ const splitWeeks = (plan: Plan | null) => {
 
 const sameWeekGrid = (a: Plan | null, b: Plan | null) =>
   !!a && !!b && a.weeks.length === b.weeks.length &&
-  a.weeks.every((w, i) => w.weekNumber === b.weeks[i].weekNumber && w.startDate === b.weeks[i].startDate);
+  a.weeks.every((w, i) => w.weekNumber === b.weeks[i]!.weekNumber && w.startDate === b.weeks[i]!.startDate);
 
 // The week we auto-expand and label "week n of m": the current one, else the
 // next one up (plan not started yet), else the last (race already run).
-const focusWeek = (plan: Plan | null): number | null => {
-  const { upcoming, past } = splitWeeks(plan);
+const focusWeek = (plan: Plan | null, today: Date): number | null => {
+  const { upcoming, past } = splitWeeks(plan, today);
   return upcoming[0]?.weekNumber ?? past[past.length - 1]?.weekNumber ?? null;
 };
 
@@ -70,34 +88,44 @@ type PlanViewProps = {
   toggleSess: (weekNumber: number, sessionId: string) => void;
   skipSess: (weekNumber: number, sessionId: string) => void;
   editSession: (edit: SessionEdit, warnings: number) => void;
+  // Names the saved run that settled a session ("I did it" → a run already saved).
+  linkSess?: (weekNumber: number, sessionId: string, runId: string, date?: string) => void;
   openSettings: (page?: SettingsPage) => void;
   openCoach: (session?: CoachSessionContext | null, source?: CoachSource) => void;
   openTracker: (link?: { wNum: number; sId: string; findRouteKm?: number }) => void;
-  openIndoor: (link?: { wNum: number; sId: string; activity?: RunActivity }) => void;
+  openIndoor: (link?: { wNum: number; sId: string; activity?: RunActivity | undefined }) => void;
   goLog: (prefill: Partial<Run>) => void;
   showToast: (msg: string, type?: string, action?: ToastAction) => void;
+  updatePlanDays?: (planSessions: PlanSessionInput[]) => void;
+  updateTargetGoal?: (goalSec: number) => void;
+  horizonNote?: HorizonCheck | null;
+  dismissHorizon?: () => void;
   planPrefill?: PlanPrefill | null;
   clearPlanPrefill?: () => void;
   // Bumped when the coach's "change your goal" link is followed: the view opens
   // in its editor, on the goal section, instead of the plan being questioned.
   openEditNonce?: number;
-  // "Find a route" is premium-only; free users reach the teaser inside the
-  // tracker, except on iOS where the entry point is hidden entirely.
+  // Bumped by a "Change my plan" door elsewhere (Home): the view opens on its sheet.
+  openChangeNonce?: number;
+  // "Find a route" is premium; a free runner in the cohort reaches the tracker's taste or teaser, never the working finder.
   isPremium?: boolean;
+  // Premium affordances may show for this account (feature flag).
+  premiumOpen?: boolean;
   // Opens the "What's next?" sheet (manual variant) from the finished-plan button.
   openWhatsNext?: () => void;
 };
 
 // A race date already behind us is not a draft worth keeping: the editor opens empty.
-const futureDate = (d: string) => (d && d < ymd(new Date()) ? "" : d);
-const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); };
+const futureDate = (d: string, today: string) => (d && d < today ? "" : d);
 
 type PlanDraftValue = string | number;
 type EditSection = "goal" | "avail" | "style" | null;
 type PendingBuild = { plan: Plan; settings: SettingsState };
 
-export function PlanView({plan, settings, runs, races, savePlan, restorePlan, saveSettings, buildPlan, toggleSess, skipSess, editSession, openSettings, openCoach, openTracker, openIndoor, goLog, showToast, planPrefill, clearPlanPrefill, openEditNonce, isPremium = false, openWhatsNext}: PlanViewProps) {
+export function PlanView({plan, settings, runs, races, savePlan, restorePlan, saveSettings, buildPlan, toggleSess, skipSess, editSession, linkSess, openSettings, openCoach, openTracker, openIndoor, goLog, showToast, planPrefill, clearPlanPrefill, openEditNonce, openChangeNonce, isPremium = false, premiumOpen = false, openWhatsNext, updatePlanDays, updateTargetGoal, dismissHorizon, horizonNote}: PlanViewProps) {
   const { t } = useTranslation();
+  const todayStr = useToday();
+  const today = dayStart(todayStr);
 
   // Plan-card / edit-screen summary strings. Closures so they capture `t`
   // directly rather than threading i18next's overloaded TFunction through helpers.
@@ -118,21 +146,29 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       : sessions.slice().sort((a, b) => a.dayOffset - b.dayOffset).map(s => dayName(s.dayOffset) + " " + fmt.mins(s.minutes)).join(" · ");
   // Expanded week, by weekNumber — not by list position, which past-weeks-last
   // reordering makes meaningless.
-  const [exp,          setExp]         = useState<number | null>(() => focusWeek(plan));
+  const [exp,          setExp]         = useState<number | null>(() => focusWeek(plan, today));
   // Session card expanded to its coach-notes breakdown (one at a time).
   const [openSess,     setOpenSess]    = useState<string | null>(null);
   // A promote ("Set as target") opens the edit screen pre-filled.
   const [editing,      setEditing]     = useState(!!planPrefill || !!openEditNonce);
+  // Set when an edit opens on a draft that can't build (a past race date): the goal shows too, for the whole edit.
+  const [goalForced,   setGoalForced]  = useState(false);
   // Which accordion section is expanded on the edit screen (one at a time).
   const [editSection,  setEditSection] = useState<EditSection>("goal");
+  // The "Change my plan" sheet, and the hint it leaves when "Just one session" was picked.
+  const [changing,     setChanging]    = useState(!!plan && !!openChangeNonce && !planPrefill);
+  const [sessionHint,  setSessionHint] = useState(0);
+  const weeksRef = useRef<HTMLDivElement>(null);
   // A build that would replace an existing plan waits here until the runner
   // has seen what it changes (RebuildPreview).
   const [pending,      setPending]     = useState<PendingBuild | null>(null);
 
   // ── Edit drafts ─────────────────────────────────────────────────────────
   const [draft,        setDraft]       = useState<PlanSessionInput[]>(settings.planSessions || [{dayOffset:2,minutes:30},{dayOffset:6,minutes:60}]);
-  const [draftDate,    setDraftDate]   = useState<string>(planPrefill?.raceDate ?? futureDate(settings.raceDate));
-  const [draftGoal,    setDraftGoal]   = useState<PlanDraftValue>(planPrefill ? "" : settings.goalSec);
+  const [draftDate,    setDraftDate]   = useState<string>(planPrefill?.raceDate ?? futureDate(settings.raceDate, todayStr));
+  const [draftGoal,    setDraftGoal]   = useState<PlanDraftValue>(planPrefill ? planPrefill.goalSec || "" : settings.goalSec);
+  const [draftWhy,     setDraftWhy]    = useState(whyNow(settings));
+  const [whyTouched,   setWhyTouched]  = useState(false);
   const [draftDist,    setDraftDist]   = useState<PlanDraftValue>(planPrefill?.distanceKm ?? (settings.distanceKm || ""));
   const [draftElev,    setDraftElev]   = useState<PlanDraftValue>(planPrefill?.raceElevation ?? (settings.raceElevation || 0));
   const [draftStyle,   setDraftStyle]  = useState<StyleId | null>(isStyleId(settings.planStyle) ? settings.planStyle : null);
@@ -158,6 +194,9 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   // The concrete sessions the current draft resolves to (Simple mode synthesises them).
   const resolvedSessions = draftMode === "simple" ? sessionsFromSimple(draftDays, draftBand) : draft;
 
+  // "I did it" on a session, and its "a run I already saved" follow-up.
+  const [didIt, setDidIt] = useState<(PlanSession & { wNum: number }) | null>(null);
+  const [reconciling, setReconciling] = useState<(PlanSession & { wNum: number }) | null>(null);
   // The runner's own session editor (add or edit), when open.
   const [editTarget,   setEditTarget]  = useState<SessionEditTarget | null>(null);
 
@@ -166,7 +205,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const [prevPlan, setPrevPlan] = useState<Plan | null>(plan);
   if (plan !== prevPlan) {
     setPrevPlan(plan);
-    if (!sameWeekGrid(prevPlan, plan)) setExp(focusWeek(plan));
+    if (!sameWeekGrid(prevPlan, plan)) setExp(focusWeek(plan, today));
   }
 
   // A promote ("Set as target") prefills the edit screen with a catalogue edition.
@@ -178,7 +217,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       setDraftDate(planPrefill.raceDate);
       setDraftDist(planPrefill.distanceKm);
       setDraftElev(planPrefill.raceElevation || 0);
-      setDraftGoal("");
+      setDraftGoal(planPrefill.goalSec || "");
       setEditSection("goal");
       setEditing(true);
     }
@@ -192,8 +231,10 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const openEdit = (section: EditSection) => {
     const ps = plan?.planSessions || settings.planSessions || [];
     setDraft(ps.slice());
-    setDraftDate(futureDate(settings.raceDate));
+    setDraftDate(futureDate(settings.raceDate, todayStr));
     setDraftGoal(settings.goalSec);
+    setDraftWhy(whyNow(settings));
+    setWhyTouched(false);
     setDraftDist(settings.distanceKm || "");
     setDraftElev(settings.raceElevation || 0);
     setDraftStyle(isStyleId(settings.planStyle) ? settings.planStyle : null);
@@ -204,9 +245,33 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     setDraftKind(openNow ? "improve" : "race");
     setDraftTarget(plan?.goal?.target ?? settings.openTarget ?? "healthy");
     setDraftLight(!!(plan?.goal?.light ?? settings.lightPlan));
+    const seededDate = futureDate(settings.raceDate, todayStr);
+    setGoalForced(!openNow && !(seededDate > todayStr && !!settings.distanceKm));
     setEditSection(section);
     setEditing(true);
   };
+
+  // A door elsewhere asked for the goal editor or the sheet while this view was already mounted.
+  const [prevEditNonce, setPrevEditNonce] = useState(openEditNonce);
+  if (openEditNonce !== prevEditNonce) {
+    setPrevEditNonce(openEditNonce);
+    if (openEditNonce && plan && !promoting) { setChanging(false); openEdit("goal"); }
+  }
+  const [prevChangeNonce, setPrevChangeNonce] = useState(openChangeNonce);
+  if (openChangeNonce !== prevChangeNonce) {
+    setPrevChangeNonce(openChangeNonce);
+    if (openChangeNonce && plan && !promoting) { setEditing(false); setChanging(true); }
+  }
+
+  const pickChange = (choice: ChangePlanChoice) => {
+    track("plan_change_picked", { choice });
+    if (choice === "coach") openCoach(null, "change_plan");
+    else if (choice === "session") { setExp(focusWeek(plan, today)); setSessionHint(n => n + 1); }
+    else openEdit(choice);
+  };
+  useEffect(() => {
+    if (sessionHint) weeksRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [sessionHint]);
 
   // Build (or rebuild) the plan from the current drafts. Replacing a plan goes
   // through the preview first; nothing is persisted until it is applied.
@@ -223,8 +288,8 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       // Keep improving: no race, no date. The reference distance sets the pace and the long runs.
       const choice = { kind: (plan?.goal?.kind === "block" ? "block" : "open") as "block" | "open", target: draftTarget, light: draftLight,
         distanceKm: Number(draftDist) || Number(settings.distanceKm) || 10 };
-      nextSettings = {...settings, planSessions: ps, planStyle: style, ...ratio, ...availMeta, ...openSettingsPatch(choice)};
-      built = buildOpenPlan(nextSettings, choice, {runs, races: secondaryRaces(races?.participations || [], null), afterRace});
+      nextSettings = {...settings, planSessions: ps, planStyle: style, ...whyForGoal(settings, draftWhy, "", sameGoal || whyTouched), ...ratio, ...availMeta, ...openSettingsPatch(choice)};
+      built = buildOpenPlan(nextSettings, choice, {runs, races: secondaryRaces(races?.participations || [], null), afterRace, startNow: !plan});
     } else {
       const date = draftDate    || settings.raceDate;
       const goal = draftGoal    || settings.goalSec;
@@ -235,10 +300,11 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
       const sameAsTarget  = date === settings.raceDate && Number(dist) === Number(settings.distanceKm);
       const targetEditionId = sameAsPrefill ? planPrefill.editionId : (sameAsTarget ? (settings.targetEditionId ?? null) : null);
       nextSettings = {...settings, planSessions: ps, raceDate: date, goalSec: goal, distanceKm: dist, raceElevation: Number(elev) || 0, targetEditionId, planStyle: style,
+        ...whyForGoal(settings, draftWhy, date, sameGoal || whyTouched),
         ...ratio, ...availMeta, ...(openNow ? {goalKind: "race" as const, openTarget: undefined, lightPlan: false} : {})};
       const secRaces = secondaryRaces(races?.participations || [], targetEditionId);
       built = buildPlan(date, goal, ps, dist, elev, {recentRuns: runs, races: secRaces, mainEditionId: targetEditionId, style, level: settings.trainingLevel,
-        recovery: true, afterRace, runWalk: ratio});
+        recovery: true, afterRace, runWalk: ratio, startNow: promoting || !plan});
     }
     // A rebuild re-anchors progress on the calendar date and keeps the weeks
     // buildPlan's next-Monday start can't reach, so the completed count really
@@ -264,150 +330,131 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     } });
   };
 
-  const dateInPast = !!draftDate && draftDate <= ymd(new Date());
+  const dateInPast = !!draftDate && draftDate <= todayStr;
+  // Whether the draft is still the goal the saved reason was written for: no race both ways, or
+  // the same upcoming race (its distance says so without a catalogue link), its date moved or not.
+  const sameGoal = draftKind === "improve" ? !settings.raceDate
+    : !!settings.raceDate && settings.raceDate >= todayStr && !planPrefill
+      && Number(draftDist || settings.distanceKm || 20) === Number(settings.distanceKm);
   const canBuild = draftKind === "improve" ? !!draftDist : !!draftDate && !dateInPast && !!draftDist;
 
   if (plan && pending) {
-    return <RebuildPreview diff={diffPlans(plan, pending.plan, startOfToday())} raceDate={String(pending.settings.raceDate)}
+    return <RebuildPreview diff={diffPlans(plan, pending.plan, today)} raceDate={String(pending.settings.raceDate)}
       onApply={() => commitBuild(pending)} onBack={() => setPending(null)}
-      onKeep={() => { setPending(null); if (promoting) cancelPromote(); else setEditing(false); }}/>;
+      onKeep={() => {
+        // The reason is not part of the plan: keeping the plan must not discard an edit to it.
+        const why = draftWhy.trim();
+        const sameGoal = (draftKind === "race" ? draftDate || settings.raceDate : "") === (settings.raceDate ?? "");
+        if (!promoting && sameGoal && why !== whyNow(settings)) saveSettings({...settings, why, whyFor: settings.raceDate ?? ""});
+        setPending(null); if (promoting) cancelPromote(); else setEditing(false);
+      }}/>;
   }
 
   // ── Edit / setup screen ───────────────────────────────────────────────────
   if (!plan || editing || promoting) {
     const isSetup = !plan && !promoting;
+    // Changing an existing plan shows only the part the runner chose; setup and a promote walk all three.
+    const solo = !!plan && !promoting && !!editSection;
+    const shown = (section: EditSection) => !solo || editSection === section || (section === "goal" && goalForced);
     const ctaLabel = isSetup ? t("plan.setup.generate") : promoting ? t("plan.setup.buildMyPlan") : t("plan.setup.previewChanges");
     const modeToggle = (
-      <div className="flex bg-slate-800 rounded-lg p-0.5 gap-0.5 flex-shrink-0">
-        {(["simple", "custom"] as AvailabilityMode[]).map(m => (
-          <button key={m} type="button" onClick={() => setDraftMode(m)} aria-pressed={draftMode === m}
-            className={"px-3 py-1 rounded-md text-xs font-semibold transition-colors " +
-              (draftMode === m ? "bg-orange-500 text-slate-900" : "text-slate-400 hover:text-slate-200")}>
-            {t("plan.avail.mode." + m)}
-          </button>
-        ))}
-      </div>
+      <Segmented variant="track" className="shrink-0" label={t("plan.edit.availTitle")} value={draftMode} onChange={setDraftMode}
+        options={(["simple", "custom"] as AvailabilityMode[]).map(value => ({ value, label: <span className="px-2">{t("plan.avail.mode." + value)}</span> }))}/>
     );
 
     return (
       <div className="p-4 max-w-lg mx-auto">
         <div className="flex items-center gap-2.5 mt-4 mb-4">
           {plan && (
-            <button onClick={promoting ? cancelPromote : () => setEditing(false)}
-              aria-label={t("common.back")}
-              className="w-[34px] h-[34px] rounded-lg bg-slate-700 flex items-center justify-center text-slate-300 hover:bg-slate-600 transition-colors flex-shrink-0">
-              <ArrowLeft size={18}/>
-            </button>
+            <Button variant="secondary" iconOnly className="shrink-0" onClick={promoting ? cancelPromote : () => setEditing(false)} aria-label={t("common.back")}><ArrowLeft size={18}/></Button>
           )}
-          <h2 className="text-lg font-bold">{isSetup ? t("plan.title") : t("plan.editPlan")}</h2>
+          <h2 className="text-lg font-bold">{isSetup ? t("plan.title") : solo ? t("plan.change.heading." + editSection) : t("plan.change.button")}</h2>
         </div>
 
         {promoting && planPrefill && <PromoteBanner prefill={planPrefill} onCancel={cancelPromote}/>}
-        {isSetup && <p className="text-slate-400 text-sm mb-4">{t("plan.setup.intro")}</p>}
+        {isSetup && <p className="text-fg-muted text-sm mb-4">{t("plan.setup.intro")}</p>}
 
         <div className="space-y-3">
           {/* 1 · Goal */}
-          <AccordionSection num={1} title={t("plan.edit.goalTitle")}
+          {shown("goal") && <AccordionSection bare={solo} num={1} title={t("plan.edit.goalTitle")}
             summary={draftKind === "improve" ? improveSummary(draftTarget, draftDist, draftLight) : goalDraftSummary(draftDist, draftGoal, draftDate, draftElev)}
             expanded={editSection === "goal"} onToggle={() => setEditSection(editSection === "goal" ? null : "goal")}>
-            <div className="flex bg-slate-800 rounded-lg p-0.5 gap-0.5 mb-4">
-              {(["race", "improve"] as const).map(k => (
-                <button key={k} type="button" onClick={() => setDraftKind(k)} aria-pressed={draftKind === k}
-                  className={"flex-1 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors " +
-                    (draftKind === k ? "bg-orange-500 text-slate-900" : "text-slate-400 hover:text-slate-200")}>
-                  {t("plan.goalMode." + k)}
-                </button>
-              ))}
-            </div>
+            <Segmented variant="track" className="mb-4" label={t("plan.edit.goalTitle")} value={draftKind} onChange={setDraftKind}
+              options={(["race", "improve"] as const).map(value => ({ value, label: t("plan.goalMode." + value) }))}/>
             {draftKind === "improve" ? (
               <div className="space-y-4">
-                <p className="text-xs text-slate-400">{t("plan.improve.intro")}</p>
-                <div className="space-y-2">
+                <p className="text-xs text-fg-muted">{t("plan.improve.intro")}</p>
+                <div role="radiogroup" aria-label={t("plan.goalMode.improve")} className="space-y-2">
                   {OPEN_TARGETS.map(tg => (
-                    <button key={tg} type="button" onClick={() => setDraftTarget(tg)} aria-pressed={draftTarget === tg}
-                      className={"w-full text-left rounded-xl border px-3 py-2.5 transition-colors " + (draftTarget === tg
-                        ? "text-orange-300 bg-orange-500/10 border-orange-500/50" : "text-slate-300 border-slate-700 hover:border-slate-600")}>
-                      <span className="block text-sm font-semibold">{t("plan.improve.target." + tg)}</span>
-                      <span className="block text-xs text-slate-400 mt-0.5">{t("plan.improve.targetSub." + tg)}</span>
-                    </button>
+                    <RadioRow key={tg} checked={draftTarget === tg} onClick={() => setDraftTarget(tg)}
+                      title={t("plan.improve.target." + tg)} description={t("plan.improve.targetSub." + tg)}/>
                   ))}
                 </div>
-                <div>
-                  <label className="text-xs text-slate-400 block mb-1.5">{t("plan.improve.distance")}</label>
-                  <input type="number" min="1" max="200" step="0.1" value={draftDist} placeholder={t("plan.setup.distancePlaceholder")}
-                    onChange={e => { const n = parseFloat(e.target.value); setDraftDist(isNaN(n) ? "" : n); }}
-                    className="w-full bg-slate-700 border border-slate-600 rounded-xl p-2.5 text-white text-sm focus:outline-none focus:border-orange-400 placeholder-slate-500"/>
-                  <p className="text-slate-500 text-xs mt-1">{t("plan.improve.distanceHelp")}</p>
+                <Field id="plan-improve-km" label={t("plan.improve.distance")} hint={t("plan.improve.distanceHelp")}>
+                  <input id="plan-improve-km" type="number" min="1" max="200" step="0.1" value={draftDist} placeholder={t("plan.setup.distancePlaceholder")}
+                    aria-describedby="plan-improve-km-hint" onChange={e => { const n = parseFloat(e.target.value); setDraftDist(isNaN(n) ? "" : n); }}
+                    className={INPUT_CLS}/>
+                </Field>
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-fg-soft">{t("plan.improve.light")}</p>
+                    <p className="text-xs text-fg-muted mt-0.5">{t("plan.improve.lightSub")}</p>
+                  </div>
+                  <ToggleSwitch on={draftLight} onToggle={() => setDraftLight(v => !v)} label={t("plan.improve.light")}/>
                 </div>
-                <button type="button" onClick={() => setDraftLight(v => !v)} aria-pressed={draftLight}
-                  className={"w-full text-left rounded-xl border px-3 py-2.5 transition-colors " + (draftLight
-                    ? "text-emerald-300 bg-emerald-500/10 border-emerald-500/40" : "text-slate-300 border-slate-700 hover:border-slate-600")}>
-                  <span className="block text-sm font-semibold">{t("plan.improve.light")}</span>
-                  <span className="block text-xs text-slate-400 mt-0.5">{t("plan.improve.lightSub")}</span>
-                </button>
               </div>
             ) : (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs text-slate-400 block mb-1.5">{t("plan.setup.raceDate")}</label>
-                  <input type="date" value={draftDate || ""} min={tomorrow()} onChange={e => setDraftDate(e.target.value)}
-                    aria-invalid={dateInPast || undefined}
-                    className={"w-full bg-slate-700 border rounded-xl p-2.5 text-white text-sm focus:outline-none focus:border-orange-400 " + (dateInPast ? "border-amber-500/60" : "border-slate-600")}/>
-                  {dateInPast && <p role="alert" className="text-amber-300 text-xs mt-1">{t("plan.setup.dateInPast")}</p>}
-                </div>
-                <div>
-                  <label className="text-xs text-slate-400 block mb-1.5">{t("plan.setup.distance")}</label>
-                  <input type="number" min="1" max="200" step="0.1" value={draftDist} placeholder={t("plan.setup.distancePlaceholder")}
-                    onChange={e => { const n = parseFloat(e.target.value); setDraftDist(isNaN(n) ? "" : n); }}
-                    className="w-full bg-slate-700 border border-slate-600 rounded-xl p-2.5 text-white text-sm focus:outline-none focus:border-orange-400 placeholder-slate-500"/>
-                </div>
-              </div>
-              <div>
-                <label className="text-xs text-slate-400 block mb-1.5">{t("plan.setup.raceElevation")}</label>
-                <input type="number" min="0" max="10000" step="10" value={draftElev} placeholder="0"
-                  onChange={e => { const v = e.target.value; setDraftElev(v === "" ? "" : Math.max(0, parseInt(v) || 0)); }}
-                  className="w-full bg-slate-700 border border-slate-600 rounded-xl p-2.5 text-white text-sm focus:outline-none focus:border-orange-400 placeholder-slate-500"/>
-                <p className="text-slate-500 text-xs mt-1">{t("plan.setup.elevationHelp")}</p>
-              </div>
+              <Field id="plan-race-date" label={t("plan.setup.raceDate")} error={dateInPast && <span role="alert">{t("plan.setup.dateInPast")}</span>}>
+                <input id="plan-race-date" type="date" value={draftDate || ""} min={addDays(todayStr, 1)} onChange={e => setDraftDate(e.target.value)}
+                  aria-invalid={dateInPast || undefined} aria-describedby={dateInPast ? "plan-race-date-err" : undefined}
+                  className={dateInPast ? INPUT_ERR_CLS : INPUT_CLS}/>
+              </Field>
+              <Field id="plan-race-km" label={t("plan.setup.distance")}>
+                <input id="plan-race-km" type="number" min="1" max="200" step="0.1" value={draftDist} placeholder={t("plan.setup.distancePlaceholder")}
+                  onChange={e => { const n = parseFloat(e.target.value); setDraftDist(isNaN(n) ? "" : n); }} className={INPUT_CLS}/>
+              </Field>
+              <Field id="plan-race-elev" label={t("plan.setup.raceElevation")} hint={t("plan.setup.elevationHelp")}>
+                <input id="plan-race-elev" type="number" min="0" max="10000" step="10" value={draftElev} placeholder="0" aria-describedby="plan-race-elev-hint"
+                  onChange={e => { const v = e.target.value; setDraftElev(v === "" ? "" : Math.max(0, parseInt(v, 10) || 0)); }} className={INPUT_CLS}/>
+              </Field>
               <GoalConfigurator distanceKm={draftDist} goalSec={draftGoal} onChange={setDraftGoal}/>
             </div>
             )}
-          </AccordionSection>
+            <div className="mt-4"><WhyField value={sameGoal || whyTouched ? draftWhy : ""} onChange={v => { setDraftWhy(v); setWhyTouched(true); }} race={draftKind === "race"}/></div>
+          </AccordionSection>}
 
           {/* 2 · Availability */}
-          <AccordionSection num={2} title={t("plan.edit.availTitle")}
+          {shown("avail") && <AccordionSection bare={solo} num={2} title={t("plan.edit.availTitle")}
             summary={availDraftSummary(draftMode, draftDays, draftBand, draft)}
             expanded={editSection === "avail"} onToggle={() => setEditSection(editSection === "avail" ? null : "avail")}
-            headerControl={modeToggle}>
+            control={modeToggle}>
             <AvailabilityEditor mode={draftMode} days={draftDays} band={draftBand} sessions={draft}
               distanceKm={draftDist || settings.distanceKm || 20} trainingLevel={settings.trainingLevel}
               onDaysChange={setDraftDays} onBandChange={setDraftBand} onSessionsChange={setDraft}/>
-          </AccordionSection>
+          </AccordionSection>}
 
           {/* 3 · Training style */}
-          <AccordionSection num={3} title={t("plan.edit.styleTitle")}
+          {shown("style") && <AccordionSection bare={solo} num={3} title={t("plan.edit.styleTitle")}
             summary={styleMeta(effectiveStyle).label + (effectiveStyle === "runwalk"
               ? " · " + fmt.interval(draftRatio.runSec) + " / " + fmt.interval(draftRatio.walkSec) : "")}
             expanded={editSection === "style"} onToggle={() => setEditSection(editSection === "style" ? null : "style")}>
             <StylePicker value={effectiveStyle} onChange={setDraftStyle} recommended={recommendedStyle}
               runWalk={draftRatio} onRunWalkChange={setDraftRatio}/>
-          </AccordionSection>
+          </AccordionSection>}
         </div>
 
         {!settings.maxHR && (
+          // oxlint-disable-next-line local/no-raw-button -- a whole warning box that is tappable
           <button type="button" onClick={() => openSettings("training")}
-            className="w-full mt-4 bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 rounded-xl p-3 text-xs text-amber-200 flex gap-2 items-start text-left transition-colors">
-            <span className="flex-shrink-0 text-base leading-none">💡</span>
+            className="w-full mt-4 bg-warn/10 hover:bg-warn/15 border border-warn/25 rounded-xl p-3 text-xs text-warn-fg-pale flex gap-2 items-start text-left transition-colors">
+            <Lightbulb size={14} className="shrink-0 mt-px"/>
             <span>{t("plan.setup.hrNudge")}</span>
           </button>
         )}
 
-        <button onClick={genPlan} disabled={!canBuild}
-          className="w-full mt-4 bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white py-3 rounded-xl font-semibold transition-colors">
-          {ctaLabel}
-        </button>
-        <p className="text-xs text-slate-500 text-center mt-2">
+        <Button size="xl" fullWidth className="mt-4" onClick={genPlan} disabled={!canBuild}>{ctaLabel}</Button>
+        <p className="text-xs text-fg-faint text-center mt-2">
           {promoting ? t("plan.setup.promoteNote") : t("plan.setup.rebuildNote")}
         </p>
       </div>
@@ -418,12 +465,10 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const all  = plan.weeks.flatMap(w => w.sessions);
   const done = all.filter(s => s.done).length;
   const pct  = Math.round((done / all.length) * 100);
-  const today = startOfToday();
-  const todayStr = ymd(today);
   // Same definition of "overdue" the Dashboard card uses, so the two surfaces
   // can never disagree about what is still open (src/utils/overdue.ts).
   const overdueCounts = overdueByWeek(plan, today);
-  const { upcoming, past } = splitWeeks(plan);
+  const { upcoming, past } = splitWeeks(plan, today);
   const ps   = plan.planSessions || settings.planSessions || [];
   const sessInfo = ps.slice()
     .sort((a, b) => a.dayOffset - b.dayOffset)
@@ -440,7 +485,7 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
   const weeksTotal = raceWeekIdx >= 0 ? raceWeekIdx + 1 : plan.weeks.length;
   // Outside every week window: before the plan starts show week 1, after it
   // ends (race passed) show the final week — never "Week 1" of a finished plan.
-  const curWeekNum = Math.min(focusWeek(plan) ?? 1, weeksTotal);
+  const curWeekNum = Math.min(focusWeek(plan, today) ?? 1, weeksTotal);
   const raceMs = new Date(String(plan.raceDate || "") + "T00:00:00").getTime();
   const daysToRace = Number.isFinite(raceMs) ? Math.max(0, Math.round((raceMs - today.getTime()) / 86400000)) : 0;
 
@@ -452,16 +497,28 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     ? improveSummary(openPhase.target, plan.goal?.distanceKm ?? settings.distanceKm, openPhase.light)
     : goalSummaryOf(plan.distanceKm || 20, settings.goalSec, plan.raceElevation || 0, String(plan.raceDate || ""));
   const afterRace = racePhase?.phase === "debrief" || racePhase?.phase === "choosing" || racePhase?.phase === "recovery";
-  const availSummary = settings.availabilityMode === "simple" && settings.availDays
-    ? t("plan.availRow.simpleSummary", { count: settings.availDays, duration: t("plan.avail.simple.band." + (isBand(settings.availTime) ? settings.availTime : "med") + ".word") })
-    : sessInfo;
+  const raceName = (() => {
+    const id = settings.targetEditionId;
+    if (!id) return "";
+    const part = (races?.participations || []).find(p => p.editionId === id);
+    const joined = findEdition(id);
+    return String(part?.label || (joined ? editionLabel({ name: String(joined.name) }) : ""));
+  })();
+  const summaryTitle = openPhase ? goalSummary
+    : t("plan.summary.when", { race: raceName || t("plan.summary.race", { dist: fmt.km(Number(plan.distanceKm) || 0) }), date: fmt.sht(String(plan.raceDate || "")) })
+      + (Number(plan.raceElevation) > 0 ? " · +" + Math.round(Number(plan.raceElevation)) + " m" : "");
+  const daysLine = settings.availabilityMode === "simple" && settings.availDays
+    ? t("plan.summary.days", { count: Number(settings.availDays), duration: t("plan.avail.simple.band." + (isBand(settings.availTime) ? settings.availTime : "med") + ".word") })
+    : ps.length ? t("plan.summary.customDays", { count: ps.length, days: sessInfo }) : "";
+  const goalLine = openPhase ? "" : Number(settings.goalSec) ? t("plan.summary.goal", { goal: fmt.dur(Number(settings.goalSec)) }) : t("plan.summary.noGoal");
+  const summaryLine = [goalLine, daysLine, t("plan.summary.style", { style: styleMeta(planStyle).label })].filter(Boolean).join(" ");
 
-  const phaseClass = (phase?: string) => {
-    if (phase === "TAPER") return "bg-emerald-500/15 text-emerald-400";
-    if (phase === "RECOVERY") return "bg-teal-500/15 text-teal-400";
-    if (phase === "PEAK" || phase === "RACE") return "bg-red-500/15 text-red-400";
-    if (phase === "BUILD") return "bg-yellow-500/15 text-yellow-400";
-    return "bg-sky-500/15 text-sky-400";
+  const phaseTone = (phase?: string): TagTone => {
+    if (phase === "TAPER") return "ok";
+    if (phase === "RECOVERY") return "stretch";
+    if (phase === "PEAK" || phase === "RACE") return "danger";
+    if (phase === "BUILD") return "build";
+    return "info";
   };
 
   // One collapsible week card. Rendered twice — once for the weeks still ahead,
@@ -474,26 +531,26 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
     // Untouched sessions in a week that has already ended — without this a past
     // week nobody ran reads exactly like one that was completed.
     const wOpen  = isPast ? (overdueCounts[wk.weekNumber] || 0) : 0;
-    const wkNumCls = isCurr ? "text-orange-400" : isPast ? "text-slate-600" : "text-slate-200";
-    const wkCardCls = isCurr ? "border-orange-500/50 bg-orange-500/5" : "border-slate-700/60 bg-slate-800/50";
+    const wkNumCls = isCurr ? "text-accent-fg" : isPast ? "text-fg-dim" : "text-fg-soft";
+    const wkCardCls = isCurr ? "border-accent/50 bg-accent/5" : "border-line/60 bg-surface/50";
     const phaseLabel = t("common.phases." + wk.phase, { defaultValue: wk.phase });
     const addDate = isExp && !isPast ? addSlot(plan, wk, todayStr) : null;
 
     return (
-      <div key={wk.weekNumber} className={"rounded-xl border " + wkCardCls}>
+      <div key={wk.weekNumber} className={"rounded-2xl border " + wkCardCls}>
+        {/* oxlint-disable-next-line local/no-raw-button -- week card header that folds the card */}
         <button onClick={() => setExp(isExp ? null : wk.weekNumber)} className="w-full px-4 py-3 flex items-center gap-2 text-left">
-          <span className={"text-[15px] font-bold flex-shrink-0 " + wkNumCls}>{t("plan.week.label", { number: wk.weekNumber })}</span>
-          <span className="text-xs text-slate-400 flex-shrink-0">{fmt.sht(wk.startDate || "")}</span>
-          <span title={phaseLabel} className={"text-[10.5px] font-semibold px-2 py-0.5 rounded-full min-w-0 truncate " + phaseClass(wk.phase)}>{phaseLabel}</span>
-          {isCurr && <span className="text-xs text-orange-400 flex-shrink-0">{t("plan.week.now")}</span>}
-          {wOpen > 0 && (
-            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 bg-amber-400/15 text-amber-300">
-              {t("plan.week.stillOpen", { count: wOpen })}
-            </span>
-          )}
-          <span className="flex-1"/>
-          <span className="text-xs text-slate-400 whitespace-nowrap">{wDone + "/" + wk.sessions.length}</span>
-          <ChevronDown size={15} className={"text-slate-500 transition-transform flex-shrink-0 " + (isExp ? "rotate-180" : "")}/>
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={"text-base font-bold flex-shrink-0 " + wkNumCls}>{t("plan.week.label", { number: wk.weekNumber })}</span>
+            <span className="text-xs text-fg-muted flex-shrink-0">{fmt.sht(wk.startDate || "")}</span>
+            <Tag title={phaseLabel} tone={phaseTone(wk.phase)} className="min-w-0"><span className="truncate">{phaseLabel}</span></Tag>
+            {isCurr && <span className="text-xs text-accent-fg flex-shrink-0">{t("plan.week.now")}</span>}
+            {wOpen > 0 && (
+              <Tag tone="warn" className="shrink-0">{t("plan.week.stillOpen", { count: wOpen })}</Tag>
+            )}
+          </span>
+          <span className="text-xs text-fg-muted whitespace-nowrap">{wDone + "/" + wk.sessions.length}</span>
+          <ChevronDown size={15} className={"text-fg-faint transition-transform flex-shrink-0 " + (isExp ? "rotate-180" : "")}/>
         </button>
 
         {isExp && (
@@ -507,19 +564,20 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
                 onRecord={canRecordSession(s) ? () => (s.type === "OTHER"
                   ? openIndoor({wNum: wk.weekNumber, sId: s.id, activity: sessionRecorderActivity(s)})
                   : openTracker({wNum: wk.weekNumber, sId: s.id})) : undefined}
-                onDone={() => goLog(planSessionPrefill(s, wk.weekNumber))}
+                onDone={() => setDidIt({ ...s, wNum: wk.weekNumber })}
                 onToggleDone={() => toggleSess(wk.weekNumber, s.id)}
                 onSkip={() => skipSess(wk.weekNumber, s.id)}
                 onAskCoach={() => openCoach({ session: s, weekNumber: wk.weekNumber }, "plan_session")}
-                onEdit={isEditableSession(plan, s.id, todayStr) ? () => setEditTarget({ kind: "edit", session: s, weekNumber: wk.weekNumber }) : undefined}
-                onFindRoute={routeSuggestEnabled && (isPremium || canShowPremiumTeaser) && Number(s.km) > 0
+                onEdit={isEditableSession(plan, s.id, todayStr) ? () => { setSessionHint(0); setEditTarget({ kind: "edit", session: s, weekNumber: wk.weekNumber }); } : undefined}
+                onFindRoute={routeSuggestEnabled && (isPremium || premiumOpen) && Number(s.km) > 0
                   ? () => openTracker({ wNum: wk.weekNumber, sId: s.id, findRouteKm: Number(s.km) })
                   : undefined}
                 openSettings={openSettings}/>
             ))}
             {addDate && (
+              // oxlint-disable-next-line local/no-raw-button -- dashed add row, no row primitive has a dashed outline
               <button onClick={() => setEditTarget({ kind: "add", weekNumber: wk.weekNumber, date: addDate })}
-                className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-600 py-2.5 text-xs font-semibold text-slate-400 hover:text-slate-200 hover:border-slate-500 transition-colors">
+                className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong py-2.5 text-xs font-semibold text-fg-muted hover:text-fg-soft hover:border-line-hover transition-colors">
                 <Plus size={13}/>{t("plan.editor.addButton")}
               </button>
             )}
@@ -545,62 +603,87 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
           onClose={() => setEditTarget(null)}/>
       )}
 
-      {/* Plan card */}
-      <div className="rounded-2xl bg-slate-800/70 border border-slate-700/50 divide-y divide-slate-700/40 mb-2.5">
-        {/* Progress */}
-        <div className="px-4 py-3.5">
-          <div className="flex justify-between text-[13px] mb-2">
-            <span className="text-slate-200 font-semibold">{t("plan.progress.sessions", {done, total: all.length})}</span>
-            <span className="text-orange-400 font-bold">{pct + "%"}</span>
+      {didIt && (
+        <DidItSheet session={didIt} canTick={didIt.date <= todayStr}
+          hasSavedRuns={!!linkSess && candidateRuns(plan, didIt, runs).length > 0}
+          onPick={choice => {
+            if (choice === "details") goLog(planSessionPrefill(didIt, didIt.wNum));
+            else if (choice === "saved") setReconciling(didIt);
+            else toggleSess(didIt.wNum, didIt.id);
+          }}
+          onClose={() => setDidIt(null)}/>
+      )}
+      {reconciling && linkSess && (
+        <ReconcileSheet session={reconciling} runs={candidateRuns(plan, reconciling, runs)}
+          canMoveTo={date => canMoveSessionTo(plan, reconciling.wNum, date)}
+          onConfirm={(runId, moveTo) => { linkSess(reconciling.wNum, reconciling.id, runId, moveTo || undefined); setReconciling(null); }}
+          onClose={() => setReconciling(null)}/>
+      )}
+      {changing && (
+        <ChangePlanSheet openPlan={openNow} onPick={pickChange} onClose={() => setChanging(false)}/>
+      )}
+
+      {/* What the plan is for, in one sentence, and the one way to change it */}
+      <Card variant="hero" className="mb-3 space-y-3">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <Eyebrow>{t("plan.summary.eyebrow")}</Eyebrow>
+            <PlanInfo/>
           </div>
-          <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
-            <div className="h-full bg-orange-500 rounded-full transition-[width] duration-300" style={{width: pct + "%"}}/>
+          <p className="text-base font-bold text-fg mt-1">{summaryTitle}</p>
+          <p className="text-sm text-fg-subtle mt-1 leading-snug">{summaryLine}</p>
+        </div>
+        <div>
+          <div className="flex justify-between text-sm mb-1.5">
+            <span className="text-fg-soft font-semibold">{t("plan.progress.sessions", {done, total: all.length})}</span>
+            <span className="text-accent-fg font-bold">{pct + "%"}</span>
           </div>
-          <div className="flex justify-between text-[11px] text-slate-500 mt-2">
+          <div className="h-1.5 bg-raised rounded-full overflow-hidden">
+            <div className="h-full bg-accent rounded-full transition-[width] duration-300" style={{width: pct + "%"}}/>
+          </div>
+          <div className="flex justify-between text-2xs text-fg-muted mt-2">
             <span>{t("plan.progress.weekOf", {n: curWeekNum, total: weeksTotal})}</span>
             <span>{openPhase
               ? (openPhase.checkpoint ? t("plan.openHeader", {block: openPhase.block, date: dayName((new Date(openPhase.checkpoint + "T12:00:00").getDay() + 6) % 7) + " " + fmt.sht(openPhase.checkpoint)}) : t("plan.openHeaderNoCheckpoint", {block: openPhase.block}))
               : afterRace && racePhase ? t("plan.progress.finished", {date: fmt.sht(racePhase.race.date)}) : t("plan.progress.raceIn", {days: daysToRace})}</span>
           </div>
-          {afterRace && (
-            <button onClick={() => (openWhatsNext ? openWhatsNext() : openEdit("goal"))}
-              className="w-full mt-3 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
-              {t("plan.next.cta")}
-            </button>
-          )}
         </div>
-        {/* Goal row */}
-        <PlanInputRow icon="🎯" tint="bg-orange-500/15" title={t("plan.edit.goalTitle")}
-          subtitle={t("plan.goalRow.subtitle")} summary={goalSummary} editLabel={t("plan.editShort")}
-          onEdit={() => openEdit("goal")}/>
-        {/* Availability row */}
-        <PlanInputRow icon="📅" tint="bg-sky-500/15" title={t("plan.edit.availTitle")}
-          subtitle={t("plan.availRow.subtitle")} summary={availSummary || t("plan.notConfigured")} editLabel={t("plan.editShort")}
-          onEdit={() => openEdit("avail")}/>
-      </div>
+        {afterRace ? (
+          <Button fullWidth onClick={() => (openWhatsNext ? openWhatsNext() : openEdit("goal"))}>{t("plan.next.cta")}</Button>
+        ) : (
+          <Button variant="tint" fullWidth onClick={() => { track("plan_change_opened", { source: "plan" }); setChanging(true); }}>
+            <SlidersHorizontal size={15}/>{t("plan.change.button")}
+          </Button>
+        )}
+      </Card>
 
-      <div className="flex items-center justify-between gap-2 mb-3 px-1">
-        <p className="text-[11px] text-slate-500 leading-tight">{t("plan.reassurance")}</p>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300">{styleMeta(planStyle).label}</span>
-          <PlanInfo/>
-        </div>
-      </div>
-
-      {longRunNudge && (
-        <div className="w-full mb-3 rounded-xl px-4 py-2.5 text-xs text-amber-200 bg-amber-500/10 border border-amber-500/25 flex gap-2 items-start">
-          <span className="flex-shrink-0 text-base leading-none">💡</span>
-          <span>{t("plan.longRunNudge", {peak: fmt.mins(peakLongMin), longest: fmt.mins(longestSessMin)})}</span>
+      {horizonNote && !afterRace && !openPhase && dismissHorizon && (
+        <div className="mb-3">
+          <HorizonNote horizon={horizonNote} onAddDays={updatePlanDays} onGoal={updateTargetGoal} onKeep={dismissHorizon}/>
         </div>
       )}
 
-      <div className="space-y-2">{upcoming.map(weekCard)}</div>
+      {longRunNudge && (
+        <Notice tone="warn" className="mb-3" icon={<Lightbulb size={14}/>}>{t("plan.longRunNudge", {peak: fmt.mins(peakLongMin), longest: fmt.mins(longestSessMin)})}</Notice>
+      )}
+
+      <div ref={weeksRef} className="space-y-2 scroll-mt-16">
+        {sessionHint > 0 && (
+          <Notice tone="accent" live>
+            <div className="flex items-start gap-2">
+              <span className="flex-1">{t("plan.change.sessionHint")}</span>
+              <Button variant="ghost" size="sm" iconOnly className="-m-1 shrink-0" onClick={() => setSessionHint(0)} aria-label={t("common.close")}><X size={14}/></Button>
+            </div>
+          </Notice>
+        )}
+        {upcoming.map(weekCard)}
+      </div>
 
       {past.length > 0 && (
         <>
           <div className="flex items-center gap-2.5 mt-5 mb-2 px-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{t("plan.pastWeeks")}</span>
-            <span className="h-px flex-1 bg-slate-700/60"/>
+            <span className="text-2xs font-semibold uppercase tracking-wider text-fg-faint">{t("plan.pastWeeks")}</span>
+            <span className="h-px flex-1 bg-raised/60"/>
           </div>
           <div className="space-y-2">{past.map(weekCard)}</div>
         </>
@@ -610,53 +693,30 @@ export function PlanView({plan, settings, runs, races, savePlan, restorePlan, sa
 }
 
 // ── Accordion section (edit screen) ─────────────────────────────────────────
-// `headerControl` (the availability Simple/Custom switch) renders as a sibling of
-// the toggle button, never nested inside it — nested <button>s break click
-// handling. Goal/style have no control, so they show the chevron instead.
+// `control` (the availability Simple/Custom switch) has its own row: beside the title it covers it in French and Spanish.
 type AccordionSectionProps = {
-  num: number; title: string; summary?: string;
-  expanded: boolean; onToggle: () => void; headerControl?: ReactNode; children: ReactNode;
+  bare?: boolean; num: number; title: string; summary?: string;
+  expanded: boolean; onToggle: () => void; control?: ReactNode; children: ReactNode;
 };
 
-function AccordionSection({ num, title, summary, expanded, onToggle, headerControl, children }: AccordionSectionProps) {
+function AccordionSection({ bare, num, title, summary, expanded, onToggle, control, children }: AccordionSectionProps) {
+  // On its own the screen's heading already names the section: no number, no toggle.
+  const body = <>{control && <div className="flex justify-end mb-3">{control}</div>}{children}</>;
+  if (bare) return <div className="rounded-2xl bg-page/50 border border-line/50 p-4">{body}</div>;
   return (
-    <div className="rounded-2xl bg-slate-900/50 border border-slate-700/50">
+    <div className="rounded-2xl bg-page/50 border border-line/50">
       <div className="flex items-center gap-3 px-4 py-3.5">
+        {/* oxlint-disable-next-line local/no-raw-button -- setup step header with number and summary */}
         <button onClick={onToggle} className="flex items-center gap-3 flex-1 min-w-0 text-left">
-          <span className="w-6 h-6 rounded-full bg-orange-500 text-slate-900 text-xs font-bold flex items-center justify-center flex-shrink-0">{num}</span>
-          <span className="font-semibold text-slate-100 text-[15px] flex-shrink-0">{title}</span>
+          <span className="w-6 h-6 rounded-full bg-accent text-on-accent text-xs font-bold flex items-center justify-center flex-shrink-0">{num}</span>
+          <span className="font-semibold text-fg-strong text-base flex-shrink-0">{title}</span>
           <span className="flex-1 min-w-0"/>
-          {!expanded && summary && <span className="text-xs text-slate-500 truncate min-w-0">{summary}</span>}
-          {!(expanded && headerControl) && (
-            <ChevronDown size={18} className={"text-slate-500 flex-shrink-0 transition-transform " + (expanded ? "rotate-180" : "")}/>
-          )}
+          {!expanded && summary && <span className="text-xs text-fg-faint truncate min-w-0">{summary}</span>}
+          <ChevronDown size={18} className={"text-fg-faint flex-shrink-0 transition-transform " + (expanded ? "rotate-180" : "")}/>
         </button>
-        {expanded && headerControl}
       </div>
-      {expanded && <div className="px-4 pb-4 animate-expand">{children}</div>}
+      {expanded && <div className="px-4 pb-4 animate-expand">{body}</div>}
     </div>
-  );
-}
-
-// ── Plan-card input row (Goal / Availability) ───────────────────────────────
-type PlanInputRowProps = {
-  icon: string; tint: string; title: string; subtitle: string; summary: string;
-  editLabel: string; onEdit: () => void;
-};
-
-function PlanInputRow({ icon, tint, title, subtitle, summary, editLabel, onEdit }: PlanInputRowProps) {
-  return (
-    <button onClick={onEdit} className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-700/30 transition-colors">
-      <span className={"w-9 h-9 rounded-[11px] flex items-center justify-center text-lg flex-shrink-0 " + tint}>{icon}</span>
-      <span className="flex-1 min-w-0">
-        <span className="flex items-baseline gap-1.5">
-          <span className="text-[13.5px] font-bold text-slate-100">{title}</span>
-          <span className="text-[11px] text-slate-500 truncate">{subtitle}</span>
-        </span>
-        <span className="block text-[12.5px] text-slate-400 truncate mt-0.5">{summary}</span>
-      </span>
-      <span className="text-[12px] font-semibold text-orange-400 border border-orange-500/45 bg-orange-500/10 rounded-lg px-3 py-1 flex-shrink-0">{editLabel}</span>
-    </button>
   );
 }
 
@@ -666,15 +726,14 @@ type PromoteBannerProps = { prefill: PlanPrefill; onCancel: () => void };
 function PromoteBanner({ prefill, onCancel }: PromoteBannerProps) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-2xl p-4 mb-4 border border-orange-500/40"
-      style={{ background: "linear-gradient(135deg,rgba(249,115,22,.13),rgba(220,38,38,.13))" }}>
-      <p className="text-orange-300 text-xs font-semibold uppercase tracking-widest mb-1">{t("plan.promote.newTarget")}</p>
+    <Card variant="hero" className="mb-4">
+      <Eyebrow className="mb-1">{t("plan.promote.newTarget")}</Eyebrow>
       <p className="font-semibold">{prefill.label || t("plan.promote.yourRace")}</p>
-      <p className="text-slate-400 text-sm mt-0.5">
+      <p className="text-fg-muted text-sm mt-0.5">
         {fmt.date(prefill.raceDate) + " · " + prefill.distanceKm + " km" + (prefill.raceElevation ? " · +" + prefill.raceElevation + "m" : "")}
       </p>
-      <p className="text-slate-300 text-sm mt-2">{t("plan.setup.introPromote")}</p>
-      <button onClick={onCancel} className="text-xs text-slate-400 hover:text-slate-200 mt-2 transition-colors">{t("common.cancel")}</button>
-    </div>
+      <p className="text-fg-subtle text-sm mt-2">{t("plan.setup.introPromote")}</p>
+      <TextButton size="xs" underline={false} className="mt-2" onClick={onCancel}>{t("common.cancel")}</TextButton>
+    </Card>
   );
 }

@@ -1,9 +1,8 @@
 // Training-plan styles, app side. PACE multipliers live in
-// supabase/functions/_shared/coach/styles.mjs (shared with the coach agent, like
+// supabase/functions/_shared/coach/styles.ts (shared with the coach agent, like
 // coachValidation.ts) and are re-exported here. Everything else (plan shape, picker
 // metadata, recommendation) is app-only: the coach never rebuilds weeks.
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedStyles from "../../supabase/functions/_shared/coach/styles.mjs";
+import * as sharedStyles from "../../supabase/functions/_shared/coach/styles.ts";
 import { t } from "../i18n";
 import { ymd } from "./format";
 import { isCrossTraining } from "../types";
@@ -22,7 +21,7 @@ const styles = sharedStyles as StylesExports;
 
 export const { DEFAULT_STYLE, STYLE_PACING, stylePacing, styleNotes } = styles;
 
-// The APP-side list of usable styles, deliberately NOT re-exported from styles.mjs:
+// The APP-side list of usable styles, deliberately NOT re-exported from styles.ts:
 // STYLE_SHAPE / styleMeta / COMPOSERS are Record<StyleId, ...>, so a style added
 // server-side first would pass isStyleId and crash those lookups. Unknown ids degrade
 // to balanced everywhere.
@@ -104,7 +103,7 @@ export function pickHardDays(qualityDays: number[], longDay: number, count: numb
       }
     });
     if (bestGap < 2) break; // nothing left that can sit clear of the hard days
-    picked.push(pool.splice(bestIdx, 1)[0]);
+    picked.push(pool.splice(bestIdx, 1)[0]!);
   }
   return picked;
 }

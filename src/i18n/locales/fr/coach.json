@@ -33,7 +33,6 @@
     "confirmNoPlan": "La confirmation du coach ne contenait pas de plan.",
     "revalidateFailed": "La proposition n'est plus valide. Rien n'a été appliqué.",
     "noResponseToFlag": "Aucune réponse du coach à signaler.",
-    "noConversation": "Aucune conversation avec le coach n'est ouverte.",
     "server": {
       "RATE_LIMIT": "Tu as atteint la limite du coach pour aujourd'hui. Réessaie demain.",
       "NO_PLAN": "Il n'y a pas encore de plan d'entraînement à ajuster. Crée-en un d'abord.",
@@ -41,7 +40,11 @@
       "TRAJECTORY_NOT_FOUND": "Cette conversation avec le coach n'est plus disponible.",
       "TRAJECTORY_CLOSED": "Cette conversation avec le coach est déjà close.",
       "NO_OPEN_PROPOSAL": "Il n'y a aucune proposition ouverte à appliquer.",
-      "PROPOSAL_INVALID": "La proposition n'est plus valide. Rien n'a été appliqué."
+      "PROPOSAL_INVALID": "La proposition n'est plus valide. Rien n'a été appliqué.",
+      "REVIEW_PENDING": "Ton bilan est encore en cours d'écriture. Réessaie dans un instant.",
+      "PREMIUM_REQUIRED": "Le bilan hebdomadaire est une fonctionnalité premium.",
+      "RATE_LIMIT_WEEKLY": "Tu as utilisé les conversations avec le coach de cette semaine. Elles reviennent lundi.",
+      "CONVERSATION_FULL": "Cette conversation est arrivée au bout. Démarres-en une nouvelle pour continuer."
     },
     "transport": {
       "timeout": "Le coach a mis trop de temps à démarrer. Réessaie dans un instant.",
@@ -101,11 +104,48 @@
     "thanks": "Merci. C'est noté."
   },
   "send": "Envoyer",
+  "garminSource": "Les conseils s'appuient en partie sur les données de ton appareil Garmin.",
   "thinking": "Le coach réfléchit…",
   "footer": "Ton coach s'appuie sur ton message, ton plan, tes sorties récentes et la mémoire enregistrée pour répondre. Consulte notre <1>politique de confidentialité</1> et notre <3>note de sécurité</3>.",
   "input": {
     "aria": "Message au coach",
     "placeholder": "P. ex. : aide-moi à arriver en forme ce week-end",
     "placeholderFollowUp": "Suggère une modification…"
+  },
+  "review": {
+    "title": "Le bilan de ta semaine",
+    "card": {
+      "body": "Regarde comment s'est passée la semaine dernière par rapport à ton plan, et si celle-ci demande un ajustement.",
+      "cta": "Voir le bilan",
+      "dismiss": "Pas cette semaine"
+    }
+  },
+  "debrief": {
+    "title": "Ton coach sur cette sortie",
+    "toast": "Ton coach a laissé un mot sur cette sortie",
+    "toastAction": "Le lire"
+  },
+  "allowance": {
+    "left_zero": "Plus de nouvelle conversation cette semaine",
+    "left_one": "{{count}} nouvelle conversation restante cette semaine",
+    "left_other": "{{count}} nouvelles conversations restantes cette semaine",
+    "resets": "se renouvelle {{day}}",
+    "exhausted": "Tu as utilisé les conversations avec le coach de cette semaine. Elles reviennent {{day}}.",
+    "premiumLink": "Voir Premium"
+  },
+  "signal": {
+    "title": "Ton coach a remarqué quelque chose",
+    "cta": "En parler",
+    "dismiss": "Pas maintenant",
+    "overdueCta": "Demander à ton coach de rééquilibrer le plan",
+    "body": {
+      "load": "Tu as couru {{weekKm}} km ces 7 derniers jours, contre environ {{refKm}} km les semaines d'avant. C'est une grosse marche.",
+      "hr": "Ta fréquence cardiaque est environ {{bpm}} bpm plus haute que d'habitude sur tes sorties faciles ces derniers temps, à allure comparable."
+    },
+    "prompt": {
+      "overdue": "{{count}} séances de mon plan sont encore ouvertes. Peux-tu me proposer comment ajuster le plan pour qu'il colle à ma semaine ?",
+      "load": "J'ai couru {{weekKm}} km ces 7 derniers jours, contre environ {{refKm}} km les semaines d'avant. Est-ce que mon plan devrait changer pour alléger les prochains jours ?",
+      "hr": "Ma fréquence cardiaque est environ {{bpm}} bpm plus haute que d'habitude sur mes sorties faciles à allure comparable depuis 3 semaines. Est-ce que mon plan devrait changer ?"
+    }
   }
 }

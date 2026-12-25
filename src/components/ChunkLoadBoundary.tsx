@@ -33,14 +33,15 @@ export class ChunkLoadBoundary extends Component<Props, State> {
     return { failed: true, error };
   }
 
-  componentDidCatch(error: Error) {
+  override componentDidCatch(error: Error) {
     if (isChunkLoadError(error)) this.props.onError?.(error);
   }
 
-  render() {
+  override render() {
     if (this.state.failed) {
       // Re-throw non-chunk errors so the app-wide ErrorBoundary handles them
       // (a real render bug should not be hidden behind the fallback).
+      // oxlint-disable-next-line typescript/only-throw-error -- rethrows the caught value as-is for the app ErrorBoundary
       if (!isChunkLoadError(this.state.error)) throw this.state.error;
       return this.props.fallback;
     }

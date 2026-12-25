@@ -8,7 +8,11 @@ interface Build {
 }
 interface Group { id: string; name: string; isInternalGroup: boolean }
 interface Version { id: string; versionString: string; appStoreState?: string; appVersionState?: string; buildId?: string }
-const { normalizeBuilds, buildReadiness, pickBuild, pickGroups, planAppStoreVersion, pickSubmission, hasReleased, notesFromInput } = promote as {
+const { findBlockingVersion, inFlightMessage, isSubmissionLimit, renderSummary, normalizeBuilds, buildReadiness, pickBuild, pickGroups, planAppStoreVersion, pickSubmission, hasReleased, notesFromInput, hasBetaDetail, withBetaDetail } = promote as {
+  findBlockingVersion: (v: Version[], s: string) => Version | undefined;
+  inFlightMessage: (v: Version, s: string) => string;
+  isSubmissionLimit: (e: unknown) => boolean;
+  renderSummary: (r: Record<string, unknown>) => string;
   normalizeBuilds: (page: unknown) => Build[];
   buildReadiness: (b: Build, target: string) => "wait" | "ready";
   pickSubmission: (s: { id: string; attributes: { state: string } }[]) => { id: string } | undefined;
@@ -17,6 +21,8 @@ const { normalizeBuilds, buildReadiness, pickBuild, pickGroups, planAppStoreVers
   planAppStoreVersion: (v: Version[], s: string, buildId: string) => { action: string; version?: Version };
   hasReleased: (v: Version[]) => boolean;
   notesFromInput: (t?: string) => string | undefined;
+  hasBetaDetail: (b: Build) => boolean;
+  withBetaDetail: (b: Build, detail: unknown) => Build;
 };
 
 describe("normalizeBuilds", () => {
@@ -51,6 +57,11 @@ describe("buildReadiness", () => {
     expect(buildReadiness(beta, "testflight")).toBe("wait");
     expect(buildReadiness(beta, "production")).toBe("ready");
     expect(buildReadiness({ ...beta, externalBuildState: "READY_FOR_BETA_SUBMISSION" }, "testflight")).toBe("ready");
+  });
+  it("waits rather than ships when the TestFlight state is unknown", () => {
+    expect(buildReadiness(base, "testflight")).toBe("wait");
+    expect(buildReadiness(base, "production")).toBe("ready");
+    expect(buildReadiness({ ...base, internalBuildState: "IN_BETA_TESTING" }, "testflight")).toBe("ready");
   });
   it("stops on a build Apple refused", () => {
     expect(() => buildReadiness({ ...base, processingState: "INVALID" }, "production")).toThrow(/INVALID/);
@@ -138,5 +149,56 @@ describe("notesFromInput", () => {
     expect(notesFromInput("a\\nb")).toBe("a\nb");
     expect(notesFromInput("  ")).toBeUndefined();
     expect(() => notesFromInput("x".repeat(4001))).toThrow(/4000/);
+  });
+});
+
+describe("withBetaDetail", () => {
+  const base: Build = { id: "b", build: "1", version: "1.5.0", uploadedDate: "", processingState: "VALID", expired: false };
+  it("fills the beta states the /builds include left out", () => {
+    const b = withBetaDetail(base, { data: { attributes: { internalBuildState: "IN_BETA_TESTING", externalBuildState: "READY_FOR_BETA_SUBMISSION" } } });
+    expect(hasBetaDetail(base)).toBe(false);
+    expect(hasBetaDetail(b)).toBe(true);
+    expect(buildReadiness(b, "testflight")).toBe("ready");
+  });
+  it("leaves the build unknown when the detail is missing too", () => {
+    expect(withBetaDetail(base, { data: null })).toBe(base);
+  });
+});
+
+describe("production precheck", () => {
+  const live: Version = { id: "1", versionString: "1.20.0", appStoreState: "READY_FOR_SALE" };
+  const waiting: Version = { id: "2", versionString: "1.21.33", appVersionState: "WAITING_FOR_REVIEW" };
+  it("names the in-flight version, its state and what clears it", () => {
+    const blocking = findBlockingVersion([live, waiting], "2.0.20");
+    expect(blocking?.versionString).toBe("1.21.33");
+    const msg = inFlightMessage(blocking as Version, "2.0.20");
+    expect(msg).toMatch(/1\.21\.33 is WAITING_FOR_REVIEW/);
+    expect(msg).toMatch(/remove it from review/);
+    expect(msg).toMatch(/Nothing was changed/);
+  });
+  it("proceeds when nothing is in flight, or the version is editable or the one being shipped", () => {
+    expect(findBlockingVersion([live], "2.0.20")).toBeUndefined();
+    expect(findBlockingVersion([live, { id: "3", versionString: "1.21.0", appStoreState: "PREPARE_FOR_SUBMISSION" }], "2.0.20")).toBeUndefined();
+    expect(findBlockingVersion([live, { ...waiting, versionString: "2.0.20" }], "2.0.20")).toBeUndefined();
+  });
+});
+
+describe("isSubmissionLimit", () => {
+  const err = (status: number, message: string) => Object.assign(new Error(message), { status });
+  it("matches only Apple's 422 submission-limit refusal", () => {
+    expect(isSubmissionLimit(err(422, "POST /betaAppReviewSubmissions failed (422): Submission limit has been reached."))).toBe(true);
+    expect(isSubmissionLimit(err(422, "POST /betaAppReviewSubmissions failed (422): Build is invalid."))).toBe(false);
+    expect(isSubmissionLimit(err(409, "Submission limit has been reached"))).toBe(false);
+    expect(isSubmissionLimit(new Error("Submission limit has been reached"))).toBe(false);
+  });
+});
+
+describe("renderSummary", () => {
+  it("states target, build, outcome and what was done", () => {
+    const md = renderSummary({ target: "testflight", version: "2.0.20", build: "52001", outcome: "waiting on Apple's review", did: ["add the build to Friends"], note: "TestFlight: waiting on Apple's review." });
+    expect(md).toContain("Promote iOS: testflight");
+    expect(md).toContain("2.0.20 (52001)");
+    expect(md).toContain("add the build to Friends");
+    expect(md).toContain("TestFlight: waiting on Apple's review.");
   });
 });

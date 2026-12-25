@@ -37,26 +37,43 @@ decides". Keep the two in step when a rule below changes.
   stretched muscle (drawn teal, always on a near limb). A figure facing right
   shows its **right** side, so the unmirrored drawing is the right-side stretch
   and the left side is drawn mirrored (`mirrorFor`); getting this backwards
-  shows the wrong leg for every two-sided move. Drills have two key frames with identical shapes,
+  shows the wrong leg for every two-sided move. The one front view is
+  `standFigureFour` (side-on, its crossed shin points into the page and the "4"
+  vanishes); it keeps the rule: unmirrored, the crossed leg is the runner's
+  right, on the viewer's left. Drills have two key frames with identical shapes,
   interpolated by `poseAt`. No image files: ~1 KB a pose, nothing to translate,
   works offline. `src/components/StretchFigure.tsx` is the one renderer.
 - `src/stretch/routines.ts`: the moves and the four routines (cool-down,
-  recovery, warm-up, rest-day). The rest day is its own floor set (down dog,
-  pigeon, side-lying quad, hamstring), two rounds: never the cool-down repeated,
-  which made the two read as the same routine (`stretchEngine.test.ts`). `cooldownFor(focus)` reshapes the cool-down for
-  the run it follows: hilly (15+ m climb per km) puts calves first at 45 s; a
-  tempo, interval or race session gives hips and hamstrings 45 s.
+  recovery, warm-up, rest-day). **Each routine comes in versions**
+  (`ROUTINE_VARIANTS`, the original first; `ROUTINES` is the originals): the
+  cool-down has four (classic, standing, floor, mix), recovery and the rest day
+  two, the warm-up one. Doing the same six holds after every run got
+  repetitive, so a version is other moves for the same muscles, and the tests
+  pin what makes it one (`stretchEngine.test.ts`): every cool-down covers all of
+  `RUNNING_MUSCLES` (`MOVE_MUSCLES` tags each move, main muscle first), no
+  version drops a muscle its original covers, no two versions of a routine
+  share more than half their moves, and a rest day shares at most half its
+  moves with any cool-down (two rounds: never the cool-down repeated, which
+  made the two read as the same routine). **Which version is the one after the
+  last one logged for that routine** (`nextVariant`; an entry from before
+  versions reads as the original), so it changes each session, is derived from
+  the log rather than stored, and the runner can pick another in the routine
+  preview. `cooldownFor(focus, variant)` reshapes any version for the run it
+  follows, by each move's main muscle: hilly (15+ m climb per km) puts calves
+  first at 45 s; a tempo, interval or race session gives hip-flexor and
+  hamstring moves 45 s.
 - `src/utils/stretchEngine.ts`: pure. A routine flattens into steps (a prep +
   the hold, two-sided moves split left then right); `positionAt(steps, elapsed)`
   reads the position from elapsed time, never from counted ticks, so a screen
   that slept catches up.
   The prep is 5 s between moves in the same posture (and for the second side),
-  plus 5 s per level crossed (`MOVE_POSTURE`: stand / kneel / lie; a routine
+  plus 5 s per level crossed (`MOVE_POSTURE`: stand / kneel or sit / lie; a routine
   starts standing), so getting down to the floor or back up isn't rushed.
   A routine's round only goes down toward the floor, never back up (pinned in
   `stretchEngine.test.ts`).
 - `src/utils/stretchSuggest.ts`: pure, **derived on every render, never stored**
-  (the overdue-sessions rule). At most one suggestion a day:
+  (the overdue-sessions rule). At most one suggestion a day, carrying the
+  version `nextVariant` picks so the banner's minutes match the sheet:
   1. a run today (15+ min, some distance, not cross-training; one that ran past
      midnight counts for the day it ended) with no stretch logged after it ends
      (a hand-logged run has no `startedAt`, so any stretch today counts): the
@@ -65,7 +82,9 @@ decides". Keep the two in step when a rule below changes.
      planned today and nothing logged today: recovery mobility.
   Saving a live (GPS) run opens the sheet straight on that cool-down, by the
   same rule, after the post-run reward sheet if one shows (`offerStretchAfterRun`
-  in `RunningCoach`); closing it leaves the Home banner as the way back.
+  in `RunningCoach`); closing it leaves the Home banner as the way back. The banner is Home's
+  attention slot (CLAUDE.md, "Home shows one thing that needs attention"), ahead of open
+  sessions; the always-on stretching row is the footer of Home's week card.
   Off when `settings.stretchSuggest === false`, when `stretchDismissed` is today
   ("Not today", whose toast links to Training profile), and while a recorder is
   open: the player's audio and screen lock would fight the recorder's, so
@@ -104,7 +123,7 @@ decides". Keep the two in step when a rule below changes.
 
 ## Data
 
-- `STORAGE_KEYS.STRETCH_LOG` (`rc_stretch_log`): `[{date, at, routine, sec}]`,
+- `STORAGE_KEYS.STRETCH_LOG` (`rc_stretch_log`): `[{date, at, routine, variant, sec}]`,
   written when a routine completes, capped at 200. It feeds "already stretched
   today" and the weekly count. **A stretch is not a run**: it never enters
   `runs`, so it can't touch volume, PBs or predictions. Included in backup and
@@ -124,6 +143,34 @@ decides". Keep the two in step when a rule below changes.
   `logStretch` reconciles them so an unlock toasts like any other.
 - Settings → Training profile holds the two synced switches (suggestions,
   voice), so a dismissed banner always has a visible way back on.
+
+## The morning-after notification (shells)
+
+Designed in `docs/motivation.md` (Part 3). Home's recovery suggestion only
+exists if the runner opens the app; this is the same suggestion as one
+notification.
+
+- **One rule.** `stretchReminderDue` (`src/utils/stretchReminder.ts`) asks
+  `stretchSuggestion` as of the next 08:30 (today's if still ahead, else
+  tomorrow's) and schedules only a `recovery` answer. So everything that hides
+  Home's suggestion (stretched, "Not today", a hard session that day,
+  suggestions off) drops the notification on the next sync, and it can never
+  fire the day of the run.
+- **Its own kind** (`stretch`, channel `stretching`, silent), synced by its own
+  effect in `RunningCoach` through `syncStretchReminder`; it never touches the
+  training reminders, and sign-out cancels it with them.
+- **Off until asked for** (`settings.stretchReminders`). Offered once per
+  account (`stretchReminderOffered`; absent means not offered yet, a deliberate
+  exception to the seeded-`false` signpost rule so existing runners get it) on
+  the cool-down sheet after a recorded run that qualifies (an imported run
+  never opens that sheet, so those runners find it in Settings),
+  and always in Settings' Notifications card; turning it on turns suggestions
+  back on, since it follows them. If stretching is the first notification
+  switch a runner turns on, the disclosure uses its stretching wording.
+- **Tap** opens the stretch sheet on today's suggestion, or the routine list if
+  there is none any more.
+- Copy stays inside this doc's claims: "feels good", nothing about soreness,
+  recovery speed or injury.
 
 ## Gating
 

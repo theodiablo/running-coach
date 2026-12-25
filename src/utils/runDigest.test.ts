@@ -1,16 +1,14 @@
-// Parity + shape tests for the coach run-detail digest (supabase/functions/_shared/coach/runDigest.mjs), which PORTS
+// Parity + shape tests for the coach run-detail digest (supabase/functions/_shared/coach/runDigest.ts), which PORTS
 // src/utils/{geo,runSeries,runSplits,hr}.ts. They pin the ports to the TS originals on shared fixtures, and the digest's
 // two guarantees: compact (~2KB) and coordinate-free.
 import { describe, it, expect } from "vitest";
-// @ts-expect-error — plain ESM module shared with the Supabase edge function.
-import * as digest from "../../supabase/functions/_shared/coach/runDigest.mjs";
+import * as digest from "../../supabase/functions/_shared/coach/runDigest.ts";
 import { flattenTrack, elevGainM, distanceKm } from "./geo";
 import type { TrackPointOrGap } from "./geo";
 import { buildRunSeries } from "./runSeries";
-import { compactHrSamples, expandHrSamples } from "./hr";
+import { compactHrSamples, expandHrSamples, timeInZones, effectiveMaxHR } from "./hr";
 import { buildSplits } from "./runSplits";
 import { readPauses, samplesPausesRemoved, tracePausesRemoved } from "./pauses";
-import { timeInZones, effectiveMaxHR } from "./hr";
 
 const T0 = 1_700_000_000_000;
 const p = (lat: number, lng: number, sec: number, alt: number | null = null): TrackPointOrGap =>
@@ -28,16 +26,16 @@ const hrStream = Array.from({ length: 200 }, (_, i) => ({ bpm: 120 + Math.round(
 
 const SETTINGS = { maxHR: 190, restHR: 55 };
 
-describe("runDigest.mjs parity with the TS originals", () => {
+describe("runDigest.ts parity with the TS originals", () => {
   it("flattenTrack: same cumulative distances and timestamps, no coordinates", () => {
     const ours = digest.flattenTrack(track);
     const ref = flattenTrack(track);
     expect(ours).toHaveLength(ref.length);
     ours.forEach((f: Record<string, unknown>, i: number) => {
-      expect(f.cumKm).toBeCloseTo(ref[i].cumKm, 9);
-      expect(f.t).toBe(ref[i].t);
-      expect(f.alt).toBe(ref[i].alt);
-      expect(f.segStart).toBe(ref[i].segStart);
+      expect(f.cumKm).toBeCloseTo(ref[i]!.cumKm, 9);
+      expect(f.t).toBe(ref[i]!.t);
+      expect(f.alt).toBe(ref[i]!.alt);
+      expect(f.segStart).toBe(ref[i]!.segStart);
       expect(f).not.toHaveProperty("lat");
       expect(f).not.toHaveProperty("lng");
     });
@@ -50,8 +48,8 @@ describe("runDigest.mjs parity with the TS originals", () => {
 
   it("haversineM parity via total distance", () => {
     const flat = digest.flattenTrack(track);
-    expect(flat[flat.length - 1].cumKm).toBeGreaterThan(0);
-    expect(flat[flat.length - 1].cumKm).toBeCloseTo(distanceKm(track), 6);
+    expect(flat[flat.length - 1]!.cumKm).toBeGreaterThan(0);
+    expect(flat[flat.length - 1]!.cumKm).toBeCloseTo(distanceKm(track), 6);
   });
 
   it("elevGainM parity (hysteresis band, null altitudes, gap resets)", () => {
@@ -71,12 +69,12 @@ describe("runDigest.mjs parity with the TS originals", () => {
     const ref = buildRunSeries(track, hrStream);
     expect(ours).toHaveLength(ref.length);
     ours.forEach((r: Record<string, number | null>, i: number) => {
-      expect(r.distKm).toBeCloseTo(ref[i].distKm, 9);
-      expect(r.tSec).toBe(ref[i].tSec);
-      expect(r.elevM).toBe(ref[i].elevM);
-      if (ref[i].paceSecPerKm == null) expect(r.paceSecPerKm).toBeNull();
-      else expect(r.paceSecPerKm).toBeCloseTo(ref[i].paceSecPerKm as number, 6);
-      expect(r.hr).toBe(ref[i].hr);
+      expect(r.distKm).toBeCloseTo(ref[i]!.distKm, 9);
+      expect(r.tSec).toBe(ref[i]!.tSec);
+      expect(r.elevM).toBe(ref[i]!.elevM);
+      if (ref[i]!.paceSecPerKm == null) expect(r.paceSecPerKm).toBeNull();
+      else expect(r.paceSecPerKm).toBeCloseTo(ref[i]!.paceSecPerKm as number, 6);
+      expect(r.hr).toBe(ref[i]!.hr);
     });
   });
 
@@ -85,12 +83,12 @@ describe("runDigest.mjs parity with the TS originals", () => {
     const ref = buildSplits(track, hrStream);
     expect(ours).toHaveLength(ref.length);
     ours.forEach((s: Record<string, number | null>, i: number) => {
-      expect(s.km).toBe(ref[i].km);
-      expect(s.distKm).toBeCloseTo(ref[i].distKm, 9);
-      expect(s.durationSec).toBeCloseTo(ref[i].durationSec, 6);
-      expect(s.paceSecPerKm).toBeCloseTo(ref[i].paceSecPerKm, 6);
-      expect(s.elevGainM).toBe(ref[i].elevGainM);
-      expect(s.avgHr).toBe(ref[i].avgHr);
+      expect(s.km).toBe(ref[i]!.km);
+      expect(s.distKm).toBeCloseTo(ref[i]!.distKm, 9);
+      expect(s.durationSec).toBeCloseTo(ref[i]!.durationSec, 6);
+      expect(s.paceSecPerKm).toBeCloseTo(ref[i]!.paceSecPerKm, 6);
+      expect(s.elevGainM).toBe(ref[i]!.elevGainM);
+      expect(s.avgHr).toBe(ref[i]!.avgHr);
       expect(s).not.toHaveProperty("fastest");
     });
   });
@@ -103,9 +101,9 @@ describe("runDigest.mjs parity with the TS originals", () => {
     const ref = buildSplits(idle, hrStream);
     expect(ours).toHaveLength(ref.length);
     ours.forEach((s: Record<string, number | null>, i: number) => {
-      expect(s.durationSec).toBeCloseTo(ref[i].durationSec, 6);
-      expect(s.paceSecPerKm).toBeCloseTo(ref[i].paceSecPerKm, 6);
-      expect(s.avgHr).toBe(ref[i].avgHr);
+      expect(s.durationSec).toBeCloseTo(ref[i]!.durationSec, 6);
+      expect(s.paceSecPerKm).toBeCloseTo(ref[i]!.paceSecPerKm, 6);
+      expect(s.avgHr).toBe(ref[i]!.avgHr);
     });
     expect(digest.idleBounds(idle)).toMatchObject({ depart: 3, arrive: 2003 });
   });
@@ -124,7 +122,7 @@ describe("runDigest.mjs parity with the TS originals", () => {
   it("buildRunDigest reads splits on the moving clock when the route carries pauses", () => {
     const paused = digest.buildRunDigest({ run: { id: "r", date: "2026-07-20" }, points: track, stats: { pauses: [[T0 + 200_000, T0 + 380_000]] }, settings: {} });
     const plain = digest.buildRunDigest({ run: { id: "r", date: "2026-07-20" }, points: track, stats: {}, settings: {} });
-    expect(paused.splits[0].p).toBeLessThan(plain.splits[0].p);
+    expect(paused.splits![0]!.p).toBeLessThan(plain.splits![0]!.p);
   });
 
   it("timeInZones and effectiveMaxHR parity", () => {
@@ -133,7 +131,7 @@ describe("runDigest.mjs parity with the TS originals", () => {
     const today = new Date("2026-07-18T00:00:00");
     expect(digest.effectiveMaxHR({ maxHR: 190 }, today)).toBe(effectiveMaxHR({ maxHR: 190 }, today));
     expect(digest.effectiveMaxHR({ birthYear: 1990 }, today)).toBe(effectiveMaxHR({ birthYear: 1990 }, today));
-    expect(digest.effectiveMaxHR({ age: 40 }, today)).toBe(effectiveMaxHR({ age: 40 }, today));
+    expect(digest.effectiveMaxHR({ age: 40 }, today)).toBe(0); // legacy age is ignored
     expect(digest.effectiveMaxHR({}, today)).toBe(effectiveMaxHR({}, today));
   });
 });
@@ -155,11 +153,11 @@ describe("buildRunDigest", () => {
   it("full GPS+HR run: splits, zones, series, elevation — compact and coordinate-free", () => {
     const d = digest.buildRunDigest({ run: RUN, points: track, stats: { hrSamples: hrStream }, settings: SETTINGS });
     expect(d.runId).toBe("r1");
-    expect(d.splits.length).toBeGreaterThan(2);
-    expect(d.hrZones.length).toBe(5);
-    expect(d.hrZones.reduce((a: number, z: { pctTime: number }) => a + z.pctTime, 0)).toBeGreaterThan(95);
-    expect(d.series.length).toBeGreaterThan(5);
-    expect(d.series.length).toBeLessThanOrEqual(50);
+    expect(d.splits!.length).toBeGreaterThan(2);
+    expect(d.hrZones!.length).toBe(5);
+    expect(d.hrZones!.reduce((a: number, z: { pctTime: number }) => a + z.pctTime, 0)).toBeGreaterThan(95);
+    expect(d.series!.length).toBeGreaterThan(5);
+    expect(d.series!.length).toBeLessThanOrEqual(50);
     expect(d.elevGainM).toBeGreaterThan(0);
     assertNoCoordinates(d);
   });
@@ -173,8 +171,8 @@ describe("buildRunDigest", () => {
       points: bigTrack, stats: { hrSamples: bigHr }, settings: SETTINGS,
     });
     expect(JSON.stringify(d).length).toBeLessThan(4000);
-    expect(d.splits.length).toBeLessThanOrEqual(45);
-    expect(d.series.length).toBeLessThanOrEqual(50);
+    expect(d.splits!.length).toBeLessThanOrEqual(45);
+    expect(d.series!.length).toBeLessThanOrEqual(50);
     assertNoCoordinates(d);
   });
 
@@ -183,7 +181,7 @@ describe("buildRunDigest", () => {
     const ultra: TrackPointOrGap[] = [];
     for (let i = 0; i <= 5000; i++) ultra.push(p(0, i * 0.0001, i * 5, 100));
     const d = digest.buildRunDigest({ run: { ...RUN, km: 55 }, points: ultra, stats: {}, settings: SETTINGS });
-    expect(d.splits.length).toBe(45);
+    expect(d.splits!.length).toBe(45);
     expect(d.notes.join(" ")).toMatch(/truncated to the first 45/);
   });
 
@@ -200,8 +198,8 @@ describe("buildRunDigest", () => {
   it("HR-only route (no GPS): time-indexed HR series + zones, with a note", () => {
     const d = digest.buildRunDigest({ run: RUN, points: [], stats: { hrSamples: hrStream }, settings: SETTINGS });
     expect(d.splits).toBeUndefined();
-    expect(d.hrZones.length).toBe(5);
-    expect(d.series.every((r: Record<string, number>) => typeof r.t === "number" && typeof r.h === "number")).toBe(true);
+    expect(d.hrZones!.length).toBe(5);
+    expect(d.series!.every((r: Record<string, number | null>) => typeof r.t === "number" && typeof r.h === "number")).toBe(true);
     expect(d.notes.join(" ")).toMatch(/GPS was not recorded/);
     assertNoCoordinates(d);
   });
@@ -215,7 +213,7 @@ describe("buildRunDigest", () => {
   it("no HR stream: GPS analytics only, with a note", () => {
     const d = digest.buildRunDigest({ run: RUN, points: track, stats: {}, settings: SETTINGS });
     expect(d.hrZones).toBeUndefined();
-    expect(d.splits.length).toBeGreaterThan(0);
+    expect(d.splits!.length).toBeGreaterThan(0);
     expect(d.notes.join(" ")).toMatch(/no heart-rate data/);
   });
 

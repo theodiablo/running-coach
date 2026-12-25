@@ -22,6 +22,13 @@
   "empty": "No loops found. Try a different distance.",
   "none": "Couldn't fetch routes right now",
   "rateLimit": "Daily route limit reached. Try again tomorrow.",
+  "taste": {
+    "left_zero": "No free route searches left this month",
+    "left_one": "{{count}} free route search left this month",
+    "left_other": "{{count}} free route searches left this month",
+    "usedUp": "You've used your free route searches for this month. They come back on {{date}}.",
+    "premiumLink": "See Premium"
+  },
   "needLocation": "Waiting for your location to suggest routes.",
   "character": {
     "mostlyPaths": "Mostly paths",

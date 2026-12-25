@@ -22,7 +22,7 @@ vi.mock("../components/RouteMap", () => ({
 }));
 
 const TOKEN = "a".repeat(22);
-const run = (over: Partial<{ status: string; updated_at: string; points: unknown; stats: unknown }> = {}) => ({
+const run = (over: Partial<{ status: string; updated_at: string; points: unknown; stats: unknown; accepts_cheers: boolean }> = {}) => ({
   status: "live", started_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   points: [[1, 2, Date.now(), null]], stats: { km: 3.2, durationSec: 900, avgPace: 280 },
   ...over,
@@ -146,7 +146,7 @@ describe("PublicWatch", () => {
     fetchLiveWatch.mockResolvedValue({ kind: "none" });
     await act(async () => { await vi.advanceTimersByTimeAsync(31000); });
     expect(screen.getByTestId("route-map")).toBeInTheDocument();
-    expect(screen.getByText("3.20")).toBeInTheDocument();
+    expect(screen.getByText("3.20 km in 15:00")).toBeInTheDocument();
     expect(screen.getByText(/This run has ended/i)).toBeInTheDocument();
     expect(screen.queryByText(/Nothing live right now/i)).toBeNull();
 
@@ -227,12 +227,87 @@ describe("PublicWatch", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("gives the pitch a full card once the run has ended", async () => {
-    fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({ status: "ended" }) });
-    render(<PublicWatch token={TOKEN} />);
-    expect((await screen.findAllByText(/Got a race of your own coming up/)).length).toBeGreaterThan(0);
-    expect(screen.getByText("Run finished")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Get it on Google Play" }).getAttribute("href")).toContain("utm_content=ended");
+  describe("once the run has ended", () => {
+    const UA = {
+      android: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/128.0 Mobile Safari/537.36",
+      iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1",
+      windows: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128.0 Safari/537.36",
+    };
+    const as = (ua: string) => vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ua);
+    const ended = (over: Parameters<typeof run>[0] = {}) =>
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({ status: "ended", ...over }) });
+    const WEB = (p = "ended") => `/?utm_source=live_share&utm_medium=watch_page&utm_campaign=race_link&utm_content=${p}&start=plan`;
+    afterEach(() => vi.restoreAllMocks());
+
+    it("recaps the run, then pitches the web sign-up first on desktop, with no pinned row or header pills", async () => {
+      as(UA.windows);
+      const t0 = Date.now();
+      ended({ points: [[1, 2, t0, 100], [1.01, 2, t0 + 60000, 140]], stats: { km: 21.1, durationSec: 6727, elevation: 120, avgPace: 319 } });
+      render(<PublicWatch token={TOKEN} />);
+      expect(await screen.findByText("21.1 km in 1:52:07")).toBeInTheDocument();
+      expect(screen.getByText("5:19 /km average")).toBeInTheDocument();
+      expect(screen.getByText("Run finished")).toBeInTheDocument();
+      expect(screen.getByText("120 m")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Start my plan, free" })).toHaveAttribute("href", WEB());
+      expect(screen.getByRole("link", { name: "Get it on Google Play" }).getAttribute("href")).toContain("utm_content=ended");
+      expect(screen.getByRole("link", { name: /Get it on iPhone/ })).toHaveAttribute("href", TESTFLIGHT_BETA_URL);
+      // The card replaces the pinned row and both header pills; Follow moves under the card.
+      expect(screen.queryByRole("button", { name: /Get the app/ })).toBeNull();
+      expect(screen.queryByText("Get it")).toBeNull();
+      expect(screen.getAllByRole("button", { name: "Follow, to see their next run here" })).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: "Follow" })).toBeNull();
+    });
+
+    it("sends an iPhone to the web plan first, with the beta underneath", async () => {
+      as(UA.iphone);
+      ended();
+      render(<PublicWatch token={TOKEN} />);
+      expect(await screen.findByRole("link", { name: "Start my plan, free" })).toHaveAttribute("href", WEB());
+      expect(screen.getByRole("link", { name: /Get it on iPhone/ })).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Get it on Google Play" })).toBeNull();
+    });
+
+    it("sends an Android visitor to the app first, with the browser as a text link", async () => {
+      as(UA.android);
+      ended();
+      render(<PublicWatch token={TOKEN} />);
+      const app = await screen.findByRole("link", { name: "Get the app, free" });
+      expect(app.getAttribute("href")).toBe(`${PLAY_STORE_URL}&utm_source=live_share&utm_medium=watch_page&utm_campaign=race_link&utm_content=ended`);
+      expect(screen.getByRole("link", { name: "Or start your plan in the browser" })).toHaveAttribute("href", WEB());
+      expect(screen.queryByRole("link", { name: "Start my plan, free" })).toBeNull();
+      expect(screen.getByText(/Your plan, GPS tracking and live sharing/)).toBeInTheDocument();
+    });
+
+    it("keeps the pitch and Follow for a run with no trace, and skips the recap for 0 km", async () => {
+      as(UA.windows);
+      ended({ points: [], stats: { km: 0, durationSec: 0 } });
+      render(<PublicWatch token={TOKEN} />);
+      expect(await screen.findByRole("link", { name: "Start my plan, free" })).toBeInTheDocument();
+      expect(screen.getByText(/This run has ended/i)).toBeInTheDocument();
+      expect(screen.queryByText(/ km in /)).toBeNull();
+      expect(screen.getByRole("button", { name: "Follow, to see their next run here" })).toBeInTheDocument();
+    });
+
+    it("leaves the live state as it was: pinned row and header pills, no recap", async () => {
+      as(UA.windows);
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run() });
+      render(<PublicWatch token={TOKEN} />);
+      expect(await screen.findByRole("button", { name: /Get the app/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Follow" })).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Start my plan, free" })).toBeNull();
+      expect(screen.getByText("3.20")).toBeInTheDocument();
+    });
+
+    it("never carries the token in any link", async () => {
+      for (const ua of Object.values(UA)) {
+        as(ua);
+        ended();
+        const { unmount } = render(<PublicWatch token={TOKEN} />);
+        await screen.findByRole("link", { name: /Start my plan|Get the app/ });
+        for (const a of screen.getAllByRole("link")) expect(a.getAttribute("href")).not.toContain(TOKEN);
+        unmount();
+      }
+    });
   });
 
   // ePrivacy art. 5(3): the page may store only what the visitor asked it to.
@@ -258,5 +333,86 @@ describe("PublicWatch", () => {
     render(<PublicWatch token={TOKEN} />);
     fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("keeps the follow sheet open when a selection in the name is dragged out of it", async () => {
+    fetchLiveWatch.mockResolvedValue({ kind: "none" });
+    render(<PublicWatch token={TOKEN} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
+    const backdrop = screen.getByRole("dialog").parentElement!;
+    fireEvent.pointerDown(screen.getByRole("textbox"));
+    fireEvent.click(backdrop);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.pointerDown(backdrop);
+    fireEvent.click(backdrop);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  // Cheers (docs/cheers.md): a button only for a broadcast that says it shows them afterwards.
+  describe("cheers", () => {
+    const posted = () => (fetchMock.mock.calls as unknown as [string, RequestInit][]).filter(([u]) => u.endsWith("/live-cheer"))
+      .map(([, init]) => JSON.parse(String(init.body)));
+    let fetchMock: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      fetchMock = vi.fn(async () => ({ status: 202 }));
+      vi.stubGlobal("fetch", fetchMock);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("shows no button for a broadcast that doesn't accept cheers, or when nothing is live", async () => {
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run() });
+      const { unmount } = render(<PublicWatch token={TOKEN} />);
+      await screen.findByTestId("route-map");
+      expect(screen.queryByRole("button", { name: /Cheer/ })).toBeNull();
+      unmount();
+      fetchLiveWatch.mockResolvedValue({ kind: "none" });
+      render(<PublicWatch token={TOKEN} />);
+      await screen.findByText(/Nothing live right now/i);
+      expect(screen.queryByRole("button", { name: /Cheer/ })).toBeNull();
+    });
+
+    it("sends the taps as one anonymous POST and only then says a cheer went out", async () => {
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({ accepts_cheers: true }) });
+      render(<PublicWatch token={TOKEN} />);
+      const button = await screen.findByRole("button", { name: "Cheer" });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      fireEvent.click(button); fireEvent.click(button); fireEvent.click(button);
+      expect(screen.queryByText(/cheers?\. They'll see/)).toBeNull();
+      expect(posted()).toEqual([]);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1300); });
+      expect(posted()).toEqual([{ t: TOKEN, n: 3 }]);
+      expect(screen.getByText("You sent 3 cheers. They'll see them when they finish.")).toBeInTheDocument();
+      expect(localStorage.length).toBe(0);
+    });
+
+    it("never claims a cheer went out when the send fails", async () => {
+      fetchMock.mockResolvedValue({ status: 429 });
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({ accepts_cheers: true }) });
+      render(<PublicWatch token={TOKEN} />);
+      const button = await screen.findByRole("button", { name: "Cheer" });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      fireEvent.click(button);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1300); });
+      expect(screen.getByText("Couldn't send your cheer. Try again in a moment.")).toBeInTheDocument();
+      expect(screen.queryByText(/Cheer sent/)).toBeNull();
+    });
+
+    it("keeps a pill on the finished recap, and holds it once the row is swept", async () => {
+      fetchLiveWatch.mockResolvedValueOnce({ kind: "live", run: run({ status: "ended", accepts_cheers: true }) });
+      render(<PublicWatch token={TOKEN} />);
+      expect(await screen.findByRole("button", { name: "Cheer the finish" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Start my plan, free" })).toBeInTheDocument();
+    });
+
+    it("says they will see it in the app once the run is over, never 'when they finish'", async () => {
+      fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({ status: "ended", accepts_cheers: true }) });
+      render(<PublicWatch token={TOKEN} />);
+      const button = await screen.findByRole("button", { name: "Cheer the finish" });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      fireEvent.click(button);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1300); });
+      expect(screen.getByText("Cheer sent. They'll see it in the app.")).toBeInTheDocument();
+      expect(screen.queryByText(/when they finish/)).toBeNull();
+    });
   });
 });

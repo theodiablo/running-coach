@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { pushDismiss, dismissTop } from "./backDismiss";
+import { pushDismiss, dismissTop, hasDismissable } from "./backDismiss";
 
 // The LIFO dismiss registry behind Escape / Android-back handling.
 
@@ -52,5 +52,15 @@ describe("backDismiss", () => {
     offA();
     expect(dismissTop()).toBe(false);
     offA(); // idempotent — no throw
+  });
+});
+
+describe("hasDismissable", () => {
+  it("is true only while an overlay is registered", () => {
+    expect(hasDismissable()).toBe(false);
+    const off = pushDismiss(() => {});
+    expect(hasDismissable()).toBe(true);
+    off();
+    expect(hasDismissable()).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { buildPlan, canRecordSession, carryProgress, findOpenPlanSession, planSessionPrefill, sessionMeta, sessionRecorderActivity } from "./plan";
+import { buildPlan, LONG_RUN_MAX_SEC, canRecordSession, carryProgress, findOpenPlanSession, planSessionPrefill, sessionMeta, sessionRecorderActivity } from "./plan";
 import { overdueByWeek } from "./overdue";
 import type { Plan } from "../types";
 import { ymd } from "./format";
@@ -43,10 +43,10 @@ describe("buildPlan", () => {
   it("ends with a single RACE-day week", () => {
     const plan = buildPlan(raceDateInDays(120), 7200, SESSIONS, 20, 0);
     const last = plan.weeks[plan.weeks.length - 1];
-    expect(last.phase).toBe("RACE");
-    expect(last.sessions).toHaveLength(1);
-    expect(last.sessions[0].type).toBe("RACE");
-    expect(last.sessions[0].km).toBe(20);
+    expect(last!.phase).toBe("RACE");
+    expect(last!.sessions).toHaveLength(1);
+    expect(last!.sessions[0]!.type).toBe("RACE");
+    expect(last!.sessions[0]!.km).toBe(20);
   });
 
   it("produces weeks with sane, well-formed sessions", () => {
@@ -63,11 +63,6 @@ describe("buildPlan", () => {
         expect(s.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       });
     });
-  });
-
-  it("clamps very short horizons to a minimum of 4 build weeks + race week", () => {
-    const plan = buildPlan(raceDateInDays(7), 7200, SESSIONS, 20, 0);
-    expect(plan.weeks.length).toBeGreaterThanOrEqual(5);
   });
 
   // ── Phase 1: distance-scaled long run ──────────────────────────────────────
@@ -89,10 +84,23 @@ describe("buildPlan", () => {
     expect(Math.max(...longKms(plan))).toBeGreaterThanOrEqual(16);
   });
 
-  it("targets a marathon long run around 30-32 km", () => {
-    const plan = buildPlan(raceDateInDays(180), 14400, SESSIONS, 42.2, 0);
+  it("targets a marathon long run around 30-32 km when it fits in three hours", () => {
+    const plan = buildPlan(raceDateInDays(180), 10800, SESSIONS, 42.2, 0);
     expect(plan.longRunPeakKm).toBe(32);
     expect(Math.max(...longKms(plan))).toBeGreaterThanOrEqual(28);
+  });
+
+  // Time on feet, not distance: a slower runner's 32 km would be four hours.
+  it.each([14400, 16200, 19800])("caps a %is marathon's long run at three hours of running", (goal) => {
+    const plan = buildPlan(raceDateInDays(180), goal, SESSIONS, 42.2, 0);
+    for (const s of plan.weeks.flatMap(w => w.sessions).filter(s => s.type === "LONG"))
+      expect((s.km as number) * (s.pace as number)).toBeLessThanOrEqual(LONG_RUN_MAX_SEC + 60);
+  });
+
+  it("peaks a slower goal no longer than a faster one", () => {
+    const peak = (goal: number) => buildPlan(raceDateInDays(180), goal, SESSIONS, 42.2, 0).longRunPeakKm;
+    expect(peak(16200)).toBeLessThan(peak(14400));
+    expect(peak(14400)).toBeLessThan(peak(10800));
   });
 
   it("clamps ultra long runs to a sane ceiling (no 150 km long run)", () => {
@@ -193,7 +201,7 @@ describe("buildPlan", () => {
     const wk = plan.weeks.find(w => w.weekNumber === victimWeek!.weekNumber)!;
     const onDate = wk.sessions.filter(s => s.date === victim.date);
     expect(onDate).toHaveLength(1);                              // replaced, not duplicated
-    expect(onDate[0].type).toBe("RACE");                         // the race took the slot
+    expect(onDate[0]!.type).toBe("RACE");                         // the race took the slot
     expect(wk.sessions.length).toBe(victimWeek!.sessions.length); // same count → replaced
   });
 
@@ -239,7 +247,7 @@ describe("buildPlan", () => {
       const seen = plan.weeks.map(w => order.indexOf(w.phase));
       expect(seen.every(i => i >= 0)).toBe(true);
       expect(seen).toEqual([...seen].sort((a, b) => a - b));
-      expect(plan.weeks[0].phase).toBe("BASE"); // every plan starts in base
+      expect(plan.weeks[0]!.phase).toBe("BASE"); // every plan starts in base
     });
 
     // Base-phase easy days used an absolute constant, so a runner already
@@ -386,7 +394,7 @@ describe("buildPlan", () => {
           w.sessions.some(s => s.type === "TEMPO" || s.type === "INTERVALS"));
         expect(firstQuality).toBeGreaterThanOrEqual(0);
         expect(firstQuality).toBeLessThanOrEqual(1);
-        expect(plan.weeks[firstQuality].phase).not.toBe("BASE");
+        expect(plan.weeks[firstQuality]!.phase).not.toBe("BASE");
       });
     });
 
@@ -417,7 +425,7 @@ describe("buildPlan · run/walk ratio ceiling", () => {
     expect(Math.max(...rs.map(r => r.runSec))).toBe(90);
     expect(rs.every(r => r.walkSec === 45)).toBe(true);
     // Ramped, not flat: the opening week is gentler than the ceiling.
-    expect(rs[0].runSec).toBeLessThan(90);
+    expect(rs[0]!.runSec).toBeLessThan(90);
   });
 
   it("writes the ratio into the sentence the coach model reads", () => {
@@ -519,7 +527,7 @@ describe("carryProgress · a dropped `done` drops the run with it", () => {
       { id: "s1", date: far, type: "EASY", desc: "Easy", km: 8, pace: 360, done: false, runId: null },
     ] }] } as unknown as Plan;
     const out = carryProgress(oldPlan, next, "coach");
-    expect(out.weeks[0].sessions[0]).toMatchObject({ done: false, runId: null });
+    expect(out.weeks[0]!.sessions[0]).toMatchObject({ done: false, runId: null });
   });
 
   it("keeps the run on a session whose done survives", () => {
@@ -531,7 +539,7 @@ describe("carryProgress · a dropped `done` drops the run with it", () => {
       { id: "s1", date: soon, type: "EASY", desc: "Easy", km: 8, pace: 360, done: false, runId: null },
     ] }] } as unknown as Plan;
     const out = carryProgress(oldPlan, next, "coach");
-    expect(out.weeks[0].sessions[0]).toMatchObject({ done: true, runId: "r1" });
+    expect(out.weeks[0]!.sessions[0]).toMatchObject({ done: true, runId: "r1" });
   });
 });
 
@@ -603,7 +611,7 @@ describe("carryProgress", () => {
   type Sess = { id: string; date: string; type?: string; done?: boolean; skipped?: boolean; runId?: string | null };
   const mk = (sessions: Sess[]): Plan => ({
     weeks: [{
-      weekNumber: 1, startDate: sessions[0]?.date, phase: "BASE",
+      weekNumber: 1, ...(sessions[0] && { startDate: sessions[0].date }), phase: "BASE",
       sessions: sessions.map(s => ({ type: "EASY", desc: "", km: 5, pace: 330, done: false, runId: null, ...s })),
     }],
   });
@@ -620,7 +628,7 @@ describe("carryProgress", () => {
       { id: "w1d2", date: "2026-08-04", done: true, skipped: false },
       { id: "w1d4", date: "2026-08-06", done: false, skipped: true },
     ]);
-    expect(carryProgress(old, built, "rebuild").weeks[0].sessions[0].runId).toBe("r1");
+    expect(carryProgress(old, built, "rebuild")!.weeks[0]!.sessions[0]!.runId).toBe("r1");
   });
 
   // The reported bug: same slot ids, dates shifted four weeks by a new race
@@ -674,22 +682,22 @@ describe("carryProgress", () => {
   it("matches races by id across a date change", () => {
     const old = mk([{ id: "race-abc", date: "2026-10-11", type: "RACE", done: true }]);
     const built = mk([{ id: "race-abc", date: "2026-10-18", type: "RACE" }]);
-    const out = carryProgress(old, built, "rebuild").weeks[0].sessions[0];
-    expect(out.date).toBe("2026-10-18");
-    expect(out.done).toBe(false); // future race, not yet run
+    const out = carryProgress(old, built, "rebuild")!.weeks[0]!.sessions[0];
+    expect(out!.date).toBe("2026-10-18");
+    expect(out!.done).toBe(false); // future race, not yet run
   });
 
   it("carries a skipped race by id", () => {
     const old = mk([{ id: "race-abc", date: "2026-10-11", type: "RACE", skipped: true }]);
     const built = mk([{ id: "race-abc", date: "2026-10-18", type: "RACE" }]);
-    expect(carryProgress(old, built, "rebuild").weeks[0].sessions[0].skipped).toBe(true);
+    expect(carryProgress(old, built, "rebuild")!.weeks[0]!.sessions[0]!.skipped).toBe(true);
   });
 
   describe("coach mode", () => {
     it("keeps flags on a session the coach shifted to another date", () => {
       const old = mk([{ id: "w1d2", date: "2026-08-04", skipped: true }]);
       const proposal = mk([{ id: "w1d2", date: "2026-08-05" }]);
-      expect(carryProgress(old, proposal, "coach").weeks[0].sessions[0].skipped).toBe(true);
+      expect(carryProgress(old, proposal, "coach")!.weeks[0]!.sessions[0]!.skipped).toBe(true);
     });
 
     // cancel_session marks skipped on the PROPOSAL; the re-stamp must not
@@ -697,13 +705,13 @@ describe("carryProgress", () => {
     it("unions skipped so cancel_session survives the re-stamp", () => {
       const old = mk([{ id: "w1d2", date: "2026-08-04", skipped: false }]);
       const proposal = mk([{ id: "w1d2", date: "2026-08-04", skipped: true }]);
-      expect(carryProgress(old, proposal, "coach").weeks[0].sessions[0].skipped).toBe(true);
+      expect(carryProgress(old, proposal, "coach")!.weeks[0]!.sessions[0]!.skipped).toBe(true);
     });
 
     it("keeps a session the user skipped while the chat was open", () => {
       const old = mk([{ id: "w1d2", date: "2026-08-04", skipped: true }]);
       const proposal = mk([{ id: "w1d2", date: "2026-08-04", skipped: false }]);
-      expect(carryProgress(old, proposal, "coach").weeks[0].sessions[0].skipped).toBe(true);
+      expect(carryProgress(old, proposal, "coach")!.weeks[0]!.sessions[0]!.skipped).toBe(true);
     });
 
     // The coach can't edit a done session, so a far-future done only exists in
@@ -712,7 +720,7 @@ describe("carryProgress", () => {
     it("drops a far-future done flag as a rebuild does", () => {
       const old = mk([{ id: "w1d2", date: "2026-12-25", done: true }]);
       const proposal = mk([{ id: "w1d2", date: "2026-12-25" }]);
-      expect(carryProgress(old, proposal, "coach").weeks[0].sessions[0].done).toBe(false);
+      expect(carryProgress(old, proposal, "coach")!.weeks[0]!.sessions[0]!.done).toBe(false);
     });
   });
 
@@ -743,8 +751,8 @@ describe("carryProgress", () => {
   it("does not leak claimed candidates between calls", () => {
     const old = mk([{ id: "w1d2", date: "2026-08-04", skipped: true }]);
     const built = mk([{ id: "w1d2", date: "2026-08-04" }]);
-    expect(carryProgress(old, built, "rebuild").weeks[0].sessions[0].skipped).toBe(true);
-    expect(carryProgress(old, built, "rebuild").weeks[0].sessions[0].skipped).toBe(true);
+    expect(carryProgress(old, built, "rebuild")!.weeks[0]!.sessions[0]!.skipped).toBe(true);
+    expect(carryProgress(old, built, "rebuild")!.weeks[0]!.sessions[0]!.skipped).toBe(true);
   });
 
   // Ticking Saturday's long run off on Thursday is a supported gesture — the
@@ -752,7 +760,7 @@ describe("carryProgress", () => {
   it("keeps a done flag ticked a few days early", () => {
     const old = mk([{ id: "w1d2", date: "2026-08-17", done: true }]);
     const built = mk([{ id: "w1d2", date: "2026-08-17" }]);
-    expect(carryProgress(old, built, "rebuild").weeks[0].sessions[0].done).toBe(true);
+    expect(carryProgress(old, built, "rebuild")!.weeks[0]!.sessions[0]!.done).toBe(true);
   });
 
   it("returns the new plan untouched when there is no old plan", () => {
@@ -836,7 +844,7 @@ describe("carryProgress", () => {
       // Rebuilding on a Wednesday, the new plan starts the following Monday.
       // Without the current week the runner would have no sessions at all
       // between today and then.
-      expect(rebuilt.weeks[0].startDate).toBe("2026-06-29");
+      expect(rebuilt.weeks[0]!.startDate).toBe("2026-06-29");
       const thisWeek = merged.weeks.find(w => w.startDate === "2026-06-22");
       expect(thisWeek).toBeDefined();
       expect(sessionsOf(merged).some(s => s.date >= "2026-06-24" && s.date < "2026-06-29")).toBe(true);
@@ -909,7 +917,7 @@ describe.each([
 
   const raceIn = (days: number) => { const d = new Date(anchor + "T00:00:00"); d.setDate(d.getDate() + days); return ymd(d); };
   const DAYS = [{dayOffset: 1, minutes: 60}, {dayOffset: 2, minutes: 60}, {dayOffset: 4, minutes: 60}, {dayOffset: 6, minutes: 120}];
-  const week1Easy = (opts: object, days = 17) => {
+  const week1Easy = (opts: object, days = 35) => {
     const plan = buildPlan(raceIn(days), 6600, DAYS, 21.1, 150, opts);
     return plan.weeks[0]!.sessions.filter(s => s.type === "EASY").map(s => s.km as number);
   };
@@ -918,7 +926,7 @@ describe.each([
     return { date: ymd(d), km, type: "EASY" };
   });
 
-  it.each([["regular", 17], ["regular", 84], ["frequent", 17], ["frequent", 84]])(
+  it.each([["regular", 35], ["regular", 84], ["frequent", 35], ["frequent", 84]])(
     "%s level, no runs, race in %i days: week-1 easy days open well above 2.5 km", (level, days) => {
       const kms = week1Easy({ level }, days);
       expect(kms.length).toBeGreaterThan(0);
@@ -935,6 +943,19 @@ describe.each([
     const runs = habit([3, 3.2, 3.1, 3]);
     expect(week1Easy({ level: "frequent", recentRuns: runs as never }, 84))
       .toEqual(week1Easy({ recentRuns: runs as never }, 84));
+  });
+
+  // The whole plan, not only the easy days: a log of short runs is not "I run often".
+  it("logged runs win over the level for the long run too", () => {
+    const runs = habit([3, 3.2, 3.1, 3]);
+    expect(buildPlan(raceIn(84), 6600, DAYS, 21.1, 150, { level: "frequent", recentRuns: runs as never }))
+      .toEqual(buildPlan(raceIn(84), 6600, DAYS, 21.1, 150, { recentRuns: runs as never }));
+  });
+
+  it("the level still stands in until there are three logged runs", () => {
+    const runs = habit([3, 3.2]);
+    const longOf = (opts: object) => buildPlan(raceIn(84), 6600, DAYS, 21.1, 150, opts).weeks[0]!.sessions.find(s => s.type === "LONG")!.km as number;
+    expect(longOf({ level: "frequent", recentRuns: runs })).toBeGreaterThan(longOf({ recentRuns: runs }));
   });
 
   it.each([[undefined], [null], ["none"], ["bogus"]])("level %s leaves the plan unchanged", (level) => {
@@ -1013,12 +1034,53 @@ describe.each([
   });
 
   it("writes no tail for a race that falls before its race week or beyond it", () => {
-    for (const race of [dayAfter(anchor, 10), dayAfter(anchor, 40 * 7)]) {
+    // Before next Monday (a midweek anchor only: on a Monday, week 1 is today's).
+    const near = dayAfter(anchor, 2), nextMonday = buildPlan(near, 3600, EVERY_DAY, 10, 0).weeks[0]!.startDate;
+    for (const race of [...(near < nextMonday ? [near] : []), dayAfter(anchor, 40 * 7)]) {
       const p = buildPlan(race, 3600, EVERY_DAY, 10, 0, { recovery: true });
       expect(p).not.toHaveProperty("recovery");
       expect(p.weeks.some(w => w.phase === "RECOVERY")).toBe(false);
       expect(after(p, race)).toEqual([]);
     }
+  });
+
+  it("never pads a short horizon: no week starts after race day", () => {
+    for (const days of [3, 7, 11, 18, 25, 32]) {
+      const race = dayAfter(anchor, days);
+      const plan = buildPlan(race, 7200, EVERY_DAY, 20, 0);
+      expect(plan.weeks.at(-1)!.phase).toBe("RACE");
+      for (const w of plan.weeks.slice(0, -1)) expect(w.startDate <= race).toBe(true);
+      expect(plan.weeks.length).toBeLessThanOrEqual(Math.floor(days / 7) + 1);
+    }
+  });
+
+  it("a race days away sits in its own race week and keeps its tail", () => {
+    for (const days of [10, 17, 24]) {
+      const race = dayAfter(anchor, days);
+      const p = buildPlan(race, 3600, EVERY_DAY, 10, 0, { recovery: true });
+      const raceWeek = p.weeks.find(w => w.phase === "RACE")!;
+      expect(raceWeek.startDate <= race && race < dayAfter(raceWeek.startDate, 7)).toBe(true);
+      expect(p.weeks.filter(w => w.phase !== "RACE" && w.phase !== "RECOVERY").every(w => w.phase === "TAPER")).toBe(true);
+      expect(p.recovery?.race).toBe(race);
+    }
+  });
+
+  // A runway with no build has nothing for the ramp rule to compare, so week 1 is read against the runner's own start.
+  it("warns when a close race makes the first long run far longer than the runner starts on", () => {
+    const THREE = [{ dayOffset: 1, minutes: 45 }, { dayOffset: 3, minutes: 45 }, { dayOffset: 6, minutes: 120 }];
+    for (const days of [25, 32]) {
+      const p = buildPlan(dayAfter(anchor, days), 7800, THREE, 21.1, 0, { level: "occasional" });
+      expect(p.weeks[0]!.sessions.find(x => x.type === "LONG")!.km).toBeGreaterThan(p.startLongKm * 2);
+      expect(p.horizon?.challenging).toBe(true);
+      expect(p.horizon?.start).toBe(true);
+    }
+    // The same race for a runner already doing long runs that size is simply their training.
+    const longRuns = [3, 10, 17].map(n => ({ date: dayAfter(anchor, -n), km: 18 }));
+    expect(buildPlan(dayAfter(anchor, 32), 7800, THREE, 21.1, 0, { recentRuns: longRuns }).horizon).toBeUndefined();
+    // A race week on its own asks for no long run at all.
+    expect(buildPlan(dayAfter(anchor, 11), 7800, THREE, 21.1, 0, { level: "occasional" }).horizon).toBeUndefined();
+    // Far enough out, the plan starts where the runner is.
+    expect(buildPlan(dayAfter(anchor, 140), 7800, THREE, 21.1, 0, { level: "occasional" }).horizon).toBeUndefined();
   });
 
   it("sizes the tail off the last taper week's easy days and the day's time budget", () => {

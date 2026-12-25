@@ -180,7 +180,7 @@ describe("releaseRun", () => {
   it("unticks the session that claimed the deleted run", () => {
     const plan = planOf([sess("a", "2026-03-10", { done: true, runId: "r1" }), sess("b", "2026-03-11")]);
     const out = releaseRun(plan, "r1")!;
-    expect(out.weeks[0].sessions[0]).toMatchObject({ done: false, runId: null });
+    expect(out.weeks[0]!.sessions[0]).toMatchObject({ done: false, runId: null });
     expect(claimedRunIds(out).size).toBe(0);
   });
 

@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
+import { Tag } from "./ui/Tag";
 import { STYLE_IDS, styleMeta, type StyleId } from "../utils/planStyles";
 import { RUNWALK_RUN_OPTIONS, RUNWALK_WALK_OPTIONS, type RunWalkConfig } from "../utils/runwalk";
 import { fmt } from "../utils/format";
+import { Chip } from "./ui/Chip";
 
 // Radio-card picker for the training style, shared by PlanView's forms and the onboarding
 // wizard. `recommended` tags the profile-derived suggestion from recommendStyle. The Run/Walk
@@ -12,6 +14,8 @@ type StylePickerProps = {
   recommended?: StyleId | null;
   runWalk?: RunWalkConfig;
   onRunWalkChange?: (cfg: RunWalkConfig) => void;
+  /** Show only the picked style (with its ratio control), for a screen that offers the rest on request. */
+  onlyPicked?: boolean;
 };
 
 function RatioRow({ label, value, options, onChange }: {
@@ -19,53 +23,48 @@ function RatioRow({ label, value, options, onChange }: {
 }) {
   return (
     <div>
-      <p className="text-[11px] text-slate-400 mb-1.5">{label}</p>
+      <p className="text-2xs text-fg-muted mb-1.5">{label}</p>
       <div className="flex flex-wrap gap-1.5">
         {options.map(sec => (
-          <button key={sec} type="button" onClick={() => onChange(sec)}
-            aria-pressed={sec === value}
-            className={"px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors " + (sec === value
-              ? "bg-orange-500 border-orange-500 text-white"
-              : "bg-slate-800 border-slate-600 text-slate-300 hover:border-slate-500")}>
+          <Chip key={sec} variant="solid" on={sec === value} onClick={() => onChange(sec)}>
             {fmt.interval(sec)}
-          </button>
+          </Chip>
         ))}
       </div>
     </div>
   );
 }
 
-export function StylePicker({ value, onChange, recommended, runWalk, onRunWalkChange }: StylePickerProps) {
+export function StylePicker({ value, onChange, recommended, runWalk, onRunWalkChange, onlyPicked = false }: StylePickerProps) {
   const { t } = useTranslation();
   return (
-    <div className="space-y-2">
-      {(STYLE_IDS as StyleId[]).map(id => {
+    <div role="radiogroup" aria-label={t("onboarding.styleLabel")} className="space-y-2">
+      {(STYLE_IDS as StyleId[]).filter(id => !onlyPicked || id === value).map(id => {
         const meta = styleMeta(id);
         const selected = id === value;
         const cardCls = "w-full text-left rounded-xl border p-3 transition-colors " +
-          (selected ? "bg-orange-500/15 border-orange-500/60" : "bg-slate-700/40 border-slate-600 hover:border-slate-500");
+          (selected ? "bg-accent/15 border-accent" : "bg-surface border-line-strong hover:border-line-hover");
         const showRatio = selected && id === "runwalk" && runWalk && onRunWalkChange;
         return (
           <div key={id} className={cardCls}>
-            <button type="button" onClick={() => onChange(id)} className="w-full text-left">
+            {/* oxlint-disable-next-line local/no-raw-button -- radio header inside a card that holds its own explainer link */}
+            <button type="button" role="radio" aria-checked={selected} onClick={() => onChange(id)} className="w-full text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg">
               <div className="flex items-center gap-2">
-                <span className={"text-sm font-semibold " + (selected ? "text-orange-300" : "text-white")}>{meta.label}</span>
+                <span className={"text-sm font-semibold " + (selected ? "text-accent-fg-soft" : "text-fg")}>{meta.label}</span>
                 {recommended === id && (
-                  <span className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 flex-shrink-0">
-                    {t("styles.recommended")}
-                  </span>
+                  <Tag tone="accent" className="shrink-0">{t("styles.recommended")}</Tag>
                 )}
               </div>
-              <p className="text-xs text-slate-400 mt-1 leading-snug">{meta.blurb}</p>
+              <p className="text-xs text-fg-muted mt-1 leading-snug">{meta.blurb}</p>
             </button>
             {showRatio && (
-              <div className="mt-3 pt-3 border-t border-orange-500/25 space-y-3">
-                <p className="text-xs font-semibold text-slate-200">{t("styles.runWalk.title")}</p>
+              <div className="mt-3 pt-3 border-t border-accent/25 space-y-3">
+                <p className="text-xs font-semibold text-fg-soft">{t("styles.runWalk.title")}</p>
                 <RatioRow label={t("styles.runWalk.runLabel")} value={runWalk.runSec}
                   options={RUNWALK_RUN_OPTIONS} onChange={sec => onRunWalkChange({ ...runWalk, runSec: sec })}/>
                 <RatioRow label={t("styles.runWalk.walkLabel")} value={runWalk.walkSec}
                   options={RUNWALK_WALK_OPTIONS} onChange={sec => onRunWalkChange({ ...runWalk, walkSec: sec })}/>
-                <p className="text-[11px] text-slate-500 leading-snug">{t("styles.runWalk.note")}</p>
+                <p className="text-2xs text-fg-faint leading-snug">{t("styles.runWalk.note")}</p>
               </div>
             )}
           </div>

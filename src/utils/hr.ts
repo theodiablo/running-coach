@@ -1,6 +1,7 @@
 // Heart-rate zone definitions and bpm calculations, shared by the HR Zones
 // settings screen and the per-session targets on the plan.
 import type { RunType, SettingsState } from "../types";
+import { runnerAge as sharedRunnerAge } from "../../supabase/functions/_shared/coach/runnerFacts.ts";
 
 export const HR_ZONES = [
   {n:1,name:"Recovery",     lo:0.50,hi:0.60,clr:"#60a5fa",type:"Aerobic"},
@@ -40,18 +41,13 @@ export function deriveAge(birthYear: number | null | undefined, today: Date = ne
   return age >= 10 && age <= 90 ? age : null;
 }
 
-// Runner age from settings: birthYear wins; the legacy static `age` field
-// (written by older app versions and pre-birthYear blobs) is the fallback.
-// Null = unknown.
-export function runnerAge(s: Partial<Pick<SettingsState, "birthYear" | "age">>, today?: Date): number | null {
-  const fromYear = deriveAge(s.birthYear, today);
-  if (fromYear != null) return fromYear;
-  const legacy = Number(s.age) || 0;
-  return legacy >= 10 && legacy <= 90 ? legacy : null;
+// Runner age from settings.birthYear (shared with the coach); null = unknown.
+export function runnerAge(s: Partial<Pick<SettingsState, "birthYear">>, today?: Date): number | null {
+  return sharedRunnerAge(s, today) as number | null;
 }
 
 // Effective max HR for zone math: explicit maxHR → Tanaka from runnerAge → 0.
-export function effectiveMaxHR(s: Partial<Pick<SettingsState, "maxHR" | "birthYear" | "age">>, today?: Date): number {
+export function effectiveMaxHR(s: Partial<Pick<SettingsState, "maxHR" | "birthYear">>, today?: Date): number {
   if (s.maxHR) return s.maxHR;
   const age = runnerAge(s, today);
   return age != null ? tanakaMaxHR(age) : 0;
@@ -110,7 +106,7 @@ export function hrSummary(samples?: HrSample[] | null) {
   if (!samples || !samples.length) return { hr: null, hrAvg: null, hrMax: null };
   let sum = 0, max = 0;
   for (const s of samples) { sum += s.bpm; if (s.bpm > max) max = s.bpm; }
-  return { hr: samples[samples.length - 1].bpm, hrAvg: Math.round(sum / samples.length), hrMax: max };
+  return { hr: samples[samples.length - 1]!.bpm, hrAvg: Math.round(sum / samples.length), hrMax: max };
 }
 
 // Seconds of a run a { bpm, t } stream measured. Each sample covers the gap to the next,
@@ -120,13 +116,13 @@ export function hrSummary(samples?: HrSample[] | null) {
 export function hrMeasuredSec(samples?: HrSample[] | null, capSec?: number): number {
   if (!samples || samples.length < 2) return 0;
   const gaps: number[] = [];
-  for (let i = 1; i < samples.length; i++) gaps.push(Math.max(0, samples[i].t - samples[i - 1].t));
+  for (let i = 1; i < samples.length; i++) gaps.push(Math.max(0, samples[i]!.t - samples[i - 1]!.t));
   let capMs: number;
   if (capSec != null) capMs = capSec * 1000;
   else {
     const sorted = gaps.slice().sort((a, b) => a - b);
     const median = sorted[sorted.length >> 1];
-    capMs = Math.max(10000, median * 3);
+    capMs = Math.max(10000, median! * 3);
   }
   let ms = 0;
   for (const g of gaps) ms += Math.min(g, capMs);
@@ -178,7 +174,7 @@ export function compactHrSamples(samples: HrSample[], minGapMs = 750): HrSample[
 
   const out: HrSample[] = [];
   for (let i = 0; i < thin.length; i++) {
-    const s = thin[i], last = out[out.length - 1], next = thin[i + 1];
+    const s = thin[i]!, last = out[out.length - 1], next = thin[i + 1];
     if (!last || !next || s.bpm !== last.bpm || next.t - last.t > HR_KEEPALIVE_MS) out.push(s);
   }
   return out;
@@ -191,7 +187,7 @@ export function expandHrSamples(samples: HrSample[] | null | undefined, stepMs =
   if (!samples || samples.length < 2) return samples ? samples.slice() : [];
   const out: HrSample[] = [];
   for (let i = 0; i < samples.length; i++) {
-    const a = samples[i], b = samples[i + 1];
+    const a = samples[i]!, b = samples[i + 1];
     out.push(a);
     if (!b || b.t - a.t > HR_KEEPALIVE_MS) continue;
     for (let t = a.t + stepMs; t < b.t - stepMs / 2; t += stepMs) out.push({ bpm: a.bpm, t });
@@ -217,10 +213,10 @@ export function mergeHrSamples(
     let lo = 0, hi = base.length - 1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
-      if (base[mid].t < s.t) lo = mid + 1; else hi = mid - 1;
+      if (base[mid]!.t < s.t) lo = mid + 1; else hi = mid - 1;
     }
     const near = [lo - 1, lo].some(i =>
-      i >= 0 && i < base.length && Math.abs(base[i].t - s.t) <= toleranceMs);
+      i >= 0 && i < base.length && Math.abs(base[i]!.t - s.t) <= toleranceMs);
     if (!near) out.push(s);
   }
   return out.sort((x, y) => x.t - y.t);
@@ -249,9 +245,9 @@ export function timeInZones(
   };
   let any = false;
   for (let i = 1; i < samples.length; i++) {
-    const dt = Math.min(Math.max(0, samples[i].t - samples[i - 1].t), capMs);
-    const z = zoneOf(samples[i - 1].bpm);
-    if (z) { sec[z - 1] += dt / 1000; any = true; }
+    const dt = Math.min(Math.max(0, samples[i]!.t - samples[i - 1]!.t), capMs);
+    const z = zoneOf(samples[i - 1]!.bpm);
+    if (z) { sec[z - 1]! += dt / 1000; any = true; }
   }
   return any ? sec.map((s, i) => ({ zone: i + 1, sec: s })) : [];
 }
@@ -263,17 +259,17 @@ export function zonePercents(secs: number[]): number[] {
   const raw = secs.map(s => s / total * 100);
   const pct = raw.map(Math.floor);
   let left = 100 - pct.reduce((a, b) => a + b, 0);
-  const order = raw.map((r, i) => i).sort((a, b) => (raw[b] - pct[b]) - (raw[a] - pct[a]));
-  for (const i of order) { if (left <= 0) break; pct[i]++; left--; }
+  const order = raw.map((_, i) => i).sort((a, b) => (raw[b]! - pct[b]!) - (raw[a]! - pct[a]!));
+  for (const i of order) { if (left <= 0) break; pct[i]!++; left--; }
   return pct;
 }
 
 export function sessionHR(type: RunType | string, settings: Partial<Pick<SettingsState, "maxHR" | "restHR">>) {
   const key = type in SESSION_ZONES ? type as SessionZoneType : "EASY";
   const cfg = SESSION_ZONES[key];
-  const loZone = HR_ZONES[cfg.zones[0] - 1];
-  const hiZone = HR_ZONES[cfg.zones[cfg.zones.length - 1] - 1];
-  const r = hrZoneBpm(loZone.lo, hiZone.hi, settings.maxHR || 0, settings.restHR || 60);
+  const loZone = HR_ZONES[cfg.zones[0]! - 1];
+  const hiZone = HR_ZONES[cfg.zones[cfg.zones.length - 1]! - 1];
+  const r = hrZoneBpm(loZone!.lo, hiZone!.hi, settings.maxHR || 0, settings.restHR || 60);
   if (!r) return null;
   return {lo:r.lo, hi:r.hi, label:cfg.label, clr:cfg.clr};
 }

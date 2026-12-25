@@ -42,7 +42,7 @@ function xCoords(path: Element | null): number[] {
   const d = path?.getAttribute("d") || "";
   const nums = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
   const px: number[] = [];
-  for (let i = 0; i + 1 < nums.length; i += 2) px.push(nums[i]); // x of each coord pair
+  for (let i = 0; i + 1 < nums.length; i += 2) px.push(nums[i]!); // x of each coord pair
   return px.filter((_, i) => i % 3 === 0);                        // M + each C endpoint
 }
 
@@ -63,7 +63,7 @@ describe("RunChart", () => {
     expect(xs.length).toBe(3);
     // Fraction of the way the middle vertex sits between the first and last.
     // Numeric axis ⇒ 0.5/1.2 ≈ 0.417; a categorical axis would put it at 0.5.
-    const frac = (xs[1] - xs[0]) / (xs[2] - xs[0]);
+    const frac = (xs![1]! - xs![0]!) / (xs![2]! - xs![0]!);
     expect(frac).toBeCloseTo(0.5 / 1.2, 1);
     expect(frac).toBeLessThan(0.47);
   });
@@ -152,8 +152,8 @@ describe("chart↔map index alignment", () => {
     expect(rows.length).toBe(flat.length);
     expect(rows.length).toBe(3); // the gap is dropped, not emitted as a row
     rows.forEach((r, i) => {
-      expect(r.distKm).toBeCloseTo(flat[i].cumKm, 6);
-      expect(r.elevM).toBe(flat[i].alt);
+      expect(r.distKm).toBeCloseTo(flat[i]!.cumKm, 6);
+      expect(r.elevM).toBe(flat[i]!.alt);
     });
   });
 });

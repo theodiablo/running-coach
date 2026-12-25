@@ -3,21 +3,29 @@ import { CoachText } from "../components/CoachText";
 import type { CoachLinkTarget } from "../utils/coachLinks";
 import { useTranslation, Trans } from "react-i18next";
 import { useDismissable } from "../hooks/useDismissable";
+import { useLatest } from "../hooks/useLatest";
 import { Loader, MessageSquarePlus, Send, X, Flag, History, ArrowLeft, MessageSquare } from "lucide-react";
 import { CoachAvatar } from "../components/CoachAvatar";
-import { coachPropose, coachCritique, coachConfirm, coachPing, coachUsage, CoachServerError } from "../coach";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Chip } from "../components/ui/Chip";
+import { Notice } from "../components/ui/Notice";
+import { Tag } from "../components/ui/Tag";
+import { coachPropose, coachCritique, coachConfirm, coachPing, coachUsage, coachReview, CoachServerError } from "../coach";
 import { submitCoachFeedback } from "../coachFeedback";
 import { diffPlans } from "../utils/coachDiff";
 import { validatePlan } from "../utils/coachValidation";
 import { fmt } from "../utils/format";
 import { track } from "../telemetry";
-import { PRIVACY_URL, DISCLAIMER_URL, COACH_DETAIL_NOTICE_KEY } from "../constants";
-import { usageLeft, type CoachUsage } from "../utils/coachUsage";
+import { PRIVACY_URL, DISCLAIMER_URL, COACH_DETAIL_NOTICE_KEY, INPUT_CLS } from "../constants";
+import { usageLeft, coerceAllowance, allowanceLeft, allowanceResetDay, type CoachAllowance, type CoachUsage } from "../utils/coachUsage";
+import { currentLocaleTag } from "../i18n";
 import { buildSessionCard, plansDiffer, type CoachMessage } from "../utils/coachTranscript";
 import { CoachHistorySheet } from "./CoachHistorySheet";
 import { CoachUsageRing, CoachUsageRingSkeleton } from "./CoachUsageRing";
 import type { CoachTrajectorySummary, CoachTranscript, TrajectoryStatus } from "../coachHistory";
 import { coachSessionKey, type CoachSessionContext, type Plan } from "../types";
+import { TextButton } from "../components/ui/TextButton";
 
 
 // Tappable starter prompts for the empty chat — teach what the coach can do and
@@ -44,19 +52,22 @@ const COACH_SESSION_EXAMPLE_KEYS = [
 // persists it via savePlan. CoachMessage / SessionCard / MemorySuggestion live in
 // utils/coachTranscript (shared with the read-only transcript reconstruction).
 type CoachResult = {
-  rationale?: string;
-  trajectoryId?: string | null;
-  roundIndex?: number;
-  memorySuggestions?: { id: string; text: string }[];
-  status?: string;
-  trajectoryClosed?: boolean;
-  changed?: boolean;
-  proposedPlan?: Plan;
-  usage?: CoachUsage;
+  rationale?: string | undefined;
+  trajectoryId?: string | null | undefined;
+  roundIndex?: number | undefined;
+  memorySuggestions?: { id: string; text: string }[] | undefined;
+  status?: string | undefined;
+  trajectoryClosed?: boolean | undefined;
+  changed?: boolean | undefined;
+  proposedPlan?: Plan | undefined;
+  usage?: CoachUsage | undefined;
+  allowance?: unknown | undefined;
 };
 
 type CoachChatProps = {
   plan: Plan;
+  // Some of the runner's runs came from a Garmin device, so the advice must say it draws on them.
+  garminData?: boolean | undefined;
   onApplyPlan: (plan: Plan) => void;
   appendUserContext: (text: string) => boolean;
   showToast: (msg: string, type?: string) => void;
@@ -71,13 +82,22 @@ type CoachChatProps = {
   // Opening the coach about a specific plan session: the greeting names the
   // session, starter chips steer at it, and its details ride (invisibly) with the
   // user's first message so the model knows exactly which session is meant.
-  sessionContext?: CoachSessionContext | null;
+  sessionContext?: CoachSessionContext | null | undefined;
   /** Conversation to restore when the chat is re-opened after being closed
    *  (following one of the coach's in-app links, most often). */
-  resume?: CoachChatSnapshot | null;
+  resume?: CoachChatSnapshot | null | undefined;
   /** Handed the conversation as the chat unmounts, so the hub can offer it back
    *  on the next open; null when there is nothing worth restoring. */
   onSuspend: (snapshot: CoachChatSnapshot | null) => void;
+  /** Opened from Home's weekly-review card: the coach speaks first, with that week's review. */
+  reviewWeek?: string | null | undefined;
+  /** Text waiting in the input (never sent for the runner), e.g. from Home's coach signal. */
+  initialDraft?: string | null | undefined;
+  /** The review reached the screen, so its Home card is spent. */
+  onReviewShown?: ((week: string) => void) | undefined;
+  /** Present only when premium affordances may show (`isPremium || premiumOpen`): the exhausted
+   *  allowance message then carries one link to the Premium page. Absent = no link. */
+  onOpenPremium?: (() => void) | undefined;
 };
 
 // What "come back to where I was" needs: the bubbles, which conversation they
@@ -93,9 +113,11 @@ export type CoachChatSnapshot = {
   plan: Plan;
   /** Which plan session the chat was opened about, if any (`week:sessionId`). */
   sessionKey: string | null;
+  /** The conversation is a weekly review (titled as one, no starter chips). */
+  reviewing?: boolean | undefined;
 };
 
-export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend }: CoachChatProps) {
+export function CoachChat({ plan, garminData = false, onApplyPlan, appendUserContext, showToast, onFeedback, onClose, onNavigate, sessionContext, resume, onSuspend, reviewWeek, initialDraft, onReviewShown, onOpenPremium }: CoachChatProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
 
@@ -118,9 +140,13 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
     return [{ role: "coach", text: greeting, sessionCard: card }];
   };
 
-  const [msgs, setMsgs] = useState<CoachMessage[]>(() => resume?.msgs ?? initialMsgs());
-  const [input, setInput] = useState(resume?.draft ?? "");
-  const [busy, setBusy] = useState(false);
+  // Decided once at mount: a later `resume` change must not cancel the fetch.
+  const [opensWithReview] = useState(!!reviewWeek && !resume);
+  const [msgs, setMsgs] = useState<CoachMessage[]>(() => resume?.msgs ?? (opensWithReview ? [] : initialMsgs()));
+  const [input, setInput] = useState(resume?.draft ?? initialDraft ?? "");
+  const [busy, setBusy] = useState(opensWithReview);
+  // False again once the runner leaves the review for another conversation.
+  const [reviewing, setReviewing] = useState(opensWithReview || !!resume?.reviewing);
   const [trajectoryId, setTrajectoryId] = useState<string | null>(resume?.trajectoryId ?? null);
   const [flaggingIndex, setFlaggingIndex] = useState(-1);
   const [flagText, setFlagText] = useState("");
@@ -132,6 +158,8 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
   // holds its status so the header can label it. null = live/resumed chat.
   const [viewingClosed, setViewingClosed] = useState<TrajectoryStatus | null>(resume?.viewingClosed ?? null);
   const [usage, setUsage] = useState<CoachUsage | null>(null);
+  // The free weekly allowance, when the server reports one (flag on, free account). Replaces the daily ring.
+  const [allowance, setAllowance] = useState<CoachAllowance | null>(null);
   // True until the mount-time usage fetch settles: the footer shows a skeleton
   // in the ring's slot so the ring doesn't pop out of nowhere seconds later.
   const [usageLoading, setUsageLoading] = useState(true);
@@ -155,20 +183,21 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
 
   // Closing must not discard the conversation (following an in-app link closes this
-  // modal). Latest-ref pattern handed over by the unmount cleanup so EVERY exit is
+  // modal). Latest ref (useLatest) handed over by the unmount cleanup so EVERY exit is
   // covered. An untouched chat suspends as null so the next open greets normally.
-  const suspendRef = useRef<() => void>(() => {});
-  suspendRef.current = () => {
+  const suspendRef = useLatest(() => {
     const worth = msgs.length > 1 || trajectoryId !== null || viewingClosed !== null || input.trim() !== "";
     onSuspend(worth ? {
       msgs, trajectoryId, viewingClosed, applyBlocked, draft: input,
-      flagged: [...flaggedKeys], plan, sessionKey: coachSessionKey(sessionContext),
+      flagged: [...flaggedKeys], plan, sessionKey: coachSessionKey(sessionContext), reviewing,
     } : null);
-  };
-  useEffect(() => () => suspendRef.current(), []);
+  });
+  useEffect(() => () => suspendRef.current(), [suspendRef]);
 
   const left = usage ? usageLeft(usage) : null;
-  const exhausted = left === 0;
+  const allowanceUsedUp = allowance ? allowanceLeft(allowance) === 0 : false;
+  // Spent allowance only blocks starting a conversation; a follow-up in the open one is still free.
+  const exhausted = allowance ? allowanceUsedUp && trajectoryId === null : left === 0;
 
   // Tapping a starter chip fills the composer instead of firing straight off, so
   // the user can tweak the phrasing before sending — the chips are prompts, not
@@ -182,9 +211,9 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
   // alone can time out). Fire-and-forget; coachPing never throws. Also reads today's
   // usage for the ring, best-effort (null on old function / offline: no ring).
   useEffect(() => {
-    coachPing();
+    void coachPing();
     let alive = true;
-    coachUsage().then(u => { if (alive) { setUsage(u); setUsageLoading(false); } });
+    void coachUsage().then(u => { if (alive) { setUsage(u); setAllowance(u?.allowance ?? null); setUsageLoading(false); } });
     return () => { alive = false; };
   }, []);
 
@@ -194,7 +223,8 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
   const absorbServerError = (err: unknown) => {
     if (err instanceof CoachServerError) {
       if (err.usage) { setUsage(err.usage); setUsageLoading(false); }
-      if (err.code === "TRAJECTORY_CLOSED" || err.code === "TRAJECTORY_NOT_FOUND") setTrajectoryId(null);
+      if (err.allowance) setAllowance(err.allowance);
+      if (err.code === "TRAJECTORY_CLOSED" || err.code === "TRAJECTORY_NOT_FOUND" || err.code === "CONVERSATION_FULL") setTrajectoryId(null);
     }
   };
 
@@ -202,6 +232,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
   // place (composer live); a closed one shows as a read-only transcript.
   const openFromHistory = (traj: CoachTrajectorySummary, transcript: CoachTranscript) => {
     setShowHistory(false);
+    setReviewing(false);
     setFlaggingIndex(-1);
     setFlagText("");
     setMsgs(transcript.messages);
@@ -220,6 +251,7 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
   // Leave a read-only transcript and return to a fresh chat.
   const startNewChat = () => {
     setMsgs(initialMsgs());
+    setReviewing(false);
     setTrajectoryId(null);
     setViewingClosed(null);
     setApplyBlocked(false);
@@ -232,19 +264,21 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
   // mutated at every append site), so a stale "Apply" button can't survive an
   // append path that forgets to reset it.
   let lastProposalIndex = -1;
-  for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].proposal) { lastProposalIndex = i; break; }
+  for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i]!.proposal) { lastProposalIndex = i; break; }
 
   const coachMsg = (res: CoachResult, fallbackText: string): CoachMessage => ({
     role: "coach",
     text: res.rationale || fallbackText,
-    trajectoryId: res.trajectoryId,
-    roundIndex: res.roundIndex,
+    ...(res.trajectoryId !== undefined && { trajectoryId: res.trajectoryId }),
+    ...(res.roundIndex !== undefined && { roundIndex: res.roundIndex }),
     memorySuggestions: (res.memorySuggestions || []).map(s => ({ ...s, status: "pending" })),
   });
 
   const applyCoachResult = (res: CoachResult) => {
     track("coach_proposal", { status: res.status, round: res.roundIndex });
     if (res.usage) { setUsage(res.usage); setUsageLoading(false); }
+    const a = coerceAllowance(res.allowance);
+    if (a) setAllowance(a);
     if (res.status === "no_valid_adjustment") {
       setTrajectoryId(res.trajectoryClosed ? null : res.trajectoryId ?? null);
       setMsgs(m => [...m, coachMsg(res, t("coach.fallback.noValidAdjustment"))]);
@@ -262,6 +296,21 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
       setMsgs(m => [...m, { ...coachMsg(res, t("coach.fallback.proposal")), proposal: { diff } }]);
     }
   };
+
+  // Opened for the weekly review: fetch it once and let the coach speak first.
+  const showReviewRef = useLatest((week: string) => {
+    let alive = true;
+    coachReview(week)
+      .then(res => { if (alive) { applyCoachResult(res); onReviewShown?.(week); } })
+      .catch(err => {
+        if (!alive) return;
+        absorbServerError(err);
+        setMsgs(m => [...m, { role: "coach", text: err instanceof Error ? err.message : String(err) }]);
+      })
+      .finally(() => { if (alive) setBusy(false); });
+    return () => { alive = false; };
+  });
+  useEffect(() => (opensWithReview && reviewWeek ? showReviewRef.current(reviewWeek) : undefined), [opensWithReview, reviewWeek, showReviewRef]);
 
   const send = async (preset?: string | unknown) => {
     // `preset` comes from an example chip; a bare click/keydown passes an event,
@@ -358,32 +407,29 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900 z-50 flex flex-col animate-slide-up">
-      <div className="flex justify-between items-center px-2 border-b border-slate-800 flex-shrink-0"
+    <div className="fixed inset-0 bg-page z-50 flex flex-col animate-slide-up">
+      <div className="flex justify-between items-center px-2 border-b border-line-subtle flex-shrink-0"
         style={{height:"calc(44px + var(--safe-top))", paddingTop:"var(--safe-top)"}}>
         {viewingClosed ? (
           <div className="flex items-center gap-1 min-w-0">
-            <button onClick={() => setShowHistory(true)} aria-label={t("common.back")} className="text-slate-400 hover:text-white p-1.5"><ArrowLeft size={18}/></button>
-            <span className="text-[10px] font-bold uppercase tracking-wide"
-              style={{ color: viewingClosed === "accepted" ? "#34d399" : "#64748b" }}>
-              {t("coach.history.status." + viewingClosed)}
-            </span>
+            <Button variant="ghost" iconOnly onClick={() => setShowHistory(true)} aria-label={t("common.back")}><ArrowLeft size={18}/></Button>
+            <Tag tone={viewingClosed === "accepted" ? "ok" : "neutral"} size="md">{t("coach.history.status." + viewingClosed)}</Tag>
           </div>
         ) : (
           <div className="flex items-center gap-1.5 pl-1.5">
-            <CoachAvatar size={15} className="text-orange-400"/>
-            <span className="text-sm font-semibold">{t("coach.title")}</span>
+            <CoachAvatar size={15} className="text-accent-fg"/>
+            <span className="text-sm font-semibold">{t(reviewing ? "coach.review.title" : "coach.title")}</span>
           </div>
         )}
         <div className="flex items-center gap-0.5">
           {/* Fresh chat from any ongoing conversation: a resumed OPEN trajectory has
               no other way out. Hidden on the untouched initial state (a no-op). */}
           {(viewingClosed !== null || trajectoryId !== null || msgs.length > 1) && (
-            <button onClick={startNewChat} aria-label={t("coach.history.startNew")} className="text-slate-400 hover:text-white p-1.5"><MessageSquarePlus size={17}/></button>
+            <Button variant="ghost" iconOnly onClick={startNewChat} aria-label={t("coach.history.startNew")}><MessageSquarePlus size={17}/></Button>
           )}
-          <button onClick={onFeedback} aria-label={t("feedback.aria")} className="text-slate-400 hover:text-white p-1.5"><MessageSquare size={17}/></button>
-          <button onClick={() => setShowHistory(true)} aria-label={t("coach.history.aria")} className="text-slate-400 hover:text-white p-1.5"><History size={17}/></button>
-          <button onClick={onClose} aria-label={t("common.close")} className="text-slate-400 hover:text-white p-1.5"><X size={18}/></button>
+          <Button variant="ghost" iconOnly onClick={onFeedback} aria-label={t("feedback.aria")}><MessageSquare size={17}/></Button>
+          <Button variant="ghost" iconOnly onClick={() => setShowHistory(true)} aria-label={t("coach.history.aria")}><History size={17}/></Button>
+          <Button variant="ghost" iconOnly onClick={onClose} aria-label={t("common.close")}><X size={18}/></Button>
         </div>
       </div>
 
@@ -393,101 +439,84 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
             {/* Avatar on the first bubble of each coach group; a spacer keeps
                 follow-up bubbles aligned under it. */}
             {m.role !== "user" && (
-              i === 0 || msgs[i - 1].role === "user"
+              i === 0 || msgs[i - 1]!.role === "user"
                 ? <CoachAvatar chip className="w-7 h-7 mt-0.5" size={14}/>
                 : <div className="w-7 flex-shrink-0" aria-hidden/>
             )}
             <div className={"rounded-2xl px-3.5 py-2.5 text-sm max-w-[85%] " +
               (m.role === "user"
-                ? "whitespace-pre-wrap bg-orange-500/20 border border-orange-500/30"
-                : "bg-slate-800 border border-slate-700")}>
+                ? "whitespace-pre-wrap bg-accent/20 border border-accent/30"
+                : "bg-surface border border-line")}>
               {m.role === "user" ? m.text : <CoachText text={m.text} onNavigate={onNavigate}/>}
               {m.sessionCard && (
-                <div className="mt-3 pt-3 border-t border-slate-700">
+                <div className="mt-3 pt-3 border-t border-line">
                   <div className="flex items-center gap-2">
-                    <span className={"text-xs font-bold uppercase " + m.sessionCard.typeColor}>{m.sessionCard.typeLabel}</span>
-                    <span className="text-xs text-slate-500">{m.sessionCard.date}</span>
+                    <span className={"text-xs font-bold " + m.sessionCard.typeColor}>{m.sessionCard.typeLabel}</span>
+                    <span className="text-xs text-fg-faint">{m.sessionCard.date}</span>
                   </div>
-                  <p className="text-sm font-semibold text-slate-200 leading-snug mt-0.5">{m.sessionCard.title}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">{m.sessionCard.meta}</p>
+                  <p className="text-sm font-semibold text-fg-soft leading-snug mt-0.5">{m.sessionCard.title}</p>
+                  <p className="text-xs text-fg-muted mt-0.5">{m.sessionCard.meta}</p>
                 </div>
               )}
               {m.proposal && (
-                <div className="mt-3 pt-3 border-t border-slate-700 space-y-2">
+                <div className="mt-3 pt-3 border-t border-line space-y-2">
                   {m.proposal.diff.map(w => (
                     <div key={w.weekNumber}>
-                      <p className="text-xs font-semibold text-slate-300">{t("coach.week", { num: w.weekNumber })}</p>
-                      {w.changes.map((c, j) => <p key={j} className="text-xs text-slate-400">· {c}</p>)}
+                      <p className="text-xs font-semibold text-fg-subtle">{t("coach.week", { num: w.weekNumber })}</p>
+                      {w.changes.map((c, j) => <p key={j} className="text-xs text-fg-muted">· {c}</p>)}
                     </div>
                   ))}
                   {i === lastProposalIndex && trajectoryId && (
                     applyBlocked ? (
-                      <p className="mt-1 text-xs text-amber-400/90 leading-relaxed">{t("coach.history.planChanged")}</p>
+                      <Notice tone="warn">{t("coach.history.planChanged")}</Notice>
                     ) : (
-                      <button onClick={accept} disabled={busy}
-                        className="w-full mt-1 bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white py-2 rounded-xl text-sm font-semibold transition-colors">
-                        {t("coach.apply")}
-                      </button>
+                      <Button fullWidth onClick={accept} disabled={busy} className="mt-1">{t("coach.apply")}</Button>
                     )
                   )}
                 </div>
               )}
               {(m.memorySuggestions || []).filter(s => s.status !== "dismissed").map(s => (
-                <div key={s.id} className="mt-3 pt-3 border-t border-slate-700 space-y-2">
-                  <p className="text-xs font-semibold text-slate-300">{t("coach.memory.prompt")}</p>
-                  <p className="text-xs text-slate-400 whitespace-pre-wrap">{s.text}</p>
+                <div key={s.id} className="mt-3 pt-3 border-t border-line space-y-2">
+                  <p className="text-xs font-semibold text-fg-subtle">{t("coach.memory.prompt")}</p>
+                  <p className="text-xs text-fg-muted whitespace-pre-wrap">{s.text}</p>
                   {s.status === "saved" ? (
-                    <p className="text-xs text-emerald-400">{t("coach.memory.saved")}</p>
+                    <p className="text-xs text-ok-bright">{t("coach.memory.saved")}</p>
                   ) : (
                     <div className="flex gap-2">
-                      <button onClick={() => saveMemorySuggestion(i, s.id, s.text)}
-                        className="text-xs bg-orange-500 hover:bg-orange-600 text-white px-2.5 py-1 rounded-lg transition-colors">
-                        {t("coach.memory.save")}
-                      </button>
-                      <button onClick={() => dismissMemorySuggestion(i, s.id)}
-                        className="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg transition-colors">
-                        {t("common.notNow")}
-                      </button>
+                      <Button size="sm" onClick={() => saveMemorySuggestion(i, s.id, s.text)}>{t("coach.memory.save")}</Button>
+                      <Button variant="ghost" size="sm" onClick={() => dismissMemorySuggestion(i, s.id)}>{t("common.notNow")}</Button>
                     </div>
                   )}
                 </div>
               ))}
               {m.trajectoryId != null && m.roundIndex != null && (
                 flaggedKeys.has(`${m.trajectoryId}:${m.roundIndex}`) ? (
-                  <p className="mt-2 text-xs text-slate-500">{t("coach.flag.thanks")}</p>
+                  <p className="mt-2 text-xs text-fg-faint">{t("coach.flag.thanks")}</p>
                 ) : flaggingIndex === i ? (
-                  <div className="mt-2 pt-2 border-t border-slate-700 space-y-1.5">
+                  <div className="mt-2 pt-2 border-t border-line space-y-1.5">
                     <textarea value={flagText} onChange={e => setFlagText(e.target.value)}
                       placeholder={t("coach.flag.placeholder")} rows={2} autoFocus
-                      className="w-full bg-slate-900/60 border border-slate-700 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-orange-400 placeholder-slate-500 resize-none"/>
+                      className={INPUT_CLS + " resize-none"}/>
                     <div className="flex gap-2">
-                      <button onClick={() => submitFlag(m)} disabled={flagBusy || busy || !flagText.trim()}
-                        className="text-xs bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white px-2.5 py-1 rounded-lg transition-colors">
-                        {t("coach.send")}
-                      </button>
-                      <button onClick={() => { setFlaggingIndex(-1); setFlagText(""); }} disabled={flagBusy}
-                        className="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg transition-colors">
-                        {t("common.cancel")}
-                      </button>
+                      <Button size="sm" onClick={() => submitFlag(m)} disabled={flagBusy || busy || !flagText.trim()}>{t("coach.send")}</Button>
+                      <Button variant="ghost" size="sm" onClick={() => { setFlaggingIndex(-1); setFlagText(""); }} disabled={flagBusy}>{t("common.cancel")}</Button>
                     </div>
                   </div>
                 ) : (
-                  <button onClick={() => { setFlaggingIndex(i); setFlagText(""); }}
-                    className="mt-2 flex items-center gap-1 text-xs text-slate-500 hover:text-slate-300 transition-colors">
-                    <Flag size={11}/> {t("coach.flag.cta")}
-                  </button>
+                  <div className="mt-1 -ml-3">
+                    <Button variant="ghost" size="sm" onClick={() => { setFlaggingIndex(i); setFlagText(""); }}>
+                      <Flag size={11}/> {t("coach.flag.cta")}
+                    </Button>
+                  </div>
                 )
               )}
             </div>
           </div>
         ))}
-        {msgs.length === 1 && !busy && !exhausted && (
+        {msgs.length === 1 && !busy && !exhausted && !reviewing && trajectoryId === null && viewingClosed === null && (
           <div className="flex flex-wrap gap-2 pt-1">
             {(sessionContext ? COACH_SESSION_EXAMPLE_KEYS : COACH_EXAMPLE_KEYS).map(k => (
-              <button key={k} onClick={() => fillInput(t(k))}
-                className="text-xs text-slate-300 bg-slate-800 border border-slate-700 hover:border-orange-400/60 hover:text-white rounded-full px-3 py-1.5 transition-colors">
-                {t(k)}
-              </button>
+              <Chip key={k} action on={false} onClick={() => fillInput(t(k))}>{t(k)}</Chip>
             ))}
           </div>
         )}
@@ -495,15 +524,12 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
             restores msgs.length > 1) must still surface the privacy notice
             until the user dismisses it on this device. */}
         {showDetailNotice && (
-          <div className="flex items-start gap-2 text-[11px] text-slate-400 bg-slate-800/60 border border-slate-700/60 rounded-lg px-3 py-2">
-            <span className="flex-1">{t("coach.detailNotice.text")}</span>
-            <button onClick={dismissDetailNotice}
-              className="text-slate-300 hover:text-white font-medium shrink-0">
-              {t("coach.detailNotice.gotIt")}
-            </button>
-          </div>
+          <Card variant="bordered" padding="sm" className="flex items-start gap-2">
+            <span className="flex-1 text-2xs text-fg-muted">{t("coach.detailNotice.text")}</span>
+            <Button variant="ghost" size="sm" onClick={dismissDetailNotice} className="shrink-0 -mt-1.5 -mr-2">{t("coach.detailNotice.gotIt")}</Button>
+          </Card>
         )}
-        {busy && <div className="flex items-center gap-2 text-slate-400 text-xs">
+        {busy && <div className="flex items-center gap-2 text-fg-muted text-xs">
           <CoachAvatar chip className="w-7 h-7" size={14}/>
           <Loader size={14} className="animate-spin"/>
           {t("coach.thinking")}
@@ -511,39 +537,43 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
         <div ref={endRef}/>
       </div>
 
-      <div className="border-t border-slate-800 p-3 flex-shrink-0" style={{paddingBottom:"calc(0.75rem + var(--safe-bottom))"}}>
-        <div className="max-w-lg mx-auto flex items-end gap-2 mb-2">
-          <div className="flex-1 text-[11px] text-slate-500">
+      <div className="border-t border-line-subtle p-3 flex-shrink-0" style={{paddingBottom:"calc(0.75rem + var(--safe-bottom))"}}>
+        <div className="max-w-lg mx-auto flex flex-wrap items-end justify-end gap-2 mb-2">
+          <div className="flex-1 min-w-48 text-2xs text-fg-faint">
             {/* Children stay in one text flow so the <1>/<3> element indices in the
                 dictionary string line up with the two anchors. */}
-            <Trans i18nKey="coach.footer">Your coach uses your message, plan, recent runs, and saved memory to answer. See our <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-orange-300 underline underline-offset-2">privacy policy</a> and <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-orange-300 underline underline-offset-2">safety note</a>.</Trans>
+            <Trans i18nKey="coach.footer">Your coach uses your message, plan, recent runs, and saved memory to answer. See our <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-accent-fg-soft underline underline-offset-2">privacy policy</a> and <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-accent-fg-soft underline underline-offset-2">safety note</a>.</Trans>
+            {garminData && <p className="mt-1">{t("coach.garminSource")}</p>}
           </div>
-          {usageLoading ? <CoachUsageRingSkeleton/> : usage && <CoachUsageRing usage={usage}/>}
+          {usageLoading ? <CoachUsageRingSkeleton/>
+            : allowance ? <AllowanceLine allowance={allowance}/>
+            : usage && <CoachUsageRing usage={usage}/>}
         </div>
         {viewingClosed ? (
           <div className="max-w-lg mx-auto">
-            <p className="text-[11px] text-slate-500 mb-2 text-center">{t("coach.history.readOnly")}</p>
-            <button onClick={startNewChat}
-              className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
-              {t("coach.history.startNew")}
-            </button>
+            <p className="text-2xs text-fg-faint mb-2 text-center">{t("coach.history.readOnly")}</p>
+            <Button fullWidth onClick={startNewChat}>{t("coach.history.startNew")}</Button>
           </div>
         ) : (
           <>
-            {exhausted && (
-              <p className="max-w-lg mx-auto text-[11px] text-amber-400 mb-2">{t("coach.usage.limitReached")}</p>
+            {exhausted && allowance ? (
+              <p className="max-w-lg mx-auto text-xs text-fg-muted mb-2">
+                {t("coach.allowance.exhausted", { day: allowanceResetDay(allowance.resetsAt, currentLocaleTag()) })}
+                {onOpenPremium && <>{" "}<TextButton tone="accent-soft" onClick={onOpenPremium}>{t("coach.allowance.premiumLink")}</TextButton></>}
+              </p>
+            ) : exhausted && (
+              <p className="max-w-lg mx-auto text-2xs text-warn-bright mb-2">{t("coach.usage.limitReached")}</p>
             )}
             <div className="max-w-lg mx-auto flex gap-2">
               <input id="coach-message" name="coach-message" ref={inputRef} aria-label={t("coach.input.aria")} value={input} onChange={e => setInput(e.target.value)} maxLength={4000}
                 autoFocus={!!sessionContext}
                 disabled={exhausted}
-                onKeyDown={e => { if (e.key === "Enter") send(); }}
+                onKeyDown={e => { if (e.key === "Enter") void send(); }}
                 placeholder={trajectoryId ? t("coach.input.placeholderFollowUp") : t("coach.input.placeholder")}
-                className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-400 placeholder-slate-500 disabled:opacity-50"/>
-              <button onClick={send} disabled={busy || !input.trim() || exhausted} aria-label={t("coach.send")}
-                className="bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white px-4 rounded-xl transition-colors">
+                className="flex-1 bg-surface border border-line rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint disabled:opacity-50"/>
+              <Button size="lg" iconOnly className="w-12 shrink-0" onClick={send} disabled={busy || !input.trim() || exhausted} aria-label={t("coach.send")}>
                 <Send size={16}/>
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -553,5 +583,16 @@ export function CoachChat({ plan, onApplyPlan, appendUserContext, showToast, onF
         <CoachHistorySheet currentPlan={plan} onClose={() => setShowHistory(false)} onOpen={openFromHistory} showToast={showToast}/>
       )}
     </div>
+  );
+}
+
+// One quiet line, not a banner and never red: how many new conversations the week still holds.
+function AllowanceLine({ allowance }: { allowance: CoachAllowance }) {
+  const { t } = useTranslation();
+  return (
+    <span className="text-2xs text-fg-faint text-right">
+      {t("coach.allowance.left", { count: allowanceLeft(allowance) })}
+      {" · "}{t("coach.allowance.resets", { day: allowanceResetDay(allowance.resetsAt, currentLocaleTag()) })}
+    </span>
   );
 }

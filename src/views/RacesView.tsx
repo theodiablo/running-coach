@@ -1,34 +1,35 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Search, Star, Flag, Target, ExternalLink, X, Check, Plus, Trophy, ChevronRight, Navigation, AlertTriangle, Loader } from "lucide-react";
+import { Star, Target, X, Check, Plus, Trophy, ChevronRight } from "lucide-react";
 import { t as tGlobal } from "../i18n";
-import { INPUT_CLS, LABEL_CLS } from "../constants";
 import { track } from "../telemetry";
-import { fmt, ymd } from "../utils/format";
-import { hmsToSec } from "../utils/runForm";
-import { findEdition, editionLabel, isPersonalBest } from "../utils/races";
-import { AddRaceCard } from "../components/AddRaceCard";
-import { Chip } from "../components/RaceFilterChips";
-import { BANDS, RADII, useNearMeFilter, fmtKm } from "../hooks/useNearMeFilter";
-import { haversineM } from "../utils/geo";
-import { reportRace } from "../races";
+import { fmt } from "../utils/format";
+import { findEdition, editionLabel, isPersonalBest, knownRaces } from "../utils/races";
+import { listKnownRaces, reportRace } from "../races";
+import { syncFieldGoal } from "../raceField";
+import { syncGroupGoal } from "../raceGroup";
+import { currentUserId } from "../db";
 import { RaceDateChanges } from "../components/RaceDateChangeCard";
 import type { RaceDateChange } from "../utils/races";
 import { mainRace } from "../utils/planPhase";
 import { planEndYmd } from "../utils/plan";
 import { goalKind } from "../utils/recovery";
-import type { CatalogueEdition, CatalogueRace, JoinedEdition, Participation, Plan, RacesState, Run, SettingsState } from "../types";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Chip } from "../components/ui/Chip";
+import { Segmented } from "../components/ui/Segmented";
+import { FindPanel } from "../components/races/FindPanel";
+import { ResultForm } from "../components/races/RaceForms";
+import type { JoinedRace } from "../components/races/RaceForms";
+import { RaceSheet } from "../modals/RaceSheet";
+import { RemoveTargetConfirm } from "../components/races/RemoveTargetConfirm";
+import type { CatalogueRace, JoinedEdition, Participation, Plan, RacesState, Run, SettingsState } from "../types";
+import { dayStart, useToday } from "../hooks/useToday";
 
-const SEGMENTS = [["mine", "races.segments.mine"], ["find", "races.segments.find"]];
+const SEGMENTS = [["mine", "races.segments.mine"], ["find", "races.segments.find"]] as const;
 
 type Segment = "mine" | "find";
-type JoinedRace = Omit<Partial<CatalogueRace>, "editions"> & {
-  name: string;
-  raceId: string;
-  edition: CatalogueEdition;
-  orphan?: boolean;
-};
 type RacesViewProps = {
   races: RacesState | null;
   dateChanges?: RaceDateChange[];
@@ -38,14 +39,31 @@ type RacesViewProps = {
   settings: SettingsState;
   promoteEdition: (joined: JoinedRace | JoinedEdition) => void;
   setRaceInPlan: (editionId: string, inPlan: boolean) => void;
+  removeRace: (editionId: string) => void;
   addRuns: (runs: Run[], opts?: { skipDetect?: boolean }) => void;
   showToast: (msg: string, type?: string) => void;
-  catalogue: CatalogueRace[];
-  openRaceForm: () => void;
+  openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => void;
+  runs?: Run[];
   // The plan's main race is settled through the hub, which ticks its RACE session too.
   plan?: Plan | null;
   settleRace?: (runId: string | null, timeSec: number | null, opts?: { notes?: string; quiet?: boolean }) => boolean;
+  previewTargetGoal?: (goalSec: number) => Plan | null;
+  updateTargetGoal?: (goalSec: number) => void;
+  // undefined = not read yet (or the read failed).
+  publicName?: string | null | undefined;
+  onPublicNameSaved: (name: string | null) => void;
+  // An invite carried through sign-up: opens that race's page with the join sheet (docs/race-group.md).
+  pendingGroupJoin?: { token: string; editionId: string } | null;
+  onGroupJoinClosed?: () => void;
+  // The invited race resolved: the invite no longer needs keeping.
+  onGroupJoinResolved?: () => void;
+  clearGroupNews?: (editionId?: string) => void;
+  // Opens that edition's race page with no join sheet (Home's group card).
+  openEditionId?: string | null;
+  onEditionOpened?: () => void;
+  isPremium?: boolean;
 };
+type OpenRace = { race: CatalogueRace | JoinedRace; editionId: string | null };
 
 // Resolve a stored participation to its catalogue edition; fall back to the
 // snapshot fields if the catalogue no longer lists it (orphan tolerance).
@@ -58,28 +76,76 @@ function resolveJoined(part: Participation): JoinedRace | JoinedEdition {
   };
 }
 
-// Amber "this is user-submitted" tag for any unverified race/edition.
-function UnverifiedTag() {
-  const { t } = useTranslation();
-  return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded-md">
-      <AlertTriangle size={10}/>{t("races.unverifiedTag")}
-    </span>
-  );
-}
-
-export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, addRuns, showToast, catalogue, openRaceForm, plan, settleRace }: RacesViewProps) {
+export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDate, saveRaces, settings, promoteEdition, setRaceInPlan, removeRace, addRuns, showToast, openRaceForm, runs, plan, settleRace, previewTargetGoal, updateTargetGoal, publicName, onPublicNameSaved, pendingGroupJoin, onGroupJoinClosed, onGroupJoinResolved, clearGroupNews, openEditionId, onEditionOpened, isPremium }: RacesViewProps) {
   const { t } = useTranslation();
   const [seg, setSeg] = useState<Segment>("mine");
   const [logFor, setLogFor] = useState<string | null>(null); // editionId being logged
+  const [open, setOpen] = useState<OpenRace | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState<Participation | null>(null);
+  const [joinToken, setJoinToken] = useState<string | null>(null);
+  const endJoin = () => { setJoinToken(null); onGroupJoinClosed?.(); };
 
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const todayStr = ymd(today);
+  // Resolve the invited edition (verified only). Only a successful read that lacks it is a dead
+  // link; a failed read keeps the invite and tries again when the connection or the app is back.
+  const [retry, setRetry] = useState(0);
+  const joinEditionId = pendingGroupJoin?.editionId;
+  const joinTokenIn = pendingGroupJoin?.token;
+  const closeJoinRef = useRef(onGroupJoinClosed);
+  // oxlint-disable-next-line react/refs
+  closeJoinRef.current = onGroupJoinClosed;
+  const toastRef = useRef(showToast);
+  // oxlint-disable-next-line react/refs
+  toastRef.current = showToast;
+  const resolvedRef = useRef(onGroupJoinResolved);
+  // oxlint-disable-next-line react/refs
+  resolvedRef.current = onGroupJoinResolved;
+  useEffect(() => {
+    if (!joinEditionId || !joinTokenIn) return;
+    let alive = true;
+    let cleanup = () => {};
+    void (async () => {
+      let found: CatalogueRace[];
+      try { found = await listKnownRaces({ editionIds: [joinEditionId], strict: true }); } catch {
+        if (!alive) return;
+        toastRef.current(tGlobal("races.group.join.error"), "err");
+        const again = () => { if (document.visibilityState === "visible") setRetry(n => n + 1); };
+        window.addEventListener("online", again);
+        document.addEventListener("visibilitychange", again);
+        cleanup = () => { window.removeEventListener("online", again); document.removeEventListener("visibilitychange", again); };
+        return;
+      }
+      if (!alive) return;
+      const race = found.find(r => r.editions.some(e => e.id === joinEditionId && e.verified === true));
+      if (!race) { toastRef.current(tGlobal("groupInvite.gone"), "err"); closeJoinRef.current?.(); return; }
+      resolvedRef.current?.();
+      setOpen({ race, editionId: joinEditionId });
+      setJoinToken(joinTokenIn);
+    })();
+    return () => { alive = false; cleanup(); };
+  }, [joinEditionId, joinTokenIn, retry]);
+
+  const openedRef = useRef(onEditionOpened);
+  // oxlint-disable-next-line react/refs
+  openedRef.current = onEditionOpened;
+  useEffect(() => {
+    if (!openEditionId) return;
+    let alive = true;
+    void (async () => {
+      const found = await listKnownRaces({ editionIds: [openEditionId] }).catch(() => []);
+      if (!alive) return;
+      const race = found.find(r => r.editions.some(e => e.id === openEditionId));
+      if (race) setOpen({ race, editionId: openEditionId });
+      openedRef.current?.();
+    })();
+    return () => { alive = false; };
+  }, [openEditionId]);
+
+  const todayStr = useToday();
+  const today = dayStart(todayStr);
   const parts = races?.participations || [];
   // Where a plan with no race ends: only a race inside it can be folded in.
   const openEnd = plan && goalKind(plan) !== "race" ? planEndYmd(plan) : null;
   const byId = Object.fromEntries(parts.filter(p => p.editionId).map(p => [p.editionId as string, p]));
-  const cat = catalogue || [];
 
   // ── persistence ───────────────────────────────────────────────────────────
   const writeParts = (next: Participation[]) => saveRaces({ ...(races || { seenBadges: null }), participations: next });
@@ -97,14 +163,43 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
     writeParts(next);
   };
 
-  const removePart = (editionId?: string | null) => writeParts(parts.filter(p => p.editionId !== editionId));
+  const removePart = (editionId?: string | null) => {
+    const p = parts.find(x => x.editionId === editionId);
+    if (!p?.editionId) return;
+    if (p.editionId === settings.targetEditionId && p.status === "wishlist") setConfirmRemove(p);
+    else removeRace(p.editionId);
+  };
+  const findRace = (raceId: string): CatalogueRace | null => knownRaces().find(r => r.id === raceId) || null;
 
   const addWishlist = (joined: JoinedRace | JoinedEdition) => {
     upsertPart(joined, { status: "wishlist" });
     showToast(t("races.toast.added"));
   };
 
-  const setTarget = (joined: JoinedRace | JoinedEdition) => { promoteEdition(joined); };
+  const setTarget = (joined: JoinedRace | JoinedEdition) => { setOpen(null); promoteEdition(joined); };
+
+  // A goal on a race not yet listed lists it: the goal is what says the runner means to race it.
+  const setGoal = (joined: JoinedRace, goalSec: number | null) => {
+    const listed = parts.some(p => p.editionId === joined.edition.id);
+    upsertPart(joined, { goalSec });
+    const uid = currentUserId();
+    if (uid) {
+      void syncFieldGoal(uid, joined.edition.id, goalSec);
+      void syncGroupGoal(uid, joined.edition.id, goalSec);
+    }
+    showToast(t(!goalSec ? "races.goal.cleared" : listed ? "races.goal.savedToast" : "races.goal.savedListedToast"));
+  };
+
+  const report = (raceSlug: string, reason: string, note: string) => {
+    reportRace({ raceSlug, editionId: null, reason, note }).catch(() => {});
+    showToast(t("races.toast.reported"));
+  };
+
+  const openPart = (p: Participation) => {
+    const joined = resolveJoined(p);
+    const full = joined.orphan ? null : findRace(String(joined.raceId));
+    setOpen({ race: full || joined, editionId: p.editionId || null });
+  };
 
   const saveResult = (joined: JoinedRace | JoinedEdition, timeSec: number, notes: string, alsoLog: boolean) => {
     const ed = joined.edition;
@@ -113,7 +208,7 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
       runId = "r" + Date.now();
       addRuns([{
         id: runId, date: ed.date, type: "RACE", km: ed.distanceKm, durationSec: timeSec,
-        hr: null, hrMax: null, elevation: ed.elevation || undefined, effort: null,
+        hr: null, hrMax: null, ...(ed.elevation ? { elevation: ed.elevation } : {}), effort: null,
         notes: notes || t("races.result.defaultNote", { label: editionLabel({ name: joined.name }, ed) }),
       }], { skipDetect: true });
     }
@@ -128,6 +223,8 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
     showToast(t("races.toast.logged"));
   };
 
+  const goalOf = (p: Participation, isTarget: boolean) => isTarget ? Number(settings.goalSec) || 0 : Number(p.goalSec) || 0;
+
   // ── My Races ──────────────────────────────────────────────────────────────
   const done = parts.filter(p => p.status === "done");
   const wishlist = parts.filter(p => p.status === "wishlist");
@@ -141,15 +238,8 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
     <div className="max-w-lg mx-auto p-4">
       <h2 className="text-xl font-bold mt-4 mb-4">{t("races.title")}</h2>
 
-      <div className="flex bg-slate-800 rounded-xl p-1 gap-1 mb-5">
-        {SEGMENTS.map(([id, label]) => (
-          <button key={id} onClick={() => setSeg(id as Segment)}
-            className={"flex-1 py-1.5 rounded-lg text-sm font-semibold transition-colors " +
-              (seg === id ? "bg-orange-500 text-white" : "text-slate-400 hover:text-slate-200")}>
-            {t(label)}
-          </button>
-        ))}
-      </div>
+      <Segmented tabs variant="track" className="mb-5" label={t("races.title")} value={seg} onChange={setSeg}
+        options={SEGMENTS.map(([value, label]) => ({ value, label: t(label) }))}/>
 
       {seg === "mine" && (
         <div className="space-y-6">
@@ -159,14 +249,15 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
             </div>
           )}
           {!parts.length && (
-            <div className="bg-slate-800 rounded-2xl p-6 text-center space-y-3">
-              <Trophy size={32} className="mx-auto text-slate-700"/>
-              <p className="text-sm text-slate-400">{t("races.empty.none")}</p>
-              <button onClick={() => setSeg("find")}
-                className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                {t("races.empty.addFirst")}
-              </button>
-            </div>
+            <Card padding="lg" className="text-center space-y-3">
+              <Trophy size={32} className="mx-auto text-fg-dim"/>
+              <p className="text-sm text-fg-muted">
+                {settings.raceDate && Number(settings.distanceKm) > 0
+                  ? t("races.empty.planRace", { dist: Number(settings.distanceKm), date: fmt.date(String(settings.raceDate)) })
+                  : t("races.empty.none")}
+              </p>
+              <Button onClick={() => setSeg("find")}>{t("races.empty.addFirst")}</Button>
+            </Card>
           )}
 
           {upcoming.length > 0 && (
@@ -181,46 +272,43 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
                 const inPlannable = settings.raceDate
                   ? !isTarget && String(p.raceDate) < settings.raceDate
                   : !!openEnd && String(p.raceDate) < openEnd;
+                const logButton = (
+                  <Button variant="secondary" className="flex-auto" onClick={() => setLogFor(p.editionId || null)}><Check size={14}/>{t("common.done")}</Button>
+                );
                 return (
-                  <div key={p.editionId} className="rounded-2xl p-4 border border-orange-500/30"
-                    style={{ background: "linear-gradient(135deg,rgba(249,115,22,.13),rgba(220,38,38,.13))" }}>
-                    <div className="flex justify-between items-start gap-3">
+                  <Card key={p.editionId} variant="hero">
+                    {/* oxlint-disable-next-line local/no-raw-button -- the whole race card body is the control */}
+                    <button onClick={() => openPart(p)} className="w-full flex justify-between items-start gap-3 text-left">
                       <div className="min-w-0">
-                        <p className="font-semibold line-clamp-2 leading-snug">{p.label}</p>
-                        <p className="text-slate-400 text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}</p>
-                        {isTarget && <span className="inline-flex items-center gap-1 text-xs text-orange-300 mt-1.5 font-semibold"><Target size={12}/>{t("races.upcoming.trainingTarget")}</span>}
-                        {inPlannable && p.inPlan && <span className="inline-flex items-center gap-1 text-xs text-orange-300/80 mt-1.5 font-semibold"><Check size={12}/>{t("races.upcoming.inYourPlan")}</span>}
+                        <p className="font-semibold line-clamp-2 leading-snug">{p.label}<ChevronRight size={15} className="inline text-fg-faint ml-0.5 -mt-0.5"/></p>
+                        <p className="text-fg-muted text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}
+                          {goalOf(p, isTarget) ? " · " + t("races.goal.short", { time: fmt.dur(goalOf(p, isTarget)) }) : ""}</p>
+                        {isTarget && <span className="inline-flex items-center gap-1 text-xs text-accent-fg-soft mt-1.5 font-semibold"><Target size={12}/>{t("races.upcoming.trainingTarget")}</span>}
+                        {inPlannable && p.inPlan && <span className="inline-flex items-center gap-1 text-xs text-accent-fg-soft/80 mt-1.5 font-semibold"><Check size={12}/>{t("races.upcoming.inYourPlan")}</span>}
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className="text-3xl font-black text-orange-400 leading-none">{Math.max(0, days)}</p>
-                        <p className="text-slate-400 text-xs mt-0.5">{t("races.upcoming.daysToGo")}</p>
+                        <p className="text-3xl font-black text-accent-fg leading-none">{Math.max(0, days)}</p>
+                        <p className="text-fg-muted text-xs mt-0.5">{t("races.upcoming.daysToGo")}</p>
                       </div>
-                    </div>
+                    </button>
                     <div className="flex gap-2 mt-3">
-                      {!isTarget && (
-                        <button onClick={() => setTarget(joined)}
-                          className="flex-1 flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-xl text-sm font-semibold transition-colors">
-                          <Target size={14}/>{t("races.upcoming.setAsTarget")}
-                        </button>
-                      )}
-                      {inPlannable && (
-                        <button onClick={() => p.editionId && setRaceInPlan(p.editionId, !p.inPlan)}
-                          title={p.inPlan ? t("races.upcoming.removeFromPlan") : t("races.upcoming.addToPlanTitle")}
-                          className={"flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold transition-colors " + (p.inPlan ? "bg-orange-500/20 text-orange-300 hover:bg-orange-500/30" : "bg-slate-700 hover:bg-slate-600 text-slate-200")}>
-                          {p.inPlan ? <><Check size={14}/>{t("races.upcoming.inPlan")}</> : <><Plus size={14}/>{t("races.upcoming.addToPlan")}</>}
-                        </button>
-                      )}
-                       <button onClick={() => setLogFor(p.editionId || null)}
-                        className="flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-xl text-sm font-semibold transition-colors">
-                        <Check size={14}/>{t("common.done")}
-                      </button>
-                      <button onClick={() => removePart(p.editionId)} aria-label={t("common.remove")}
-                        className="flex items-center justify-center text-slate-400 hover:text-red-400 px-2 transition-colors">
-                        <X size={16}/>
-                      </button>
+                      {isTarget ? logButton
+                        : <Button className="flex-1" onClick={() => setTarget(joined)}><Target size={14}/>{t("races.upcoming.setAsTarget")}</Button>}
+                      <Button variant="ghost" size="lg" iconOnly onClick={() => removePart(p.editionId)} aria-label={t("common.remove")}><X size={16}/></Button>
                     </div>
+                    {!isTarget && (
+                      <div className="flex gap-2 mt-2">
+                        {inPlannable && (
+                          <Chip action size="md" on={!!p.inPlan} className="flex-auto" onClick={() => p.editionId && setRaceInPlan(p.editionId, !p.inPlan)}
+                            title={p.inPlan ? t("races.upcoming.removeFromPlan") : t("races.upcoming.addToPlanTitle")}>
+                            {p.inPlan ? <><Check size={14}/>{t("races.upcoming.inPlan")}</> : <><Plus size={14}/>{t("races.upcoming.addToPlan")}</>}
+                          </Chip>
+                        )}
+                        {logButton}
+                      </div>
+                    )}
                     {logFor === p.editionId && <ResultForm joined={joined} onSave={saveResult} onCancel={() => setLogFor(null)}/>}
-                  </div>
+                  </Card>
                 );
               })}
             </Section>
@@ -231,19 +319,13 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
               {pastAll.map(p => {
                 const joined = resolveJoined(p);
                 return (
-                  <div key={p.editionId} className="rounded-xl p-4 border border-amber-500/25 bg-amber-500/5">
+                  <div key={p.editionId} className="rounded-xl p-4 border border-warn/25 bg-warn/5">
                     <p className="font-semibold">{p.label}</p>
-                    <p className="text-slate-400 text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}</p>
-                    <p className="text-amber-200/80 text-xs mt-1">{p.status === "skipped" ? t("races.result.skipped") : t("races.past.passed")}</p>
+                    <p className="text-fg-muted text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}</p>
+                    <p className="text-warn-fg-pale/80 text-xs mt-1">{p.status === "skipped" ? t("races.result.skipped") : t("races.past.passed")}</p>
                     <div className="flex gap-2 mt-3">
-                       <button onClick={() => setLogFor(p.editionId || null)}
-                        className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-xl text-sm font-semibold transition-colors">
-                         {t("races.past.addTime")}
-                      </button>
-                      <button onClick={() => removePart(p.editionId)} aria-label={t("common.remove")}
-                        className="flex items-center justify-center text-slate-400 hover:text-red-400 px-2 transition-colors">
-                        <X size={16}/>
-                      </button>
+                      <Button className="flex-1" onClick={() => setLogFor(p.editionId || null)}>{t("races.past.addTime")}</Button>
+                      <Button variant="ghost" size="lg" iconOnly onClick={() => removePart(p.editionId)} aria-label={t("common.remove")}><X size={16}/></Button>
                     </div>
                     {logFor === p.editionId && <ResultForm joined={joined} onSave={saveResult} onCancel={() => setLogFor(null)}/>}
                   </div>
@@ -255,21 +337,20 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
           {done.length > 0 && (
             <Section title={t("races.sections.completed")}>
               {done.slice().sort((a, b) => String(b.raceDate).localeCompare(String(a.raceDate))).map(p => (
-                <div key={p.editionId} className="bg-slate-800 rounded-xl p-4">
+                <Card key={p.editionId}>
                   <div className="flex justify-between items-start gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold line-clamp-2 leading-snug">{p.label}</p>
-                       <p className="text-slate-400 text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}</p>
-                      {p.notes && <p className="text-slate-400 text-xs mt-1 truncate">{p.notes}</p>}
+                       <p className="text-fg-muted text-sm mt-0.5">{fmt.date(p.raceDate || "") + " · " + p.distanceKm + " km"}</p>
+                      {p.notes && <p className="text-fg-muted text-xs mt-1 truncate">{p.notes}</p>}
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className="text-lg font-bold text-emerald-400 leading-none">{p.timeSec ? fmt.dur(p.timeSec) : "–"}</p>
-                       {isPersonalBest(p, parts) && <span className="inline-flex items-center gap-0.5 text-xs text-amber-300 mt-1 font-semibold"><Star size={11}/>{t("races.completed.pb")}</span>}
+                      <p className="text-lg font-bold text-ok-bright leading-none">{p.timeSec ? fmt.dur(p.timeSec) : "–"}</p>
+                       {isPersonalBest(p, parts) && <span className="inline-flex items-center gap-0.5 text-xs text-warn-fg mt-1 font-semibold"><Star size={11}/>{t("races.completed.pb")}</span>}
                     </div>
                   </div>
-                  <button onClick={() => removePart(p.editionId)}
-                    className="text-xs text-slate-500 hover:text-red-400 mt-2 transition-colors">{t("common.remove")}</button>
-                </div>
+                  <Button variant="ghost" size="sm" className="-ml-3 mt-1 -mb-1.5" onClick={() => removePart(p.editionId)}>{t("common.remove")}</Button>
+                </Card>
               ))}
             </Section>
           )}
@@ -277,258 +358,23 @@ export function RacesView({ races, dateChanges, applyRaceDateChange, keepRaceDat
       )}
 
       {seg === "find" && (
-        <FindPanel catalogue={cat} byId={byId} addWishlist={addWishlist}
-          logFor={logFor} setLogFor={setLogFor} saveResult={saveResult}
-          showToast={showToast} openRaceForm={openRaceForm}/>
-      )}
-    </div>
-  );
-}
-
-// ── Find a race (text search + optional "near me" sort) ──────────────────────
-// One catalogue list grouped by race; text search + distance bands always apply; "Near me" adds a one-off geolocation sort.
-// Races without coordinates go to a "Location unknown" bucket while it's on.
-type FindPanelProps = {
-  catalogue: CatalogueRace[];
-  byId: Record<string, Participation>;
-  addWishlist: (joined: JoinedRace | JoinedEdition) => void;
-  logFor: string | null;
-  setLogFor: (editionId: string | null) => void;
-  saveResult: (joined: JoinedRace | JoinedEdition, timeSec: number, notes: string, alsoLog: boolean) => void;
-  showToast: (msg: string, type?: string) => void;
-  openRaceForm: () => void;
-};
-
-function FindPanel({ catalogue, byId, addWishlist, logFor, setLogFor, saveResult, showToast, openRaceForm }: FindPanelProps) {
-  const { t } = useTranslation();
-  const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState<string | null>(null); // raceId expanded
-  const [reportFor, setReportFor] = useState<string | null>(null); // raceId being reported
-  const [band, setBand] = useState<number | null>(null);          // event distance band (km) or null
-  const { nearMe, radius, setRadius, loc, status, toggleNearMe } = useNearMeFilter("find_near_me");
-
-  // Text + band narrow the catalogue; a race passes the band if any of its
-  // editions falls in it.
-  const matchesBand = (race: CatalogueRace) => band == null || (race.editions || []).some(e => Math.abs(e.distanceKm - band) <= band * 0.12);
-  const base = filterRaces(catalogue, query).filter(matchesBand);
-  const todayStr = ymd(new Date());
-
-  // With Near me on, split into distance-sorted (within radius) + a
-  // location-unknown bucket; races with coordinates beyond the radius drop out.
-  // Otherwise sort by soonest upcoming edition (races with only past dates last).
-  let located: { race: CatalogueRace; distM: number | null }[];
-  const unlocated: CatalogueRace[] = [];
-  if (nearMe && loc) {
-    const withCoord: { race: CatalogueRace; distM: number }[] = [];
-    for (const race of base) {
-      if (race.lat == null || race.lng == null) { unlocated.push(race); continue; }
-      const distM = haversineM(loc, { lat: race.lat, lng: race.lng });
-      if (distM > radius * 1000) continue;
-      withCoord.push({ race, distM });
-    }
-    withCoord.sort((a, b) => a.distM - b.distM);
-    located = withCoord;
-  } else {
-    located = base
-      .map(race => ({ race, distM: null }))
-      .sort((a, b) => (nextEditionDate(a.race, todayStr) || "9999").localeCompare(nextEditionDate(b.race, todayStr) || "9999"));
-  }
-
-  const cardProps = { byId, addWishlist, logFor, setLogFor, saveResult, reportFor, setReportFor, showToast };
-  const nothing = located.length === 0 && unlocated.length === 0;
-
-  return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"/>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t("races.find.searchPlaceholder")}
-            className={INPUT_CLS + " pl-9"}/>
-        </div>
-        <div className="flex gap-1.5 flex-wrap items-center">
-          <span className="text-[11px] text-slate-500 mr-1">{t("races.find.distance")}</span>
-          <Chip active={band == null} onClick={() => setBand(null)}>{t("races.find.all")}</Chip>
-          {BANDS.map(b => <Chip key={b} active={band === b} onClick={() => setBand(band === b ? null : b)}>{b} km</Chip>)}
-        </div>
-        <div className="flex gap-1.5 flex-wrap items-center">
-          <button onClick={toggleNearMe} disabled={status === "locating"}
-            className={"inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-colors border disabled:opacity-60 " +
-              (nearMe ? "bg-orange-500 text-white border-orange-500" : "bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-500")}>
-            {status === "locating" ? <Loader size={13} className="animate-spin"/> : <Navigation size={13}/>}
-            {t("races.find.nearMe")}
-          </button>
-          {nearMe && <span className="text-[11px] text-slate-500 mx-1">{t("races.find.within")}</span>}
-          {nearMe && RADII.map(r => <Chip key={r} active={radius === r} onClick={() => setRadius(r)}>{r} km</Chip>)}
-        </div>
-        {status === "denied" && (
-          <p className="text-xs text-red-400">{t("races.find.locationDenied")}</p>
-        )}
-      </div>
-
-      {!catalogue.length ? (
-        <div className="bg-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">
-          {t("races.find.catalogueUnavailable")}
-        </div>
-      ) : nothing ? (
-        <div className="bg-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">
-          {nearMe ? t("races.find.noneInRadius", { radius }) : t("races.find.noMatch")}
-        </div>
-      ) : (
-        <>
-          {nearMe && located.length === 0 && unlocated.length > 0 && (
-            <p className="text-xs text-slate-500">{t("races.find.unlocatedBelow", { radius })}</p>
-          )}
-          {nearMe && located.length > 0 && (
-            <p className="text-[11px] text-slate-500 uppercase tracking-widest">{t("races.find.nearestFirst")}</p>
-          )}
-          <div className="space-y-2">
-            {located.map(({ race, distM }) => (
-              <RaceCard key={race.id} race={race} distM={distM}
-                open={expanded === race.id} onToggle={() => setExpanded(expanded === race.id ? null : race.id)}
-                {...cardProps}/>
-            ))}
-          </div>
-          {unlocated.length > 0 && (
-            <div>
-              <p className="text-[11px] text-slate-500 uppercase tracking-widest mt-4 mb-2">{t("races.find.locationUnknown")}</p>
-              <div className="space-y-2">
-                {unlocated.map(race => (
-                  <RaceCard key={race.id} race={race} distM={null}
-                    open={expanded === race.id} onToggle={() => setExpanded(expanded === race.id ? null : race.id)}
-                    {...cardProps}/>
-                ))}
-              </div>
-            </div>
-          )}
-        </>
+        <FindPanel byId={byId} targetEditionId={settings.targetEditionId} myDistanceKm={Number(settings.distanceKm) || 0}
+          onOpen={(race, editionId) => setOpen({ race, editionId })}
+          openRaceForm={() => openRaceForm((race, editionId) => setOpen({ race, editionId }))}/>
       )}
 
-      <div className="mt-6">
-        <AddRaceCard onClick={openRaceForm} subtitle={t("races.find.addSubtitle")}>
-          <p className="text-slate-500 text-[11px] px-1">
-            {t("races.find.userSubmittedNote")}
-          </p>
-        </AddRaceCard>
-      </div>
-    </div>
-  );
-}
-
-// A single catalogue race, grouped: collapsed header (name, place, distance
-// chips, next upcoming date, unverified flag) expanding to its editions,
-// official site link, distance from the user's location (when Near me gave us
-// a fix), and a report affordance.
-type RaceCardProps = Omit<FindPanelProps, "catalogue" | "openRaceForm"> & {
-  race: CatalogueRace;
-  distM: number | null;
-  open: boolean;
-  onToggle: () => void;
-  reportFor: string | null;
-  setReportFor: (raceId: string | null) => void;
-};
-
-function RaceCard({ race, distM, open, onToggle, byId, addWishlist, logFor, setLogFor, saveResult, reportFor, setReportFor, showToast }: RaceCardProps) {
-  const { t } = useTranslation();
-  const todayStr = ymd(new Date());
-  const upcoming = (race.editions || []).filter(e => e.date >= todayStr).sort((a, b) => a.date.localeCompare(b.date));
-  const next = upcoming[0];
-  const onList = (race.editions || []).some(e => byId[e.id]);
-  return (
-    <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
-      <button onClick={onToggle} className="w-full px-4 py-3 flex items-center gap-2 text-left">
-        <div className="flex-1 min-w-0">
-          <p className="font-semibold leading-snug line-clamp-2">{race.name}</p>
-          <p className="text-slate-400 text-xs mt-0.5">{[race.city, race.country].filter(Boolean).join(", ")}</p>
-          <div className="flex gap-1.5 flex-wrap items-center mt-1.5">
-            {(race.distances || []).map(d => (
-              <span key={d} className="text-[11px] font-semibold text-slate-200 bg-slate-700/70 px-2 py-0.5 rounded-md">{d} km</span>
-            ))}
-            {onList && (
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-400">
-                <Check size={11}/>{t("races.card.onYourList")}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="text-right flex-shrink-0">
-          {next ? (
-            <>
-              <p className="text-sm font-bold text-orange-400 leading-none whitespace-nowrap">{fmt.sht(next.date)}</p>
-              <p className="text-[10px] text-slate-500 mt-0.5">{next.date.slice(0, 4) + (upcoming.length > 1 ? " · +" + (upcoming.length - 1) : "")}</p>
-            </>
-          ) : (
-            <p className="text-[10px] text-slate-500">{t("races.card.noUpcomingDate")}</p>
-          )}
-        </div>
-        {!race.verified && (
-          <span title={t("races.card.unverifiedTitle")} className="flex-shrink-0">
-            <AlertTriangle size={13} className="text-amber-400"/>
-          </span>
-        )}
-        <ChevronRight size={16} className={"text-slate-600 transition-transform flex-shrink-0 " + (open ? "rotate-90" : "")}/>
-      </button>
       {open && (
-        <div className="border-t border-slate-700/50 px-4 py-3 space-y-3">
-          {!race.verified && <UnverifiedTag/>}
-          {(race.url || distM != null) && <div className="flex items-center gap-4 flex-wrap">
-            {race.url && (
-              <a href={race.url} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-orange-400 hover:text-orange-300">
-                {t("races.card.officialSite")}<ExternalLink size={11}/>
-              </a>
-            )}
-            {distM != null && (
-              <span className="inline-flex items-center gap-1 text-xs text-slate-400">
-                <Navigation size={11}/>{t("races.card.away", { dist: fmtKm(distM) })}
-              </span>
-            )}
-          </div>}
-          <p className="text-[11px] text-slate-500">{t("races.card.datesDisclaimer")}</p>
-          {race.editions.map(e => {
-            const raceBase = { ...race, editions: undefined };
-            const joined: JoinedRace = { ...raceBase, raceId: race.id, edition: e };
-            const part = byId[e.id];
-            return (
-              <div key={e.id} className="flex items-center gap-2 border-t border-slate-700/30 pt-3 flex-wrap">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold">{fmt.date(e.date)}</p>
-                  <p className="text-xs text-slate-400">{e.distanceKm + " km" + (e.elevation ? " · " + t("races.card.elevation", { elevation: e.elevation }) : "")}</p>
-                </div>
-                {part ? (
-                  <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1 px-2">
-                    <Check size={13}/>{part.status === "done" ? t("common.done") : t("races.card.onYourList")}
-                  </span>
-                ) : (
-                  <>
-                    <button onClick={() => addWishlist(joined)}
-                      className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-orange-500/15 text-orange-300 hover:bg-orange-500/25 transition-colors">
-                      <Star size={12}/>{t("races.card.wishlist")}
-                    </button>
-                    <button onClick={() => setLogFor(e.id)}
-                      className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-700 text-slate-200 hover:bg-slate-600 transition-colors">
-                      <Flag size={12}/>{t("common.done")}
-                    </button>
-                  </>
-                )}
-                {logFor === e.id && <div className="w-full"><ResultForm joined={joined} onSave={saveResult} onCancel={() => setLogFor(null)}/></div>}
-              </div>
-            );
-          })}
-          <div className="border-t border-slate-700/30 pt-3">
-            {reportFor === race.id ? (
-              <ReportForm onSubmit={(reason, note) => {
-                reportRace({ raceSlug: race.slug || race.id, editionId: null, reason, note }).catch(() => {});
-                setReportFor(null);
-                showToast(t("races.toast.reported"));
-              }} onCancel={() => setReportFor(null)}/>
-            ) : (
-              <button onClick={() => setReportFor(race.id)}
-                className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-red-400 transition-colors">
-                <AlertTriangle size={11}/>{t("races.card.report")}
-              </button>
-            )}
-          </div>
-        </div>
+        <RaceSheet race={open.race} editionId={open.editionId} byId={byId} settings={settings} plan={plan} runs={runs || []}
+          addWishlist={addWishlist} setGoal={setGoal} removePart={id => removePart(id)} promote={setTarget}
+          saveResult={saveResult} report={report} previewTargetGoal={previewTargetGoal} updateTargetGoal={updateTargetGoal}
+          publicName={publicName} onPublicNameSaved={onPublicNameSaved} clearGroupNews={clearGroupNews} isPremium={isPremium} showToast={showToast}
+          groupJoin={joinToken} onGroupJoinClosed={endJoin}
+          onClose={() => { setOpen(null); if (joinToken) endJoin(); }}/>
+      )}
+      {confirmRemove?.editionId && (
+        <RemoveTargetConfirm label={confirmRemove.label || tGlobal("races.fallbackName")}
+          onCancel={() => setConfirmRemove(null)}
+          onConfirm={() => { removeRace(String(confirmRemove.editionId)); setConfirmRemove(null); }}/>
       )}
     </div>
   );
@@ -539,104 +385,13 @@ type SectionProps = { title: string; children: ReactNode };
 function Section({ title, children }: SectionProps) {
   return (
     <div>
-      <p className="text-slate-400 text-xs uppercase tracking-widest mb-2">{title}</p>
+      <p className="text-fg-muted text-xs uppercase tracking-widest mb-2">{title}</p>
       <div className="space-y-2">{children}</div>
     </div>
   );
 }
 
-// Inline finish-time form for marking a race done. Defaults to also adding a
-// RACE run to the log so the result flows into History/Stats/predictions.
-type ResultFormProps = {
-  joined: JoinedRace | JoinedEdition;
-  onSave: (joined: JoinedRace | JoinedEdition, timeSec: number, notes: string, alsoLog: boolean) => void;
-  onCancel: () => void;
-};
-
-function ResultForm({ joined, onSave, onCancel }: ResultFormProps) {
-  const { t } = useTranslation();
-  const [h, setH] = useState("");
-  const [m, setM] = useState("");
-  const [s, setS] = useState("");
-  const [notes, setNotes] = useState("");
-  const [alsoLog, setAlsoLog] = useState(true);
-
-  const submit = () => {
-    const sec = hmsToSec({ dH: h, dM: m, dS: s });
-    if (!sec) return;
-    onSave(joined, sec, notes, alsoLog);
-  };
-
-  return (
-    <div className="mt-3 pt-3 border-t border-slate-700/50 space-y-3 w-full">
-      <div>
-        <label className={LABEL_CLS}>{t("races.result.finishTime")}</label>
-        <div className="grid grid-cols-3 gap-2">
-          <input type="number" min="0" max="59" placeholder={t("races.result.hoursPlaceholder")} value={h} onChange={e => setH(e.target.value)} className={INPUT_CLS}/>
-          <input type="number" min="0" max="59" placeholder={t("races.result.minutesPlaceholder")} value={m} onChange={e => setM(e.target.value)} className={INPUT_CLS}/>
-          <input type="number" min="0" max="59" placeholder={t("races.result.secondsPlaceholder")} value={s} onChange={e => setS(e.target.value)} className={INPUT_CLS}/>
-        </div>
-      </div>
-      <input value={notes} onChange={e => setNotes(e.target.value)} placeholder={t("races.result.notesPlaceholder")} className={INPUT_CLS}/>
-      <label className="flex items-center gap-2 text-xs text-slate-300">
-        <input type="checkbox" checked={alsoLog} onChange={e => setAlsoLog(e.target.checked)} className="accent-orange-500"/>
-        {t("races.result.alsoLog")}
-      </label>
-      <div className="flex gap-2">
-        <button onClick={submit}
-          className="flex-1 flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-xl text-sm font-semibold transition-colors">
-          <Plus size={14}/>{t("races.result.save")}
-        </button>
-        <button onClick={onCancel} className="px-3 text-sm text-slate-400 hover:text-slate-200">{t("common.cancel")}</button>
-      </div>
-    </div>
-  );
-}
-
-// Inline "report this race" form → race_reports + maintainer notification.
-const REPORT_REASONS = [
-  { value: "Wrong date", key: "wrongDate" },
-  { value: "Wrong distance / details", key: "wrongDistance" },
-  { value: "Duplicate", key: "duplicate" },
-  { value: "Doesn't exist / spam", key: "spam" },
-  { value: "Other", key: "other" },
-];
-type ReportFormProps = { onSubmit: (reason: string, note: string) => void; onCancel: () => void };
-
-function ReportForm({ onSubmit, onCancel }: ReportFormProps) {
-  const { t } = useTranslation();
-  const [reason, setReason] = useState(REPORT_REASONS[0].value);
-  const [note, setNote] = useState("");
-  return (
-    <div className="space-y-2">
-      <label className={LABEL_CLS}>{t("races.report.title")}</label>
-      <select value={reason} onChange={e => setReason(e.target.value)} className={INPUT_CLS}>
-        {REPORT_REASONS.map(r => <option key={r.value} value={r.value}>{t("races.report.reasons." + r.key)}</option>)}
-      </select>
-      <input value={note} onChange={e => setNote(e.target.value)} placeholder={t("races.report.notePlaceholder")} className={INPUT_CLS}/>
-      <div className="flex gap-2">
-        <button onClick={() => onSubmit(reason, note)}
-          className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-xl text-sm font-semibold transition-colors">
-          {t("races.report.send")}
-        </button>
-        <button onClick={onCancel} className="px-3 text-sm text-slate-400 hover:text-slate-200">{t("common.cancel")}</button>
-      </div>
-    </div>
-  );
-}
-
-// ── small helpers ─────────────────────────────────────────────────────────────
 function daysUntil(dateStr: string | undefined, today: Date) {
   if (!dateStr) return 0;
   return Math.ceil((new Date(dateStr + "T00:00:00").getTime() - today.getTime()) / 86400000);
-}
-function filterRaces(list: CatalogueRace[], query: string) {
-  const q = query.trim().toLowerCase();
-  if (!q) return list;
-  return list.filter(r => (r.name + " " + (r.city || "") + " " + (r.country || "")).toLowerCase().includes(q));
-}
-// Earliest edition date on/after today, or null if the race only has past dates.
-function nextEditionDate(race: CatalogueRace, todayStr: string) {
-  const dates = (race.editions || []).map(e => e.date).filter(d => d >= todayStr).sort();
-  return dates[0] || null;
 }

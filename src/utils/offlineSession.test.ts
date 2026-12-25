@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { offlineSessionFromRaw, supabaseStorageKey, OFFLINE_SESSION_MAX_AGE_MS } from "./offlineSession";
+import { offlineSessionFromRaw, supabaseStorageKey, hasPkceVerifier, OFFLINE_SESSION_MAX_AGE_MS } from "./offlineSession";
 
 const NOW = 1_800_000_000_000;
 const sess = (expiresAtMs: number, extra: Record<string, unknown> = {}) => JSON.stringify({
@@ -39,5 +39,27 @@ describe("supabaseStorageKey", () => {
   it("derives sb-<ref>-auth-token from the project URL", () => {
     expect(supabaseStorageKey("https://abcdefgh.supabase.co")).toBe("sb-abcdefgh-auth-token");
     expect(supabaseStorageKey("http://127.0.0.1:54321")).toBe("sb-127-auth-token");
+  });
+});
+
+describe("hasPkceVerifier", () => {
+  const url = "https://abcdefgh.supabase.co";
+  const store = (keys: Record<string, string>) => () => ({ getItem: (k: string) => keys[k] ?? null });
+
+  it("is true only for the slot auth-js exchanges a ?code= against", () => {
+    expect(hasPkceVerifier(store({ "sb-abcdefgh-auth-token-code-verifier": "v" }), url)).toBe(true);
+  });
+
+  it("ignores the per-flow slots and index a finished sign-in leaves behind", () => {
+    expect(hasPkceVerifier(store({
+      "sb-abcdefgh-auth-token-flow-abc-code-verifier": "v",
+      "sb-abcdefgh-auth-token-flows-code-verifier": "[]",
+    }), url)).toBe(false);
+  });
+
+  it("is false without storage or when storage throws", () => {
+    expect(hasPkceVerifier(() => undefined, url)).toBe(false);
+    expect(hasPkceVerifier(() => { throw new Error("SecurityError"); }, url)).toBe(false);
+    expect(hasPkceVerifier(() => ({ getItem: () => { throw new Error("denied"); } }), url)).toBe(false);
   });
 });

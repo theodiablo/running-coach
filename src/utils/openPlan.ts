@@ -34,6 +34,7 @@ type BuildCtx = {
   races?: BuildPlanOptions["races"];
   afterRace?: BuildPlanOptions["afterRace"];
   blockOffset?: number;
+  startNow?: boolean;
 };
 
 export function buildOpenPlan(settings: BuildSettings, choice: OpenChoice, ctx: BuildCtx): Plan {
@@ -41,7 +42,7 @@ export function buildOpenPlan(settings: BuildSettings, choice: OpenChoice, ctx: 
     goal: { kind: choice.kind ?? "open", target: choice.target, light: choice.light },
     recentRuns: ctx.runs, races: ctx.races, mainEditionId: null, style: settings.planStyle,
     level: settings.trainingLevel, runWalk: settings, afterRace: ctx.afterRace,
-    blockOffset: ctx.blockOffset,
+    blockOffset: ctx.blockOffset, startNow: ctx.startNow,
   }) as unknown as Plan;
 }
 

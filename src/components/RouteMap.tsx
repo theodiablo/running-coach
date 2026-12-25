@@ -30,34 +30,34 @@ export type RouteGuide = {
   label?: string;  // when set, a permanent tooltip on the line (e.g. the selected route's stats)
 };
 type RouteMapProps = {
-  points?: (TrackPoint | null)[];
-  follow?: boolean;
-  interactive?: boolean;
-  location?: PreviewLocation | null;
-  className?: string;
-  style?: CSSProperties;
-  endpoints?: boolean;
-  highlight?: LatLng | null;
-  onPick?: (loc: LatLng) => void;
-  recenterSignal?: number;
-  onFollowingChange?: (following: boolean) => void;
+  points?: (TrackPoint | null)[] | undefined;
+  follow?: boolean | undefined;
+  interactive?: boolean | undefined;
+  location?: PreviewLocation | null | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+  endpoints?: boolean | undefined;
+  highlight?: LatLng | null | undefined;
+  onPick?: ((loc: LatLng) => void) | undefined;
+  recenterSignal?: number | undefined;
+  onFollowingChange?: ((following: boolean) => void) | undefined;
   // Single planned line (live tracker handoff): sky, dashed, camera untouched.
-  guidePoints?: GuidePoint[] | null;
+  guidePoints?: GuidePoint[] | null | undefined;
   // Multiple styled guide lines (route-finder candidates).
-  guides?: RouteGuide[];
+  guides?: RouteGuide[] | undefined;
   // Frame the guide lines when there is no recorded track yet (finder preview).
-  fitGuides?: boolean;
+  fitGuides?: boolean | undefined;
   // Report a tap on a guide line (by its RouteGuide.id) so the map itself can
   // select a candidate, not just the cards.
-  onGuidePick?: (id: string) => void;
+  onGuidePick?: ((id: string) => void) | undefined;
   // Offer the full-screen toggle (top-right of the map).
-  expandable?: boolean;
+  expandable?: boolean | undefined;
   // Told when the map enters/leaves full screen, so a caller that floats its own
   // control over the map (the tracker's recenter button) can follow it out.
-  onExpandedChange?: (expanded: boolean) => void;
+  onExpandedChange?: ((expanded: boolean) => void) | undefined;
   // False only on the public watch page, which stores nothing on a visitor's
   // device that they didn't ask for (docs/live-sharing.md).
-  cacheTiles?: boolean;
+  cacheTiles?: boolean | undefined;
 };
 
 const GUIDE_COLOR = "#38bdf8"; // sky — visually distinct from the orange record line
@@ -177,7 +177,7 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
       locCenteredRef.current = false;
     };
     // Tile caching is fixed for the map's life; a caller never flips it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Nav-follow: a manual pan or zoom suspends auto-follow so the map stays where
@@ -257,17 +257,17 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
     let prevEnd: LatLngExpression | null = null;
     segs.forEach(seg => {
       if (prevEnd) {
-        const coords = [prevEnd, seg[0]];
-        if (reuse) linesRef.current[li].setLatLngs(coords);
+        const coords = [prevEnd, seg[0]!];
+        if (reuse) linesRef.current[li]!.setLatLngs(coords);
         else linesRef.current.push(L.polyline(coords, {
           color: "#f97316", weight: 3, opacity: 0.5, dashArray: "4 8",
         }).addTo(map));
         li++;
       }
-      if (reuse) linesRef.current[li].setLatLngs(seg);
+      if (reuse) linesRef.current[li]!.setLatLngs(seg);
       else linesRef.current.push(L.polyline(seg, { color: "#f97316", weight: 4, opacity: 0.9 }).addTo(map));
       li++;
-      prevEnd = seg[seg.length - 1];
+      prevEnd = seg[seg.length - 1]!;
     });
 
     // Head of the track = current position (live) or the last recorded point.
@@ -388,7 +388,7 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
     // Keyed on the signature (not the arrays) so live-run re-renders don't thrash
     // the guide layer; points.length is intentionally out of deps so the guide
     // isn't redrawn on every GPS fix.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [guideSig]);
 
   // Frame the guides — but ONLY when the guide GEOMETRY changes (a new candidate
@@ -404,7 +404,7 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
     programmaticRef.current = true;
     map.fitBounds(L.latLngBounds(allGuide).pad(0.2), { animate: false });
     programmaticRef.current = false;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [guideGeomSig, fitGuides]);
 
   // Externally-driven highlight (e.g. the run-detail chart hover). Keyed on the
@@ -430,7 +430,7 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
     }
     // Keyed on the primitive coords, not the `highlight` object, so an unchanged
     // point doesn't re-create the marker on every unrelated re-render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [highlight?.lat, highlight?.lng]);
 
   // Report map taps back to the caller (run-detail: map → chart cursor).
@@ -516,15 +516,16 @@ export function RouteMap({ points = [], follow = false, interactive = true, loca
         : { position: "absolute", inset: 0 }}>
         <div ref={elRef} style={{ position: "absolute", inset: 0 }} />
         {expandable && (
+          // oxlint-disable-next-line local/no-raw-button -- map overlay control
           <button type="button" onClick={toggleExpanded}
             aria-label={t(expanded ? "tracker.map.exitFullscreen" : "tracker.map.fullscreen")}
-            className="absolute right-2 z-[1100] flex items-center justify-center w-10 h-10 rounded-lg bg-slate-900/85 text-slate-200 border border-slate-700 shadow-lg active:scale-95 transition-transform"
+            className="absolute right-2 z-[1100] flex items-center justify-center w-10 h-10 rounded-lg bg-page/85 text-fg-soft border border-line shadow-lg active:scale-95 transition-transform"
             style={{ top: expanded ? "calc(0.5rem + var(--safe-top))" : "0.5rem" }}>
             {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
           </button>
         )}
         {!MAP_KEY && (
-          <div className="absolute bottom-1 left-1 right-1 z-[400] text-[10px] text-amber-300 bg-slate-900/80 rounded px-1.5 py-0.5 pointer-events-none">
+          <div className="absolute bottom-1 left-1 right-1 z-[400] text-2xs text-warn-fg bg-page/80 rounded px-1.5 py-0.5 pointer-events-none">
             {t("tracker.map.noKey")}
           </div>
         )}

@@ -64,7 +64,7 @@ describe("turning reminders off", () => {
 
     await syncSessionReminders(plan, OFF);
 
-    const cancelled = cancel.mock.calls[0][0] as unknown as {notifications: {id: number}[]};
+    const cancelled = cancel.mock.calls[0]![0] as unknown as {notifications: {id: number}[]};
     expect(cancelled.notifications.map(n => n.id)).not.toContain(99);
   });
 
@@ -99,7 +99,7 @@ describe("the per-device grant gates the bridge", () => {
     await syncSessionReminders(plan, ON);
 
     expect(schedule).toHaveBeenCalledTimes(1);
-    const arg = schedule.mock.calls[0][0] as unknown as {notifications: Array<Record<string, unknown>>};
+    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<Record<string, unknown>>};
     expect(arg.notifications).toHaveLength(2);
   });
 });
@@ -109,20 +109,20 @@ describe("what gets scheduled", () => {
 
   it("stamps every reminder so a later cancel can recognise it", async () => {
     await syncSessionReminders(plan, ON);
-    const arg = schedule.mock.calls[0][0] as unknown as {notifications: Array<{extra: {kind: string}}>};
+    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<{extra: {kind: string}}>};
     expect(arg.notifications.every(n => n.extra.kind === "session-reminder")).toBe(true);
   });
 
   it("never asks for an exact alarm", async () => {
     await syncSessionReminders(plan, ON);
-    const arg = schedule.mock.calls[0][0] as unknown as {notifications: Array<{schedule: {allowWhileIdle: boolean}}>};
-    expect(arg.notifications.every(n => n.schedule.allowWhileIdle === false)).toBe(true);
+    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<{isExactNotification: boolean; schedule: {allowWhileIdle: boolean}}>};
+    expect(arg.notifications.every(n => n.schedule.allowWhileIdle === false && n.isExactNotification === false)).toBe(true);
   });
 
   it("puts them on their own Android channel, so the OS toggle mutes only these", async () => {
     await syncSessionReminders(plan, ON);
     expect(createChannel).toHaveBeenCalledWith(expect.objectContaining({id: "session-reminders"}));
-    const arg = schedule.mock.calls[0][0] as unknown as {notifications: Array<{channelId: string}>};
+    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<{channelId: string}>};
     expect(arg.notifications.every(n => n.channelId === "session-reminders")).toBe(true);
   });
 
@@ -130,7 +130,7 @@ describe("what gets scheduled", () => {
     getPending.mockResolvedValue({ notifications: pendingMix });
     await syncSessionReminders(plan, ON);
     expect(cancel).toHaveBeenCalled();
-    expect(cancel.mock.invocationCallOrder[0]).toBeLessThan(schedule.mock.invocationCallOrder[0]);
+    expect(cancel.mock.invocationCallOrder[0]).toBeLessThan(schedule.mock.invocationCallOrder[0]!);
   });
 
   it("drops a session's reminder once it is marked done", async () => {
@@ -139,7 +139,7 @@ describe("what gets scheduled", () => {
     ]}]} as unknown as Plan;
 
     await syncSessionReminders(donePlan, ON);
-    const arg = schedule.mock.calls[0][0] as unknown as {notifications: Array<{extra: {sessionId: string}}>};
+    const arg = schedule.mock.calls[0]![0] as unknown as {notifications: Array<{extra: {sessionId: string}}>};
     expect(arg.notifications.map(n => n.extra.sessionId)).toEqual(["b"]);
   });
 
@@ -151,6 +151,35 @@ describe("what gets scheduled", () => {
   it("swallows a bridge failure rather than breaking the app", async () => {
     schedule.mockRejectedValueOnce(new Error("bridge unavailable"));
     await expect(syncSessionReminders(plan, ON)).resolves.toBeUndefined();
+  });
+});
+
+describe("the plan check-in rides its own kind", () => {
+  // A recovery that ended on the 12th: "what's next" is due the evening of the 12th.
+  const recovering = {...plan, recovery: {until: "2026-03-12", race: "2026-03-01"}} as unknown as Plan;
+  type Sent = {channelId: string; extra: {kind: string; target: string}};
+  const sent = () => (schedule.mock.calls[0]![0] as unknown as {notifications: Sent[]}).notifications;
+
+  beforeEach(() => localStorage.setItem(SESSION_NOTIF_AUTH_KEY, "1"));
+
+  it("goes out on the check-ins channel, so muting reminders leaves it alone", async () => {
+    await syncSessionReminders(recovering, ON);
+    const checkins = sent().filter(n => n.extra.kind === "plan-checkin");
+    expect(checkins).toHaveLength(1);
+    expect(checkins[0]).toMatchObject({channelId: "plan-checkins", extra: {target: "whatsNext"}});
+    expect(createChannel).toHaveBeenCalledWith(expect.objectContaining({id: "plan-checkins"}));
+    expect(sent().filter(n => n.extra.kind === "session-reminder").every(n => n.channelId === "session-reminders")).toBe(true);
+  });
+
+  it("creates no check-ins channel for a plan that sends none", async () => {
+    await syncSessionReminders(plan, ON);
+    expect(createChannel).not.toHaveBeenCalledWith(expect.objectContaining({id: "plan-checkins"}));
+  });
+
+  it("is cancelled with the reminders when they are turned off", async () => {
+    getPending.mockResolvedValue({ notifications: [...pendingMix, {id: 7, extra: {kind: "plan-checkin"}}] });
+    await syncSessionReminders(recovering, OFF);
+    expect(cancel).toHaveBeenCalledWith({notifications: [{id: 1}, {id: 2}, {id: 7}]});
   });
 });
 
@@ -216,5 +245,28 @@ describe("web", () => {
     expect(schedule).not.toHaveBeenCalled();
     expect(cancel).not.toHaveBeenCalled();
     expect(getPending).not.toHaveBeenCalled();
+  });
+});
+
+describe("where the ladder starts counting on this device", () => {
+  it("is stamped by the first sync and kept by the next", async () => {
+    const { ladderSince } = await import("./sessionReminders");
+    const { REMINDER_LADDER_SINCE_KEY } = await import("../constants");
+    localStorage.removeItem(REMINDER_LADDER_SINCE_KEY);
+    expect(ladderSince()).toBe("");
+    await syncSessionReminders(null, { enabled: true, time: "18:00", leadDays: 1 });
+    const stamped = ladderSince();
+    expect(stamped).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    localStorage.setItem(REMINDER_LADDER_SINCE_KEY, "2020-01-01");
+    await syncSessionReminders(null, { enabled: true, time: "18:00", leadDays: 1 });
+    expect(ladderSince()).toBe("2020-01-01");
+  });
+
+  it("is dropped while reminders cannot be delivered, so that stretch is never counted", async () => {
+    const { ladderSince } = await import("./sessionReminders");
+    const { REMINDER_LADDER_SINCE_KEY } = await import("../constants");
+    localStorage.setItem(REMINDER_LADDER_SINCE_KEY, "2020-01-01");
+    await syncSessionReminders(null, { enabled: false, time: "18:00", leadDays: 1 });
+    expect(ladderSince()).toBe("");
   });
 });

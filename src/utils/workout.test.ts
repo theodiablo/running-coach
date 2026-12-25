@@ -42,7 +42,7 @@ describe("compileWorkout", () => {
     })!;
     const works = w.steps.filter(s => s.kind === "work");
     expect(works).toHaveLength(3);
-    expect(works[0].m).toBe(3000);
+    expect(works[0]!.m).toBe(3000);
     expect(w.steps[2]).toEqual({ kind: "recover", m: 1000 });
   });
 
@@ -75,7 +75,7 @@ describe("compileWorkout", () => {
 
   it("compiles walk sessions as warm-up + looping run/walk ratio", () => {
     const w = compileWorkout({ type: "WALK", desc: "Run/walk — run 2 min / walk 1 min", km: 4, pace: 0,
-      sd: { kind: "runwalk", runMin: 2, walkMin: 1 } })!;
+      sd: { kind: "runwalk", runSec: 120, walkSec: 60 } })!;
     expect(w.steps).toEqual([
       { kind: "warmup", sec: WALK_WARMUP_SEC },
       { kind: "run", sec: 120 },

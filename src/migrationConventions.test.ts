@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 // CLAUDE.md: public functions pin `search_path = ''`; a security definer one is
 // service-role-only unless the client is its intended caller.
 const DIR = join(process.cwd(), "supabase", "migrations");
-const CLIENT_CALLABLE_DEFINERS = new Set(["delete_my_account"]);
+// race_field: the race field's one cross-user read (docs/race-field.md); race_group*: the
+// group's members' read and its two writers, which no client insert can replace (docs/race-group.md).
+const CLIENT_CALLABLE_DEFINERS = new Set(["delete_my_account", "race_field", "race_group", "race_group_join", "race_group_link", "share_card_count", "signup_link_count", "signup_source_count"]);
 
 const strip = (sql: string) => sql.replace(/--.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
 const files = readdirSync(DIR).filter((n) => n.endsWith(".sql")).sort();
@@ -29,24 +31,24 @@ function finalFunctions(): Map<string, Fn> {
     if (parsed !== declared) unparsed.push(`${f}: ${declared - parsed} of ${declared}`);
     for (const m of sql.matchAll(CREATE)) {
       const [, name, sig, , tail] = m;
-      const header = `${sig} ${tail}`;
-      events.push([m.index!, () => fns.set(name, {
+      const header = `${sig!} ${tail!}`;
+      events.push([m.index!, () => fns.set(name!, {
         definer: /security\s+definer/i.test(header),
         pinned: /set\s+search_path\s*(?:=|to)\s*''/i.test(header),
-        trigger: /returns\s+trigger/i.test(sig),
-        revoked: fns.get(name)?.revoked ?? new Set(),
+        trigger: /returns\s+trigger/i.test(sig!),
+        revoked: fns.get(name!)?.revoked ?? new Set(),
         file: f,
       })]);
     }
-    for (const m of sql.matchAll(DROP)) events.push([m.index!, () => fns.delete(m[1])]);
-    for (const m of sql.matchAll(ALTER)) events.push([m.index!, () => { const fn = fns.get(m[1]); if (fn) fn.pinned = true; }]);
-    for (const m of sql.matchAll(SECURITY)) events.push([m.index!, () => { const fn = fns.get(m[1]); if (fn) fn.definer = m[2].toLowerCase() === "definer"; }]);
+    for (const m of sql.matchAll(DROP)) events.push([m.index!, () => fns.delete(m[1]!)]);
+    for (const m of sql.matchAll(ALTER)) events.push([m.index!, () => { const fn = fns.get(m[1]!); if (fn) fn.pinned = true; }]);
+    for (const m of sql.matchAll(SECURITY)) events.push([m.index!, () => { const fn = fns.get(m[1]!); if (fn) fn.definer = m[2]!.toLowerCase() === "definer"; }]);
     for (const m of sql.matchAll(ACL)) {
-      const names = [...m[2].matchAll(/(?:public\.)?"?(\w+)"?\s*\(/g)].map((n) => n[1]);
-      const roles = m[4].split(",").map((r) => r.trim().toLowerCase().replace(/"/g, ""));
+      const names = [...m[2]!.matchAll(/(?:public\.)?"?(\w+)"?\s*\(/g)].map((n) => n[1]!);
+      const roles = m[4]!.split(",").map((r) => r.trim().toLowerCase().replace(/"/g, ""));
       events.push([m.index!, () => names.forEach((n) => {
         const fn = fns.get(n);
-        roles.forEach((r) => (m[1].toLowerCase() === "revoke" ? fn?.revoked.add(r) : fn?.revoked.delete(r)));
+        roles.forEach((r) => (m[1]!.toLowerCase() === "revoke" ? fn?.revoked.add(r) : fn?.revoked.delete(r)));
       })]);
     }
     events.sort((a, b) => a[0] - b[0]).forEach(([, apply]) => apply());
@@ -55,8 +57,9 @@ function finalFunctions(): Map<string, Fn> {
 }
 
 // Final text of every RLS policy, keyed by table + name; an alter replaces only the clauses it names.
-function finalPolicies(): Map<string, { using: string; check: string; file: string }> {
-  const pols = new Map<string, { using: string; check: string; file: string }>();
+type Policy = { cmd: string; using: string; check: string; file: string };
+function finalPolicies(): Map<string, Policy> {
+  const pols = new Map<string, Policy>();
   const STMT = /\b(create|alter|drop)\s+policy\s+(?:if\s+exists\s+)?"([^"]+)"\s+on\s+(?:"?public"?\.)?"?(\w+)"?([^;]*);/gi;
   const clause = (body: string, kw: "using" | "with\\s+check") => {
     const m = new RegExp(`\\b${kw}\\s*\\(`, "i").exec(body);
@@ -69,11 +72,12 @@ function finalPolicies(): Map<string, { using: string; check: string; file: stri
     for (const m of strip(readFileSync(join(DIR, f), "utf8")).matchAll(STMT)) {
       const [, verb, name, table, body] = m;
       const key = `${table}."${name}"`;
-      if (verb.toLowerCase() === "drop") { pols.delete(key); continue; }
-      const prev = verb.toLowerCase() === "alter" ? pols.get(key) : undefined;
+      if (verb!.toLowerCase() === "drop") { pols.delete(key); continue; }
+      const prev = verb!.toLowerCase() === "alter" ? pols.get(key) : undefined;
       pols.set(key, {
-        using: clause(body, "using") ?? prev?.using ?? "",
-        check: clause(body, "with\\s+check") ?? prev?.check ?? "",
+        cmd: /\bfor\s+(select|insert|update|delete|all)\b/i.exec(body!)?.[1]!.toLowerCase() ?? prev?.cmd ?? "all",
+        using: clause(body!, "using") ?? prev?.using ?? "",
+        check: clause(body!, "with\\s+check") ?? prev?.check ?? "",
         file: f,
       });
     }
@@ -91,6 +95,31 @@ describe("migration policy conventions", () => {
       .map(([k, p]) => `${k} (${p.file})`);
     // Fix with (select auth.uid()); a bare call is re-evaluated per row (advisor lint 0003).
     expect(perRow).toEqual([]);
+  });
+
+  // Safe only while their table's SELECT policy is a bare `true`: Postgres raises 42P17 once it has a subquery.
+  const SELF_READING_POLICIES = new Set(['races."races insert own unverified"', 'race_editions."race_editions insert own unverified"']);
+
+  it("never reads a policy's own table inside that policy", () => {
+    const selfRef = [...finalPolicies()]
+      .filter(([k]) => !SELF_READING_POLICIES.has(k))
+      .filter(([k, p]) => {
+        const table = k.slice(0, k.indexOf("."));
+        return new RegExp(`\\b(?:from|join)\\s+(?:"?public"?\\.)?"?${table}"?\\b`, "i").test(`${p.using} ${p.check}`);
+      })
+      .map(([k, p]) => `${k} (${p.file})`);
+    // 42P17 (infinite recursion) once the table's read policy has a subquery; do the check in a trigger.
+    expect(selfRef).toEqual([]);
+  });
+
+  it("keeps a sublink out of the read policy of every table an exempt policy reads", () => {
+    const tables = new Set([...SELF_READING_POLICIES].map(k => k.slice(0, k.indexOf("."))));
+    const withSublink = [...finalPolicies()]
+      .filter(([k, p]) => tables.has(k.slice(0, k.indexOf("."))) && (p.cmd === "select" || p.cmd === "all"))
+      .filter(([, p]) => /\b(select|exists)\b/i.test(p.using))
+      .map(([k, p]) => `${k} (${p.file})`);
+    // A subquery here turns the exempt insert caps into 42P17; move them to a trigger first.
+    expect(withSublink).toEqual([]);
   });
 });
 

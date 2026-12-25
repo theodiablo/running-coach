@@ -4,6 +4,7 @@
 
 import copy from "../i18n/locales/en/celebration.json";
 import { isPersonalBest, runAchievements, type EffortRank } from "./bestEfforts";
+import { badgeMoment, type BadgeMoment } from "./badges";
 import { fmt, weekKey } from "./format";
 import { buildSplits } from "./runSplits";
 import { isCrossTraining, type PlanSession, type Run } from "../types";
@@ -26,6 +27,8 @@ export type Celebration = {
   confetti: boolean;
   // Drawn from the rare pool: the screen says so.
   rare: boolean;
+  // A badge this run unlocked, or the one it moved closest (docs/run-celebration.md).
+  badge: BadgeMoment | null;
 };
 
 export type CelebrationInput = {
@@ -33,12 +36,12 @@ export type CelebrationInput = {
   run: Run;
   // The log BEFORE this run.
   runs: Run[];
-  points?: TrackPointOrGap[] | null;
-  session?: PlanSession | null;
+  points?: TrackPointOrGap[] | null | undefined;
+  session?: PlanSession | null | undefined;
   // Local start time, for early/late headlines.
   at: Date;
-  recent?: string[];
-  rand?: () => number;
+  recent?: string[] | undefined;
+  rand?: (() => number) | undefined;
 };
 
 export const RARE_CHANCE = 0.01;
@@ -70,7 +73,7 @@ const isCountMilestone = (n: number) => COUNT_MILESTONES.includes(n) || (n > 100
 function kmMilestone(before: number, after: number): number | null {
   for (const t of KM_MILESTONES) if (before < t && t <= after) return t;
   const t = Math.floor(after / 500) * 500;
-  return t > KM_MILESTONES[KM_MILESTONES.length - 1] && before < t ? t : null;
+  return t > KM_MILESTONES[KM_MILESTONES.length - 1]! && before < t ? t : null;
 }
 
 // Second half quicker than the first, over whole kilometres. A split far slower
@@ -80,8 +83,8 @@ export function isNegativeSplit(points: TrackPointOrGap[]): boolean {
   const full = buildSplits(points).filter(s => s.distKm >= 0.999 && s.paceSecPerKm > 0);
   if (full.length < 4) return false;
   const paces = full.map(s => s.paceSecPerKm).sort((a, b) => a - b);
-  const median = paces[Math.floor(paces.length / 2)];
-  if (paces[paces.length - 1] > median * 1.5) return false;
+  const median = paces[Math.floor(paces.length / 2)]!;
+  if (paces[paces.length - 1]! > median * 1.5) return false;
   const n = Math.floor(full.length / 2);
   const avg = (ss: typeof full) => ss.reduce((s, x) => s + x.paceSecPerKm, 0) / ss.length;
   return avg(full.slice(-n)) <= avg(full.slice(0, n)) * 0.98;
@@ -157,7 +160,7 @@ function runFacts(input: CelebrationInput): CelebrationFact[] {
     const similar = ran.filter(r => r.km >= km * 0.75 && r.km <= km * 1.25 && (r.durationSec || 0) > 0).slice(0, 20);
     if (similar.length >= 5) {
       const paces = similar.map(r => (r.durationSec as number) / r.km).sort((a, b) => a - b);
-      const median = paces[Math.floor(paces.length / 2)];
+      const median = paces[Math.floor(paces.length / 2)]!;
       const pace = sec / km;
       if (pace <= median * 0.97) out.push(fact("quicker", 1, { pace: fmt.pace(pace) }));
     }
@@ -182,7 +185,7 @@ export function celebrationFacts(input: CelebrationInput): CelebrationFact[] {
 function pick(keys: string[], recent: string[], rand: () => number): string {
   const fresh = keys.filter(k => !recent.includes(k));
   const pool = fresh.length ? fresh : keys;
-  return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
+  return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!;
 }
 
 const headKeys = (pool: HeadPool) => Object.keys(copy.head[pool]).map(k => `celebration.head.${pool}.${k}`);
@@ -219,5 +222,7 @@ export function buildCelebration(input: CelebrationInput): Celebration | null {
   }
   const headline = pick(headKeys(pool), recent, rand);
 
-  return { headline, fact, efforts, confetti: rare || pb || fact?.weight === 3, rare };
+  const badge = badgeMoment(run, runs);
+  const unlocked = badge?.kind === "unlocked";
+  return { headline, fact, efforts, confetti: rare || pb || unlocked || fact?.weight === 3, rare, badge };
 }

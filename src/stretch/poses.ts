@@ -11,9 +11,9 @@ export type Pose = {
   torso: Chain;
   far: Chain[];
   near: Chain[];
-  target?: Chain[];
-  strap?: Chain[];
-  wallX?: number;
+  target?: Chain[] | undefined;
+  strap?: Chain[] | undefined;
+  wallX?: number | undefined;
 };
 
 export type PoseDef = Pose | { frames: [Pose, Pose]; periodMs: number };
@@ -92,6 +92,49 @@ export const POSES = {
     near: [[[101, 172], [136, 158], [106, 142], [98, 138]], [[54, 170], [80, 150], [102, 142]]],
     target: [[[106, 168], [130, 160]]],
   },
+  calfToeWall: {
+    wallX: 159, head: [129, 39], torso: [[124, 59], [112, 104]],
+    far: [[[124, 59], [141, 74], [157, 63]], [[112, 104], [104, 140], [96, 175], [108, 179]]],
+    near: [[[112, 104], [128, 138], [144, 172], [158, 163]], [[124, 59], [143, 72], [158, 57]]],
+    target: [[[131, 144.4], [141, 165.6]]],
+  },
+  standingHam: {
+    head: [148, 68], torso: [[132, 82], [96, 112]],
+    far: [[[96, 112], [100, 146], [84, 176], [96, 179]], [[132, 82], [124, 105], [110, 122]]],
+    near: [[[96, 112], [116, 140], [135, 172], [143, 163]], [[132, 82], [126, 106], [112, 124]]],
+    target: [[[100, 117.6], [112, 134.4]]],
+  },
+  // Drawn from the front: side-on, the crossed shin points into the page and the "4" disappears.
+  standFigureFour: {
+    wallX: 150, head: [100, 54], torso: [[100, 75], [100, 116]],
+    far: [[[105, 116], [112, 146], [108, 175], [116, 179]], [[105, 78], [127, 88], [149, 82]]],
+    near: [[[95, 116], [68, 132], [110, 140], [121, 137]], [[95, 78], [80, 96], [90, 112]]],
+    target: [[[92, 118], [79, 125.5]]],
+  },
+  lizard: {
+    head: [156, 121], torso: [[137, 130], [94, 150]],
+    far: [[[94, 150], [128, 140], [132, 175], [145, 179]], [[137, 130], [127, 153], [118, 176]]],
+    near: [[[94, 150], [70, 176], [36, 177], [26, 178]], [[137, 130], [131, 153], [122, 176]]],
+    target: [[[90.4, 153.9], [80.8, 164.3]]],
+  },
+  couch: {
+    wallX: 32, head: [80, 76], torso: [[80, 97], [78, 144]],
+    far: [[[78, 144], [112, 136], [114, 173], [127, 179]], [[80, 97], [94, 117], [112, 128]]],
+    near: [[[78, 144], [50, 170], [44, 136], [43, 124]], [[80, 97], [92, 118], [110, 130]]],
+    target: [[[72.4, 149.2], [58.4, 162.2]]],
+  },
+  seatedHam: {
+    head: [122, 127], torso: [[106, 140], [70, 170]],
+    far: [[[70, 170], [94, 177], [80, 179]], [[106, 140], [122, 154], [138, 166]]],
+    near: [[[70, 170], [106, 174], [142, 175], [146, 163]], [[106, 140], [124, 152], [142, 164]]],
+    target: [[[76, 170.67], [100, 173.33]]],
+  },
+  figureFour: {
+    head: LIE_HEAD, torso: LIE_TORSO,
+    far: [[[101, 172], [100, 128], [138, 122], [148, 113]], [[54, 170], [76, 176], [98, 177]]],
+    near: [[[101, 172], [140, 162], [109, 137], [100, 132]], [[54, 170], [76, 150], [98, 142]]],
+    target: [[[105, 170], [132, 163]]],
+  },
   legSwing: {
     periodMs: 1500,
     frames: [
@@ -161,17 +204,17 @@ export function isMoving(def: PoseDef): def is { frames: [Pose, Pose]; periodMs:
 }
 
 function lerpChain(a: Chain, b: Chain, t: number): Chain {
-  return a.map(([x, y], i) => [x + (b[i][0] - x) * t, y + (b[i][1] - y) * t]);
+  return a.map(([x, y], i) => [x + (b[i]![0] - x) * t, y + (b[i]![1] - y) * t]);
 }
 
 function lerpChains(a: Chain[] | undefined, b: Chain[] | undefined, t: number): Chain[] | undefined {
-  return a && b ? a.map((c, i) => lerpChain(c, b[i], t)) : a;
+  return a && b ? a.map((c, i) => lerpChain(c, b[i]!, t)) : a;
 }
 
 /** The pose `t` of the way (0..1) from a drill's first key frame to its second. */
 export function lerpPose(a: Pose, b: Pose, t: number): Pose {
   return {
-    head: lerpChain([a.head], [b.head], t)[0],
+    head: lerpChain([a.head], [b.head], t)[0]!,
     torso: lerpChain(a.torso, b.torso, t),
     far: lerpChains(a.far, b.far, t)!,
     near: lerpChains(a.near, b.near, t)!,

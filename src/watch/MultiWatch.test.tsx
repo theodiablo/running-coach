@@ -51,7 +51,7 @@ describe("MultiWatch", () => {
     render(<PublicWatch token={null} />);
 
     expect(await screen.findByText("2 following · 1 live")).toBeInTheDocument();
-    expect(fetchLiveWatchBatch.mock.calls[0][0]).toEqual([
+    expect(fetchLiveWatchBatch.mock.calls[0]![0]).toEqual([
       { token: A, full: false, since: null }, { token: B, full: false, since: null },
     ]);
     expect(screen.getByText("Not live")).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe("MultiWatch", () => {
     fetchLiveWatchBatch.mockResolvedValue({ kind: "ok", results: [full(), { kind: "none" }] });
     fireEvent.click(screen.getByRole("button", { name: /Marie/ }));
     await waitFor(() => expect(fetchLiveWatchBatch).toHaveBeenCalledTimes(2));
-    expect(fetchLiveWatchBatch.mock.calls[1][0][0]).toEqual({ token: A, full: true, since: null });
+    expect(fetchLiveWatchBatch.mock.calls[1]![0][0]).toEqual({ token: A, full: true, since: null });
     await waitFor(() => expect(mapProps.current?.track).toHaveLength(2));
     expect(screen.getByText("7.40")).toBeInTheDocument();
   });
@@ -112,6 +112,7 @@ describe("MultiWatch", () => {
     fireEvent.change(screen.getByLabelText("Add a runner"), { target: { value: "not a link" } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(screen.getByRole("alert")).toHaveTextContent(/isn't a live-run link/);
+    expect(screen.getByRole("textbox")).toHaveAccessibleDescription(/isn't a live-run link/);
 
     fireEvent.change(screen.getByLabelText("Add a runner"), { target: { value: `https://example.com/watch/${B}` } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
@@ -146,5 +147,39 @@ describe("MultiWatch", () => {
       vi.useRealTimers();
     }
   });
-});
 
+  it("offers one Cheer pill, for the runner in focus whose run accepts cheers", async () => {
+    followRunner(A, "Marie");
+    followRunner(B, "Iñaki");
+    fetchLiveWatchBatch.mockResolvedValue({ kind: "ok", results: [summary({ accepts_cheers: true }), summary({ accepts_cheers: true })] });
+    render(<PublicWatch token={null} />);
+    await screen.findByText("2 following · 2 live");
+    expect(screen.queryByRole("button", { name: /Cheer/ })).toBeNull();
+
+    fetchLiveWatchBatch.mockResolvedValue({ kind: "ok", results: [full({ accepts_cheers: true }), summary({ accepts_cheers: true })] });
+    fireEvent.click(screen.getByRole("button", { name: /Marie/ }));
+    expect(await screen.findAllByRole("button", { name: "Cheer" })).toHaveLength(1);
+
+    // An older broadcast, in focus, shows none.
+    fetchLiveWatchBatch.mockResolvedValue({ kind: "ok", results: [summary({ accepts_cheers: true }), full()] });
+    fireEvent.click(screen.getByRole("button", { name: /Iñaki/ }));
+    await waitFor(() => expect(mapProps.current?.focus).toBe(B));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Cheer" })).toBeNull());
+  });
+
+  it("keeps the Cheer pill across an `unchanged` answer", async () => {
+    followRunner(A, "Marie");
+    fetchLiveWatchBatch.mockResolvedValue({ kind: "ok", results: [full({ accepts_cheers: true })] });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<PublicWatch token={null} />);
+      fireEvent.click(await screen.findByRole("button", { name: /Marie/ }));
+      expect(await screen.findByRole("button", { name: "Cheer" })).toBeInTheDocument();
+      fetchLiveWatchBatch.mockResolvedValue({ kind: "ok", results: [{ kind: "unchanged" }] });
+      await act(async () => { await vi.advanceTimersByTimeAsync(31000); });
+      expect(screen.getByRole("button", { name: "Cheer" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

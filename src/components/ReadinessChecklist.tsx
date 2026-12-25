@@ -4,6 +4,8 @@ import { Check, Loader } from "lucide-react";
 import { checkReadiness, fixReadiness, needsDisclosure, READINESS_ORDER, type Readiness, type ReadinessId } from "../geo/readiness";
 import { isBgLocationDisclosed } from "../geo/disclosure";
 import { BgLocationDisclosure } from "../modals/BgLocationDisclosure";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
 
 // What a long screen-off recording needs, sorted before race day instead of at
 // the start line. Never blocks: every row is a fix offered, not a gate.
@@ -38,12 +40,12 @@ export function ReadinessChecklist() {
   };
 
   if (!state) {
-    return <div className="flex justify-center py-6"><Loader size={18} className="animate-spin text-slate-400"/></div>;
+    return <div className="flex justify-center py-6"><Loader size={18} className="animate-spin text-fg-muted"/></div>;
   }
   const rows = READINESS_ORDER.filter(id => state[id] !== undefined);
 
   return (
-    <div className="bg-slate-800 rounded-2xl divide-y divide-slate-700/60">
+    <Card padding="none" className="divide-y divide-line/60">
       {rows.map(id => {
         const ok = !!state[id];
         // "Allow all the time" is only offered once ordinary location is granted.
@@ -51,21 +53,20 @@ export function ReadinessChecklist() {
         return (
           <div key={id} className="flex items-center gap-3 p-3">
             {ok ? (
-              <span className="w-6 h-6 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
-                <Check size={14} className="text-emerald-300"/>
+              <span className="w-6 h-6 rounded-full bg-ok/15 flex items-center justify-center shrink-0">
+                <Check size={14} className="text-ok-fg"/>
               </span>
             ) : (
-              <span className="w-6 h-6 rounded-full border-2 border-dashed border-amber-400/70 shrink-0" aria-hidden/>
+              <span className="w-6 h-6 rounded-full border-2 border-dashed border-warn-bright/70 shrink-0" aria-hidden/>
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-slate-200">{t(`onboarding.liveReady.${id}.title`)}</p>
-              <p className="text-xs text-slate-400">{t(`onboarding.liveReady.${id}.sub`)}</p>
+              <p className="text-sm font-semibold text-fg-soft">{t(`onboarding.liveReady.${id}.title`)}</p>
+              <p className="text-xs text-fg-muted">{t(`onboarding.liveReady.${id}.sub`)}</p>
             </div>
             {!ok && (
-              <button type="button" onClick={() => onFix(id)} disabled={blocked || busy !== null}
-                className="shrink-0 text-xs font-semibold text-orange-200 bg-orange-500/15 hover:bg-orange-500/25 rounded-lg px-3 py-1.5 disabled:opacity-40 transition-colors">
+              <Button variant="tint" size="sm" className="shrink-0" onClick={() => onFix(id)} disabled={blocked || busy !== null}>
                 {busy === id ? <Loader size={13} className="animate-spin"/> : t(`onboarding.liveReady.${id}.action`)}
-              </button>
+              </Button>
             )}
           </div>
         );
@@ -75,6 +76,6 @@ export function ReadinessChecklist() {
           onAccept={() => { const id = disclose; setDisclose(null); void fix(id); }}
           onCancel={() => setDisclose(null)}/>
       )}
-    </div>
+    </Card>
   );
 }

@@ -35,7 +35,47 @@
     "restday": {
       "name": "Rest-day stretch",
       "when": "A day off, when you have a bit more time",
-      "why": "Floor stretches the cool-down doesn't have, in two rounds of 30 s: about a minute per muscle, which is what improves range of motion over the weeks."
+      "why": "Two rounds of 30 s a stretch: about a minute per muscle, which is what improves range of motion over the weeks."
+    }
+  },
+  "variants": {
+    "cooldown": {
+      "classic": {
+        "name": "Classic",
+        "desc": "The original six: calves, thighs, hips and hamstrings."
+      },
+      "standing": {
+        "name": "Standing",
+        "desc": "All on your feet, nothing on the ground. Handy outdoors or in the rain."
+      },
+      "floor": {
+        "name": "On the floor",
+        "desc": "Kneeling and seated, for when you have a mat or some grass."
+      },
+      "mix": {
+        "name": "Mix",
+        "desc": "Starts at the wall, ends on the floor, with other moves for the same muscles."
+      }
+    },
+    "recovery": {
+      "classic": {
+        "name": "Classic",
+        "desc": "Gentle moves from the calves to the back."
+      },
+      "hips": {
+        "name": "Hips",
+        "desc": "More time on the hips and glutes."
+      }
+    },
+    "restday": {
+      "classic": {
+        "name": "Classic",
+        "desc": "Down dog, pigeon and two lying stretches."
+      },
+      "wall": {
+        "name": "Wall and floor",
+        "desc": "A calf stretch at the wall, then three on the floor."
+      }
     }
   },
   "moves": {
@@ -150,6 +190,55 @@
       "cue1": "On your side, head on your arm",
       "cue2": "Pull the top heel toward your glute",
       "cue3": "Knees together, hip pushed forward"
+    },
+    "calfToeWall": {
+      "name": "Toes-up wall calf stretch",
+      "target": "Calf, Achilles",
+      "cue1": "Heel on the floor, toes up against the wall",
+      "cue2": "Keep that leg straight",
+      "cue3": "Bring your hips toward the wall"
+    },
+    "standingHam": {
+      "name": "Standing hamstring stretch",
+      "target": "Back of thigh",
+      "cue1": "Front heel down, toes up, leg straight",
+      "cue2": "Bend the back knee and sit back",
+      "cue3": "Hinge at the hips, back flat"
+    },
+    "standFigureFour": {
+      "name": "Standing figure four",
+      "target": "Glutes, outer hip",
+      "cue1": "Ankle across the other knee",
+      "cue2": "Sit back as if onto a chair",
+      "cue3": "Hand on a wall if you wobble"
+    },
+    "lizard": {
+      "name": "Lizard",
+      "target": "Front of hip, inner thigh",
+      "cue1": "Front foot wide, back knee down",
+      "cue2": "Hands on the floor inside the front foot",
+      "cue3": "Let the hips sink, no bouncing"
+    },
+    "couch": {
+      "name": "Couch stretch",
+      "target": "Front of thigh, front of hip",
+      "cue1": "Back knee by the wall, shin up the wall",
+      "cue2": "Squeeze that glute, sit tall",
+      "cue3": "Too much? Move the knee away from the wall"
+    },
+    "seatedHam": {
+      "name": "Seated hamstring stretch",
+      "target": "Back of thigh",
+      "cue1": "One leg straight, the other foot against its inner thigh",
+      "cue2": "Lean forward from the hips",
+      "cue3": "Reach for the shin, not the toes at all costs"
+    },
+    "figureFour": {
+      "name": "Lying figure four",
+      "target": "Glutes, outer hip",
+      "cue1": "On your back, one ankle across the other knee",
+      "cue2": "Lift the foot on the floor, hold behind the thigh",
+      "cue3": "Head and shoulders stay on the floor"
     }
   },
   "sheet": {
@@ -172,7 +261,8 @@
     "whyCooldownHard": "A hard {{km}} km, so hips and hamstrings get 45 s.",
     "whyRecovery": "Easy moves for the day after a big run. Nothing is held hard.",
     "weekNone": "No sessions yet this week",
-    "tapToPreview": "Tap a stretch to see how it's done"
+    "tapToPreview": "Tap a stretch to see how it's done",
+    "versions": "Versions"
   },
   "preview": {
     "how": "How to do it",
@@ -279,7 +369,21 @@
     "n5": "Before a hard session, long holds slow you down a little and drills don't. So the warm-up is all movement, done after a few minutes of easy jogging.",
     "m6": "Why no streaks?",
     "n6": "The aim is 2 or 3 sessions a week, not every day without fail. Missing a day doesn't undo anything, so the app counts your week and never shows a broken streak.",
+    "m7": "Why is it different each time?",
+    "n7": "The cool-down, the recovery session and the rest-day stretch each come in several versions. Each time, the app offers the version after the one you did last, so you don't repeat the same moves every day. Every cool-down still covers calves, front of thigh, front of hip, back of thigh and glutes. You can pick another version before you start.",
     "sources": "Sources: ACSM position stand (2011), Behm et al. (2016), Herbert et al. (2011, Cochrane), Afonso et al. (2021), Lauersen et al. (2014)."
   },
-  "loadError": "Couldn't open stretching. Check your connection and try again."
+  "loadError": "Couldn't open stretching. Check your connection and try again.",
+  "notif": {
+    "title": "Recovery mobility · {{min}} min",
+    "bodyLong": "Yesterday's long run is still in your legs. A few easy moves feel good.",
+    "bodyRace": "Yesterday's race is still in your legs. A few easy moves feel good."
+  },
+  "remind": {
+    "toggle": "Stretching",
+    "toggleDesc": "The morning after a long run or a race.",
+    "offer": "Remind me tomorrow morning",
+    "offerDesc": "Easy mobility the day after a long run or a race. Turn it off any time in Settings.",
+    "muted": "Stretching notifications are muted in your phone's notification settings. Turn them back on there, or switch them off here."
+  }
 }

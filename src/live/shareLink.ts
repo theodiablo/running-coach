@@ -7,8 +7,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config";
 import { WEB_APP_ORIGIN } from "../constants";
 import { isNative } from "../native";
 import type { LiveRunRow } from "./publisher";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedLiveShare from "../../supabase/functions/_shared/liveShare.mjs";
+import * as sharedLiveShare from "../../supabase/functions/_shared/liveShare.ts";
 
 type LiveShareExports = {
   SHARE_TOKEN_RE: RegExp;
@@ -92,7 +91,7 @@ export type WatchResult =
   // Couldn't reach the server, or it failed. Distinct from "none" so the page
   // can keep the last trace on screen and retry instead of claiming the run is
   // over — a dropped connection must never read as a finished run.
-  | { kind: "error"; retryAfterMs?: number };
+  | { kind: "error"; retryAfterMs?: number | undefined };
 
 // Random per page load and held in memory only: live-watch counts page loads that saw a run live
 // (docs/product-metrics.md). Never stored, so it links nothing across loads or runs.
@@ -102,27 +101,48 @@ export const watchViewerId = (): string => {
   return viewerId;
 };
 
+// The edge-cached read: our CloudFront serves /live-watch/<token> from a seconds-long cache shared by every spectator of
+// the run, so it only exists on the web origin it fronts (docs/live-sharing.md, "Edge cache").
+const edgeWatchUrl = (token: string): string | null =>
+  typeof window !== "undefined" && window.location.origin === WEB_APP_ORIGIN
+    ? `/live-watch/${encodeURIComponent(token)}` : null;
+
+// The broadcast (started_at) each token's view was counted for. Until a direct read has seen it live, the page polls
+// direct with its viewer id; afterwards through the edge cache, which carries none.
+const countedBroadcast = new Map<string, string>();
+
 export async function fetchLiveWatch(token: string, signal?: AbortSignal): Promise<WatchResult> {
   const v = watchViewerId();
+  const edge = countedBroadcast.has(token) ? edgeWatchUrl(token) : null;
+  // The edge is never the last word: anything but a live answer through it is re-read direct, once.
+  const direct = (): Promise<WatchResult> => {
+    countedBroadcast.delete(token);
+    return fetchLiveWatch(token, signal);
+  };
+  let res: Response;
   try {
-    const res = await fetch(
-      `${SUPABASE_URL}/functions/v1/live-watch?t=${encodeURIComponent(token)}${v ? `&v=${v}` : ""}`,
-      {
-        signal,
-        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-      },
-    );
-    if (res.status === 429) {
-      const secs = Number(res.headers.get("Retry-After"));
-      return { kind: "error", retryAfterMs: Number.isFinite(secs) && secs > 0 ? secs * 1000 : undefined };
-    }
-    if (!res.ok) return { kind: "error" };
-    const body = await res.json().catch(() => null) as { live?: boolean; run?: PublicLiveRun } | null;
-    if (!body?.live || !body.run) return { kind: "none" };
-    return { kind: "live", run: body.run };
+    res = edge
+      ? await fetch(edge, { signal: signal ?? null })
+      : await fetch(
+        `${SUPABASE_URL}/functions/v1/live-watch?t=${encodeURIComponent(token)}${v ? `&v=${v}` : ""}`,
+        { signal: signal ?? null, headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } },
+      );
   } catch {
-    return { kind: "error" };
+    return edge ? direct() : { kind: "error" };
   }
+  if (edge && (!res.ok || !res.headers.get("Content-Type")?.includes("json"))) return direct();
+  if (res.status === 429) {
+    const secs = Number(res.headers.get("Retry-After"));
+    return { kind: "error", retryAfterMs: Number.isFinite(secs) && secs > 0 ? secs * 1000 : undefined };
+  }
+  // Not JSON is the SPA fallback answering for a missing origin: an outage, never "the run ended".
+  if (!res.ok || !res.headers.get("Content-Type")?.includes("json")) return { kind: "error" };
+  const body = await res.json().catch(() => null) as { live?: boolean; run?: PublicLiveRun } | null;
+  if (!body?.live || !body.run) return edge ? direct() : { kind: "none" };
+  const started = String(body.run.started_at);
+  if (!edge) countedBroadcast.set(token, started);
+  else if (countedBroadcast.get(token) !== started) countedBroadcast.delete(token);
+  return { kind: "live", run: body.run };
 }
 
 // ── The batch read (following several runners) ──────────────────────────────
@@ -145,7 +165,7 @@ export type BatchEntryResult =
 
 export type BatchResult =
   | { kind: "ok"; results: BatchEntryResult[] }
-  | { kind: "error"; retryAfterMs?: number };
+  | { kind: "error"; retryAfterMs?: number | undefined };
 
 function readBatchEntry(raw: unknown): BatchEntryResult | null {
   if (!raw || typeof raw !== "object") return null;
@@ -167,7 +187,7 @@ export async function fetchLiveWatchBatch(entries: BatchRequestEntry[], signal?:
   try {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/live-watch`, {
       method: "POST",
-      signal,
+      signal: signal ?? null,
       headers: {
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,

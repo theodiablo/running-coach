@@ -1,8 +1,10 @@
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { isNative, isAndroid } from "../native";
-import { SESSION_NOTIF_AUTH_KEY } from "../constants";
+import { SESSION_NOTIF_AUTH_KEY, REMINDER_LADDER_SINCE_KEY } from "../constants";
+import { ymd } from "../utils/format";
 import { requestRunNotifications } from "../geo/notifications";
-import { reminderSchedule, type ReminderPrefs } from "../utils/sessionReminders";
+import { reminderSchedule, type ReminderContext, type ReminderPrefs } from "../utils/sessionReminders";
+import { NOTIF_KINDS, cancelKinds, ensureChannel, type NotifKind } from "./kinds";
 import type { Plan } from "../types";
 
 // Native seam for plan-session reminders; decisions live in the pure reminderSchedule
@@ -10,20 +12,27 @@ import type { Plan } from "../types";
 // throws, never blocks. Scheduling is deliberately INEXACT: SCHEDULE_EXACT_ALARM /
 // USE_EXACT_ALARM invite a Play policy review for nothing.
 
-const CHANNEL_ID = "session-reminders";
-// Stamped on every reminder we schedule so cancelling only ever touches OUR
-// notifications. Without it, turning reminders off would clear the whole
-// pending queue, including anything a later feature schedules.
-const KIND = "session-reminder";
+// The plan-derived schedule spans two kinds: the per-session reminder and the rare plan check-in.
+const OURS: NotifKind[] = ["session", "checkin"];
 
 const readMarker = (key: string) => {
   try { return localStorage.getItem(key) === "1"; } catch { return false; }
 };
+// Fired when this install's OS grant appears: whatever was waiting on it can be scheduled now.
+export const REMINDER_GRANT_EVENT = "rc-reminder-grant";
+
+// What this session last saw, so a marker that cannot be written (full storage) never re-announces.
+let grantSeen: boolean | null = null;
+
 const writeMarker = (key: string, on: boolean) => {
+  const isGrant = key === SESSION_NOTIF_AUTH_KEY;
+  const gained = isGrant && on && !(grantSeen ?? readMarker(key));
+  if (isGrant) grantSeen = on;
   try {
     if (on) localStorage.setItem(key, "1");
     else localStorage.removeItem(key);
   } catch { /* storage unavailable */ }
+  if (gained) window.dispatchEvent(new Event(REMINDER_GRANT_EVENT));
 };
 
 // Last known state of THIS install's OS grant (the synced preference says nothing about
@@ -62,39 +71,34 @@ export async function requestReminderPermission(): Promise<boolean> {
   }
 }
 
-async function ensureChannel(): Promise<void> {
-  if (!isAndroid) return;
-  try {
-    await LocalNotifications.createChannel({
-      id: CHANNEL_ID,
-      name: "Training reminders",
-      importance: 3,
-      visibility: 1,
-    });
-  } catch { /* channel already exists, or the API is unavailable */ }
+const cancelOurs = () => cancelKinds(OURS);
+
+// The day the ladder starts counting on this device: sessions before reminders could reach the
+// runner here (before the first sync, a fresh opt-in, an answered check-in) are never held against them.
+export function ladderSince(): string {
+  try { return localStorage.getItem(REMINDER_LADDER_SINCE_KEY) ?? ""; } catch { return ""; }
+}
+const clearLadderSince = () => {
+  try { localStorage.removeItem(REMINDER_LADDER_SINCE_KEY); } catch { /* storage unavailable */ }
+};
+export function resetLadderSince(): void {
+  try { localStorage.setItem(REMINDER_LADDER_SINCE_KEY, ymd(new Date())); } catch { /* storage unavailable */ }
 }
 
-// Drop every reminder WE scheduled, leaving anything else pending alone.
-async function cancelOurs(): Promise<void> {
-  try {
-    const pending = await LocalNotifications.getPending();
-    const ours = pending.notifications.filter(n => n.extra?.kind === KIND);
-    if (ours.length) await LocalNotifications.cancel({notifications: ours.map(n => ({id: n.id}))});
-  } catch { /* nothing pending, or the bridge is unavailable */ }
-}
-
-async function doSync(plan: Plan | null, prefs: ReminderPrefs): Promise<void> {
+async function doSync(plan: Plan | null, prefs: ReminderPrefs, ctx: ReminderContext): Promise<void> {
   try {
     // Off, or not granted on this device: make sure nothing is left pending.
     // The grant is re-read from the OS, not trusted from the cache, so a
     // revoked permission tears the schedule down instead of scheduling silently.
-    if (!prefs.enabled || !(await refreshReminderGrant())) { await cancelOurs(); return; }
+    // Not deliverable: the ladder's start day goes too, so sessions from this stretch never count.
+    if (!prefs.enabled || !(await refreshReminderGrant())) { await cancelOurs(); clearLadderSince(); return; }
 
-    await ensureChannel();
     await cancelOurs();
 
-    const due = reminderSchedule(plan, prefs, new Date());
+    if (!ladderSince()) resetLadderSince();
+    const due = reminderSchedule(plan, prefs, new Date(), {...ctx, since: ladderSince(), bodyOnly: !isAndroid});
     if (!due.length) return;
+    for (const kind of OURS) if (due.some(r => r.kind === kind)) await ensureChannel(kind);
 
     await LocalNotifications.schedule({
       notifications: due.map(r => ({
@@ -104,9 +108,11 @@ async function doSync(plan: Plan | null, prefs: ReminderPrefs): Promise<void> {
         largeBody: r.largeBody,
         smallIcon: "ic_stat_notify",
         iconColor: "#F97316",
-        channelId: CHANNEL_ID,
+        channelId: NOTIF_KINDS[r.kind].channel,
+        // Exact is the plugin's default, and it opens the system "Alarms & reminders" screen.
         schedule: {at: r.at, allowWhileIdle: false},
-        extra: {kind: KIND, sessionId: r.sessionId},
+        isExactNotification: false,
+        extra: {kind: NOTIF_KINDS[r.kind].tag, target: r.target, stage: r.stage, sessionId: r.sessionId},
       })),
     });
   } catch { /* diagnostics only — a reminder must never break the app */ }
@@ -120,14 +126,16 @@ let queue: Promise<void> = Promise.resolve();
 // Recompute the whole pending set from the plan and hand it to the OS. Cancel-then-
 // schedule, not a diff: a full replace is the only version that cannot leave a reminder
 // behind for a session that was rebuilt, completed or deleted.
-export function syncSessionReminders(plan: Plan | null, prefs: ReminderPrefs): Promise<void> {
+export function syncSessionReminders(plan: Plan | null, prefs: ReminderPrefs, ctx: ReminderContext = {}): Promise<void> {
   if (!isNative) return Promise.resolve();
-  queue = queue.then(() => doSync(plan, prefs));
+  queue = queue.then(() => doSync(plan, prefs, ctx));
   return queue;
 }
 
-// Drop every pending reminder (opt-out, sign-out).
-export async function clearSessionReminders(): Promise<void> {
-  if (!isNative) return;
-  await cancelOurs();
+// Sign-out: drop every notification of ours, whatever its kind. They carry the account's plan.
+// Queued behind a sync in flight, whose schedule would otherwise land after the cancel.
+export function clearSessionReminders(): Promise<void> {
+  if (!isNative) return Promise.resolve();
+  queue = queue.then(() => { clearLadderSince(); return cancelKinds([...OURS, "stretch"]).catch(() => {}); });
+  return queue;
 }

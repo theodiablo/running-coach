@@ -9,7 +9,8 @@ import { FunctionsHttpError, FunctionsFetchError, FunctionsRelayError } from "@s
 import { t } from "./i18n";
 import { track } from "./telemetry";
 import type { Plan } from "./types";
-import type { CoachUsage } from "./utils/coachUsage";
+import { coerceAllowance, type CoachAllowance, type CoachUsage } from "./utils/coachUsage";
+import { sleep } from "./utils/sleep";
 
 // A server-carried application error (rate limit, closed trajectory, …). Unlike
 // a bare Error it preserves the stable `code` (so callers can react to
@@ -17,12 +18,17 @@ import type { CoachUsage } from "./utils/coachUsage";
 // update even on a RATE_LIMIT rejection). `message` is already localized.
 export class CoachServerError extends Error {
   code?: string;
-  usage?: CoachUsage;
-  constructor(message: string, code?: unknown, usage?: unknown) {
+  usage?: CoachUsage | undefined;
+  // "weekly_allowance" tells the free allowance apart from the daily safety cap (both are RATE_LIMIT).
+  reason?: string;
+  allowance?: CoachAllowance | undefined;
+  constructor(message: string, code?: unknown, usage?: unknown, extra?: { reason?: unknown; allowance?: unknown }) {
     super(message);
     this.name = "CoachServerError";
     if (typeof code === "string") this.code = code;
     this.usage = coerceUsage(usage);
+    if (typeof extra?.reason === "string") this.reason = extra.reason;
+    this.allowance = coerceAllowance(extra?.allowance);
   }
 }
 
@@ -53,7 +59,6 @@ const RESULT_POLL_MAX_ATTEMPTS = 15;
 const RESULT_POLL_MAX_TRANSPORT_FAILURES = 3;
 const RESULT_POLL_TIMEOUT_MS = 10000;
 
-const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
 
 // Maps a functions.invoke() *transport* failure to a user-facing message.
 // App-level failures (rate limit, etc.) reply 200 with `data.error` instead —
@@ -62,6 +67,7 @@ const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
 type CoachAction =
   | { action: "ping" }
   | { action: "propose"; message: string }
+  | { action: "review"; week: string }
   | { action: "critique"; trajectoryId: string; message: string }
   | { action: "confirm"; trajectoryId: string };
 
@@ -72,6 +78,7 @@ export type CoachResponse = {
   roundIndex?: number;
   text?: string;
   usage?: CoachUsage;
+  allowance?: CoachAllowance;
   [key: string]: unknown;
 };
 
@@ -99,10 +106,11 @@ function transportMessage(error: unknown) {
 // Localize a server-carried app error via its stable `code`, falling back to the
 // server's English `error` text for any code we don't have a translation for
 // (old clients / new codes stay readable rather than blank).
-function serverMessage(data: { error?: string; code?: unknown }) {
+function serverMessage(data: { error?: string; code?: unknown; reason?: unknown }) {
   const fallback = data.error ?? t("coach.errors.transport.unavailable");
-  return typeof data.code === "string"
-    ? t(`coach.errors.server.${data.code}`, { defaultValue: fallback })
+  const code = data.code === "RATE_LIMIT" && data.reason === "weekly_allowance" ? "RATE_LIMIT_WEEKLY" : data.code;
+  return typeof code === "string"
+    ? t(`coach.errors.server.${code}`, { defaultValue: fallback })
     : fallback;
 }
 
@@ -123,7 +131,7 @@ async function recoverRound(requestId: string): Promise<CoachResponse | null> {
       continue;
     }
     transportFailures = 0;
-    if (data?.error) throw new CoachServerError(serverMessage(data), data.code, data.usage);
+    if (data?.error) throw new CoachServerError(serverMessage(data), data.code, data.usage, data);
     if (data?.found) {
       track("coach_round_recovered", { attempts: attempt + 1 });
       const recovered = { ...data } as CoachResponse & { found?: boolean };
@@ -154,7 +162,7 @@ async function invoke(body: CoachAction): Promise<CoachResponse> {
     }
     throw new Error(transportMessage(error));
   }
-  if (data?.error) throw new CoachServerError(serverMessage(data), data.code, data.usage);
+  if (data?.error) throw new CoachServerError(serverMessage(data), data.code, data.usage, data);
   return data;
 }
 
@@ -182,7 +190,10 @@ export async function coachUsage(): Promise<CoachUsage | null> {
       timeout: COACH_INVOKE_TIMEOUT_MS,
     });
     if (error || !data || data.error) return null;
-    return coerceUsage(data) ?? null;
+    const usage = coerceUsage(data);
+    if (!usage) return null;
+    const allowance = coerceAllowance(data.allowance);
+    return allowance ? { ...usage, allowance } : usage;
   } catch {
     return null;
   }
@@ -191,3 +202,38 @@ export async function coachUsage(): Promise<CoachUsage | null> {
 export const coachPropose = (message: string) => invoke({ action: "propose", message });
 export const coachCritique = (trajectoryId: string, message: string) => invoke({ action: "critique", trajectoryId, message });
 export const coachConfirm = (trajectoryId: string) => invoke({ action: "confirm", trajectoryId });
+
+// This week's review (premium; the server keeps one per week and replays it). Concurrent
+// calls for the same week share one request.
+const reviewsInFlight = new Map<string, Promise<CoachResponse>>();
+export function coachReview(week: string): Promise<CoachResponse> {
+  let pending = reviewsInFlight.get(week);
+  if (!pending) {
+    pending = invoke({ action: "review", week }).finally(() => reviewsInFlight.delete(week));
+    reviewsInFlight.set(week, pending);
+  }
+  return pending;
+}
+
+// The post-run debrief (premium; docs/coach-agent.md "Post-run debrief"): the coach's few sentences on one
+// just-saved run, or null. Never throws, and EVERY failure is the same silence: the finish flow never waits
+// on or hears about it. One retry on a transport failure is free (a stored debrief replays, no model call).
+export async function coachDebrief(runId: string): Promise<string | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await flushNow();
+      const { data, error } = await supabase.functions.invoke("coach-agent", {
+        body: { action: "debrief", runId },
+        timeout: COACH_INVOKE_TIMEOUT_MS,
+      });
+      if (!error) {
+        const text = !data?.error && typeof data?.text === "string" ? data.text.trim() : "";
+        return text || null;
+      }
+    } catch {
+      // fall through to the retry
+    }
+    if (attempt === 0) await sleep(2000);
+  }
+  return null;
+}

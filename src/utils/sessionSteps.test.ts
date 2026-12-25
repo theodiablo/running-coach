@@ -74,6 +74,6 @@ describe("sessionSteps", () => {
 
   it("never throws on unknown or empty sessions", () => {
     expect(sessionSteps({})).not.toHaveLength(0);
-    expect(sessionSteps({ type: "MYSTERY", desc: "", km: "x", pace: undefined })).not.toHaveLength(0);
+    expect(sessionSteps({ type: "MYSTERY", desc: "", km: "x" })).not.toHaveLength(0);
   });
 });

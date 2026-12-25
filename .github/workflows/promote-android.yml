@@ -45,6 +45,10 @@ on:
         description: Create a draft release to finish in Play Console instead
         type: boolean
         default: false
+      ignore_crashes:
+        description: Production only, promote even if PostHog has crash reports from this build
+        type: boolean
+        default: false
       dry_run:
         description: Validate the change with Play, commit nothing
         type: boolean
@@ -60,12 +64,13 @@ concurrency:
 jobs:
   promote:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           check-latest: true
@@ -83,3 +88,7 @@ jobs:
           RELEASE_NOTES_LANGUAGE: ${{ inputs.release_notes_language }}
           DRAFT: ${{ inputs.draft }}
           DRY_RUN: ${{ inputs.dry_run }}
+          # Release gate: a production promotion stops on crash reports from this build (docs/telemetry.md).
+          POSTHOG_PERSONAL_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
+          POSTHOG_PROJECT_ID: ${{ vars.POSTHOG_PROJECT_ID }}
+          IGNORE_CRASHES: ${{ inputs.ignore_crashes }}

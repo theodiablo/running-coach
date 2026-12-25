@@ -6,6 +6,7 @@ import { describeSession } from "./sessionDesc";
 import { fmt, estMin, parseDur } from "./format";
 import { TCLR } from "../constants";
 import { t } from "../i18n";
+import { isReviewReport } from "./weeklyReview";
 import type { Plan, PlanSession } from "../types";
 
 // ── shared chat message shape (the single source; CoachChat imports these) ──
@@ -73,7 +74,7 @@ export function buildSessionCard(s: SessionCardSource): { greeting: string; card
     greeting: t("coach.sessionGreeting", { type: typeLabel, date: fmt.sht(s.date), km: s.km }),
     card: {
       typeLabel,
-      typeColor: (TCLR as Record<string, string>)[String(s.type)] || "text-violet-400",
+      typeColor: (TCLR as Record<string, string>)[String(s.type)] || "text-type-other",
       date: fmt.sht(s.date),
       title: describeSession(s as PlanSession),
       meta: [s.km + " km", est && "~" + est, s.pace ? fmt.pace(s.pace) + "/km" : ""]
@@ -91,7 +92,7 @@ export function parseSessionPrefix(report: string): SessionCardSource | null {
     /^\[The runner is asking about this planned session — week \d+, (\S+) on (\d{4}-\d{2}-\d{2}), ([\d.]+) km(?: @ (\d+:\d{2})\/km)?: "([^\]]*)"\]/,
   );
   if (!m) return null;
-  return { type: m[1], date: m[2], km: Number(m[3]), pace: m[4] ? parseDur(m[4]) : null, desc: m[5] };
+  return { type: m[1]!, date: m[2]!, km: Number(m[3]), pace: m[4] ? parseDur(m[4]) : null, desc: m[5]! };
 }
 
 // Rebuild the conversation like the live flow: a user bubble and a coach bubble per round,
@@ -109,7 +110,7 @@ export function reconstructTranscript(input: {
   const { trajectoryId, report, baseline, rounds, isOpen, currentPlan } = input;
   const ordered = [...rounds].sort((a, b) => a.round_index - b.round_index);
   const lastProposedIndex = (() => {
-    for (let i = ordered.length - 1; i >= 0; i--) if (ordered[i].outcome !== "invalid") return i;
+    for (let i = ordered.length - 1; i >= 0; i--) if (ordered[i]!.outcome !== "invalid") return i;
     return -1;
   })();
 
@@ -129,7 +130,9 @@ export function reconstructTranscript(input: {
 
   ordered.forEach((round, i) => {
     // User turn.
-    const userText = round.round_index === 0 ? stripSessionPrefix(report) : (round.user_feedback ?? "");
+    // A weekly review opens with the coach: its round-0 report is the app's request, not a message.
+    const opening = isReviewReport(report) ? "" : stripSessionPrefix(report);
+    const userText = round.round_index === 0 ? opening : (round.user_feedback ?? "");
     if (userText) out.push({ role: "user", text: userText });
 
     // Coach turn — stamped so the existing flag affordance works on old rounds.

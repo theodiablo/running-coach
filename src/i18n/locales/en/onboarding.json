@@ -13,6 +13,20 @@
     "featureBadges": "Earn badges as you build the habit",
     "namePlaceholder": "Your name (optional)"
   },
+  "source": {
+    "title": "How did you find Running Coach?",
+    "subtitle": "Optional. We only count the answers: yours is not saved with your account.",
+    "skip": "Skip this question",
+    "options": {
+      "friend": "Someone told me about it",
+      "shared_run": "I saw a run someone shared",
+      "live": "I followed someone's live run",
+      "flyer": "A flyer or a QR code",
+      "store": "Searching the app store",
+      "search": "A web search",
+      "other": "Something else"
+    }
+  },
   "intent": {
     "title": "What brings you here?",
     "titleNamed": "Hi {{name}}! What brings you here?",
@@ -33,23 +47,21 @@
   "race": {
     "title": "Your race",
     "subtitle": "Search the catalogue for your race.",
-    "pickedMeta": "{{date}} · {{km}} km",
-    "pickedMetaElev": "{{date}} · {{km}} km · +{{m}}m",
     "change": "Change",
     "searchPlaceholder": "Search races, cities…",
-    "resultMeta": "{{place}} · {{date}} · {{km}} km",
     "addSubtitle": "Sets it as your race — and helps others find it.",
     "manualLink": "Just enter it for myself →",
     "dateLabel": "Race date",
     "distanceLabel": "Race distance (km)",
     "distancePlaceholder": "e.g. 21.1",
     "elevationLabel": "Race elevation gain (m)",
-    "elevationHint": "Total climb on the course — sets training paces to the flat-equivalent effort.",
+    "elevationHint": "Total climb on the course. Hilly races get gentler paces, so the effort matches.",
     "addedToast": "Added to the catalogue — set as your race.",
-    "dateInPast": "Pick a race date after today."
+    "dateInPast": "Pick a race date after today.",
+    "pickedToast": "Set as your race."
   },
   "raceGoal": {
-    "title": "Goal & training days",
+    "title": "Your goal",
     "subtitle": "A realistic target is pre-filled — tweak it if you like."
   },
   "liveRace": {
@@ -125,8 +137,6 @@
     "dontKnow": "I don't know my heart rate",
     "enterBirthYear": "Enter your birth year above to estimate it.",
     "estimated": "Estimated from age (Tanaka, 208 − 0.7×age): {{max}} bpm max HR, with a typical 60 bpm resting HR.",
-    "sensorTitle": "Wearing a heart-rate sensor?",
-    "sensorBody": "Pair a chest strap or a watch that broadcasts heart rate and we'll record it during your runs, no typing.",
     "sensorCta": "Connect a sensor",
     "sensorPaired": "Paired {{name}}. It will record on your next run."
   },
@@ -168,7 +178,8 @@
     "blockWeeks": "weeks per block"
   },
   "level": {
-    "label": "How much do you run right now?"
+    "label": "How much do you run right now?",
+    "missing": "Pick the closest one: it sets how gently your plan starts."
   },
   "sessions": {
     "longestNote": "The longest session automatically becomes your long run."
@@ -178,5 +189,10 @@
     "needDistance": "Enter a race distance first to set your goal.",
     "time": "Time",
     "pace": "Pace /km"
+  },
+  "week": {
+    "title": "Your week",
+    "subtitle": "How many days, and how long. You can change this any time.",
+    "changeStyle": "See other styles"
   }
 }

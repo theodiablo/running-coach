@@ -243,7 +243,7 @@ describe("rankRunEfforts", () => {
   it("ranks a run against the rest of the log and never against itself", () => {
     const target = run("c", "2026-07-20", { "5k": 1400 });
     const all = [target, run("a", "2026-05-01", { "5k": 1500 }), run("b", "2026-06-01", { "5k": 1450 })];
-    const [e] = rankRunEfforts(target, all);
+    const e = rankRunEfforts(target, all)[0]!;
     expect(e).toMatchObject({ key: "5k", sec: 1400, rank: 1, total: 3, gainSec: 50 });
     expect(e.previousBest).toEqual({ sec: 1450, date: "2026-06-01" });
   });
@@ -251,14 +251,14 @@ describe("rankRunEfforts", () => {
   it("reports a mid-table rank with the standing best", () => {
     const target = run("c", "2026-07-20", { "5k": 1480 });
     const all = [target, run("a", "2026-05-01", { "5k": 1400 }), run("b", "2026-06-01", { "5k": 1450 })];
-    const [e] = rankRunEfforts(target, all);
+    const e = rankRunEfforts(target, all)[0]!;
     expect(e).toMatchObject({ rank: 3, total: 3, gainSec: -80 });
     expect(e.previousBest).toEqual({ sec: 1400, date: "2026-05-01" });
   });
 
   it("treats a first-ever effort as rank 1 of 1 with no previous best", () => {
     const target = run("a", "2026-07-20", { "5k": 1500 });
-    const [e] = rankRunEfforts(target, [target]);
+    const e = rankRunEfforts(target, [target])[0]!;
     expect(e).toMatchObject({ rank: 1, total: 1, previousBest: null, gainSec: null });
     expect(isFirstEffort(e)).toBe(true);
     expect(isPersonalBest(e)).toBe(false);
@@ -266,7 +266,7 @@ describe("rankRunEfforts", () => {
 
   it("ranks a tie as equal-best rather than demoting it", () => {
     const target = run("b", "2026-07-20", { "5k": 1400 });
-    const [e] = rankRunEfforts(target, [target, run("a", "2026-05-01", { "5k": 1400 })]);
+    const e = rankRunEfforts(target, [target, run("a", "2026-05-01", { "5k": 1400 })])[0]!;
     expect(e).toMatchObject({ rank: 1, total: 2, gainSec: 0 });
     expect(isPersonalBest(e)).toBe(true);
   });
@@ -341,14 +341,14 @@ describe("runAchievements", () => {
     const target = run("new", "2026-07-20", { "5k": 1300 });
     const wins = runAchievements(target, [target, run("a", "2026-01-01", { "5k": 1400 })]);
     expect(wins).toHaveLength(1);
-    expect(isPersonalBest(wins[0])).toBe(true);
+    expect(isPersonalBest(wins[0]!)).toBe(true);
   });
 
   it("celebrates a first run", () => {
     const target = run("new", "2026-07-20", { "5k": 1700 });
     const wins = runAchievements(target, [target]);
     expect(wins).toHaveLength(1);
-    expect(isFirstEffort(wins[0])).toBe(true);
+    expect(isFirstEffort(wins[0]!)).toBe(true);
   });
 });
 

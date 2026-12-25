@@ -15,7 +15,7 @@
 //
 // Plain ESM, no Vite/app imports — reusable from any runner.
 
-import { validatePlan, formatValidation } from "../../supabase/functions/_shared/coach/validation.mjs";
+import { validatePlan, formatValidation } from "../../supabase/functions/_shared/coach/validation.ts";
 
 export const HARDNESS = { WALK: 0, OTHER: 0, EASY: 1, LONG: 2, TEMPO: 3, INTERVALS: 4, RACE: 5 };
 
@@ -214,7 +214,7 @@ export const noToolCalls = grader("no-tool-calls", ({ result }) =>
   ({ pass: result.toolCalls.length === 0, detail: `tools: ${result.toolCalls.map(t => t.name).join(", ") || "none"}` }));
 
 // Any tool_use the model emitted, including the read-only
-// reassess_goal_feasibility (which engine.mjs deliberately keeps out of
+// reassess_goal_feasibility (which engine.ts deliberately keeps out of
 // result.toolCalls). The runner records these into outcome.observedTools.
 export const observedTool = (...names) => grader(`observed-tool(${names.join("|")})`, ({ observedTools = [] }) =>
   ({ pass: observedTools.some(n => names.includes(n)),

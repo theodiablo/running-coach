@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { classifyAuthUrl, emailChangeOutcome } from "./authCallback";
+import { classifyAuthUrl, emailChangeOutcome, webAuthRedirect } from "./authCallback";
 import { CLOUD_OAUTH } from "../cloudOauthPreinit";
 
 // The routing rules for native deep links. Order matters: a cloud provider's
@@ -23,7 +23,7 @@ describe("classifyAuthUrl", () => {
 
   it("surfaces a provider error", () => {
     const url = "solutions.camboulive.run://auth-callback?error=access_denied&error_description=User%20cancelled";
-    expect(classifyAuthUrl(url)).toEqual({ kind: "error", message: "User cancelled" });
+    expect(classifyAuthUrl(url)).toEqual({ kind: "error", message: "User cancelled", code: "access_denied" });
   });
 
   it("recognises an email-change confirmation link", () => {
@@ -38,7 +38,7 @@ describe("classifyAuthUrl", () => {
 
   it("recognises a password-reset link", () => {
     const url = "solutions.camboulive.run://auth-callback?token_hash=abc123&type=recovery";
-    expect(classifyAuthUrl(url)).toEqual({ kind: "recovery", tokenHash: "abc123", code: null, tokens: null });
+    expect(classifyAuthUrl(url)).toEqual({ kind: "recovery", tokenHash: "abc123", code: null });
   });
 
   // GoTrue's stock template redirects through /verify, which can hand back a
@@ -46,22 +46,19 @@ describe("classifyAuthUrl", () => {
   // app with no way to set the password they came to replace.
   it("reads a recovery redirect that carries a code as a recovery, not a sign-in", () => {
     const url = "solutions.camboulive.run://auth-callback?code=pkce-code&type=recovery";
-    expect(classifyAuthUrl(url)).toEqual({ kind: "recovery", tokenHash: null, code: "pkce-code", tokens: null });
+    expect(classifyAuthUrl(url)).toEqual({ kind: "recovery", tokenHash: null, code: "pkce-code" });
   });
 
-  // A dashboard-sent reset goes through the implicit /verify and lands the
-  // session in the fragment. Unread, a device signed in to another account kept
-  // that session and the reset screen changed the wrong account's password.
-  it("carries the session of an implicit recovery redirect", () => {
+  // An implicit-fragment session is attacker-craftable (login CSRF), so it is
+  // never redeemed: the link reads as an empty recovery, which fails visibly.
+  it("ignores the session of an implicit recovery redirect", () => {
     const url = "https://run.example/#access_token=at&expires_in=3600&refresh_token=rt&token_type=bearer&type=recovery";
-    expect(classifyAuthUrl(url)).toEqual({
-      kind: "recovery", tokenHash: null, code: null, tokens: { accessToken: "at", refreshToken: "rt" },
-    });
+    expect(classifyAuthUrl(url)).toEqual({ kind: "recovery", tokenHash: null, code: null });
   });
 
   it("reads a recovery with nothing to redeem as an empty recovery", () => {
     const url = "https://run.example/#type=recovery";
-    expect(classifyAuthUrl(url)).toEqual({ kind: "recovery", tokenHash: null, code: null, tokens: null });
+    expect(classifyAuthUrl(url)).toEqual({ kind: "recovery", tokenHash: null, code: null });
   });
 
   it("recognises a Supabase PKCE return", () => {
@@ -89,7 +86,7 @@ describe("classifyAuthUrl", () => {
   // implicit flow uses the fragment only.
   it("reads callback params from the fragment too", () => {
     const url = "solutions.camboulive.run://auth-callback#error=access_denied&error_description=Email+link+is+invalid+or+has+expired";
-    expect(classifyAuthUrl(url)).toEqual({ kind: "error", message: "Email link is invalid or has expired" });
+    expect(classifyAuthUrl(url)).toEqual({ kind: "error", message: "Email link is invalid or has expired", code: "access_denied" });
     expect(classifyAuthUrl("solutions.camboulive.run://auth-callback#message=Accepted")).toEqual({ kind: "notice", message: "Accepted" });
   });
 
@@ -135,5 +132,24 @@ describe("emailChangeOutcome", () => {
   it("falls back to what GoTrue said when the account can't be re-read", () => {
     expect(emailChangeOutcome("new@x.com", null)).toEqual(pending);           // link accepted
     expect(emailChangeOutcome("new@x.com", null, "otp_expired")).toEqual(failed); // link rejected
+  });
+});
+
+describe("webAuthRedirect", () => {
+  it("returns the production site to its root, where the SPA fallback serves the app", () => {
+    expect(webAuthRedirect("https://run.camboulive.solutions", "/")).toBe("https://run.camboulive.solutions/");
+  });
+
+  it("returns a PR preview to its own index.html, not the empty origin root", () => {
+    expect(webAuthRedirect("https://previews.camboulive.solutions", "/pr/42/"))
+      .toBe("https://previews.camboulive.solutions/pr/42/index.html");
+  });
+
+  it("tolerates a base without its trailing slash", () => {
+    expect(webAuthRedirect("https://x.test", "/pr/7")).toBe("https://x.test/pr/7/index.html");
+  });
+
+  it("falls back to the root for a relative base", () => {
+    expect(webAuthRedirect("http://localhost", "./")).toBe("http://localhost/");
   });
 });

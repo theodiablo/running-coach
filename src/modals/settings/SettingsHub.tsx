@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { User, Cable, HeartPulse, CircleHelp, ChevronRight } from "lucide-react";
+import { Card } from "../../components/ui/Card";
+import { User, Cable, HeartPulse, CircleHelp, Sparkles } from "lucide-react";
+import { RowButton } from "../../components/ui/RowButton";
 import type { SettingsPage } from "../../types";
 
 // The settings root: a menu, nothing else. Every actual control lives on one of
@@ -8,24 +10,20 @@ const ROWS: { page: SettingsPage; Icon: typeof User }[] = [
   { page: "account", Icon: User },
   { page: "integrations", Icon: Cable },
   { page: "training", Icon: HeartPulse },
+  { page: "premium", Icon: Sparkles },
   { page: "help", Icon: CircleHelp },
 ];
 
-export function SettingsHub({ onOpen }: { onOpen: (page: SettingsPage) => void }) {
+// Premium is the one door of the no-nag contract: its row exists only for premium runners or once the tier is unveiled.
+export function SettingsHub({ onOpen, showPremium = false }: { onOpen: (page: SettingsPage) => void; showPremium?: boolean }) {
   const { t } = useTranslation();
   return (
-    <div className="bg-slate-800 rounded-2xl divide-y divide-slate-700/60 overflow-hidden">
-      {ROWS.map(({ page, Icon }) => (
-        <button key={page} type="button" onClick={() => onOpen(page)}
-          className="w-full flex items-center gap-3 p-4 text-left hover:bg-slate-700/40 transition-colors">
-          <Icon size={18} className="text-orange-400 shrink-0"/>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-slate-200">{t(`settings.hub.${page}.title`)}</span>
-            <span className="block text-xs text-slate-400 mt-0.5">{t(`settings.hub.${page}.desc`)}</span>
-          </span>
-          <ChevronRight size={16} className="text-slate-500 shrink-0"/>
-        </button>
+    <Card padding="none" className="divide-y divide-line/60 overflow-hidden">
+      {ROWS.filter(r => r.page !== "premium" || showPremium).map(({ page, Icon }) => (
+        <RowButton key={page} onClick={() => onOpen(page)}
+          icon={<Icon size={18} className="text-accent-fg"/>}
+          title={t(`settings.hub.${page}.title`)} description={t(`settings.hub.${page}.desc`)}/>
       ))}
-    </div>
+    </Card>
   );
 }

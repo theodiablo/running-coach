@@ -9,7 +9,7 @@ SES configuration — adopted via `import` blocks; see
 
 ## Prerequisites
 
-- Terraform `~> 1.15` (`terraform version`).
+- Terraform `~> 1.17` (`terraform version`).
 - AWS credentials with permission to manage S3 and IAM in the account.
 
 ## How it gets deployed
@@ -53,6 +53,14 @@ removing that line in its own reviewed commit.
 Note that "replace" counts as destructive. Renaming a resource, or changing an
 attribute that forces replacement, will trip this guard. That is intended: on a
 bucket, replacement means the data goes away.
+
+### A distribution edit also "changes" two IAM policies
+
+`role_boundary` and `tf_apply` interpolate `aws_cloudfront_distribution.site.arn`,
+so any in-place edit to the distribution defers those policy documents to apply
+and the plan lists both policies as updated (`known after apply`), plus the two
+deferred data reads in the PR comment's count. The ARN doesn't change in place,
+so they apply identical; only a *replaced* distribution would really change them.
 
 ### The CI roles, and what they can do
 
@@ -199,7 +207,7 @@ maintain them now.
 | IAM role | `GitHub-Actions-RunApp-tf-apply` | Scoped read/write role for `terraform apply` on `main`. |
 | S3 bucket | `run.camboulive.solutions` | CloudFront origin for the built SPA. Private (OAC), world-readable only through CloudFront. Adopted. |
 | CloudFront distribution | `E42OGU5IVYJ14` | Serves `run.camboulive.solutions`. Adopted. |
-| CloudFront Function | `run-app-watch-page` | Viewer request on the `/watch/*` behavior only: serves every run link the static `watch.html`, so chat apps preview it as a live run (`docs/marketing.md`). Runs on run-link page loads, never on assets; the page itself is cached. |
+| CloudFront Function | `run-app-watch-page` | Viewer request on `/watch/*` and `/get`, viewer response on `/c/*` (restores `text/html` on card pages, `docs/share-link.md`). On `/watch/*` it serves every run link the static `watch.html`, so chat apps preview it as a live run (`docs/marketing.md`). Runs on run-link page loads, never on assets; the page itself is cached. |
 | IAM role | `GitHub-Actions-RunApp-deploy` | Assumed by the deploy workflow to push the build and invalidate CloudFront. Adopted. |
 | SES domain identity | `camboulive.solutions` | Verified sending/receiving identity, DKIM enabled. Adopted. |
 | SES receipt rule set | `camboulive-solutions-inbound` | Active; the one rule (`forward-all`) writes inbound mail to S3 and invokes the forwarder Lambda. Adopted. |
@@ -209,6 +217,9 @@ maintain them now.
 | IAM user | `run-app-ses-smtp-auth` | Send-only SES credentials Supabase Auth signs in as over SMTP. Its access key is the SMTP username/password pair, made by hand (see below). |
 | IAM policy | `run-app-ses-smtp-boundary` | Permissions boundary on that user, and the condition the apply role's user-creation grant is gated on. |
 | Route 53 records | 3 DKIM CNAMEs, MAIL FROM MX + SPF, DMARC + `_report._dmarc` | Verification and alignment for the auth sending domain. The zone itself is a `data` source. |
+| SES domain identity | `news.camboulive.solutions` | Sending identity for news mail (`ses_news.tf`, `docs/email.md`), with a `bounce.news.` custom MAIL FROM. Kept apart from auth mail so a campaign can't hurt password resets. No sending credential yet. |
+| SES configuration set | `runapp-news` | Default config set for the news identity: reputation metrics on, bounce and complaint suppression. |
+| Route 53 records | 3 DKIM CNAMEs, MAIL FROM MX + SPF, DMARC + `_report._dmarc` | The same set for the news sending domain. |
 | Route 53 record | `camboulive.solutions` TXT | Apex TXT set, adopted: the SES SPF value plus the Google Search Console proof for the Domain property (`dns.tf`). |
 | S3 bucket | `run-app-previews` | PR preview builds under `pr/<n>/`. Private (OAC), 60-day expiry as a net for missed cleanups. |
 | CloudFront distribution | `previews.camboulive.solutions` | Serves PR previews on an origin of their own (`previews.tf`), so preview code never shares the live site's localStorage. Its id is the repo variable `PREVIEW_DISTRIBUTION_ID`. |
@@ -376,7 +387,10 @@ over:
    assume, can still write to the production origin's `pr/`.
 
 The previews origin has no SPA fallback: a bare `/pr/<n>/` or a deep link is a
-403, so previews are entered at their `index.html`.
+403, so previews are entered at their `index.html`, and auth redirects return
+there too (`webAuthRedirect`, `src/utils/authCallback.ts`). That is why the
+allow-list entry needs the `/**` glob: an exact `previews.camboulive.solutions/`
+doesn't match `/pr/<n>/index.html`, and GoTrue falls back to the Site URL.
 
 ## Rotating the SMTP credentials
 

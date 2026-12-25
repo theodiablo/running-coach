@@ -21,6 +21,9 @@ export type AuthMessage = {
 // "For security purposes, you can only request this after 52 seconds."
 const COOLDOWN_SECONDS = /after (\d+) seconds?/i;
 
+/** The Notice tone for an auth message: a cooldown is amber `warn`, never red. */
+export const authNoticeTone = (tone: AuthMessage["tone"]): "warn" | "error" => (tone === "info" ? "warn" : "error");
+
 // Takes `unknown` so a caller can hand it whatever it caught, without casting.
 export function authErrorMessage(err: unknown): AuthMessage | null {
   if (!err || typeof err !== "object") return null;
@@ -34,7 +37,7 @@ export function authErrorMessage(err: unknown): AuthMessage | null {
   if (code === "over_email_send_rate_limit" || /email rate limit/i.test(message)) {
     const wait = COOLDOWN_SECONDS.exec(message);
     return wait
-      ? { key: "authErrors.emailCooldown", tone: "info", vars: { seconds: wait[1] } }
+      ? { key: "authErrors.emailCooldown", tone: "info", vars: { seconds: wait[1]! } }
       : { key: "authErrors.emailRateLimit", tone: "info" };
   }
   // Some other limiter (sign-in attempts, unspecified 429s, and older projects

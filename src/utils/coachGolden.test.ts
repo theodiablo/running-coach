@@ -1,16 +1,13 @@
 // Golden cases for the coach agent. Each replays a situation (plan + history +
-// report) through the REAL proposal loop (engine.mjs) with MOCK_LLM scripts standing
+// report) through the REAL proposal loop (engine.ts) with MOCK_LLM scripts standing
 // in for the model, asserting the adaptation PROPERTY, not exact output.
 
-import { describe, it, expect } from "vitest";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { buildMessages, generateProposal, MAX_VALIDATOR_RETRIES, MAX_MODEL_CALLS, MAX_LENGTH_RETRIES, SYSTEM_PROMPT } from "../../supabase/functions/_shared/coach/engine.mjs";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { createMockModel } from "../../supabase/functions/_shared/coach/mock.mjs";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
+import { buildMessages as buildMessagesTyped, generateProposal as generateProposalTyped, MAX_VALIDATOR_RETRIES, MAX_MODEL_CALLS, MAX_LENGTH_RETRIES, SYSTEM_PROMPT } from "../../supabase/functions/_shared/coach/engine.ts";
+import { createMockModel } from "../../supabase/functions/_shared/coach/mock.ts";
 import { validatePlan } from "./coachValidation";
 import { COACH_LINK_TARGETS } from "./coachLinks";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { READ_ONLY_TOOLS } from "../../supabase/functions/_shared/coach/tools.mjs";
+import { READ_ONLY_TOOLS } from "../../supabase/functions/_shared/coach/tools.ts";
 import { buildPlan } from "./plan";
 import { ymd } from "./format";
 
@@ -34,7 +31,13 @@ type ProposalResult = {
   usage: { input_tokens: number };
 };
 
-const generate = generateProposal as (input: Record<string, unknown>) => Promise<ProposalResult>;
+// Fixtures are deliberately looser than the engine's context and plan types.
+const generate = generateProposalTyped as unknown as (input: Record<string, unknown>) => Promise<ProposalResult>;
+const buildMessages = buildMessagesTyped as unknown as (context: unknown, history: unknown[], message: string | null) => ModelMessage[];
+
+// buildPlan anchors week 1 on the next Monday: pin a midweek day (docs/training-plan.md).
+beforeEach(() => { vi.setSystemTime(new Date("2026-09-16T09:00:00")); });
+afterAll(() => { vi.useRealTimers(); });
 
 const weeksOut = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n * 7); return ymd(d); };
 
@@ -53,7 +56,7 @@ function makeContext(report: string) {
 const run = (report: string) => {
   const context = makeContext(report);
   return generate({
-    baseline: context.plan, context, callModel: createMockModel(context),
+    baseline: context.plan, context, callModel: createMockModel(context as never),
   }).then(result => ({ context, result }));
 };
 
@@ -178,21 +181,21 @@ describe("golden cases (MOCK_LLM)", () => {
   it("buildMessages includes user-visible coach memory", () => {
     const context = { ...makeContext("my knee hurts"), userContext: { notes: "2026-07-06: Avoids downhill repeats." } };
     const messages = buildMessages(context, [], null);
-    expect(messages[0].content).toContain("USER-VISIBLE COACH MEMORY");
-    expect(messages[0].content).toContain("Avoids downhill repeats");
+    expect(messages[0]!.content).toContain("USER-VISIBLE COACH MEMORY");
+    expect(messages[0]!.content).toContain("Avoids downhill repeats");
   });
 
   it("buildMessages includes the runner's age only when known", () => {
     const withAge = buildMessages({ ...makeContext("my knee hurts"), runnerAge: 61 }, [], null);
-    expect(withAge[0].content).toContain("RUNNER AGE: 61");
+    expect(withAge[0]!.content).toContain("RUNNER AGE: 61");
     // Ageless contexts (all pre-existing fixtures) stay byte-identical.
     const without = buildMessages(makeContext("my knee hurts"), [], null);
-    expect(without[0].content).not.toContain("RUNNER AGE");
+    expect(without[0]!.content).not.toContain("RUNNER AGE");
   });
 
   it("buildMessages adds a RACE STATUS line only when the context carries one", () => {
     const base = makeContext("my legs are heavy");
-    const text = (c: unknown) => buildMessages(c, [], null)[0].content as string;
+    const text = (c: unknown) => buildMessages(c, [], null)[0]!.content as string;
     const status = (over: Record<string, unknown>) => ({
       phase: "recovery", race: { date: "2026-10-04", km: 42.2 }, settled: "done", resultSec: 14400, goalSec: 14700,
       recoveryUntil: "2026-10-30", openedAfter: null, ...over,
@@ -213,7 +216,7 @@ describe("golden cases (MOCK_LLM)", () => {
   it("buildMessages states the aim of a plan with no race instead of a race date", () => {
     const base = makeContext("how am I doing?");
     const open = (goal: Record<string, unknown>) => ({ ...base, plan: { ...base.plan, raceDate: "", goal: { kind: "open", blockWeeks: 4, ...goal } } });
-    const text = (c: unknown) => buildMessages(c, [], null)[0].content as string;
+    const text = (c: unknown) => buildMessages(c, [], null)[0]!.content as string;
     expect(text(open({ target: "faster", distanceKm: 10 })))
       .toContain("GOAL: keep improving, faster at 10 km (4-week blocks ending in a checkpoint run, no race date)\n");
     expect(text(open({ target: "further" }))).toContain("GOAL: keep improving, run further (4-week");
@@ -264,8 +267,8 @@ describe("golden cases (MOCK_LLM)", () => {
 
     it("shows the live weeks in full and only the trailing two elapsed ones", () => {
       const context = withHistory(5);
-      const content = buildMessages(context, [], null)[0].content;
-      const elapsed = context.plan.weeks.filter(w => w.startDate < context.today).map(w => w.sessions[0].id);
+      const content = buildMessages(context, [], null)[0]!.content;
+      const elapsed = context.plan.weeks.filter(w => w.startDate < context.today).map(w => w.sessions[0]!.id);
       expect(elapsed).toHaveLength(5);
       // The two most recent elapsed weeks are there; the three older ones are not.
       for (const id of elapsed.slice(-2)) expect(content).toContain(id);
@@ -275,14 +278,14 @@ describe("golden cases (MOCK_LLM)", () => {
 
     it("keeps the retained history out of the editable CURRENT PLAN block", () => {
       const context = withHistory(2);
-      const content = buildMessages(context, [], null)[0].content;
+      const content = buildMessages(context, [], null)[0]!.content;
       const currentPlan = content.slice(0, content.indexOf("RECENT PLAN WEEKS"));
       for (const w of context.plan.weeks.filter(w => w.startDate < context.today))
-        expect(currentPlan).not.toContain(w.sessions[0].id);
+        expect(currentPlan).not.toContain(w.sessions[0]!.id);
     });
 
     it("compacts history to what happened, dropping the prescription text", () => {
-      const content = buildMessages(withHistory(1), [], null)[0].content;
+      const content = buildMessages(withHistory(1), [], null)[0]!.content;
       const past = content.slice(content.indexOf("RECENT PLAN WEEKS"));
       expect(past).toContain('"km":12');
       expect(past).not.toContain('"desc"');
@@ -291,7 +294,7 @@ describe("golden cases (MOCK_LLM)", () => {
 
     it("says nothing about past weeks when there are none", () => {
       // A plan that has never been rebuilt must reach the model exactly as before.
-      expect(buildMessages(makeContext("my knee hurts"), [], null)[0].content)
+      expect(buildMessages(makeContext("my knee hurts"), [], null)[0]!.content)
         .not.toContain("RECENT PLAN WEEKS");
     });
 
@@ -428,7 +431,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -446,7 +449,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -483,7 +486,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -510,7 +513,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -531,7 +534,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -554,7 +557,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -578,7 +581,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -601,7 +604,7 @@ describe("golden cases (MOCK_LLM)", () => {
     const callModel = async () => {
       calls++;
       if (calls === 1) return {
-        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0].startDate, type: "EASY", km: 4 } }],
+        content: [{ type: "tool_use", id: "add1", name: "add_session", input: { date: context.plan.weeks[0]!.startDate, type: "EASY", km: 4 } }],
         stop_reason: "tool_use",
         usage: { input_tokens: 5, output_tokens: 5 },
       };
@@ -641,9 +644,9 @@ describe("golden cases (MOCK_LLM)", () => {
     };
     await generate({ baseline: context.plan, context, callModel });
     // Same turn re-asked: no assistant turn was added for the truncated reply.
-    expect(seen[1].filter(m => m.role === "assistant")).toHaveLength(0);
-    expect(seen[1]).toHaveLength(seen[0].length);
-    expect(seen[1][seen[1].length - 1].content).toMatch(/cut off/i);
+    expect(seen[1]!.filter(m => m.role === "assistant")).toHaveLength(0);
+    expect(seen[1]).toHaveLength(seen[0]!.length);
+    expect(seen[1]![seen[1]!.length - 1]!.content).toMatch(/cut off/i);
   });
 
   it("gives up with a real explanation when truncation keeps repeating", async () => {

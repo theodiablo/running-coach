@@ -29,7 +29,7 @@ describe("classifyWatchSessions", () => {
   });
 
   it("records a session with no elevation without dropping it (the Zepp case)", () => {
-    const [c] = classifyWatchSessions([session({ id: "z", distanceM: 5040, elevationGainM: null })], [], [], 0.5);
+    const c = classifyWatchSessions([session({ id: "z", distanceM: 5040, elevationGainM: null })], [], [], 0.5)[0]!;
     expect(c.outcome).toBe("imported");
     expect(c.raw.elevationGainM ?? null).toBeNull();
     expect(c.run?.elevation).toBeUndefined(); // left blank, not forced to 0

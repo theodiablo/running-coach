@@ -1,0 +1,30 @@
+{
+  "docTitle": "Run it together · Running Coach",
+  "loading": "Loading the invite",
+  "title": "{{name}} invited you to run it together",
+  "solo": "{{name}} is in",
+  "count_one": "{{name}} and 1 other are in",
+  "count_other": "{{name}} and {{count}} others are in",
+  "createAccount": "Create an account to join",
+  "haveAccount": "I already use Running Coach",
+  "benefits": {
+    "plan": "A free training plan that ends on race day",
+    "group": "See who in your group is running it, and the time each is aiming for",
+    "live": "On the day, a live link so the others can follow you"
+  },
+  "foot": "Your group sees the name you choose, and your goal time only if you turn it on. Works in your browser, nothing to install. Have the app? Join here with the same account; the group shows in the app once it is up to date.",
+  "full": {
+    "title": "This group is full",
+    "body": "{{name}}'s group already has 12 runners for {{race}}. Running Coach still works for your own plan."
+  },
+  "open": "Open Running Coach",
+  "goneTitle": "Invite not available",
+  "gone": "This link no longer works. Ask whoever sent it for a new one.",
+  "error": {
+    "title": "We couldn't load this invite",
+    "hint": "Check your connection and try again."
+  },
+  "storageBlocked": "Your browser did not let us remember this invite. Create your account, then open this link again.",
+  "storageContinue": "Continue",
+  "retry": "Try again"
+}

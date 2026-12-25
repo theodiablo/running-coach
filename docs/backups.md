@@ -185,6 +185,36 @@ platform and is not included, so a restore into a new project leaves rows whose
 own project-level backup/PITR, and treat these dumps as the table-level safety
 net they are.
 
+**Before a restored database serves any app traffic** (either kind: these dumps or
+Supabase PITR), clear the race field's and the race groups' consent state, since a snapshot brings back
+public names and by-name memberships runners may have withdrawn after it
+(`docs/race-field.md`, `docs/race-group.md`). Run it as the last restore step, then let runners re-join:
+
+```sql
+delete from public.race_field_members;
+delete from public.race_group_members;
+delete from public.race_groups;
+update public.profiles set public_name = null where public_name is not null;
+```
+
+Also stop every shared run card (`docs/share-link.md`): a snapshot brings back
+cards runners removed after it, and runners simply re-share. The data dump omits
+`share_card_images` (`--exclude-table-data`), so restored live cards would serve
+the generic preview anyway.
+
+```sql
+update public.share_cards set revoked_at = now() where revoked_at is null;
+```
+
+The dumps do not carry the `cron` schema either, so the 30-day image purge is
+gone after a restore into a new project. Re-create it (and the extension, if
+the project lacks it):
+
+```sql
+create extension if not exists pg_cron with schema pg_catalog;
+select cron.schedule('purge-share-card-images', '17 * * * *', $$select public.purge_share_card_images()$$);
+```
+
 ## Related
 
 - `src/db.ts` — the single-blob store and the write-gate that keeps a failed

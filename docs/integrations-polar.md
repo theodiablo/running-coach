@@ -33,7 +33,7 @@ user's token — neither ever reaches the SPA bundle, mirroring `coach-agent`.
   along with the function's dual-read fallback.
 - **`polar-import` edge function** actions: `status`, `exchange` (code → token,
   register the user with AccessLink, store), `sync` (transaction pull → return
-  each exercise's summary + GPX **text**), `disconnect`. It never parses GPX —
+  each exercise's summary + GPX **text**), `disconnect` (also deregisters the user at Polar, `DELETE /v3/users/{id}`, as does account deletion: best effort, per Polar's documented "Delete user", which also revokes the token; a reconnect then registers fresh instead of hitting the 409 path). It never parses GPX —
   it returns the raw GPX so the **client** parses it with the app's existing,
   tested `parseActivityFile`, so a Polar run gets the same map/pace/HR-series/
   time-in-zone detail a user-picked `.gpx` does.
@@ -68,7 +68,7 @@ user's token — neither ever reaches the SPA bundle, mirroring `coach-agent`.
 
 ## Activation (maintainer)
 
-Dormant until configured — exactly like `garminCloudProvider` and telemetry.
+Dormant until configured — exactly like the other cloud providers and telemetry.
 Without the pieces below, `isAvailable()` is `false`, nothing renders, and the
 edge function returns `{ skipped }`. To turn it on:
 

@@ -28,14 +28,14 @@ export function EffortRow({ effort }: { effort: EffortRank }) {
       : null;
 
   return (
-    <div className="flex items-center justify-between gap-3 bg-slate-900/60 rounded-xl px-3 py-2">
+    <div className="flex items-center justify-between gap-3 bg-page/60 rounded-xl px-3 py-2">
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-white truncate">{t("bestEfforts.dist." + effort.key)}</p>
-        {sub && <p className="text-xs text-slate-400 truncate">{sub}</p>}
+        <p className="text-sm font-semibold text-fg truncate">{t("bestEfforts.dist." + effort.key)}</p>
+        {sub && <p className="text-xs text-fg-muted truncate">{sub}</p>}
       </div>
       <div className="text-right shrink-0">
-        <p className="text-sm font-bold tabular-nums text-white">{fmt.dur(effort.sec)}</p>
-        {badge && <p className={"text-xs font-medium " + (pb ? "text-emerald-400" : first ? "text-orange-300" : "text-slate-400")}>{badge}</p>}
+        <p className="text-sm font-bold tabular-nums text-fg">{fmt.dur(effort.sec)}</p>
+        {badge && <p className={"text-xs font-medium " + (pb ? "text-ok-bright" : first ? "text-accent-fg-soft" : "text-fg-muted")}>{badge}</p>}
       </div>
     </div>
   );

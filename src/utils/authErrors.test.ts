@@ -88,7 +88,7 @@ describe("authErrorMessage", () => {
     for (const err of errors) {
       const mapped = authErrorMessage(err);
       expect(mapped, err.code).not.toBeNull();
-      const [ns, key] = mapped!.key.split(".");
+      const [ns, key] = mapped!.key.split(".") as [string, string];
       expect(dict[ns]?.[key], mapped!.key).toBeTypeOf("string");
     }
   });

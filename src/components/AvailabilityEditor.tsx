@@ -1,4 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { Button } from "./ui/Button";
+import { Notice } from "./ui/Notice";
+import { RadioTile } from "./ui/RadioTile";
 import { Minus, Plus } from "lucide-react";
 import { fmt } from "../utils/format";
 import { SessionConfigurator } from "./SessionConfigurator";
@@ -47,63 +50,47 @@ export function AvailabilityEditor({
   const bands = loadBands(distanceKm);
   const loPct = (bands.goodLo / bands.maxMin) * 100;
   const hiPct = (bands.goodHi / bands.maxMin) * 100;
-  const verdictClr = load.zone === "good" ? "text-emerald-400" : "text-amber-400";
+  const verdictClr = load.zone === "good" ? "text-ok-bright" : "text-warn-bright";
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-slate-400 leading-relaxed">{t("plan.avail.framing")}</p>
+      <p className="text-xs text-fg-muted leading-relaxed">{t("plan.avail.framing")}</p>
 
       {mode === "simple" ? (
         <div className="space-y-4">
           {/* Day-count stepper */}
           <div>
-            <p className="text-xs text-slate-400 mb-2">{t("plan.avail.simple.daysQuestion")}</p>
-            <div className="flex items-center justify-between bg-slate-900/40 rounded-xl p-2">
-              <button type="button" onClick={() => onDaysChange(clampDays(days - 1))}
-                disabled={days <= AVAIL_DAY_MIN}
-                aria-label={t("plan.avail.simple.fewerDays")}
-                className="w-9 h-9 rounded-lg bg-slate-700 text-white flex items-center justify-center disabled:opacity-30 hover:bg-slate-600 transition-colors">
-                <Minus size={16}/>
-              </button>
-              <span className="text-orange-400 font-bold text-xl tabular-nums">
+            <p className="text-xs text-fg-muted mb-2">{t("plan.avail.simple.daysQuestion")}</p>
+            <div className="flex items-center justify-between bg-page/40 rounded-xl p-2">
+              <Button variant="secondary" size="lg" iconOnly onClick={() => onDaysChange(clampDays(days - 1))}
+                disabled={days <= AVAIL_DAY_MIN} aria-label={t("plan.avail.simple.fewerDays")}><Minus size={16}/></Button>
+              <span className="text-accent-fg font-bold text-xl tabular-nums">
                 {t("plan.avail.simple.daysCount", { count: clampDays(days) })}
               </span>
-              <button type="button" onClick={() => onDaysChange(clampDays(days + 1))}
-                disabled={days >= AVAIL_DAY_MAX}
-                aria-label={t("plan.avail.simple.moreDays")}
-                className="w-9 h-9 rounded-lg bg-slate-700 text-white flex items-center justify-center disabled:opacity-30 hover:bg-slate-600 transition-colors">
-                <Plus size={16}/>
-              </button>
+              <Button variant="secondary" size="lg" iconOnly onClick={() => onDaysChange(clampDays(days + 1))}
+                disabled={days >= AVAIL_DAY_MAX} aria-label={t("plan.avail.simple.moreDays")}><Plus size={16}/></Button>
             </div>
-            <p className="text-xs text-slate-500 mt-1.5 leading-snug">{t("plan.avail.simple.dayHint." + dayHint)}</p>
+            <p className="text-xs text-fg-faint mt-1.5 leading-snug">{t("plan.avail.simple.dayHint." + dayHint)}</p>
           </div>
 
           {/* Duration band cards */}
           <div>
-            <p className="text-xs text-slate-400 mb-2">{t("plan.avail.simple.timeQuestion")}</p>
-            <div className="grid grid-cols-3 gap-2">
-              {BANDS.map(b => {
-                const sel = band === b;
-                return (
-                  <button key={b} type="button" onClick={() => onBandChange(b)}
-                    aria-pressed={sel}
-                    className={"rounded-xl px-2 py-3 text-center border transition-colors " +
-                      (sel ? "bg-orange-500/15 border-orange-500 text-orange-300" : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500")}>
-                    <span className="block text-sm font-semibold">{t("plan.avail.simple.band." + b + ".label")}</span>
-                    <span className="block text-xs opacity-80 mt-0.5">{t("plan.avail.simple.band." + b + ".sub")}</span>
-                  </button>
-                );
-              })}
+            <p id="avail-time" className="text-xs text-fg-muted mb-2">{t("plan.avail.simple.timeQuestion")}</p>
+            <div role="radiogroup" aria-labelledby="avail-time" className="grid grid-cols-3 gap-2">
+              {BANDS.map(b => (
+                <RadioTile key={b} center checked={band === b} onClick={() => onBandChange(b)}
+                  title={t("plan.avail.simple.band." + b + ".label")} description={t("plan.avail.simple.band." + b + ".sub")}/>
+              ))}
             </div>
           </div>
 
           {/* Summary callout */}
-          <div className="rounded-xl bg-orange-500/10 border border-orange-500/25 px-3 py-2.5 text-xs text-orange-200 leading-relaxed">
+          <Notice tone="accent">
             {t("plan.avail.simple.summary", {
               count: clampDays(days),
               duration: t("plan.avail.simple.band." + band + ".word"),
             })}
-          </div>
+          </Notice>
         </div>
       ) : (
         <SessionConfigurator sessions={sessions} onChange={onSessionsChange}
@@ -111,23 +98,23 @@ export function AvailabilityEditor({
       )}
 
       {/* Weekly load meter */}
-      <div className="pt-4 border-t border-slate-700/50 space-y-2">
+      <div className="pt-4 border-t border-line/50 space-y-2">
         <div className="flex justify-between items-center text-xs">
-          <span className="text-slate-400 font-medium">{t("plan.avail.load.label")}</span>
-          <span className="text-slate-200 font-semibold tabular-nums">
+          <span className="text-fg-muted font-medium">{t("plan.avail.load.label")}</span>
+          <span className="text-fg-soft font-semibold tabular-nums">
             {t("plan.avail.load.total", { time: fmt.mins(load.totalMin) })}
           </span>
         </div>
-        <div className="relative h-2 rounded-full overflow-hidden bg-slate-800">
-          <div className="absolute inset-y-0 left-0 bg-amber-900/40" style={{ width: loPct + "%" }}/>
-          <div className="absolute inset-y-0 bg-emerald-900/50" style={{ left: loPct + "%", width: (hiPct - loPct) + "%" }}/>
-          <div className="absolute inset-y-0 right-0 bg-amber-900/40" style={{ left: hiPct + "%" }}/>
+        <div className="relative h-2 rounded-full overflow-hidden bg-surface">
+          <div className="absolute inset-y-0 left-0 bg-warn/20" style={{ width: loPct + "%" }}/>
+          <div className="absolute inset-y-0 bg-ok/20" style={{ left: loPct + "%", width: (hiPct - loPct) + "%" }}/>
+          <div className="absolute inset-y-0 right-0 bg-warn/20" style={{ left: hiPct + "%" }}/>
           <div className="absolute top-[-3px] h-[14px] w-[3px] rounded-full bg-white shadow transition-[left] duration-300"
             style={{ left: "calc(" + load.pct + "% - 1.5px)" }}/>
         </div>
-        <div className="flex justify-between text-[10px] text-slate-500">
+        <div className="flex justify-between text-2xs text-fg-faint">
           <span>{t("plan.avail.load.zone.low")}</span>
-          <span className="text-emerald-400">{t("plan.avail.load.zone.good", { dist })}</span>
+          <span className="text-ok-bright">{t("plan.avail.load.zone.good", { dist })}</span>
           <span>{t("plan.avail.load.zone.high")}</span>
         </div>
         <p className={"text-xs leading-snug " + verdictClr}>

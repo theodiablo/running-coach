@@ -73,12 +73,71 @@ Web gets nothing here, and the card is **absent** rather than disabled — there
 nothing a browser user could do with it. Native reach is roughly 10 of 25 users
 today; that limitation is understood and accepted for v1.
 
+### The ladder, runs left, tips and check-ins
+
+Designed in `docs/motivation.md` (Part 2); the rules live in
+`reminderSchedule`:
+
+- **The ladder.** Each session gets a rung from how many current-build
+  sessions before it went untouched with no run logged since: normal, then
+  (from `SMALL_ASK_AFTER`) "just 15 minutes", then one `drift` check-in (at
+  `CHECKIN_AFTER`, or two idle weeks once a smaller ask has gone out) that
+  opens `ChangePlanSheet`, then nothing. The check-in belongs to the one
+  session where the threshold is first crossed.
+- **The future is assumed untouched, except for importers.** The schedule is
+  written ahead as if no session will be answered; opening the app rebuilds it.
+  A runner whose runs arrive by import (`ctx.imports`: a watch, Health
+  Connect, a file) can train for weeks without opening it, so for them only
+  sessions already in the past count, and future ones never escalate.
+- **What resets it**, all derived: a done session, a skipped one once its day
+  has come (skipping ahead is not activity), a logged run on or after a
+  session's date (`ctx.runs`), and a rebuild (carried sessions are `past-`
+  prefixed, which after a mid-week rebuild includes the rest of that week).
+- **What is never counted**: sessions before `ctx.since`, the one piece of
+  state, per device (`REMINDER_LADDER_SINCE_KEY`). It is set to today by the
+  first sync that can deliver on a device (so an update or a second phone
+  never starts a runner in silence; it is dropped while reminders are off or
+  the OS grant is gone, and at sign-out), by turning reminders on, and by
+  tapping a check-in (opening it
+  is an answer, whatever the runner then changes).
+- **Quiet is quiet**: the race's own reminder and "what's next" are not sent
+  into it. The one exception is a `race` check-in `RACE_CHECKIN_DAYS` before
+  the main race, when the reminders were quiet or on the drift check-in by
+  then. Settings' card says "Paused" rather than "nothing planned".
+- **Runs left** (`src/utils/runsLeft.ts`, the one definition, also Home's race
+  card): untouched training runs up to the main race, shown from
+  `RUNS_LEFT_WINDOW_DAYS` out. The title carries the count but never the
+  race's name (it truncates in every language); the name, when short, is in
+  "still time" and the race check-in's title only. Cross-training is not
+  counted.
+- **The tip**: one line on evening-before reminders, picked by session id so a
+  re-sync never changes it. It sits in the expanded text, and also in `body`
+  where the platform shows nothing else (`ctx.bodyOnly`, iOS).
+- The effect's key carries the newest run's date, the race's name and whether
+  the runner imports, so a logged run re-syncs the schedule.
+
+A runner who never starts therefore has six session notifications and one
+check-in pending (plus a possible race check-in), not 32; `MAX_PENDING`
+still caps an active runner's long plan.
+
+### The runner's reason
+
+`why` arrives through `ReminderContext` (`docs/motivation.md`, Part 4). It is
+`whyNow(settings)` (`src/utils/why.ts`): the reason asked beside the goal by
+`WhyField`, while the goal it was written for (`settings.whyFor`, a race date
+or `""`) still stands. It is quoted back only where training has slipped: the
+smaller ask and the drift and race check-ins, in `body` as well as the
+expanded text, since iOS shows only `body`.
+
+A grant arriving on this device (`REMINDER_GRANT_EVENT`) re-runs both syncs:
+with the preference already on, nothing else would change.
+
 ### One non-session reminder: what's next
 
 `reminderSchedule` appends one entry, id `reminderId("whatsnext:" + race date)`,
-for a plan that carries a recovery (`plan.recovery.until`): the evening before /
-morning of the day after the last easy day (the same `fireAt` and lead-time
-preference), only when reminders are on and the time is still ahead. It lives on
+for a plan that carries a recovery (`plan.recovery.until`): the day after the last easy day at the
+reminder time, whatever the lead (the evening before, Home still shows the
+recovery, so a tap would find nothing to answer), only when reminders are on and the time is still ahead. It lives on
 the plan that carries the recovery, so answering "what's next" with a new plan
 drops it on the next sync; "Not now" leaves it, which is fine for a one-off.
 Copy: `reminders.notif.whatsNext*`.
@@ -86,10 +145,23 @@ Copy: `reminders.notif.whatsNext*`.
 ### The split: pure math, thin bridge
 
 - `src/utils/sessionReminders.ts` — everything that can be got wrong, device-free
-  and unit-tested. `reminderSchedule(plan, prefs, now, max)` returns the full
+  and unit-tested. `reminderSchedule(plan, prefs, now, ctx)` returns the full
   pending set, soonest first.
 - `src/notify/sessionReminders.ts` — talks to the OS and nothing else. Mirrors
   `src/geo/notifications.ts`: native-gated, never throws, never blocks the app.
+- `src/notify/kinds.ts` — the notification kinds (`docs/motivation.md`): each
+  has its own Android channel and its own `extra.kind` tag. Session reminders
+  are `session`; the "what's next" entry is a `checkin`, so muting reminders in
+  system settings leaves it alone. A channel is created only when something is
+  scheduled on it. Channel ids are permanent: never rename or reuse one.
+- `src/notify/taps.ts` — a tap on one of ours (`notifTap`, pure) switches to
+  Home, where the session or the "what's next" sheet is waiting. A drift or race
+  check-in opens Change my plan and restarts the ladder; a stretching tap opens
+  the stretch sheet. A tab switch
+  only, never `goHome`: its `dismissAll` would close an open sheet, and closing
+  "what's next" answers it "later" for good. Nothing happens over a recording
+  or while any overlay is open (`hasDismissable`). The plugin retains a cold-start tap until the listener
+  registers, which `RunningCoach` does only once the store has loaded.
 
 ### Contracts worth not breaking
 
@@ -111,10 +183,12 @@ Copy: `reminders.notif.whatsNext*`.
   a reminder for a session already done.
 - **Scheduling is inexact on purpose.** A training reminder does not need minute
   precision, and `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` invite a Play policy
-  review for no benefit. Do not add them. (Verified: the plugin's own manifest
-  declares neither — it merges in `RECEIVE_BOOT_COMPLETED`, which is what
-  restores reminders after a reboot, plus `POST_NOTIFICATIONS` and `WAKE_LOCK`
-  that we already declared.)
+  review for no benefit. The plugin (8.3+) defaults to exact and, on Android
+  12+, opens the system "Alarms & reminders" screen from `schedule()` when the
+  app may not use them: every notification we schedule sets
+  `isExactNotification: false`. Its manifest merges in `SCHEDULE_EXACT_ALARM`
+  (unused by us), `RECEIVE_BOOT_COMPLETED`, which restores reminders after a
+  reboot, plus `POST_NOTIFICATIONS` and `WAKE_LOCK`.
 
 ### What a reminder shows
 
@@ -133,11 +207,14 @@ guided-workout notifications use the same drawable.
 `plan` is mutated from six places in `src/RunningCoach.tsx` (boot, `savePlan`,
 `applyCoachPlan`, `toggleSess`, `skipSess`, restore). Rather than call the sync
 from each — where the seventh would be forgotten — a **single effect** keyed on
-`[plan, reminderKey]` derives the schedule.
+`[plan, reminderKey]` (plus the grant, check-in-answered and loading signals)
+derives the schedule.
 
 This does not violate the no-setState-in-effects rule: syncing an *external*
 system is exactly what an effect is for, and no state is set. `reminderKey` is
-the serialized prefs **plus `i18n.language`** — the notification text is baked by
+the serialized prefs and what else the text depends on (the newest run's date,
+the race's name, whether the runner imports, their reason) **plus
+`i18n.language`** — the notification text is baked by
 `t()` at schedule time, so without the language in the key up to 32 pending
 reminders would keep the language they were written in after a switch.
 
@@ -192,7 +269,9 @@ Three independent routes, none of which can strand a pending reminder:
    (`session-reminders`, "Training reminders"), deliberately *not* the
    run-recording notification's channel — so muting them in system settings
    silences reminders only and leaves the live-run notification intact. On iOS
-   the app-level notification switch does the same.
+   the app-level notification switch does the same. The card reads the channel
+   back (`channelMuted`): a muted channel keeps the switch on (it can still turn the preference off) with a line
+   saying where to turn it back on, since the app cannot unmute it.
 3. **Revoking the OS permission.** Every sync calls `refreshReminderGrant()`,
    which asks `LocalNotifications.checkPermissions()` and re-caches the answer,
    so the next sync after a revoke tears the schedule down. The localStorage
@@ -200,14 +279,23 @@ Three independent routes, none of which can strand a pending reminder:
    "scheduling" into a permission it no longer holds.
 
 Cancellation is **scoped to our own notifications**: every reminder carries
-`extra.kind === "session-reminder"` and `cancelOurs()` filters on it, so turning
+its kind's tag in `extra.kind` and `cancelKinds()` filters on it, so turning
 reminders off never clears something another feature scheduled. All three routes
 are covered in `src/notify/sessionReminders.test.ts` and
 `src/components/SessionRemindersCard.test.tsx`.
 
 UI lives on the **Training Profile** settings sub-page
-(`src/components/SessionRemindersCard.tsx`), next to HR zones and coach memory,
-because it is training behaviour rather than an account setting.
+(`src/components/SessionRemindersCard.tsx`, the "Notifications" card: one row
+per kind), next to HR zones and coach memory, because it is training behaviour
+rather than an account setting.
+
+It is also offered **once, where the plan has just been built**: a row on the
+onboarding summary of the plan branches (`OnboardingReminderRow`), shells only,
+off until the runner turns it on. It runs the same path as the card
+(`useSessionReminders`: the disclosure primer, then the OS permission, then
+`settings.sessionReminders`), and declining leaves it off with no further ask.
+The live branch builds no plan and never shows it. `session_reminders_toggled`
+carries `from` to tell the two doors apart.
 
 ## Measuring whether any of this worked
 
@@ -222,3 +310,14 @@ The feature exists to move two numbers, both already in PostHog:
 backlog is being resolved or just displayed. If overdue cards are shown and never
 resolved, the card is nagging rather than helping and the copy needs rethinking,
 not amplifying.
+
+## Rules summarised in CLAUDE.md
+
+**Overdue plan sessions are derived, never stored** — `overdueSessions` /
+`nextSession` (`src/utils/overdue.ts`) are the one definition, and a session
+must never appear in both. Copy stays forgiving ("still open", amber, never
+red): the anti-streak stance in `badges.ts` applies to every surface that
+mentions a missed session. Session reminders schedule through the pure
+`reminderSchedule` (`src/utils/sessionReminders.ts`) and one effect in
+`RunningCoach.tsx` — never per plan-mutation site, and never with exact
+alarms. Detail: `docs/reminders.md`.

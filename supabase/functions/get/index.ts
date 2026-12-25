@@ -3,8 +3,8 @@
 // (or the web app) and counts the scan: platform + campaign tag only, never an
 // IP or user agent. Public by design, so no JWT. docs/store-redirect.md.
 
-import { createClient } from "npm:@supabase/supabase-js@2.117.3";
-import { routeScan } from "../_shared/storeRedirect.mjs";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { routeScan } from "../_shared/storeRedirect.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -20,10 +20,13 @@ async function count(platform: string, src: string) {
 }
 
 Deno.serve((req) => {
+  const params = new URL(req.url).searchParams;
   const scan = routeScan({
     method: req.method,
     userAgent: req.headers.get("user-agent"),
-    src: new URL(req.url).searchParams.get("src"),
+    src: params.get("src"),
+    to: params.get("to"),
+    start: params.get("start"),
   });
 
   // The redirect never waits on the count; waitUntil keeps the insert alive after it.

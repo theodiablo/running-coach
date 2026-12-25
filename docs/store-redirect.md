@@ -7,7 +7,7 @@ each phone to where it can install the app and counts the scan.
 
 CloudFront behavior `/get` (`infra/site.tf`) → origin
 `<ref>.supabase.co/functions/v1` → edge function `get`
-(`supabase/functions/get/`, pure half in `_shared/storeRedirect.mjs`), which
+(`supabase/functions/get/`, pure half in `_shared/storeRedirect.ts`), which
 answers a `302`:
 
 | User-Agent | Target |
@@ -24,6 +24,16 @@ backend behind it can change; never print a `supabase.co` address. The behavior
 is uncached (`CachingDisabled`) because the answer depends on the User-Agent,
 and the response is `no-store` for the same reason.
 
+## Watch page taps
+
+The public watch page's store and plan buttons go through the same function
+(`docs/watch-cta.md`) with `src=watch-<placement>-<play|ios|web>` and an explicit
+`to=play|ios|web` (unknown or absent = `auto`: route by device, so the flyers are
+unchanged). For `watch-*` sources Play gets the page's own UTM tags on the listing URL
+plus `referrer=utm_source=<src>&utm_medium=watch_page`, the one thing the app can read back
+(`docs/link-source.md`), and the web target gets the same tags; `start=plan` is the
+only param passed on, to the web target only. `platform` stays the visitor's device.
+
 ## Counting
 
 Each counted scan is one `qr_scans` row: `created_at`, `platform`
@@ -38,17 +48,18 @@ policy would be a resource the CI apply role can't create.
 `HEAD` requests, empty agents and known link-preview bots are redirected but not counted. The redirect never waits on
 the insert (`EdgeRuntime.waitUntil`), and a failed one only logs. Counts are
 approximate and can be inflated on purpose (no rate limit), which is why the
-digest's per-flyer line shows only the top 20 `src` values. The table is
+digest's per-source line shows only the top 20 `src` values. The table is
 service-role only (RLS on, no policies).
 
 The numbers arrive in the weekly digest (`admin_metrics()` → `qr`; see
-`docs/product-metrics.md`): this week by platform, all time by platform, all
-time by `src`. For the funnel past the redirect, read installs per campaign in
+`docs/product-metrics.md`) as this week's scans by platform and by `src`. Share
+cards print `share-<style>` (`src/share/shareImage.ts`), so they show up there as
+a source next to the flyers. For the funnel past the redirect, read installs per campaign in
 Play Console and, once on the App Store, App Store Connect.
 
 ## Switching iOS to the App Store
 
-Set `IOS_URL` in `_shared/storeRedirect.mjs` to the listing (and `APP_STORE_URL`
+Set `IOS_URL` in `_shared/storeRedirect.ts` to the listing (and `APP_STORE_URL`
 in `src/constants.ts`; a test pins the two together) and, for campaign
 attribution, `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics →
 Campaigns). Redeploying the function is enough; nothing printed changes.

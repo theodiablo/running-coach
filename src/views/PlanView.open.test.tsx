@@ -32,6 +32,12 @@ const renderPlan = (over: Record<string, unknown> = {}) => {
   return props;
 };
 
+// The one door: "Change my plan", then the goal row (worded for the plan it is on).
+const changeGoal = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Change my plan" }));
+  fireEvent.click(screen.getByRole("button", { name: /^(My race or goal time|What I'm training for)/ }));
+};
+
 describe("PlanView · a plan with no race", () => {
   it("heads the plan with the block and its checkpoint instead of counting down to a race", () => {
     renderPlan();
@@ -47,39 +53,39 @@ describe("PlanView · a plan with no race", () => {
 
   it("the goal editor opens on Keep improving, with the plan's target selected", () => {
     renderPlan();
-    fireEvent.click(screen.getByRole("button", { name: /Your goal.*Edit$/ }));
-    expect(screen.getByRole("button", { name: "Keep improving" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: /Get faster/ })).toHaveAttribute("aria-pressed", "true");
+    changeGoal();
+    expect(screen.getByRole("radio", { name: "Keep improving" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Get faster/ })).toBeChecked();
     expect(document.querySelector('input[type="date"]')).toBeNull();
   });
 
   it("switching a race plan to Keep improving rebuilds it with no race, after a preview", () => {
     const props = renderPlan({ plan: racePlan(), settings: settingsOf({ raceDate: "2026-12-13", goalSec: 3000 }) });
-    fireEvent.click(screen.getByRole("button", { name: /Your goal.*Edit$/ }));
-    expect(screen.getByRole("button", { name: "Race" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Keep improving" }));
-    fireEvent.click(screen.getByRole("button", { name: /Run further/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^A lighter plan/ }));
+    changeGoal();
+    expect(screen.getByRole("radio", { name: "Race" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Keep improving" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Run further/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /^A lighter plan/ }));
     fireEvent.click(screen.getByRole("button", { name: "Preview changes" }));
     expect(props.savePlan).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
     expect(props.savePlan).toHaveBeenCalledTimes(1);
-    expect(props.savePlan.mock.calls[0][0].goal).toMatchObject({ kind: "open", target: "further", light: true });
-    expect(props.saveSettings.mock.calls[0][0]).toMatchObject({ goalKind: "open", openTarget: "further", lightPlan: true, raceDate: "", targetEditionId: null });
+    expect(props.savePlan.mock.calls[0]![0].goal).toMatchObject({ kind: "open", target: "further", light: true });
+    expect(props.saveSettings.mock.calls[0]![0]).toMatchObject({ goalKind: "open", openTarget: "further", lightPlan: true, raceDate: "", targetEditionId: null });
   });
 
   it("first-time setup can start Keep improving without ever asking for a date", () => {
     const props = renderPlan({ plan: null, settings: settingsOf() });
-    fireEvent.click(screen.getByRole("button", { name: "Keep improving" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Keep improving" }));
     fireEvent.click(screen.getByRole("button", { name: "Generate My Training Plan" }));
-    expect(props.savePlan.mock.calls[0][0].goal).toMatchObject({ kind: "open", target: "healthy" });
-    expect(props.saveSettings.mock.calls[0][0]).toMatchObject({ goalKind: "open", raceDate: "" });
+    expect(props.savePlan.mock.calls[0]![0].goal).toMatchObject({ kind: "open", target: "healthy" });
+    expect(props.saveSettings.mock.calls[0]![0]).toMatchObject({ goalKind: "open", raceDate: "" });
   });
 
   it("switching an open plan back to a race needs a date again", () => {
     renderPlan();
-    fireEvent.click(screen.getByRole("button", { name: /Your goal.*Edit$/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Race" }));
+    changeGoal();
+    fireEvent.click(screen.getByRole("radio", { name: "Race" }));
     expect(screen.getByRole("button", { name: "Preview changes" })).toBeDisabled();
   });
 });

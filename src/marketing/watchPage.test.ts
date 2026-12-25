@@ -49,8 +49,9 @@ const edgeSource = readFileSync(resolve(__dirname, "../../infra/functions/watch-
 const edgeContext: Record<string, unknown> = {};
 runInNewContext(edgeSource, edgeContext);
 const handler = edgeContext.handler as
-  (e: { request: { uri: string; querystring?: object; cookies?: Record<string, unknown> } }) =>
-    { uri: string; cookies?: Record<string, unknown> };
+  (e: { request: { uri: string; querystring?: object; cookies?: Record<string, unknown> }; context?: { eventType: string }; response?: Resp }) =>
+    { uri: string; cookies?: Record<string, unknown> } & Resp;
+type Resp = { statusCode?: number; headers: Record<string, { value: string }> };
 
 describe("watch-page CloudFront Function", () => {
   it("serves every run link the one cached watch.html", () => {
@@ -71,3 +72,50 @@ describe("watch-page CloudFront Function", () => {
   });
 });
 
+describe("watch-page CloudFront Function, viewer response on /c/*", () => {
+  const respond = (uri: string, headers: Resp["headers"]) =>
+    handler({ request: { uri }, context: { eventType: "viewer-response" }, response: { statusCode: 200, headers } }) as unknown as Resp;
+
+  it("restores text/html on a marked card page and drops the marker", () => {
+    const out = respond("/c/AAAAAAAAAAAAAAAAAAAAAA", {
+      "content-type": { value: "text/plain" }, "x-rc-html": { value: "1" }, "cache-control": { value: "public, s-maxage=60" },
+    });
+    expect(out.headers["content-type"]!.value).toBe("text/html; charset=utf-8");
+    expect(out.headers["x-rc-html"]).toBeUndefined();
+    expect(out.headers["cache-control"]!.value).toBe("public, s-maxage=60");
+  });
+
+  it("leaves an unmarked response (the png, a gone answer) untouched", () => {
+    const headers = { "content-type": { value: "image/png" } };
+    expect(respond("/c/AAAAAAAAAAAAAAAAAAAAAA.png", headers).headers).toEqual({ "content-type": { value: "image/png" } });
+  });
+
+  it("never rewrites a marked response outside /c/", () => {
+    const out = respond("/get", { "content-type": { value: "text/plain" }, "x-rc-html": { value: "1" } });
+    expect(out.headers["content-type"]!.value).toBe("text/plain");
+  });
+});
+
+describe("watch-page CloudFront Function, request behaviour unchanged by the response branch", () => {
+  const req = (uri: string, ctx?: { eventType: string }) => handler({ request: { uri, cookies: { a: { value: "1" } } }, ...(ctx && { context: ctx }) });
+
+  it("keeps /watch/* rewritten with and without a viewer-request context", () => {
+    for (const ctx of [undefined, { eventType: "viewer-request" }]) {
+      const out = req("/watch/abcdefghijklmnopqrstuv", ctx);
+      expect(out.uri).toBe("/watch.html");
+      expect(out.cookies).toEqual({ a: { value: "1" } });
+    }
+  });
+
+  it("keeps /get cookie-stripped and unrewritten with and without a context", () => {
+    for (const ctx of [undefined, { eventType: "viewer-request" }]) {
+      const out = req("/get", ctx);
+      expect(out.uri).toBe("/get");
+      expect(out.cookies).toEqual({});
+    }
+  });
+
+  it("does not rewrite /c/ requests (the origin serves them)", () => {
+    expect(req("/c/AAAAAAAAAAAAAAAAAAAAAA", { eventType: "viewer-request" }).uri).toBe("/c/AAAAAAAAAAAAAAAAAAAAAA");
+  });
+});

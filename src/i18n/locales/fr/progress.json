@@ -1,6 +1,6 @@
 {
   "tabs": {
-    "log": "Journal",
+    "log": "Historique",
     "stats": "Statistiques",
     "badges": "Badges"
   },
@@ -26,12 +26,14 @@
     "thisWeek": "Cette semaine",
     "lastWeek": "La semaine dernière",
     "weekRange": "{{from}} – {{to}}",
-    "weekKm": "{{km}} km"
+    "weekKm": "{{km}} km",
+    "bringRuns": "Tu as déjà des sorties sur une montre ou dans une autre appli ? Importe-les"
   },
   "stats": {
     "title": "Statistiques",
     "empty": "Enregistre quelques sorties pour voir tes statistiques !",
     "totalsCaption": "Totaux pour la période sélectionnée",
+    "periodLabel": "Période",
     "period": {
       "4w": "4 sem",
       "12w": "12 sem",
@@ -63,7 +65,8 @@
       "km": "{{v}} km",
       "m": "{{v}} m",
       "perKm": "{{v}}/km"
-    }
+    },
+    "trends": "Allure et dénivelé dans le temps"
   },
   "detail": {
     "series": {
@@ -80,7 +83,6 @@
     "readout": {
       "hint": "Survole ou touche le graphique pour inspecter un point."
     },
-    "noRoute": "Aucun tracé n'a été enregistré pour cette sortie.",
     "zones": {
       "title": "Temps par zone de fréquence cardiaque",
       "zone": "Zone {{n}}"
@@ -99,7 +101,8 @@
       "avgPace": "Allure moy.",
       "elevation": "Dénivelé",
       "avgHr": "FC moy.",
-      "maxHr": "FC max"
+      "maxHr": "FC max",
+      "effort": "Effort"
     },
     "hrPartial": "Le capteur a décroché : la fréquence cardiaque ne couvre que {{pct}} % de cette sortie.",
     "runWalk": {
@@ -116,14 +119,14 @@
     "subtitle": "Calculées à partir de ta meilleure sortie sur la période sélectionnée",
     "needRun": "Enregistre une sortie d'au moins 3 km pour estimer tes chronos.",
     "distanceKm": "{{d}} km",
-    "bestEffortEstimate": "Estimation selon le meilleur effort",
-    "hrEstimate": "Estimation selon la FC",
+    "bestEffortEstimate": "D'après ta meilleure sortie",
+    "hrEstimate": "D'après ta fréquence cardiaque",
     "pacePerKm": "{{pace}}/km",
     "runSummary": "({{km}} km en {{dur}})",
     "runSummaryClimb": "({{km}} km en {{dur}}, {{climb}} m de dénivelé)",
-    "bestEffortExplainer": "<0>Le meilleur effort</0> projette ta sortie la plus solide {{run}} sur chaque distance avec la formule de Riegel.",
-    "hrExplainer": "<0>La modélisation FC</0> établit la relation entre l'allure et la fréquence cardiaque sur {{n}} sorties, puis extrapole à l'effort au seuil (~{{thr}} bpm). Les footings faciles bien maîtrisés comptent donc aussi, pas seulement ton meilleur chrono.",
-    "hrExplainerCapped": "<0>La modélisation FC</0> établit la relation entre l'allure et la fréquence cardiaque sur {{n}} sorties, puis la lit à ~{{thr}} bpm, soit le maximum que tes données autorisent au-delà de ton effort le plus intense. Enregistre une séance plus dure pour projeter jusqu'au seuil (~{{full}} bpm).",
+    "bestEffortExplainer": "<0>D'après ta meilleure sortie</0> : ta sortie la plus solide {{run}}, projetée sur chaque distance avec la formule de Riegel.",
+    "hrExplainer": "<0>D'après ta fréquence cardiaque</0> : on compare ton allure et ta fréquence cardiaque sur {{n}} sorties, puis on extrapole à l'effort au seuil (~{{thr}} bpm). Les footings faciles bien maîtrisés comptent donc aussi, pas seulement ton meilleur chrono.",
+    "hrExplainerCapped": "<0>D'après ta fréquence cardiaque</0> : on compare ton allure et ta fréquence cardiaque sur {{n}} sorties, puis on la lit à ~{{thr}} bpm, soit le maximum que tes données autorisent au-delà de ton effort le plus intense. Enregistre une séance plus dure pour projeter jusqu'au seuil (~{{full}} bpm).",
     "hrLockedNoData": "L'estimation basée sur la FC a besoin de ta FC max dans les Paramètres et de sorties enregistrées avec une FC moyenne. Aucune n'en a encore.",
     "hrLockedFew": "L'estimation basée sur la FC a besoin de {{runs}} sortie(s) de plus avec une FC moyenne sur cette période. Élargis la période ci-dessus si tu en as de plus anciennes.",
     "hrLockedSpread": "Tes sorties avec FC sont toutes au même niveau d'effort. Environ {{bpm}} bpm d'écart en plus entre ta sortie la plus facile et la plus intense débloquent l'estimation basée sur la FC.",
@@ -148,7 +151,7 @@
     },
     "racesHeading": "Tes prochaines courses",
     "yourRace": "Ta course",
-    "goalRace": "COURSE OBJECTIF",
+    "goalRace": "Course objectif",
     "raceToday": "aujourd'hui",
     "raceTomorrow": "demain",
     "inDays": "dans {{n}} jours",
@@ -161,7 +164,8 @@
     "gapLevel": "pile dessus",
     "climbUnknown": "Projection à plat : nous n'avons aucun dénivelé enregistré pour cette course.",
     "addClimb": "Ajouter le dénivelé",
-    "gradeNote": "Les sorties sont ajustées selon le dénivelé. Les temps affichés valent pour un parcours plat, sauf sur une carte de course dont le dénivelé est connu."
+    "gradeNote": "Les sorties sont ajustées selon le dénivelé. Les temps affichés valent pour un parcours plat, sauf sur une carte de course dont le dénivelé est connu.",
+    "howWorked": "D'où viennent ces estimations"
   },
   "zones": {
     "title": "Zones de fréquence cardiaque",
@@ -188,8 +192,6 @@
     "runLine": "{{date}} · {{km}} km",
     "avgHrLabel": "FC moy. : ",
     "bpmValue": "{{bpm}} bpm",
-    "restLabel": "{{bpm}} bpm (repos)",
-    "maxLabel": "{{bpm}} bpm (max)",
     "info": {
       "title": "Comment fonctionnent tes zones",
       "label": "Comment c'est calculé ?",
@@ -229,5 +231,51 @@
     "s3Title": "3 · Calibrage de chaque séance",
     "s3Body": "Ta journée disponible la plus longue devient la <0>sortie longue</0> ; sa distance augmente de semaine en semaine. Les autres jours deviennent des séances de <1>qualité</1> : faciles en base et en affûtage, tempo ou intervalles en développement.",
     "footer": "Modifier l'objectif, la date, le dénivelé ou les jours d'entraînement, puis régénérer le plan reconstruit tout le calendrier."
+  },
+  "compare": {
+    "title": "Comparer des périodes",
+    "preset": {
+      "4w": "4 semaines",
+      "12w": "12 semaines",
+      "yoy": "Année"
+    },
+    "presetLong": {
+      "4w": "Les 4 dernières semaines contre les 4 précédentes",
+      "12w": "Les 12 dernières semaines contre les 12 précédentes",
+      "yoy": "Cette année contre l'an dernier, aux mêmes dates"
+    },
+    "noEarlier": "Aucune sortie sur la période précédente, il n'y a donc rien à comparer. Continue, ça se remplira.",
+    "metric": "Mesure",
+    "change": "Évolution",
+    "metrics": {
+      "km": "Distance",
+      "runs": "Sorties",
+      "timeSec": "Temps",
+      "longestKm": "Plus longue sortie",
+      "paceSecPerKm": "Allure moyenne",
+      "avgHr": "FC moyenne"
+    }
+  },
+  "pbProgression": {
+    "title": "Progression des records",
+    "estimate": "estimation",
+    "estimateNote": "Estimation : calculée à partir de l'allure moyenne de la sortie, pas mesurée en cours de route.",
+    "firstOnly": "Première fois au tableau : {{time}} le {{date}}. Ton prochain temps plus rapide apparaîtra ici.",
+    "total": "{{gain}} plus rapide depuis le premier : {{from}} à {{to}}."
+  },
+  "yearReview": {
+    "title": "Bilan de l'année",
+    "metrics": {
+      "runs": "Sorties",
+      "km": "Distance",
+      "timeSec": "Temps",
+      "elevation": "Dénivelé positif",
+      "longestKm": "Plus longue sortie",
+      "busiestMonth": "Mois le plus chargé",
+      "activeWeeks": "Semaines avec activité",
+      "pbs": "Records battus"
+    },
+    "cross_other": "Le temps inclut {{count}} séances de cross-training.",
+    "cross_one": "Le temps inclut {{count}} séance de cross-training."
   }
 }

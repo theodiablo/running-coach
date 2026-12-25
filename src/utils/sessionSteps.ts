@@ -34,13 +34,13 @@ const REPS_RE = /(\d+)x(\d+(?:\.\d+)?)(km|m)\b/i;
 export const parseRepsRaw = (desc: string): { count: number; m: number } | null => {
   const m = desc.match(REPS_RE);
   if (!m) return null;
-  return { count: Number(m[1]), m: m[3].toLowerCase() === "km" ? Number(m[2]) * 1000 : Number(m[2]) };
+  return { count: Number(m[1]), m: m[3]!.toLowerCase() === "km" ? Number(m[2]) * 1000 : Number(m[2]) };
 };
 
 const parseReps = (desc: string) => {
   const m = desc.match(REPS_RE);
   if (!m) return null;
-  return { count: Number(m[1]), dist: m[3].toLowerCase() === "km" ? m[2] + " km" : m[2] + " m" };
+  return { count: Number(m[1]), dist: m[3]!.toLowerCase() === "km" ? m[2] + " km" : m[2] + " m" };
 };
 
 // Reps from the structured descriptor, else parsed from the English desc.
@@ -55,7 +55,7 @@ const recoveryFor = (s: SessionLike, desc: string): string => {
   const tok = s.sd?.recover;
   if (tok && i18n.exists("plan.steps.recPhrase." + tok)) return t("plan.steps.recPhrase." + tok);
   const m = desc.match(/\+\s*([^.]*recover[^.,]*)/i);
-  return m ? m[1].trim() : t("plan.steps.recPhrase.default");
+  return m ? m[1]!.trim() : t("plan.steps.recPhrase.default");
 };
 
 // "run 2 min / walk 1 min" parsed off the desc — the Galloway ratio's fallback
@@ -73,19 +73,17 @@ const durSec = (tok: string): number => {
 export const parseRatio = (desc: string): RunWalkRatio | null => {
   const m = desc.match(RATIO_RE);
   if (!m) return null;
-  const runSec = durSec(m[1]), walkSec = durSec(m[2]);
+  const runSec = durSec(m[1]!), walkSec = durSec(m[2]!);
   return runSec > 0 && walkSec > 0 ? { runSec, walkSec } : null;
 };
 
-// The Galloway ratio in seconds, from sd (seconds first, then the pre-seconds
-// whole-minute fields) else parsed from the English desc. The one reader — also
-// used by compileWorkout, so prose and guided schedule can't quote different
-// figures.
+// The Galloway ratio in seconds, from sd else parsed from the English desc.
+// The one reader — also used by compileWorkout, so prose and guided schedule
+// can't quote different figures.
 export const runwalkRatio = (s: SessionLike, desc: string): RunWalkRatio | null => {
   const sd = s.sd;
   if (sd?.kind === "runwalk" || sd?.kind === "checkpoint") {
     if (sd.runSec != null && sd.walkSec != null) return { runSec: sd.runSec, walkSec: sd.walkSec };
-    if (sd.runMin != null && sd.walkMin != null) return { runSec: sd.runMin * 60, walkSec: sd.walkMin * 60 };
   }
   return parseRatio(desc);
 };

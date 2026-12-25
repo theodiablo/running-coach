@@ -1,14 +1,11 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Bluetooth, Watch, Loader, RefreshCw, Trash2, ChevronDown, Smartphone } from "lucide-react";
+import { Bluetooth, Loader, RefreshCw, Trash2, ChevronDown, Smartphone } from "lucide-react";
 import { isNative, isAndroid } from "../native";
-import { healthConnectSource } from "../hr/healthconnect";
-import { healthKitSource } from "../hr/healthkit";
-import { connectHealthConnect } from "../health/connect";
-import { getPairedDevice, forgetPairedDevice } from "../hr/device";
-import { useBlePairing } from "../hooks/useBlePairing";
+import { useBleSensor, useHealthStore, useCloudConnection, useCloudProviders } from "../hooks/useConnections";
+import type { ConnectionHostProps } from "../hooks/useConnections";
 import { BleScanList } from "../components/BleScanList";
-import { importProviders, healthStoreProviderIds, providerEnabledInSettings } from "../imports/registry";
+import { ProviderLogo } from "../components/ProviderLogo";
 import { isWatchDebugEnabled, setWatchDebug } from "../watch/scanLog";
 import { fileShellReport } from "../diag/shellLog";
 import { setGeoDebug } from "../geo/trackLog";
@@ -18,43 +15,34 @@ import { BetaBadge } from "../components/BetaBadge";
 import { ToggleSwitch } from "../components/ToggleSwitch";
 import { PLAY_STORE_URL, APP_STORE_URL, TESTFLIGHT_BETA_URL } from "../constants";
 import type { ImportProvider } from "../imports/types";
-import type { HrMethod, SettingsState } from "../types";
+import { track } from "../telemetry";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Notice } from "../components/ui/Notice";
+import { TextButton } from "../components/ui/TextButton";
 
 // ── Connections & sync ──────────────────────────────────────────────────────
 // The ONE settings card for every external source of runs or HR: BLE sensor row, one health-store row
 // (current platform only) with sub-toggles, cloud provider rows. Web collapses native-only rows into an
-// "in the mobile app" pointer. Presentation merge only; settings keys unchanged.
+// "in the mobile app" pointer. Connect logic: hooks/useConnections.ts, shared with the picker.
 
-type ConnectionsProps = {
-  settings: SettingsState;
-  saveSettings: (settings: SettingsState) => void;
-  showToast?: (msg: string, type?: string) => void;
-  // Manual wider-window scan across all providers — returns how many runs it found.
-  scanImportsNow?: () => Promise<number>;
-};
-
-// Where is a provider's synced enable-flag? Health-store providers share settings.watchImport (one
-// platform-neutral preference); newer ones use the settings.imports map. Reads go through
-// providerEnabledInSettings (registry.ts), shared with the scan gate in RunningCoach so they can't drift.
-type ImportsFlags = Record<string, boolean>;
-function withProviderEnabled(settings: SettingsState, id: string, on: boolean): SettingsState {
-  if (healthStoreProviderIds.has(id)) return { ...settings, watchImport: on };
-  return { ...settings, imports: { ...(settings.imports as ImportsFlags | undefined), [id]: on } };
-}
+type ConnectionsProps = ConnectionHostProps;
 
 // Collapsible help (settings configure, they don't lecture). Exported for the vendor guides.
 // `label` is REQUIRED and must name what it explains ("How Polar works", not "How it works"): several
 // of these stack a few pixels apart and identical labels can't be told apart.
-export function HowItWorks({ label, children }: { label: string; children: React.ReactNode }) {
+export function HowItWorks({ label, icon, onOpen, children }: { label: string; icon?: React.ReactNode; onOpen?: () => void; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-300">
-        <ChevronDown size={13} className={"transition-transform " + (open ? "rotate-180" : "")} />
-        {label}
+      {/* oxlint-disable-next-line local/no-raw-button -- inline disclosure in two layouts, lighter than the bordered Disclosure */}
+      <button type="button" onClick={() => { if (!open) onOpen?.(); setOpen(o => !o); }} aria-expanded={open}
+        className={icon ? "w-full flex items-center gap-2.5 text-sm text-fg-soft hover:text-fg text-left" : "flex items-center gap-1 text-xs text-fg-muted hover:text-fg-subtle"}>
+        {icon}
+        {icon ? <span className="flex-1">{label}</span> : <ChevronDown size={13} className={"transition-transform " + (open ? "rotate-180" : "")} />}
+        {icon ? <ChevronDown size={15} className={"text-fg-muted transition-transform " + (open ? "rotate-180" : "")} /> : label}
       </button>
-      {open && <div className="mt-2 space-y-2 text-xs text-slate-500">{children}</div>}
+      {open && <div className="mt-2 space-y-2 text-xs text-fg-faint">{children}</div>}
     </div>
   );
 }
@@ -63,10 +51,10 @@ function RowShell({ icon, label, status, control }: { icon: React.ReactNode; lab
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="text-orange-400 shrink-0">{icon}</span>
+        <span className="text-accent-fg shrink-0 flex">{icon}</span>
         <div className="min-w-0">
-          <p className="text-sm text-slate-200">{label}</p>
-          {status && <p className="text-xs text-slate-500 truncate">{status}</p>}
+          <p className="text-sm text-fg-soft">{label}</p>
+          {status && <p className="text-xs text-fg-faint truncate">{status}</p>}
         </div>
       </div>
       {control}
@@ -74,68 +62,33 @@ function RowShell({ icon, label, status, control }: { icon: React.ReactNode; lab
   );
 }
 
-// A heart-rate source is also an answer to the tracker's "track your heart
-// rate?" prompt, so choosing one clears the opt-out that prompt can set —
-// otherwise a runner who once tapped "don't record" is never asked again even
-// after pairing a strap. Off never sets it: only the prompt itself opts out.
-function withHrMethod(settings: SettingsState, m: HrMethod): SettingsState {
-  return { ...settings, hrMethod: m, ...(m === "off" ? {} : { hrOptOut: false }) };
+function CheckingSpinner() {
+  return <Loader size={15} className="animate-spin text-fg-faint shrink-0" aria-hidden="true" />;
 }
 
 // ── Bluetooth heart-rate sensor (live HR during runs) ───────────────────────
-function BleRow({ settings, saveSettings, showToast }: ConnectionsProps) {
+function BleRow(props: ConnectionsProps) {
   const { t } = useTranslation();
-  const [paired, setPaired] = useState(() => getPairedDevice());
-  const [setupOpen, setSetupOpen] = useState(false);
-  const on = settings.hrMethod === "bluetooth" && !!paired;
-
-  const setMethod = (m: HrMethod) => saveSettings(withHrMethod(settings, m));
-
-  const pairing = useBlePairing({
-    showToast,
-    onPaired: d => {
-      setPaired(d);
-      setSetupOpen(false);
-      // Pairing IS choosing this as the HR source (it replaces a health-store
-      // method — hrMethod is single-select by design: one HR source per run).
-      setMethod("bluetooth");
-      showToast?.(t("settings.hrSensor.paired", { name: d.name }));
-    },
-  });
-  const { startScan } = pairing;
-
-  const toggle = () => {
-    if (on) { setMethod("off"); setSetupOpen(false); return; }
-    if (paired) { setMethod("bluetooth"); return; }
-    setSetupOpen(true);
-    startScan();
-  };
-
-  const forget = () => {
-    forgetPairedDevice();
-    setPaired(null);
-    if (settings.hrMethod === "bluetooth") setMethod("off");
-  };
-
+  const { paired, on, setupOpen, pairing, toggle, pairAnother, forget } = useBleSensor(props);
   return (
     <div className="space-y-2">
       <RowShell
-        icon={<Bluetooth size={16} />}
+        icon={<ProviderLogo id="bluetooth" label={t("settings.connections.ble.label")} />}
         label={t("settings.connections.ble.label")}
         status={paired ? paired.name : t("settings.connections.notSetUp")}
         control={<ToggleSwitch on={on} onToggle={toggle} label={t("settings.connections.ble.label")} />}
       />
       {paired && (
-        <div className="flex items-center justify-between gap-2 bg-slate-700/60 rounded-xl px-3 py-2">
-          <span className="flex items-center gap-2 text-sm text-slate-200 min-w-0">
-            <Bluetooth size={14} className="text-sky-400 shrink-0" />
+        <div className="flex items-center justify-between gap-2 bg-raised/60 rounded-xl px-3 py-2">
+          <span className="flex items-center gap-2 text-sm text-fg-soft min-w-0">
+            <Bluetooth size={14} className="text-info-bright shrink-0" />
             <span className="truncate">{paired.name}</span>
           </span>
           <span className="flex items-center gap-3 shrink-0">
-            <button type="button" onClick={() => { setSetupOpen(true); startScan(); }}
-              className="text-xs text-slate-400 hover:text-slate-200">{t("settings.hrSensor.pairAnother")}</button>
+            <TextButton size="xs" underline={false} onClick={pairAnother}>{t("settings.hrSensor.pairAnother")}</TextButton>
+            {/* oxlint-disable-next-line local/no-raw-button -- turns red on hover, a tone no icon button variant has */}
             <button type="button" onClick={forget} aria-label={t("settings.hrSensor.forgetAria")}
-              className="text-slate-400 hover:text-red-400"><Trash2 size={15} /></button>
+              className="text-fg-muted hover:text-danger-fg"><Trash2 size={15} /></button>
           </span>
         </div>
       )}
@@ -146,202 +99,73 @@ function BleRow({ settings, saveSettings, showToast }: ConnectionsProps) {
 
 // The tracker's "don't record heart rate" is otherwise a one-way door: it sets
 // settings.hrOptOut, which silences every future prompt on every device, and
-// nothing else ever writes it back. This row is where it comes undone.
+// nothing else ever writes it back. This row is where it comes undone, question included.
 function HrOptOutRow({ settings, saveSettings }: ConnectionsProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
-      <p className="text-xs text-amber-200 min-w-0">{t("settings.connections.hrOptOut.note")}</p>
-      <button type="button" onClick={() => saveSettings({ ...settings, hrOptOut: false })}
-        className="text-xs font-semibold text-amber-100 hover:text-white underline underline-offset-2 shrink-0">
-        {t("settings.connections.hrOptOut.undo")}
-      </button>
-    </div>
+    <Notice tone="warn">
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0">{t("settings.connections.hrOptOut.note")}</p>
+        <TextButton tone="inherit" strong className="shrink-0" onClick={() => saveSettings({ ...settings, hrOptOut: false, hrSetupAsked: false })}>
+          {t("settings.connections.hrOptOut.undo")}
+        </TextButton>
+      </div>
+    </Notice>
   );
 }
 
-// ── Phone health store (Health Connect / Apple Health) ──────────────────────
 // One row, one OS grant, two per-feature toggles. The platform decides which store renders; a synced
 // hrMethod naming the other platform's store degrades to "off" here.
-function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: ConnectionsProps) {
+function HealthStoreRow(props: ConnectionsProps) {
   const { t } = useTranslation();
-  const storeMethod: HrMethod = isAndroid ? "healthconnect" : "healthkit";
-  const storeLabel = t(isAndroid ? "settings.connections.store.labelHc" : "settings.connections.store.labelHk");
-  const [busy, setBusy] = useState(false);
-  const [scanning, setScanning] = useState(false);
-  // Per-feature grant state (null = still checking). Health Connect can grant
-  // partially; HealthKit's single sheet covers both (and never reveals reads —
-  // the markers are the completed-flow signal, see src/hr/healthkit.ts).
-  const [hrGranted, setHrGranted] = useState<boolean | null>(null);
-  const [watchGranted, setWatchGranted] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const src = isAndroid ? healthConnectSource : healthKitSource;
-    src.checkPermissions().then(ok => { if (!cancelled) setHrGranted(ok); }).catch(() => {});
-    const provider = importProviders.find(p => healthStoreProviderIds.has(p.id) && p.id === (isAndroid ? "healthconnect" : "healthkit"));
-    Promise.resolve(provider?.isConnected ? provider.isConnected() : false)
-      .then(ok => { if (!cancelled) setWatchGranted(!!ok); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
-
-  const connected = !!hrGranted || !!watchGranted;
-  const hrOn = settings.hrMethod === storeMethod;
-  const watchOn = !!settings.watchImport;
-
-  // One consent screen for everything read from the store. On a fresh grant, switch the features on
-  // (that is what "connect my watch" means) EXCEPT the HR method when another source is already configured
-  // (BLE strap or synced method): replacing an explicit choice needs an explicit tap.
-  const doConnect = async (): Promise<{ hr: boolean; watch: boolean }> => {
-    setBusy(true);
-    try {
-      if (isAndroid) {
-        const grant = await connectHealthConnect();
-        if (grant.availability === "NotSupported") {
-          showToast?.(t("settings.hrSensor.hcNotSupported"), "err");
-          return { hr: false, watch: false };
-        }
-        setHrGranted(grant.heartRate);
-        setWatchGranted(grant.activity);
-        if (!grant.heartRate && !grant.activity) {
-          showToast?.(
-            grant.availability === "NotInstalled" ? t("settings.hrSensor.hcInstall") : t("settings.integrations.accessDenied"),
-            "err");
-        }
-        return { hr: grant.heartRate, watch: grant.activity };
-      }
-      if (!(await healthKitSource.isAvailable())) {
-        showToast?.(t("settings.hrSensor.hkNotSupported"), "err");
-        return { hr: false, watch: false };
-      }
-      const ok = await healthKitSource.requestPermissions();
-      setHrGranted(ok);
-      setWatchGranted(ok);
-      if (!ok) showToast?.(t("settings.hrSensor.hkDenied"), "err");
-      return { hr: ok, watch: ok };
-    } catch {
-      showToast?.(t(isAndroid ? "settings.hrSensor.hcOpenFailed" : "settings.hrSensor.hkOpenFailed"), "err");
-      return { hr: false, watch: false };
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const scanNow = () => {
-    scanImportsNow?.().then(n => { if (!n) showToast?.(t("settings.integrations.noNewRuns")); }).catch(() => {});
-  };
-
-  // Enable a feature only when THIS grant newly authorized it (`prev` is the state before the grant), so
-  // re-authorizing never flips a toggle the user switched off. HR also needs no configured HR source
-  // (never silently replaces a BLE strap or a synced method).
-  const applyGrant = (prev: { hr: boolean; watch: boolean }, grant: { hr: boolean; watch: boolean }): boolean => {
-    let next = settings;
-    if (grant.watch && !prev.watch) next = withProviderEnabled(next, isAndroid ? "healthconnect" : "healthkit", true);
-    if (grant.hr && !prev.hr && (settings.hrMethod || "off") === "off") next = withHrMethod(next, storeMethod);
-    if (next !== settings) { saveSettings(next); return true; }
-    return false;
-  };
-
-  const connectFirstTime = async () => {
-    const grant = await doConnect();
-    if (!grant.hr && !grant.watch) return;
-    applyGrant({ hr: false, watch: false }, grant);
-    showToast?.(t("settings.integrations.connectSuccess"));
-    if (grant.watch) scanNow();
-  };
-
-  // Reconnect an already-connected store: re-run the grant and auto-enable any
-  // feature it newly authorizes (the fix for a broader grant silently leaving
-  // watch-import off), then scan if watch import just came on.
-  const reconnect = async () => {
-    const prev = { hr: !!hrGranted, watch: !!watchGranted };
-    const grant = await doConnect();
-    if (applyGrant(prev, grant) && grant.watch && !prev.watch) scanNow();
-  };
-
-  const toggleHr = async () => {
-    if (hrOn) { saveSettings({ ...settings, hrMethod: "off" }); return; }
-    if (!hrGranted) {
-      const grant = await doConnect();
-      if (!grant.hr) return;
-    }
-    saveSettings(withHrMethod(settings, storeMethod));
-  };
-
-  const toggleWatch = async () => {
-    if (watchOn) { saveSettings({ ...settings, watchImport: false }); return; }
-    if (!watchGranted) {
-      const grant = await doConnect();
-      if (!grant.watch) return;
-    }
-    saveSettings({ ...settings, watchImport: true });
-    scanNow();
-  };
-
-  const scanOlder = async () => {
-    if (!scanImportsNow) return;
-    setScanning(true);
-    try {
-      const n = await scanImportsNow();
-      if (!n) showToast?.(t("settings.integrations.noRuns30"));
-    } catch {
-      showToast?.(t("settings.integrations.scanFailed"), "err");
-    } finally {
-      setScanning(false);
-    }
-  };
-
+  const { storeMethod, storeLabel, busy, scanning, connected, checking, hrOn, watchOn, connectFirstTime, reconnect, toggleHr, toggleWatch, scanOlder } = useHealthStore(props);
   return (
-    <div className="space-y-2 pt-3 border-t border-slate-700/60">
+    <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
-        icon={<Watch size={16} />}
+        icon={<ProviderLogo id={storeMethod} label={storeLabel} />}
         label={storeLabel}
-        status={connected ? t("settings.connections.connected") : t("settings.connections.notSetUp")}
-        control={connected ? (
-          <button type="button" onClick={() => { void reconnect(); }} disabled={busy}
-            aria-label={t("settings.connections.reconnect")}
-            className="text-xs text-slate-400 hover:text-slate-200 disabled:opacity-50 shrink-0">
+        status={t(connected ? "settings.connections.connected" : checking ? "settings.connections.checking" : "settings.connections.notSetUp")}
+        control={checking ? <CheckingSpinner /> : connected ? (
+          <TextButton size="xs" underline={false} className="shrink-0" onClick={() => { void reconnect(); }} disabled={busy}
+            aria-label={t("settings.connections.reconnect")}>
             {busy ? <Loader size={14} className="animate-spin" /> : t("settings.connections.reconnect")}
-          </button>
+          </TextButton>
         ) : (
-          <button type="button" onClick={connectFirstTime} disabled={busy}
-            className="px-3 py-2 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 disabled:opacity-50 shrink-0">
+          <Button variant="secondary" className="shrink-0" onClick={connectFirstTime} disabled={busy}>
             {busy && <Loader size={14} className="animate-spin" />}
             {t("settings.connections.connectBtn")}
-          </button>
+          </Button>
         )}
       />
       {connected && (
-        <div className="space-y-3 bg-slate-700/40 rounded-xl px-3 py-3">
+        <div className="space-y-3 bg-raised/40 rounded-xl px-3 py-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm text-slate-200">{t("settings.connections.store.hrToggle")}</p>
-              <p className="text-xs text-slate-500">{t("settings.connections.store.hrToggleDesc")}</p>
+              <p className="text-sm text-fg-soft">{t("settings.connections.store.hrToggle")}</p>
+              <p className="text-xs text-fg-faint">{t("settings.connections.store.hrToggleDesc")}</p>
             </div>
             <ToggleSwitch on={hrOn} onToggle={() => { void toggleHr(); }} label={t("settings.connections.store.hrToggle")} disabled={busy} />
           </div>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm text-slate-200">{t("settings.connections.store.watchToggle")}</p>
-              <p className="text-xs text-slate-500">{t("settings.connections.store.watchToggleDesc")}</p>
+              <p className="text-sm text-fg-soft">{t("settings.connections.store.watchToggle")}</p>
+              <p className="text-xs text-fg-faint">{t("settings.connections.store.watchToggleDesc")}</p>
             </div>
             <ToggleSwitch on={watchOn} onToggle={() => { void toggleWatch(); }} label={t("settings.connections.store.watchToggle")} disabled={busy} />
           </div>
           {watchOn && (
-            <button type="button" onClick={scanOlder} disabled={scanning}
-              className="w-full py-2 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 disabled:opacity-50">
+            <Button variant="secondary" fullWidth onClick={scanOlder} disabled={scanning}>
               {scanning ? <Loader size={15} className="animate-spin" /> : <RefreshCw size={15} />}
               {t("settings.integrations.scan30")}
-            </button>
+            </Button>
           )}
         </div>
       )}
       {/* Which watches this store actually covers — row help, same shape as the
           cloud rows below. It used to live in the card-level footnote, where it
           read as an answer to whatever row happened to sit above it. */}
-      <div className="pl-[26px]">
-        <HowItWorks label={t("settings.connections.howItWorksNamed", { name: storeLabel })}>
+      <div className="pl-[42px]">
+        <HowItWorks label={t("settings.connections.howItWorksNamed", { name: storeLabel })} onOpen={() => track("integration_help_opened", { provider: storeMethod })}>
           <p>{t(isAndroid ? "settings.integrations.providers.healthconnect.help" : "settings.integrations.providers.healthkit.help")}</p>
         </HowItWorks>
       </div>
@@ -349,125 +173,38 @@ function HealthStoreRow({ settings, saveSettings, showToast, scanImportsNow }: C
   );
 }
 
-// ── Cloud providers (Polar and Suunto today; COROS on the same seam) ─────────
-function CloudRow({ provider, settings, saveSettings, showToast, scanImportsNow }: ConnectionsProps & { provider: ImportProvider }) {
+// ── Cloud providers (Polar, Suunto, Garmin; COROS on the same seam) ──────────
+function CloudRow({ provider, ...props }: ConnectionsProps & { provider: ImportProvider }) {
   const { t } = useTranslation();
-  const [connected, setConnected] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [scanning, setScanning] = useState(false);
-  // Live progress of this provider's sync (the first-connect backfill can run
-  // for a while) — null when idle. Fed by the id-scoped rc-cloud-sync-progress
-  // events the provider's scan dispatches.
-  const [syncCount, setSyncCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    const onProgress = (e: Event) => {
-      const d = (e as CustomEvent<{ id?: string; fetched?: number; done?: boolean }>).detail;
-      if (d?.id !== provider.id) return;
-      setSyncCount(d.done ? null : (d.fetched ?? 0));
-    };
-    window.addEventListener("rc-cloud-sync-progress", onProgress);
-    return () => window.removeEventListener("rc-cloud-sync-progress", onProgress);
-  }, [provider]);
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve(provider.isConnected ? provider.isConnected() : false)
-      .then(ok => { if (!cancelled) setConnected(!!ok); })
-      .catch(() => { if (!cancelled) setConnected(false); });
-    // A native OAuth return completes out-of-band (deep link, RunningCoach exchange): refresh this row when
-    // it lands. The event detail carries the provider id so only the matching row reacts (Polar, Suunto and
-    // COROS share this seam).
-    const onDone = (e: Event) => {
-      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
-      if (!cancelled && id === provider.id) setConnected(true);
-    };
-    window.addEventListener("rc-cloud-connected", onDone);
-    return () => { cancelled = true; window.removeEventListener("rc-cloud-connected", onDone); };
-  }, [provider]);
-
-  const on = providerEnabledInSettings(settings, provider.id) && !!connected;
-  const label = t(`settings.integrations.providers.${provider.id}.label`, { defaultValue: provider.label });
-  const help = t(`settings.integrations.providers.${provider.id}.help`, { defaultValue: provider.help || "" });
-
-  const connect = async () => {
-    setBusy(true);
-    try {
-      // connect() resolving false means authorization was refused in place. "pending" means the flow left for
-      // the system browser; the outcome arrives via rc-cloud-connected (no toast now). A WEB redirect provider
-      // returns a never-settling promise, so the spinner rides into the redirect.
-      const res = provider.connect ? await provider.connect() : false;
-      if (res === "pending") return;
-      setConnected(res);
-      if (res) {
-        saveSettings(withProviderEnabled(settings, provider.id, true));
-        showToast?.(t("settings.integrations.connectSuccess"));
-        // Instant payoff: scan straight away for anything already waiting.
-        scanImportsNow?.().then(n => { if (!n) showToast?.(t("settings.integrations.noNewRuns")); }).catch(() => {});
-      } else {
-        showToast?.(t("settings.integrations.accessDenied"), "err");
-      }
-    } catch {
-      showToast?.(t("settings.integrations.connectFailed"), "err");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const turnOff = () => {
-    saveSettings(withProviderEnabled(settings, provider.id, false));
-    setConnected(false);
-    provider.disconnect?.();
-  };
-
-  // A cloud provider is cursor-based, not windowed: the server decides what's
-  // new from its own watermark and the `days` option is ignored entirely. So
-  // this row must not promise "last 30 days" — during a first-connect backfill
-  // it's reaching years back, and a workout older than the window imports fine.
-  const syncNow = async () => {
-    if (!scanImportsNow) return;
-    setScanning(true);
-    try {
-      const n = await scanImportsNow();
-      if (!n) showToast?.(t("settings.integrations.noNewRuns"));
-    } catch {
-      showToast?.(t("settings.integrations.scanFailed"), "err");
-    } finally {
-      setScanning(false);
-    }
-  };
-
+  const { connected, busy, scanning, syncCount, on, label, help, connect, turnOff, syncNow } = useCloudConnection(provider, props);
   return (
-    <div className="space-y-2 pt-3 border-t border-slate-700/60">
+    <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
-        icon={<Watch size={16} />}
+        icon={<ProviderLogo id={provider.id} label={label} />}
         label={label}
         status={syncCount != null
           ? t("settings.integrations.syncProgress", { count: syncCount })
-          : on ? t("settings.connections.connected") : t("settings.connections.notSetUp")}
-        control={on ? (
-          <button type="button" onClick={turnOff}
-            className="text-xs text-slate-400 hover:text-slate-200 shrink-0">{t("settings.integrations.turnOff")}</button>
+          : t(on ? "settings.connections.connected" : connected === null ? "settings.connections.checking" : "settings.connections.notSetUp")}
+        control={connected === null ? <CheckingSpinner /> : on ? (
+          <TextButton size="xs" underline={false} className="shrink-0" onClick={turnOff}>{t("settings.integrations.turnOff")}</TextButton>
         ) : (
-          <button type="button" onClick={connect} disabled={busy}
-            className="px-3 py-2 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 disabled:opacity-50 shrink-0">
+          <Button variant="secondary" className="shrink-0" onClick={connect} disabled={busy}>
             {busy && <Loader size={14} className="animate-spin" />}
             {t("settings.connections.connectBtn")}
-          </button>
+          </Button>
         )}
       />
       {on && (
-        <button type="button" onClick={syncNow} disabled={scanning}
-          className="w-full py-2 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center gap-2 disabled:opacity-50">
+        <Button variant="secondary" fullWidth onClick={syncNow} disabled={scanning}>
           {scanning ? <Loader size={15} className="animate-spin" /> : <RefreshCw size={15} />}
           {t("settings.integrations.syncNow")}
-        </button>
+        </Button>
       )}
       {/* Named after the provider and indented under its row, so it can't be
           mistaken for the card's own "How it works" disclosure just below. */}
-      {help && !on && (
-        <div className="pl-[26px]">
-          <HowItWorks label={t("settings.connections.howItWorksNamed", { name: label })}><p>{help}</p></HowItWorks>
+      {help && !on && connected !== null && (
+        <div className="pl-[42px]">
+          <HowItWorks label={t("settings.connections.howItWorksNamed", { name: label })} onOpen={() => track("integration_help_opened", { provider: provider.id })}><p>{help}</p></HowItWorks>
         </div>
       )}
     </div>
@@ -482,22 +219,22 @@ function MobileAppPointer() {
   const { t } = useTranslation();
   const iosUrl = APP_STORE_URL || TESTFLIGHT_BETA_URL;
   return (
-    <div className="space-y-2 pt-3 border-t border-slate-700/60">
+    <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
-        icon={<Smartphone size={16} />}
+        icon={<span className="w-8 h-8 rounded-lg bg-raised flex items-center justify-center"><Smartphone size={16} /></span>}
         label={t("settings.connections.mobile.title")}
       />
       {/* Full paragraph, NOT RowShell's one-line truncating status slot: this
           copy names the supported watches (Garmin/Zepp via Health Connect,
           Apple Watch via Apple Health) — it's the install pitch, don't cut it. */}
-      <p className="text-xs text-slate-500">{t("settings.connections.mobile.desc")}</p>
+      <p className="text-xs text-fg-faint">{t("settings.connections.mobile.desc")}</p>
       <div className="grid grid-cols-2 gap-2">
         <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer"
-          className="py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 text-center">
+          className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft text-center">
           {t("settings.connections.mobile.android")}
         </a>
         <a href={iosUrl} target="_blank" rel="noopener noreferrer"
-          className="py-2.5 rounded-xl text-sm font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 text-center">
+          className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft text-center">
           {t("settings.connections.mobile.ios")}
         </a>
       </div>
@@ -508,7 +245,7 @@ function MobileAppPointer() {
 export function ConnectionsCard(props: ConnectionsProps) {
   const { t } = useTranslation();
   const { settings, showToast } = props;
-  const [cloudProviders, setCloudProviders] = useState<ImportProvider[]>([]);
+  const cloudProviders = useCloudProviders();
   // Hidden developer sync-log: tap the section title 5× to toggle it (moved
   // here from the old Integrations section — same key, same behaviour).
   const [debug, setDebug] = useState(isWatchDebugEnabled());
@@ -534,25 +271,13 @@ export function ConnectionsCard(props: ConnectionsProps) {
     showToast?.(next ? "Developer logs enabled" : "Developer logs hidden");
   };
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const out: ImportProvider[] = [];
-      for (const p of importProviders) {
-        if (p.kind === "cloud" && p.connect && (await p.isAvailable())) out.push(p);
-      }
-      if (!cancelled) setCloudProviders(out);
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
   return (
-    <div className="bg-slate-800 rounded-2xl p-4 space-y-3">
+    <Card className="space-y-3">
       <div className="flex items-center gap-2">
-        <p onClick={revealTap} className="text-sm font-semibold text-slate-200 select-none">{t("settings.connections.title")}</p>
+        <p onClick={revealTap} className="text-sm font-semibold text-fg-soft select-none">{t("settings.connections.title")}</p>
         <BetaBadge label={t("settings.newBeta")} />
       </div>
-      <p className="text-xs text-slate-400 -mt-1">{t("settings.connections.subtitle")}</p>
+      <p className="text-xs text-fg-muted -mt-1">{t("settings.connections.subtitle")}</p>
 
       {isNative && settings.hrOptOut && (settings.hrMethod || "off") === "off" && <HrOptOutRow {...props} />}
       {isNative && <BleRow {...props} />}
@@ -571,6 +296,6 @@ export function ConnectionsCard(props: ConnectionsProps) {
 
       {debug && <WatchSyncLog onHide={() => armDeveloperLogs(false)} />}
       {debug && isNative && <TrackDiagLog onHide={() => armDeveloperLogs(false)} />}
-    </div>
+    </Card>
   );
 }

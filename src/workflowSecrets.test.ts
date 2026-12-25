@@ -30,10 +30,10 @@ const jobsOf = (text: string) => {
   return body
     .split(/^(?= {2}[\w-]+:\s*$)/m)
     .filter((b) => /^ {2}[\w-]+:/.test(b))
-    .map((b) => ({ name: b.match(/^ {2}([\w-]+):/)![1], text: b }));
+    .map((b) => ({ name: b.match(/^ {2}([\w-]+):/)![1]!, text: b }));
 };
 
-const prTriggered = (text: string) => /^\s*(pull_request|pull_request_target)\s*:?/m.test(text.split(/^jobs:/m)[0]);
+const prTriggered = (text: string) => /^\s*(pull_request|pull_request_target)\s*:?/m.test(text.split(/^jobs:/m)[0]!);
 
 describe("workflow credentials", () => {
   it("no workflow reads the old account-wide SUPABASE_ACCESS_TOKEN repo secret", () => {
@@ -54,6 +54,7 @@ describe("workflow credentials", () => {
       "db-backup.yml › backup",
       "deploy-supabase-functions.yml › deploy",
       "publish-version.yml › publish",
+      "race-crawler.yml › crawl",
       "release.yml › stage-android",
       "release.yml › stage-ios",
     ]);

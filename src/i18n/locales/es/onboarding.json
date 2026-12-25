@@ -13,6 +13,20 @@
     "featureBadges": "Gana insignias mientras consolidas el hábito",
     "namePlaceholder": "Tu nombre (opcional)"
   },
+  "source": {
+    "title": "¿Cómo conociste Running Coach?",
+    "subtitle": "Opcional. Solo contamos las respuestas: la tuya no se guarda con tu cuenta.",
+    "skip": "Saltar esta pregunta",
+    "options": {
+      "friend": "Alguien me habló de la app",
+      "shared_run": "Vi un entrenamiento compartido",
+      "live": "Seguí a alguien en directo",
+      "flyer": "Un folleto o un código QR",
+      "store": "Buscando en la tienda de apps",
+      "search": "Una búsqueda en la web",
+      "other": "Otra cosa"
+    }
+  },
   "intent": {
     "title": "¿Qué te trae por aquí?",
     "titleNamed": "¡Hola, {{name}}! ¿Qué te trae por aquí?",
@@ -33,23 +47,21 @@
   "race": {
     "title": "Tu carrera",
     "subtitle": "Busca tu carrera en el catálogo.",
-    "pickedMeta": "{{date}} · {{km}} km",
-    "pickedMetaElev": "{{date}} · {{km}} km · +{{m}} m",
     "change": "Cambiar",
     "searchPlaceholder": "Busca carreras, ciudades…",
-    "resultMeta": "{{place}} · {{date}} · {{km}} km",
     "addSubtitle": "La añadiremos como tu carrera objetivo y ayudarás a que otras personas la encuentren.",
     "manualLink": "Introducirla solo para mí →",
     "dateLabel": "Fecha de la carrera",
     "distanceLabel": "Distancia de la carrera (km)",
     "distancePlaceholder": "p. ej. 21,1",
     "elevationLabel": "Desnivel positivo de la carrera (m)",
-    "elevationHint": "Desnivel positivo total del recorrido; se usa para ajustar los ritmos de entrenamiento al esfuerzo equivalente en llano.",
+    "elevationHint": "Desnivel total del recorrido. En carreras con cuestas, los ritmos son más suaves para que el esfuerzo sea el mismo.",
     "addedToast": "Añadida al catálogo y definida como tu carrera objetivo.",
-    "dateInPast": "Elige una fecha de carrera posterior a hoy."
+    "dateInPast": "Elige una fecha de carrera posterior a hoy.",
+    "pickedToast": "Es tu carrera."
   },
   "raceGoal": {
-    "title": "Objetivo y días de entrenamiento",
+    "title": "Tu objetivo",
     "subtitle": "Te proponemos un objetivo realista. Ajústalo si quieres."
   },
   "liveRace": {
@@ -125,8 +137,6 @@
     "dontKnow": "No conozco mi frecuencia cardiaca",
     "enterBirthYear": "Introduce tu año de nacimiento arriba para estimarla.",
     "estimated": "Estimada a partir de la edad (Tanaka, 208 − 0,7×edad): {{max}} ppm de FC máxima, con una FC en reposo típica de 60 ppm.",
-    "sensorTitle": "¿Llevas un sensor de frecuencia cardíaca?",
-    "sensorBody": "Empareja una banda o un reloj que emita la frecuencia cardíaca y la registraremos durante tus entrenamientos, sin escribir nada.",
     "sensorCta": "Conectar un sensor",
     "sensorPaired": "{{name}} emparejado. Empezará a registrar en tu próximo entrenamiento."
   },
@@ -168,7 +178,8 @@
     "blockWeeks": "semanas por bloque"
   },
   "level": {
-    "label": "¿Con qué frecuencia corres actualmente?"
+    "label": "¿Con qué frecuencia corres actualmente?",
+    "missing": "Elige el más parecido: de ello depende lo suave que empieza tu plan."
   },
   "sessions": {
     "longestNote": "La sesión más larga se convierte automáticamente en tu tirada larga."
@@ -178,5 +189,10 @@
     "needDistance": "Introduce primero la distancia de la carrera para fijar tu objetivo.",
     "time": "Tiempo",
     "pace": "Ritmo (min/km)"
+  },
+  "week": {
+    "title": "Tu semana",
+    "subtitle": "Cuántos días y cuánto tiempo. Puedes cambiarlo cuando quieras.",
+    "changeStyle": "Ver otros estilos"
   }
 }

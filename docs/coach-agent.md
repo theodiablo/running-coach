@@ -21,7 +21,7 @@ Browser (CoachChat) ──message──▶ Edge Function coach-agent ──▶ m
    the rate limit, and the audit log live in the edge function. The client
    sends a message and renders the proposal.
 2. **Editor, never author** — the model acts only through the bounded tools in
-   `supabase/functions/_shared/coach/tools.mjs`. No free-text plan generation.
+   `supabase/functions/_shared/coach/tools.ts`. No free-text plan generation.
    The two load-increasing tools are bounded the same three ways — by the tool,
    by the validator's ramp rule on the resulting week, and by the engine's
    `guardToolForContext` gates (pain/injury/illness/fatigue, unsafe
@@ -50,7 +50,7 @@ Browser (CoachChat) ──message──▶ Edge Function coach-agent ──▶ m
    the coach take the next 7 days off the plan rather than only advise rest: a
    rest note beside an untouched plan reads on Home as "run as planned".
    Four tools are **read-only** and can never touch the plan (`READ_ONLY_TOOLS`
-   in `tools.mjs` names them; the engine dispatches each one and
+   in `tools.ts` names them; the engine dispatches each one and
    `applyToolCall` refuses them as unknown):
    `reassess_goal_feasibility` (goal assessment from context — it judges
    against **race pace**, `goalSec / distanceKm`, derived from the goal it is
@@ -65,7 +65,7 @@ Browser (CoachChat) ──message──▶ Edge Function coach-agent ──▶ m
    `remember_runner_context` (memory suggestion, user-confirmed), and
    `get_run_detail` (fetches a compact digest of ONE recent run's recorded
    detail — per-km splits, HR time-in-zone, downsampled pace/elevation/HR
-   series — derived server-side in `_shared/coach/runDigest.mjs` from the
+   series — derived server-side in `_shared/coach/runDigest.ts` from the
    user's own `run_routes` row via the RLS-scoped client). All three are
    dispatched in the engine, never in `applyToolCall`. `get_run_detail` is
    capped at 3 fetches per round (`MAX_RUN_DETAIL_FETCHES`), only accepts ids
@@ -75,12 +75,12 @@ Browser (CoachChat) ──message──▶ Edge Function coach-agent ──▶ m
    location cannot reach the model. Missing data (no route, HR-only, no
    max HR set) degrades to explanatory notes, never an error loop.
 3. **One validator, two callers** — `validatePlan`
-   (`supabase/functions/_shared/coach/validation.mjs`) is shared by the agent
+   (`supabase/functions/_shared/coach/validation.ts`) is shared by the agent
    path and confirmed against `buildPlan` output by
    `src/utils/coachValidation.test.ts`. The app re-exports it as
    `src/utils/coachValidation.ts`.
 4. **An invalid plan is never surfaced** — `generateProposal`
-   (`_shared/coach/engine.mjs`) runs an internal validate-and-retry loop
+   (`_shared/coach/engine.ts`) runs an internal validate-and-retry loop
    (bounded by `MAX_VALIDATOR_RETRIES`); on exhaustion the round ends in the
    distinct `no_valid_adjustment` fate, not a 500 and not a broken plan.
    Exhausting `MAX_MODEL_CALLS` instead (the model kept issuing further tool
@@ -122,7 +122,7 @@ Browser (CoachChat) ──message──▶ Edge Function coach-agent ──▶ m
    In context the model is shown the live weeks in full plus the trailing
    `CONTEXT_PAST_WEEKS` (2) elapsed ones, compacted to
    `{id, date, type, km, done?, skipped?}` under `RECENT PLAN WEEKS`
-   (`planContext` in `engine.mjs`). Two weeks because that is the
+   (`planContext` in `engine.ts`). Two weeks because that is the
    `OVERDUE_LOOKBACK_DAYS` window (`docs/reminders.md`): the coach must be able
    to see a session the app is still showing the runner as open, and a
    "current-and-future weeks only" cut would vary from 0 elapsed days on a
@@ -165,23 +165,29 @@ Browser (CoachChat) ──message──▶ Edge Function coach-agent ──▶ m
   edit saved through its warning — `docs/training-plan.md`). Errors that
   exist identically in the baseline are reported as warnings, so the agent can
   still help — it just can't make the plan worse.
+- **A steep build-up** (`plan.horizon`, `docs/training-plan.md` "A challenging
+  horizon") is stripped from the plan JSON and stated as a `BUILD-UP:` context
+  line, only while the weeks ahead still break the ramp (or week 1's long run
+  is still ahead and over the runner's start, `steepStart`): keeping it is the
+  runner's call, so the coach respects it and never adds volume on top; the
+  baseline waiver above keeps it from getting worse.
 - The server reads the plan/runs/Coach memory from `app_state` (source of
   truth), not from the request body; the client calls `flushNow()` first
   (`src/coach.ts`).
 - **Methodology styles**: `plan.style` (balanced | polarized | runwalk |
   lowfreq | hansons; absent = balanced) selects the pace-multiplier row in
-  `_shared/coach/styles.mjs` — the SAME table `buildPlan` uses — so
+  `_shared/coach/styles.ts` — the SAME table `buildPlan` uses — so
   `swap_session`/`add_session` prescribe the style's paces, and `descFor`
   keeps style vocabulary (run/walk phrasing, Hansons goal-pace tempo).
   `buildMessages` adds a `PLAN STYLE:` context line and the system prompt
   tells the model to preserve the style's pattern (e.g. polarized = one hard
   session/week; runwalk = never introduce tempo/intervals). A plan without a
   style field gets byte-identical paces/descriptions to pre-styles behaviour.
-  Deploy note: `styles.mjs` is part of the seven-file MCP deploy recipe in
+  Deploy note: `styles.ts` is part of the seven-file MCP deploy recipe in
   docs/release.md — omitting it breaks the function at boot (as does
-  `runDigest.mjs`, imported by the entrypoint).
+  `runDigest.ts`, imported by the entrypoint).
   `buildMessages` also adds a `RUNNER AGE:` line (derived server-side in
-  `index.ts` from `settings.birthYear`, legacy `settings.age` fallback) so
+  `index.ts` from `settings.birthYear`) so
   advice can be age-aware; it is omitted when unknown, keeping ageless
   contexts — including all golden/eval fixtures — byte-identical. The same
   goes for `SELF-REPORTED LEVEL:` (onboarding's `settings.trainingLevel`,
@@ -274,7 +280,7 @@ was lightened around it, so the week before it stays the bar when it's higher.
 **Plans with no race.** For a plan whose `goal.kind` is open/block there is no
 race to train for: the context's `GOAL:` line reads "keep improving, faster at
 10 km (4-week blocks ending in a checkpoint run, no race date)" (`openGoalLine`,
-`_shared/coach/open.mjs`; the edge function passes `goal.kind`/`target`),
+`_shared/coach/open.ts`; the edge function passes `goal.kind`/`target`),
 `reassess_goal_feasibility` answers that there is no goal to judge and points
 at the checkpoint runs and `app:next`, and the taper rules never fire (their
 `raceDate` comparisons are all false for `""`). `app:next` opens the "What's
@@ -298,7 +304,7 @@ Re-run the affected live-eval scenarios after prompt or tool-description changes
 
 **RACE STATUS (once the race has passed).** `coach-agent/index.ts` derives
 `context.raceStatus` from `rc_plan`, `rc_settings`, `rc_races` and `rc_runs`
-through `raceStatus` (`_shared/coach/phase.mjs`, the same `planPhase` core the
+through `raceStatus` (`_shared/coach/phase.ts`, the same `planPhase` core the
 app uses), and the engine writes one line right after `GOAL`:
 `RACE STATUS: passed (the 21.1 km race on D), result 1:48:00, 2:00 under the
 1:50:00 goal; easy running only through D2; next goal not chosen yet.` It reads
@@ -318,7 +324,7 @@ rebuilds a plan.
 
 **A refusal carries its reason.** A guard that blocks load (`TAPER`,
 `RACE_EVE`, `TOO_LONG`, `RECOVERY`, `CONTEXT_UNSAFE`) reaches the model with a "Why this
-protects the runner" line from `RULE_WHY` (`tools.mjs`), and the prompt asks for
+protects the runner" line from `RULE_WHY` (`tools.ts`), and the prompt asks for
 the rule in training terms, its reason, the runner's own numbers, and what they
 can do instead, never "the app/validator requires". A rule cited without its
 why reads as the app getting in the runner's way.
@@ -336,6 +342,116 @@ why reads as the app getting in the runner's way.
   long run to 39.5 km.
 - **Elapsed weeks are refused** so a session is never edited to make past
   training look different from what happened.
+
+## Weekly review (premium)
+
+The first entry point where the coach speaks first. It is a `propose` round
+whose report the app writes, so everything downstream is the existing machinery:
+the same engine, tools, validator, proposal card, Confirm and history.
+
+- **Action `review`** (`coach-agent/index.ts`). Premium only: a free caller gets
+  `PREMIUM_REQUIRED` before any model call. **One per runner per week**, held by
+  `agent_trajectories.review_week` (the week's Monday) and its unique index. A
+  second call for the same week replays round 0's stored `response` with no
+  model call, so re-opening costs nothing. It is not charged against the daily
+  budget; the runner's replies are ordinary `critique` rounds and are.
+- **Which week** is the runner's local Monday, sent by the client and accepted
+  only when it is a real Monday near the server's UTC day (`reviewWeek`,
+  `_shared/coach/weeks.ts`). Without that, a Monday-morning review east of UTC
+  would be filed under the week before and replay last week's.
+- **A review that produced nothing does not hold the slot**: a round the model
+  never answered deletes its trajectory, and a row with no stored answer after
+  `REVIEW_PENDING_MS` (longer than any round can run) is a dead round and is
+  replaced. Inside that window a concurrent call gets `REVIEW_PENDING`.
+  Replacing a dead round is charged to the daily budget, so a review that keeps
+  failing after a paid answer cannot be retried without limit.
+- **A replay offers its proposal only while nothing has moved**: the trajectory
+  is still open with no later round, and the plan matches the one the review
+  was written against. Otherwise it returns the text alone
+  (`trajectoryClosed`), because Confirm applies the newest round, and an old
+  proposal applied over a plan edited since would revert those edits.
+- **The report** is `WEEKLY_REVIEW_REPORT` (`engine.ts`), stored like any
+  round-0 report and introduced to the model as `APP REQUEST (the runner typed
+  nothing)` through `context.reportLabel` instead of `RUNNER SAYS`.
+  `SYSTEM_PROMPT` is untouched, so the prompt cache and every existing eval hold.
+  **Its wording must stay clear of the risk and missed-week detectors**, which
+  read `context.report`: "week ... off" in one sentence would block every load
+  increase in every review (`weeklyReview.test.ts` pins it). It begins with
+  `WEEKLY_REVIEW_MARK`, which is how the transcript and the history sheet know
+  not to show it as something the runner said.
+- **Generated when opened, not on a schedule.** Home offers it Monday to
+  Thursday when the plan held training the week before (`weeklyReviewDue`,
+  `src/utils/weeklyReview.ts`), in the attention slot ahead of open sessions,
+  which are what a review discusses. Nothing is spent on a runner who never
+  opens the app, and no cron exists to fail. `settings.weeklyReviewSeen` holds
+  the week once the review reached the screen or was declined; a failed fetch
+  leaves the card up.
+- **Free accounts see nothing**, not a locked card (`docs/monetization.md`, "The
+  no-nag contract"), so the card is gated on `isPremium` alone.
+- Reviews count as conversations in `admin_metrics()` and `agent_metrics`.
+- No live-eval scenario covers the review yet; add one before tuning its wording.
+
+## Post-run debrief (premium)
+
+Two or three plain sentences from the coach about the run just saved. A read-only comment: no tools, no
+plan, no Confirm. Product framing: `docs/monetization.md` ("Post-run debrief").
+
+- **Action `debrief`** (`coach-agent/index.ts` `handleDebrief`; pure rules, prompt and cleaning in
+  `_shared/coach/debrief.ts`, tests `src/utils/coachDebrief.test.ts`). Body `{ action, runId }`. The server
+  reads the run from the runner's own `app_state` (the client flushes first), never from the request.
+  Answers `{ text }` (text null = nothing to say) or an `error` + `code` the client turns into silence:
+  `PREMIUM_REQUIRED`, `NOT_ELIGIBLE` (+ `reason`), `RUN_NOT_FOUND`, `DEBRIEF_PENDING`, `DEBRIEF_LIMIT`,
+  `DEBRIEF_UNAVAILABLE`.
+- **Premium only, server-side.** `getEntitlement` (the shared `isPremiumActive` predicate); a failed
+  entitlement read is treated as free, before any model call.
+- **Eligibility** (`debriefEligibility`): a run dated within the last 2 days, no provider id (`extId`/`hcId`:
+  an import or a watch sync never fans out into model calls), not an accidental recording (under 2 min and
+  200 m). The client also asks only for a single run saved through `RunReview` (`wantsDebrief`,
+  `src/utils/runDebrief.ts`), so a typed run, a CSV batch and a free runner make no request (a courtesy: the server does not enforce it).
+- **One per run, idempotent: the `run_debriefs` table** (`20261217232807_run_debriefs.sql`, primary key
+  `(user_id, run_id)`, service-role only, RLS on with no policy). Why a table and not `agent_trajectories`:
+  the free allowance counts `review_week is null` trajectories, so a debrief stored there would spend a
+  conversation, and the review's unique index keys on a week. The row is first a **claim** (text null,
+  inserted before the model call, so concurrent requests cannot both pass) and then the stored answer. A
+  second call replays it with no model call and no count; a claim younger than `DEBRIEF_PENDING_MS` (10 min, longer than a worst-case retried model call) answers
+  `DEBRIEF_PENDING`, an older one is a dead call and is replaced. A call the model never answered releases
+  its claim; a failed save of the text keeps it (already counted today) and answers `DEBRIEF_UNAVAILABLE`. The facts block is
+  bounded (strict `YYYY-MM-DD` dates, capped strings, 30 runs scanned, `DEBRIEF_CONTEXT_MAX_CHARS`); an unbuildable one is
+  `NOT_ELIGIBLE` with no model call. Numeric env limits parse through `envInt` (`_shared/envInt.ts`): garbage means the default. An answer dropped by the guards below is stored as an empty text, so the run is never asked
+  again. The function tolerates the migration not having landed (`42P01`/`PGRST205` is
+  `DEBRIEF_UNAVAILABLE`): without the table there is no idempotency, so no debrief.
+- **Caps.** A ceiling of its own, `DEBRIEF_DAILY_CAP` (env, default 10 per runner per UTC day, counted from
+  `run_debriefs.created_at`, re-checked after the claim for concurrent requests), plus `max_tokens` 400.
+  It is deliberately NOT charged against `agent_usage`: a debrief must never eat the coach chat's daily
+  budget, and a busy chat day must never silence it. It is no conversation and touches no allowance.
+  `DEBRIEF_MODEL` (default `COACH_MODEL`) can point it at a cheaper model.
+- **Prompt** (`DEBRIEF_SYSTEM_PROMPT`, separate from the editor's `SYSTEM_PROMPT`, whose cache and evals are
+  untouched): 2 or 3 sentences, how it went against the planned session (found by the `runId` link, never
+  guessed) or recent runs, one thing noticed in the data, at most one gentle pointer; no medical claims,
+  no guilt, no plan promises; the runner's language (`REPLY LANGUAGE`). Provider-agnostic like the engine
+  (`makeMistralModel` gained `maxTokens` and omits `tools` when there are none).
+- **Context** (`buildDebriefContext`): the run's own fields, the linked session, a coordinate-free digest
+  summary (`digestFacts`: fastest/slowest km, first vs second half, time in zones, climb) and up to 6 earlier
+  runs, **all pre-formatted** (`5:01/km`, `42:10`) so the model copies instead of computing. Run notes are
+  free text and never go in. Degradations are lines in the context, pinned by tests: cross-training or
+  `km` 0 gets no distance or pace and a "do not mention pace" note; a walk gets no pace; no `hr` gets "do not
+  mention heart rate" (the below-`HR_MIN_COVERAGE` rule already stripped `hr`, so a dropped sensor reads as
+  none); no linked session says there is nothing to compare with.
+- **Numbers guard** (`unknownNumbers`): every number in the answer must appear in the facts, or the answer is
+  dropped (and stored empty). `cleanDebrief` strips markdown and em dashes, refuses links, caps at 600 chars.
+- **Where the text lives**: the server row holds it for replay (so a response lost in transit costs no second
+  call); the app also writes it on the run as `debrief` (plain string, silent `setRuns`) so it
+  survives leaving the screen and shows in `RunDetailModal`. It is not in `recentRuns`, so the coach never
+  reads it, and it is no round: the weekly-review detectors read `context.report` of agent rounds and a
+  debrief never reaches one.
+- **Surface**: the run is only in the blob once saved, and the finish screen (`RunCelebration`) comes
+  *before* the save, so the debrief arrives after it, and **never interrupts**: when the text lands the hub raises a
+  quiet toast ("Your coach left a note on this run", action "Read it" opens `RunDetailModal`), none while a
+  recorder is up. A failure (offline, rate limit, not premium, model down) shows nothing, and nothing waits on
+  it. No loading line, no sheet.
+- Telemetry: `run_debrief { outcome: "ready" | "none" }` (`docs/telemetry.md`).
+- No live-eval scenario covers it (it has no plan tools to grade); read a handful of real debriefs from
+  `run_debriefs` before tuning the prompt.
 
 ## Validator rules (safety > consistency > peak performance)
 
@@ -371,7 +487,7 @@ supabase secrets set ANTHROPIC_API_KEY=sk-ant-...  # and/or MISTRAL_API_KEY=...
 
 The provider follows the `COACH_MODEL` name (`makeCallModel` in `index.ts`):
 Mistral families (`mistral*`, `magistral*`, `ministral*`, …, see
-`isMistralModel` in `_shared/coach/mistral.mjs`) call Mistral's
+`isMistralModel` in `_shared/coach/mistral.ts`) call Mistral's
 chat-completions API through that adapter; anything else calls the Anthropic
 SDK. The adapter translates to/from the engine's Anthropic-shaped
 `callModel(messages, tools)` contract, so engine/tools/validator/mock are
@@ -392,7 +508,7 @@ menu of options, instead of calling the tools that build the proposal.
 | `claude-haiku-4-5` | 82% | 97% |
 | `mistral-large-latest` | 79-81% | 92-94% |
 
-The fix was three sentences in `SYSTEM_PROMPT` (`_shared/coach/engine.mjs`)
+The fix was three sentences in `SYSTEM_PROMPT` (`_shared/coach/engine.ts`)
 making the propose-and-confirm contract explicit: the Confirm button IS the
 confirmation, never offer a menu instead of acting, and declining in plain text
 with no tool calls is itself a complete response. Sonnet was already doing all
@@ -523,7 +639,10 @@ built around, not because Mistral was shown to coach badly.
 | `RATE_LIMIT_PER_DAY` | `5` | model-calling rounds per user per day (confirm/result/usage are free); enforced via the atomic `increment_agent_usage` SQL function. A per-user override lives in `profiles.coach_daily_limit` (nullable; NULL → this default) — the premium seam, service-role-writable only |
 | `NEW_USER_RATE_LIMIT_PER_DAY` | `15` | the free daily budget for an account's first 3 days (from `auth.users.created_at`): a new runner's first conversations shape their plan, and a cap of 5 ended one mid-conversation on day one. Only ever raises the budget |
 | — | — | A round whose model call throws (outage, exhausted credits) is refunded (`refundUsage`, compare-and-set on `agent_usage`): the runner got no answer, so it costs no round. A validator-failed round still counts — it was a real answer |
-| `MOCK_LLM` | unset | `1` → canned responses from `_shared/coach/mock.mjs`, zero model calls (CI, local dev) |
+| `COACH_WEEKLY_ALLOWANCE` | unset (off) | **Dormant flag** (`true`/`1`/`on`). Off: everything above applies unchanged and no response carries an allowance. On: free accounts (not premium, no `coach_daily_limit` override) get a weekly allowance of conversations instead of the daily round cap; see "Weekly allowance" below |
+| `COACH_ALLOWANCE_CONVERSATIONS` | `2` | new conversations per free account per week, when the flag is on |
+| `DEBRIEF_DAILY_CAP` | `10` | post-run debriefs per premium runner per UTC day (own ceiling, not the coach budget; `0` switches the debrief off); `DEBRIEF_MODEL` (default `COACH_MODEL`) picks its model |
+| `MOCK_LLM` | unset | `1` → canned responses from `_shared/coach/mock.ts`, zero model calls (CI, local dev) |
 
 The **`usage`** action (authed, no model call, no charge) returns
 `{ used, limit }` — today's spend vs the caller's effective daily budget, read
@@ -532,16 +651,48 @@ from `agent_usage` via the admin client (the table has no client RLS policy).
 `usage` so the chat's footer ring stays live after each send. Driven client-side
 by `coachUsage()` (`src/coach.ts`) on chat open; the ring is `src/modals/CoachUsageRing.tsx`.
 
+### Weekly allowance (free, dormant)
+
+Pure rules in `_shared/coach/allowance.ts` (tests: `src/utils/coachAllowance.test.ts`), wired in
+`coach-agent/index.ts`. Product rationale and the unveil: `docs/monetization.md` ("The coach allowance").
+
+- **A conversation is an `agent_trajectories` row opened by `propose`** (`review_week` null). The server
+  creates it, so a client cannot mint, hide or reset one; users have `select` only on the table. The count is
+  the caller's such rows since the week start, read at the moment of a new `propose`, so it matches what the
+  chat shows.
+- **Spent only by a new `propose`.** Not by `critique` (it continues its conversation), `confirm`, `result`,
+  `usage`, `ping`, or `review` (premium, one per week, never charged). A `propose` whose model never answered
+  deletes its trajectory (alongside the daily refund), so a failure costs nothing.
+- **Week** = Monday 00:00 UTC to the next (`mondayOf`); `resetsAt` rides every answer. The client names the
+  weekday in the runner's own zone.
+- **New-account grace**: inside `NEW_USER_DAYS` (3) nothing is enforced and nothing is counted; counting starts
+  when the grace ends (or the week start, if later). The daily 15 still bounds that first stretch.
+- **Daily cap becomes a safety bound** for governed accounts: `max(free, NEW_USER_RATE_LIMIT_PER_DAY)`. A
+  daily rejection carries `reason: "daily"` so it is told apart from the allowance.
+- **A conversation holds at most 8 rounds** (`ALLOWANCE_MAX_ROUNDS`) for governed accounts, else one open
+  conversation would be unlimited use. The 9th critique answers `CONVERSATION_FULL`.
+- **Concurrency**: after inserting the trajectory, the count is re-read; over the limit, the new row is deleted
+  and the daily charge refunded (two simultaneous proposes cannot both pass).
+- **Wire shape**: `propose`/`critique` responses and the `usage` action carry
+  `allowance: { used, limit, resetsAt }` for governed accounts only (absent for premium, overrides, grace, flag
+  off). Exhausted: `{ error, code: "RATE_LIMIT", reason: "weekly_allowance", allowance }`. The client
+  (`CoachServerError.reason/.allowance`, `CoachChat`) swaps the daily ring for one quiet line and, when spent,
+  a calm message; the Premium link shows only when `isPremium || premiumOpen`. The allowance is a global env switch (never per cohort): off during the cohort phase, on with the global flag (`docs/monetization.md`, "Rollout by feature flag").
+- Tolerates `review_week` missing (42703): every trajectory then counts as a conversation. No migration.
+
 Entry points: every one of them funnels through the hub's single `openCoach`
-seam (`src/RunningCoach.tsx`) — the app header button (global, the primary
-entry), the Dashboard card (the discovery surface, with explanatory copy), the
-per-session "Ask coach" in `PlanSessionRow` (the only one that passes a
+seam (`src/RunningCoach.tsx`; the weekly review has its own `openWeekReview`) — the app header button (global, the primary
+entry), "Something else" in the Change my plan sheet (`ChangePlanSheet`, source
+`"change_plan"`), the per-session "Ask coach" in `PlanSessionRow` (the only one that passes a
 `CoachSessionContext`), and Settings. **All of them are gated on a plan
 existing**, matching the chat's own `showCoach && plan` render gate: with no
 plan there is nothing to edit, so an ungated entry point would open an empty
 overlay. `openCoach` also takes a `CoachSource` used solely for the
 `coach_opened` analytics event (see `docs/telemetry.md`); pass one at any new
-call site.
+call site. Home's coach signal (`docs/monetization.md`, "The coach speaks up") opens the chat through
+`openCoachWith` (source `signal`): `CoachChat`'s `initialDraft` puts a plain user message in the input, so it
+reaches the model as any typed message does and no prompt rule or tool changes for it; the load rule it reads
+is the validator's own `RAMP_FACTOR`/`RAMP_SLACK_KM`.
 
 Prompt caching: on the Anthropic path, one `cache_control` breakpoint on the
 system block caches the stable prefix (tool defs + system prompt) across
@@ -585,7 +736,7 @@ model saw. Memory suggestions are logged separately in
 they are not plan tool calls and do not satisfy plan-adjustment fallback logic.
 
 Run-detail privacy & audit: `get_run_detail` digests are derived server-side
-(`_shared/coach/runDigest.mjs`) from the user's own `run_routes` row, read with
+(`_shared/coach/runDigest.ts`) from the user's own `run_routes` row, read with
 the caller's JWT client (RLS). The digest contains splits, HR zones, and a
 downsampled distance-indexed series — **never GPS coordinates** (the module's
 `flattenTrack` port structurally cannot emit lat/lng; `runDigest.test.ts`
@@ -656,7 +807,7 @@ through `src/coach.ts`.
 - **Golden cases** run in CI with zero API calls, via two complementary
   harnesses over the same `generateProposal` loop:
   - `src/utils/coachGolden.test.ts` — free-text situations through the
-    keyword-based `MOCK_LLM` scripts (`_shared/coach/mock.mjs`), exercising
+    keyword-based `MOCK_LLM` scripts (`_shared/coach/mock.ts`), exercising
     realistic conversational flow.
   - `src/utils/coachAgent.eval.test.ts` — exact scripted tool-call sequences
     per situation (`npm run eval` runs just this file), including the two
@@ -720,7 +871,7 @@ through `src/coach.ts`.
 ## Later phases (designed-for, not built)
 
 - **Event-driven triggers** (a logged run deviating from plan → proactive
-  proposal): a second entry point that reuses the same turn handler.
+  proposal): another entry point shaped like the weekly review above.
 - **Staged auto-approve** per tool type (conservative tools first): the
   per-tool logging in `agent_rounds.tool_calls` and the `outcome` column make
   the graduation data available.

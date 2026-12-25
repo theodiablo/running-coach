@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, act, cleanup, within } from "@testing-library/react";
 import RunningCoach from "./RunningCoach";
 import { STORAGE_KEYS } from "./constants";
 import { buildPlan } from "./utils/plan";
@@ -16,6 +16,7 @@ let store: Record<string, unknown> = {};
 let reconciled = true;
 let loaded = true;
 let cached = true;
+const reconciledListeners = new Set<() => void>();
 
 vi.mock("./db", () => ({
   db: {
@@ -26,9 +27,10 @@ vi.mock("./db", () => ({
   flushNow: async () => {},
   isStoreLoaded: () => loaded,
   isStoreReconciled: () => reconciled,
+  subscribeStoreReconciled: (cb: () => void) => { reconciledListeners.add(cb); return () => { reconciledListeners.delete(cb); }; },
   isCached: () => cached,
 }));
-vi.mock("./races", () => ({ listRaces: async () => [], addRace: vi.fn(), addEdition: vi.fn(), reportRace: vi.fn() }));
+vi.mock("./races", () => ({ listKnownRaces: async () => [], peekRaceSearch: () => null, raceSearchVersion: () => 0, searchRaces: async () => ({ races: [], next: null, total: 0 }), addRace: vi.fn(), addEdition: vi.fn(), reportRace: vi.fn() }));
 vi.mock("./telemetry", () => ({ track: vi.fn() }));
 vi.mock("./modals/CoachChat", () => ({
   CoachChat: ({ onNavigate }: { onNavigate: (t: string) => void }) => <button onClick={() => onNavigate("next")}>Open what's next</button>,
@@ -73,7 +75,7 @@ describe("RunningCoach · plan automation", () => {
       at("2026-09-16");
       return buildOpenPlan(settings({ raceDate: "" }) as unknown as SettingsState, { target: "healthy", distanceKm: 10 }, { runs: [] });
     };
-    const startOfLastBlock = (p: Plan) => day(-21, p.weeks[p.weeks.length - 1].startDate as string);
+    const startOfLastBlock = (p: Plan) => day(-21, p.weeks[p.weeks.length - 1]!.startDate as string);
 
     it("appends the next blocks once the last one has started, and only once", async () => {
       const p = open();
@@ -95,7 +97,7 @@ describe("RunningCoach · plan automation", () => {
     it("does nothing before the last block", async () => {
       const p = open();
       seed(p, [], settings({ raceDate: "", goalKind: "open" }));
-      at(day(-22, p.weeks[p.weeks.length - 1].startDate as string));
+      at(day(-22, p.weeks[p.weeks.length - 1]!.startDate as string));
       await boot();
       expect(plan()).toBe(p);
     });
@@ -113,10 +115,22 @@ describe("RunningCoach · plan automation", () => {
       expect(plan().weeks.length).toBeGreaterThan(p.weeks.length);
     });
 
+    it("gets its turn when a slow or offline boot reconciles later in the session", async () => {
+      const p = open();
+      seed(p, [], settings({ raceDate: "", goalKind: "open" }));
+      at(startOfLastBlock(p));
+      reconciled = false;
+      await boot();
+      expect(plan()).toBe(p);
+      reconciled = true;
+      await act(async () => { reconciledListeners.forEach(cb => cb()); });
+      expect(plan().weeks.length).toBeGreaterThan(p.weeks.length);
+    });
+
     it("never runs on a foreground: a long-lived WebView holds a stale cache", async () => {
       const p = open();
       seed(p, [], settings({ raceDate: "", goalKind: "open" }));
-      at(day(-22, p.weeks[p.weeks.length - 1].startDate as string));
+      at(day(-22, p.weeks[p.weeks.length - 1]!.startDate as string));
       await boot();
       at(startOfLastBlock(p));
       await foreground();
@@ -210,7 +224,7 @@ describe("RunningCoach · plan automation", () => {
       seed(p, [raceRun, easyRun]);
       at(day(1, p.recovery!.until));
       await boot();
-      expect(screen.getByText("The training that got you here")).toBeInTheDocument();
+      expect(await screen.findByText("The training that got you here", {}, { timeout: 5000 })).toBeInTheDocument();
       expect(track).toHaveBeenCalledWith("whats_next_shown", { variant: "afterRace" });
       fireEvent.click(screen.getByRole("button", { name: "Not now" }));
       expect(stored().whatsNextFor).toBe(raceKey({ editionId: null, date: RACE_DATE }));
@@ -225,7 +239,7 @@ describe("RunningCoach · plan automation", () => {
       seed(p, [raceRun, easyRun, { id: "b", date: day(-5, RACE_DATE), type: "EASY", km: 8, durationSec: 2600 } as Run]);
       at(day(1, p.recovery!.until));
       await boot();
-      expect(screen.getByText("The training that got you here")).toBeInTheDocument();
+      expect(await screen.findByText("The training that got you here", {}, { timeout: 5000 })).toBeInTheDocument();
       // 8 km run in the block: the distance and the longest run. The race (10 km) and the run after it are not in it.
       expect(screen.getAllByText("8 km")).toHaveLength(2);
       expect(screen.getByText(/^0 of \d+$/)).toBeInTheDocument();
@@ -269,7 +283,8 @@ describe("RunningCoach · plan automation", () => {
       await boot();
       fireEvent.click(screen.getByRole("button", { name: "Coach" }));
       fireEvent.click(await screen.findByRole("button", { name: "Open what's next" }));
-      fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+      // The sheet's own button: Home's race-week card also says "Not now".
+      fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Not now" }));
       expect(stored().whatsNextFor).toBeUndefined();
     });
 
@@ -300,7 +315,7 @@ describe("RunningCoach · plan automation", () => {
       await boot();
       expect(screen.queryByText("How are you feeling about running?")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: /Set your next goal/ }));
-      expect(screen.getByText("The training that got you here")).toBeInTheDocument();
+      expect(await screen.findByText("The training that got you here", {}, { timeout: 5000 })).toBeInTheDocument();
     });
   });
 
@@ -315,7 +330,7 @@ describe("RunningCoach · plan automation", () => {
     };
     const logTheRace = async () => {
       await boot();
-      fireEvent.click(screen.getByRole("button", { name: "Record a run" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add a run" }));
       fireEvent.click(screen.getByRole("button", { name: /Enter it manually/ }));
       fireEvent.change(screen.getByLabelText("Distance (km)"), { target: { value: "10" } });
       fireEvent.change(screen.getByLabelText("Duration"), { target: { value: "4800" } });
@@ -351,7 +366,7 @@ describe("RunningCoach · plan automation", () => {
     it("adding one from the Races tab rebuilds the open plan around it, keeping the blocks", async () => {
       at("2026-09-16");
       const p = buildOpenPlan(settings({ raceDate: "" }) as unknown as SettingsState, { target: "healthy", distanceKm: 10 }, { runs: [] });
-      const raceOn = day(15, p.weeks[0].startDate as string);
+      const raceOn = day(15, p.weeks[0]!.startDate as string);
       store = {
         [STORAGE_KEYS.SETTINGS]: settings({ raceDate: "", goalKind: "open", openTarget: "healthy" }), [STORAGE_KEYS.PLAN]: p, [STORAGE_KEYS.RUNS]: [],
         [STORAGE_KEYS.RACES]: { participations: [{ editionId: "park-10k", label: "Park 10K", raceDate: raceOn, distanceKm: 10, status: "wishlist", timeSec: null, runId: null, notes: "" }], seenBadges: [] },

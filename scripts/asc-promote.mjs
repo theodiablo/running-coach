@@ -20,8 +20,10 @@
 //   DRY_RUN            "true" = resolve and print the plan, change nothing
 
 import crypto from "node:crypto";
+import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkBuildCrashes } from "../supabase/functions/_shared/crashes.ts";
 
 const API = "https://api.appstoreconnect.apple.com/v1";
 
@@ -61,7 +63,17 @@ export function buildReadiness(b, target) {
   if (target !== "testflight") return "ready";
   const states = [b.internalBuildState, b.externalBuildState];
   if (states.includes("PROCESSING_EXCEPTION")) throw new Error(`TestFlight processing failed for build ${buildLabel(b)}.`);
+  if (!hasBetaDetail(b)) return "wait";
   return states.includes("PROCESSING") ? "wait" : "ready";
+}
+
+/** The `/builds` include sometimes omits a build's beta detail; an unknown TestFlight state is not a ready one. */
+export const hasBetaDetail = (b) => b.internalBuildState !== undefined || b.externalBuildState !== undefined;
+
+/** Folds a `GET /builds/{id}/buildBetaDetail` response into a normalized build. */
+export function withBetaDetail(b, detail) {
+  const a = detail?.data?.attributes;
+  return a ? { ...b, internalBuildState: a.internalBuildState, externalBuildState: a.externalBuildState } : b;
 }
 
 /** The build to promote: newest unexpired upload matching the optional version/build number. */
@@ -106,10 +118,31 @@ export function planAppStoreVersion(versions, versionString, buildId) {
   const editable = versions.find((v) => EDITABLE.has(stateOf(v)));
   if (editable) return { action: "rename", version: editable };
   const inFlight = versions.find((v) => !RELEASED.has(stateOf(v)));
-  if (inFlight) {
-    throw new Error(`App Store version ${inFlight.versionString} is ${stateOf(inFlight)}; release or remove it before submitting ${versionString}.`);
-  }
+  if (inFlight) throw new Error(inFlightMessage(inFlight, versionString));
   return { action: "create" };
+}
+
+/** Another version Apple still holds (not editable, not released) blocks submitting `versionString`; undefined when none. */
+export const findBlockingVersion = (versions, versionString) =>
+  versions.find((v) => v.versionString !== versionString && !EDITABLE.has(stateOf(v)) && !RELEASED.has(stateOf(v)));
+
+export const inFlightMessage = (v, versionString) =>
+  `App Store version ${v.versionString} is ${stateOf(v)}; release or remove it before submitting ${versionString}. Apple allows one version in flight: release it, or remove it from review in App Store Connect (App Store > the version > Remove from Review), then re-run. Nothing was changed.`;
+
+/** The Beta App Review refusal Apple gives while the app's first review is pending; any other error is not this. */
+export const isSubmissionLimit = (err) => err?.status === 422 && /submission limit has been reached/i.test(err.message ?? "");
+
+/** The job summary (markdown) for one outcome. */
+export function renderSummary({ target, version, build, outcome, did = [], note }) {
+  const what = version ? `${version}${build ? ` (${build})` : ""}` : "no build resolved";
+  return [
+    `### Promote iOS: ${target}`,
+    `- Build: ${what}`,
+    `- Outcome: ${outcome}`,
+    ...did.map((d) => `- Done: ${d}`),
+    ...(note ? [`- ${note}`] : []),
+    "",
+  ].join("\n");
 }
 
 /** The open review submission to add the version to, if any. Apple allows one in progress per platform. */
@@ -144,13 +177,14 @@ function tokenFactory({ keyId, issuerId, p8 }) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function main(env) {
+async function main(env, report) {
   const p8 = Buffer.from(env.ASC_API_KEY_P8_BASE64 || "", "base64").toString("utf8");
   if (!env.ASC_API_KEY_ID || !env.ASC_API_ISSUER_ID || !p8.includes("BEGIN PRIVATE KEY")) {
     throw new Error("ASC_API_KEY_P8_BASE64 / ASC_API_KEY_ID / ASC_API_ISSUER_ID are not all set.");
   }
   const target = env.TARGET || "testflight";
   if (!["testflight", "production"].includes(target)) throw new Error(`Unknown target '${target}'.`);
+  report.target = target;
   const dryRun = env.DRY_RUN === "true";
   const draft = env.DRAFT === "true";
   const notes = notesFromInput(env.RELEASE_NOTES);
@@ -197,7 +231,21 @@ async function main(env) {
   });
   const write = async (what, method, path, body) => {
     console.log(`${dryRun ? "[dry run] would " : ""}${what}`);
-    return dryRun ? { data: {} } : call(method, path, body);
+    const res = dryRun ? { data: {} } : await call(method, path, body);
+    if (!dryRun) report.did.push(what);
+    return res;
+  };
+  const listVersions = async () => {
+    const page = await call("GET", `/apps/${app.id}/appStoreVersions?filter[platform]=IOS&include=build&limit=200`);
+    return (page.data ?? []).map((v) => ({ id: v.id, buildId: v.relationships?.build?.data?.id, ...v.attributes }));
+  };
+  // Fail fast, before the processing wait: Apple allows one version in flight.
+  let prechecked = false;
+  const precheck = async (versionString) => {
+    if (target !== "production" || prechecked || !versionString) return;
+    prechecked = true;
+    const blocking = findBlockingVersion(await listVersions(), versionString);
+    if (blocking) throw new Error(inFlightMessage(blocking, versionString));
   };
 
   const apps = await call("GET", `/apps?filter[bundleId]=${encodeURIComponent(bundleId)}`);
@@ -218,20 +266,40 @@ async function main(env) {
   const wanted = [version, buildNumber && `(${buildNumber})`].filter(Boolean).join(" ") || "a build";
   if (!version && !buildNumber) console.log("No version given: promoting the newest build App Store Connect already lists.");
 
+  report.version = version;
+  report.build = buildNumber;
+  await precheck(version);
+
   const deadline = Date.now() + waitMin * 60_000;
   let build;
+  let loggedDetail = false;
   for (;;) {
     build = pickBuild(normalizeBuilds(await call("GET", `/builds?${query}`)), { version, build: buildNumber });
+    if (build && target === "testflight" && build.processingState === "VALID" && !hasBetaDetail(build)) {
+      const detail = await optional(`/builds/${build.id}/buildBetaDetail`);
+      if (!loggedDetail) console.log(`Beta detail missing from /builds; direct read: ${JSON.stringify(detail?.data ?? null)}`);
+      loggedDetail = true;
+      build = withBetaDetail(build, detail);
+    }
+    if (build?.version) await precheck(build.version);
     if (build && buildReadiness(build, target) === "ready" && build.version) break;
     if (Date.now() > deadline) {
-      throw new Error(build ? `Build ${buildLabel(build)} is still processing after ${waitMin} min.` : `${wanted} hasn't reached App Store Connect after ${waitMin} min.`);
+      if (!build) throw new Error(`${wanted} hasn't reached App Store Connect after ${waitMin} min.`);
+      const why = target === "testflight" && build.processingState === "VALID" && !hasBetaDetail(build) ? "has no TestFlight state" : "is still processing";
+      throw new Error(`Build ${buildLabel(build)} ${why} after ${waitMin} min.`);
     }
-    console.log(build ? `Build ${buildLabel(build)} is processing; waiting...` : `Waiting for ${wanted} to reach App Store Connect...`);
+    console.log(!build ? `Waiting for ${wanted} to reach App Store Connect...`
+      : hasBetaDetail(build) || target !== "testflight" ? `Build ${buildLabel(build)} is processing; waiting...`
+        : `Build ${buildLabel(build)} has no TestFlight state yet; waiting...`);
     await sleep(60_000);
   }
+  report.version = build.version;
+  report.build = build.build;
   console.log(`Promoting build ${buildLabel(build)} to ${target}.`);
+  if (target === "production") await checkBuildCrashes(env, { build: build.build, os: "iOS", buildLabel: buildLabel(build) });
 
   if (target === "testflight") {
+    let waitingOnApple = false;
     const groupsPage = await call("GET", `/apps/${app.id}/betaGroups?limit=200`);
     const groups = pickGroups((groupsPage.data ?? []).map((g) => ({ id: g.id, ...g.attributes })), env.BETA_GROUPS);
 
@@ -257,9 +325,16 @@ async function main(env) {
     if (groups.some((g) => !g.isInternalGroup)) {
       const state = build.externalBuildState;
       if (state === "READY_FOR_BETA_SUBMISSION") {
-        await write("submit the build for Beta App Review", "POST", "/betaAppReviewSubmissions", {
-          data: { type: "betaAppReviewSubmissions", relationships: { build: { data: { type: "builds", id: build.id } } } },
-        });
+        try {
+          await write("submit the build for Beta App Review", "POST", "/betaAppReviewSubmissions", {
+            data: { type: "betaAppReviewSubmissions", relationships: { build: { data: { type: "builds", id: build.id } } } },
+          });
+        } catch (err) {
+          // Expected while the app's first review is pending; the groups below are still added.
+          if (!isSubmissionLimit(err)) throw err;
+          waitingOnApple = true;
+          console.log(`Beta App Review refused the submission: ${err.message}`);
+        }
       } else if (BETA_REVIEWED.has(state)) {
         console.log(`Beta App Review: build is ${state}.`);
       } else {
@@ -277,15 +352,23 @@ async function main(env) {
         data: [{ type: "builds", id: build.id }],
       });
     }
+    if (waitingOnApple) {
+      const msg = "TestFlight: waiting on Apple's review. Beta App Review refused the submission (limit reached while the app's first review is pending); the build is in the groups and internal testers have it, external testers get it once Apple approves. Not a failure: don't re-run.";
+      console.log(`::warning::${msg}`);
+      report.outcome = "waiting on Apple's review (TestFlight)";
+      report.note = "TestFlight: waiting on Apple's review. Internal testers have the build; external testers wait on Apple. No re-run needed.";
+      return;
+    }
     console.log(dryRun ? "Dry run: nothing changed." : `Done. Testers in ${groups.map((g) => g.name).join(", ")} get it once any beta review clears.`);
+    report.outcome = dryRun ? "dry run, nothing changed" : "build is with the testers (any beta review still pending)";
     return;
   }
 
-  const versionsPage = await call("GET", `/apps/${app.id}/appStoreVersions?filter[platform]=IOS&include=build&limit=200`);
-  const versions = (versionsPage.data ?? []).map((v) => ({ id: v.id, buildId: v.relationships?.build?.data?.id, ...v.attributes }));
+  const versions = await listVersions();
   const plan = planAppStoreVersion(versions, build.version, build.id);
   if (plan.action === "submitted") {
     console.log(`App Store version ${build.version} already carries this build and is ${stateOf(plan.version)}; nothing to do.`);
+    report.outcome = `already ${stateOf(plan.version)}, nothing to do`;
     return;
   }
   const releaseType = env.RELEASE_TYPE === "manual" ? "MANUAL" : "AFTER_APPROVAL";
@@ -301,7 +384,10 @@ async function main(env) {
     console.log(`App Store version ${build.version} is already in an unsent review submission; sending it.`);
   } else {
     asv = await prepareVersion(plan);
-    if (!asv) return;
+    if (!asv) {
+      report.outcome = dryRun ? "dry run, nothing changed" : "version prepared, not submitted (draft)";
+      return;
+    }
   }
 
   async function prepareVersion({ action, version: existing }) {
@@ -397,11 +483,25 @@ async function main(env) {
     data: { type: "reviewSubmissions", id: submission.id, attributes: { submitted: true } },
   });
   console.log(dryRun ? "Dry run: nothing changed." : `Submitted ${build.version} (${build.build}) for App Review, release ${releaseType}.`);
+  report.outcome = dryRun ? "dry run, nothing changed" : `submitted for App Review, release ${releaseType}`;
+}
+
+function writeSummary(env, report) {
+  if (!env.GITHUB_STEP_SUMMARY) return;
+  try {
+    appendFileSync(env.GITHUB_STEP_SUMMARY, renderSummary({ ...report, outcome: report.outcome ?? "failed" }));
+  } catch {
+    // the summary is a courtesy, never a failure
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main(process.env).catch((err) => {
-    console.error(`::error::${err.message}`);
-    process.exit(1);
-  });
+  const report = { target: process.env.TARGET || "testflight", did: [] };
+  main(process.env, report)
+    .then(() => writeSummary(process.env, report))
+    .catch((err) => {
+      console.error(`::error::${err.message}`);
+      writeSummary(process.env, { ...report, outcome: "failed", note: err.message });
+      process.exit(1);
+    });
 }

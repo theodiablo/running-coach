@@ -25,15 +25,23 @@ const loaders: Record<LangId, () => Promise<{ default: object }>> = {
   fr: () => import("./locales/fr"),
 };
 
+// fr/es short months end in a period ("14 oct."), so a sentence closing on a date would show two.
+const onePeriod = {
+  type: "postProcessor" as const,
+  name: "onePeriod",
+  process: (value: string) => typeof value === "string" ? value.replace(/([^.])\.\.(?!\.)/g, "$1.") : value,
+};
+
 export function initI18n(initial: LangId): Promise<void> {
   // With inline resources and no backend plugin this init is synchronous, so
   // t() works immediately — main.tsx calls it before createRoot.
-  void i18n.use(initReactI18next).init({
+  void i18n.use(initReactI18next).use(onePeriod).init({
     lng: "en",
     fallbackLng: "en",
     resources: { en: { translation: en } },
     interpolation: { escapeValue: false }, // React escapes already
     returnNull: false,
+    postProcess: ["onePeriod"],
   });
   if (typeof document !== "undefined") document.documentElement.lang = "en";
   // Boot detection must not persist the browser language to localStorage; only an explicit
@@ -63,20 +71,34 @@ export async function setLocale(lang: LangId, opts: { persist?: boolean } = {}):
 }
 
 export const currentLang = (): LangId => (isLangId(i18n.language) ? i18n.language : "en");
-export const currentLocaleTag = (): string => LOCALE_TAG[currentLang()];
+export const localeTagOf = (lang: LangId): string => LOCALE_TAG[lang];
+export const currentLocaleTag = (): string => localeTagOf(currentLang());
+
+// Loads a bundle without switching the active language: the public card page
+// draws in the runner's locale and leaves the visitor's alone. Read it with i18n.getFixedT(lang).
+export async function loadLocaleBundle(lang: LangId): Promise<boolean> {
+  if (!isLangId(lang)) return false;
+  try {
+    if (!i18n.hasResourceBundle(lang, "translation")) i18n.addResourceBundle(lang, "translation", (await loaders[lang]()).default);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Short localized weekday label for a Monday-based index 0–6 (the DAYS order).
 // Derived via Intl so there is nothing to hand-translate. 2024-01-01 is a Monday.
 const dayCache = new Map<string, string[]>();
-export function dayName(i: number): string {
-  const tag = currentLocaleTag();
+export const dayName = (i: number): string => dayNameIn(i, currentLang());
+export function dayNameIn(i: number, lang: LangId): string {
+  const tag = localeTagOf(lang);
   let names = dayCache.get(tag);
   if (!names) {
     const fmt = new Intl.DateTimeFormat(tag, { weekday: "short", timeZone: "UTC" });
     names = Array.from({ length: 7 }, (_, d) => fmt.format(new Date(Date.UTC(2024, 0, 1 + d))));
     dayCache.set(tag, names);
   }
-  return names[((i % 7) + 7) % 7];
+  return names[((i % 7) + 7) % 7]!;
 }
 
 // Bound t for non-hook call sites (class components, pure utility modules).

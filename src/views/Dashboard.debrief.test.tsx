@@ -20,7 +20,7 @@ const raceSess = (date: string, extra: Record<string, unknown> = {}) =>
   ({ id: "race", date, type: "RACE", desc: "Race Day 10km", km: 10, pace: 300, editionId: null, ...extra });
 
 const planOf = (sessions: Record<string, unknown>[]) =>
-  ({ raceDate: String(sessions[0].date), weeks: [{ weekNumber: 1, startDate: "2026-03-09", phase: "RACE", sessions }] } as unknown as Plan);
+  ({ raceDate: String(sessions[0]!.date), weeks: [{ weekNumber: 1, startDate: "2026-03-09", phase: "RACE", sessions }] } as unknown as Plan);
 
 const settingsOf = (raceDate: string, extra: Record<string, unknown> = {}) =>
   ({ raceDate, distanceKm: 10, goalSec: 3000, targetEditionId: null, ...extra }) as unknown as SettingsState;
@@ -54,10 +54,9 @@ describe("Dashboard · before the race", () => {
     expect(screen.queryByText(/0:00/)).toBeNull();
   });
 
-  it("keeps the countdown card and the coach card", () => {
+  it("keeps the countdown card", () => {
     renderDash({ plan: planOf([raceSess(FUTURE_RACE)]), settings: settingsOf(FUTURE_RACE) });
     expect(screen.getByText("days to go")).toBeInTheDocument();
-    expect(screen.getByText("Adjust your plan with your coach")).toBeInTheDocument();
   });
 });
 
@@ -72,7 +71,6 @@ describe("Dashboard · the debrief question", () => {
     expect(screen.getByText("How did City 10K 2026 go?")).toBeInTheDocument();
     expect(screen.queryByText("days to go")).toBeNull();
     expect(screen.queryByText("All upcoming sessions done!")).toBeNull();
-    expect(screen.queryByText("Adjust your plan with your coach")).toBeNull();
   });
 
   it("asks a plainer question for a race the catalogue doesn't know", () => {
@@ -137,13 +135,13 @@ describe("Dashboard · the result", () => {
 
   it("praises a time inside the goal", () => {
     settled({ settings: settingsOf(RACE_DATE, { goalSec: 3000 }) });
-    expect(screen.getByText(/48:20, inside your 50:00 goal/)).toHaveClass("text-emerald-300");
+    expect(screen.getByText(/48:20, inside your 50:00 goal/)).toHaveClass("text-ok-fg");
   });
 
   it("is kind about a time over the goal, in amber and never red", () => {
     settled({ settings: settingsOf(RACE_DATE, { goalSec: 2700 }) });
     const line = screen.getByText(/48:20 against your 45:00 goal/);
-    expect(line).toHaveClass("text-amber-300");
+    expect(line).toHaveClass("text-warn-fg");
     expect(line.className).not.toMatch(/red/);
   });
 
@@ -165,7 +163,6 @@ describe("Dashboard · choosing what's next", () => {
   it("offers the next goal and the race list, with no urgency", () => {
     const props = choosing();
     expect(screen.queryByText("All upcoming sessions done!")).toBeNull();
-    expect(screen.queryByText("Adjust your plan with your coach")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Set your next goal/ }));
     expect(props.openPlanGoalEdit).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: /Browse races/ }));

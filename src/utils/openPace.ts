@@ -13,8 +13,8 @@ export const ANCHOR_WINDOW_DAYS = 56;
 const MIN_EFFORT_KM = 3;
 
 type AnchorRun = {
-  date?: string; km?: number; type?: string; durationSec?: number; elevation?: number | null;
-  bestEfforts?: Record<string, number>;
+  date?: string; km?: number; type?: string; durationSec?: number; elevation?: number | null | undefined;
+  bestEfforts?: Record<string, number> | undefined;
 };
 
 const recentRunning = (runs: AnchorRun[] | undefined, today: Date) => {

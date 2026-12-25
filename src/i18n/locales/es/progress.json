@@ -1,6 +1,6 @@
 {
   "tabs": {
-    "log": "Registro",
+    "log": "Historial",
     "stats": "Estadísticas",
     "badges": "Insignias"
   },
@@ -26,12 +26,14 @@
     "thisWeek": "Esta semana",
     "lastWeek": "La semana pasada",
     "weekRange": "{{from}} – {{to}}",
-    "weekKm": "{{km}} km"
+    "weekKm": "{{km}} km",
+    "bringRuns": "¿Ya tienes entrenamientos en un reloj o en otra app? Tráelos"
   },
   "stats": {
     "title": "Estadísticas",
     "empty": "Registra algunos entrenamientos para ver tus estadísticas.",
     "totalsCaption": "Totales del periodo seleccionado",
+    "periodLabel": "Periodo",
     "period": {
       "4w": "4 sem",
       "12w": "12 sem",
@@ -63,7 +65,8 @@
       "km": "{{v}} km",
       "m": "{{v}} m",
       "perKm": "{{v}}/km"
-    }
+    },
+    "trends": "Ritmo y desnivel a lo largo del tiempo"
   },
   "detail": {
     "series": {
@@ -80,7 +83,6 @@
     "readout": {
       "hint": "Pasa o toca el gráfico para inspeccionar un punto."
     },
-    "noRoute": "No se registró ninguna ruta para este entrenamiento.",
     "zones": {
       "title": "Tiempo por zona de frecuencia cardíaca",
       "zone": "Zona {{n}}"
@@ -99,7 +101,8 @@
       "avgPace": "Ritmo medio",
       "elevation": "Desnivel",
       "avgHr": "FC media",
-      "maxHr": "FC máx"
+      "maxHr": "FC máx",
+      "effort": "Esfuerzo"
     },
     "hrPartial": "El sensor se desconectó: la frecuencia cardíaca solo cubre el {{pct}}% de este entrenamiento.",
     "runWalk": {
@@ -116,14 +119,14 @@
     "subtitle": "Calculadas a partir de tu mejor entrenamiento del periodo seleccionado",
     "needRun": "Registra un entrenamiento de 3 km o más para estimar tus tiempos de carrera.",
     "distanceKm": "{{d}} km",
-    "bestEffortEstimate": "Estimación según el mejor esfuerzo",
-    "hrEstimate": "Estimación según la FC",
+    "bestEffortEstimate": "Según tu mejor entrenamiento",
+    "hrEstimate": "Según tu frecuencia cardíaca",
     "pacePerKm": "{{pace}}/km",
     "runSummary": "({{km}} km en {{dur}})",
     "runSummaryClimb": "({{km}} km en {{dur}}, {{climb}} m de desnivel)",
-    "bestEffortExplainer": "<0>Mejor esfuerzo</0> proyecta tu entrenamiento más sólido {{run}} a cada distancia con la fórmula de Riegel.",
-    "hrExplainer": "<0>Modelo de FC</0> relaciona tu ritmo con la frecuencia cardíaca en {{n}} entrenamientos y extrapola al esfuerzo de umbral (~{{thr}} ppm). Así también cuentan los rodajes suaves bien gestionados, no solo tu día más rápido.",
-    "hrExplainerCapped": "<0>Modelo de FC</0> relaciona tu ritmo con la frecuencia cardíaca en {{n}} entrenamientos y lo lee a ~{{thr}} ppm, el máximo que permiten tus datos más allá de tu esfuerzo más intenso. Registra una sesión más exigente para proyectar hasta el umbral (~{{full}} ppm).",
+    "bestEffortExplainer": "<0>Según tu mejor entrenamiento</0>: tu entrenamiento más sólido {{run}}, proyectado a cada distancia con la fórmula de Riegel.",
+    "hrExplainer": "<0>Según tu frecuencia cardíaca</0>: comparamos tu ritmo con tu frecuencia cardíaca en {{n}} entrenamientos y extrapolamos al esfuerzo de umbral (~{{thr}} ppm). Así también cuentan los rodajes suaves bien gestionados, no solo tu día más rápido.",
+    "hrExplainerCapped": "<0>Según tu frecuencia cardíaca</0>: comparamos tu ritmo con tu frecuencia cardíaca en {{n}} entrenamientos y lo leemos a ~{{thr}} ppm, el máximo que permiten tus datos más allá de tu esfuerzo más intenso. Registra una sesión más exigente para proyectar hasta el umbral (~{{full}} ppm).",
     "hrLockedNoData": "La estimación basada en la FC necesita tu FC máxima en Ajustes y entrenamientos registrados con una FC media. Ninguno la tiene todavía.",
     "hrLockedFew": "La estimación basada en la FC necesita {{runs}} entrenamiento(s) más con FC media en este periodo. Amplía el periodo de arriba si tienes otros más antiguos.",
     "hrLockedSpread": "Tus entrenamientos con FC están todos al mismo esfuerzo. Unos {{bpm}} bpm más de diferencia entre el más suave y el más intenso desbloquean la estimación basada en la FC.",
@@ -148,7 +151,7 @@
     },
     "racesHeading": "Tus próximas carreras",
     "yourRace": "Tu carrera",
-    "goalRace": "CARRERA OBJETIVO",
+    "goalRace": "Carrera objetivo",
     "raceToday": "hoy",
     "raceTomorrow": "mañana",
     "inDays": "en {{n}} días",
@@ -161,7 +164,8 @@
     "gapLevel": "justo en el punto",
     "climbUnknown": "Proyectado en llano: no tenemos ningún desnivel registrado para esta carrera.",
     "addClimb": "Añadir desnivel",
-    "gradeNote": "Los entrenamientos se ajustan por desnivel. Los tiempos mostrados son para un recorrido llano, salvo en una tarjeta de carrera con desnivel conocido."
+    "gradeNote": "Los entrenamientos se ajustan por desnivel. Los tiempos mostrados son para un recorrido llano, salvo en una tarjeta de carrera con desnivel conocido.",
+    "howWorked": "De qué entrenamientos salen"
   },
   "zones": {
     "title": "Zonas de frecuencia cardíaca",
@@ -188,8 +192,6 @@
     "runLine": "{{date}} · {{km}} km",
     "avgHrLabel": "FC media: ",
     "bpmValue": "{{bpm}} ppm",
-    "restLabel": "{{bpm}} ppm (reposo)",
-    "maxLabel": "{{bpm}} ppm (máx)",
     "info": {
       "title": "Cómo funcionan tus zonas",
       "label": "¿Cómo se calculan?",
@@ -229,5 +231,51 @@
     "s3Title": "3 · Duración y distancia de cada sesión",
     "s3Body": "Tu día disponible más largo se convierte en la <0>tirada larga</0>; su distancia aumenta cada semana. Los demás días se convierten en sesiones de <1>calidad</1>: suaves durante la base y la descarga, y de tempo o series durante el desarrollo.",
     "footer": "Cambiar el objetivo, la fecha, el desnivel o los días de entrenamiento y regenerar reconstruye todo el calendario desde cero."
+  },
+  "compare": {
+    "title": "Comparar periodos",
+    "preset": {
+      "4w": "4 semanas",
+      "12w": "12 semanas",
+      "yoy": "Año"
+    },
+    "presetLong": {
+      "4w": "Las últimas 4 semanas frente a las 4 anteriores",
+      "12w": "Las últimas 12 semanas frente a las 12 anteriores",
+      "yoy": "Este año frente al pasado, mismas fechas"
+    },
+    "noEarlier": "No hay entrenamientos en el periodo anterior, así que no hay nada que comparar. Sigue así y se irá llenando.",
+    "metric": "Medida",
+    "change": "Cambio",
+    "metrics": {
+      "km": "Distancia",
+      "runs": "Entrenamientos",
+      "timeSec": "Tiempo",
+      "longestKm": "El más largo",
+      "paceSecPerKm": "Ritmo medio",
+      "avgHr": "FC media"
+    }
+  },
+  "pbProgression": {
+    "title": "Progreso de marcas personales",
+    "estimate": "estimación",
+    "estimateNote": "Estimación: calculada con el ritmo medio del entrenamiento, no medida durante el recorrido.",
+    "firstOnly": "Primera vez en el tablero: {{time}} el {{date}}. Tu próxima marca más rápida aparecerá aquí.",
+    "total": "{{gain}} más rápido desde la primera: {{from}} a {{to}}."
+  },
+  "yearReview": {
+    "title": "Resumen del año",
+    "metrics": {
+      "runs": "Entrenamientos",
+      "km": "Distancia",
+      "timeSec": "Tiempo",
+      "elevation": "Desnivel positivo",
+      "longestKm": "Entrenamiento más largo",
+      "busiestMonth": "Mes con más actividad",
+      "activeWeeks": "Semanas con actividad",
+      "pbs": "Marcas personales logradas"
+    },
+    "cross_other": "El tiempo incluye {{count}} sesiones de entrenamiento cruzado.",
+    "cross_one": "El tiempo incluye {{count}} sesión de entrenamiento cruzado."
   }
 }

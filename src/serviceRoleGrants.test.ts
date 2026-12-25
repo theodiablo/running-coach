@@ -34,12 +34,12 @@ function grantedToServiceRole(): Map<string, Set<Priv>> {
   for (const f of readdirSync(MIGRATIONS_DIR).filter((n) => n.endsWith(".sql")).sort()) {
     const sql = stripSqlComments(readFileSync(join(MIGRATIONS_DIR, f), "utf8"));
     for (const [, privs, targets, roles] of sql.matchAll(GRANT)) {
-      if (!/\bservice_role\b/i.test(roles)) continue;
-      if (/^\s*(function|all\s+(tables|functions|sequences)|schema|sequence)\b/i.test(targets)) continue;
-      const list = /^\s*all(\s+privileges)?\s*$/i.test(privs)
+      if (!/\bservice_role\b/i.test(roles!)) continue;
+      if (/^\s*(function|all\s+(tables|functions|sequences)|schema|sequence)\b/i.test(targets!)) continue;
+      const list = /^\s*all(\s+privileges)?\s*$/i.test(privs!)
         ? ALL
-        : privs.split(",").map((p) => p.trim().toUpperCase() as Priv).filter((p) => ALL.includes(p));
-      for (const t of targets.split(",")) {
+        : privs!.split(",").map((p) => p.trim().toUpperCase() as Priv).filter((p) => ALL.includes(p));
+      for (const t of targets!.split(",")) {
         const name = t.trim().replace(/^public\./i, "").replace(/"/g, "");
         const set = granted.get(name) ?? new Set<Priv>();
         list.forEach((p) => set.add(p));
@@ -71,13 +71,13 @@ function serviceRoleUses(): Use[] {
   for (const file of sourceFiles) {
     const src = readFileSync(file, "utf8");
     for (const m of src.matchAll(FROM)) {
-      const receiver = m[1];
+      const receiver = m[1]!;
       if (USER_CLIENTS.has(receiver) || receiver === "storage" || receiver === "Array") continue;
       const rest = src.slice(m.index! + m[0].length);
       const end = rest.search(/;|\n\s*\n/);
       uses.push({
         file: relative(ROOT, file),
-        table: m[3],
+        table: m[3]!,
         privs: needed(rest.slice(0, end === -1 ? undefined : end)),
       });
     }

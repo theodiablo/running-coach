@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Check, Link2, Loader, RefreshCw } from "lucide-react";
 import { shareLinkState } from "../live/shareLink";
 import type { ShareLinkHandle } from "../hooks/useShareLink";
 import { ShareLinkConfirm } from "./ShareLinkConfirm";
+import { NotSentTag } from "./NotSentTag";
+import { Button } from "./ui/Button";
+import { TextButton } from "./ui/TextButton";
 
 type ShareLinkPanelProps = {
   link: ShareLinkHandle;
@@ -15,54 +18,73 @@ type ShareLinkPanelProps = {
   // Off where the surrounding screen already explains the link (onboarding).
   confirmCreate?: boolean;
   onSent?: () => void;
+  // Amber "not sent yet" tag above the link (showNotSentTag decides).
+  showNotSent?: boolean;
+  // Bumped by the host when turning sharing on should lead into create, then send.
+  flow?: number;
 };
 
 // The link block shared by the recorder, onboarding and Home: create, send,
 // replace, and the one status line under it.
-export function ShareLinkPanel({ link, active, publicUnavailable = false, confirmCreate = true, onSent }: ShareLinkPanelProps) {
+export function ShareLinkPanel({ link, active, publicUnavailable = false, confirmCreate = true, onSent, showNotSent = false, flow = 0 }: ShareLinkPanelProps) {
   const { t } = useTranslation();
-  const [askCreate, setAskCreate] = useState(false);
+  // "flow" chains the create into a send; the confirm still comes first.
+  const [askCreate, setAskCreate] = useState<null | "manual" | "flow">(null);
   const [askReplace, setAskReplace] = useState(false);
   const state = shareLinkState({ token: link.token, sharing: active, busy: link.busy, confirmed: link.confirmed });
-  const send = async () => { if (await link.send()) onSent?.(); };
+  const send = async (fresh?: string) => { if (await link.send(fresh)) onSent?.(); };
+  const createAndSend = async () => {
+    const fresh = await link.create();
+    if (fresh) await send(fresh);
+  };
+  const [seenFlow, setSeenFlow] = useState(0);
+  if (flow !== seenFlow) {
+    setSeenFlow(flow);
+    if (flow > 0 && !link.token && !link.busy && confirmCreate) setAskCreate("flow");
+  }
+  const flowHandled = useRef(0);
+  useEffect(() => {
+    if (!flow || flowHandled.current === flow) return;
+    flowHandled.current = flow;
+    if (!link.token) { if (!confirmCreate && !link.busy) void createAndSend(); return; }
+    if (link.confirmed) void send();
+  });
 
   return (
     <div className="space-y-1.5">
+      {showNotSent && <div><NotSentTag /></div>}
       {state.kind === "busy" ? (
-        <div className="flex items-center justify-center gap-2 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-300">
+        <div className="flex items-center justify-center gap-2 py-3 rounded-xl bg-surface border border-line text-sm text-fg-subtle">
           <Loader size={15} className="animate-spin" />{t("liveShare.link.working")}
         </div>
       ) : state.kind === "none" ? (
-        <button onClick={() => (confirmCreate ? setAskCreate(true) : void link.create())}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 active:scale-95 transition-[background-color,transform]">
-          <Link2 size={16} className="text-sky-300" />{t("liveShare.link.create")}
-        </button>
+        <Button variant="outline" size="lg" fullWidth onClick={() => (confirmCreate ? setAskCreate("manual") : void link.create())}>
+          <Link2 size={16} className="text-info-fg" />{t("liveShare.link.create")}
+        </Button>
       ) : (
-        <div className={"flex items-center gap-2 rounded-xl bg-sky-500/10 border border-sky-500/30 px-3 py-2 text-sm transition-opacity "
+        <div className={"flex items-center gap-2 rounded-xl bg-info/10 border border-info/30 px-3 py-2 text-sm transition-opacity "
           + (state.active ? "" : "opacity-50")}>
-          <Link2 size={15} className="text-sky-300 shrink-0" />
-          <span className="flex-1 min-w-0 truncate text-left font-mono text-[12px] text-sky-200">
+          <Link2 size={15} className="text-info-fg shrink-0" />
+          <span className="flex-1 min-w-0 truncate text-left font-mono text-xs text-info-fg-pale">
             {state.url.replace(/^https?:\/\//, "")}
           </span>
-          <button onClick={() => { void send(); }} disabled={!state.sendable}
-            className="flex items-center gap-1 text-slate-300 hover:text-white underline decoration-slate-600 disabled:opacity-50 disabled:no-underline">
-            {link.copied ? <Check size={14} className="text-emerald-400" /> : null}
+          <TextButton tone="soft" className="flex items-center gap-1" onClick={() => { void send(); }} disabled={!state.sendable}>
+            {link.copied ? <Check size={14} className="text-ok-bright" /> : null}
             {t(link.copied ? "liveShare.link.copied" : "liveShare.link.share")}
-          </button>
-          <button onClick={() => setAskReplace(true)} aria-label={t("liveShare.link.replace")}
-            className="p-1 text-slate-400 hover:text-white"><RefreshCw size={15} /></button>
+          </TextButton>
+          <Button variant="ghost" size="sm" iconOnly onClick={() => setAskReplace(true)} aria-label={t("liveShare.link.replace")}><RefreshCw size={15} /></Button>
         </div>
       )}
       {publicUnavailable ? (
-        <p className="text-[11px] text-amber-300/90 leading-snug px-1">{t("liveShare.link.unavailable")}</p>
+        <p className="text-2xs text-warn-fg/90 leading-snug px-1">{t("liveShare.link.unavailable")}</p>
       ) : link.error ? (
-        <p className="text-[11px] text-amber-300/90 leading-snug px-1">
+        <p className="text-2xs text-warn-fg/90 leading-snug px-1">
           {t(link.error === "limit" ? "liveShare.link.limit" : "liveShare.link.failed")}
         </p>
       ) : state.kind === "link" && !state.sendable && link.checked ? (
-        <p className="text-[11px] text-amber-300/90 leading-snug px-1">{t("liveShare.link.unconfirmed")}</p>
+        <p className="text-2xs text-warn-fg/90 leading-snug px-1">{t("liveShare.link.unconfirmed")}</p>
       ) : (
-        <p className="text-[11px] text-slate-500 leading-snug px-1">{t("liveShare.link.hint")}</p>
+        <p className="text-2xs text-fg-faint leading-snug px-1">{t("liveShare.link.hint")} {t("liveShare.link.cheersNote")}</p>
       )}
 
       {/* Portalled: the panel sits inside animated sheets, whose transform would
@@ -71,7 +93,8 @@ export function ShareLinkPanel({ link, active, publicUnavailable = false, confir
       {askCreate && createPortal(
         <ShareLinkConfirm title={t("liveShare.link.createTitle")} body={t("liveShare.link.createBody")}
           acceptLabel={t("liveShare.link.createAccept")}
-          onCancel={() => setAskCreate(false)} onAccept={() => { setAskCreate(false); void link.create(); }} />,
+          onCancel={() => setAskCreate(null)}
+          onAccept={() => { const flowed = askCreate === "flow"; setAskCreate(null); void (flowed ? createAndSend() : link.create()); }} />,
         document.body,
       )}
       {askReplace && createPortal(

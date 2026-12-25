@@ -3,12 +3,17 @@
 // budget and premium gate (profiles.premium_until; src/premium.ts is a UI hint only) and returns
 // raw GeoJSON; scoring stays in client code. See docs/route-finder.md.
 
-import { createClient } from "npm:@supabase/supabase-js@2.117.3";
-import { isPremiumActive } from "../_shared/premium.mjs";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { isPremiumActive } from "../_shared/premium.ts";
+import { monthBounds, monthUsed, refundEmpty, routeAccess, tasteState } from "../_shared/routeTaste.ts";
+import { envInt } from "../_shared/envInt.ts";
 
 const ORS_API_KEY = Deno.env.get("ORS_API_KEY");
-const ORS_BASE = Deno.env.get("ORS_BASE_URL") ?? "https://api.openrouteservice.org";
-const LIMIT_PER_DAY = Number(Deno.env.get("ROUTE_SUGGEST_LIMIT_PER_DAY") ?? 30);
+// Hosted ORS needs the /openrouteservice segment and no trailing slash (docs/route-finder.md).
+const ORS_BASE = (Deno.env.get("ORS_BASE_URL") || "https://api.heigit.org/openrouteservice").replace(/\/+$/, "");
+const LIMIT_PER_DAY = envInt(Deno.env.get("ROUTE_SUGGEST_LIMIT_PER_DAY"), 30);
+// Dormant: free runners get the monthly taste only while this is "true" (docs/monetization.md).
+const FREE_TASTE_FLAG = Deno.env.get("ROUTE_FREE_TASTE");
 const MAX_CANDIDATES = 5; // hard cap on ORS calls per generation (quota guard)
 // ORS loops come back systematically LONGER than requested (+20-40%, varies by area). Request
 // a SPREAD of target lengths centred below 1.0 (~0.85) so at least ~3 returned loops land near
@@ -29,6 +34,9 @@ function profileFor(elevation: unknown): string {
   return elevation === "hilly" ? "foot-hiking" : "foot-walking";
 }
 
+const tasteView = (s: { used: number; limit: number; remaining: number; resetsOn: string }) =>
+  ({ used: s.used, limit: s.limit, remaining: s.remaining, resetsOn: s.resetsOn });
+
 type SeedResult = { feature: unknown | null; err?: string };
 
 // A feature is USABLE only if it carries a drawable line (≥2 coordinates). ORS
@@ -43,7 +51,7 @@ function isUsableFeature(feature: unknown): boolean {
 
 // Is this account premium now? Reads profiles.premium_until via the service-role client
 // (service-role-writable only). THROWS on read failure, never returns false, so a DB error
-// can't tell a paying user they aren't premium. Predicate: _shared/premium.mjs.
+// can't tell a paying user they aren't premium. Predicate: _shared/premium.ts.
 // deno-lint-ignore no-explicit-any
 async function isPremiumUser(admin: any, userId: string): Promise<boolean> {
   const { data, error } = await admin.from("profiles")
@@ -142,10 +150,13 @@ Deno.serve(async (req) => {
 
     // Premium gate, deliberately BEFORE the charge below: a free caller must
     // never increment (or even create) a daily-quota row for a feature they
-    // can't use — and it costs one profiles read instead of a charge+refund.
-    if (!(await isPremiumUser(admin, user.id))) {
+    // can't use. With ROUTE_FREE_TASTE on, a free caller proceeds as "taste" and is
+    // counted against the month below; otherwise they are refused exactly as before.
+    const access = routeAccess({ premium: await isPremiumUser(admin, user.id), flag: FREE_TASTE_FLAG });
+    if (access === "denied") {
       return json({ error: "premium feature", code: "PREMIUM_REQUIRED" });
     }
+    const taste = access === "taste";
 
     // Per-user daily budget.
     const today = new Date().toISOString().slice(0, 10);
@@ -169,6 +180,28 @@ Deno.serve(async (req) => {
         usage: { used: LIMIT_PER_DAY, limit: LIMIT_PER_DAY } });
     }
 
+    // Free taste: the month's total INCLUDES the unit just charged, so two concurrent requests
+    // can't both slip under the cap. Fail closed: an unreadable count is "no taste", never a pass.
+    const month = monthBounds(Date.parse(today));
+    let monthTotal = 0;
+    if (taste) {
+      const { data: rows, error: monthErr } = await admin.from("route_suggest_usage")
+        .select("count").eq("user_id", user.id).gte("day", month.start).lte("day", month.end);
+      const total = monthErr ? null : monthUsed(rows);
+      if (total === null) {
+        console.error("route-suggest: taste count read failed", monthErr);
+        await refund();
+        return json({ error: "premium feature", code: "PREMIUM_REQUIRED" });
+      }
+      monthTotal = total;
+      const state = tasteState(monthTotal, month.resetsOn);
+      if (state.over) {
+        await refund();
+        return json({ error: "free route taste used up", code: "TASTE_USED_UP",
+          taste: { used: state.limit, limit: state.limit, remaining: 0, resetsOn: month.resetsOn } });
+      }
+    }
+
     // Each seed also gets a different target length (the spread above) so the
     // returned loops bracket the requested distance regardless of the local
     // overshoot; the client keeps the closest.
@@ -181,10 +214,12 @@ Deno.serve(async (req) => {
     // reject must not be billed (see isUsableFeature).
     const features = results.map(r => r.feature).filter(isUsableFeature);
 
-    // Refund the charge when the generation produced no usable loop, so a barren
-    // area (or an ORS hiccup) costs the user nothing from their daily budget.
-    if (!features.length) await refund();
-    return json({ configured: true, features, usage: { used, limit: LIMIT_PER_DAY } });
+    // Premium: no usable loop is refunded. A free taste caller is refunded only for a provider fault, so
+    // looping barren searches spends the taste (and the day's budget) instead of the shared provider quota.
+    if (!features.length && refundEmpty({ taste, errors: results.map(r => r.err) })) { await refund(); monthTotal = Math.max(0, monthTotal - 1); }
+    // Premium: one use = one generation received. Free: one search; a barren one counts.
+    return json({ configured: true, features, usage: { used, limit: LIMIT_PER_DAY },
+      ...(taste ? { taste: tasteView(tasteState(monthTotal, month.resetsOn)) } : {}) });
   } catch (err) {
     console.error("route-suggest error", err);
     return json({ error: (err as { message?: string } | null)?.message ?? String(err) }, 200);

@@ -9,7 +9,7 @@ import { LIVE_PUBLISHED_KEY, LIVE_PUBLISH_TOKEN_KEY, LIVE_RUN_KEY, LIVE_SHARE_KE
 
 const h = vi.hoisted(() => {
   // `message` matters as well as `code`: two different constraints both surface
-  // as 23505 here (the primary key, and the share_token unique index), and only
+  // as 23505 here (the primary key, and the publish_token unique index), and only
   // the message tells them apart.
   type DbError = { code?: string; message?: string };
   const insert = vi.fn<(row: Record<string, unknown>) => Promise<{ error: DbError | null }>>(
@@ -119,7 +119,7 @@ describe("publishLiveRun", () => {
 
   it("opens a broadcast with an INSERT, stamping started_at", async () => {
     await publishLiveRun(args());
-    expect(h.insert.mock.calls[0][0]).toMatchObject({ user_id: "u1", status: "live", started_at: STARTED_ISO });
+    expect(h.insert.mock.calls[0]![0]).toMatchObject({ user_id: "u1", status: "live", started_at: STARTED_ISO });
   });
 
   it("continues a broadcast with an UPDATE, never an upsert", async () => {
@@ -133,7 +133,7 @@ describe("publishLiveRun", () => {
     expect(h.insert).not.toHaveBeenCalled();
     expect(h.update).toHaveBeenCalledTimes(1);
     // started_at is left alone, so the original start instant survives.
-    expect(h.update.mock.calls[0][0]).not.toHaveProperty("started_at");
+    expect(h.update.mock.calls[0]![0]).not.toHaveProperty("started_at");
     expect(h.updateEq).toHaveBeenCalledWith("user_id", "u1");
   });
 
@@ -143,7 +143,7 @@ describe("publishLiveRun", () => {
     expect(h.delEq).toHaveBeenCalledWith("user_id", "u1");
     expect(h.insert).toHaveBeenCalledTimes(2);
     // The new broadcast's clock is its own, not the leftover row's.
-    expect(h.insert.mock.calls[1][0]).toMatchObject({ started_at: STARTED_ISO });
+    expect(h.insert.mock.calls[1]![0]).toMatchObject({ started_at: STARTED_ISO });
   });
 
   it("re-opens the row when an update matches nothing", async () => {
@@ -175,6 +175,55 @@ describe("publishLiveRun", () => {
     vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
     await publishLiveRun(args());
     expect(h.insert).toHaveBeenCalledTimes(2);
+  });
+
+  it("stretches the cadence while writes keep failing, and snaps back once one lands", async () => {
+    h.insert.mockRejectedValue(new Error("offline"));
+    let t = START;
+    await publishLiveRun(args()); // 1st failure: next try still 30s out
+    t += LIVE_PUBLISH_INTERVAL_MS; vi.setSystemTime(t);
+    await publishLiveRun(args()); // 2nd failure: now 60s
+    expect(h.insert).toHaveBeenCalledTimes(2);
+    t += LIVE_PUBLISH_INTERVAL_MS; vi.setSystemTime(t);
+    await publishLiveRun(args());
+    expect(h.insert).toHaveBeenCalledTimes(2);
+    t += LIVE_PUBLISH_INTERVAL_MS; vi.setSystemTime(t);
+    await publishLiveRun(args()); // 3rd failure: now 120s, the cap
+    expect(h.insert).toHaveBeenCalledTimes(3);
+    t += LIVE_PUBLISH_INTERVAL_MS * 3; vi.setSystemTime(t);
+    await publishLiveRun(args());
+    expect(h.insert).toHaveBeenCalledTimes(3);
+    // A pause still goes out at once: the watcher must not sit on a stale status.
+    await publishLiveRun(args("paused"));
+    expect(h.insert).toHaveBeenCalledTimes(4);
+
+    h.insert.mockResolvedValue({ error: null });
+    t += LIVE_PUBLISH_INTERVAL_MS * 4; vi.setSystemTime(t);
+    await publishLiveRun(args("paused")); // lands
+    t += LIVE_PUBLISH_INTERVAL_MS; vi.setSystemTime(t);
+    await publishLiveRun(args("paused"));
+    expect(h.update).toHaveBeenCalledTimes(1); // back on the 30s cadence
+  });
+
+  it("retries a pause that didn't land on the base cadence, however long the link has been failing", async () => {
+    h.insert.mockRejectedValue(new Error("offline"));
+    let t = START;
+    for (let i = 0; i < 3; i++) {
+      await publishLiveRun(args());
+      t += LIVE_PUBLISH_INTERVAL_MS * 4; vi.setSystemTime(t);
+    }
+    await publishLiveRun(args("paused")); // fails too
+    expect(h.insert).toHaveBeenCalledTimes(4);
+    t += LIVE_PUBLISH_INTERVAL_MS; vi.setSystemTime(t);
+    await publishLiveRun(args("paused"));
+    expect(h.insert).toHaveBeenCalledTimes(5); // 30s, not 120s: the watcher still reads "live"
+    // That retry failed too: the backoff resumes rather than staying at 30s for the outage.
+    t += LIVE_PUBLISH_INTERVAL_MS; vi.setSystemTime(t);
+    await publishLiveRun(args("paused"));
+    expect(h.insert).toHaveBeenCalledTimes(5);
+    t += LIVE_PUBLISH_INTERVAL_MS; vi.setSystemTime(t);
+    await publishLiveRun(args("paused"));
+    expect(h.insert).toHaveBeenCalledTimes(6);
   });
 
   it("swallows a thrown transport error so recording is never affected", async () => {
@@ -289,7 +338,7 @@ describe("public visibility (share_public)", () => {
 
   it("carries the flag on the opening insert", async () => {
     await publishLiveRun(pubArgs(true));
-    expect(h.insert.mock.calls[0][0]).toMatchObject({ share_public: true });
+    expect(h.insert.mock.calls[0]![0]).toMatchObject({ share_public: true });
   });
 
   it("carries it on every continuing update, so hiding a run lands too", async () => {
@@ -297,14 +346,14 @@ describe("public visibility (share_public)", () => {
     vi.clearAllMocks();
     vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
     await publishLiveRun(pubArgs(false));
-    expect(h.update.mock.calls[0][0]).toMatchObject({ share_public: false });
+    expect(h.update.mock.calls[0]![0]).toMatchObject({ share_public: false });
   });
 
   it("writes false when nothing asked for a public run", async () => {
     // The closed direction: a row this client opens without the flag reaches
     // the runner's own sessions only.
     await publishLiveRun(args());
-    expect(h.insert.mock.calls[0][0]).toMatchObject({ share_public: false });
+    expect(h.insert.mock.calls[0]![0]).toMatchObject({ share_public: false });
   });
 
   it("lets a visibility change jump the throttle", async () => {
@@ -320,7 +369,7 @@ describe("public visibility (share_public)", () => {
     vi.setSystemTime(START + 1000); // far inside the throttle window
     await publishLiveRun(pubArgs(false));
     expect(h.update).toHaveBeenCalledTimes(1);
-    expect(h.update.mock.calls[0][0]).toMatchObject({ share_public: false });
+    expect(h.update.mock.calls[0]![0]).toMatchObject({ share_public: false });
   });
 
   it("does not confuse a visibility change with a status change", async () => {
@@ -341,29 +390,69 @@ describe("public visibility (share_public)", () => {
     await publishLiveRun(pubArgs(true, onSharePublicUnavailable));
 
     expect(h.insert).toHaveBeenCalledTimes(2);
-    expect(h.insert.mock.calls[1][0]).not.toHaveProperty("share_public");
-    expect(h.insert.mock.calls[1][0]).toMatchObject({ status: "live" });
+    expect(h.insert.mock.calls[1]![0]).not.toHaveProperty("share_public");
+    expect(h.insert.mock.calls[1]![0]).toMatchObject({ status: "live" });
     expect(onSharePublicUnavailable).toHaveBeenCalledOnce();
     // NOT the leftover-own-row path: our row is fine, the column isn't.
     expect(h.del).not.toHaveBeenCalled();
+  });
+
+  describe("accepts_cheers", () => {
+    const named = { code: "PGRST204", message: "Could not find the 'accepts_cheers' column of 'live_runs' in the schema cache" };
+    const unnamed = { code: "PGRST204", message: "Could not find a column of 'live_runs' in the schema cache" };
+
+    it("rides the opening insert only, never a continuing update", async () => {
+      await publishLiveRun(pubArgs(true));
+      expect(h.insert.mock.calls[0]![0]).toMatchObject({ accepts_cheers: true });
+      vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
+      await publishLiveRun(pubArgs(true));
+      expect(h.update.mock.calls[0]![0]).not.toHaveProperty("accepts_cheers");
+    });
+
+    it("drops only that column when it is named, and never fires onSharePublicUnavailable", async () => {
+      const onSharePublicUnavailable = vi.fn();
+      h.insert.mockResolvedValueOnce({ error: named });
+      await publishLiveRun(pubArgs(true, onSharePublicUnavailable));
+      expect(h.insert).toHaveBeenCalledTimes(2);
+      expect(h.insert.mock.calls[1]![0]).not.toHaveProperty("accepts_cheers");
+      expect(h.insert.mock.calls[1]![0]).toMatchObject({ share_public: true });
+      expect(onSharePublicUnavailable).not.toHaveBeenCalled();
+    });
+
+    it("drops the newest column first when the error names none, within three retries", async () => {
+      const onSharePublicUnavailable = vi.fn();
+      h.insert.mockResolvedValueOnce({ error: unnamed }).mockResolvedValueOnce({ error: unnamed })
+        .mockResolvedValueOnce({ error: unnamed });
+      await publishLiveRun({ ...pubArgs(true, onSharePublicUnavailable), publishToken: "T".repeat(22) });
+      const rows = h.insert.mock.calls.map(c => c[0]);
+      expect(rows).toHaveLength(4);
+      expect(rows[1]).not.toHaveProperty("accepts_cheers");
+      expect(rows[1]).toHaveProperty("share_public");
+      expect(rows[2]).not.toHaveProperty("share_public");
+      expect(rows[2]).toHaveProperty("publish_token");
+      expect(rows[3]).not.toHaveProperty("publish_token");
+      expect(onSharePublicUnavailable).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the latch for the run's re-inserts", async () => {
+      h.insert.mockResolvedValueOnce({ error: named });
+      await publishLiveRun(pubArgs(true));
+      h.insert.mockClear();
+      h.insert.mockResolvedValueOnce({ error: { code: "23505", message: "live_runs_pkey" } });
+      vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
+      h.updateSelect.mockResolvedValueOnce({ data: [], error: null });
+      await publishLiveRun(pubArgs(true)); // update matches nothing: row re-opens on the next fix
+      vi.setSystemTime(START + 2 * LIVE_PUBLISH_INTERVAL_MS);
+      await publishLiveRun(pubArgs(true));
+      expect(h.insert.mock.calls[0]![0]).not.toHaveProperty("accepts_cheers");
+    });
   });
 
   it("still replaces a leftover row of its own on a plain key conflict", async () => {
     h.insert.mockResolvedValueOnce({ error: { code: "23505", message: "live_runs_pkey" } });
     await publishLiveRun(pubArgs(true));
     expect(h.delEq).toHaveBeenCalledWith("user_id", "u1");
-    expect(h.insert.mock.calls[1][0]).toMatchObject({ share_public: true });
-  });
-
-  it("never deletes its own row over ANOTHER device's legacy token conflict", async () => {
-    // An older bundle on another device of this account still writes
-    // share_token, so that index can still reject our insert. It is not our
-    // leftover row, and deleting one would take a live broadcast down.
-    h.insert.mockResolvedValue({
-      error: { code: "23505", message: 'duplicate key value violates unique constraint "live_runs_share_token_key"' },
-    });
-    await publishLiveRun(pubArgs(true));
-    expect(h.del).not.toHaveBeenCalled();
+    expect(h.insert.mock.calls[1]![0]).toMatchObject({ share_public: true });
   });
 
   it("comes back at the visibility the runner left, across a publisher reset", async () => {
@@ -396,10 +485,10 @@ describe("publish token (native uploads)", () => {
 
   it("carries the token on the opening insert and every update", async () => {
     await publishLiveRun(pubArgs(P));
-    expect(h.insert.mock.calls[0][0]).toMatchObject({ publish_token: P });
+    expect(h.insert.mock.calls[0]![0]).toMatchObject({ publish_token: P });
     vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
     await publishLiveRun(pubArgs(P));
-    expect(h.update.mock.calls[0][0]).toMatchObject({ publish_token: P });
+    expect(h.update.mock.calls[0]![0]).toMatchObject({ publish_token: P });
   });
 
   it("scopes the continuing update to the tokened row", async () => {
@@ -422,7 +511,7 @@ describe("publish token (native uploads)", () => {
     await publishLiveRun(pubArgs(P, onPublishTokenChanged));
     expect(h.del).not.toHaveBeenCalled();
     expect(h.insert).toHaveBeenCalledTimes(2);
-    const reminted = (h.insert.mock.calls[1][0] as { publish_token: string }).publish_token;
+    const reminted = (h.insert.mock.calls[1]![0] as { publish_token: string }).publish_token;
     expect(reminted).toMatch(/^[A-Za-z0-9_-]{22}$/);
     expect(reminted).not.toBe(P);
     expect(onPublishTokenChanged).toHaveBeenCalledWith(reminted);
@@ -434,11 +523,11 @@ describe("publish token (native uploads)", () => {
     h.insert.mockResolvedValueOnce({ error: { code: "PGRST204", message: "Could not find the 'publish_token' column" } });
     await publishLiveRun(pubArgs(P));
     expect(h.insert).toHaveBeenCalledTimes(2);
-    expect(h.insert.mock.calls[1][0]).not.toHaveProperty("publish_token");
+    expect(h.insert.mock.calls[1]![0]).not.toHaveProperty("publish_token");
     // Latched: later writes stop sending the column without another round-trip.
     vi.setSystemTime(START + LIVE_PUBLISH_INTERVAL_MS);
     await publishLiveRun(pubArgs(P));
-    expect(h.update.mock.calls[0][0]).not.toHaveProperty("publish_token");
+    expect(h.update.mock.calls[0]![0]).not.toHaveProperty("publish_token");
   });
 
   it("spends the stored token when the run ends, scoping the delete to its row", async () => {

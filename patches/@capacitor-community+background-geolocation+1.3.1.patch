@@ -1,0 +1,1243 @@
+diff --git a/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocation.java b/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocation.java
+index a92fcf9..eae03e1 100644
+--- a/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocation.java
++++ b/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocation.java
+@@ -18,7 +18,13 @@ import android.location.LocationManager;
+ import android.net.Uri;
+ import android.os.Build;
+ import android.os.IBinder;
++import android.os.SystemClock;
+ import android.provider.Settings;
++import android.text.SpannableString;
++import android.text.Spanned;
++import android.text.style.RelativeSizeSpan;
++import android.view.View;
++import android.widget.RemoteViews;
+ 
+ import com.getcapacitor.JSObject;
+ import com.getcapacitor.Logger;
+@@ -32,8 +38,19 @@ import com.getcapacitor.annotation.PermissionCallback;
+ import com.google.android.gms.location.LocationServices;
+ import com.google.android.gms.tasks.OnSuccessListener;
+ 
++import com.getcapacitor.JSArray;
++
+ import org.json.JSONObject;
+ 
++import java.io.BufferedReader;
++import java.io.File;
++import java.io.FileReader;
++import java.io.FileWriter;
++import java.util.ArrayDeque;
++import java.util.Locale;
++
++import androidx.core.app.ActivityCompat;
++import androidx.core.content.ContextCompat;
+ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+ 
+ @CapacitorPlugin(
+@@ -50,6 +67,13 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+ )
+ public class BackgroundGeolocation extends Plugin {
+     private BackgroundGeolocationService.LocalBinder service = null;
++    // Held so handleOnDestroy can unregister it (see there for why).
++    private ServiceReceiver serviceReceiver = null;
++    private HrReceiver hrReceiver = null;
++    // Not rebuilt per notification — see contentIntent().
++    private PendingIntent contentIntent = null;
++    // Distinct from every other PendingIntent in the app (contentIntent()).
++    private static final int CONTENT_INTENT_REQUEST_CODE = 28351;
+     private Boolean stoppedWithoutPermissions = false;
+ 
+     private void fetchLastLocation(PluginCall call) {
+@@ -90,77 +114,705 @@ public class BackgroundGeolocation extends Plugin {
+         if (call.getBoolean("stale", false)) {
+             fetchLastLocation(call);
+         }
++        synchronized (liveLock) { liveStats = null; } // a new watcher is a new run
+         Notification backgroundNotification = null;
+         String backgroundMessage = call.getString("backgroundMessage");
+ 
+         if (backgroundMessage != null) {
+-            Notification.Builder builder = new Notification.Builder(getContext())
+-                    .setContentTitle(
+-                            call.getString(
+-                                "backgroundTitle",
+-                                "Using your location"
+-                            )
+-                    )
+-                    .setContentText(backgroundMessage)
+-                    .setOngoing(true)
+-                    .setPriority(Notification.PRIORITY_HIGH)
+-                    .setWhen(System.currentTimeMillis());
++            backgroundNotification = buildNotification(
++                    call.getString("backgroundTitle", "Using your location"),
++                    backgroundMessage,
++                    null,
++                    false
++            );
++        }
++        service.addWatcher(
++                call.getCallbackId(),
++                backgroundNotification,
++                call.getFloat("distanceFilter", 0f)
++        );
++    }
+ 
++    // Builds the foreground-service notification. When chronometerStartMs is
++    // non-null the notification renders a live elapsed-time chronometer ticked
++    // by the OS itself — it keeps counting even when the app's WebView is
++    // throttled or suspended in the background, which is what makes a
++    // lock-screen run clock viable without any process pushing updates.
++    //
++    // runStats lays the message out in large type (runStatsView) so it can be
++    // read at arm's length — a phone in an armband; the initial notice stays
++    // plain text.
++    private Notification buildNotification(String title, String message, Long chronometerStartMs, boolean runStats) {
++        Notification.Builder builder = new Notification.Builder(getContext())
++                .setContentTitle(title)
++                .setContentText(message)
++                .setOngoing(true)
++                .setPriority(Notification.PRIORITY_HIGH)
++                // Live-stats updates must never re-alert (sound/vibration/heads-up)
++                // and should be readable on the lock screen without unlocking.
++                .setOnlyAlertOnce(true)
++                .setVisibility(Notification.VISIBILITY_PUBLIC);
++
++        if (chronometerStartMs != null) {
++            builder.setWhen(chronometerStartMs.longValue())
++                    .setUsesChronometer(true)
++                    .setShowWhen(true);
++        } else {
++            builder.setWhen(System.currentTimeMillis());
++        }
++
++        try {
++            String name = getAppString(
++                    "capacitor_background_geolocation_notification_icon",
++                    "mipmap/ic_launcher"
++            );
++            String[] parts = name.split("/");
++            // It is actually necessary to set a valid icon for the notification to behave
++            // correctly when tapped. If there is no icon specified, tapping it will open the
++            // app's settings, rather than bringing the application to the foreground.
++            builder.setSmallIcon(
++                    getAppResourceIdentifier(parts[1], parts[0])
++            );
++        } catch (Exception e) {
++            Logger.error("Could not set notification icon", e);
++        }
++
++        try {
++            String color = getAppString(
++                    "capacitor_background_geolocation_notification_color",
++                    null
++            );
++            if (color != null) {
++                builder.setColor(Color.parseColor(color));
++            }
++        } catch (Exception e) {
++            Logger.error("Could not set notification color", e);
++        }
++
++        PendingIntent contentIntent = contentIntent();
++        if (contentIntent != null) {
++            builder.setContentIntent(contentIntent);
++        }
++
++        // Set the Channel ID for Android O.
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++            builder.setChannelId(BackgroundGeolocationService.class.getPackage().getName());
++        }
++
++        if (runStats) {
+             try {
+-                String name = getAppString(
+-                        "capacitor_background_geolocation_notification_icon",
+-                        "mipmap/ic_launcher"
+-                );
+-                String[] parts = name.split("/");
+-                // It is actually necessary to set a valid icon for the notification to behave
+-                // correctly when tapped. If there is no icon specified, tapping it will open the
+-                // app's settings, rather than bringing the application to the foreground.
+-                builder.setSmallIcon(
+-                        getAppResourceIdentifier(parts[1], parts[0])
+-                );
++                builder.setStyle(new Notification.DecoratedCustomViewStyle())
++                        .setCustomContentView(runStatsView(R.layout.run_notification_collapsed, title, message, chronometerStartMs))
++                        .setCustomBigContentView(runStatsView(R.layout.run_notification_expanded, title, message, chronometerStartMs));
+             } catch (Exception e) {
+-                Logger.error("Could not set notification icon", e);
++                Logger.error("Could not build large run notification", e);
++            }
++        }
++
++        return builder.build();
++    }
++
++    private static final int[] RUN_STAT_CELLS = {
++            R.id.run_notif_cell0, R.id.run_notif_cell1, R.id.run_notif_cell2, R.id.run_notif_cell3
++    };
++
++    // One cell per " · " segment of the message (buildRunNotificationContent),
++    // so the large layout shows exactly the numbers the text would.
++    private RemoteViews runStatsView(int layout, String title, String message, Long chronometerStartMs) {
++        RemoteViews views = new RemoteViews(getContext().getPackageName(), layout);
++        views.setTextViewText(R.id.run_notif_title, title);
++        if (chronometerStartMs != null) {
++            long base = SystemClock.elapsedRealtime() - (System.currentTimeMillis() - chronometerStartMs.longValue());
++            views.setChronometer(R.id.run_notif_chrono, base, null, true);
++            views.setViewVisibility(R.id.run_notif_chrono, View.VISIBLE);
++        } else {
++            views.setChronometer(R.id.run_notif_chrono, SystemClock.elapsedRealtime(), null, false);
++            views.setViewVisibility(R.id.run_notif_chrono, View.GONE);
++        }
++        String[] segments = message.split(" \u00b7 ");
++        for (int i = 0; i < RUN_STAT_CELLS.length; i++) {
++            if (i < segments.length) {
++                views.setTextViewText(RUN_STAT_CELLS[i], statCell(segments[i]));
++                views.setViewVisibility(RUN_STAT_CELLS[i], View.VISIBLE);
++            } else {
++                views.setViewVisibility(RUN_STAT_CELLS[i], View.GONE);
++            }
++        }
++        return views;
++    }
++
++    // Numbers at full size, units and the heart glyph shrunk: "5.23 km" reads as a big 5.23.
++    private static CharSequence statCell(String segment) {
++        SpannableString text = new SpannableString(segment);
++        int i = 0;
++        while (i < segment.length()) {
++            if (isStatDigit(segment.charAt(i))) {
++                i++;
++                continue;
++            }
++            int start = i;
++            while (i < segment.length() && !isStatDigit(segment.charAt(i))) {
++                i++;
++            }
++            text.setSpan(new RelativeSizeSpan(0.5f), start, i, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++        }
++        return text;
++    }
++
++    private static boolean isStatDigit(char c) {
++        return (c >= '0' && c <= '9') || c == ':' || c == '.' || c == '-';
++    }
++
++    // The notification's tap target, built ONCE and reused by every rebuild.
++    // Upstream built it inline with FLAG_CANCEL_CURRENT, which was harmless when
++    // the notification was posted once per run — but the live renderer below
++    // re-posts it on every accepted fix, so that cancelled the very PendingIntent
++    // the displayed notification was holding, roughly every two seconds.
++    // Cancelling invalidates the record for everyone pointing at it, SystemUI
++    // included: a lock-screen tap captures the PendingIntent before the keyguard
++    // is dismissed and sends it after, by which time it had been cancelled — the
++    // send failed silently and the shade just collapsed. That is why tapping the
++    // run notification did nothing. Identity is (package, request code,
++    // Intent.filterEquals), so the loop was also cancelling the guided-workout
++    // notification's tap target, which resolves to the same launcher intent; the
++    // request code below keeps the two records apart.
++    private PendingIntent contentIntent() {
++        if (contentIntent != null) {
++            return contentIntent;
++        }
++        Intent launchIntent = getContext().getPackageManager().getLaunchIntentForPackage(
++                getContext().getPackageName()
++        );
++        if (launchIntent == null) {
++            return null;
++        }
++        // The flags the app's other foreground-service notification uses, which
++        // has always opened correctly: bring the existing task forward and hand
++        // the intent to the running activity rather than starting a second copy.
++        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
++        contentIntent = PendingIntent.getActivity(
++                getContext(),
++                CONTENT_INTENT_REQUEST_CODE,
++                launchIntent,
++                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
++        );
++        return contentIntent;
++    }
++
++    // Replaces the foreground-service notification's content in place (same id,
++    // same channel, ongoing flags re-asserted by the builder above) so a caller
++    // can surface live run stats on it. Resolves { updated: boolean } — false
++    // while no background watcher holds the foreground notification yet, so the
++    // caller knows to retry rather than assume the update landed.
++    //
++    // The optional km/paceSecPerKm/hr/hrAtMs/tracking fields SEED the live
++    // renderer below, which keeps the message current from incoming fixes alone
++    // while the app is backgrounded and its JS cannot run. Omit them (iOS, or a
++    // caller that only wants a static message) and nothing is re-rendered.
++    @PluginMethod()
++    public void updateNotification(PluginCall call) {
++        String message = call.getString("message");
++        if (message == null) {
++            call.reject("Missing message.");
++            return;
++        }
++        JSObject ret = new JSObject();
++        if (service == null) {
++            ret.put("updated", false);
++            call.resolve(ret);
++            return;
++        }
++        Boolean foreground = service.ensureForeground();
++        Number chronometerStartMs = optNumber(call, "chronometerStartMs");
++        Notification notification = buildNotification(
++                call.getString("title", "Using your location"),
++                message,
++                chronometerStartMs == null ? null : Long.valueOf(chronometerStartMs.longValue()),
++                true
++        );
++        boolean updated = service.updateNotification(notification);
++        seedLiveStats(call, message, updated);
++        ret.put("updated", updated);
++        if (foreground != null) {
++            ret.put("foreground", foreground.booleanValue()); // absent: no watcher yet, nothing refused
++        }
++        call.resolve(ret);
++    }
++
++    // Reads a numeric option whatever JSON type it landed as. PluginCall.getDouble
++    // only unwraps Double/Float/Integer, so any epoch-ms value — which JSONObject
++    // parses as a Long, being past Integer.MAX_VALUE — silently read as absent.
++    private static Number optNumber(PluginCall call, String key) {
++        Object value = call.getData().opt(key);
++        return value instanceof Number ? (Number) value : null;
++    }
++
++    // ── Live stats, rendered natively ────────────────────────────────────────
++    // Android freezes the WebView's task queues once the app is backgrounded, so
++    // the JS push above stops the moment the screen goes off — exactly when the
++    // notification is the only thing the runner can see. The duration survives
++    // because the OS ticks the chronometer; distance and pace survive because of
++    // the state below, which the service's own location broadcasts drive.
++    //
++    // The gates and formatting MIRROR the JS side on purpose: the filters match
++    // onPos (src/hooks/useRunTracker.ts) and the message matches
++    // buildRunNotificationContent (src/utils/runNotification.ts), so both ends
++    // count the same fixes out of the same stream and render them identically —
++    // the number never jumps when the app comes back to the foreground. Keep the
++    // two in sync (docs/live-tracking.md).
++    private static final double LIVE_ACC_MAX_M = 25;
++    private static final double LIVE_ACC_WARMUP_M = 20;
++    private static final long LIVE_MIN_INTERVAL_MS = 2000;
++    private static final double LIVE_MIN_MOVE_M = 5;
++    private static final long LIVE_CUR_PACE_WINDOW_MS = 30000;
++    // An HR reading nothing can refresh any more is dropped rather than shown
++    // stale — the strap is off, or its link died.
++    private static final long LIVE_HR_STALE_MS = 90000;
++    // A beat re-posts the notification at most this often. Straps notify at
++    // 1-2Hz, and on its own HR moves one digit on a line the fixes refresh
++    // anyway; renderLiveStats still skips a re-post whose text is unchanged.
++    private static final long LIVE_HR_RENDER_MIN_MS = 5000;
++    private static final double EARTH_RADIUS_M = 6371000;
++
++    private static class LiveStats {
++        String title;
++        Long chronometerStartMs;
++        boolean tracking;
++        double baseKm;        // authoritative distance as of the last JS push
++        double addedM;        // metres accumulated from fixes since that push
++        double baseElevM;     // authoritative elevation gain as of that push
++        double addedElevM;    // gain accumulated from fixes since that push
++        Double elevPrevAlt;   // hysteresis anchor; null = next fix only anchors
++        Double elevGateAlt;   // altitude-gate anchor (last plausible reading)
++        long elevGateMs;
++        double fallbackPaceSecPerKm;
++        int hrBpm;
++        long hrAtMs;          // epoch ms of that beat, whichever end supplied it
++        long hrRenderedAt;    // last HR-driven re-post (LIVE_HR_RENDER_MIN_MS)
++        String shown;         // last message posted, to skip no-op notifies
++        double lastLat, lastLng;
++        long lastFixMs;       // 0 = no accepted fix yet (warm-up)
++        double cumM;          // metres since the run's first accepted fix
++        // Accepted fixes in the current-pace window: { fix time ms, cumM }.
++        final ArrayDeque<double[]> paceWindow = new ArrayDeque<>();
++    }
++
++    // Written from the bridge's plugin thread (seedLiveStats), read and mutated
++    // from the main thread (onLiveLocation, via the service's broadcast) — both
++    // entry points hold liveLock so a seed can't land mid-render.
++    private final Object liveLock = new Object();
++    private LiveStats liveStats = null;
++
++    // ── LIVE_FIX relay (native screen-off uploads) ───────────────────────────
++    // Every fix foldLiveLocation ACCEPTS is re-broadcast on this app-owned
++    // action, carrying the point plus the derived stats, so the app-local
++    // LivePublish plugin can upload while the WebView is frozen WITHOUT
++    // duplicating the acceptance gates or the distance/pace fold (they must
++    // match the lock-screen numbers by construction). The action string is ours
++    // (the app's namespace, not this package's) and is mirrored in
++    // LivePublishPlugin.kt — keep the two in step.
++    static final String LIVE_FIX_ACTION = "solutions.camboulive.run.LIVE_FIX";
++
++    // ── Live HR relay (screen-off heart rate) ────────────────────────────────
++    // HR reaches the notification the other way round: the patched bluetooth-le
++    // plugin broadcasts every beat straight from its GATT callback, and this
++    // plugin renders it. It has to. A JS push carries the timestamp of the
++    // SAMPLE, and JS stops seeing beats the moment the WebView is frozen, so the
++    // reading it re-seeded aged past LIVE_HR_STALE_MS and the renderer dropped
++    // HR mid-run — pushing more often could never fix that, because the sample
++    // was old, not the push. The GATT callback keeps firing when nothing else
++    // does (it is what the HR journal is built on), so this is the one source
++    // that stays live with the screen off. Package-restricted, app-owned action,
++    // mirrored in BluetoothLe.kt — keep the two in step.
++    static final String HR_SAMPLE_ACTION = "solutions.camboulive.run.HR_SAMPLE";
++    // Interval that opens a GAP marker, mirroring useRunTracker's GAP_MS: the
++    // relayed stream must not draw a tunnel as a straight bridge.
++    private static final long LIVE_GAP_MS = 60_000;
++    // Hysteresis band for elevation gain, mirroring elevGainM's minM in
++    // src/utils/geo.ts: GPS vertical error is ~2-3x the horizontal, so a smaller
++    // band lets every noise wiggle through and a flat run accumulates phantom
++    // climb. The two ends MUST agree — a screen-off leg measured on a different
++    // band would step the watcher's total the moment the phone goes in a pocket.
++    private static final double LIVE_ELEV_BAND_M = 5;
++    // Altitude gate, mirroring altitudeGate in src/utils/geo.ts: a reading
++    // further from the last plausible one than a runner can climb is a glitch.
++    private static final double LIVE_ALT_MAX_RATE_MPS = 1;
++    private static final double LIVE_ALT_SLACK_M = 15;
++
++    // ── Fix journal (crash durability) ───────────────────────────────────────
++    // Every fix the live renderer accepts is also appended to a file on disk, so
++    // the points recorded after the WebView froze survive the process being
++    // killed — the app's localStorage recovery buffer only ever holds what JS
++    // saw, which stops at the last foreground moment. JSONL of [lat,lng,tMs,alt]
++    // lines (alt null when unknown), read back by getFixJournal on recovery and
++    // cleared from JS when a run starts fresh or its recovery is resolved.
++    // Best-effort throughout: journaling must never cost us the fix itself.
++    private static final String FIX_JOURNAL_FILE = "run_fix_journal.jsonl";
++    private static final long FIX_JOURNAL_MAX_BYTES = 2_000_000; // safety cap, ~a multi-day run
++    private final Object journalLock = new Object();
++    // The append runs HERE, not on the caller's thread. ServiceReceiver.onReceive
++    // is delivered on the MAIN thread (LocalBroadcastManager posts to the main
++    // looper), so journalling inline put a synchronous open/append/close on the
++    // UI thread for every accepted fix — roughly every two seconds, for the whole
++    // of a run, against a file that grows all run. A stalled UI thread does not
++    // look like a stalled UI thread: WebView content is composited on it, so the
++    // last painted frame stays on screen while input dispatch stops, which reads
++    // exactly as "the recorder is frozen and every control is dead". Single
++    // threaded so appends keep their order.
++    private final java.util.concurrent.ExecutorService journalExecutor =
++            java.util.concurrent.Executors.newSingleThreadExecutor(
++                    r -> new Thread(r, "run-fix-journal"));
++
++    private File journalFile() {
++        return new File(getContext().getFilesDir(), FIX_JOURNAL_FILE);
++    }
++
++    private void journalFix(double lat, double lng, long t, Location location) {
++        // Formatted on the calling thread (Location is not safe to hold across
++        // threads), written on the journal thread.
++        final String alt = location.hasAltitude()
++                ? String.valueOf(Math.round(location.getAltitude()))
++                : "null";
++        final String line = String.format(Locale.US, "[%.6f,%.6f,%d,%s]%n", lat, lng, t, alt);
++        try {
++            journalExecutor.execute(() -> appendJournalLine(line));
++        } catch (RuntimeException rejected) {
++            // Executor shut down (plugin destroyed) — the run is over anyway.
++        }
++    }
++
++    private void appendJournalLine(String line) {
++        synchronized (journalLock) {
++            try {
++                File file = journalFile();
++                if (file.length() > FIX_JOURNAL_MAX_BYTES) {
++                    return;
++                }
++                FileWriter writer = new FileWriter(file, true);
++                try {
++                    writer.write(line);
++                } finally {
++                    writer.close();
++                }
++            } catch (Exception exception) {
++                // Best-effort: a journalling failure must never affect recording.
+             }
++        }
++    }
+ 
++    // Resolves { points: [[lat,lng,tMs,alt|null], ...] }. Each line parses on
++    // its own so a torn last line (process killed mid-write) costs one point,
++    // not the whole journal.
++    @PluginMethod()
++    public void getFixJournal(PluginCall call) {
++        JSArray points = new JSArray();
++        synchronized (journalLock) {
+             try {
+-                String color = getAppString(
+-                        "capacitor_background_geolocation_notification_color",
+-                        null
+-                );
+-                if (color != null) {
+-                    builder.setColor(Color.parseColor(color));
++                File file = journalFile();
++                if (file.exists()) {
++                    BufferedReader reader = new BufferedReader(new FileReader(file));
++                    try {
++                        String line;
++                        while ((line = reader.readLine()) != null) {
++                            line = line.trim();
++                            if (line.isEmpty()) {
++                                continue;
++                            }
++                            try {
++                                points.put(new JSArray(line));
++                            } catch (Exception malformed) {
++                                // skip a torn line
++                            }
++                        }
++                    } finally {
++                        reader.close();
++                    }
+                 }
+-            } catch (Exception e) {
+-                Logger.error("Could not set notification color", e);
++            } catch (Exception exception) {
++                Logger.error("Failed to read fix journal", exception);
+             }
++        }
++        JSObject ret = new JSObject();
++        ret.put("points", points);
++        call.resolve(ret);
++    }
+ 
+-            Intent launchIntent = getContext().getPackageManager().getLaunchIntentForPackage(
+-                    getContext().getPackageName()
+-            );
+-            if (launchIntent != null) {
+-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+-                builder.setContentIntent(
+-                        PendingIntent.getActivity(
+-                                getContext(),
+-                                0,
+-                                launchIntent,
+-                                PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE
+-                        )
+-                );
++    @PluginMethod()
++    public void clearFixJournal(PluginCall call) {
++        synchronized (journalLock) {
++            try {
++                journalFile().delete();
++            } catch (Exception ignored) {
++                // nothing to clear / not deletable — either way, best-effort
++            }
++        }
++        call.resolve();
++    }
++
++    private void seedLiveStats(PluginCall call, String message, boolean updated) {
++        synchronized (liveLock) {
++            Number km = optNumber(call, "km");
++            if (km == null) {
++                liveStats = null; // caller isn't driving live stats
++                return;
++            }
++            if (liveStats == null) {
++                liveStats = new LiveStats();
++            }
++            Number pace = optNumber(call, "paceSecPerKm");
++            Number hr = optNumber(call, "hr");
++            Number hrAtMs = optNumber(call, "hrAtMs");
++            Number chronometerStartMs = optNumber(call, "chronometerStartMs");
++            liveStats.title = call.getString("title", "Using your location");
++            liveStats.chronometerStartMs = chronometerStartMs == null
++                    ? null
++                    : Long.valueOf(chronometerStartMs.longValue());
++            liveStats.tracking = call.getBoolean("tracking", false);
++            liveStats.baseKm = km.doubleValue();
++            liveStats.addedM = 0;
++            // Elevation folds exactly like distance: JS holds the authoritative
++            // total (it sees every point, unsimplified) and each push re-bases
++            // what the screen-off leg accumulates on top. The anchor is dropped
++            // with it — the gain up to this altitude is already inside the seed,
++            // so the next fix must only re-anchor, never re-count.
++            Number elevM = optNumber(call, "elevM");
++            liveStats.baseElevM = elevM == null ? 0 : elevM.doubleValue();
++            liveStats.addedElevM = 0;
++            liveStats.elevPrevAlt = null;
++            liveStats.fallbackPaceSecPerKm = pace == null ? 0 : pace.doubleValue();
++            // HR is a seed like the rest, with one difference: it can arrive
++            // OLDER than what we already hold. JS's beats stop while the WebView
++            // is frozen, the relay's do not, so a push must never overwrite a
++            // fresher relayed reading — nor clear one, which would hand the
++            // frozen end a veto over the live one. A sensor that really stopped
++            // ages out through LIVE_HR_STALE_MS instead.
++            int seedBpm = hr == null ? 0 : (int) Math.round(hr.doubleValue());
++            long seedAtMs = hrAtMs == null ? 0 : hrAtMs.longValue();
++            if (seedBpm > 0 && seedAtMs >= liveStats.hrAtMs) {
++                liveStats.hrBpm = seedBpm;
++                liveStats.hrAtMs = seedAtMs;
++            } else if (seedBpm <= 0 && liveStats.hrAtMs <= 0) {
++                liveStats.hrBpm = 0;
+             }
++            // Only what actually reached the shade counts as displayed, so a refused
++            // push is re-rendered by the next fix instead of being deduped away.
++            liveStats.shown = updated ? message : null;
++        }
++    }
+ 
+-            // Set the Channel ID for Android O.
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+-                builder.setChannelId(BackgroundGeolocationService.class.getPackage().getName());
++    // Folds one broadcast fix into the live stats and refreshes the notification.
++    // Called for every location the service reports, foreground or not.
++    private void onLiveLocation(Location location) {
++        synchronized (liveLock) {
++            LiveStats live = liveStats;
++            if (live != null && live.tracking) {
++                foldLiveLocation(live, location);
+             }
++            // no live stats, or paused — onPos ignores fixes then too
++        }
++    }
+ 
+-            backgroundNotification = builder.build();
++    // Folds one relayed beat into the live stats. Never trusts a beat older than
++    // the one it holds (the relay and a JS push are two clocks on one stream).
++    // Unlike a fix it IS folded while paused — a beat accrues nothing, and
++    // keeping the reading current means it hasn't aged out by the resume. It is
++    // not RENDERED while paused: liveMessage only builds the tracking line, and
++    // the paused message carries the frozen duration JS put in front of it.
++    private void onHrSample(int bpm, long t) {
++        if (bpm <= 0 || t <= 0) {
++            return;
+         }
+-        service.addWatcher(
+-                call.getCallbackId(),
+-                backgroundNotification,
+-                call.getFloat("distanceFilter", 0f)
++        synchronized (liveLock) {
++            LiveStats live = liveStats;
++            if (live == null || t < live.hrAtMs) {
++                return;
++            }
++            live.hrBpm = bpm;
++            live.hrAtMs = t;
++            if (!live.tracking || t - live.hrRenderedAt < LIVE_HR_RENDER_MIN_MS) {
++                return; // the next fix renders it, if nothing else does first
++            }
++            live.hrRenderedAt = t;
++            renderLiveStats(live);
++        }
++    }
++
++    private void foldLiveLocation(LiveStats live, Location location) {
++        double accuracy = location.hasAccuracy() ? location.getAccuracy() : 0;
++        if (location.hasAccuracy() && accuracy > LIVE_ACC_MAX_M) {
++            return;
++        }
++        long t = location.getTime() > 0 ? location.getTime() : System.currentTimeMillis();
++        double lat = location.getLatitude(), lng = location.getLongitude();
++        if (live.lastFixMs == 0) {
++            // Warm-up: don't anchor on a coarse (or unknown-accuracy) pre-lock fix.
++            if (!location.hasAccuracy() || accuracy > LIVE_ACC_WARMUP_M) {
++                return;
++            }
++            live.lastLat = lat;
++            live.lastLng = lng;
++            live.lastFixMs = t;
++            live.paceWindow.clear();
++            live.paceWindow.addLast(new double[] { t, live.cumM });
++            foldElevation(live, location, t, true);
++            journalFix(lat, lng, t, location);
++            relayLiveFix(live, lat, lng, t, location, false);
++            return; // an anchor only — no leg to measure yet
++        }
++        if (t - live.lastFixMs < LIVE_MIN_INTERVAL_MS) {
++            return;
++        }
++        double moved = haversineM(live.lastLat, live.lastLng, lat, lng);
++        if (moved < Math.max(LIVE_MIN_MOVE_M, accuracy * 0.5)) {
++            return; // jitter, not movement
++        }
++        boolean gapBefore = t - live.lastFixMs > LIVE_GAP_MS;
++        live.lastLat = lat;
++        live.lastLng = lng;
++        live.lastFixMs = t;
++        live.addedM += moved;
++        live.cumM += moved;
++        foldElevation(live, location, t, gapBefore);
++        live.paceWindow.addLast(new double[] { t, live.cumM });
++        while (live.paceWindow.size() > 1
++                && t - live.paceWindow.peekFirst()[0] > LIVE_CUR_PACE_WINDOW_MS) {
++            live.paceWindow.removeFirst();
++        }
++        journalFix(lat, lng, t, location);
++        relayLiveFix(live, lat, lng, t, location, gapBefore);
++        renderLiveStats(live);
++    }
++
++    // Positive elevation gain over one accepted fix, hysteresis-banded — the
++    // same fold as elevGainM in src/utils/geo.ts, on the same accepted fixes, so
++    // the screen-off total continues JS's rather than restarting a different
++    // measurement. A fix with no altitude is skipped (the anchor is kept, as a
++    // missing reading is not a descent); a gap drops the anchor, since the
++    // altitude either side of a tunnel says nothing about what was climbed in it.
++    private void foldElevation(LiveStats live, Location location, long t, boolean reset) {
++        if (reset) {
++            live.elevPrevAlt = null;
++        }
++        if (!location.hasAltitude()) {
++            return;
++        }
++        double alt = Math.round(location.getAltitude());
++        if (live.elevGateAlt != null && Math.abs(alt - live.elevGateAlt)
++                > LIVE_ALT_SLACK_M + LIVE_ALT_MAX_RATE_MPS * Math.max(0, t - live.elevGateMs) / 1000d) {
++            return;
++        }
++        live.elevGateAlt = alt;
++        live.elevGateMs = t;
++        Double prev = live.elevPrevAlt;
++        if (prev == null) {
++            live.elevPrevAlt = alt;
++            return;
++        }
++        double diff = alt - prev;
++        if (diff >= LIVE_ELEV_BAND_M) {
++            live.addedElevM += diff;
++            live.elevPrevAlt = alt;
++        } else if (diff <= -LIVE_ELEV_BAND_M) {
++            live.elevPrevAlt = alt;
++        }
++        // within the band: keep the anchor (hysteresis)
++    }
++
++    // Broadcast one ACCEPTED fix with the derived stats for the LivePublish
++    // uploader. Same numbers as the notification (baseKm + addedM, the pace
++    // window, the chronometer anchor) so the watcher can never disagree with
++    // the lock screen. Best-effort: the relay must never cost us the fix.
++    private void relayLiveFix(LiveStats live, double lat, double lng, long t,
++                              Location location, boolean gapBefore) {
++        try {
++            Intent intent = new Intent(LIVE_FIX_ACTION);
++            intent.putExtra("lat", lat);
++            intent.putExtra("lng", lng);
++            intent.putExtra("t", t);
++            if (location.hasAltitude()) {
++                intent.putExtra("alt", (double) Math.round(location.getAltitude()));
++            }
++            intent.putExtra("gapBefore", gapBefore);
++            intent.putExtra("km", live.baseKm + live.addedM / 1000d);
++            intent.putExtra("elevM", live.baseElevM + live.addedElevM);
++            if (live.chronometerStartMs != null) {
++                intent.putExtra("durationSec",
++                        Math.max(0, (System.currentTimeMillis() - live.chronometerStartMs) / 1000));
++            }
++            double pace = windowPaceSecPerKm(live);
++            if (pace <= 0) {
++                pace = live.fallbackPaceSecPerKm;
++            }
++            if (pace > 0) {
++                intent.putExtra("curPaceSecPerKm", pace);
++            }
++            LocalBroadcastManager.getInstance(getContext()).sendBroadcast(intent);
++        } catch (Exception exception) {
++            Logger.error("Failed to relay live fix", exception);
++        }
++    }
++
++    private void renderLiveStats(LiveStats live) {
++        if (service == null) {
++            return;
++        }
++        String message = liveMessage(live);
++        if (message.equals(live.shown)) {
++            return;
++        }
++        if (service.updateNotification(buildNotification(live.title, message, live.chronometerStartMs, true))) {
++            live.shown = message;
++        }
++    }
++
++    // Mirrors buildRunNotificationContent's tracking branch: "5.23 km · 5:42/km"
++    // plus " · ♥ 152" when a live HR reading is still trustworthy.
++    private String liveMessage(LiveStats live) {
++        double pace = windowPaceSecPerKm(live);
++        if (pace <= 0) {
++            pace = live.fallbackPaceSecPerKm;
++        }
++        StringBuilder message = new StringBuilder(
++                String.format(Locale.US, "%.2f km", live.baseKm + live.addedM / 1000)
+         );
++        message.append(" \u00b7 ").append(formatPace(pace)).append("/km");
++        boolean hrFresh = live.hrAtMs <= 0
++                || System.currentTimeMillis() - live.hrAtMs < LIVE_HR_STALE_MS;
++        if (live.hrBpm > 0 && hrFresh) {
++            message.append(" \u00b7 \u2665 ").append(live.hrBpm);
++        }
++        return message.toString();
++    }
++
++    // Current pace over the accepted fixes of the last LIVE_CUR_PACE_WINDOW_MS,
++    // matching the tracker's curPace; 0 when the window can't support a figure.
++    private double windowPaceSecPerKm(LiveStats live) {
++        if (live.paceWindow.size() < 2) {
++            return 0;
++        }
++        double[] first = live.paceWindow.peekFirst();
++        double[] last = live.paceWindow.peekLast();
++        double km = (last[1] - first[1]) / 1000, seconds = (last[0] - first[0]) / 1000;
++        return (km > 0 && seconds > 0) ? seconds / km : 0;
++    }
++
++    // fmt.pace (src/utils/format.ts), rounding included, so the strings match.
++    private static String formatPace(double secPerKm) {
++        if (secPerKm <= 0) {
++            return "--:--";
++        }
++        long minutes = (long) Math.floor(secPerKm / 60);
++        long seconds = Math.round(secPerKm % 60);
++        return minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
++    }
++
++    // haversineM (src/utils/geo.ts) — same formula and radius as the tracker's.
++    private static double haversineM(double lat1, double lng1, double lat2, double lng2) {
++        double dLat = Math.toRadians(lat2 - lat1), dLng = Math.toRadians(lng2 - lng1);
++        double s = Math.pow(Math.sin(dLat / 2), 2)
++                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
++                * Math.pow(Math.sin(dLng / 2), 2);
++        return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(s)));
+     }
+ 
+     @PermissionCallback
+@@ -188,6 +840,7 @@ public class BackgroundGeolocation extends Plugin {
+             call.reject("Missing id.");
+             return;
+         }
++        synchronized (liveLock) { liveStats = null; } // the run is over
+         service.removeWatcher(callbackId);
+         PluginCall savedCall = getBridge().getSavedCall(callbackId);
+         if (savedCall != null) {
+@@ -245,20 +898,44 @@ public class BackgroundGeolocation extends Plugin {
+     }
+ 
+     // Receives messages from the service.
++    private class HrReceiver extends BroadcastReceiver {
++        @Override
++        public void onReceive(Context context, Intent intent) {
++            try {
++                onHrSample(intent.getIntExtra("bpm", 0), intent.getLongExtra("t", 0));
++            } catch (Exception exception) {
++                // A display failure must never cost us anything else.
++                Logger.error("Failed to fold live HR", exception);
++            }
++        }
++    }
++
+     private class ServiceReceiver extends BroadcastReceiver {
+         @Override
+         public void onReceive(Context context, Intent intent) {
++            Location location = intent.getParcelableExtra("location");
++            if (location == null) {
++                Logger.debug("No locations received");
++                return;
++            }
++            // BEFORE the saved-call lookup, not just before the bridge hop: a
++            // WebView reload releases saved calls while this service keeps
++            // running and broadcasting, and gating the native fold on the call
++            // silently froze the notification, the fix journal AND the LIVE_FIX
++            // relay for the rest of the run. The pure-Java path must survive
++            // anything the WebView does.
++            try {
++                onLiveLocation(location);
++            } catch (Exception exception) {
++                // A display failure must never cost us the fix itself.
++                Logger.error("Failed to update live stats", exception);
++            }
+             String id = intent.getStringExtra("id");
+             PluginCall call = getBridge().getSavedCall(id);
+             if (call == null) {
+                 return;
+             }
+-            Location location = intent.getParcelableExtra("location");
+-            if (location != null) {
+-                call.resolve(formatLocation(location));
+-            } else {
+-                Logger.debug("No locations received");
+-            }
++            call.resolve(formatLocation(location));
+         }
+     }
+ 
+@@ -315,30 +992,88 @@ public class BackgroundGeolocation extends Plugin {
+                 Context.BIND_AUTO_CREATE
+         );
+ 
++        serviceReceiver = new ServiceReceiver();
+         LocalBroadcastManager.getInstance(this.getContext()).registerReceiver(
+-                new ServiceReceiver(),
++                serviceReceiver,
+                 new IntentFilter(BackgroundGeolocationService.ACTION_BROADCAST)
+         );
++
++        // A framework broadcast rather than a LocalBroadcastManager one: the
++        // sender is another plugin's module, which doesn't depend on that
++        // library. NOT_EXPORTED plus the sender's setPackage keeps it inside
++        // the app either way.
++        hrReceiver = new HrReceiver();
++        ContextCompat.registerReceiver(
++                this.getContext(),
++                hrReceiver,
++                new IntentFilter(HR_SAMPLE_ACTION),
++                ContextCompat.RECEIVER_NOT_EXPORTED
++        );
+     }
+ 
+     @Override
+     protected void handleOnResume() {
+         if (service != null) {
+-            if (stoppedWithoutPermissions && getPermissionState("location") == PermissionState.GRANTED) {
++            if (stoppedWithoutPermissions && hasLocationPermissions()) {
+                 service.onPermissionsGranted();
+             }
++            // A watcher added while backgrounded was refused the foreground
++            // service; the app is in front now, so this promotion is allowed.
++            service.ensureForeground();
+         }
+         super.handleOnResume();
+     }
+ 
+     @Override
+     protected void handleOnPause() {
+-        stoppedWithoutPermissions = getPermissionState("location") != PermissionState.GRANTED;
++        stoppedWithoutPermissions = !hasLocationPermissions();
+         super.handleOnPause();
+     }
+ 
++    // Equivalent to getPermissionState("location") == PermissionState.GRANTED (the
++    // "location" alias is GRANTED only when both COARSE and FINE are granted), but
++    // computed directly so the activity lifecycle callbacks never go through
++    // Bridge.getPermissionStates, which dereferences the plugin annotation and
++    // throws a NullPointerException during some pause/teardown sequences
++    // (Play Console: RuntimeException "Unable to pause activity" caused by NPE at
++    // Bridge.getPermissionStates(Bridge.java:1217) via handleOnPause).
++    private boolean hasLocationPermissions() {
++        try {
++            Context context = getContext();
++            return context != null
++                    && ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
++                            == PackageManager.PERMISSION_GRANTED
++                    && ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
++                            == PackageManager.PERMISSION_GRANTED;
++        } catch (RuntimeException ignored) {
++            // If the bridge is already torn down even getContext() can fail; report
++            // "not granted" — handleOnResume re-checks before acting on the flag.
++            return false;
++        }
++    }
++
+     @Override
+     protected void handleOnDestroy() {
++        journalExecutor.shutdown();
++        // Unregister, or a destroyed instance's receiver outlives it (the
++        // manager is application-scoped) and an activity recreation leaves two
++        // instances folding — and relaying — every fix twice.
++        if (serviceReceiver != null) {
++            try {
++                LocalBroadcastManager.getInstance(getContext()).unregisterReceiver(serviceReceiver);
++            } catch (RuntimeException ignored) {
++                // a torn-down bridge can fail getContext(); nothing left to leak
++            }
++            serviceReceiver = null;
++        }
++        if (hrReceiver != null) {
++            try {
++                getContext().unregisterReceiver(hrReceiver);
++            } catch (RuntimeException ignored) {
++                // never registered, or the bridge is already gone
++            }
++            hrReceiver = null;
++        }
+         if (service != null) {
+             service.stopService();
+         }
+diff --git a/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java b/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java
+index 2c5de94..bf81efe 100644
+--- a/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java
++++ b/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java
+@@ -1,6 +1,7 @@
+ package com.equimaps.capacitor_background_geolocation;
+ 
+ import android.app.Notification;
++import android.app.NotificationManager;
+ import android.app.Service;
+ import android.content.Intent;
+ import android.content.pm.ServiceInfo;
+@@ -41,6 +42,10 @@ public class BackgroundGeolocationService extends Service {
+         public Notification backgroundNotification;
+     }
+     private HashSet<Watcher> watchers = new HashSet<Watcher>();
++    // Whether startForeground actually succeeded. Android refuses it to a
++    // backgrounded app, and the notification must never claim a recording the
++    // service isn't holding (docs/live-tracking.md, "Started behind a locked screen").
++    private volatile boolean foreground = false;
+ 
+     @Override
+     public IBinder onBind(Intent intent) {
+@@ -53,11 +58,13 @@ public class BackgroundGeolocationService extends Service {
+     // service is terminated immediately.
+     @Override
+     public boolean onUnbind(Intent intent) {
+-        for (Watcher watcher : watchers) {
+-            watcher.client.removeLocationUpdates(watcher.locationCallback);
++        synchronized (binder) {
++            for (Watcher watcher : watchers) {
++                watcher.client.removeLocationUpdates(watcher.locationCallback);
++            }
++            watchers = new HashSet<Watcher>();
++            stopSelf();
+         }
+-        watchers = new HashSet<Watcher>();
+-        stopSelf();
+         return false;
+     }
+ 
+@@ -70,20 +77,24 @@ public class BackgroundGeolocationService extends Service {
+         return null;
+     }
+ 
+-    private void promote(Notification notification) {
++    private boolean promote(Notification notification) {
+         try {
+             // The 'startForeground' method has been known to fail due to weird
+             // permission bugs, so we prevent any exceptions from
+             // crashing the app. See issue #86.
+             startForeground(NOTIFICATION_ID, notification);
++            foreground = true;
+         } catch (Exception exception) {
+             Logger.error("Failed to foreground service", exception);
+         }
++        return foreground;
+     }
+ 
+     // Handles requests from the activity.
+     public class LocalBinder extends Binder {
+-        void addWatcher(
++        // Binder methods are synchronized (on the one binder): the plugin thread and
++        // the main thread (resume, native renders) both reach `watchers`.
++        synchronized void addWatcher(
+                 final String id,
+                 Notification backgroundNotification,
+                 float distanceFilter
+@@ -146,20 +157,81 @@ public class BackgroundGeolocationService extends Service {
+             }
+         }
+ 
+-        void removeWatcher(String id) {
++        synchronized void removeWatcher(String id) {
+             for (Watcher watcher : watchers) {
+                 if (watcher.id.equals(id)) {
+                     watcher.client.removeLocationUpdates(watcher.locationCallback);
+                     watchers.remove(watcher);
+                     if (getNotification() == null) {
+                         stopForeground(true);
++                        foreground = false;
+                     }
+                     return;
+                 }
+             }
+         }
+ 
+-        void onPermissionsGranted() {
++        // Updates the foreground notification's content in place. Only
++        // meaningful while a background watcher holds the foreground
++        // notification (startForeground has been called with NOTIFICATION_ID);
++        // posting with the same id just replaces the content without touching
++        // the service's foreground state. Returns whether an update was posted
++        // so the caller can retry a push that raced ahead of addWatcher.
++        synchronized boolean updateNotification(Notification notification) {
++            boolean hasForegroundNotification = false;
++            for (Watcher watcher : watchers) {
++                if (watcher.backgroundNotification != null) {
++                    // Keep getNotification() consistent with what is displayed.
++                    watcher.backgroundNotification = notification;
++                    hasForegroundNotification = true;
++                }
++            }
++            if (!hasForegroundNotification || !foreground) {
++                return false;
++            }
++            try {
++                NotificationManager manager = (NotificationManager) getSystemService(
++                        NOTIFICATION_SERVICE
++                );
++                manager.notify(NOTIFICATION_ID, notification);
++                return true;
++            } catch (Exception exception) {
++                // Same defensive stance as startForeground above (issue #86) —
++                // a notification failure must never take the run down.
++                Logger.error("Failed to update notification", exception);
++                return false;
++            }
++        }
++
++        // Retries a refused promotion; called whenever the app is in front
++        // (resume, a JS push). Location is re-requested so the watchers get it
++        // under the foreground service's while-in-use access.
++        // Null while no background watcher exists yet: nothing was attempted.
++        synchronized Boolean ensureForeground() {
++            Notification notification = getNotification();
++            if (notification == null) {
++                return null;
++            }
++            if (foreground) {
++                return true;
++            }
++            if (!promote(notification)) {
++                return false;
++            }
++            for (Watcher watcher : watchers) {
++                try {
++                    watcher.client.removeLocationUpdates(watcher.locationCallback);
++                    watcher.client.requestLocationUpdates(
++                            watcher.locationRequest,
++                            watcher.locationCallback,
++                            null
++                    );
++                } catch (SecurityException ignore) {}
++            }
++            return true;
++        }
++
++        synchronized void onPermissionsGranted() {
+             // If permissions were granted while the app was in the background, for example in
+             // the Settings app, the watchers need restarting.
+             for (Watcher watcher : watchers) {
+diff --git a/node_modules/@capacitor-community/background-geolocation/android/src/main/res/layout/run_notification_collapsed.xml b/node_modules/@capacitor-community/background-geolocation/android/src/main/res/layout/run_notification_collapsed.xml
+new file mode 100644
+index 0000000..41582f5
+--- /dev/null
++++ b/node_modules/@capacitor-community/background-geolocation/android/src/main/res/layout/run_notification_collapsed.xml
+@@ -0,0 +1,42 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Lock screen shows this collapsed view; Android 12+ caps it at 48dp tall. -->
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:orientation="vertical">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:orientation="horizontal">
++
++        <TextView
++            android:id="@+id/run_notif_title"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:textAppearance="@android:style/TextAppearance.Material.Notification.Info"
++            android:textSize="11sp"
++            android:maxLines="1" />
++
++        <Chronometer
++            android:id="@+id/run_notif_chrono"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="6dp"
++            android:textAppearance="@android:style/TextAppearance.Material.Notification.Info"
++            android:textSize="11sp"
++            android:textStyle="bold"
++            android:maxLines="1" />
++    </LinearLayout>
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="32dp"
++        android:orientation="horizontal">
++
++        <TextView android:id="@+id/run_notif_cell0" style="@style/RunNotifCell" />
++        <TextView android:id="@+id/run_notif_cell1" style="@style/RunNotifCell" />
++        <TextView android:id="@+id/run_notif_cell2" style="@style/RunNotifCell" />
++        <TextView android:id="@+id/run_notif_cell3" style="@style/RunNotifCell" />
++    </LinearLayout>
++</LinearLayout>
+diff --git a/node_modules/@capacitor-community/background-geolocation/android/src/main/res/layout/run_notification_expanded.xml b/node_modules/@capacitor-community/background-geolocation/android/src/main/res/layout/run_notification_expanded.xml
+new file mode 100644
+index 0000000..d0850e8
+--- /dev/null
++++ b/node_modules/@capacitor-community/background-geolocation/android/src/main/res/layout/run_notification_expanded.xml
+@@ -0,0 +1,49 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:orientation="vertical">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:gravity="center_vertical"
++        android:orientation="horizontal">
++
++        <TextView
++            android:id="@+id/run_notif_title"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:textAppearance="@android:style/TextAppearance.Material.Notification.Info"
++            android:textSize="14sp"
++            android:maxLines="1" />
++
++        <Chronometer
++            android:id="@+id/run_notif_chrono"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="8dp"
++            android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
++            android:textSize="28sp"
++            android:textStyle="bold"
++            android:maxLines="1" />
++    </LinearLayout>
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="56dp"
++        android:orientation="horizontal">
++
++        <TextView android:id="@+id/run_notif_cell0" style="@style/RunNotifCell.Large" />
++        <TextView android:id="@+id/run_notif_cell1" style="@style/RunNotifCell.Large" />
++    </LinearLayout>
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="56dp"
++        android:orientation="horizontal">
++
++        <TextView android:id="@+id/run_notif_cell2" style="@style/RunNotifCell.Large" />
++        <TextView android:id="@+id/run_notif_cell3" style="@style/RunNotifCell.Large" />
++    </LinearLayout>
++</LinearLayout>
+diff --git a/node_modules/@capacitor-community/background-geolocation/android/src/main/res/values/run_notification_styles.xml b/node_modules/@capacitor-community/background-geolocation/android/src/main/res/values/run_notification_styles.xml
+new file mode 100644
+index 0000000..ccb2b18
+--- /dev/null
++++ b/node_modules/@capacitor-community/background-geolocation/android/src/main/res/values/run_notification_styles.xml
+@@ -0,0 +1,21 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <style name="RunNotifCell">
++        <item name="android:layout_width">0dp</item>
++        <item name="android:layout_height">match_parent</item>
++        <item name="android:layout_weight">1</item>
++        <item name="android:gravity">start|center_vertical</item>
++        <item name="android:maxLines">1</item>
++        <item name="android:includeFontPadding">false</item>
++        <item name="android:textAppearance">@android:style/TextAppearance.Material.Notification.Title</item>
++        <item name="android:textStyle">bold</item>
++        <item name="android:autoSizeTextType">uniform</item>
++        <item name="android:autoSizeMinTextSize">12sp</item>
++        <item name="android:autoSizeMaxTextSize">30sp</item>
++        <item name="android:autoSizeStepGranularity">1sp</item>
++    </style>
++
++    <style name="RunNotifCell.Large">
++        <item name="android:autoSizeMaxTextSize">46sp</item>
++    </style>
++</resources>

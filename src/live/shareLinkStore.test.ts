@@ -82,7 +82,7 @@ describe("ensureShareLink", () => {
   it("claims one when the ledger has none", async () => {
     const token = await ensureShareLink();
     expect(h.insert).toHaveBeenCalledTimes(1);
-    expect(h.insert.mock.calls[0][0]).toMatchObject({ user_id: "u1", token });
+    expect(h.insert.mock.calls[0]![0]).toMatchObject({ user_id: "u1", token });
     expect(readCachedShareLink("u1")).toBe(token);
   });
 
@@ -110,8 +110,8 @@ describe("ensureShareLink", () => {
     h.insert.mockResolvedValueOnce({ error: tokenConflict });
     const token = await ensureShareLink();
     expect(h.insert).toHaveBeenCalledTimes(2);
-    expect(token).toBe(h.insert.mock.calls[1][0].token);
-    expect(h.insert.mock.calls[0][0].token).not.toBe(token);
+    expect(token).toBe(h.insert.mock.calls[1]![0].token);
+    expect(h.insert.mock.calls[0]![0].token).not.toBe(token);
   });
 
   it("does nothing signed out", async () => {

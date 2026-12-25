@@ -4,13 +4,16 @@
   "greetingAnon": "Good to see you 🏃‍♂️",
   "race": {
     "title": "Race Day",
-    "summary": "{{distance}}km · target sub {{goal}} · {{pace}}/km",
+    "summary": "{{distance}} km · goal {{goal}} · {{pace}}/km",
     "summaryNoGoal": "{{distance}}km · no time goal set",
     "daysToGo": "days to go",
+    "runsLeft_one": "1 run left",
+    "runsLeft_other": "{{count}} runs left",
     "nextUp": "Next up: ",
     "daysShort": "{{days}}d",
-    "setupTitle": "Set up your race",
-    "setupHint": "Pick a date and distance to build your training plan →"
+    "setupLabel": "Your plan",
+    "setupTitle": "Set up your training plan",
+    "setupHint": "For a race, or just to get running. It takes a minute."
   },
   "debrief": {
     "askTitle": "How did {{label}} go?",
@@ -61,16 +64,11 @@
       "nothing": "Nothing left to lighten"
     }
   },
-  "stats": {
-    "thisWeek": "This week",
-    "runsRecorded": "Runs recorded",
-    "total": "Total"
-  },
   "nextBadge": "Next badge",
   "overdue": {
     "title_one": "1 session still open",
     "title_other": "{{count}} sessions still open",
-    "subtitle": "Life happens. Tick off what you did, skip what you didn't, or let your coach reshape the plan.",
+    "subtitle": "Life happens. Tick off what you did, skip what you didn't, or change your plan around it.",
     "more_one": "1 more in your plan",
     "more_other": "{{count}} more in your plan",
     "adjust": "Adjust my plan",
@@ -82,12 +80,9 @@
     "today": "Today's session",
     "upNext": "Up next",
     "viewInPlan": "View in your plan",
-    "howItUnfolds": "How it unfolds",
+    "howItUnfolds": "How to run it",
     "skipTitle": "Skip this session",
     "startRun": "Start run",
-    "logIt": "Log it",
-    "markDone": "Mark as done",
-    "markDoneLocked": "You can tick this off on {{date}}. Ran it early? Use Log it, so the run is saved too.",
     "confirm": {
       "kicker": "Ticked off",
       "done": "Nice, {{title}} is done.",
@@ -96,21 +91,24 @@
       "metaRun": "{{date}} · {{detail}}",
       "runDetail": "{{km}} km in {{dur}}"
     },
-    "alreadyRan": "I already ran this"
+    "alreadyRan": "Link a run I already saved",
+    "notToday": "Not today?"
+  },
+  "week": {
+    "title": "This week",
+    "plan_one": "{{done}} of {{count}} session · {{km}} km",
+    "plan_other": "{{done}} of {{count}} sessions · {{km}} km",
+    "runs_one": "{{count}} run · {{km}} km",
+    "runs_other": "{{count}} runs · {{km}} km"
   },
   "noPlan": "No training plan yet. Ready to get started?",
-  "setUpPlan": "Set Up My Plan",
+  "setUpPlan": "Set up my plan",
   "allSessionsDone": "All upcoming sessions done!",
-  "coach": {
-    "title": "Adjust your plan with your coach",
-    "subtitle": "Niggle, missed week, or a schedule clash? Ask for a tweak."
-  },
   "recentRuns": "Recent runs",
   "viewAll": "View all",
   "empty": {
     "noRuns": "No runs yet.",
-    "hint": "Tap Record below to add your first one.",
-    "restore": "Had data from a previous version? Open Settings (gear, top right) → Restore."
+    "hint": "Tap + below to add your first run."
   },
   "recovery": {
     "title": "Interrupted run found",
@@ -134,12 +132,18 @@
       "healthy": "Staying healthy and consistent"
     },
     "light": "{{target}} · lighter plan",
-    "blockCheckpoint": "Block {{block}} · checkpoint run {{date}}",
+    "blockCheckpoint": "Block {{block}} · checkpoint run on {{date}}, an easy test of how far you have come",
     "block": "Block {{block}}",
     "blockDone": "Block {{block}} done",
     "blockDoneSub": "Your checkpoint run is in. Here is the block.",
     "autoStarted": "We started a gentle plan to keep you going, at about the volume you have been running. You can change it any time.",
     "change": "Change what I'm training for",
     "changeAuto": "Change this plan"
+  },
+  "garminIntro": {
+    "title": "Your Garmin runs, straight in",
+    "body": "Connect Garmin Connect and every run you record on your watch arrives here once it syncs, with route, pace and heart rate. You can leave your phone at home. Runs from before you connect stay on Garmin; import those as .fit files.",
+    "connect": "Connect Garmin",
+    "notNow": "Not now"
   }
 }

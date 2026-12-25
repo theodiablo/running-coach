@@ -40,7 +40,7 @@ vi.mock("./native", () => ({ isNative: false, isIos: false, isAndroid: false, pl
 const store: Record<string, unknown> = {
   rc_settings: {
     raceDate: "2026-10-01", goalSec: 3600, distanceKm: 10, raceElevation: 0,
-    name: "Theo", age: 30, maxHR: 190, restHR: 60, onboarded: true, onboardStep: 0,
+    name: "Theo", maxHR: 190, restHR: 60, onboarded: true, onboardStep: 0,
     intent: "race", healthAck: { v: 1, at: "2026-01-01" }, hrMethod: "off", hrOptOut: false,
     planSessions: [{ dayOffset: 2, minutes: 30 }, { dayOffset: 6, minutes: 60 }],
   },
@@ -67,7 +67,9 @@ vi.mock("./db", () => ({
   isStoreReconciled: () => true,
   isCached: () => true,
   subscribeStoreRefresh: () => () => {},
+  subscribeStoreReconciled: () => () => {},
   clearOfflineMirror: vi.fn(),
+  forgetUnsyncedSnapshot: vi.fn(),
 }));
 
 // Force the web marketing gate to be a trivial component so we exercise the

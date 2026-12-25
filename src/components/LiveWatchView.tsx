@@ -14,6 +14,8 @@ import { flattenTrack, elevGainM } from "../utils/geo";
 import type { PublicLiveRun } from "../live/shareLink";
 import { freshness, liveRowState, type LiveRowState } from "../live/liveStatus";
 import { useNow } from "../hooks/useNow";
+import { Card } from "./ui/Card";
+import { Notice } from "./ui/Notice";
 
 export type LiveWatchStatus = {
   ended: boolean;
@@ -24,21 +26,21 @@ export type LiveWatchStatus = {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-slate-800 rounded-xl px-3 py-2.5 text-center">
-      <p className="text-2xl font-bold text-white leading-tight tabular-nums">{value}</p>
-      <p className="text-[11px] text-slate-400 uppercase tracking-wide">{label}</p>
+    <div className="bg-surface rounded-xl px-3 py-2.5 text-center">
+      <p className="text-2xl font-bold text-fg leading-tight tabular-nums">{value}</p>
+      <p className="text-2xs text-fg-muted uppercase tracking-wide">{label}</p>
     </div>
   );
 }
 
 // The live/paused/ended dot, so both headers read identically at a glance.
 export function LiveWatchDot({ ended, paused }: { ended: boolean; paused: boolean }) {
-  if (ended) return <Radio size={15} className="text-slate-500" />;
-  if (paused) return <Pause size={15} className="text-amber-400" />;
+  if (ended) return <Radio size={15} className="text-fg-faint" />;
+  if (paused) return <Pause size={15} className="text-warn-bright" />;
   return (
     <span className="relative flex h-2.5 w-2.5" aria-hidden>
-      <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
-      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+      <span className="absolute inline-flex h-full w-full rounded-full bg-danger-fg opacity-75 animate-ping" />
+      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
     </span>
   );
 }
@@ -79,14 +81,12 @@ export function LiveRunStatus({ state }: { state: LiveRowState }) {
   const { ended, paused, quiet } = state;
   const fresh = freshness(state);
   return ended ? (
-    <p className="text-sm text-center text-slate-400">{t("liveShare.watch.ended")}</p>
+    <p className="text-sm text-center text-fg-muted">{t("liveShare.watch.ended")}</p>
   ) : quiet ? (
-    <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs leading-snug text-amber-100 text-center">
-      {t("liveShare.watch.signalLost")}
-    </p>
+    <Notice tone="warn" className="text-center">{t("liveShare.watch.signalLost")}</Notice>
   ) : (
-    <p className="text-[11px] text-center text-slate-500">
-      {paused ? t("liveShare.watch.paused") + " · " : ""}{fresh ? t(fresh.key, fresh.params) : ""}
+    <p className="text-2xs text-center text-fg-faint">
+      {paused ? t("liveShare.watch.paused") + " · " : ""}{fresh ? t(fresh.key, fresh.params ?? {}) : ""}
     </p>
   );
 }
@@ -95,12 +95,12 @@ export function LiveRunStatus({ state }: { state: LiveRowState }) {
 // it (the modal's close button, the public page's masthead), because that is
 // the only part the two surfaces legitimately disagree about.
 export function LiveWatchView(
-  { run, onStatus, bottomInset = true, panelFooter, cacheTiles = true }:
+  { run, onStatus, bottomInset = true, panelFooter, cacheTiles = true, recap, action }:
   // `bottomInset` false when the caller renders its own chrome below this (the
   // public page's footer), so the iOS home-indicator gap is padded once.
-  // `panelFooter` closes the stats panel (the public page's app promo).
-  // `cacheTiles` false on the public page, which stores nothing it wasn't asked to.
-  { run: PublicLiveRun | null; onStatus?: (s: LiveWatchStatus) => void; bottomInset?: boolean; panelFooter?: ReactNode; cacheTiles?: boolean },
+  // `panelFooter` closes the stats panel (the public page's app promo); with `recap` (null
+  // included, replacing the stats grid) it leads the chart. `cacheTiles` false on the public page. `action` sits under the stats.
+  { run: PublicLiveRun | null; onStatus?: (s: LiveWatchStatus) => void; bottomInset?: boolean; panelFooter?: ReactNode; cacheTiles?: boolean; recap?: ReactNode; action?: ReactNode },
 ) {
   const { t } = useTranslation();
   const now = useNow();
@@ -131,7 +131,7 @@ export function LiveWatchView(
 
   const [cursor, setCursor] = useState<number | null>(null);
   const active = cursor != null && cursor >= 0 && cursor < flat.length ? cursor : null;
-  const highlight = active != null ? { lat: flat[active].lat, lng: flat[active].lng } : null;
+  const highlight = active != null ? { lat: flat[active]!.lat, lng: flat[active]!.lng } : null;
   const onCursor = useCallback((i: number | null) => setCursor(i), []);
 
   // Report the derived state up so the caller's header can show the same dot
@@ -149,7 +149,7 @@ export function LiveWatchView(
           interactive cacheTiles={cacheTiles} className="h-full w-full" style={{}} />
         {!hasTrack && (
           <div className="absolute inset-x-0 bottom-3 flex justify-center pointer-events-none">
-            <span className="rounded-full bg-slate-900/85 border border-slate-700 px-3 py-1.5 text-xs text-slate-300">
+            <span className="rounded-full bg-page/85 border border-line px-3 py-1.5 text-xs text-fg-subtle">
               {t("liveShare.watch.waiting")}
             </span>
           </div>
@@ -159,22 +159,24 @@ export function LiveWatchView(
       {/* Beside the map when the container is wide, below it when narrow. The
           panel scrolls on its own so a tall chart can never squeeze the map away
           on a phone. */}
-      <div className="border-t border-slate-800 max-h-[55%] overflow-y-auto shrink-0
+      <div className="border-t border-line-subtle max-h-[55%] overflow-y-auto shrink-0
           @3xl:border-t-0 @3xl:border-l @3xl:w-96 @3xl:max-h-none"
         style={bottomInset ? { paddingBottom: "var(--safe-bottom)" } : undefined}>
         <div className="p-4 space-y-3">
-          <LiveRunStats stats={stats} state={state} elevGain={elevGain} hasElev={hasElev} />
+          {recap === undefined
+            ? <><LiveRunStats stats={stats} state={state} elevGain={elevGain} hasElev={hasElev} />{action}</>
+            : <>{recap}{panelFooter}{hasElev && <Stat label={t("liveShare.watch.stats.elevGain")} value={elevGain + " m"} />}</>}
 
           {hasChart && (
-            <div className="bg-slate-800 rounded-2xl p-3 space-y-2">
+            <Card padding="sm" className="space-y-2">
               <RunChart series={series} show={{ elev: true, pace: true, hr: false }}
                 hasElev={hasElev} hasHr={false} onCursor={onCursor} />
-              <Readout row={active != null ? series[active] : null} hasHr={false} hasElev={hasElev} />
-            </div>
+              <Readout row={active != null ? series[active] ?? null : null} hasHr={false} hasElev={hasElev} />
+            </Card>
           )}
 
           <LiveRunStatus state={state} />
-          {panelFooter}
+          {recap === undefined && panelFooter}
         </div>
       </div>
     </div>

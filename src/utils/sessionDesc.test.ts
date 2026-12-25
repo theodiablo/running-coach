@@ -3,9 +3,11 @@ import { buildPlan } from "./plan";
 import { STYLE_IDS } from "./planStyles";
 import { renderSd } from "./sessionDesc";
 import { cleanDesc, ymd } from "./format";
-// @ts-expect-error Shared edge-function ESM has no TypeScript declarations yet.
-import { applyToolCall } from "../../supabase/functions/_shared/coach/tools.mjs";
+import { applyToolCall as applyToolCallRaw } from "../../supabase/functions/_shared/coach/tools.ts";
 import type { PlanSessionInput } from "./plan";
+
+type Built = ReturnType<typeof buildPlan>;
+const applyToolCall = applyToolCallRaw as unknown as (plan: Built, name: string, input: Record<string, unknown>) => Built;
 
 const dayAfter = (from: string, days: number) => { const d = new Date(from + "T00:00:00"); d.setDate(d.getDate() + days); return ymd(d); };
 
@@ -152,4 +154,12 @@ describe.each(ANCHORS)("renderSd reproduces the English desc for coach-authored 
       expect(check(added)).toBeGreaterThan(0);
     });
   }
+});
+
+describe("a ratio carried only by the desc", () => {
+  it("still fills the run/walk sentence", () => {
+    const out = renderSd({ kind: "runwalk", variant: "long" }, { desc: "Run/walk — run 2 min / walk 1 min" });
+    expect(out).toContain("2 min");
+    expect(out).not.toContain("{{");
+  });
 });

@@ -25,7 +25,7 @@ function makeParticles(count: number): Particle[] {
     const r = Math.random();
     return {
       left: (i / count) * 100 + (r * 8 - 4),
-      color: COLORS[i % COLORS.length],
+      color: COLORS[i % COLORS.length]!,
       dx: (r - 0.5) * 160,
       rot: 360 + Math.round(r * 540),
       dur: 1.3 + r * 0.9,

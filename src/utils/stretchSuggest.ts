@@ -4,17 +4,19 @@
 
 import { isCrossTraining } from "../types";
 import type { Plan, Run } from "../types";
-import type { CooldownFocus, RoutineId } from "../stretch/routines";
+import { nextVariant } from "../stretch/routines";
+import type { CooldownFocus, RoutineId, VariantId } from "../stretch/routines";
 import { weekKey, ymd } from "./format";
 
-export type StretchLogEntry = { date: string; at: number; routine: RoutineId; sec: number };
+/** `variant` is absent on entries logged before routines had versions: those were the original. */
+export type StretchLogEntry = { date: string; at: number; routine: RoutineId; sec: number; variant?: VariantId };
 
 export const STRETCH_LOG_CAP = 200;
 
-/** A cool-down after a run today, or a recovery session the day after a big one. */
+/** A cool-down after a run today, or a recovery session the day after a big one, in the version after the last one done. */
 export type StretchSuggestion =
-  | { routine: "cooldown"; focus: CooldownFocus; km: number }
-  | { routine: "recovery"; km: number; race: boolean };
+  | { routine: "cooldown"; variant: VariantId; focus: CooldownFocus; km: number }
+  | { routine: "recovery"; variant: VariantId; km: number; race: boolean };
 
 export const MIN_RUN_SEC = 15 * 60;
 export const BIG_RUN_SEC = 90 * 60;
@@ -53,7 +55,7 @@ export function stretchSuggestion(args: {
   log: StretchLogEntry[];
   now: Date;
   enabled?: boolean;
-  dismissedOn?: string;
+  dismissedOn?: string | undefined;
 }): StretchSuggestion | null {
   const { runs, plan, log, now, enabled = true, dismissedOn } = args;
   const today = ymd(now);
@@ -68,7 +70,7 @@ export function stretchSuggestion(args: {
     if (covered) return null;
     const main = ranToday.reduce((a, b) => ((b.durationSec ?? 0) > (a.durationSec ?? 0) ? b : a));
     const km = ranToday.reduce((sum, r) => sum + (Number(r.km) || 0), 0);
-    return { routine: "cooldown", focus: cooldownFocus(main), km };
+    return { routine: "cooldown", variant: nextVariant("cooldown", log), focus: cooldownFocus(main), km };
   }
 
   if (stretchedToday.length || hardSessionToday(plan, today)) return null;
@@ -78,7 +80,7 @@ export function stretchSuggestion(args: {
   const big = runs.find(r => r.date === yesterday && counts(r)
     && (typeOf(r) === "LONG" || typeOf(r) === "RACE" || (r.durationSec ?? 0) >= BIG_RUN_SEC));
   if (!big) return null;
-  return { routine: "recovery", km: Number(big.km) || 0, race: typeOf(big) === "RACE" };
+  return { routine: "recovery", variant: nextVariant("recovery", log), km: Number(big.km) || 0, race: typeOf(big) === "RACE" };
 }
 
 /** Sessions logged since Monday: a count to show, never a streak. */
@@ -127,7 +129,8 @@ export function stretchSummary(log: StretchLogEntry[], now: Date, days: number |
 export function readStretchLog(v: unknown): StretchLogEntry[] {
   if (!Array.isArray(v)) return [];
   return v.filter((e): e is StretchLogEntry => !!e && typeof e === "object"
-    && typeof e.date === "string" && typeof e.at === "number" && typeof e.routine === "string" && typeof e.sec === "number")
+    && typeof e.date === "string" && typeof e.at === "number" && typeof e.routine === "string" && typeof e.sec === "number"
+    && (e.variant === undefined || typeof e.variant === "string"))
     .slice(-STRETCH_LOG_CAP);
 }
 

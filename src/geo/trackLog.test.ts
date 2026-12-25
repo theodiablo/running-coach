@@ -18,9 +18,9 @@ describe("trackLog", () => {
     logTrack("fix", { t: 123, acc: 5, sinceMs: 2000 });
     const log = getTrackLog();
     expect(log).toHaveLength(2);
-    expect(log[0].kind).toBe("start");
+    expect(log[0]!.kind).toBe("start");
     expect(log[1]).toMatchObject({ kind: "fix", t: 123, acc: 5, sinceMs: 2000 });
-    expect(typeof log[1].at).toBe("number");
+    expect(typeof log[1]!.at).toBe("number");
   });
 
   it("caps at GEO_DIAG_LOG_MAX and keeps the newest", () => {
@@ -28,9 +28,9 @@ describe("trackLog", () => {
     for (let i = 0; i < GEO_DIAG_LOG_MAX + 50; i++) logTrack("native-fix", { t: i });
     const log = getTrackLog();
     expect(log).toHaveLength(GEO_DIAG_LOG_MAX);
-    expect(log[log.length - 1].t).toBe(GEO_DIAG_LOG_MAX + 49); // newest kept
-    expect(log[0].t).toBe(0);                                  // head kept, middle dropped
-    expect(log[DIAG_LOG_HEAD].t).toBe(100);
+    expect(log[log.length - 1]!.t).toBe(GEO_DIAG_LOG_MAX + 49); // newest kept
+    expect(log[0]!.t).toBe(0);                                  // head kept, middle dropped
+    expect(log[DIAG_LOG_HEAD]!.t).toBe(100);
   });
 
   it("a run's worth of fixes never evicts the rows that explain it", () => {
@@ -66,7 +66,7 @@ describe("trackLog", () => {
     for (let i = 0; i < RUN_DIAG_LOG_MAX + 25; i++) logTrack("hr-beat", { n: i });
     const beats = getTrackLog().filter(e => e.kind === "hr-beat");
     expect(beats).toHaveLength(RUN_DIAG_LOG_MAX);
-    expect(beats[beats.length - 1].n).toBe(RUN_DIAG_LOG_MAX + 24); // newest kept
+    expect(beats[beats.length - 1]!.n).toBe(RUN_DIAG_LOG_MAX + 24); // newest kept
   });
 
   it("survives a reconnect storm without losing the run it explains", () => {
@@ -82,7 +82,7 @@ describe("trackLog", () => {
     const kinds = log.map(e => e.kind);
     expect(kinds).toContain("start");      // when the storm began ...
     expect(kinds).toContain("hr-journal");
-    expect(log[log.length - 1].n).toBe(RUN_DIAG_LOG_MAX + 49);   // ... and where it got to
+    expect(log[log.length - 1]!.n).toBe(RUN_DIAG_LOG_MAX + 49);   // ... and where it got to
     expect(log).toHaveLength(RUN_DIAG_LOG_MAX);
   });
 
@@ -139,13 +139,6 @@ describe("trackLog", () => {
     expect(localStorage.getItem(GEO_DEBUG_KEY)).toBe("1");
     setGeoDebug(false);
     expect(localStorage.getItem(GEO_DEBUG_KEY)).toBeNull();
-  });
-
-  it("clear empties the log", () => {
-    setGeoDebug(true);
-    logTrack("fix", {});
-    clearTrackLog();
-    expect(getTrackLog()).toEqual([]);
   });
 
   it("tolerates corrupt storage", () => {

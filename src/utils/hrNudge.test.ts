@@ -5,7 +5,7 @@ const base: HrNudgeInput = {
   isNative: true, isAndroid: true, isIos: false,
   hrMethod: "off",
   healthConnectAuthorized: false, healthKitAuthorized: false,
-  pairedHrDevice: false, hrOptOut: false,
+  pairedHrDevice: false, hrOptOut: false, setupAsked: false,
 };
 
 describe("hrNudgeFor", () => {
@@ -16,6 +16,17 @@ describe("hrNudgeFor", () => {
   it("offers the generic setup prompt when HR is off, and only that one opts out", () => {
     expect(hrNudgeFor(base)).toEqual({ id: "setup", allowOptOut: true });
     expect(hrNudgeFor({ ...base, hrOptOut: true })).toBeNull();
+  });
+
+  it("asks the generic question once, but keeps flagging a broken setup", () => {
+    expect(hrNudgeFor({ ...base, setupAsked: true })).toBeNull();
+    // Before the first logged run the question waits, and is not spent by waiting.
+    expect(hrNudgeFor({ ...base, firstRun: true })).toBeNull();
+    expect(hrNudgeFor({ ...base, firstRun: true, hrMethod: "bluetooth" })).toEqual({ id: "pair", allowOptOut: false });
+    expect(hrNudgeFor({ ...base, setupAsked: true, hrMethod: "bluetooth" }))
+      .toEqual({ id: "pair", allowOptOut: false });
+    expect(hrNudgeFor({ ...base, setupAsked: true, hrMethod: "healthconnect" }))
+      .toEqual({ id: "auth", allowOptOut: false });
   });
 
   it("asks to re-authorize the health store the device actually owns", () => {

@@ -206,9 +206,15 @@ for Bluetooth, `hasHealthConnectAuthorization()` for Health Connect).
 not ready here) and prompts the user to pair/authorize in Settings before
 Start, without blocking the run. BLE pairing reuses the disclosure→OS-prompt
 pattern (`HrSensorDisclosure`, `HR_BLE_DISCLOSED_KEY`). A skippable nudge (in
-`LiveRunTracker`) offers setup on run start while HR is off; it reappears each
-run until the user sets HR up or taps "Don't record heart rate", which sets the
-synced `settings.hrOptOut`. It never blocks Start.
+both recorders) offers setup on run start while HR is off, **once per account**
+(`settings.hrSetupAsked`, synced, set however the sheet is closed): asked before
+every run it stood between the runner and a run they were ready to start. After
+that the idle "Connect a sensor" row is the standing surface. The GPS recorder
+holds the question back until one run is logged (`firstRun`, unspent by waiting):
+a first run on Android already passes the location primer and its OS prompts. "Don't record
+heart rate" sets the synced `settings.hrOptOut`. The pair/re-authorize prompts
+are about a setup the runner chose and that is broken here, so they keep
+asking. None of them blocks Start.
 
 **Both recorders go through one module either side of the seam.**
 `src/hr/runHr.ts` holds `recorderHrSetup` (the synced preference narrowed by
@@ -223,7 +229,7 @@ screens ask the same question of the same seam, so they must not answer it in
 two drifting copies.
 
 HR lands in the **existing** run `hr`/`hrMax` fields (no shape change) via the
-`LogView` prefill — still user-editable — so all HR display (`HRZonesCard`,
+`RunReview` prefill — still correctable there — so all HR display (`HRZonesCard`,
 `runZoneIndex`, Stats) works unchanged.
 
 **Coverage is the guard on every run-level HR claim.** A partial stream's mean
@@ -274,6 +280,33 @@ for an indoor session. One callback, three consumers: data, liveness, display.
 - `recorderHrSetup` reads the three per-device markers once, not per consumer: the
   recorder re-renders every second and each read is a localStorage hit.
 
+## "What do you run with?" (the picker)
+
+One question answers "which of these is mine?": `RunsWithPicker`
+(`src/components/`) asks phone | watch | strap | nothing yet, and for a watch
+the brand (garmin, polar, suunto, coros, apple, other). The answer is the synced
+preference `settings.runsWith` / `settings.watchBrand`; it connects nothing and
+a synced answer never touches a bridge on this device. The pure
+`recommendedPath` (`src/utils/runsWith.ts`) turns (answer, brand, platform,
+available cloud providers) into exactly ONE path: a cloud provider (whenever the
+registry's own `isAvailable()` says this build has it, on every platform), else
+the health store on a shell, else the file import (with the Garmin or Zepp
+guide) on web; Apple Watch is Apple Health on iOS and "needs the iPhone app"
+elsewhere; a strap is BLE on a shell. Never hardcode which providers are live.
+
+It lives in two places. Settings → Integrations leads with it
+(`RunsWithSection`): the answer, one sentence, and one button that runs the SAME
+hook the matching `ConnectionsCard` row runs (`src/hooks/useConnections.ts`:
+`useCloudConnection`, `useHealthStore`, `useBleSensor`), with everything else
+below unchanged. The onboarding `hr` step only RECORDS it (no OAuth redirect or
+OS prompt there), except a strap on a shell, which pairs inline.
+
+A runner who said "a watch" and has connected nothing gets one Home card in the
+attention slot (`WatchConnectCard`, flag `watchConnectSeen`, rule
+`watchConnectDue` in `src/utils/watchConnectNudge.ts`). Onboarding seeds the flag
+`false` only for that answer; absent never shows, and the card spends itself on
+sight. Its button opens `openSettings("integrations")`.
+
 ## Connections UI (Settings)
 
 Config UI is the unified **`ConnectionsCard`** (`src/views/ConnectionsCard.tsx`,
@@ -286,6 +319,17 @@ native rows — never render the OTHER mobile platform's store row. A fresh
 health-store grant auto-enables watch import and — only when `hrMethod` is
 `"off"` — post-run HR; it never silently replaces a configured method (BLE or
 one synced from another device).
+
+**A cloud row never waits on the network to paint.** Each row's "connected?" is
+an edge-function round trip (cold starts run to seconds), so
+`src/imports/cloudStatus.ts` keeps the last answer per account in localStorage
+(cleared on sign-out, like the offline mirror), Settings prefetches it on open,
+and the row's own check shares that request and wins when it lands. A row with
+no answer yet says "Checking…", never "Not set up" with a live Connect button.
+Every row and vendor guide carries a `ProviderLogo` tile
+(`src/components/ProviderLogo.tsx`): the vendor's colour plus its CC0
+(simple-icons) mark where one exists, its initial otherwise; swap in official
+artwork there, one place.
 
 It lives on the **Integrations** sub-page (`src/modals/settings/`), below which
 `VendorGuides.tsx` explains the vendors we cannot connect to (Strava, Zepp — see
@@ -300,8 +344,11 @@ never reads as "unsupported": export a file → the existing file importer (its
 button calls `onImportFile`, which opens the importer screen), and vendor app →
 platform health store → the connection above. The sync
 copy is platform-branched (Health Connect / Apple Health / "use the mobile app"
-on web). Adding a vendor is a `VENDORS` entry plus its i18n keys under
-`settings.guides.<id>` in all three locales.
+on web). Adding a vendor is an entry in `guideVendors` plus its i18n keys under
+`settings.guides.<id>` in all three locales. A vendor that gains a real
+connection loses its guide the moment the connection is offered (Garmin, on
+`garminEnabled`). Its steps for older runs then live in the connection's own
+help (`settings.integrations.providers.garmin.help`), since Starter imports no history.
 
 ### Finding it in the first place
 
@@ -457,8 +504,8 @@ pipeline needs no changes. Three providers:
   + `integration_connections` table (service-role-only), and the provider's
   `isAvailable()` is false without `VITE_POLAR_CLIENT_ID` (wired into
   `deploy.yml`/`deploy-pr.yml` AND `release.yml`/`android-pr.yml`) — so it
-  ships as a safe no-op, like `garminCloudProvider` (`providers/cloud.ts`,
-  still scaffold-only). The edge function returns each exercise's raw **GPX**,
+  ships as a safe no-op, like every cloud provider (Suunto, COROS, Garmin:
+  `docs/integrations-*.md`). The edge function returns each exercise's raw **GPX**,
   parsed **client-side** by the app's existing `parseActivityFile`.
   `completePolarAuth()` (RunningCoach boot + the `rc-cloud-oauth-return` event)
   finishes the OAuth return, gated on a `state` marker so it never collides
@@ -514,9 +561,20 @@ drifted before:
 2. `hcId`/`extId` id-spaces,
 3. `startedAt` time-overlap (GPS saves + timestamped CSV imports stamp
    `startedAt` too),
-4. fuzzy same-date-±10%-distance for runs without a time window — auto-scans
-   keep it (don't re-offer manually-logged runs), the file path disables it
-   (`{fuzzy:false}` — never silently drop a user-picked row).
+4. when either side lacks a time window (hand-logged runs have no
+   `startedAt`), same date AND distance within 10%, in two tiers:
+   - **same duration** — `|Δ durationSec| ≤ max(60s, 2%)` as well. Always on,
+     the file path included: a hand-typed copy of a watch run repeats its
+     duration to the second, while a genuine AM/PM double almost never does.
+   - **fuzzy** — distance alone. Auto-scans keep it (don't re-offer
+     manually-logged runs); the file path disables it (`{fuzzy:false}`) so a
+     same-day double of similar distance is never silently dropped.
+
+   A file import counts every skipped row in its summary ("N already
+   logged"), so nothing it drops is invisible. A GPS run stored without
+   `startedAt` falls to this rule too, and its moving time rarely matches the
+   watch's, so a file import catches it only if the durations agree; a
+   timestamped GPS run is caught by rule 3.
 
 **No sync cursor** — a rolling 7-day window rescanned each trigger handles a
 late watch sync (5-min auto-scan cooldown); manual 30-day scan in Settings.
@@ -526,13 +584,13 @@ late watch sync (5-min auto-scan cooldown); manual 30-day scan in Settings.
 `RunningCoach.scanImports` (via a latest-ref, called from the boot `[loading]`
 effect + the `visibilitychange` listener, throttled to one auto-toast per
 session) drives `scanAllProviders` → **1 run** goes through `goLog` prefill
-(LogView review + `findOpenPlanSession` auto-tick + race auto-detect),
+(`RunReview` + the offered plan session + race auto-detect),
 **several** land as an `addRuns` batch. `markSeen` runs inside `addRuns` for
 any run carrying `hcId`. `shared.scanImportsNow` drives the manual scan.
 
 **The two paths must save the same run.** The batch path passes the mapped run
-to `addRuns` whole; the 1-run path rebuilds it from the review form, so every
-field the form can't edit needs an explicit carry-through in `LogView.submit`
+to `addRuns` whole; the 1-run path rebuilds it from the review screen's form, so
+every field it can't edit must ride through `carryPrefill` in `RunReview.submit`
 (`source`, `routeId`/`routeTmp`, `hrRouteId`, `bestEfforts`, `hrPending*`,
 `startedAt`, and **both id-spaces, `hcId` AND `extId`**). A dropped id is
 silent and compounds: the run exists but is invisible to the provider's

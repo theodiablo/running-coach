@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canonicalDur, durToSec, formatDur, hmsToSec, normalizeDur, runFormComplete, runFormErrors, runFormHasDetail, runFormToPatch, runToForm, secToDur, setRunField } from "./runForm";
+import { canonicalDur, durToSec, formatDur, normalizeDur, paceWarning, runFormComplete, runFormErrors, runFormHasDetail, runFormToPatch, runToForm, secToDur, setRunField } from "./runForm";
 import type { Run } from "../types";
 
 const run = {
@@ -22,17 +22,10 @@ describe("runToForm / runFormToPatch", () => {
 
   // Absent optional metrics must not come back as 0 — that would invent data.
   it("keeps unset optional metrics empty, and nulls them on the way out", () => {
-    const f = runToForm({ ...run, hr: null, hrMax: null, elevation: undefined } as Run);
+    const { elevation: _elev, ...noElev } = run;
+    const f = runToForm({ ...noElev, hr: null, hrMax: null } as Run);
     expect(f).toMatchObject({ hr: "", hrMax: "", elev: "" });
     expect(runFormToPatch(f)).toMatchObject({ hr: null, hrMax: null, elevation: undefined });
-  });
-});
-
-describe("hmsToSec", () => {
-  it("sums the three components, treating blanks as zero", () => {
-    expect(hmsToSec({ dH: "1", dM: "2", dS: "5" })).toBe(3725);
-    expect(hmsToSec({ dH: "", dM: "45", dS: "" })).toBe(2700);
-    expect(hmsToSec({ dH: "", dM: "", dS: "" })).toBe(0);
   });
 });
 
@@ -189,5 +182,35 @@ describe("runFormHasDetail", () => {
     expect(runFormHasDetail({ ...bare, hr: "150" })).toBe(true);
     expect(runFormHasDetail({ ...bare, notes: "windy" })).toBe(true);
     expect(runFormHasDetail({ ...bare, effort: 6 })).toBe(true);
+  });
+});
+
+// Warns, never blocks: the save still goes through (runFormComplete is untouched).
+describe("paceWarning", () => {
+  const form = (km: string, dur: string, type = "EASY") => ({ km, dur, type });
+  it("flags a time that lost a digit", () => {
+    // 38:37 with its last digit dropped reads as 3:83 = 4:23 over 6.35 km.
+    expect(paceWarning(form("6.35", "383"))).toMatchObject({ kind: "fast" });
+    expect(runFormComplete({ ...runToForm({ date: "2026-11-25", km: 6.35, durationSec: 263 } as Run) })).toBe(true);
+  });
+  it("flags a distance that lost its decimal point", () => {
+    expect(paceWarning(form("635", "3837"))).toMatchObject({ kind: "fast" });
+  });
+  it("flags a pace slower than walking", () => {
+    expect(paceWarning(form("1", "2500"))).toMatchObject({ kind: "slow" });
+  });
+  it("lets a hike or a slow walk be slow", () => {
+    expect(paceWarning(form("3", "11000", "WALK"))).toBeNull();
+    expect(paceWarning(form("6.35", "383", "WALK"))).toMatchObject({ kind: "fast" });
+  });
+  it("leaves real runs and walks alone", () => {
+    expect(paceWarning(form("6.35", "3837"))).toBeNull();
+    expect(paceWarning(form("5", "13000"))).toBeNull();
+    expect(paceWarning(form("42.2", "20000"))).toBeNull();
+  });
+  it("says nothing without a running distance and a time", () => {
+    expect(paceWarning(form("", "3837"))).toBeNull();
+    expect(paceWarning(form("6", ""))).toBeNull();
+    expect(paceWarning(form("6", "100", "OTHER"))).toBeNull();
   });
 });

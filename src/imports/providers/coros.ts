@@ -29,6 +29,11 @@ const oauth = makeCloudOauth({
 export const corosEnabled = oauth.enabled;
 export const completeCorosAuth = oauth.completeAuth;
 
+// Account deletion cascades the stored grant away, so tell Coros first (best effort, never throws).
+export async function deregisterCoros(): Promise<void> {
+  if (corosEnabled) await oauth.invoke({ action: "disconnect" }).catch(() => null);
+}
+
 const EXT_PREFIX = "coros:";
 const MAX_PAGES_PER_SCAN = 10;
 // Calibration tripwire, the safeguard that matters most for a provider whose
@@ -99,7 +104,7 @@ export function corosWorkoutToRun(w: CorosWorkout, fileB64: string | null): Impo
   // parser's date is phone-local, which disagrees near midnight when the run
   // happened in another timezone (and would then miss the plan auto-tick).
   const localDate = (utcMs: number) =>
-    // eslint-disable-next-line seams/no-iso-date-slice -- shifted by the run's own UTC offset first
+    // oxlint-disable-next-line seams/no-iso-date-slice -- shifted by the run's own UTC offset first
     new Date(utcMs + (offsetMin ?? 0) * 60_000).toISOString().slice(0, 10);
 
   if (fileB64) {
@@ -307,7 +312,8 @@ export const corosProvider: ImportProvider = {
   isConnected: async () => {
     if (!corosEnabled) return false;
     const res = await oauth.invoke<{ connected?: boolean }>({ action: "status" });
-    return !!res?.connected;
+    if (!res) throw new Error("status call failed");
+    return !!res.connected;
   },
   connect: oauth.connect,
   disconnect: () => {

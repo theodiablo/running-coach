@@ -24,16 +24,16 @@ export type SplitOpts = { jitterM?: number };
 // Linear-interpolated time (epoch ms) at a given cumulative-km mark along `pts`.
 function timeAtKm(pts: FlatPoint[], km: number): number {
   if (!pts.length) return 0;
-  if (km <= pts[0].cumKm) return pts[0].t;
+  if (km <= pts[0]!.cumKm) return pts[0]!.t;
   for (let i = 1; i < pts.length; i++) {
-    if (pts[i].cumKm >= km) {
-      const a = pts[i - 1], b = pts[i];
+    if (pts[i]!.cumKm >= km) {
+      const a = pts[i - 1]!, b = pts[i]!;
       const span = b.cumKm - a.cumKm;
       if (span <= 0) return b.t; // frozen distance (jitter) — take the later time
       return a.t + ((km - a.cumKm) / span) * (b.t - a.t);
     }
   }
-  return pts[pts.length - 1].t;
+  return pts[pts.length - 1]!.t;
 }
 
 export function buildSplits(
@@ -43,10 +43,10 @@ export function buildSplits(
 ): Split[] {
   const hr = hrSamples && hrSamples.length ? hrSamples : null;
   const pts = flattenTrack(points, opts?.jitterM ?? 3);
-  const totalKm = pts.length ? pts[pts.length - 1].cumKm : 0;
+  const totalKm = pts.length ? pts[pts.length - 1]!.cumKm : 0;
   if (pts.length < 2 || totalKm <= 0) return [];
   const edges = idleBounds(points);
-  const from = edges ? pts[edges.depart] : pts[0], to = edges ? pts[edges.arrive] : pts[pts.length - 1];
+  const from = edges ? pts[edges.depart]! : pts[0]!, to = edges ? pts[edges.arrive]! : pts[pts.length - 1]!;
   const movingT = (t: number) => Math.min(Math.max(t, from.t), to.t);
 
   // Mean bpm over [t0, t1]. `hr` is time-sorted, so binary-search the lower bound
@@ -55,9 +55,9 @@ export function buildSplits(
   const avgHrBetween = (t0: number, t1: number): number | null => {
     if (!hr) return null;
     let lo = 0, hi = hr.length - 1;
-    while (lo <= hi) { const m = (lo + hi) >> 1; if (hr[m].t < t0) lo = m + 1; else hi = m - 1; }
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (hr[m]!.t < t0) lo = m + 1; else hi = m - 1; }
     let sum = 0, n = 0;
-    for (let i = lo; i < hr.length && hr[i].t <= t1; i++) { sum += hr[i].bpm; n++; }
+    for (let i = lo; i < hr.length && hr[i]!.t <= t1; i++) { sum += hr[i]!.bpm; n++; }
     return n ? Math.round(sum / n) : null;
   };
 
@@ -89,7 +89,7 @@ export function buildSplits(
   // both fastest and slowest.
   const full = splits.filter(s => s.distKm >= 0.999);
   if (full.length >= 2) {
-    let fast = full[0], slow = full[0];
+    let fast = full[0]!, slow = full[0]!;
     for (const s of full) {
       if (s.paceSecPerKm < fast.paceSecPerKm) fast = s;
       if (s.paceSecPerKm > slow.paceSecPerKm) slow = s;

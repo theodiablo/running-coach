@@ -33,7 +33,6 @@
     "confirmNoPlan": "Coach confirmation did not include a plan.",
     "revalidateFailed": "The proposal no longer validates — nothing was applied.",
     "noResponseToFlag": "No coach response to flag.",
-    "noConversation": "No coach conversation is open.",
     "server": {
       "RATE_LIMIT": "You've reached today's coach limit — try again tomorrow.",
       "NO_PLAN": "There's no training plan to adjust yet — build one first.",
@@ -41,7 +40,11 @@
       "TRAJECTORY_NOT_FOUND": "This coach conversation is no longer available.",
       "TRAJECTORY_CLOSED": "This coach conversation is already closed.",
       "NO_OPEN_PROPOSAL": "There's no open proposal to apply.",
-      "PROPOSAL_INVALID": "The proposal no longer validates — nothing was applied."
+      "PROPOSAL_INVALID": "The proposal no longer validates — nothing was applied.",
+      "REVIEW_PENDING": "Your review is still being written. Try again in a moment.",
+      "PREMIUM_REQUIRED": "The weekly review is a premium feature.",
+      "RATE_LIMIT_WEEKLY": "You've used this week's coach conversations. They come back on Monday.",
+      "CONVERSATION_FULL": "This conversation has run its course. Start a new one to keep going."
     },
     "transport": {
       "timeout": "The coach took too long to start up — try again in a moment.",
@@ -101,11 +104,48 @@
     "thanks": "Thanks — noted."
   },
   "send": "Send",
+  "garminSource": "Advice draws in part on data from your Garmin device.",
   "thinking": "Coach is thinking…",
   "footer": "Your coach uses your message, plan, recent runs, and saved memory to answer. See our <1>privacy policy</1> and <3>safety note</3>.",
   "input": {
     "aria": "Message to coach",
     "placeholder": "e.g. help me feel fresh for this weekend",
     "placeholderFollowUp": "Suggest an edit…"
+  },
+  "review": {
+    "title": "Your week in review",
+    "card": {
+      "body": "See how last week went against your plan, and whether this week needs a change.",
+      "cta": "Open review",
+      "dismiss": "Not this week"
+    }
+  },
+  "debrief": {
+    "title": "Your coach on this run",
+    "toast": "Your coach left a note on this run",
+    "toastAction": "Read it"
+  },
+  "allowance": {
+    "left_zero": "No new conversations left this week",
+    "left_one": "{{count}} new conversation left this week",
+    "left_other": "{{count}} new conversations left this week",
+    "resets": "resets {{day}}",
+    "exhausted": "You've used this week's coach conversations. They come back on {{day}}.",
+    "premiumLink": "See Premium"
+  },
+  "signal": {
+    "title": "Your coach noticed something",
+    "cta": "Talk it through",
+    "dismiss": "Not now",
+    "overdueCta": "Ask your coach to rebalance the plan",
+    "body": {
+      "load": "You ran {{weekKm}} km in the last 7 days, up from about {{refKm}} km in the weeks before. That is a steep step up.",
+      "hr": "Your heart rate has been about {{bpm}} bpm higher than usual on your easy runs lately, at a similar pace."
+    },
+    "prompt": {
+      "overdue": "{{count}} sessions in my plan are still open. Can you suggest how to adjust the plan so it fits my week?",
+      "load": "I ran {{weekKm}} km in the last 7 days, up from about {{refKm}} km in the weeks before. Should my plan change to ease the next few days?",
+      "hr": "My heart rate has been about {{bpm}} bpm higher than usual on my easy runs at a similar pace over the last 3 weeks. Should my plan change?"
+    }
   }
 }

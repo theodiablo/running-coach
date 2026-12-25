@@ -14,8 +14,9 @@ when touching tracking or the shells. Background-location policy detail is in
   hook so the source can swap without touching the UI.
 - **UI:** `src/modals/LiveRunTracker.tsx` (full-screen, gated by `showTracker`
   in `RunningCoach`, opened via `shared.openTracker`). On finish it funnels
-  into the normal save path — `goLog(prefill)` → `LogView` → `addRuns` —
-  passing measured `durationSec`/`elevation` and the trace ref.
+  into the normal save path — `goLog(prefill)` → `RunReview` → `addRuns` —
+  passing measured `durationSec`/`elevation`, the trace ref, and the simplified
+  trace as `previewTrack` (the review's tile-free route line; never stored).
 - **Minimizing (browsing the app mid-run):** once a recording has started
   (tracking, paused, or stopped-unsaved) the header's chevron and back/Escape
   *minimize* the recorder instead of closing it. `RunningCoach`'s
@@ -50,6 +51,10 @@ logic is `src/utils/runRecovery.ts`:
   them in the buffer. Read via `getFixJournal` (`src/geo/fixJournal.ts`),
   merged by timestamp into the recovery offer on tracker mount; cleared on a
   fresh start and when the recovery is resolved (save/discard).
+- **What counts as worth offering**: anything recorded — points, HR samples,
+  moving time or an open segment. A GPS run with **no points** is still kept and
+  offered (GPS can fail while the strap and clock record). `readRecoveryBuffer`
+  runs on every boot, so a stricter rule silently deletes the run it rejects.
 - **The Dashboard banner** (`RunningCoach` → `Dashboard`): a recoverable buffer
   is surfaced app-wide, not just inside the recorder — after a kill+relaunch
   the user lands on the dashboard and would otherwise never know. The tracker
@@ -62,6 +67,21 @@ the tracker — deliberately not the direct request dialog, whose
 It never gates Start. Offline saves are covered separately: queued routes flush
 on the `online` event too (`RunningCoach`), and the app_state blob snapshots
 itself to localStorage around every upsert attempt (`src/db.ts`).
+
+### After "Continue": the unsaved-run draft
+
+The recorder clears its recovery buffer when it hands the run to `RunReview`, so from there to "Save run"
+the run would live only in React state. `src/utils/runDraft.ts` keeps that hand-off in `localStorage`
+(per user, without the preview trace). While a draft exists and the review is not on screen, the hub shows
+the recorder's bar ("Run finished, not saved yet") above the nav; a restart brings it back. It goes on
+save, or through the review's own Discard (confirmed, and it deletes the uploaded route). The recovered-run
+card's Discard is confirmed for the same reason: it is the only copy.
+
+There is one draft slot, so the draft is treated as a run everywhere a run would be: a recorder refuses to
+open while it waits (it opens the review instead), an offline trace that uploads is relinked to it
+(`relinkRoute`), the import scan dedupes against it, and its matched session is re-checked against the
+plan when it is reopened. Sign-out keeps it: it is read only by its own user id, and a revoked session
+is not a choice to lose a run.
 
 ## Lock-screen live stats
 
@@ -195,6 +215,35 @@ Three rules fall out of this, and all are cheap:
   capture carried `avail=3329MB total=7503MB low=false`. Sizing fixes around the
   low-memory killer was reasoning from an assumption the data does not support.
 
+## Started behind a locked screen
+
+**The location foreground service must be started while the app is in front.**
+Android 12+ refuses `startForeground` to a backgrounded app, and a background
+app on a "while using" location grant receives no fixes at all. Measured on a
+real run (FP4 / API 35): the runner locked the phone during the 3-2-1, the
+countdown fired `start()` in the background, the plugin's `promote()` swallowed
+the refusal, and an hour-long run recorded 0 points while the notification read
+"Recording run" with a ticking clock and live HR.
+
+- **The watch opens at Start's tap** (`useRunTracker().prepare()`, called by both
+  recorders before `countdown.start`; `cancelPrepare()` on a cancelled
+  countdown). `start()` reuses it; fixes before `start` are dropped as for a
+  pause. Indoor's `prepare` starts its session service the same way.
+- **The plugin knows whether it is foreground** (patch, change 9): the
+  notification is only posted while `startForeground` really succeeded, so a
+  refused service shows no "Recording" notification instead of a false one; and
+  `ensureForeground()` retries the promotion on every resume and every JS push,
+  so unlocking the phone mid-run rescues the rest of it.
+  `updateNotification` returns `foreground`, logged once per run to the sensor
+  log as "location service refused".
+- **The runner is told.** The same signal drives `getGpsServiceState`
+  (`src/geo/liveNotification.ts`), which the recorder renders as an amber line:
+  `refused` while the service isn't held, then `recovered` for the rest of the
+  run, because the stretch it missed may have no distance. Cleared when the run
+  ends, and a reply still in flight from the ended run never sets the next one.
+  The copy hedges ("may"): the flag says the service was refused, not that
+  fixes stopped.
+
 ## Route storage (`run_routes`)
 
 **Traces are NOT in the blob.** The polyline lives in its own Supabase
@@ -211,7 +260,7 @@ so HR fidelity is decoupled from `simplify()`'s point thinning), stored
 **compacted** (`compactHrSamples`): folded to ~1Hz, then a stretch at one bpm
 keeps only its first sample plus a keep-alive every `HR_KEEPALIVE_MS` (5 s), so
 a longer silence is a real dropout. It is a step function, and every reader
-calls `expandHrSamples` first (`RunDetailModal`, the coach's `runDigest.mjs`)
+calls `expandHrSamples` first (`RunDetailModal`, the coach's `runDigest.ts`)
 so analytics see an even 1Hz stream; dense legacy rows pass through unchanged.
 `hr`/`hrMax` are taken from the full stream before compaction. Stored routes
 are simplified at `ROUTE_SIMPLIFY_M` (3 m), close enough to the full trace that
@@ -229,7 +278,7 @@ the common Health Connect case) rides a SEPARATE `hrRouteId`** so History's map
 button (gated on `routeId`) never offers a blank map, while `RunDetailModal`
 still fetches it (`useRouteTrace` resolves `routeId ?? hrRouteId`) to draw the
 HR chart + time-in-zone card (that card is NOT gated on GPS). `deleteRun`
-cascades both; `LogView` prefill carries `hrRouteId`. Unknown JSONB key →
+cascades both; the `RunReview` prefill carries `hrRouteId`. Unknown JSONB key →
 forward/backward safe, and backup/restore/pending-queue carry it free. To store
 more per-run series later, extend this sidecar rather than widening the
 4-tuple.
@@ -295,7 +344,7 @@ the hysteresis band can't tell a glitch's recovery from a climb (a real ~800m
 race logged 1618m). So altitudes first pass `altitudeGate`: a reading further
 than 15m + 1 m/s × elapsed time from the last accepted one is dropped (nulled
 in `flattenTrack`, so the chart and splits skip it too). It is ported to
-`runDigest.mjs` and the native fold (`foldElevation` in the
+`runDigest.ts` and the native fold (`foldElevation` in the
 background-geolocation patch); keep all three in step.
 
 A GPS run saves its moving clock minus the idle ENDS only: `idleBounds`
@@ -306,17 +355,13 @@ let it through; stationary fixes are jitter-dropped, so idling reads as one
 slow leg) and the stopped screen shows the trimmed time. `trimIdleEnds` also
 cuts the saved trace to the departure/arrival fixes, so the drift recorded while
 standing there is not distance either (the km is `distanceKm` of the cut trace). The split table
-(`buildSplits`, ported in `runDigest.mjs`) honours the same edges: km marks stay
+(`buildSplits`, ported in `runDigest.ts`) honours the same edges: km marks stay
 on the run's whole distance, but each split's pace is its moving time over its
 moving distance, so neither the idle time nor the drift distance lands in km 1
 or the last split. Mid-run stops stay counted,
 like an official race time; an end already moving at its first/last fix trims
 nothing, so GPS warm-up while running is never cut. Manual pauses aren't located
-in time, so their total is credited against the trim. Map basemap is MapTiler — needs `VITE_MAPTILER_KEY` (records fine without
-it, just no tiles). The style is a custom map (`MAP_STYLE_ID` in
-`src/constants.ts`) forked from `outdoor-v4` and decluttered for running;
-edited at cloud.maptiler.com and shared by every map surface via that one
-constant.
+in time, so their total is credited against the trim. Map basemap: see "Map basemap (MapTiler)" below.
 
 ## `RouteMap` — the ONE shared map
 
@@ -414,6 +459,13 @@ the permission strings, `UIBackgroundModes` (`location`, `bluetooth-central`,
 `audio` — guided-run voice prompts with the screen locked, docs/guided-workouts.md),
 the deep-link scheme, and `ITSAppUsesNonExemptEncryption=false`;
 `App.entitlements` carries the HealthKit capability.
+
+The shell runs on the **UIScene lifecycle** (required from the iOS 27 SDK,
+`docs/release.md`). The scene, not the process, owns the window and so the
+WebView: iOS may disconnect a backgrounded scene to reclaim memory while the
+process (and its native GPS/BLE journals) lives on, and reconnecting cold-boots
+the JS. A "WebView restarted mid-run" on iOS is that, and the journals are the
+recovery path, as on Android.
 
 ## Android permission gotchas
 
@@ -624,8 +676,8 @@ compiler:
    polyfills a method. `Object.hasOwn` and `structuredClone` (both Safari
    **15.4**) reach the bundle via `es-toolkit`, pulled in by `recharts` for the
    Progress charts, and would throw on iOS 15.0–15.3. **This is why the floor is
-   15.4, not 15.0** — the alternative was polyfilling for every user, and a
-   correct `structuredClone` is not cheap. The band it drops was 0.21% of iOS
+   15.4, not 15.0**: a full `structuredClone` polyfill is not cheap, and the
+   plain-data one below was added later, for Android. The band it drops was 0.21% of iOS
    devices worldwide (~1 in 480, and 9.6% of iOS 15 itself; ~90% of iOS 15 was
    already on 15.4+, since Apple still ships 15.8.x security updates to the
    iPhone 6s/7/SE1 generation that is stuck there), lower again in Europe, on
@@ -637,9 +689,18 @@ compiler:
    entry or raise the floor again — and if you raise it, raise `build.target`
    with it.
 
+   **Android has no such floor.** `minSdkVersion` says nothing about the WebView,
+   which is a separate Play-updated app: Android 11 with WebView **Chrome 90** has
+   been seen in crash reports. `src/polyfills.ts` (first import of `main.tsx`)
+   installs, only when missing, the APIs the bundle calls that Chrome 90 lacks:
+   `Array.prototype.at`, `Object.hasOwn`, `structuredClone` (plain data only) and
+   `crypto.randomUUID`. It stops crashes, not degraded looks: Tailwind 4 puts its
+   CSS in `@layer` (Chrome 99) and expects Chrome 111, so an older WebView renders
+   the app largely unstyled.
+
 ### `@capacitor-community/background-geolocation`
 
-Eight independent changes.
+Nine independent changes.
 (1) Lifecycle NPE fix: it crashed in production ("Unable to pause activity" →
 NPE at `Bridge.getPermissionStates`, Bridge.java:1217) because its
 `handleOnPause`/`handleOnResume` call `getPermissionState("location")` — the
@@ -727,8 +788,9 @@ epoch-ms value arrives as a `Long` — which is how `chronometerStartMs` was
 silently dropped (no ticking clock) until this was found. The
 dependency is **pinned exact** (no `^`) so the patch always matches; on a
 version bump, check whether upstream fixed the lifecycle permission check (repo
-issue tracker was silent as of 1.2.26 and the plugin lags on Capacitor majors —
-see its issue #156), then regenerate
+issue tracker was silent as of 1.2.26; 1.3.1 still has it, and only moved the
+service's `startForeground` into a `promote()` it also calls on permission grant —
+see its issues #153 and #156), then regenerate
 (`npx patch-package @capacitor-community/background-geolocation`) or delete the
 patch.
 
@@ -743,22 +805,34 @@ system-expands in the unlocked shade), capped at 48dp on Android 12+: a small
 title + chronometer line over one row of cells. The expanded view has a large
 chronometer over a 2x2 grid. Any failure building them falls back to plain text.
 
+(9) **Foreground state is tracked, not assumed.** `promote()` records whether
+`startForeground` succeeded; the service never posts the run notification while
+it isn't foreground, and `ensureForeground()` (handleOnResume, `updateNotification`)
+retries a refused promotion and re-requests location — see *Started behind a
+locked screen*.
+
 ## Android release builds & R8
 
 `android/app/build.gradle` keeps `minifyEnabled true`, `shrinkResources true`,
-and the optimized default ProGuard file for `release`. Capacitor's consumer
-rules preserve annotated plugin entrypoints (the classes), but **not the
-`com.getcapacitor` annotation classes themselves** — and AGP 8's default R8
-*full mode* strips runtime annotation data unless the annotation class is kept,
-which broke Capacitor's reflection-based permission machinery in production
-(NPE at `Bridge.getPermissionStates`, hit both by background-geolocation's
-lifecycle hooks — the `patches/` workaround — and by
+and the optimized default ProGuard file for `release`. R8 runs in its default
+*full mode*, which strips runtime annotation data unless the annotation class
+itself is kept. That once broke Capacitor's reflection-based permission
+machinery in production (NPE at `Bridge.getPermissionStates`, hit both by
+background-geolocation's lifecycle hooks — the `patches/` workaround — and by
 `Geolocation.checkPermissions()`/`watchPosition()` when the live tracker
-opens). Fix is two-layer: `android/app/proguard-rules.pro` keeps the Capacitor
-annotation classes + runtime-annotation attributes, and
-`android/gradle.properties` sets `android.enableR8.fullMode=false` as a safety
-net (removable only after the full tracker flow is verified on-device on a
-full-mode build). Add further narrow library-specific keep rules only when a
+opens). Capacitor 8's consumer rules now keep those annotation classes, and
+`android/app/proguard-rules.pro` restates the keeps plus the
+runtime-annotation attributes. The build also turns on
+`android.r8.optimizedResourceShrinking` and `-repackageclasses` for size (Play
+Console's "R8 configuration" panel lists all three). Classes Capacitor loads by
+name (`capacitor.plugins.json`) extend `Plugin` and are kept, so repackaging
+never renames them. **A resource looked up by name (`getIdentifier`) must be
+listed in `res/raw/keep.xml`**: the optimized shrinker does not match string
+constants in code, so an unlisted one silently disappears (the run
+notification's icon string did; `src/androidKeepResources.test.ts`). If a
+release build crashes in reflection, add a narrow keep rule; reverting to
+`android.enableR8.fullMode=false` is the emergency switch.
+Add further narrow library-specific keep rules only when a
 release build or on-device test demonstrates a reflection requirement (checked:
 the ION geolocation AAR that @capacitor/geolocation 7+ wraps ships no consumer
 rules but does no reflection). Debug builds stay unminified; `android-pr.yml`
@@ -770,3 +844,149 @@ on a device before shipping. Because the release AAB is obfuscated,
 `running-coach-mapping-<code>`) — it's the only way to deobfuscate native crash
 stacks (PostHog `captureError`) and is regenerated each build, so never rely on
 it surviving elsewhere.
+
+## Native rules (summarised in CLAUDE.md)
+
+The incident-derived rules every native change must respect.
+
+**Seams:** all GPS goes through `geoSource` (`src/geo/source.ts`) behind
+`useRunTracker`; all external HR through `getHrSource` (`src/hr/source.ts`);
+all run imports through the provider registry (`src/imports/`). Add sources
+by implementing the interface — never touch `navigator.geolocation` or a
+native bridge directly from UI code. **Both recorders sit either side of the
+same HR seam and must keep sharing what surrounds it** — `src/hr/runHr.ts`
+(`recorderHrSetup` for device readiness + which setup prompt, `resolveRunHr`
+for save-time resolution), `HrNudgeSheet`, `liveHrStatusLine`, and
+`RecorderChrome` for the controls they render identically: a rule copied into
+one screen is a rule that drifts in the other. **Finish is hold-to-confirm**
+(`HoldCtrl`) because one tap tears the recording down with no way back into
+the run, and **Discard never sits in the slot Pause just occupied** — the live
+and stopped rows share one geometry, so a thumb reaching for Pause after a
+slipped Finish would land on the one control that loses the run.
+
+**A live BLE link is alive when the GATT CALLBACK says so, not when this JS
+last heard from it.** The callback runs in the app process and keeps firing
+while delivery to the WebView stalls (a backgrounded run held up by the
+location service), so it is the one truth source for data (the HR journal),
+liveness (`getHrLastBeat`, read by `ble.ts`'s stall watchdog) and display (the
+per-beat relay both foreground services render). Never let a JS-side silence
+tear a link down on its own: the reconnect loses the beats the healthy link
+was still delivering and lands in Android's scan throttle.
+
+**An exception escaping a plugin's coroutine KILLS THE PROCESS** — the app just
+closes, with no overlay and no rejected promise for a JS `catch` to see. Gate
+every native call on its own availability check (`healthConnectSource`), and
+patch a plugin that `launch`es without a `catch` (`patches/`); a local plugin
+catches inside each coroutine (`WatchImportPlugin`).
+
+**Anything that must keep working with the screen off rides the accepted-GPS-fix
+render path, never a timer** — background JS timers are throttled to a crawl,
+which is exactly when a run is being recorded. The lock-screen notification
+(`useRunTracker`) and live-sharing uploads (`docs/live-sharing.md`) both do
+this; a stationary runner emits no fixes, so the *consumer* owns staleness.
+
+**Synced preferences vs per-device grants:** OS permissions and device
+pairings are per-install. A synced setting (`hrMethod`, `watchImport`) is a
+*preference*; check the local per-device marker before touching any native
+bridge.
+
+**A backgrounded WebView keeps EXECUTING while a foreground service holds the
+process** (measured on a real run, `docs/live-tracking.md`): JS runs unbroken
+with the screen off — fixes accepted every ~2s — and taps land on the live
+state behind a stale picture. **Never diagnose "frozen UI" as "dead app"**;
+the two are indistinguishable by eye, so check the diagnostics, never the
+screen. And **never diagnose it from the screen's own layer either**: Android
+System WebView is a Play-updated system app that can regress underneath a build
+that hasn't changed. Establish WHICH layer stalled before attempting a fix.
+
+**Backgrounded Android may run no JS** when nothing holds the process (a
+strapless indoor session). Once the app leaves the foreground the
+WebView's task queues are frozen — a native bridge callback does not wake it,
+so anything that must keep changing with the screen off (the live-run
+notification's distance/pace) has to be computed natively, with JS pushing a
+seed. Numbers read on the Java side need a `Number`-tolerant reader:
+`PluginCall.getDouble` returns its default for a `Long`, which every epoch-ms
+value becomes. Detail: `docs/live-tracking.md`. **A sample stream is data, not
+presentation, so it gets journalled instead**: GPS fixes (patched
+background-geolocation) and BLE heart-rate notifications (patched
+`bluetooth-le`) are appended to a file by the native callback and folded back
+in at save/recovery — never left to whatever JS happened to be awake for.
+
+**The per-fix native path runs on the MAIN thread** (`LocalBroadcastManager`
+delivers on the main looper), so nothing on it may block — no disk, no network,
+no lock held across either. A stalled UI thread looks exactly like a dead
+WebView (content is composited on it, so the last frame stays up while input
+dispatch stops), so a blocking write reads as the renderer being reclaimed.
+Detail: `docs/live-tracking.md`.
+
+**Shell diagnostics** (`ShellDiagLog.kt` → `src/diag/shellLog.ts`) record what
+died — renderer, process, or nothing — because the JS logs stop identically in
+all three. Always on natively; filed to `shell_diagnostics` only from the
+developer log's Send button, never automatically.
+
+**A notification that re-posts must not rebuild its `PendingIntent`.** Cache
+it and use `FLAG_UPDATE_CURRENT`: `FLAG_CANCEL_CURRENT` invalidates the record
+every holder points at, SystemUI included, so a re-posting notification
+cancels its own tap target — and any other notification sharing the key
+(package, request code, `Intent.filterEquals`).
+
+**A background app cannot start an activity** (Android 10+; a foreground service
+is not an exemption), and tearing the activity down stops the plugins' services
+with it — including the one recording the run. So a background recovery path
+must never relaunch or `finish()`: destroy what the platform forces you to,
+leave the process alone (it is what is still recording), and defer the rebuild
+to the next foreground. Detail: `docs/indoor-sessions.md`.
+
+**`navigator.wakeLock` does not exist in either WebView** (browser-only), so it
+holds the screen on the web and nowhere else. Don't "fix" that by pinning the
+display on native — a run is recorded screen-off in a pocket and the battery is
+the constraint. Native recording must survive backgrounding instead. The one
+screen-on surface is one read *while in use* (the stretch player), through
+`useKeepAwake` (keep-awake plugin on native); never a recorder.
+
+**A foreground service holds the app process, NOT the WebView renderer.** The
+renderer is a separate sandboxed process, and its default priority policy is
+*waived* as soon as the WebView stops being visible — so a backgrounded
+recording screen is the low-memory killer's first pick however many foreground
+services are running. `MainActivity` pins it with
+`setRendererPriorityPolicy(RENDERER_PRIORITY_IMPORTANT, false)`; keep both
+halves when adding anything that must survive backgrounding, and keep
+`onRenderProcessGone` as the net, since the policy raises the renderer's
+standing rather than making it unkillable. Detail: `docs/indoor-sessions.md`.
+
+## Map tiles (rule summarised in CLAUDE.md)
+
+**Map tiles go through `cachedTileLayer`** (`src/components/cachedTileLayer.ts`;
+cache-first IndexedDB, 30-day TTL, stale fallback offline; lint). The one exception
+is the public `/watch/` pages (`cacheTiles={false}`): a stranger's device gets
+nothing stored they didn't ask for, and their layer is `uncachedTileLayer`,
+never a bare `L.tileLayer` (`docs/live-sharing.md`).
+
+## Map basemap (MapTiler)
+
+Run tracking renders the route on [MapTiler](https://www.maptiler.com/) tiles.
+Without `VITE_MAPTILER_KEY` the tracker still records the run; only the basemap
+is missing (the app shows a small "needs key" notice). Raw OpenStreetMap tiles
+are intentionally not used: the OSMF tile policy disallows them for a
+multi-user app.
+
+- **Style:** a built-in slug (`streets-v2`), set once in `src/constants.ts`
+  (`MAP_TILE_URL`) and shared by every map surface. Built-in slugs ship
+  pre-rendered raster tiles on every plan and work with any valid key. A
+  **custom** style is not a drop-in swap: its vector `style.json` is free, but
+  its raster `.../256/{z}/{x}/{y}.png` endpoint returns 403 on the free plan
+  (server-side rasterizing is a paid feature). Adopting one means upgrading the
+  plan and pointing `MAP_TILE_URL` at `.../maps/<id>/256/...`, or rendering it
+  as vector via MapLibre GL.
+- **Key:** `VITE_MAPTILER_KEY` is a build-time variable. CI: a repository secret
+  read by `deploy.yml` and `deploy-pr.yml` (it takes effect on the next deploy).
+  Local: a gitignored `.env.local`.
+- **A `VITE_*` value is not a secret in the deployed app**: Vite inlines it into
+  the public bundle, so the real protection is restricting the key to your
+  origin(s) in the MapTiler dashboard (Account → Keys → Allowed origins). PR
+  previews share the production origin, so one entry covers them. Never use an
+  unrestricted key.
+- **Android:** the Capacitor WebView loads from `https://localhost`, so a key
+  restricted only to the production domain returns "Invalid key" and tiles
+  don't render (the run still records). Also allow `https://localhost` and
+  `http://localhost`.

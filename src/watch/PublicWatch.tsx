@@ -3,17 +3,22 @@
 // store; the share token IS the authorization (src/live/shareLink.ts). main.tsx branches
 // here BEFORE <App/> mounts. Reveals nothing about the runner (no name, avatar, user id).
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Flag, Loader, Radio } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
 import { LiveWatchDot, LiveWatchView, type LiveWatchStatus } from "../components/LiveWatchView";
 import { fetchLiveWatch, type PublicLiveRun } from "../live/shareLink";
-import { AboutSheet, AppFeatures, EndedPromo, LivePromo, PinnedPromo, SiteLink, StoreButtons } from "./AppPromo";
+import { AboutSheet, AppFeatures, EndedCard, LivePromo, PinnedPromo, SiteLink, StoreButtons } from "./AppPromo";
 import { siteLink, visitorPlatform } from "./storeLinks";
+import { fmt } from "../utils/format";
+import { useCheers } from "../live/cheers";
+import { CheerButton } from "./CheerButton";
 import { FollowControl } from "./Follow";
 import MultiWatch from "./MultiWatch";
 import { useEscapeDismiss, useUnlistedPage } from "./unlisted";
+import { Button } from "../components/ui/Button";
+import { Eyebrow } from "../components/ui/Eyebrow";
 
 // Matches the publisher's cadence: reading faster than the phone writes can
 // only return what we already have.
@@ -90,7 +95,7 @@ function useWatchedRun(token: string) {
       const wait = await load();
       if (stopped) return;
       if (wait == null) { done = true; return; }
-      timer = setTimeout(tick, wait);
+      timer = setTimeout(() => void tick(), wait);
     };
     const onVis = () => {
       if (document.visibilityState !== "visible") {
@@ -118,6 +123,27 @@ export default function PublicWatch({ token }: { token: string | null }) {
   return token ? <OneRunnerWatch token={token} /> : <MultiWatch />;
 }
 
+// The finished run in one line: what was covered and how fast. Nothing else is known about it.
+function EndedRecap({ stats, cheer }: { stats: PublicLiveRun["stats"]; cheer?: ReactNode }) {
+  const { t } = useTranslation();
+  const km = stats.km ?? 0;
+  if (km <= 0) return cheer ? <div className="pt-0.5">{cheer}</div> : null;
+  const sec = stats.durationSec ?? 0;
+  return (
+    <div className="px-1 pt-0.5 text-center">
+      <p className="text-3xl font-extrabold leading-tight tabular-nums">
+        {t("liveShare.public.recap.headline", { distance: `${km.toFixed(km < 10 ? 2 : 1)} km`, time: fmt.dur(sec) === "--" ? "0:00" : fmt.dur(sec) })}
+      </p>
+      {stats.avgPace != null && stats.avgPace > 0 && (
+        <p className="mt-0.5 text-sm text-fg-muted">
+          {t("liveShare.public.recap.pace", { pace: `${fmt.pace(Math.round(stats.avgPace))} /km` })}
+        </p>
+      )}
+      {cheer && <div className="mt-2">{cheer}</div>}
+    </div>
+  );
+}
+
 function OneRunnerWatch({ token }: { token: string }) {
   const { t } = useTranslation();
   const { run, settled, unreachable, refresh } = useWatchedRun(token);
@@ -129,83 +155,97 @@ function OneRunnerWatch({ token }: { token: string }) {
   useEscapeDismiss();
 
   const ended = run?.status === "ended";
+  const cheers = useCheers();
+  // Only a broadcast that says it shows cheers afterwards (an older app never does) gets the button.
+  const cheerButton = run?.accepts_cheers === true ? <CheerButton token={token} cheers={cheers} compact={ended} finish={ended} /> : undefined;
   const getApp = (
+    // oxlint-disable-next-line local/no-raw-button -- watch page header pill
     <button onClick={() => setAbout(true)}
-      className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-orange-500/50 text-orange-400 hover:text-orange-300 text-[13px] font-bold">
+      className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border border-accent/50 text-accent-fg hover:text-accent-fg-soft text-sm font-bold">
       <BrandLogo size={9} />{t("liveShare.public.getApp")}
     </button>
   );
 
   return (
-    <div className="fixed inset-0 bg-slate-900 text-slate-100 flex flex-col">
-      <header className="flex items-center justify-between gap-3 px-4 border-b border-slate-800"
-        style={{ height: "calc(52px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
+    <div className="fixed inset-0 bg-page text-fg-strong flex flex-col">
+      <header className="flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-x-3 px-4 border-b border-line-subtle"
+        style={{ minHeight: "calc(52px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         {/* Nothing here names the runner: the link is theirs to hand out, not
             an introduction. The edge function never returns the account id. */}
         {run ? (
-          <div className="flex items-center gap-2 min-w-0">
-            {ended ? <Flag size={15} className="text-slate-500" />
+          <div className="flex items-center gap-2 min-w-0 py-1.5">
+            {ended ? <Flag size={15} className="text-fg-faint" />
               : <LiveWatchDot ended={status?.ended ?? false} paused={status?.paused ?? false} />}
-            <span className="text-[15px] font-bold truncate">
+            <span className="text-base font-bold truncate">
               {t(ended ? "liveShare.public.finished" : "liveShare.public.title")}
             </span>
           </div>
         ) : (
-          <div className="flex items-center gap-2 min-w-0 text-orange-500">
+          <div className="flex items-center gap-2 min-w-0 text-accent">
             <BrandLogo size={16} />
-            <span translate="no" className="text-[15px] font-bold text-slate-100 truncate">Running Coach</span>
+            <span translate="no" className="text-base font-bold text-fg-strong truncate">Running Coach</span>
           </div>
         )}
-        {run ? <div className="flex items-center gap-2"><FollowControl token={token} />{getApp}</div> : settled && (
-          <span className="shrink-0 flex items-center gap-1.5 text-xs text-slate-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-500" aria-hidden />{t("liveShare.public.notLive")}
+        {run ? (ended ? null : <div className="shrink-0 flex items-center gap-2 ml-auto py-1.5"><FollowControl token={token} />{getApp}</div>) : settled && (
+          <span className="shrink-0 flex items-center gap-1.5 text-xs text-fg-muted">
+            <span className="w-1.5 h-1.5 rounded-full bg-fg-faint" aria-hidden />{t("liveShare.public.notLive")}
           </span>
         )}
       </header>
 
       {run ? (
         <>
-          <LiveWatchView run={run} onStatus={onStatus} bottomInset={false} cacheTiles={false}
-            panelFooter={<div className="hidden @3xl:block">
-              {ended ? <EndedPromo platform={platform} /> : <LivePromo platform={platform} />}
-            </div>} />
-          <div className="md:hidden">
-            <PinnedPromo ended={ended} onAbout={() => setAbout(true)} />
-          </div>
+          {ended ? (
+            <LiveWatchView run={run} onStatus={onStatus} bottomInset={false} cacheTiles={false}
+              recap={<EndedRecap stats={run.stats} cheer={cheerButton} />}
+              panelFooter={<>
+                <EndedCard platform={platform} />
+                <div className="flex justify-center">
+                  <FollowControl token={token} large label={t("liveShare.public.follow.endedCta")} />
+                </div>
+              </>} />
+          ) : (
+            <>
+              <LiveWatchView run={run} onStatus={onStatus} bottomInset={false} cacheTiles={false} action={cheerButton}
+                panelFooter={<div className="hidden @3xl:block"><LivePromo platform={platform} /></div>} />
+              <div className="md:hidden">
+                <PinnedPromo onAbout={() => setAbout(true)} />
+              </div>
+            </>
+          )}
         </>
       ) : !settled ? (
         <div className="flex-1 grid place-items-center">
-          <Loader className="text-orange-400 animate-spin" size={28} />
+          <Loader className="text-accent-fg animate-spin" size={28} />
         </div>
       ) : (
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-5xl mx-auto px-4 py-5 md:px-12 md:py-16 grid gap-6 md:grid-cols-2 md:gap-12 md:items-center">
-            <section className="rounded-[20px] md:rounded-3xl border border-slate-800 bg-[#111c33] px-5 py-7 md:px-10 md:py-12 text-center flex flex-col items-center gap-2.5">
-              <div className="grid place-items-center w-16 h-16 md:w-20 md:h-20 rounded-full bg-slate-800 text-slate-400">
+            <section className="rounded-[20px] md:rounded-3xl border border-line-subtle bg-navy px-5 py-7 md:px-10 md:py-12 text-center flex flex-col items-center gap-2.5">
+              <div className="grid place-items-center w-16 h-16 md:w-20 md:h-20 rounded-full bg-surface text-fg-muted">
                 <Radio size={28} aria-hidden />
               </div>
               {/* The SAME message for a bad link, a run that hasn't started, and
                   one that is over. That indistinguishability is what makes
                   guessing URLs pointless — and it is also the honest answer for
                   a link shared the night before a race. */}
-              <h1 className="mt-1.5 text-[22px] md:text-3xl font-extrabold tracking-tight">{t("liveShare.public.nothing")}</h1>
-              <p className="text-sm md:text-base leading-relaxed text-slate-300 max-w-sm">{t("liveShare.public.nothingHint")}</p>
+              <h1 className="mt-1.5 text-2xl md:text-3xl font-extrabold tracking-tight">{t("liveShare.public.nothing")}</h1>
+              <p className="text-sm md:text-base leading-relaxed text-fg-subtle max-w-sm">{t("liveShare.public.nothingHint")}</p>
               <div className="mt-3"><FollowControl token={token} large /></div>
               {unreachable ? (
-                <button onClick={() => { void refresh(); }}
-                  className="mt-1.5 rounded-xl bg-slate-800 border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">
+                <Button variant="secondary" onClick={() => { void refresh(); }} className="mt-1.5">
                   {t("liveShare.public.retry")}
-                </button>
+                </Button>
               ) : (
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500" aria-hidden />{t("liveShare.public.checking")}
+                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-fg-muted">
+                  <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden />{t("liveShare.public.checking")}
                 </p>
               )}
             </section>
             <section className="flex flex-col gap-4 px-1 md:gap-5">
               <div className="space-y-1.5">
-                <p className="text-xs font-bold uppercase tracking-widest text-orange-400">{t("liveShare.public.eyebrow")}</p>
-                <h2 className="text-xl md:text-[32px] font-extrabold leading-tight">{t("liveShare.public.headline")}</h2>
+                <Eyebrow>{t("liveShare.public.eyebrow")}</Eyebrow>
+                <h2 className="text-xl md:text-3xl font-extrabold leading-tight">{t("liveShare.public.headline")}</h2>
               </div>
               <AppFeatures />
               <div className="md:max-w-sm"><StoreButtons platform={platform} placement="idle" /></div>
@@ -216,10 +256,10 @@ function OneRunnerWatch({ token }: { token: string }) {
       )}
 
       {/* A phone watching a run has the pinned promo down here instead. */}
-      <footer className={`px-4 py-3 border-t border-slate-800 text-center ${run ? "hidden md:block" : ""}`}
+      <footer className={`px-4 py-3 border-t border-line-subtle text-center ${run ? "hidden md:block" : ""}`}
         style={{ paddingBottom: "calc(0.75rem + var(--safe-bottom))" }}>
         <a href={siteLink("footer")} target="_blank" rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200">
+          className="inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-fg-soft">
           <BrandLogo size={10} />{t("liveShare.public.madeWith")}
         </a>
       </footer>

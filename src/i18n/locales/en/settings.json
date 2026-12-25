@@ -18,6 +18,10 @@
       "title": "Training profile",
       "desc": "Heart rate and what your coach remembers about you."
     },
+    "premium": {
+      "title": "Premium",
+      "desc": "What Premium adds, and your subscription."
+    },
     "help": {
       "title": "Help & FAQ",
       "desc": "How the app works, from your plan to race predictions."
@@ -31,7 +35,7 @@
     "title": "Coach memory",
     "desc": "Things your coach should remember for future chats, like recurring injuries, training preferences, schedule constraints, or important corrections. Markdown headings like \"## Schedule\" or \"## Injury history\" are welcome. This is saved to your account, used in AI coach requests, and editable any time.",
     "placeholder": "e.g. 2026-07-06: Prefers Sunday long runs.",
-    "footer": "We only save the AI suggestions you choose to store in your <link>AI Coach conversations</link>."
+    "footer": "We only save the AI suggestions you choose to store in your <openLink>AI Coach conversations</openLink>."
   },
   "privacy": {
     "title": "Privacy",
@@ -100,8 +104,9 @@
   },
   "deleteAccount": {
     "title": "Delete account",
-    "body": "This permanently deletes your account and all associated data — runs, GPS routes, training plan, and settings. <bold>This cannot be undone.</bold>",
-    "error": "Something went wrong. Please try again or email theo.camboulive.dev@gmail.com."
+    "body": "This permanently deletes your account and all associated data — runs, GPS routes, training plan, and settings. <bold>This cannot be undone.</bold> A Premium subscription keeps billing until you cancel it in your App Store or Google Play account.",
+    "error": "Something went wrong. Please try again.",
+    "errorWithEmail": "Something went wrong. Please try again or email {{email}}."
   },
   "hr": {
     "title": "Heart rate",
@@ -134,6 +139,7 @@
     "title": "Connections & sync",
     "subtitle": "Sensors, watches and accounts that add runs and heart rate automatically.",
     "notSetUp": "Not set up",
+    "checking": "Checking…",
     "connected": "Connected",
     "reconnect": "Reconnect",
     "connectBtn": "Connect",
@@ -173,11 +179,12 @@
     "bullet1": "Bluetooth is used <bold>only to find and read your sensor</bold> — never for location.",
     "bullet2": "Your heart rate is saved on your run, in your own account.",
     "bullet3": "Nothing is sold or shared with third parties.",
-    "policy": "See our <link>Privacy Policy</link>. When you tap Allow, Android will ask to use nearby Bluetooth devices.",
+    "policy": "See our <openLink>Privacy Policy</openLink>. When you continue, your phone asks whether Running Coach may use nearby Bluetooth devices.",
     "accept": "Allow & continue"
   },
   "guides": {
     "title": "Strava, Zepp, Garmin & other apps",
+    "titleNoGarmin": "Strava, Zepp & other apps",
     "subtitle": "Runs from these apps land here too: import them in a few taps, or let them flow in automatically through Health Connect or Apple Health.",
     "pastRuns": "Past runs, one by one",
     "newRuns": "New runs, automatically",
@@ -237,6 +244,10 @@
       "coros": {
         "label": "COROS",
         "help": "Connect your COROS account to import finished runs, with route, pace, elevation and heart rate, from your COROS watch, even when you leave your phone at home. COROS only shares the last three months, so older runs cannot be imported."
+      },
+      "garmin": {
+        "label": "Garmin Connect",
+        "help": "Connect your Garmin Connect account to import finished runs, with route, pace, elevation and heart rate, from your Garmin watch, even when you leave your phone at home. New runs arrive once your watch syncs. To bring in older runs: open the activity on connect.garmin.com, then the gear icon at the top right → Export Original, and import that .fit file here. The export is web-only, not in the phone app."
       }
     }
   },
@@ -252,5 +263,61 @@
     "hrZones": "Heart-rate zones",
     "stretching": "Stretching",
     "more": "Can't find your answer? Send us feedback from the main Settings screen."
+  },
+  "publicName": {
+    "title": "Public name",
+    "off": "Off",
+    "intro": "Other runners only see this where you choose to appear, like the list of app runners in a race. Until you set one, nobody sees a name.",
+    "label": "Name other runners see",
+    "hint": "A first name and an initial is plenty. 24 characters at most.",
+    "placeholder": "Your name",
+    "preview": "How it looks",
+    "whereTitle": "Where it can appear",
+    "whereYes": "Races where you choose to show your name. You decide race by race.",
+    "whereNo": "Never next to your runs, routes, plan or email.",
+    "sameName": "If you show it in several races, or in a group, the runners there see the same name. A group always shows it.",
+    "save": "Save",
+    "remove": "Remove my public name",
+    "removeNote": "Without a name, you still count in the races you joined, just without your name.",
+    "saved": "Public name saved.",
+    "removed": "Public name removed.",
+    "error": "Couldn't save your public name. Try again.",
+    "loadError": "Couldn't load your public name.",
+    "retry": "Try again",
+    "issue": {
+      "short": "At least 2 characters.",
+      "long": "24 characters at most.",
+      "spaces": "No spaces at the start or end, and no double spaces.",
+      "invisible": "That name contains hidden characters.",
+      "link": "No links or email addresses.",
+      "letter": "Use at least one letter."
+    },
+    "groups": {
+      "title": "Your groups",
+      "intro": "Private groups you joined by invite link. You can leave any of them here.",
+      "leave": "Leave",
+      "leaveAria": "Leave the group for {{race}}",
+      "unknown": "A race",
+      "confirm": "Leave the group for {{race}}?",
+      "left": "You left the group.",
+      "error": "Couldn't leave the group. Try again.",
+      "cancel": "Cancel"
+    },
+    "removeGroups_one": "Removing your name also takes you out of your group.",
+    "removeGroups_other": "Removing your name also takes you out of your groups ({{count}}).",
+    "removeGroupsMaybe": "Removing your name also takes you out of any group you are in.",
+    "removeConfirm": "Remove"
+  },
+  "sharedCards": {
+    "title": "Shared run cards",
+    "row": "Shared run cards ({{count}})",
+    "intro": "Each card here has a page anyone with its link can open, until you remove it. Deleting a run or your account removes its pages too.",
+    "empty": "You haven't shared any cards as a link.",
+    "loading": "Loading your cards…",
+    "loadError": "Couldn't load your shared cards.",
+    "removeAll": "Remove all",
+    "confirmAll_one": "Stop sharing this card? Its link will say it's no longer shared. Previews already sent stay in those chats.",
+    "confirmAll_other": "Stop sharing all {{count}} cards? Their links will say they're no longer shared. Previews already sent stay in those chats.",
+    "removedAll": "All cards removed"
   }
 }

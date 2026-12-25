@@ -39,9 +39,9 @@ delete the lines that don't.
 - [ ] **`infra/`** — merging to `main` applies the Terraform plan to AWS. Plan reviewed, nothing destroyed or replaced (or dispatched with `allow_destroy`).
 - [ ] **`supabase/migrations/`** — version created with `supabase migration new`, no pushed migration renamed or removed, not pre-applied: the Supabase GitHub integration applies it on merge, and every function that reads it tolerates the window before it lands.
 - [ ] **`supabase/functions/`** — edge functions deploy on merge; any new secret or env var set on the project first.
-- [ ] **`supabase/templates/`** — auth email templates are project config, synced to the hosted project by hand (`docs/release.md`).
+- [ ] **`supabase/templates/`** — auth email templates are project config, synced to the hosted project by hand (`docs/auth.md`).
 - [ ] **Native shells** — needs a store release, a new permission, or a Play Console / App Store Connect declaration.
-- [ ] **Premium** — the gate is server-side in the feature's edge function, and every new affordance is behind `isPremium || canShowPremiumTeaser`.
+- [ ] **Premium** — the gate is server-side in the feature's edge function, and every new affordance is behind `isPremium || premiumOpen`.
 - [ ] **Docs** — `CLAUDE.md` and/or `docs/*.md` updated for anything durable this change establishes.
 
 ## Screenshots

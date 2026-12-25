@@ -9,8 +9,9 @@ import { runWalkConfig, runwalkRunSec, type RunWalkConfig } from "./runwalk";
 import { FIRST_WEEK_BACK_KM, recoveryRule } from "./recovery";
 import { OPEN_BLOCK_WEEKS, checkpointDesc } from "./openBlocks";
 import { resolveOpenPace } from "./openPace";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.mjs";
+import { assessHorizon, type HorizonCheck } from "./horizon";
+import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.ts";
+import { steepStart } from "./coachValidation";
 import { isCrossTraining } from "../types";
 import type { OpenTarget, PaceSource, Plan, PlanGoal, PlanProgress, RecoveryWindow, RunActivity, SessionSd } from "../types";
 
@@ -29,32 +30,34 @@ type PlanSession = {
   runId: string | null;
   editionId?: string | null;
 };
-type PlanWeek = { weekNumber: number; startDate: string; phase: string; sessions: PlanSession[] };
+type PlanWeek = { weekNumber: number; startDate: string; phase: string; sessions: PlanSession[]; leadIn?: boolean };
 // Open plans also read durations and measured efforts off the same runs (openPace.ts).
-type RecentRun = { date?: string; km?: number; type?: string; durationSec?: number; bestEfforts?: Record<string, number> };
-export type OpenGoalOpts = { kind: "block" | "open"; target?: OpenTarget; light?: boolean };
+type RecentRun = { date?: string; km?: number; type?: string; durationSec?: number; bestEfforts?: Record<string, number> | undefined };
+export type OpenGoalOpts = { kind: "block" | "open"; target?: OpenTarget | undefined; light?: boolean | undefined };
 type OverlayRace = { editionId: string; date: string; distanceKm: number; elevation?: number };
 export type BuildPlanOptions = {
-  recentRuns?: RecentRun[];
-  races?: OverlayRace[];
-  mainEditionId?: string | null;
-  style?: string | null;
+  recentRuns?: RecentRun[] | undefined;
+  races?: OverlayRace[] | undefined;
+  mainEditionId?: string | null | undefined;
+  style?: string | null | undefined;
   // Self-reported training level — a fitness floor for the starting long run
   // when there's no recent run history (typically the very first plan).
-  level?: string | null;
+  level?: string | null | undefined;
   // Run/Walk style only: the runner's ratio ceiling (settings.runWalkRunSec /
   // runWalkWalkSec). Absent = the 3 min / 1 min default.
   runWalk?: { runWalkRunSec?: number; runWalkWalkSec?: number } | null;
   // Write the easy-only recovery after race day (docs/training-plan.md).
-  recovery?: boolean;
+  recovery?: boolean | undefined;
   // A race the runner has just run (recentRace): the plan opens inside its
   // recovery, and its race run is no measure of fitness.
-  afterRace?: { date: string; km: number } | null;
+  afterRace?: { date: string; km: number } | null | undefined;
   // A plan with no race: 4-week blocks ending in a checkpoint run. Absent or
   // kind "race" = the race plan, whose output is frozen by snapshot tests.
-  goal?: OpenGoalOpts | { kind: "race" } | null;
+  goal?: OpenGoalOpts | { kind: "race" } | null | undefined;
   // Weeks since block 1 began, so an extension's blocks line up with the plan's.
-  blockOffset?: number;
+  blockOffset?: number | undefined;
+  // A plan replacing nothing opens with a part-week before week 1 (docs/training-plan.md, "Starting this week").
+  startNow?: boolean | undefined;
 };
 type BuiltPlan = {
   raceDate: unknown;
@@ -64,12 +67,14 @@ type BuiltPlan = {
   targetPace: number;
   racePace: number;
   longRunPeakKm: number;
+  startLongKm: number;
   planSessions: PlanSessionInput[];
   style: StyleId;
   weeks: PlanWeek[];
   recovery?: RecoveryWindow;
   openedAfter?: RecoveryWindow;
   goal?: PlanGoal;
+  horizon?: HorizonCheck;
 };
 
 // Everything a style's week composer needs from the buildPlan closure. One
@@ -121,7 +126,7 @@ const median = (xs: number[]) => {
   if (!xs.length) return 0;
   const v = xs.slice().sort((a, b) => a - b);
   const m = v.length >> 1;
-  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+  return v.length % 2 ? v[m]! : (v[m - 1]! + v[m]!) / 2;
 };
 
 // How far a session may be trimmed by the ramp guard. An intervals session's
@@ -136,7 +141,45 @@ function trimFloor(s: PlanSession, floorKm: number) {
 
 // `opts` is additive so the positional call sites keep working. Every app call
 // site must pass `style` — omitting it silently rebuilds as "balanced".
+// A race plan whose build-up breaks the ramp rule carries `horizon` (src/utils/horizon.ts).
 export function buildPlan(
+  raceDate: unknown,
+  goalSec: unknown,
+  planSessions?: PlanSessionInput[],
+  distanceKm?: unknown,
+  raceElevation?: unknown,
+  planOpts: BuildPlanOptions = {}
+): BuiltPlan {
+  const built = composePlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, planOpts);
+  const lead = (p: BuiltPlan) => planOpts.startNow ? withLeadIn(p, planOpts.recentRuns || [], planOpts.races || []) : p;
+  if (built.goal) return lead(built);
+  const horizon = assessHorizon(built, { goalSec, planSessions: built.planSessions, distanceKm: Number(built.distanceKm) },
+    (g, ps) => composePlan(raceDate, g, ps, distanceKm, raceElevation, planOpts));
+  return lead(horizon ? { ...built, horizon } : built);
+}
+
+// Week 1's sessions, a week early, on the days still ahead this week: a rest day is left after a run logged today or yesterday.
+function withLeadIn(built: BuiltPlan, recentRuns: RecentRun[], races: OverlayRace[]): BuiltPlan {
+  const w1 = built.weeks[0];
+  const today = ymd(startOfToday());
+  if (built.openedAfter || !w1?.startDate || w1.phase !== "BASE" || w1.startDate !== nextMondayYmd() || w1.startDate === today) return built;
+  // Never bring a steep first long run forward, nor train through a race already entered this week.
+  if (steepStart(built, today) || races.some(r => r?.date >= today && r.date < w1.startDate!)) return built;
+  const lastRun = recentRuns.reduce((m, r) => r?.date && r.date <= today && r.date > m && !isCrossTraining(r) ? r.date : m, "");
+  const from = lastRun && plusDays(lastRun, 2) > today ? plusDays(lastRun, 2) : today;
+  const slotId = (n: number, date: string) => "w" + n + "d" + (new Date(date + "T00:00:00").getDay() + 6) % 7;
+  const sessions = w1.sessions.filter(s => s.type !== "RACE" && isSlotId(s.id)).map(s => ({ ...s, date: plusDays(s.date, -7) }))
+    .filter(s => s.date >= from).map(s => ({ ...s, id: slotId(1, s.date) }));
+  if (!sessions.length) return built;
+  const rest = built.weeks.map(w => ({ ...w, weekNumber: w.weekNumber + 1,
+    sessions: w.sessions.map(s => isSlotId(s.id) ? { ...s, id: slotId(w.weekNumber + 1, s.date) } : s) }));
+  return { ...built, weeks: [{ weekNumber: 1, startDate: plusDays(w1.startDate, -7), phase: w1.phase, leadIn: true, sessions }, ...rest] };
+}
+
+// The longest a long run may last (docs/training-plan.md, "Long-run peak").
+export const LONG_RUN_MAX_SEC = 3 * 3600;
+
+function composePlan(
   raceDate: unknown,
   goalSec: unknown,
   planSessions?: PlanSessionInput[],
@@ -180,7 +223,7 @@ export function buildPlan(
   const w0    = new Date(mon0); w0.setDate(mon0.getDate() + lead * 7);
   const blockOffset = Math.max(0, Math.floor(Number(planOpts.blockOffset) || 0));
   const N     = open ? 2 * OPEN_BLOCK_WEEKS - (blockOffset % OPEN_BLOCK_WEEKS)
-    : Math.max(4, Math.min(24, Math.floor(daysBetween(ymd(w0), raceDateText) / 7)));
+    : Math.max(0, Math.min(24, Math.floor(daysBetween(ymd(w0), raceDateText) / 7)));
   // Training paces target the *flat-equivalent* effort: finishing a hilly course
   // in the goal time needs the flat fitness of a faster runner, so each metre of
   // climb stretches the effective distance (same VERT_COST grade-adjust as the
@@ -206,14 +249,15 @@ export function buildPlan(
   // multiplier; the easy fallback is never used by composers of other styles.
   const walkP = Math.round(tgt * (pacing.walk ?? pacing.easy));
   const sorted = planSessions.slice().sort((a, b) => b.minutes - a.minutes);
-  const longSess = sorted[0];
+  const longSess = sorted[0]!;
   const qualSessions = sorted.slice(1);
 
   // Peak long run is driven by the RACE distance, not the session time budget: ~0.9x for short/half races, marathon a bit short,
   // hard-capped so an ultra can't generate an absurd long run. Session `minutes` no longer caps it (see PlanView's long-run nudge).
   // (Estimated weekly km at easy pace from the configured minutes lets a style cap the long run as a share of weekly volume, e.g. Hansons.)
   const estWeeklyKm = planSessions.reduce((s, q) => s + q.minutes * 60 / easy, 0);
-  const peakLong = shape.peakLong(dist, estWeeklyKm);
+  // ...and by time on feet: no long run past LONG_RUN_MAX_SEC at the runner's own long-run pace, so a slower goal peaks shorter.
+  const peakLong = Math.min(shape.peakLong(dist, estWeeklyKm), LONG_RUN_MAX_SEC / longP);
 
   // Fitness-aware floor (a generation-time snapshot). The longest run in the last
   // ~5 weeks sets a starting long run so a fit athlete isn't sent back to square
@@ -226,17 +270,18 @@ export function buildPlan(
     r => r && r.date && r.date >= cutoff && (r.km ?? 0) > 0 && !isCrossTraining(r));
   const longestRecent = runsInWindow.reduce((m, r) => Math.max(m, r.km ?? 0), 0);
   const fitFloor = Math.min(longestRecent * 0.8, peakLong);
-  // Self-reported level (onboarding) plays the same role as a recent long run
-  // when there's no history yet; real logged runs dominate via fitFloor.
-  const levelFloor = Math.min(levelStartLongKm(planOpts.level), peakLong);
+  // A real habit (3+ logged runs) outranks the self-reported level, which only
+  // stands in until there is one: a log of short runs is not "I run often".
+  const LOGGED_HABIT_MIN_RUNS = 3;
+  const hasHabit = runsInWindow.length >= LOGGED_HABIT_MIN_RUNS;
+  const levelFloor = hasHabit ? 0 : Math.min(levelStartLongKm(planOpts.level), peakLong);
   // Long run ramps linearly from this start to the peak over the pre-taper weeks.
   const startLong = Math.max(shape.floorKm, fitFloor, levelFloor);
   // Where the easy-day line STARTS, the way fitFloor starts the long run — see
   // docs/training-plan.md. Median (not max) of a real habit (not one or two
   // runs); each composer adds its own per-week growth on top and caps the
   // result by that week's long run and the day's time budget.
-  const EASY_FLOOR_MIN_RUNS = 3;
-  const easyFloor = runsInWindow.length >= EASY_FLOOR_MIN_RUNS
+  const easyFloor = hasHabit
     ? median(runsInWindow.map(r => r.km ?? 0)) * 0.8
     : levelEasyKm(planOpts.level); // no habit logged: the self-reported level stands in
   const lastBuildW = N - 4; // 0-based index of the final pre-taper week (peak hits here)
@@ -316,7 +361,7 @@ export function buildPlan(
           ? "run " + fmt.interval(s.sd.runSec) + " / walk " + fmt.interval(s.sd.walkSec) : undefined;
         s.desc = checkpointDesc(s.km, ratio);
         s.sd = { kind: "checkpoint", km: s.km, variant: rw ? "runwalk" : "easy",
-          ...(rw ? { runSec: s.sd?.runSec, walkSec: s.sd?.walkSec, runMin: s.sd?.runMin, walkMin: s.sd?.walkMin } : {}) };
+          ...(rw ? { ...(s.sd?.runSec !== undefined && { runSec: s.sd.runSec }), ...(s.sd?.walkSec !== undefined && { walkSec: s.sd.walkSec }) } : {}) };
         s.type = rw ? "WALK" : "EASY"; s.pace = rw ? walkP : easy;
       } else if (light && style !== "runwalk") {
         s.type = "EASY"; s.pace = easy;
@@ -337,11 +382,11 @@ export function buildPlan(
       .filter(s => HARD_PRIO[s.type])
       .sort((a, b) => a.date.localeCompare(b.date));
     for (let i = 1; i < all.length; i++) {
-      const prev = all[i - 1], cur = all[i];
+      const prev = all[i - 1]!, cur = all[i]!;
       if (!HARD_PRIO[prev.type] || !HARD_PRIO[cur.type]) continue;
       const gapDays = daysBetween(prev.date, cur.date);
       if (gapDays > 1) continue;
-      const demote = HARD_PRIO[cur.type] > HARD_PRIO[prev.type] ? prev : cur;
+      const demote = HARD_PRIO[cur.type]! > HARD_PRIO[prev.type]! ? prev : cur;
       demote.type = "EASY";
       demote.pace = easy;
       demote.desc = "Easy run — relaxed aerobic effort";
@@ -409,8 +454,8 @@ export function buildPlan(
   const RAMP_FACTOR = 1.3, RAMP_SLACK_KM = 3, TRIM_FLOOR_KM = 1.5;
   const wkKm = (wk: PlanWeek) => wk.sessions.reduce((t, s) => t + (s.type === "RACE" ? 0 : s.km), 0);
   weeks.forEach((wk, i) => {
-    if (i === 0 || wk.phase === "TAPER" || weeks[i - 1].sessions.some(s => s.type === "RACE")) return;
-    const ref = Math.max(wkKm(weeks[i - 1]), i >= 2 ? wkKm(weeks[i - 2]) : 0);
+    if (i === 0 || wk.phase === "TAPER" || weeks[i - 1]!.sessions.some(s => s.type === "RACE")) return;
+    const ref = Math.max(wkKm(weeks[i - 1]!), i >= 2 ? wkKm(weeks[i - 2]!) : 0);
     if (ref <= 0) return;
     // Half a tenth of headroom: a week trimmed to sit exactly ON the ceiling
     // trips the validator's strict `>` on float noise alone.
@@ -425,6 +470,22 @@ export function buildPlan(
       // Distances are stored to 0.1 km, so shave whole tenths — rounding a
       // just-enough cut back up leaves the week over the line it just cleared.
       const cut = Math.min(Math.ceil(over * 10) / 10, room);
+      s.km = Math.round((s.km - cut) * 10) / 10;
+      over -= cut;
+    }
+  });
+
+  // Taper guard, same contract: the last two training weeks stay under 0.85x the pre-taper peak (the validator's TAPER_VOLUME).
+  const TAPER_SHARE = 0.85;
+  const peakKm = Math.max(0, ...weeks.filter(wk => wk.phase !== "TAPER").map(wkKm));
+  weeks.slice(-2).forEach(wk => {
+    if (wk.phase !== "TAPER" || peakKm <= 0) return;
+    let over = wkKm(wk) - peakKm * TAPER_SHARE + 0.05;
+    const trimmable = wk.sessions.filter(s => s.type !== "LONG" && s.type !== "RACE").sort((x, y) => y.km - x.km);
+    for (const s of trimmable) {
+      if (over <= 0) break;
+      const cut = Math.min(Math.ceil(over * 10) / 10, s.km - TRIM_FLOOR_KM);
+      if (cut <= 0) continue;
       s.km = Math.round((s.km - cut) * 10) / 10;
       over -= cut;
     }
@@ -480,8 +541,7 @@ export function buildPlan(
       const walkSec = runWalk.walkSec;
       return { ...base, type: "WALK", km: kmFor(walkP), pace: walkP,
         desc: "Run/walk — run " + fmt.interval(recRunSec) + " / walk " + fmt.interval(walkSec) + ", short and relaxed",
-        sd: { kind: "runwalk", variant: "shortTaper", runSec: recRunSec, walkSec,
-          ...(recRunSec % 60 === 0 && walkSec % 60 === 0 ? { runMin: recRunSec / 60, walkMin: walkSec / 60 } : {}) } };
+        sd: { kind: "runwalk", variant: "shortTaper", runSec: recRunSec, walkSec } };
     }
     return { ...base, type: "EASY", km: kmFor(easy), pace: easy, sd: { kind: "recovery" },
       desc: "Recovery run — very easy effort, walk breaks welcome" };
@@ -509,7 +569,7 @@ export function buildPlan(
         const startDate = new Date(rEnd); startDate.setDate(rEnd.getDate() + 7 * k);
         weeks.push({ weekNumber: weeks.length + 1 + lead, startDate: ymd(startDate), phase: "RECOVERY", sessions: [] });
       }
-      weeks[N + 1 + j].sessions.push(recSess(slot, i, slots.length, ref, weeks[N + 1 + j].weekNumber));
+      weeks[N + 1 + j]!.sessions.push(recSess(slot, i, slots.length, ref, weeks[N + 1 + j]!.weekNumber));
     });
     for (const wk of weeks) wk.sessions.sort((a, b) => a.date.localeCompare(b.date));
   }
@@ -531,11 +591,11 @@ export function buildPlan(
     }
   }
   return {raceDate, goalSec, distanceKm, raceElevation: gain, targetPace: tgt, racePace,
-    longRunPeakKm: Math.round(peakLong * 10) / 10, planSessions, style, weeks,
+    longRunPeakKm: Math.round(peakLong * 10) / 10, startLongKm: Math.round(startLong * 10) / 10, planSessions, style, weeks,
     ...(recovery ? { recovery } : {}), ...(openedAfter ? { openedAfter } : {}),
     ...(openGoal ? { goal: {
       kind: openGoal.kind, target: openGoal.target ?? "healthy", distanceKm: dist, ...(light ? { light: true } : {}),
-      blockWeeks: OPEN_BLOCK_WEEKS, startDate: plusDays(ymd(w0), -7 * blockOffset), paceSource,
+      blockWeeks: OPEN_BLOCK_WEEKS, startDate: plusDays(ymd(w0), -7 * blockOffset), ...(paceSource !== undefined && { paceSource }),
     } } : {})};
 }
 
@@ -583,12 +643,16 @@ const easyLine = (c: WeekCtx, budgetKm: number, start: number, step: number,
   return Math.min(budgetKm, Math.max(line, Math.min(c.easyFloor, longKm * 0.85)));
 };
 
+// Taper easy day: an absolute ladder, held under the week's own long run so a short race's taper still sheds volume.
+const taperEasyKm = (c: WeekCtx, budgetKm: number) =>
+  Math.min(budgetKm, Math.max(2, 4 - (c.w - (c.N - 3)) * 0.5), c.longKm * 0.85);
+
 // ── Style week composers ─────────────────────────────────────────────────────
 // One function per style fills a week's sessions. `balanced` is the pre-styles loop body moved verbatim (snapshot-frozen); the
 // others stay inside the validator envelope: hard days via pickHardDays (+ sweep above), gentle growth, no tempo/intervals in taper.
 
 function composeBalanced(c: WeekCtx) {
-  const { w, N, isBase, isTaper, addS, tgt } = c;
+  const { isBase, isTaper, addS, tgt } = c;
   const { easy, tmpo } = c.paces;
   addS(c.longSess.dayOffset, "LONG", c.longKm,
     "Long run — easy effort at " + fmt.pace(easy) + "/km", easy,
@@ -600,7 +664,7 @@ function composeBalanced(c: WeekCtx) {
     if (isBase || isTaper) {
       type = "EASY"; pace = easy;
       km   = isBase ? easyLine(c, maxQ, 2.5, 0.2)
-        : Math.min(maxQ, Math.max(2, 4 - (w - (N - 3)) * 0.5));
+        : taperEasyKm(c, maxQ);
       desc = "Easy run — relaxed aerobic effort";
       sd   = { kind: "easy", variant: "relaxed" };
     } else {
@@ -630,7 +694,7 @@ function composeBalanced(c: WeekCtx) {
 // and truly easy. The hard slot goes to the quality day farthest from the
 // long run so the week breathes.
 function composePolarized(c: WeekCtx) {
-  const { w, N, isBase, isTaper, addS } = c;
+  const { isBase, isTaper, addS } = c;
   const { easy, tmpo, intv, long } = c.paces;
   addS(c.longSess.dayOffset, "LONG", c.longKm,
     "Long run — easy effort at " + fmt.pace(long) + "/km", long,
@@ -646,7 +710,7 @@ function composePolarized(c: WeekCtx) {
       // the same 2.5 start) so the week-5 hard session lands on top of a
       // smooth easy-volume curve instead of a step — the ramp rule's margin
       // is thinnest exactly at that transition.
-      const easyKm = isTaper ? Math.min(maxQ, Math.max(2, 4 - (w - (N - 3)) * 0.5))
+      const easyKm = isTaper ? taperEasyKm(c, maxQ)
         : easyLine(c, maxQ, 2.5, isBase ? 0.2 : 0.3);
       addS(q.dayOffset, "EASY", easyKm,
         "Easy run — relaxed, conversational pace", easy,
@@ -676,12 +740,7 @@ function composeRunwalk(c: WeekCtx) {
   const runSec = runwalkRunSec(c.runWalk, phase);
   const walkSec = c.runWalk.walkSec;
   const ratio = "run " + fmt.interval(runSec) + " / walk " + fmt.interval(walkSec);
-  // Whole-minute ratios also carry the pre-seconds fields so a client built
-  // before runSec still renders the sentence (see SessionSd).
-  const sd = {
-    runSec, walkSec,
-    ...(runSec % 60 === 0 && walkSec % 60 === 0 ? { runMin: runSec / 60, walkMin: walkSec / 60 } : {}),
-  };
+  const sd = { runSec, walkSec };
   addS(c.longSess.dayOffset, "LONG", c.longKm,
     "Long run/walk — " + ratio + ", conversational", long,
     { kind: "runwalk", variant: "long", ...sd });
@@ -703,7 +762,7 @@ function composeRunwalk(c: WeekCtx) {
 // FIRST-style "3 quality runs": long + intervals + tempo, pace-prescribed and a notch faster; extra days become optional
 // cross-training (OTHER, constant volume so it never drives the ramp). <3 days: 2 = long + alternating quality; 1 = long only.
 function composeLowfreq(c: WeekCtx) {
-  const { w, N, isBase, isTaper, addS } = c;
+  const { isBase, isTaper, addS } = c;
   const { easy, tmpo, intv, long } = c.paces;
   addS(c.longSess.dayOffset, "LONG", c.longKm,
     "Long run — steady effort at " + fmt.pace(long) + "/km", long,
@@ -729,7 +788,7 @@ function composeLowfreq(c: WeekCtx) {
     }
     if (isBase || isTaper) {
       const easyKm = isBase ? easyLine(c, maxQ, 2.5, 0.2)
-        : Math.min(maxQ, Math.max(2, 4 - (w - (N - 3)) * 0.5));
+        : taperEasyKm(c, maxQ);
       addS(q.dayOffset, "EASY", easyKm,
         "Easy run — relaxed aerobic effort", easy,
         { kind: "easy", variant: "relaxed" });
@@ -899,7 +958,7 @@ export function findOpenPlanSession(
 type WeekWindow = { startDate?: string };
 
 // Named type rather than the untyped import binding: a bare `@ts-expect-error`
-// import lands as `any`, so a signature change in weeks.mjs would compile clean
+// import lands as `any`, so a signature change in weeks.ts would compile clean
 // here and silently mis-split past from upcoming. Same pattern as planStyles.ts.
 const weeks = sharedWeeks as { isElapsedWeek: (w: WeekWindow, today?: string) => boolean };
 
@@ -922,7 +981,7 @@ const KEEP_HISTORY_WEEKS = 8;
 
 // Retained history keeps its ids out of the rebuilt plan's way: buildPlan numbers weeks from 1, so an old "w1d2" and a fresh
 // one would collide (coach DUPLICATE_ID, shared React key). Applied once; a re-carry doesn't stack another prefix.
-const HISTORY_ID_PREFIX = "past-";
+export const HISTORY_ID_PREFIX = "past-";
 const historyId = (id: string) => id.startsWith(HISTORY_ID_PREFIX) ? id : HISTORY_ID_PREFIX + id;
 
 // A done flag may legitimately sit a little ahead of today — ticking Saturday's
@@ -940,8 +999,10 @@ type Carried = { flag: PlanProgress; type: string };
 // identity) and "rebuild" (fresh slot ids, so match by calendar date; id-matching once smeared progress onto the wrong days).
 // Rebuilds also PREPEND the weeks the new plan doesn't reach (history block below). `mode` is required on purpose: a
 // defaulting caller would silently get date matching plus the skipped overwrite below.
-export function carryProgress(oldPlan: Plan | null, np: Plan, mode: "rebuild" | "coach"): Plan {
-  if (!oldPlan) return np;
+export function carryProgress(oldPlan: Plan | null, rebuilt: Plan, mode: "rebuild" | "coach"): Plan {
+  if (!oldPlan) return rebuilt;
+  // "Keep my plan" holds while the build-up stays steep; a rebuild that clears it drops the note.
+  const np = oldPlan.horizon?.dismissed && rebuilt.horizon ? { ...rebuilt, horizon: { ...rebuilt.horizon, dismissed: true } } : rebuilt;
   const oldSessions = oldPlan.weeks.flatMap(w => w.sessions);
   const mapWeeks = (fn: (s: StoredSession) => StoredSession): Plan =>
     ({ ...np, weeks: np.weeks.map(w => ({ ...w, sessions: w.sessions.map(fn) })) });
@@ -953,6 +1014,9 @@ export function carryProgress(oldPlan: Plan | null, np: Plan, mode: "rebuild" | 
   // `{done:false, runId:"r1"}` reads as untouched everywhere, while r1 stays
   // claimed and so is offered to no session at all — not even this one
   // (src/utils/sessionMatch.ts).
+  const progressOf = (s: PlanProgress): PlanProgress => ({
+    ...(s.done !== undefined && { done: s.done }), ...(s.skipped !== undefined && { skipped: s.skipped }), ...(s.runId !== undefined && { runId: s.runId }),
+  });
   const carry = (s: StoredSession, f: PlanProgress) => {
     const done = !!f.done && s.date <= doneCutoff;
     return { ...s, ...f, done, runId: done ? f.runId ?? null : null };
@@ -960,7 +1024,7 @@ export function carryProgress(oldPlan: Plan | null, np: Plan, mode: "rebuild" | 
 
   if (mode === "coach") {
     const flags = new Map<string, PlanProgress>();
-    oldSessions.forEach(s => flags.set(s.id, { done: s.done, skipped: s.skipped, runId: s.runId }));
+    oldSessions.forEach(s => flags.set(s.id, progressOf(s)));
     return mapWeeks(s => {
       const f = flags.get(s.id);
       if (!f) return s;
@@ -968,14 +1032,15 @@ export function carryProgress(oldPlan: Plan | null, np: Plan, mode: "rebuild" | 
       // the PROPOSAL, which must survive this re-stamp (and a session the user
       // skipped while the chat was open survives the coach plan). done/runId
       // stay client-owned overwrites.
-      return { ...carry(s, f), skipped: f.skipped || s.skipped };
+      const skipped = f.skipped || s.skipped;
+      return { ...carry(s, f), ...(skipped !== undefined && { skipped }) };
     });
   }
 
   const byId = new Map<string, PlanProgress>();
   const byDate = new Map<string, Carried[]>();
   oldSessions.forEach(s => {
-    const flag: PlanProgress = { done: s.done, skipped: s.skipped, runId: s.runId };
+    const flag = progressOf(s);
     if (!isSlotId(s.id)) { byId.set(s.id, flag); return; }
     const day = byDate.get(s.date) ?? [];
     day.push({ flag, type: s.type });
@@ -1000,7 +1065,7 @@ export function carryProgress(oldPlan: Plan | null, np: Plan, mode: "rebuild" | 
     let i = cands.findIndex(c => c.type === s.type);
     if (i < 0) i = cands.findIndex(c => isCrossTraining({ type: c.type }) === isCrossTraining(s));
     if (i < 0) i = 0;
-    return carry(s, cands.splice(i, 1)[0].flag);
+    return carry(s, cands.splice(i, 1)[0]!.flag);
   };
 
   // The weeks the rebuilt plan doesn't reach (it starts on the NEXT MONDAY): carried verbatim, not re-stamped. Two bounds:
@@ -1047,7 +1112,7 @@ export function extendOpenPlan(plan: Plan, built: Pick<Plan, "weeks">): Plan {
   const fresh = built.weeks.filter(w => (w.startDate || "") >= end && w.phase !== "RECOVERY");
   if (!fresh.length) return plan;
   const taken = new Set(plan.weeks.flatMap(w => w.sessions.map(s => s.id)));
-  const last = plan.weeks[plan.weeks.length - 1];
+  const last = plan.weeks[plan.weeks.length - 1]!;
   const added = fresh.map((w, i) => {
     const weekNumber = last.weekNumber + i + 1;
     return { ...w, weekNumber, sessions: w.sessions.map(s => {
@@ -1057,6 +1122,6 @@ export function extendOpenPlan(plan: Plan, built: Pick<Plan, "weeks">): Plan {
       return { ...s, id };
     }) };
   });
-  const through = plusDays(added[added.length - 1].startDate || end, 6);
+  const through = plusDays(added[added.length - 1]!.startDate || end, 6);
   return { ...plan, weeks: [...plan.weeks, ...added], goal: { ...(plan.goal as PlanGoal), extendedThrough: through } };
 }

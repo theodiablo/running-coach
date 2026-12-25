@@ -1,13 +1,13 @@
 // live-watch: public read side of live run sharing, callable WITHOUT a JWT (the share token IS the capability). Not a token-scoped
 // RLS policy: live_runs is keyed by user_id (an anon read would leak the account UUID) and RLS can't see a query parameter. Every
 // "not live" case answers an identical `{ live: false }`. Detail: docs/live-sharing.md.
-// The token is DURABLE (v4, `live_share_tokens`): a retired token is terminal and must never fall through to the legacy per-run column.
+// A token is valid only while claimed in `live_share_tokens` and not retired (terminal).
 
-import { createClient } from "npm:@supabase/supabase-js@2.117.3";
-import { isValidShareToken } from "../_shared/liveShare.mjs";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { isValidShareToken } from "../_shared/liveShare.ts";
 import {
-  answerEntry, BATCH_MAX_BODY, HEAD_COLUMNS, parseBatchBody, parseBatchViewer, validTokens, validViewer, wantsFull,
-} from "../_shared/liveWatchBatch.mjs";
+  activeOwners, answerBatch, BATCH_MAX_BODY, HEAD_COLUMNS, optionalColumn, parseBatchBody, parseBatchViewer, validTokens, validViewer, wantsFull,
+} from "../_shared/liveWatchBatch.ts";
 
 // Mirrors RESUME_MAX_AGE_MS / useLiveRun's MAX_AGE_MS. Enforced HERE too: a row left by a phone that never reopens the app is
 // swept by nothing (docs/live-sharing.md "Known limits"), so past this window the link goes dark on its own.
@@ -34,8 +34,9 @@ const CORS = {
   "Access-Control-Max-Age": "7200",
 };
 
-// no-store, because a shared CDN/proxy cache keyed on the URL would go on
-// serving a run's position after the runner ended the broadcast.
+// no-store by default: a shared cache keyed on a ?t= URL would keep serving a run after its broadcast ended. The one
+// cacheable shape is the path-token read CloudFront fronts (EDGE_CACHE), bounded to seconds. docs/live-sharing.md.
+const EDGE_CACHE = "public, max-age=0, s-maxage=10";
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
     status,
@@ -68,14 +69,22 @@ function rateLimited(req: Request, weight = 1): boolean {
   return entry.count > RATE_MAX;
 }
 
-// The token may arrive as ?t= (the page's own polling) or in a JSON body; the viewer id rides alongside.
-async function readToken(req: Request): Promise<{ token: string | null; viewer: string | null }> {
-  const params = new URL(req.url).searchParams;
+// The token may arrive in the path (/live-watch/<token>, the edge-cached read), as ?t= (the page's first poll, carrying
+// the viewer id) or in a JSON body.
+async function readToken(req: Request): Promise<{ token: string | null; viewer: string | null; fromPath: boolean }> {
+  const url = new URL(req.url);
+  const inPath = /\/live-watch\/([^/]+)$/.exec(url.pathname)?.[1];
+  if (inPath) {
+    let token: string | null = null;
+    try { token = decodeURIComponent(inPath); } catch { /* malformed escape: the uniform miss */ }
+    return { token, viewer: null, fromPath: true };
+  }
+  const params = url.searchParams;
   const fromQuery = params.get("t");
-  if (fromQuery) return { token: fromQuery, viewer: validViewer(params.get("v")) };
-  if (req.method !== "POST") return { token: null, viewer: null };
+  if (fromQuery) return { token: fromQuery, viewer: validViewer(params.get("v")), fromPath: false };
+  if (req.method !== "POST") return { token: null, viewer: null, fromPath: false };
   const body = await req.json().catch(() => null) as { token?: unknown; v?: unknown } | null;
-  return { token: typeof body?.token === "string" ? body.token : null, viewer: validViewer(body?.v) };
+  return { token: typeof body?.token === "string" ? body.token : null, viewer: validViewer(body?.v), fromPath: false };
 }
 
 // PostgREST answers a missing table from its schema cache (PGRST205) and the
@@ -97,6 +106,9 @@ type Admin = ReturnType<typeof makeAdmin>;
 const noted = new Set<string>();
 const NOTED_MAX = 10000;
 let viewsUnavailable = false;
+
+// The ledger path also asks for `accepts_cheers`, which may not be migrated yet: the select retries without it (docs/cheers.md).
+const cheersColumn = optionalColumn("accepts_cheers");
 
 async function noteView(admin: Admin, userId: string, startedAt: unknown, viewer: string | null): Promise<void> {
   if (!viewer || viewsUnavailable || typeof startedAt !== "string") return;
@@ -122,42 +134,29 @@ async function noteView(admin: Admin, userId: string, startedAt: unknown, viewer
 // The one place a row becomes a response. Note the select list: user_id is NOT
 // in it. Nothing that identifies the account may cross this boundary, and
 // `share_public` is read to decide and then dropped.
-async function serveRun(
-  admin: Admin,
-  by: { userId: string } | { legacyToken: string },
-  viewer: string | null,
-): Promise<Response> {
-  // `share_public` is asked for ONLY on the ledger path. The legacy path must
-  // not name it: in the deploy-before-migration window the column doesn't
-  // exist, and a select that names it fails for BOTH branches — taking down
-  // exactly the pre-v4 links this fallback exists to keep serving.
-  const columns = "status, started_at, updated_at, points, stats";
-  const { data, error } = await ("userId" in by
-    ? admin.from("live_runs").select(`${columns}, share_public`).eq("user_id", by.userId)
-    : admin.from("live_runs").select(columns).eq("share_token", by.legacyToken)
-  ).maybeSingle();
+async function serveRun(admin: Admin, userId: string, viewer: string | null): Promise<Response> {
+  const { data, error } = await cheersColumn.select("status, started_at, updated_at, points, stats, share_public", (cols: string) =>
+    admin.from("live_runs").select(cols).eq("user_id", userId).maybeSingle());
 
-  // 42703 = undefined_column: share_public (on the ledger path) or share_token
-  // (on the legacy one) hasn't been migrated yet. Closed direction, as above.
+  // 42703 = undefined_column: share_public hasn't been migrated yet. Closed direction, as above.
   if (error?.code === "42703") {
-    console.error("live-watch: live_runs column missing — apply the pending live-sharing migration");
+    console.error("live-watch: live_runs.share_public missing — apply the pending live-sharing migration");
     return notLive();
   }
   if (error) throw error;
   if (!data) return notLive();
 
   const { share_public, ...run } = data as Record<string, unknown>;
-  // The per-run opt-in. A row opened by a pre-v4 client leaves it false, so an
+  // The per-run opt-in. A row opened by a pre-ledger client leaves it false, so an
   // older bundle's broadcast can never light up a link it knew nothing about.
-  // The legacy path carries its own opt-in: the token is ON that row.
-  if ("userId" in by && share_public !== true) return notLive();
+  if (share_public !== true) return notLive();
 
   // Server-side expiry. `updated_at` is trigger-stamped, so this is real
   // server time on both sides of the comparison.
   const updated = Date.parse(String(run.updated_at));
   if (!Number.isFinite(updated) || Date.now() - updated > MAX_AGE_MS) return notLive();
 
-  if ("userId" in by) await noteView(admin, by.userId, run.started_at, viewer);
+  await noteView(admin, userId, run.started_at, viewer);
 
   // An `ended` run IS returned, deliberately: someone watching the finish
   // should see "this run has ended" rather than the page blinking into
@@ -204,11 +203,7 @@ async function serveBatch(admin: Admin, entries: Entry[], viewer: string | null)
     return json({ runs: answers() });
   }
   if (claims.error) throw claims.error;
-  const claimed = new Map((claims.data ?? []).map(c => [String(c.token), c]));
-  // Ledger rows decide existence: retired or orphaned is terminal, never legacy.
-  const userOf = new Map<string, string>();
-  for (const [token, c] of claimed) if (!c.revoked_at && c.user_id) userOf.set(token, String(c.user_id));
-  const legacy = tokens.filter(t => !claimed.has(t));
+  const userOf = activeOwners(claims.data ?? []);
   const userIds = [...new Set(userOf.values())];
 
   // Widened to string: supabase-js's select parser can't read `->-1`.
@@ -216,49 +211,31 @@ async function serveBatch(admin: Admin, entries: Entry[], viewer: string | null)
   const rows = (data: unknown) => (data ?? []) as Row[];
   const byUser = new Map<string, Row>();
   if (userIds.length) {
-    const { data, error } = await admin.from("live_runs").select(`user_id, share_public, ${summary}`).in("user_id", userIds);
+    const { data, error } = await cheersColumn.select(`user_id, share_public, ${summary}`, (cols: string) =>
+      admin.from("live_runs").select(cols).in("user_id", userIds));
     if (error) throw error;
     for (const r of rows(data)) byUser.set(String(r.user_id), r);
   }
-  // Legacy path never names share_public (see serveRun).
-  const byLegacy = new Map<string, Row>();
-  if (legacy.length) {
-    const { data, error } = await admin.from("live_runs").select(`share_token, ${summary}`).in("share_token", legacy);
-    if (error) throw error;
-    for (const r of rows(data)) byLegacy.set(String(r.share_token), r);
-  }
-  const rowFor = (t: string) => userOf.has(t) ? byUser.get(userOf.get(t)!) : byLegacy.get(t);
 
   // Second read, points only where an entry is owed a trace it doesn't have.
-  const fullUsers = new Set<string>(), fullLegacy = new Set<string>();
+  const fullUsers = new Set<string>();
   for (const e of entries) {
-    const row = rowFor(e.t);
-    if (!row || !wantsFull(e, row) || (e.since !== null && e.since === row.updated_at)) continue;
-    if (userOf.has(e.t)) fullUsers.add(userOf.get(e.t)!); else fullLegacy.add(e.t);
+    const userId = userOf.get(e.t);
+    const row = userId ? byUser.get(userId) : undefined;
+    if (!userId || !row || !wantsFull(e, row) || (e.since !== null && e.since === row.updated_at)) continue;
+    fullUsers.add(userId);
   }
   const full = "status, started_at, updated_at, stats, points";
-  const fullByUser = new Map<string, Row>(), fullByLegacy = new Map<string, Row>();
+  const fullByUser = new Map<string, Row>();
   if (fullUsers.size) {
-    const { data, error } = await admin.from("live_runs").select(`user_id, share_public, ${full}`).in("user_id", [...fullUsers]);
+    const { data, error } = await cheersColumn.select(`user_id, share_public, ${full}`, (cols: string) =>
+      admin.from("live_runs").select(cols).in("user_id", [...fullUsers]));
     if (error) throw error;
     for (const r of rows(data)) fullByUser.set(String(r.user_id), r);
   }
-  if (fullLegacy.size) {
-    const { data, error } = await admin.from("live_runs").select(`share_token, ${full}`).in("share_token", [...fullLegacy]);
-    if (error) throw error;
-    for (const r of rows(data)) fullByLegacy.set(String(r.share_token), r);
-  }
 
-  const runs = entries.map(e => {
-    if (!isValidShareToken(e.t)) return { live: false };
-    const ledger = userOf.has(e.t);
-    if (!ledger && claimed.has(e.t)) return { live: false };
-    const row = rowFor(e.t);
-    const fullRow = ledger ? fullByUser.get(userOf.get(e.t)!) : fullByLegacy.get(e.t);
-    // share_public is read to decide and then dropped: answerEntry copies only
-    // whitelisted fields, never user_id or share_token.
-    return answerEntry(e, row, fullRow, { ...gate, requireShare: ledger });
-  });
+  // share_public is read to decide and then dropped: answerEntry copies only whitelisted fields, never user_id.
+  const runs = answerBatch(entries, userOf, byUser, fullByUser, gate);
   const seen = new Map<string, unknown>();
   entries.forEach((e, i) => {
     const userId = userOf.get(e.t);
@@ -295,39 +272,11 @@ Deno.serve(async (req) => {
 
     if (rateLimited(req)) return limited();
 
-    const { token, viewer } = await readToken(req);
-    // Reject a malformed token before touching the database — a crawler walking
-    // short strings costs us a regex, not a query. Same response as everything
-    // else, so it stays indistinguishable from a well-formed miss.
-    if (!isValidShareToken(token)) return notLive();
-
-    const admin = makeAdmin();
-
-    const claim = await admin
-      .from("live_share_tokens")
-      .select("user_id, revoked_at")
-      .eq("token", token)
-      .maybeSingle();
-
-    // The ledger table may not exist yet (functions and migrations deploy separately on merge): answer "nothing live", not a
-    // 500, which the page retries forever and leaves every shared link stuck in an error state.
-    if (isMissingRelation(claim.error)) {
-      console.error("live-watch: live_share_tokens missing — apply the standing-link migration");
-      return notLive();
-    }
-    if (claim.error) throw claim.error;
-
-    if (claim.data) {
-      // Retired, or an account since deleted: terminal. NOT a fall-through to
-      // the legacy column — see the header.
-      if (claim.data.revoked_at || !claim.data.user_id) return notLive();
-      return await serveRun(admin, { userId: String(claim.data.user_id) }, viewer);
-    }
-
-    // No ledger row at all: a link minted by a pre-v4 bundle, still within its
-    // own run. Retire this branch (and revoke the column's write) once
-    // min_supported_version clears the last bundle that mints one.
-    return await serveRun(admin, { legacyToken: token }, null);
+    const { token, viewer, fromPath } = await readToken(req);
+    const res = await serveSingle(token, viewer);
+    // Only a uniform 200 is shared: an error or a 429 must never be replayed to every spectator of the run.
+    if (fromPath && res.status === 200) res.headers.set("Cache-Control", EDGE_CACHE);
+    return res;
   } catch (err) {
     console.error("live-watch error", err);
     // Never leak the failure shape to an anonymous caller. The page treats a
@@ -336,3 +285,30 @@ Deno.serve(async (req) => {
     return json({ error: "unavailable" }, 500);
   }
 });
+
+async function serveSingle(token: string | null, viewer: string | null): Promise<Response> {
+  // Reject a malformed token before touching the database — a crawler walking
+  // short strings costs us a regex, not a query. Same response as everything
+  // else, so it stays indistinguishable from a well-formed miss.
+  if (!isValidShareToken(token)) return notLive();
+
+  const admin = makeAdmin();
+
+  const claim = await admin
+    .from("live_share_tokens")
+    .select("user_id, revoked_at")
+    .eq("token", token)
+    .maybeSingle();
+
+  // The ledger table may not exist yet (functions and migrations deploy separately on merge): answer "nothing live", not a
+  // 500, which the page retries forever and leaves every shared link stuck in an error state.
+  if (isMissingRelation(claim.error)) {
+    console.error("live-watch: live_share_tokens missing — apply the standing-link migration");
+    return notLive();
+  }
+  if (claim.error) throw claim.error;
+
+  // Not claimed, retired, or an account since deleted: the uniform miss. A retired one is terminal.
+  if (!claim.data || claim.data.revoked_at || !claim.data.user_id) return notLive();
+  return await serveRun(admin, String(claim.data.user_id), viewer);
+}

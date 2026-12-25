@@ -22,6 +22,13 @@ marathon, ≤36 km ceiling for ultras), NOT capped by the long-session minutes �
 so it can exceed the configured long-day duration; PlanView shows an honest
 nudge when it does. `plan.longRunPeakKm` exposes the peak for that nudge.
 
+**Long-run peak: also capped by time on feet.** The peak is the smaller of the
+style's distance peak and `LONG_RUN_MAX_SEC` (3 hours) at the runner's own
+long-run pace, because hours, not kilometres, drive the fatigue a long run
+costs: a 3:15 marathoner still peaks at 32 km, a 4:30 one at about 22 km. This
+is also what lets the goal time change the build-up at all: without it the
+long run (which is what breaks the ramp on a short horizon) ignored pace.
+
 ## Phases
 
 Each week carries a `phase` (`BASE` · `BUILD` · `PEAK` · `TAPER` · `RACE` ·
@@ -30,7 +37,9 @@ PlanView shows as the week's badge, so **the label is a promise about the
 week's sessions** and the two are derived from one set of boundaries in
 `buildPlan`:
 
-- **taper** = the last 3 weeks before race week (easy only — the validator also
+- **taper** = the last 3 weeks before race week, or all of them when the race
+  is closer than that: a short runway is never padded, so no training week starts
+  after race day, and it gets the last rungs of the shed ladder (easy only — the validator also
   forbids tempo/intervals inside 7 days of the race). The week's shed
   multiplier is the style's own `taperMults` ladder, handed to the composers as
   `WeekCtx.taperMult` so long run and short days shed on one ladder. **Every
@@ -38,6 +47,13 @@ week's sessions** and the two are derived from one set of boundaries in
   ladder** — an absolute one ignores how small the ramp actually stayed, and on
   a short or base-credited block `runwalk` raised its short days *above* their
   peak, making the first taper week the biggest of the plan (`TAPER_VOLUME`).
+  The easy days of `balanced`, `polarized` and `lowfreq` still start from a
+  ladder (4 / 3.5 / 3 km), so `taperEasyKm` holds them under 0.85x that week's
+  long run: a 5K's long run is too small to carry the shed on its own.
+  A last pass in `buildPlan` (the taper guard, next to the ramp guard) trims the
+  last two training weeks under 0.85x the peak when they still exceed it (short
+  days at a slow pace make quality sessions smaller than the easy days that
+  replace them); a plan already inside the rule is untouched.
 - **base** = the first `min(4, ceil((N-3)/2))` weeks *minus the runner's base
   credit* (below): easy running only, no quality. Capping it at *half the
   pre-taper runway* is what keeps a short plan honest — from 11 weeks up it is
@@ -166,6 +182,44 @@ pre-existing, validator-waived condition the generator must not silently
 rewrite (see the demotion sweep's exemption), and short plans can now reach it
 because they finally have quality sessions to place.
 
+### A challenging horizon
+
+The guard never trims LONG, so a week whose jump is in the long run itself
+stays over the line: a half or marathon close by, for the fitness the plan
+sees, on few days a week. That plan is **built as asked, never capped**: the
+runner may know their legs better than the log does. `buildPlan` checks its
+own output against the ramp rule (`assessHorizon`, `src/utils/horizon.ts`) and
+a plan that breaks it carries `plan.horizon` with the changes worked out by
+rebuilding: `planSessions` (3 days, offered only to a 1-2 day runner) and
+`goalSec` (the fastest goal up to 40% slower, in whole minutes), each present
+only if it really clears the rule. A later race is deliberately not offered.
+`HorizonNote` shows it as a dismissible amber heads-up on the Plan tab and on
+onboarding's summary, where continuing is the dismissal (`seenHorizon`). The
+stored flag only says "this plan was steep": the Plan tab re-checks the weeks
+still ahead (`breaksRamp`) on every read, so the note goes once the steep weeks
+are lived, and works its fixes out against a rebuild *today*
+(`horizonNote` in `RunningCoach.tsx`), since stored ones go stale as the weeks
+shrink; it shows only while that rebuild is steep too, so a break the runner
+made by skipping a session never gets a note with nothing to offer. `dismissed` survives a rebuild that is still steep (`carryProgress`).
+The coach gets a `BUILD-UP:` context line instead of the raw field, under the
+same live re-check (`docs/coach-agent.md`).
+The property tests pin that the ramp breaks exactly when `horizon` is set and
+that every suggestion clears it.
+
+**A runway with no build is steep in its first week.** The ramp rule compares a
+week to the ones before it and skips tapers, so a race 2 to 5 weeks out (every
+pre-race week a taper, or the peak landing in week 1) never trips it. So the
+plan also carries `startLongKm`, the long run `buildPlan` would start this
+runner on (recent runs, else the stated level), and `steepStart`
+(`_shared/coach/validation.ts`) holds week 1's long run to the same factor and
+slack against it. It is part of `breaksRamp`, so the note, its worked-out fixes,
+the live re-check and the coach's `BUILD-UP:` line all follow; `horizon.start`
+marks a plan steep in that way only, and picks copy about the first long run
+rather than a build-up. It goes quiet once that long run is done or week 1 is lived. During week 1 a rebuild
+starts next Monday and cannot see that run, so the Plan tab shows the stored
+note with no fix (`liveHorizon`) and stays in step with the coach. Plans built before
+`startLongKm` have none and get no such note.
+
 The composers read `isBase`/`isTaper`/`phase` from those same boundaries, and
 `buildW` (the week's index *within the post-base block*) drives the
 tempo/intervals alternation — so quality work starts exactly when the label
@@ -183,7 +237,7 @@ nothing behind it. **Plans already running have none**, and get no derived
 recovery phase either: they go from debrief to choosing as before. Recovery
 exists only for plans built with it.
 
-- **The rules** (`RECOVERY_RULES`, `_shared/coach/recovery.mjs`, app re-export
+- **The rules** (`RECOVERY_RULES`, `_shared/coach/recovery.ts`, app re-export
   `src/utils/recovery.ts`), by distance raced: up to 7.5 km 4 days with 1 rest
   day; up to 16 km 6 with 2; up to 30 km 12 with 2; up to 45 km 21 with 3;
   beyond, 26 with 4. The days count from race day, the first `rest` of them
@@ -192,7 +246,7 @@ exists only for plans built with it.
   own sessions). Sessions land on the runner's `planSessions` weekdays between
   `race + rest + 1` and `until`: days still in the race week go into the RACE
   week, later ones into Monday-anchored `RECOVERY` weeks. No tail when the race
-  sits outside its race week (a race closer than the 4-week floor, or past the
+  sits outside its race week (a race before next Monday, or past the
   24-week cap). They are EASY with `sd: {kind: "recovery"}`; Run/Walk uses WALK
   at the BASE-phase ratio (`runwalkRunSec`, so never past the runner's ceiling);
   low-frequency keeps its non-key days as OTHER. Never TEMPO, INTERVALS or LONG.
@@ -256,7 +310,7 @@ every reader of `settings.raceDate` tolerates `""`.
   ramping.
 - **The checkpoint** is the style's own easy type (`EASY`; `WALK` for run/walk;
   never `RACE`, never `TEMPO`) with `sd: {kind: "checkpoint", km, variant}` and
-  a ratio for run/walk. `checkpointDesc` (`_shared/coach/open.mjs`) writes the
+  a ratio for run/walk. `checkpointDesc` (`_shared/coach/open.ts`) writes the
   English sentence, `renderSd` the localized one (fr "séance test", es "sesión
   de control"), `sessionSteps` branches on `sd.kind`. It is a marker of the
   `sd`, not a type: retyping replaces `sd` and the marker goes; resizing
@@ -312,6 +366,34 @@ every reader of `settings.raceDate` tolerates `""`.
   asks "Over how long?"; there is no recovery tail after a block. "What's
   next?" (`docs/races.md`) is how a race plan becomes an open one.
 
+## Starting this week
+
+`composePlan` still anchors week 1 on the next Monday. A plan that replaces
+nothing (onboarding, the first plan from the Plan tab, a promote) passes
+`opts.startNow`, and `withLeadIn` then puts a **part-week** in front: week 1's
+own sessions a week early, on the training days still ahead this week, today
+included. A runner who signs up on a Tuesday has a run that day instead of a
+six-day wait.
+
+- **A rest day after a logged run.** The first lead-in day is today, or two days
+  after the latest run in `recentRuns` when that is later: a run today or
+  yesterday is proof the runner is already moving, so the plan does not stack a
+  session on it.
+- **Nothing is added** on a Monday, when no training day is left this week, when
+  week 1 is anything but a base week (taper, race, recovery), when the plan
+  opens inside a race's recovery (`openedAfter`), when week 1's long run is
+  already a steep start (`steepStart`: it is never brought forward), or when a
+  race is already entered between today and Monday. Cross-training does not
+  count as the logged run above.
+- **The part-week is marked `leadIn: true`** and the ramp rules skip it
+  (`validation.ts`: never a reference for the next week's volume, never the
+  "first week" `steepStart` reads), since one or two sessions are not a week's
+  volume. Its own long run is still held to the steep-start line, so an edit
+  there cannot escape every ramp rule. The weeks after it are the plan `composePlan` wrote, renumbered from 2.
+- **Rebuilds never pass it.** The current week of an existing plan is carried by
+  `carryProgress`; a lead-in there would drop the sessions already done this
+  week. A block plan's `goal.startDate` stays the Monday block 1 begins.
+
 ## Rebuilds and retained history
 
 `buildPlan` always anchors week 1 on the **next Monday**, so a rebuilt plan
@@ -356,7 +438,7 @@ there is nothing to lose.
 
 Elapsed weeks are a real distinction downstream: `isElapsedWeek`
 (`src/utils/plan.ts`, with a date-string twin in
-`supabase/functions/_shared/coach/weeks.mjs`) is the single definition, read by
+`supabase/functions/_shared/coach/weeks.ts`) is the single definition, read by
 PlanView's ordering, the overdue lookback (`docs/reminders.md`) and the coach's
 validator/tools/context (`docs/coach-agent.md`).
 
@@ -390,7 +472,7 @@ from by a human and needs no such corroboration.
 
 It only ever **proposes**. Two surfaces apply it, both by a confirmed tap:
 
-- **At save time** (`offeredSession` in `RunningCoach`, rendered by `LogView`).
+- **At save time** (`offeredSession` in `RunningCoach`, rendered by `RunReview`; `useSessionLink` is shared with `LogView`).
   Every hand-off carries the session as a **whole row** (`prefill.session`) plus
   `sessionOffered`, which says whether the app matched it or the runner chose
   it; an offer gets a "Not this one" that saves the run alone. The row rather
@@ -402,8 +484,9 @@ It only ever **proposes**. Two surfaces apply it, both by a confirmed tap:
   cross-training's *synthetic* km (`buildPlan` mints one to satisfy the coach
   validator), so anything reading it for display must go through
   `isCrossTraining` first.
-- **After the fact** (`ReconcileSheet`, from the next-session card's "I already
-  ran this" and from an overdue row's link button — the same case one day
+- **After the fact** (`ReconcileSheet`, from "I did it" → "Pick a run I already
+  saved" on the next-session card and on a Plan row (`DidItSheet`), and from an
+  overdue row's link button — the same case one day
   later, whose only other action is the evidence-free tick this replaces).
   Ranked candidates, best preselected, nothing applied until "Count it".
 
@@ -434,7 +517,7 @@ stands relative to the plan's main race: `active`, `raceWeek` (the 7 days
 before race day, and race day itself), `debrief`, `recovery`, `choosing`. **Derived on every read, never
 stored**: the plan is the source of truth, so a rebuild, undo or restore can't
 leave a phase behind. The core takes `today` as a `YYYY-MM-DD` string and does
-no `Date` or i18n work, so it lives in `_shared/coach/phase.mjs` and
+no `Date` or i18n work, so it lives in `_shared/coach/phase.ts` and
 `planPhase.ts` is its typed wrapper; the coach reads the same phase for its
 `RACE STATUS:` line (`docs/coach-agent.md`).
 
@@ -473,14 +556,35 @@ no `Date` or i18n work, so it lives in `_shared/coach/phase.mjs` and
   needs a date after today (`min`, an inline message, and `canBuild`);
   onboarding's race step enforces the same.
 
+## Changing the plan: one door
+
+Every way the runner changes their plan starts from one question, asked by
+`ChangePlanSheet` (`src/modals/`): *what do you want to change?* Race or goal,
+running days, how hard it feels (the style), just one session, or something
+else (the coach, `CoachSource` `"change_plan"`). It is RecordSheet's pattern:
+one sheet that sorts the intent, each answer leading somewhere single-purpose.
+
+- The Plan tab heads the plan with one sentence (what it's for, the goal, the
+  days, the style) and a **Change my plan** button. Home's door ("Adjust my plan"
+  on overdue sessions) opens the Plan tab on the same sheet through the hub's `openChangePlan` (`openChangeNonce`).
+- Goal, days and style each open the existing editor showing **only that part**
+  (`solo` in `PlanView`); the first-time setup and a promote ("Set as target")
+  still walk all three. The rebuild preview and its Apply are unchanged.
+- "Just one session" leaves a hint over the weeks; every editable session shows
+  a visible **Change** (no longer hidden in the ⋯ menu).
+- A new door that changes the plan opens this sheet; it doesn't invent its own
+  route into the editor. A door that already carries the answer (a promote, the
+  coach's `app:goal` link, the debrief's "It was moved") may go straight to the
+  editor.
+
 ## Manual edits
 
 The runner can edit their own plan: move a session (or swap it with the one on
 the day they pick), change its type or distance, delete it, or add one. It is
 free for everyone: the coach is for judgment, not calendar shuffling, and a
 change of day should not cost a coach round. `src/utils/planEdit.ts` is the one
-set of operations and `SessionEditSheet` the one surface (the Plan tab's
-session ⋯ menu, and "Add a session" under each live week); `editSession` in
+set of operations and `SessionEditSheet` the one surface (each session's
+**Change** button, and "Add a session" under each live week); `editSession` in
 `RunningCoach.tsx` applies them, with an Undo toast.
 
 - **Warn, never block, on training rules.** `editIssues` runs the shared
@@ -500,7 +604,7 @@ session ⋯ menu, and "Add a session" under each live week); `editSession` in
 - **What stays read-only:** elapsed weeks, done and skipped sessions (undo
   first), and RACE sessions (the goal and the Races tab own them).
 - **Shape:** a retyped or added session takes pace/`desc`/`sd` from
-  `sessionShapeFor` (`_shared/coach/tools.mjs`), the same derivation the
+  `sessionShapeFor` (`_shared/coach/tools.ts`), the same derivation the
   coach's `swap_session`/`add_session` use, so `sd` is never stale. On a
   Run/Walk plan the result carries real figures, since a figure-less run/walk
   session has no sentence ratio and no guided schedule: the session's own
@@ -520,10 +624,10 @@ per style — `balanced` (default; the pre-styles algorithm, frozen
 byte-identical by snapshot tests in `plan.test.ts` — absent/unknown style
 resolves to it), `polarized`, `runwalk`, `lowfreq`, `hansons`.
 
-**Pace multipliers live in `supabase/functions/_shared/coach/styles.mjs`**
-(single source shared with the coach agent's `tools.mjs`; app re-export
+**Pace multipliers live in `supabase/functions/_shared/coach/styles.ts`**
+(single source shared with the coach agent's `tools.ts`; app re-export
 `src/utils/planStyles.ts` — never hardcode the ratios elsewhere); plan shape
-(long-run peak/taper/cutbacks), `STYLE_META` blurbs and the pure
+(long-run peak/taper/cutbacks), `styleMeta()` blurbs and the pure
 `recommendStyle` profile heuristic are app-side in `planStyles.ts`. New styles
 must stay validator-clean **by construction** (space hard days via
 `pickHardDays`; buildPlan's adjacency sweep demotes stragglers to EASY —
@@ -556,10 +660,10 @@ as `opts.runWalk` in its *settings* shape (`{runWalkRunSec, runWalkWalkSec}`), s
 a call site can pass the settings object straight through.
 
 **Ratios are seconds, and the sd fields are the source of truth.**
-`sd.runSec`/`walkSec` carry the ratio; a whole-minute ratio also writes the
-pre-seconds `runMin`/`walkMin` so an older client still renders the sentence.
+`sd.runSec`/`walkSec` carry the ratio (the pre-seconds minute fields are gone:
+stored plans were converted in place).
 `runwalkRatio(session, desc)` (`src/utils/sessionSteps.ts`) is the ONE reader —
-sd seconds, then sd minutes, then a parse of the canonical English desc — and
+sd seconds, then a parse of the canonical English desc — and
 both the prose (`sessionSteps`) and the guided schedule (`compileWorkout`) go
 through it, so they can never quote different figures. Sentence figures are
 composed by `fmt.interval` ("3 min", "1 min 30 s", "45 s" — language-neutral
@@ -573,7 +677,9 @@ is onboarding's one-question self-report ("How much do you run right now?",
 `LevelTiles` in both branches, optional). It substitutes for run history ONLY
 when none exists: `recommendStyle` maps it to a synthetic weekly-km band (real
 logged runs always win) and `buildPlan`'s `opts.level` floors the starting long
-run (`levelStartLongKm`, capped at the race peak) and, below 3 logged runs, the easy-day line (`levelEasyKm`).
+run (`levelStartLongKm`, capped at the race peak) and the easy-day line
+(`levelEasyKm`), both only below 3 logged runs in the window: a real habit
+outranks the self-report, so a log of short runs is not "I run often".
 
 `suggestPlanSessions(distance, level)` (`planStyles.ts`) provides default
 training days — minutes must come from `SessionConfigurator`'s fixed option
@@ -582,3 +688,25 @@ set, the Sunday session strictly longest, quality days ≥2 from Sunday so
 null-=-tracking pattern as the style (the stock Wed30/Sun60 default counts as
 untouched); PlanView offers it as a "Use suggested days" one-tap fill, never
 overriding a configured draft.
+
+## Testing a plan: pin the clock
+
+**A test that builds a plan must pin the clock and derive its dates.**
+`buildPlan` reads the real clock to anchor week 1 on the next Monday, so an
+unpinned fixture changes shape with the weekday CI happens to run on, and a
+date written as a literal drifts out of the plan as real weeks pass (red one
+day in seven, then every day). So: pin with `vi.setSystemTime`, and prefer
+`describe.each` over BOTH alignments (a Monday anchor, where the race falls in
+an extra n+1-th week, and a midweek one) wherever plan *shape* matters —
+`ANCHORS` in `coachValidation.test.ts` and `sessionDesc.test.ts` is the
+pattern. Derive every date from the anchor or read it off the generated plan;
+never hardcode one. Validate as of the same pinned day the plan was built on.
+A property test (`*.property.test.ts`, fast-check) generates the anchor
+instead and pins it inside the property, so a failure shrinks to one date.
+
+## Rules summarised in CLAUDE.md
+
+- Rebuilds re-stamp progress **by calendar date, never by session id**: ids name a grid slot, not a day.
+- A manual edit or a coach tool never touches an elapsed week (`isElapsedWeek` is the one definition); the past is read-only everywhere downstream.
+- Every `buildPlan` call site passes `style: settings.planStyle` (lint), and style ratios are never hardcoded (`_shared/coach/styles.ts`).
+- Where the runner stands is `planPhase` (derived on every read, never stored); the goal is `settings.goalSec`, never `plan.goalSec`.

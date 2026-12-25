@@ -51,4 +51,32 @@ describe("routeSuggest outcome mapping", () => {
     h.invoke.mockRejectedValue(new Error("boom"));
     await expect(routeSuggest(params)).resolves.toEqual({ status: "error" });
   });
+
+  const taste = { used: 1, limit: 2, remaining: 1, resetsOn: "2027-02-01" };
+  it("passes the free taste through on a successful generation", async () => {
+    h.invoke.mockResolvedValue({ data: { configured: true, features: [], taste }, error: null });
+    await expect(routeSuggest(params)).resolves.toEqual({ status: "empty" });
+    const feat = { geometry: { coordinates: [[4.85, 45.75, 1], [4.86, 45.76, 2], [4.85, 45.75, 1]] } };
+    h.invoke.mockResolvedValue({ data: { configured: true, features: [feat], taste }, error: null });
+    const r = await routeSuggest(params);
+    expect(r.status).toBe("ok");
+    expect(r.status === "ok" && r.taste).toEqual({ remaining: 1, limit: 2, resetsOn: "2027-02-01" });
+  });
+
+  it("omits the taste when the server reports none (flag off, premium)", async () => {
+    const feat = { geometry: { coordinates: [[4.85, 45.75, 1], [4.86, 45.76, 2], [4.85, 45.75, 1]] } };
+    h.invoke.mockResolvedValue({ data: { configured: true, features: [feat] }, error: null });
+    const r = await routeSuggest(params);
+    expect(r.status === "ok" && "taste" in r).toBe(false);
+  });
+
+  it("maps TASTE_USED_UP to its own status with the reset date", async () => {
+    h.invoke.mockResolvedValue({ data: { error: "used", code: "TASTE_USED_UP", taste: { used: 2, limit: 2, remaining: 0, resetsOn: "2027-02-01" } }, error: null });
+    await expect(routeSuggest(params)).resolves.toEqual({ status: "tasteUsedUp", taste: { remaining: 0, limit: 2, resetsOn: "2027-02-01" } });
+  });
+
+  it("treats a TASTE_USED_UP with no readable taste as premium required", async () => {
+    h.invoke.mockResolvedValue({ data: { error: "used", code: "TASTE_USED_UP" }, error: null });
+    await expect(routeSuggest(params)).resolves.toEqual({ status: "premiumRequired" });
+  });
 });

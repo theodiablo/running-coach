@@ -28,6 +28,11 @@ ONLY from the `route-suggest` edge function; the client never talks to ORS.
   GraphHopper fork) or BRouter (MIT) later means repointing THAT one function;
   the request/response contract the client sees never changes, so the app is
   untouched. `ORS_BASE_URL` already lets you point at a self-hosted ORS.
+- **Hosted ORS lives at `https://api.heigit.org/openrouteservice`** (the
+  default). The old `api.openrouteservice.org` answers `410 Deprecated HeiGIT API
+  URL` since 2026-11-24, which surfaced only as every seed failing and the charge
+  being refunded. Existing keys work unchanged on the new host, and an
+  `ORS_BASE_URL` override must include any path prefix its host needs.
 
 Round-trip engines drop pseudo-via-points on a circle with randomness, and ORS
 in particular **systematically overshoots** the requested `length` (typically
@@ -145,16 +150,26 @@ Bias hard toward well-mapped paths at the request level (green/quiet weightings,
   The client reads its own row via `src/premium.ts` purely to pick the
   affordance; **the gate is the edge function**, which answers
   `{code:"PREMIUM_REQUIRED"}` to anyone else. **Free users currently see no
-  entry point at all, on any platform** (`canShowPremiumTeaser === false`): both
-  the tracker button and the plan session's "Find a route" menu item are hidden
-  outright while there is no way to upgrade. The locked-affordance +
-  `PremiumTeaserSheet` treatment is still wired behind that flag for the unveil.
+  entry point at all, on any platform** until their account is in the premium
+  rollout (`premiumOpen`, a per-account feature flag): both the tracker button
+  and the plan session's "Find a route" menu item are hidden outright. The
+  free taste is a global server switch (`ROUTE_FREE_TASTE`), off during the cohort phase.
   See `docs/monetization.md`.
 - **Server:** set the `ORS_API_KEY` function secret (optionally `ORS_BASE_URL`,
   `ROUTE_SUGGEST_LIMIT_PER_DAY`). Without it, `route-suggest` returns
   `{configured:false}` and the client treats it as "no result" — a premium user
   just gets the "couldn't fetch" toast, nothing is exposed. Deploys via the
   existing changed-function detection in `deploy-supabase-functions.yml`.
+
+## Free taste (dormant)
+
+With the function env `ROUTE_FREE_TASTE=true`, a free runner gets 2 generations
+per UTC calendar month, counted from `route_suggest_usage` (shared helpers in
+`supabase/functions/_shared/routeTaste.ts`); off, free callers get
+`PREMIUM_REQUIRED` as before. The sheet shows the remaining count quietly and a
+calm used-up message with one Premium link. Definition of a use, fail-closed
+reads and the premium-day caveat: `docs/monetization.md` ("The route finder
+taste").
 
 ## Telemetry
 

@@ -41,12 +41,13 @@ permissions:
 jobs:
   seed:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # Capacitor 8 CLI requires Node >= 22.
           node-version: 22
@@ -54,7 +55,7 @@ jobs:
           cache: npm
 
       - name: Setup Java
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
@@ -62,7 +63,7 @@ jobs:
       # Default (no cache-read-only): this IS the default branch, so setup-gradle
       # WRITES the cache here — the one place it's seeded for everyone else.
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@67621b124fd2e251c5e8a0e6e3b91318f2287669 # v6.3.0
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Install dependencies
         run: npm ci
@@ -76,7 +77,11 @@ jobs:
           VITE_SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
           VITE_MAPTILER_KEY: ${{ secrets.VITE_MAPTILER_KEY }}
           VITE_POSTHOG_KEY: ${{ secrets.VITE_POSTHOG_KEY }}
+          # RevenueCat public SDK keys (store subscriptions). Public, inlined at build; billing is a no-op if unset.
+          VITE_REVENUECAT_KEY_ANDROID: ${{ secrets.VITE_REVENUECAT_KEY_ANDROID }}
+          VITE_REVENUECAT_KEY_IOS: ${{ secrets.VITE_REVENUECAT_KEY_IOS }}
           VITE_SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
+          REQUIRE_SUPPORT_EMAIL: "1"
           VITE_APP_ENV: preview
 
       - name: Sync Capacitor

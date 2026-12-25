@@ -3,6 +3,7 @@
 // agent_trajectories / agent_rounds; read-own RLS SELECT already covers both.
 import { supabase } from "./supabase";
 import { reconstructTranscript, plansDiffer, type CoachMessage, type TranscriptRound } from "./utils/coachTranscript";
+import { isReviewReport } from "./utils/weeklyReview";
 import type { Plan } from "./types";
 
 export type TrajectoryStatus = "open" | "accepted" | "abandoned" | "no_valid_adjustment";
@@ -13,6 +14,7 @@ export type CoachTrajectorySummary = {
   createdAt: string;
   updatedAt: string;
   preview: string; // round-0 report, session prefix left intact for the sheet to strip
+  review: boolean; // a weekly review: titled by the sheet, its report is not the runner's words
 };
 
 // Only surface conversations from the last 30 days (matches the sheet's "last
@@ -52,7 +54,8 @@ export async function listCoachTrajectories(limit = 50): Promise<CoachTrajectory
     status: r.status,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
-    preview: previewText(r.agent_rounds?.[0]?.preview),
+    preview: isReviewReport(r.agent_rounds?.[0]?.preview) ? "" : previewText(r.agent_rounds?.[0]?.preview),
+    review: isReviewReport(r.agent_rounds?.[0]?.preview),
   }));
 }
 
@@ -96,7 +99,7 @@ export async function fetchCoachTranscript(
     baseline,
     rounds: rounds as unknown as TranscriptRound[],
     isOpen: opts.isOpen,
-    currentPlan: opts.currentPlan,
+    ...(opts.currentPlan && { currentPlan: opts.currentPlan }),
   });
   const applyBlocked = opts.isOpen && !!baseline && !!opts.currentPlan && plansDiffer(baseline, opts.currentPlan);
   return { messages, applyBlocked };

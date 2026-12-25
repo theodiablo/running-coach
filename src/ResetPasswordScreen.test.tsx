@@ -23,4 +23,14 @@ describe("ResetPasswordScreen", () => {
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(updateUser).not.toHaveBeenCalled();
   });
+
+  it("shows a rate limit as an amber cooldown, never an error", async () => {
+    updateUser.mockResolvedValueOnce({ error: { status: 429, message: "rate limit" } } as never);
+    render(<ResetPasswordScreen email="someone@example.com" onDone={vi.fn()} />);
+    for (const el of screen.getAllByLabelText(/password/i)) fireEvent.change(el, { target: { value: "Str0ng-enough-pw" } });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    const box = (await screen.findByText(/too many/i)).closest("div.rounded-xl");
+    expect(box?.className).toContain("text-warn-fg");
+    expect(box?.className).not.toContain("text-danger-fg");
+  });
 });

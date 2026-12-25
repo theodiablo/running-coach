@@ -18,6 +18,10 @@
       "title": "Profil d'entraînement",
       "desc": "Fréquence cardiaque et ce que ton coach retient de toi."
     },
+    "premium": {
+      "title": "Premium",
+      "desc": "Ce que Premium ajoute, et ton abonnement."
+    },
     "help": {
       "title": "Aide et FAQ",
       "desc": "Comment l'app fonctionne, de ton plan aux prévisions de course."
@@ -31,7 +35,7 @@
     "title": "Mémoire du coach",
     "desc": "Ce que ton coach doit retenir pour les prochains échanges : blessures récurrentes, préférences d'entraînement, contraintes d'emploi du temps ou corrections importantes. Tu peux utiliser des titres Markdown comme « ## Emploi du temps » ou « ## Antécédents de blessures ». Ces informations sont enregistrées dans ton compte, utilisées dans les requêtes au coach IA et modifiables à tout moment.",
     "placeholder": "p. ex. 2026-07-06 : Préfère les sorties longues le dimanche.",
-    "footer": "Seules les suggestions de l'IA que tu choisis d'enregistrer depuis tes <link>conversations avec le coach IA</link> sont ajoutées à la mémoire."
+    "footer": "Seules les suggestions de l'IA que tu choisis d'enregistrer depuis tes <openLink>conversations avec le coach IA</openLink> sont ajoutées à la mémoire."
   },
   "privacy": {
     "title": "Confidentialité",
@@ -100,8 +104,9 @@
   },
   "deleteAccount": {
     "title": "Supprimer le compte",
-    "body": "Cette action supprime définitivement ton compte et toutes les données associées : sorties, itinéraires GPS, plan d'entraînement et paramètres. <bold>Elle est irréversible.</bold>",
-    "error": "Une erreur s'est produite. Réessaie ou écris à theo.camboulive.dev@gmail.com."
+    "body": "Cette action supprime définitivement ton compte et toutes les données associées : sorties, itinéraires GPS, plan d'entraînement et paramètres. <bold>Elle est irréversible.</bold> Un abonnement Premium continue d'être facturé tant que tu ne l'annules pas dans ton compte App Store ou Google Play.",
+    "error": "Une erreur s'est produite. Réessaie.",
+    "errorWithEmail": "Une erreur s'est produite. Réessaie ou écris à {{email}}."
   },
   "hr": {
     "title": "Fréquence cardiaque",
@@ -134,6 +139,7 @@
     "title": "Connexions et synchronisation",
     "subtitle": "Capteurs, montres et comptes qui ajoutent automatiquement tes sorties et ta fréquence cardiaque.",
     "notSetUp": "Non configuré",
+    "checking": "Vérification…",
     "connected": "Connecté",
     "reconnect": "Reconnecter",
     "connectBtn": "Connecter",
@@ -173,11 +179,12 @@
     "bullet1": "Le Bluetooth sert <bold>uniquement à trouver et lire ton capteur</bold>, jamais à te localiser.",
     "bullet2": "Ta fréquence cardiaque est enregistrée avec ta sortie, dans ton compte.",
     "bullet3": "Aucune donnée n'est vendue ni partagée avec des tiers.",
-    "policy": "Consulte notre <link>Politique de confidentialité</link>. Lorsque tu touches Autoriser, Android demande l'accès aux appareils Bluetooth à proximité.",
+    "policy": "Consulte notre <openLink>Politique de confidentialité</openLink>. Quand tu continues, ton téléphone te demande si Running Coach peut utiliser les appareils Bluetooth à proximité.",
     "accept": "Autoriser et continuer"
   },
   "guides": {
     "title": "Strava, Zepp, Garmin et autres applis",
+    "titleNoGarmin": "Strava, Zepp et autres applis",
     "subtitle": "Tes sorties depuis ces applis arrivent ici aussi : importe-les en quelques gestes, ou laisse-les se synchroniser automatiquement via Health Connect ou Apple Santé.",
     "pastRuns": "Sorties passées, une par une",
     "newRuns": "Nouvelles sorties, automatiquement",
@@ -237,6 +244,10 @@
       "coros": {
         "label": "COROS",
         "help": "Connecte ton compte COROS pour importer tes sorties terminées, avec tracé, allure, dénivelé et fréquence cardiaque, depuis ta montre COROS, même quand tu laisses ton téléphone à la maison. COROS ne partage que les trois derniers mois, les sorties plus anciennes ne peuvent pas être importées."
+      },
+      "garmin": {
+        "label": "Garmin Connect",
+        "help": "Connecte ton compte Garmin Connect pour importer tes sorties terminées, avec tracé, allure, dénivelé et fréquence cardiaque, depuis ta montre Garmin, même quand tu laisses ton téléphone à la maison. Les nouvelles sorties arrivent dès que ta montre se synchronise. Pour tes sorties plus anciennes : ouvre l'activité sur connect.garmin.com, puis l'icône engrenage en haut à droite → Exporter au format original, et importe ce fichier .fit ici. L'export existe seulement sur le web, pas dans l'appli mobile."
       }
     }
   },
@@ -252,5 +263,61 @@
     "hrZones": "Zones de fréquence cardiaque",
     "stretching": "Étirements",
     "more": "Tu ne trouves pas ta réponse ? Envoie-nous un avis depuis l'écran principal des Paramètres."
+  },
+  "publicName": {
+    "title": "Nom public",
+    "off": "Désactivé",
+    "intro": "Les autres coureurs ne le voient que là où tu choisis d'apparaître, comme la liste des coureurs de l'app sur une course. Tant que tu n'en choisis pas, personne ne voit de nom.",
+    "label": "Nom vu par les autres coureurs",
+    "hint": "Un prénom et une initiale suffisent. 24 caractères maximum.",
+    "placeholder": "Ton nom",
+    "preview": "Aperçu",
+    "whereTitle": "Où il peut apparaître",
+    "whereYes": "Les courses où tu choisis d'afficher ton nom. Tu décides course par course.",
+    "whereNo": "Jamais à côté de tes sorties, parcours, plan ou e-mail.",
+    "sameName": "Si tu l'affiches sur plusieurs courses, ou dans un groupe, les coureurs de ces courses voient le même nom. Un groupe l'affiche toujours.",
+    "save": "Enregistrer",
+    "remove": "Retirer mon nom public",
+    "removeNote": "Sans nom, tu restes compté sur les courses que tu as rejointes, simplement sans ton nom.",
+    "saved": "Nom public enregistré.",
+    "removed": "Nom public retiré.",
+    "error": "Impossible d'enregistrer ton nom public. Réessaie.",
+    "loadError": "Impossible de charger ton nom public.",
+    "retry": "Réessayer",
+    "issue": {
+      "short": "Au moins 2 caractères.",
+      "long": "24 caractères maximum.",
+      "spaces": "Pas d'espace au début ou à la fin, ni d'espaces doubles.",
+      "invisible": "Ce nom contient des caractères cachés.",
+      "link": "Pas de lien ni d'adresse e-mail.",
+      "letter": "Utilise au moins une lettre."
+    },
+    "groups": {
+      "title": "Tes groupes",
+      "intro": "Les groupes privés que tu as rejoints par un lien d'invitation. Tu peux en quitter ici.",
+      "leave": "Quitter",
+      "leaveAria": "Quitter le groupe de {{race}}",
+      "unknown": "Une course",
+      "confirm": "Quitter le groupe de {{race}} ?",
+      "left": "Tu as quitté le groupe.",
+      "error": "Impossible de quitter le groupe. Réessaie.",
+      "cancel": "Annuler"
+    },
+    "removeGroups_one": "Retirer ton nom te fait aussi quitter ton groupe.",
+    "removeGroups_other": "Retirer ton nom te fait aussi quitter tes groupes ({{count}}).",
+    "removeGroupsMaybe": "Retirer ton nom te fait aussi quitter les groupes dans lesquels tu es.",
+    "removeConfirm": "Retirer"
+  },
+  "sharedCards": {
+    "title": "Cartes de sortie partagées",
+    "row": "Cartes de sortie partagées ({{count}})",
+    "intro": "Chaque carte ici a une page que toute personne ayant son lien peut ouvrir, tant que tu ne la retires pas. Supprimer une sortie ou ton compte retire aussi ses pages.",
+    "empty": "Tu n'as partagé aucune carte par lien.",
+    "loading": "Chargement de tes cartes…",
+    "loadError": "Impossible de charger tes cartes partagées.",
+    "removeAll": "Tout retirer",
+    "confirmAll_one": "Arrêter de partager cette carte ? Son lien indiquera qu'elle n'est plus partagée. Les aperçus déjà envoyés restent dans ces conversations.",
+    "confirmAll_other": "Arrêter de partager les {{count}} cartes ? Leurs liens indiqueront qu'elles ne sont plus partagées. Les aperçus déjà envoyés restent dans ces conversations.",
+    "removedAll": "Toutes les cartes sont retirées"
   }
 }

@@ -85,7 +85,7 @@ describe("newWatchSessions", () => {
     ];
     const out = newWatchSessions(sessions, [], ["seen"]);
     expect(out).toHaveLength(1);
-    expect(out[0].hcId).toBe("run");
+    expect(out[0]!.hcId).toBe("run");
   });
   it("drops a session already logged (hcId, time overlap, or fuzzy manual match)", () => {
     expect(newWatchSessions([session()], runs([{ hcId: "s1" }]), [])).toHaveLength(0);

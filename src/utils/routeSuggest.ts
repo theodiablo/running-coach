@@ -38,12 +38,12 @@ class ProximityGrid {
   private cells = new Map<string, number[]>();
   private dLat: number;
   private dLng: number;
-  constructor(private points: PointLike[], cellM: number) {
+  constructor(points: PointLike[], cellM: number) {
     this.dLat = cellM / M_PER_DEG_LAT;
     // Longitude degrees shrink with latitude; size the cell at the set's own
     // latitude so cells stay >= cellM wide (never narrower, which would let a
     // qualifying neighbour fall outside the 3x3 window).
-    const lat0 = points.length ? points[0][0] : 0;
+    const lat0 = points.length ? points[0]![0] : 0;
     const cosLat = Math.max(0.01, Math.abs(Math.cos(lat0 * (Math.PI / 180))));
     this.dLng = cellM / (M_PER_DEG_LAT * cosLat);
     points.forEach((p, i) => {
@@ -111,11 +111,11 @@ export function selfOverlapPct(points: [number, number, number | null][], thresh
   for (let i = 0; i < n; i++) {
     // Same pair set as a full j < i - gap scan: any j within thresholdM is in
     // the 3x3 block, and the index/closure filters below are unchanged.
-    for (const j of grid.near(points[i])) {
+    for (const j of grid.near(points[i]!)) {
       if (j >= i - OVERLAP_MIN_IDX_GAP) continue;
       // Skip the loop-closure: a finish point near a start point is expected.
       if (i >= nearEnd && j <= nearStart) continue;
-      if (haversineM(points[i], points[j]) < thresholdM) { overlapped[i] = overlapped[j] = true; }
+      if (haversineM(points[i]!, points[j]!) < thresholdM) { overlapped[i] = overlapped[j] = true; }
     }
   }
   return overlapped.filter(Boolean).length / n;
@@ -138,7 +138,7 @@ export function overlapWithHistory(
   const grid = new ProximityGrid(history, thresholdM);
   for (const p of points) {
     for (const j of grid.near(p)) {
-      if (haversineM(p, history[j]) < thresholdM) { near++; break; }
+      if (haversineM(p, history[j]!) < thresholdM) { near++; break; }
     }
   }
   return near / points.length;
@@ -199,12 +199,13 @@ export function parseLoopCandidates(features: unknown, seedBase = 0): SuggestedR
     const extras = props && typeof props === "object" ? (props as { extras?: unknown }).extras : null;
     const surface = extras && typeof extras === "object" ? (extras as { surface?: unknown }).surface : null;
     const sSummary = surface && typeof surface === "object" ? (surface as { summary?: unknown }).summary : null;
+    const character = characterFromSurface(sSummary);
     out.push({
       id: "sr" + (seedBase + i),
       points: simplified,
       km,
       elevation,
-      character: characterFromSurface(sSummary),
+      ...(character !== undefined && { character }),
       overlapPct: +selfOverlapPct(simplified).toFixed(3),
     });
   });
@@ -226,7 +227,7 @@ function elevationPenalty(route: SuggestedRoute, elevation?: ElevationPref): num
 // measured numbers.
 export function rankCandidates(routes: SuggestedRoute[], targetKm: number, elevation?: ElevationPref): SuggestedRoute[] {
   const scored = routes.map(r => ({
-    r: { ...r, lengthErrorPct: targetKm > 0 ? +(Math.abs(r.km - targetKm) / targetKm).toFixed(3) : undefined },
+    r: { ...r, ...(targetKm > 0 && { lengthErrorPct: +(Math.abs(r.km - targetKm) / targetKm).toFixed(3) }) },
     cost: (targetKm > 0 ? Math.abs(r.km - targetKm) / targetKm : 0)
       + (r.overlapPct ?? 0) * 0.5
       + elevationPenalty(r, elevation) * 0.35,
@@ -237,19 +238,22 @@ export function rankCandidates(routes: SuggestedRoute[], targetKm: number, eleva
 
 // ── Edge-function call (never throws) ───────────────────────────────────────
 
-// Generation outcome, kept distinct so the sheet shows the RIGHT message:
-// ok (a routable loop) | empty (server found no loop) | rateLimited (daily cap spent) |
-// premiumRequired (account isn't premium) | error (transport failure, unconfigured,
-// offline).
+// Outcomes stay distinct so the sheet shows the RIGHT message: ok | empty (no loop) | rateLimited
+// (daily cap) | tasteUsedUp (free monthly taste spent) | premiumRequired | error (transport, offline).
+// Free runner's monthly taste, reported by the server only while it is on (docs/monetization.md).
+export type RouteTaste = { remaining: number; limit: number; resetsOn: string };
+
 export type RouteSuggestResult =
-  | { status: "ok"; routes: SuggestedRoute[] }
+  | { status: "ok"; routes: SuggestedRoute[]; taste?: RouteTaste }
+  | { status: "tasteUsedUp"; taste: RouteTaste }
   | { status: "empty" }
   | { status: "rateLimited" }
   | { status: "premiumRequired" }
   | { status: "error" };
 
 type FetchOutcome =
-  | { kind: "features"; features: unknown[] }
+  | { kind: "features"; features: unknown[]; taste?: RouteTaste | undefined }
+  | { kind: "tasteUsedUp"; taste: RouteTaste }
   | { kind: "rateLimited" }
   | { kind: "premiumRequired" }
   | { kind: "error" };
@@ -257,6 +261,12 @@ type FetchOutcome =
 // One generation call to the proxy. Never throws. Distinguishes the rate-limit
 // reply (200 with code:"RATE_LIMIT") from an unconfigured/transport error and
 // from a successful-but-empty feature list.
+function readTaste(v: unknown): RouteTaste | undefined {
+  const o = v && typeof v === "object" ? v as Record<string, unknown> : null;
+  if (!o || !Number.isFinite(Number(o.remaining)) || !Number.isFinite(Number(o.limit)) || typeof o.resetsOn !== "string") return undefined;
+  return { remaining: Math.max(0, Number(o.remaining)), limit: Number(o.limit), resetsOn: o.resetsOn };
+}
+
 async function fetchFeatures(params: RouteSuggestParams, seedBase: number, count: number): Promise<FetchOutcome> {
   try {
     const { data, error } = await supabase.functions.invoke("route-suggest", {
@@ -268,8 +278,12 @@ async function fetchFeatures(params: RouteSuggestParams, seedBase: number, count
     // fetch" and lose their specific message.
     if (data?.code === "RATE_LIMIT") return { kind: "rateLimited" };
     if (data?.code === "PREMIUM_REQUIRED") return { kind: "premiumRequired" };
+    if (data?.code === "TASTE_USED_UP") {
+      const taste = readTaste(data.taste);
+      return taste ? { kind: "tasteUsedUp", taste } : { kind: "premiumRequired" };
+    }
     if (!data || data.configured === false || data.error) return { kind: "error" };
-    return { kind: "features", features: Array.isArray(data.features) ? data.features : [] };
+    return { kind: "features", features: Array.isArray(data.features) ? data.features : [], taste: readTaste(data.taste) };
   } catch {
     return { kind: "error" };
   }
@@ -284,6 +298,7 @@ export async function routeSuggest(params: RouteSuggestParams, opts: { seedBase?
   const seedBase = opts.seedBase ?? 0;
   const outcome = await fetchFeatures(params, seedBase, CANDIDATES_PER_GEN);
   if (outcome.kind === "rateLimited") return { status: "rateLimited" };
+  if (outcome.kind === "tasteUsedUp") return { status: "tasteUsedUp", taste: outcome.taste };
   // Normally unreachable (the sheet only opens for premium users), but real:
   // an entitlement can lapse or be revoked mid-session, or another device can
   // hold staler state. Surfaced rather than swallowed as a generic failure.
@@ -296,5 +311,5 @@ export async function routeSuggest(params: RouteSuggestParams, opts: { seedBase?
   // by tolerance here — that made the count flap between 1 and 3; the spread
   // keeps the three closest accurate instead.
   const routes = rankCandidates(all, params.km, params.elevation).slice(0, 3);
-  return { status: "ok", routes };
+  return { status: "ok", routes, ...(outcome.taste ? { taste: outcome.taste } : {}) };
 }

@@ -1,0 +1,515 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "import"
+  ],
+  "jsPlugins": [
+    "./lint-rules/local.js",
+    "./lint-rules/seams.js"
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "env": {
+    "builtin": true
+  },
+  "ignorePatterns": [
+    "/dist",
+    "/android",
+    "/ios"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "evals/**/*.{js,mjs}",
+        "scripts/**/*.{js,mjs}",
+        "lint-rules/**/*.js"
+      ],
+      "env": {
+        "node": true
+      },
+      "rules": {
+        "constructor-super": "error",
+        "for-direction": "error",
+        "getter-return": "error",
+        "no-async-promise-executor": "error",
+        "no-case-declarations": "error",
+        "no-class-assign": "error",
+        "no-compare-neg-zero": "error",
+        "no-cond-assign": "error",
+        "no-const-assign": "error",
+        "no-constant-binary-expression": "error",
+        "no-constant-condition": "error",
+        "no-control-regex": "error",
+        "no-debugger": "error",
+        "no-delete-var": "error",
+        "no-dupe-class-members": "error",
+        "no-dupe-else-if": "error",
+        "no-dupe-keys": "error",
+        "no-duplicate-case": "error",
+        "no-empty": "error",
+        "no-empty-character-class": "error",
+        "no-empty-pattern": "error",
+        "no-empty-static-block": "error",
+        "no-ex-assign": "error",
+        "no-extra-boolean-cast": "error",
+        "no-fallthrough": "error",
+        "no-func-assign": "error",
+        "no-global-assign": "error",
+        "no-import-assign": "error",
+        "no-invalid-regexp": "error",
+        "no-irregular-whitespace": "error",
+        "no-loss-of-precision": "error",
+        "no-misleading-character-class": "error",
+        "no-new-native-nonconstructor": "error",
+        "no-nonoctal-decimal-escape": "error",
+        "no-obj-calls": "error",
+        "no-prototype-builtins": "error",
+        "no-redeclare": "error",
+        "no-regex-spaces": "error",
+        "no-self-assign": "error",
+        "no-setter-return": "error",
+        "no-shadow-restricted-names": "error",
+        "no-sparse-arrays": "error",
+        "no-this-before-super": "error",
+        "no-unassigned-vars": "error",
+        "no-undef": "error",
+        "no-unexpected-multiline": "error",
+        "no-unreachable": "error",
+        "no-unsafe-finally": "error",
+        "no-unsafe-negation": "error",
+        "no-unsafe-optional-chaining": "error",
+        "no-unused-labels": "error",
+        "no-unused-private-class-members": "error",
+        "no-unused-vars": [
+          "error",
+          {
+            "varsIgnorePattern": "^$",
+            "argsIgnorePattern": "^$",
+            "caughtErrorsIgnorePattern": "^$",
+            "destructuredArrayIgnorePattern": "^$",
+            "ignoreRestSiblings": true
+          }
+        ],
+        "no-useless-assignment": "error",
+        "no-useless-backreference": "error",
+        "no-useless-catch": "error",
+        "no-useless-escape": "error",
+        "no-with": "error",
+        "preserve-caught-error": "error",
+        "require-yield": "error",
+        "use-isnan": "error",
+        "valid-typeof": "error"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.{ts,tsx}",
+        "*.config.ts",
+        "scripts/**/*.{ts,tsx}",
+        "lint-rules/**/*.ts"
+      ],
+      "plugins": [
+        "typescript",
+        "react"
+      ],
+      "env": {
+        "browser": true
+      },
+      "rules": {
+        "no-array-constructor": "error",
+        "no-unused-expressions": "error",
+        "no-unused-vars": [
+          "error",
+          {
+            "varsIgnorePattern": "^$",
+            "argsIgnorePattern": "^$",
+            "caughtErrorsIgnorePattern": "^$",
+            "destructuredArrayIgnorePattern": "^$",
+            "ignoreRestSiblings": true
+          }
+        ],
+        "no-alert": "error",
+        "no-var": "error",
+        "prefer-const": "error",
+        "prefer-rest-params": "error",
+        "prefer-spread": "error",
+        "typescript/ban-ts-comment": "error",
+        "typescript/no-duplicate-enum-values": "error",
+        "typescript/no-empty-object-type": "error",
+        "typescript/no-explicit-any": "error",
+        "typescript/no-extra-non-null-assertion": "error",
+        "typescript/no-misused-new": "error",
+        "typescript/no-namespace": "error",
+        "typescript/no-non-null-asserted-optional-chain": "error",
+        "typescript/no-require-imports": "error",
+        "typescript/no-this-alias": "error",
+        "typescript/no-unnecessary-type-constraint": "error",
+        "typescript/no-unsafe-declaration-merging": "error",
+        "typescript/no-unsafe-function-type": "error",
+        "typescript/no-wrapper-object-types": "error",
+        "typescript/prefer-as-const": "error",
+        "typescript/prefer-namespace-keyword": "error",
+        "typescript/triple-slash-reference": "error",
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "warn",
+        "react/static-components": "error",
+        "react/use-memo": "error",
+        "react/preserve-manual-memoization": "error",
+        "react/incompatible-library": "warn",
+        "react/immutability": "error",
+        "react/globals": "error",
+        "react/refs": "error",
+        "react/set-state-in-effect": "error",
+        "react/error-boundaries": "error",
+        "react/purity": "error",
+        "react/set-state-in-render": "error",
+        "react/unsupported-syntax": "warn",
+        "react/only-export-components": [
+          "error",
+          {
+            "allowConstantExport": true
+          }
+        ],
+        "local/max-comment-lines": [
+          "error",
+          {
+            "max": 4
+          }
+        ],
+        "local/supabase-check-error": "error",
+        "local/dynamic-import-catch": "error"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "seams/no-iso-date-slice": "error",
+        "seams/no-regex-lookbehind": "error",
+        "seams/gps-through-geo-source": "error",
+        "seams/tiles-through-cache": "error",
+        "seams/telemetry-sdk": "error",
+        "seams/keep-awake-hook": "error",
+        "seams/css-only-animations": "error",
+        "seams/goal-from-settings": "error",
+        "seams/best-efforts-through-helpers": "error",
+        "local/build-plan-style": "error",
+        "local/modal-dismissable": "error",
+        "local/no-arbitrary-design-values": "error",
+        "local/no-raw-palette": "error",
+        "local/no-parse-or-zero-in-onchange": "error",
+        "local/no-summed-haversine": "error",
+        "local/hr-samples-through-expand": "error",
+        "seams/lazy-through-surfaces": "error",
+        "seams/app-state-through-db": "error",
+        "local/no-plugin-proxy-promise": "error",
+        "local/icon-button-label": "error",
+        "local/no-raw-button": "error"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.{ts,tsx}"
+      ],
+      "plugins": [
+        "typescript",
+        "react",
+        "import",
+        "jsx-a11y",
+        "oxc",
+        "promise",
+        "unicorn"
+      ],
+      "rules": {
+        "import/no-cycle": "error",
+        "import/no-self-import": "error",
+        "import/no-duplicates": "error",
+        "no-eval": "error",
+        "no-implied-eval": "error",
+        "no-new-func": "error",
+        "no-script-url": "error",
+        "no-proto": "error",
+        "no-extend-native": "error",
+        "no-new-wrappers": "error",
+        "radix": "error",
+        "no-loss-of-precision": "error",
+        "promise/no-return-wrap": "error",
+        "unicorn/no-empty-file": "error",
+        "unicorn/no-thenable": "error",
+        "unicorn/error-message": "error",
+        "unicorn/throw-new-error": "error",
+        "unicorn/no-instanceof-array": "error",
+        "unicorn/prefer-type-error": "error",
+        "unicorn/no-document-cookie": "error",
+        "oxc/bad-comparison-sequence": "error",
+        "oxc/bad-min-max-func": "error",
+        "oxc/bad-char-at-comparison": "error",
+        "oxc/bad-replace-all-arg": "error",
+        "oxc/const-comparisons": "error",
+        "oxc/double-comparisons": "error",
+        "oxc/erasing-op": "error",
+        "oxc/misrefactored-assign-op": "error",
+        "oxc/missing-throw": "error",
+        "oxc/number-arg-out-of-range": "error",
+        "oxc/uninvoked-array-callback": "error",
+        "oxc/no-accumulating-spread": "error",
+        "oxc/no-const-enum": "error",
+        "jsx-a11y/alt-text": "error",
+        "jsx-a11y/aria-props": "error",
+        "jsx-a11y/aria-proptypes": "error",
+        "jsx-a11y/aria-role": "error",
+        "jsx-a11y/role-has-required-aria-props": "error",
+        "jsx-a11y/tabindex-no-positive": "error",
+        "jsx-a11y/no-access-key": "error",
+        "jsx-a11y/iframe-has-title": "error",
+        "jsx-a11y/heading-has-content": "error",
+        "jsx-a11y/media-has-caption": "error",
+        "jsx-a11y/img-redundant-alt": "error",
+        "jsx-a11y/no-aria-hidden-on-focusable": "error",
+        "jsx-a11y/no-distracting-elements": "error",
+        "jsx-a11y/anchor-is-valid": "error",
+        "react/jsx-no-target-blank": "error",
+        "react/jsx-no-duplicate-props": "error",
+        "react/jsx-no-undef": "error",
+        "react/no-children-prop": "error",
+        "react/no-danger": "error",
+        "react/void-dom-elements-no-children": "error",
+        "react/iframe-missing-sandbox": "error",
+        "react/jsx-no-script-url": "error",
+        "react/no-string-refs": "error",
+        "react/no-unknown-property": "error",
+        "typescript/consistent-type-imports": [
+          "error",
+          {
+            "disallowTypeAnnotations": false
+          }
+        ],
+        "typescript/no-floating-promises": [
+          "error",
+          {
+            "allowForKnownSafeCalls": [
+              {
+                "from": "package",
+                "package": "fast-check",
+                "name": "assert"
+              }
+            ]
+          }
+        ],
+        "typescript/switch-exhaustiveness-check": "error",
+        "typescript/only-throw-error": "error",
+        "typescript/await-thenable": "error",
+        "typescript/no-array-delete": "error",
+        "typescript/no-for-in-array": "error",
+        "typescript/no-meaningless-void-operator": "error",
+        "typescript/no-implied-eval": "error",
+        "typescript/no-misused-promises": [
+          "error",
+          {
+            "checksVoidReturn": {
+              "attributes": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/**/*.test.{ts,tsx}"
+      ],
+      "plugins": [
+        "typescript",
+        "unicorn",
+        "vitest"
+      ],
+      "rules": {
+        "vitest/no-focused-tests": "error",
+        "vitest/no-disabled-tests": "error",
+        "vitest/no-identical-title": "error",
+        "vitest/no-standalone-expect": "error",
+        "vitest/hoisted-apis-on-top": "error",
+        "vitest/no-mocks-import": "error",
+        "vitest/no-import-node-test": "error",
+        "vitest/no-conditional-tests": "error",
+        "vitest/valid-title": "error",
+        "no-script-url": "off",
+        "no-new-func": "off",
+        "no-implied-eval": "off",
+        "typescript/no-implied-eval": "off",
+        "unicorn/no-thenable": "off",
+        "typescript/only-throw-error": "off",
+        "no-loss-of-precision": "off"
+      }
+    },
+    {
+      "files": [
+        "src/views/**/*.tsx",
+        "src/modals/**/*.tsx",
+        "src/components/**/*.tsx"
+      ],
+      "rules": {
+        "seams/no-native-in-ui": "error"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.test.{ts,tsx}"
+      ],
+      "rules": {
+        "seams/no-regex-lookbehind": "off",
+        "seams/gps-through-geo-source": "off",
+        "seams/tiles-through-cache": "off",
+        "seams/telemetry-sdk": "off",
+        "seams/keep-awake-hook": "off",
+        "seams/css-only-animations": "off",
+        "seams/goal-from-settings": "off",
+        "seams/best-efforts-through-helpers": "off",
+        "seams/no-native-in-ui": "off",
+        "local/build-plan-style": "off",
+        "local/modal-dismissable": "off",
+        "local/no-arbitrary-design-values": "off",
+        "local/no-raw-palette": "off",
+        "local/no-parse-or-zero-in-onchange": "off",
+        "local/no-summed-haversine": "off",
+        "local/hr-samples-through-expand": "off",
+        "seams/lazy-through-surfaces": "off",
+        "seams/app-state-through-db": "off",
+        "local/no-plugin-proxy-promise": "off",
+        "local/icon-button-label": "off",
+        "local/no-raw-button": "off"
+      }
+    },
+    {
+      "files": [
+        "src/geo/**"
+      ],
+      "rules": {
+        "seams/gps-through-geo-source": "off"
+      }
+    },
+    {
+      "files": [
+        "src/components/cachedTileLayer.ts"
+      ],
+      "rules": {
+        "seams/tiles-through-cache": "off"
+      }
+    },
+    {
+      "files": [
+        "src/telemetry/posthog.ts"
+      ],
+      "rules": {
+        "seams/telemetry-sdk": "off"
+      }
+    },
+    {
+      "files": [
+        "src/hooks/useKeepAwake.ts"
+      ],
+      "rules": {
+        "seams/keep-awake-hook": "off"
+      }
+    },
+    {
+      "files": [
+        "src/utils/plan.ts"
+      ],
+      "rules": {
+        "seams/goal-from-settings": "off"
+      }
+    },
+    {
+      "files": [
+        "src/utils/bestEfforts.ts",
+        "src/bestEffortsBackfill.ts"
+      ],
+      "rules": {
+        "seams/best-efforts-through-helpers": "off"
+      }
+    },
+    {
+      "files": [
+        "src/utils/geo.ts"
+      ],
+      "rules": {
+        "local/no-summed-haversine": "off"
+      }
+    },
+    {
+      "files": [
+        "src/marketing/**"
+      ],
+      "rules": {
+        "local/no-arbitrary-design-values": "off",
+        "local/no-raw-palette": "off",
+        "local/no-raw-button": "off"
+      }
+    },
+    {
+      "files": [
+        "src/components/ui/**",
+        "src/ds/**"
+      ],
+      "rules": {
+        "local/no-raw-button": "off"
+      }
+    },
+    {
+      "files": [
+        "src/lazySurfaces.ts",
+        "src/App.tsx",
+        "src/main.tsx",
+        "src/modals/*Gate.tsx"
+      ],
+      "rules": {
+        "seams/lazy-through-surfaces": "off"
+      }
+    },
+    {
+      "files": [
+        "src/db.ts"
+      ],
+      "rules": {
+        "seams/app-state-through-db": "off"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.{js,jsx}"
+      ],
+      "rules": {
+        "local/forbid-file": [
+          "error",
+          "App source is TypeScript: rename to .ts, or .tsx if it contains JSX."
+        ]
+      }
+    },
+    {
+      "files": [
+        "scripts/ui-snapshots/**"
+      ],
+      "globals": {
+        "document": "readonly",
+        "Image": "readonly"
+      }
+    },
+    {
+      "files": [
+        "supabase/functions/**/*.{ts,mjs}"
+      ],
+      "rules": {
+        "local/max-comment-lines": [
+          "error",
+          {
+            "max": 4
+          }
+        ],
+        "local/supabase-check-error": "error",
+        "seams/npm-specifiers": "error"
+      }
+    }
+  ]
+}

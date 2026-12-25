@@ -5,6 +5,8 @@ import { getCrashConsent, captureError } from "../telemetry";
 // Bound t (not the hook): ErrorBoundary is a class and renders only on crash,
 // by which point initI18n has run, so the active language is available.
 import { t } from "../i18n";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
 
 const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || "";
 
@@ -38,7 +40,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return { error, decision: null };
   }
 
-  componentDidCatch(_error: Error, info: ErrorInfo) {
+  override componentDidCatch(_error: Error, info: ErrorInfo) {
     this.info = info;
     this.kind = "react";
     // Auto-report on web and native alike, consent permitting (state.error is
@@ -46,7 +48,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     this.maybeReport();
   }
 
-  componentDidMount() {
+  override componentDidMount() {
     if (!isNative) return;
     this.onWindowError = (e) => {
       this.info = null;
@@ -78,7 +80,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     this.setState({ decision: "sent" });
   }
 
-  componentWillUnmount() {
+  override componentWillUnmount() {
     if (!isNative) return;
     if (this.onWindowError) window.removeEventListener("error", this.onWindowError);
     if (this.onUnhandledRejection) window.removeEventListener("unhandledrejection", this.onUnhandledRejection);
@@ -137,54 +139,50 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   // Full reload — after a render crash the React tree is in an unknown state.
   reload = () => window.location.reload();
 
-  render() {
+  override render() {
     if (!this.state.error) return this.props.children;
 
     return (
-      <div className="h-screen bg-slate-900 text-white flex items-center justify-center p-6">
-        <div className="max-w-sm w-full bg-slate-800 rounded-2xl p-6 text-center space-y-4">
+      <div className="h-screen bg-page text-fg flex items-center justify-center p-6">
+        <Card padding="lg" className="max-w-sm w-full text-center space-y-4">
           <div className="flex justify-center">
-            <AlertTriangle className="text-orange-400" size={32} />
+            <AlertTriangle className="text-accent-fg" size={32} />
           </div>
           <div className="space-y-1">
             <p className="text-base font-semibold">{t("app.crash.title")}</p>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-fg-muted">
               {t("app.crash.body")}
             </p>
           </div>
 
           <div className="space-y-2 text-left">
-            <button onClick={this.toggleDetails}
-              className="w-full py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors">
+            <Button variant="secondary" size="sm" fullWidth onClick={this.toggleDetails}>
               {this.state.showDetails ? t("app.crash.hideTrace") : t("app.crash.showTrace")}
-            </button>
+            </Button>
             {this.state.showDetails && (
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-950 border border-slate-700 p-3 text-[11px] text-slate-300 text-left">
+              <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-backdrop border border-line p-3 text-2xs text-fg-subtle text-left">
                 {this.traceText()}
               </pre>
             )}
             <div className={"grid gap-2 " + (SUPPORT_EMAIL ? "grid-cols-2" : "grid-cols-1")}>
-              <button onClick={this.copyTrace}
-                className="py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors">
+              <Button variant="secondary" size="sm" onClick={this.copyTrace}>
                 {this.state.copied ? t("app.crash.copied") : t("app.crash.copyTrace")}
-              </button>
+              </Button>
               {SUPPORT_EMAIL ? (
-                <button onClick={this.emailTrace}
-                  className="py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors">
+                <Button variant="secondary" size="sm" onClick={this.emailTrace}>
                   {t("app.crash.emailTrace")}
-                </button>
+                </Button>
               ) : null}
             </div>
           </div>
 
           {this.state.decision === "sent" && (
-            <p className="text-xs text-emerald-400">{t("app.crash.sent")}</p>
+            <p className="text-xs text-ok-bright">{t("app.crash.sent")}</p>
           )}
-          <button onClick={this.reload}
-            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white transition-colors">
+          <Button size="lg" fullWidth onClick={this.reload}>
             {t("app.crash.reload")}
-          </button>
-        </div>
+          </Button>
+        </Card>
       </div>
     );
   }

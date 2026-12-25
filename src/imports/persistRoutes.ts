@@ -9,9 +9,7 @@ import type { Run } from "../types";
 // neither reaches addRuns or the synced blob. A GPS trace rides `routeId`; an HR-only
 // sidecar rides `hrRouteId` (no blank map in History). Runs with neither pass through.
 export async function persistImportedRoute(r: ImportedRun): Promise<Partial<Run>> {
-  // providerId names the source in the import toast and goes no further;
-  // discarding it IS the point, so the binding is deliberately unused.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // providerId names the source in the import toast and goes no further.
   const { points, hrSamples, providerId, ...run } = r;
   const hasRoute = !!points?.length;
   const hasHr = !!hrSamples?.length;

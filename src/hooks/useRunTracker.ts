@@ -119,7 +119,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
   // is resolved by an explicit resume/discard, never expired away silently.
   // (RESUME_MAX_AGE_MS only bounds the live-sharing sweep, not this offer.)
   const [pending, setPending] = useState<RecoveredRun | null>(() => {
-    const buf = readRecoveryBuffer(bufferKey, { requirePoints: !indoor });
+    const buf = readRecoveryBuffer(bufferKey);
     return buf ? normalizeRecovery(buf) : null;
   });
 
@@ -139,6 +139,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
   const startRef = useRef<number | null>(null);   // epoch ms the current active segment began
   const watchRef = useRef<GeoWatchHandle | null>(null);
   const wakeRef = useRef<WakeLockSentinel | null>(null);
+  const watchFailedRef = useRef(false); // the open watch reported an error (a prepared one may have)
   const lastFixRef = useRef(0);    // epoch ms of the last usable fix (incl. ones
                                    // dropped as jitter) — for true gap detection
 
@@ -171,7 +172,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     } catch { /* denied / unsupported — fine */ }
   }, []);
   const releaseWake = useCallback(() => {
-    try { wakeRef.current?.release?.(); } catch { /* ignore */ }
+    try { void wakeRef.current?.release?.(); } catch { /* ignore */ }
     wakeRef.current = null;
   }, []);
 
@@ -182,9 +183,11 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     // (screen off). A no-op unless GPS debug is enabled.
     const acc0 = pos.coords.accuracy ?? null;
     const t0 = pos.timestamp || Date.now();
-    logTrack("native-fix", { t: t0, acc: acc0, sinceMs: lastFixRef.current ? t0 - lastFixRef.current : undefined });
+    logTrack("native-fix", { t: t0, acc: acc0, ...(lastFixRef.current ? { sinceMs: t0 - lastFixRef.current } : {}) });
     if (stateRef.current !== "tracking") { logTrack("drop", { t: t0, acc: acc0, msg: "paused" }); return; } // ignore fixes while paused
     if (!accuracyOK(pos, ACC_MAX_M)) { logTrack("drop", { t: t0, acc: acc0, msg: "accuracy" }); return; }
+    // A usable fix is GPS working again: a "no fix" message left up would be the loudest, wrongest thing on screen.
+    setError(null);
     const { latitude, longitude, altitude, accuracy } = pos.coords;
     const t = pos.timestamp || Date.now();
     // Silence since the last usable fix. Measured against every accepted fix
@@ -194,7 +197,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     lastFixRef.current = t;
     const pts = pointsRef.current;
     let last: StoredTrackPoint | null = null;
-    for (let i = pts.length - 1; i >= 0; i--) { if (pts[i]) { last = pts[i]; break; } }
+    for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; if (p) { last = p; break; } }
     let next = pts;
     if (last) {
       if (t - last[2] < MIN_INTERVAL_MS) { logTrack("drop", { t, acc: accuracy ?? null, msg: "too-soon" }); return; }          // too soon
@@ -258,7 +261,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
 
   const stopHrWatch = useCallback(() => {
     const watching = hrWatchRef.current;
-    if (watching) watching.src.clearWatch(watching.handle);
+    if (watching) void watching.src.clearWatch(watching.handle);
     hrWatchRef.current = null;
     setHrStatus(null);
   }, []);
@@ -274,6 +277,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
 
   const onErr = useCallback((err: GeoError) => {
     logTrack("error", { msg: `code=${err.code} ${err.message || ""}`.trim() });
+    watchFailedRef.current = true;
     if (err.code === err.PERMISSION_DENIED)
       setError(permissionDeniedMsg());
     else if (err.code === err.POSITION_UNAVAILABLE)
@@ -289,6 +293,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
       setError(t("tracker.errors.unsupported"));
       return false;
     }
+    watchFailedRef.current = false;
     // background:true → the native source runs a foreground service so recording
     // continues with the screen off; on web the flag is ignored (no-op).
     watchRef.current = trackerGeoSource.watchPosition(onPos, onErr, { background: true });
@@ -337,7 +342,10 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     runStartRef.current = Date.now();
     runEndRef.current = null;
     lastFixRef.current = 0;
-    if (!startWatch()) return;
+    // A prepared watch that failed is reopened, so its error surfaces again rather than the run
+    // starting silently without GPS (start clears the error above).
+    if (watchFailedRef.current) stopWatch();
+    if (watchRef.current == null && !startWatch()) return;
     stateRef.current = "tracking";
     setState("tracking");
     logTrack("start", { msg: isNative ? "native" : "web" });
@@ -352,9 +360,25 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     // its own — but only with a live strap streaming, which is what makes its
     // connectedDevice type honest (src/indoor/session.ts).
     if (indoor && hrWatchRef.current) startIndoorSessionService(Date.now() - accRef.current * 1000);
-    acquireWake();
+    void acquireWake();
     persist();
-  }, [startWatch, startHrWatch, acquireWake, persist, indoor, logPower]);
+  }, [startWatch, stopWatch, startHrWatch, acquireWake, persist, indoor, logPower]);
+
+  // Start's tap, before the countdown: Android refuses a foreground service to a backgrounded app,
+  // so one started when the countdown ends behind a locked screen never holds the run
+  // (docs/live-tracking.md, "Started behind a locked screen"). Fixes before `start` are dropped.
+  const prepare = useCallback(() => {
+    if (stateRef.current !== "idle") return;
+    if (!indoor) { if (watchRef.current == null) startWatch(); }
+    else if (hrWatchRef.current) startIndoorSessionService(Date.now());
+  }, [startWatch, indoor]);
+
+  // A cancelled countdown: release what `prepare` started, and nothing a run owns.
+  const cancelPrepare = useCallback(() => {
+    if (stateRef.current !== "idle") return;
+    stopWatch();
+    if (indoor) stopIndoorSessionService();
+  }, [stopWatch, indoor]);
 
   const pause = useCallback(() => {
     if (stateRef.current !== "tracking") return;
@@ -389,7 +413,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     // beats already on disk are the ones the crash would have cost us.
     if (hrWatchRef.current) armHrJournal();
     if (indoor && hrWatchRef.current) startIndoorSessionService(Date.now() - accRef.current * 1000);
-    acquireWake();
+    void acquireWake();
     persist();
   }, [startWatch, startHrWatch, acquireWake, persist, indoor]);
 
@@ -513,7 +537,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
         // so after resuming, time and distance (a still runner emits no fix) would sit frozen
         // and read as a dead app. computeMoving is wall-clock, so one call is a full correction.
         if (tracking) setMovingSec(computeMoving());
-        if (stateRef.current === "tracking") acquireWake();
+        if (stateRef.current === "tracking") void acquireWake();
       } else {
         // Anchored to backgrounding: that is when the regime starts to matter.
         if (tracking) { logTrack("hidden"); logPower(); }
@@ -539,7 +563,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     const buf = readRecoveryBuffer();
     if (!buf) return;
     let cancelled = false;
-    readNativeFixJournal().then(journal => {
+    void readNativeFixJournal().then(journal => {
       if (cancelled || !journal.length) return;
       setPending(prev => (prev ? normalizeRecovery(buf, journal) : prev));
     });
@@ -606,7 +630,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
         const win = points.filter((p): p is StoredTrackPoint => !!p && p[2] >= lastT - CUR_PACE_WINDOW_MS);
         if (win.length >= 2) {
           const d = distanceKm(win);
-          const dt = (win[win.length - 1][2] - win[0][2]) / 1000;
+          const dt = (win[win.length - 1]![2] - win[0]![2]) / 1000;
           if (d > 0 && dt > 0) curPace = dt / d;
         }
       }
@@ -660,7 +684,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     // render) — used by handleSave to scope the Health Connect HR fetch.
     runWindow: () => ({ startedAt: runStartRef.current, stoppedAt: runEndRef.current }),
     pauses: (): PauseWindow[] => closePauses(pausesRef.current, Date.now()) as PauseWindow[],
-    start, pause, resume, stop, reset, requestPermissions,
+    prepare, cancelPrepare, start, pause, resume, stop, reset, requestPermissions,
     resumePrevious, discardPrevious, finalize,
   };
 }

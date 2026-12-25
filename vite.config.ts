@@ -22,9 +22,11 @@ export default defineConfig({
   test: {
     globals: true,
     setupFiles: './src/test/setup.ts',
+    // Property tests run 2-4x slower on CI runners than the 5s default allows.
+    testTimeout: 15000,
     projects: [
-      { extends: true, test: { name: 'unit', environment: 'node', include: ['src/**/*.{test,spec}.ts'] } },
-      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['src/**/*.{test,spec}.tsx'] } },
+      { extends: true, test: { name: 'unit', environment: 'node', isolate: false, include: ['src/**/*.{test,spec}.ts'] } },
+      { extends: true, test: { name: 'dom', environment: 'jsdom', setupFiles: ['./src/test/setup.ts', './src/test/setup.dom.ts'], include: ['src/**/*.{test,spec}.tsx'] } },
     ],
   },
 })

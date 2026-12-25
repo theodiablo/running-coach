@@ -11,43 +11,53 @@ import { recorderHrSetup, resolveRunHr, runHrFields } from "../hr/runHr";
 import { getHrSource } from "../hr/source";
 import { effectiveMaxHR, isHrStale, liveHrStatusLine } from "../utils/hr";
 import { HrNudgeSheet } from "../components/HrNudgeSheet";
+import type { HrNudgeChoice } from "../utils/hrNudge";
 import { LiveHrZone } from "../components/LiveHrZone";
 import { HRTarget } from "../components/HRTarget";
 import { Ctrl, HoldCtrl, CountdownOverlay, DiscardConfirm, RecorderExitBtn, MinimizedRecorderBar } from "../components/RecorderChrome";
 import { BetaBadge } from "../components/BetaBadge";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Chip } from "../components/ui/Chip";
 import { RunCelebration } from "./RunCelebration";
 import { celebrate } from "../utils/celebrationHistory";
 import type { Celebration } from "../utils/runCelebration";
 import { isAndroid, isNative } from "../native";
 import { INDOOR_ACTIVITY_KEY } from "../constants";
 import { track } from "../telemetry";
-import { RUN_ACTIVITIES, type Run, type RunActivity, type SettingsPage, type SettingsState } from "../types";
+import { RUN_ACTIVITIES, type Participation, type Plan, type PlanSession, type Run, type RunActivity, type SettingsPage, type SettingsState } from "../types";
 
 type IndoorTrackerProps = {
   onFinish: (prefill: Partial<Run>) => void;
   onClose: () => void;
   // Same contract as LiveRunTracker's: hidden, never unmounted, while minimized.
-  minimized?: boolean;
-  onMinimize?: () => void;
-  onRestore?: () => void;
-  showToast?: (msg: string, type?: string) => void;
+  minimized?: boolean | undefined;
+  onMinimize?: (() => void) | undefined;
+  onRestore?: (() => void) | undefined;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
   settings: SettingsState;
-  onConfigureHr?: (page?: SettingsPage) => void;
-  onDeclineHr?: () => void;
+  onConfigureHr?: ((page?: SettingsPage) => void) | undefined;
+  onDeclineHr?: (() => void) | undefined;
+  onHrSetupAsked?: (() => void) | undefined;
   // The log before this session, for the finish celebration's comparisons.
-  runs?: Run[];
+  runs?: Run[] | undefined;
   // The plan session's own activity (a coach-scheduled bike day), over the remembered pick.
-  initialActivity?: RunActivity;
+  initialActivity?: RunActivity | undefined;
+  // For the finish screen's share card only.
+  plan?: Plan | null | undefined;
+  participations?: Participation[] | undefined;
+  // The plan session the recorder was opened from, so the card can show it settled.
+  session?: PlanSession | null | undefined;
 };
 
 // Indoor / static cardio recorder (bike, elliptical): heart rate is the whole signal.
 // Deliberately separate from LiveRunTracker: its map, live sharing, route finder, guided
 // workouts and background-location consent don't apply without GPS, and an `indoor`
 // branch through all of it would leave two half-features. See docs/indoor-sessions.md.
-export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize, onRestore, showToast, settings, onConfigureHr, onDeclineHr, runs = [], initialActivity }: IndoorTrackerProps) {
+export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize, onRestore, showToast, settings, onConfigureHr, onDeclineHr, onHrSetupAsked, runs = [], initialActivity, plan = null, participations = [], session = null }: IndoorTrackerProps) {
   const { t } = useTranslation();
   // Same pre-start read as LiveRunTracker, from the same helper.
-  const hr = recorderHrSetup(settings.hrMethod, settings.hrOptOut);
+  const hr = recorderHrSetup(settings.hrMethod, settings.hrOptOut, settings.hrSetupAsked);
   const rt = useRunTracker({ hrMethod: hr.method, indoor: true });
   const { state, stats, pending } = rt;
   const [busy, setBusy] = useState(false);
@@ -80,21 +90,28 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
 
   // An indoor session with no HR source is the one case where the whole point
   // of the screen is missing, and it still never blocks Start.
-  const [showHrNudge, setShowHrNudge] = useState(false);
+  const [hrNudge, setHrNudge] = useState<HrNudgeChoice | null>(null);
 
   const startSession = () => {
     track("indoor_session_started", { activity });
     rt.start();
   };
   const countdown = useCountdown(startSession);
-  const startWithCountdown = () => (reducedMotion ? startSession() : countdown.start(3));
+  // rt.prepare: the countdown can end behind a locked screen, where Android refuses the service.
+  const startWithCountdown = () => {
+    if (reducedMotion) { startSession(); return; }
+    rt.prepare();
+    countdown.start(3);
+  };
+  const cancelCountdown = () => { countdown.cancel(); rt.cancelPrepare(); };
   // The nudge replaces this Start; the deferred action runs once it's dismissed.
   const handleStart = () => {
-    if (hr.nudge) { setShowHrNudge(true); return; }
+    if (hr.nudge) { setHrNudge(hr.nudge); return; }
     startWithCountdown();
   };
   const dismissHrNudge = (thenStart: boolean) => {
-    setShowHrNudge(false);
+    if (hrNudge?.id === "setup") onHrSetupAsked?.();
+    setHrNudge(null);
     if (thenStart) startWithCountdown();
   };
 
@@ -112,6 +129,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
   // gesture routes here, and a native dialog raised as the activity backgrounds
   // never answers, freezing the recorder with it.
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmRecovered, setConfirmRecovered] = useState(false);
   const discardSession = () => {
     setConfirmDiscard(false);
     if (live || state === "stopped") rt.reset();
@@ -164,7 +182,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
   const canMinimize = !!onMinimize && (live || state === "stopped");
   useDismissable(!minimized, () => (canMinimize ? onMinimize?.() : handleClose()));
   useDismissable(confirmDiscard, () => setConfirmDiscard(false));
-  useDismissable(countdown.count !== null, countdown.cancel);
+  useDismissable(countdown.count !== null, cancelCountdown);
 
   const clock = fmt.dur(stats.movingSec) === "--" ? "0:00" : fmt.dur(stats.movingSec);
 
@@ -175,8 +193,8 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         title={t(state === "stopped" ? "tracker.indoor.complete" : state === "paused" ? "tracker.minimize.paused" : "tracker.indoor.title")}
         detail={clock + (liveHr && stats.hr != null && !hrStale ? ` · ${stats.hr} ${t("tracker.hr.bpm")}` : "")} />
     )}
-    <div className={"fixed inset-0 bg-slate-900 z-50 flex-col animate-slide-up " + (minimized ? "hidden" : "flex")}>
-      <header className="flex items-center justify-between px-4 border-b border-slate-800"
+    <div className={"fixed inset-0 bg-page z-50 flex-col animate-slide-up " + (minimized ? "hidden" : "flex")}>
+      <header className="flex items-center justify-between px-4 border-b border-line-subtle"
         style={{ height: "calc(44px + var(--safe-top))", paddingTop: "var(--safe-top)" }}>
         {/* Discarding a started run goes through Finish, whose stopped screen offers it. */}
         <RecorderExitBtn onClick={() => (canMinimize ? onMinimize?.() : handleClose())}
@@ -184,13 +202,13 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         <div className="flex items-center gap-1.5">
           {state === "tracking" ? (
             <span className="relative flex h-2.5 w-2.5" aria-hidden>
-              <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+              <span className="absolute inline-flex h-full w-full rounded-full bg-danger-fg opacity-75 animate-ping" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
             </span>
           ) : state === "paused" ? (
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" aria-hidden />
+            <span className="h-2.5 w-2.5 rounded-full bg-warn-bright" aria-hidden />
           ) : (
-            <Bike size={15} className="text-violet-400" />
+            <Bike size={15} className="text-type-other" />
           )}
           <span className="text-sm font-semibold">
             {state === "stopped" ? t("tracker.indoor.complete") : t("tracker.indoor.title")}
@@ -203,28 +221,26 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         {/* The whole point of the screen: heart rate, big enough to read from
             the handlebars, with the zone it lands in. */}
         <div className="text-center">
-          <p className="flex items-center justify-center gap-2 text-slate-400 text-xs uppercase tracking-wide">
-            <HeartPulse size={14} className={stats.hr != null && !hrStale ? "text-red-400" : "text-slate-600"} />
+          <p className="flex items-center justify-center gap-2 text-fg-muted text-xs uppercase tracking-wide">
+            <HeartPulse size={14} className={stats.hr != null && !hrStale ? "text-danger-fg" : "text-fg-dim"} />
             {t("tracker.hr.bpm")}
             <BetaBadge />
           </p>
           <p className={"text-7xl font-extrabold tabular-nums leading-none mt-1 "
-            + (hrStale ? "text-slate-600" : "text-white")}>{stats.hr ?? "--"}</p>
-          <p className="text-xs text-slate-500 mt-2">
+            + (hrStale ? "text-fg-dim" : "text-fg")}>{stats.hr ?? "--"}</p>
+          <p className="text-xs text-fg-faint mt-2">
             {!liveHr ? (hrSrc
               ? t("tracker.hr.postRun", { store: hrSrc.id === "healthkit" ? "Apple Health" : "Health Connect" })
               : t("tracker.indoor.noSensor"))
-              : t(hrLine.key, hrLine.params)}
+              : t(hrLine.key, hrLine.params ?? {})}
           </p>
           {/* The nudge only fires on Start, so without this a "Not now" leaves
               no way to set a sensor up — on the screen where HR is the session.
               Same affordance as the run recorder's. */}
           {isNative && !hrSrc && state === "idle" && (
-            <button onClick={() => onConfigureHr?.()}
-              className="mt-2 mx-auto bg-slate-800 hover:bg-slate-700 rounded-xl px-3 py-2 flex items-center justify-center gap-2 transition-colors">
-              <HeartPulse size={16} className="text-slate-500 shrink-0" />
-              <span className="text-xs font-semibold text-orange-300">{t("tracker.hr.offChipCta")}</span>
-            </button>
+            <Chip action on={false} suggested size="md" className="mt-2" onClick={() => onConfigureHr?.()}>
+              <HeartPulse size={16} />{t("tracker.hr.offChipCta")}
+            </Chip>
           )}
         </div>
 
@@ -232,21 +248,22 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         <LiveHrZone bpm={hrStale ? null : stats.hr} effMax={effMax} restHR={restHR} />
 
         <div className="text-center">
-          <p className="text-5xl font-bold text-white tabular-nums leading-none">{clock}</p>
-          <p className="text-[11px] text-slate-400 uppercase tracking-wide mt-1.5">{t("tracker.stats.time")}</p>
+          <p className="text-5xl font-bold text-fg tabular-nums leading-none">{clock}</p>
+          <p className="text-2xs text-fg-muted uppercase tracking-wide mt-1.5">{t("tracker.stats.time")}</p>
         </div>
 
         {state === "idle" && (
           <div className="space-y-3">
             <div>
-              <p className="text-xs text-slate-400 mb-1.5">{t("tracker.indoor.machine")}</p>
+              <p className="text-xs text-fg-muted mb-1.5">{t("tracker.indoor.machine")}</p>
               <div className="grid grid-cols-4 gap-2">
                 {RUN_ACTIVITIES.map(a => (
+                  // oxlint-disable-next-line local/no-raw-button -- machine cells in the cross-training colour
                   <button key={a} onClick={() => pickActivity(a)} aria-pressed={activity === a}
                     className={"py-2 rounded-xl text-xs font-semibold border transition-colors "
                       + (activity === a
-                        ? "bg-violet-500/20 border-violet-500/50 text-violet-200"
-                        : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700")}>
+                        ? "bg-type-other-tint/20 border-type-other-tint/50 text-fg"
+                        : "bg-surface border-line text-fg-subtle hover:bg-raised")}>
                     {t("common.activities." + a)}
                   </button>
                 ))}
@@ -261,47 +278,46 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
         )}
       </div>
 
-      <div className="p-4 space-y-3 border-t border-slate-800" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
+      <div className="p-4 space-y-3 border-t border-line-subtle" style={{ paddingBottom: "calc(1rem + var(--safe-bottom))" }}>
         {state === "idle" && pending && (
-          <div className="bg-slate-800 rounded-xl p-3 space-y-2 border border-slate-700">
-            <p className="text-sm text-slate-200">{t("tracker.indoor.resumeTitle")}
-              <span className="text-slate-400"> {t("tracker.indoor.resumeElapsed", { time: fmt.dur(Math.round(pending.accSec)) })}</span></p>
+          <Card variant="bordered" padding="sm" className="space-y-2">
+            <p className="text-sm text-fg-soft">{t("tracker.indoor.resumeTitle")}
+              <span className="text-fg-muted"> {t("tracker.indoor.resumeElapsed", { time: fmt.dur(Math.round(pending.accSec)) })}</span></p>
             <div className="flex gap-2">
-              <button onClick={rt.resumePrevious}
-                className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.resume")}</button>
-              <button onClick={rt.discardPrevious}
-                className="px-4 bg-slate-700 hover:bg-slate-600 text-slate-200 py-2 rounded-lg text-sm font-semibold">{t("tracker.resume.discard")}</button>
+              <Button className="flex-1" onClick={rt.resumePrevious}>{t("tracker.resume.resume")}</Button>
+              <Button variant="secondary" onClick={() => setConfirmRecovered(true)}>{t("tracker.resume.discard")}</Button>
             </div>
-          </div>
+          </Card>
         )}
 
         {state === "idle" && (
           <div className="flex">
-            <Ctrl onClick={handleStart} color="bg-orange-500 hover:bg-orange-600 text-white">
+            <Ctrl onClick={handleStart} color="bg-accent hover:bg-accent-strong text-fg">
               <Play size={20} />{t("tracker.indoor.start")}
             </Ctrl>
           </div>
         )}
         {state === "tracking" && (
           <div className="flex gap-2">
-            <Ctrl onClick={rt.pause} color="bg-slate-700 hover:bg-slate-600 text-slate-100"><Pause size={20} />{t("tracker.controls.pause")}</Ctrl>
-            <HoldCtrl onHold={finishSession} hint={t("tracker.controls.holdToFinish")} color="bg-red-500 hover:bg-red-600 text-white"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
+            <Ctrl onClick={rt.pause} color="bg-raised hover:bg-raised-hover text-fg-strong"><Pause size={20} />{t("tracker.controls.pause")}</Ctrl>
+            <HoldCtrl onHold={finishSession} hint={t("tracker.controls.holdToFinish")} color="bg-danger hover:bg-danger-strong text-fg"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
           </div>
         )}
         {state === "paused" && (
           <div className="flex gap-2">
-            <Ctrl onClick={rt.resume} color="bg-orange-500 hover:bg-orange-600 text-white"><Play size={20} />{t("tracker.controls.resume")}</Ctrl>
-            <HoldCtrl onHold={finishSession} hint={t("tracker.controls.holdToFinish")} color="bg-red-500 hover:bg-red-600 text-white"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
+            <Ctrl onClick={rt.resume} color="bg-accent hover:bg-accent-strong text-fg"><Play size={20} />{t("tracker.controls.resume")}</Ctrl>
+            <HoldCtrl onHold={finishSession} hint={t("tracker.controls.holdToFinish")} color="bg-danger hover:bg-danger-strong text-fg"><Square size={18} />{t("tracker.controls.finish")}</HoldCtrl>
           </div>
         )}
         {state === "stopped" && (
           <div className="flex flex-col gap-2">
-            <Ctrl onClick={handleSave} color="bg-orange-500 hover:bg-orange-600 text-white" disabled={busy}>
+            <Ctrl onClick={handleSave} color="bg-accent hover:bg-accent-strong text-fg" disabled={busy}>
               {busy ? <Loader size={18} className="animate-spin" /> : null}{t("tracker.indoor.save")}
             </Ctrl>
+            {/* oxlint-disable-next-line local/no-raw-button -- ghost Button is 4px taller, which would move Discard toward where Pause was */}
             <button onClick={handleClose} disabled={busy}
               style={{ marginBottom: "var(--safe-bottom)" }}
-              className="self-center px-4 py-2 text-sm font-semibold text-slate-400 hover:text-slate-200 disabled:opacity-50">
+              className="self-center px-4 py-2 text-sm font-semibold text-fg-muted hover:text-fg-soft disabled:opacity-50">
               {t("tracker.controls.discard")}
             </button>
           </div>
@@ -311,7 +327,7 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
             foreground service and no iOS background execution, so the session
             only survives while this screen is up. */}
         {live && (
-          <p className="text-[11px] text-slate-500 text-center leading-snug">
+          <p className="text-2xs text-fg-faint text-center leading-snug">
             {/* A strapped session gets the foreground service and really does
                 survive backgrounding; a strapless one has nothing holding it, so
                 it keeps the original promise. Never claim the stronger one. */}
@@ -321,21 +337,26 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
       </div>
 
       {celebration && (
-        <RunCelebration celebration={celebration.c} run={celebration.run} onClose={() => setCelebration(null)} />
+        <RunCelebration celebration={celebration.c} run={celebration.run} onClose={() => setCelebration(null)}
+          share={{ runs, plan, settings, participations, points: null, session, showToast }} />
       )}
 
+      {confirmRecovered && (
+        <DiscardConfirm message={t("tracker.indoor.discardConfirm")}
+          onCancel={() => setConfirmRecovered(false)} onAccept={() => { setConfirmRecovered(false); rt.discardPrevious(); }} />
+      )}
       {confirmDiscard && (
         <DiscardConfirm message={t("tracker.indoor.discardConfirm")}
           onCancel={() => setConfirmDiscard(false)} onAccept={discardSession} />
       )}
 
-      {showHrNudge && hr.nudge && (
-        <HrNudgeSheet choice={hr.nudge} onDismiss={dismissHrNudge}
-          onConfigure={() => onConfigureHr?.()} onDecline={onDeclineHr} />
+      {hrNudge && (
+        <HrNudgeSheet recorder="indoor" choice={hrNudge} onDismiss={dismissHrNudge}
+          onConfigure={() => onConfigureHr?.()} {...(onDeclineHr && { onDecline: onDeclineHr })} />
       )}
 
       {countdown.count !== null && (
-        <CountdownOverlay count={countdown.count} onCancel={countdown.cancel} />
+        <CountdownOverlay count={countdown.count} onCancel={cancelCountdown} />
       )}
     </div>
     </>

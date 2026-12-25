@@ -33,7 +33,7 @@ describe("Dashboard stretch banner", () => {
     expect(screen.getByText("Cool down · 7 min")).toBeInTheDocument();
     expect(screen.getByText("After your 10.2 km. Calves, quads and hips.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Start"));
-    expect(p.openStretch).toHaveBeenCalledWith({ routine: "cooldown", focus: "standard", km: 10.2 });
+    expect(p.openStretch).toHaveBeenCalledWith({ routine: "cooldown", variant: "classic", focus: "standard", km: 10.2 });
   });
 
   it("shows for a free account too", () => {
@@ -46,7 +46,7 @@ describe("Dashboard stretch banner", () => {
     fireEvent.click(screen.getByRole("button", { name: "Not today" }));
     expect(p.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ stretchDismissed: TODAY }));
     expect(p.showToast).toHaveBeenCalledWith(expect.stringContaining("Training profile"), "ok", expect.objectContaining({ label: "Settings" }));
-    (p.showToast as ReturnType<typeof vi.fn>).mock.calls[0][2].onClick();
+    (p.showToast as ReturnType<typeof vi.fn>).mock.calls[0]![2].onClick();
     expect(p.openSettings).toHaveBeenCalledWith("training");
   });
 

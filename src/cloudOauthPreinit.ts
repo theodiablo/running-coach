@@ -4,7 +4,7 @@
 // Stay dependency-free (no React, i18next or supabase; i18n/detect imports nothing): supabase would create the client early.
 import { detectInitialLocale } from "./i18n/detect";
 
-export type CloudOauthProviderId = "polar" | "suunto" | "coros";
+export type CloudOauthProviderId = "polar" | "suunto" | "coros" | "garmin";
 
 export type CloudOauthConfig = {
   // OAuth `state` markers. Native-initiated connects mark their state so the
@@ -64,6 +64,15 @@ export const CLOUD_OAUTH: Record<CloudOauthProviderId, CloudOauthConfig> = {
     stateKey: "rc_coros_oauth_state",
     nonceKey: "rc_coros_oauth_nonce",
     verifierKey: "rc_coros_oauth_verifier",
+  },
+  garmin: {
+    statePrefix: "garmin_import",
+    nativeStatePrefix: "garmin_import:native",
+    deepLink: "solutions.camboulive.run://garmin-callback",
+    codeKey: "rc_garmin_oauth_code",
+    stateKey: "rc_garmin_oauth_state",
+    nonceKey: "rc_garmin_oauth_nonce",
+    verifierKey: "rc_garmin_oauth_verifier",
   },
 };
 

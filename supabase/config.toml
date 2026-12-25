@@ -102,7 +102,7 @@ openai_api_key = "env(OPENAI_API_KEY)"
 
 # Email testing server. Emails sent with the local dev setup are not actually sent - rather, they
 # are monitored, and you can view the emails that would have been sent from the web interface.
-[inbucket]
+[local_smtp]
 enabled = true
 # Port to use for the email testing server web interface.
 port = 54324
@@ -419,6 +419,14 @@ allow_dynamic_registration = false
 [functions.suunto-webhook]
 verify_jwt = false
 
+# Garmin pushes without a user JWT; the URL's ?token= secret is checked inside (docs/integrations-garmin.md).
+[functions.garmin-webhook]
+verify_jwt = false
+
+# RevenueCat calls with no Supabase JWT; its configured Authorization header is checked inside (docs/monetization.md).
+[functions.revenuecat-webhook]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.
@@ -440,6 +448,27 @@ deno_version = 2
 [functions.live-watch]
 verify_jwt = false
 
+# Cheers from the same public page: POST only, the share token (in the body) is the capability and every
+# token answers the same 202. See supabase/functions/live-cheer/index.ts and docs/cheers.md.
+[functions.live-cheer]
+verify_jwt = false
+
+# The public invite page (/join/:token) is opened by people with no account; the member's invite
+# token is the capability. See supabase/functions/group-invite/index.ts.
+[functions.group-invite]
+verify_jwt = false
+
+# The public shared-card page and preview image (/c/<token>, behind CloudFront): opened by people with no
+# account; the 128-bit card token is the capability. See supabase/functions/c/index.ts. The writing side,
+# share-card-publish, keeps the default JWT check.
+[functions.c]
+verify_jwt = false
+
+# The news email unsubscribe link (/unsubscribe/<token>) and mail clients' RFC 8058 one-click POST, which carry no
+# JWT; the per-account token is the capability. See supabase/functions/email-unsubscribe/index.ts and docs/email.md.
+[functions.email-unsubscribe]
+verify_jwt = false
+
 # The native screen-off uploader authenticates with the per-run publish token,
 # not a JWT (a foreground service can't refresh one mid-run). Same capability
 # model as live-watch, write side — see supabase/functions/live-publish/index.ts.
@@ -450,6 +479,10 @@ verify_jwt = false
 # the dashboard door verifies the session itself (getUser + ADMIN_USER_ID +
 # aal2). See supabase/functions/admin-metrics/index.ts.
 [functions.admin-metrics]
+verify_jwt = false
+
+# PostHog error-tracking alerts call this; no JWT, the secret header is the door.
+[functions.crash-alert]
 verify_jwt = false
 
 # The flyer QR code's redirect: scanned by people with no account, and it

@@ -1,13 +1,18 @@
+import { sessionTypeKey } from "../utils/sessionLabel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Activity, Award, CalendarClock, Check, ChevronRight, Link2, PenLine, PersonStanding, Play, Radio, Route, RotateCcw, X, Zap } from "lucide-react";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Eyebrow } from "../components/ui/Eyebrow";
+import { Activity, Award, CalendarClock, Check, ChevronRight, Link2, PersonStanding, Play, Radio, RotateCcw, X } from "lucide-react";
 import { TBG, TCLR } from "../constants";
 import { track } from "../telemetry";
 import type { LiveRunRow } from "../live/publisher";
-import { fmt, ymd, weekStart } from "../utils/format";
+import { fmt, ymd } from "../utils/format";
 import { describeSession } from "../utils/sessionDesc";
 import { computeBadges, nextBadge } from "../utils/badges";
 import { overdueSessions, nextSession } from "../utils/overdue";
+import { runsLeft } from "../utils/runsLeft";
 import { canRecordSession, planSessionPrefill, sessionMeta, sessionRecorderActivity } from "../utils/plan";
 import { candidateRuns, canMoveSessionTo, dayGap, raceRunCandidates, type SavedRun } from "../utils/sessionMatch";
 import { planPhase } from "../utils/planPhase";
@@ -16,6 +21,12 @@ import { CoachAvatar } from "../components/CoachAvatar";
 import { HRTarget } from "../components/HRTarget";
 import { RunRow } from "../components/RunRow";
 import { UpdateCard } from "../components/UpdatePrompt";
+import { readUpdateDismissed, updateCardShows, updateInFlight, type AppUpdate } from "../utils/version";
+import { ReviewCard, type ReviewAnswer } from "../components/ReviewCard";
+import { WeekReviewCard } from "../components/WeekReviewCard";
+import { CoachSignalCard } from "../components/CoachSignalCard";
+import { coachSignals, signalWeek } from "../utils/coachSignals";
+import { weeklyReviewDue } from "../utils/weeklyReview";
 import { RaceDateChanges } from "../components/RaceDateChangeCard";
 import { DebriefCard, NextGoalCard, RecoveryCard, SoreRow } from "../components/DebriefCard";
 import { OpenPlanCard } from "../components/OpenPlanCard";
@@ -23,16 +34,36 @@ import { BlockDoneCard } from "../components/BlockRecap";
 import { blockRecap, finishedBlock } from "../utils/blockRecap";
 import { StretchBanner } from "../components/StretchBanner";
 import { stretchSuggestion, stretchesThisWeek } from "../utils/stretchSuggest";
+import { fieldIntroCandidates } from "../raceField";
+import { GarminIntroCard } from "../components/GarminIntroCard";
+import { garminProvider } from "../imports/providers/garmin";
+import { cachedCloudStatus, refreshCloudStatus } from "../imports/cloudStatus";
+import { FieldIntroCard } from "../components/races/FieldIntroCard";
+import { WatchConnectCard } from "../components/WatchConnectCard";
+import { watchConnectDue } from "../utils/watchConnectNudge";
+import { importProviders } from "../imports/registry";
+import { GroupNewsCard } from "../components/races/GroupNewsCard";
+import type { GroupHomeNews } from "../raceGroup";
 import type { StretchLogEntry, StretchSuggestion } from "../utils/stretchSuggest";
 import type { RaceDateChange } from "../utils/races";
 import { ReconcileSheet } from "../modals/ReconcileSheet";
+import { DidItSheet } from "../modals/DidItSheet";
+import { WeekStripCard } from "../components/WeekStripCard";
 import { RecoverySoreSheet } from "../modals/RecoverySoreSheet";
 import { RaceDayCard, RaceDayPlanRow } from "../components/RaceDayCard";
-import { hasTestRun, inRaceDayMode, upcomingRace } from "../utils/raceDay";
-import { editionLabel, findEdition } from "../utils/races";
+import { hasTestRun, inRaceDayMode, openRaceDayPlan, upcomingRace } from "../utils/raceDay";
+import { catalogueRaceLabel } from "../utils/races";
 import { useSeenOnScreen } from "../hooks/useSeenOnScreen";
+import { RaceWeekLinkCard } from "../components/RaceWeekLinkCard";
+import { YearStoryCard } from "../components/YearStoryCard";
+import { yearInReviewWindow, yearReview } from "../utils/yearReview";
+import { raceWeekLinkSpent, raceWeekTarget } from "../utils/raceWeekLink";
+import { PacingPlanLink } from "../components/PacingPlanLink";
+import { RaceBriefingLink } from "../components/RaceBriefingLink";
 import { isCrossTraining } from "../types";
 import type { CoachSource, JoinedEdition, Plan, PlanSession, RacesState, Run, RunActivity, RunPatch, RunType, SettingsPage, SettingsState } from "../types";
+import { dayStart, useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 type DashboardSession = PlanSession & { wNum: number };
 type DashboardProps = {
@@ -40,6 +71,12 @@ type DashboardProps = {
   plan: Plan | null;
   settings: SettingsState;
   races: RacesState | null;
+  publicName?: string | null | undefined;
+  onPublicNameSaved?: (name: string | null) => void;
+  // Someone joined a group of the runner's (docs/race-group.md); spent by the card, never a setting.
+  groupNews?: GroupHomeNews | null;
+  spendGroupNews?: (editionId: string) => void;
+  openRaceGroup?: (editionId: string) => void;
   goTab: (tab: string) => void;
   goProgress: (sub: string) => void;
   goLog: (prefill: Partial<Run>) => void;
@@ -51,6 +88,12 @@ type DashboardProps = {
   unlinkSess: (weekNumber: number, sessionId: string, date?: string) => void;
   openSettings: (page?: SettingsPage) => void;
   openCoach: (session?: null, source?: CoachSource) => void;
+  isPremium?: boolean;
+  // The `garmin_intro` flag (profiles.features): may this account be shown the Garmin announcement?
+  garminIntroOpen?: boolean;
+  openWeekReview?: (week: string) => void;
+  // Opens a fresh coach chat with the message waiting in the input; marks the signal answered in the same write.
+  openCoachWith?: (draft: string, seen: {kind: string; week: string}) => void;
   showToast: (msg: string, type?: string, action?: {label: string; onClick: () => void}) => void;
   // Persists the one-time overdue coach explainer as shown (the hub owns the
   // settings flag). Optional so a bare render — and the tests — need not pass it.
@@ -66,22 +109,27 @@ type DashboardProps = {
   // Both recorders take an optional {wNum, sId} link so a run saved from a plan
   // session ticks that session off (the shared bag's openTracker/openIndoor).
   openTracker?: (link?: { wNum: number; sId: string }) => void;
-  openIndoor?: (link?: { wNum: number; sId: string; activity?: RunActivity }) => void;
+  openIndoor?: (link?: { wNum: number; sId: string; activity?: RunActivity | undefined }) => void;
   // Store version newer than the installed one; null when current or unknown.
-  availableUpdate?: string | null;
+  availableUpdate?: AppUpdate | null;
+  reviewCard?: { ask: number; onSeen: () => void; onAnswer: (a: ReviewAnswer) => void } | null;
   // Races whose calendar date moved after the user planned around them.
   dateChanges?: RaceDateChange[];
   applyRaceDateChange?: (c: RaceDateChange) => void;
   keepRaceDate?: (c: RaceDateChange) => void;
   stretchLog?: StretchLogEntry[];
   openStretch?: (target?: StretchSuggestion) => void;
+  openYearStory?: (year: number) => void;
   saveSettings?: (s: SettingsState) => void;
+  patchSettings?: (patch: Partial<SettingsState>) => void;
   recorderOpen?: boolean;
   promoteEdition?: (joined: JoinedEdition) => void;
   // The post-race debrief's actions (the hub owns the plan and the races).
   settleRace?: (runId: string | null, timeSec: number | null) => boolean;
   skipRace?: () => void;
   openPlanGoalEdit?: () => void;
+  // "Change my plan": the Plan tab opens on the sheet that asks what to change.
+  openChangePlan?: (source: "overdue") => void;
   updateRun?: (id: string, patch: RunPatch) => void;
   // "Make the rest lighter" in the recovery after a race: the hub edits the plan and toasts the Undo.
   lightenRecovery?: () => void;
@@ -101,22 +149,24 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, saveSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openCoachWith, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, openYearStory, saveSettings, patchSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, garminIntroOpen = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
   // Keyed on the language too: computeBadges resolves its strings through t(),
   // so a locale switch must recompute even though runs/races are unchanged.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- computeBadges resolves labels via t()
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- computeBadges resolves labels via t()
   const nb = useMemo(() => nextBadge(computeBadges(runs, races?.participations || [], stretchLog)), [runs, races, stretchLog, i18n.language]);
-  const today    = new Date(); today.setHours(0,0,0,0);
+  const todayStr = useToday();
+  const today    = dayStart(todayStr);
   const raceD    = new Date(settings.raceDate + "T00:00:00");
+  const hasRace = !!(settings.raceDate && settings.distanceKm);
   const daysLeft = Math.max(0, Math.ceil((raceD.getTime() - today.getTime()) / 86400000));
+  const toRace = runsLeft(plan ?? null, todayStr);
   // The soonest secondary race folded into the plan before the main race — a
   // checkpoint to flag under the main-race countdown.
-  const todayStr = ymd(today);
   const stretch = !recorderOpen
-    ? stretchSuggestion({ runs, plan, log: stretchLog, now: new Date(), enabled: settings.stretchSuggest !== false, dismissedOn: settings.stretchDismissed })
+    ? stretchSuggestion({ runs, plan, log: stretchLog, now: today, enabled: settings.stretchSuggest !== false, dismissedOn: settings.stretchDismissed })
     : null;
   const nextRace = (races?.participations || [])
     .filter(p => p.status === "wishlist" && p.inPlan && p.raceDate && p.raceDate >= todayStr && (!settings.raceDate || p.raceDate < settings.raceDate))
@@ -127,11 +177,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   // instead of asking for a plan.
   const raceDay = inRaceDayMode(settings, plan);
   const raceDayRace = raceDay ? upcomingRace(races?.participations, todayStr) : null;
-  const planRaceDay = () => {
-    const joined = raceDayRace?.editionId ? findEdition(raceDayRace.editionId) : null;
-    if (joined && promoteEdition) promoteEdition(joined);
-    else goTab(raceDayRace ? "plan" : "races");
-  };
+  const planRaceDay = () => openRaceDayPlan(raceDayRace, { promote: promoteEdition, goTab });
   // Where the runner stands relative to the race (src/utils/planPhase.ts). A
   // catalogue date change on the target keeps today's card in place of the
   // question: the new date is what needs answering first.
@@ -150,17 +196,13 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const raceRuns = racePhase && debriefing ? raceRunCandidates(plan, runs, { date: racePhase.race.date, km: racePhase.race.km }) : [];
   const raceLabel = (() => {
     if (!racePhase?.catalogue) return null;
-    const joined = findEdition(racePhase.race.editionId);
-    return (races?.participations || []).find(p => p.editionId === racePhase.race.editionId)?.label
-      || (joined ? editionLabel({ name: String(joined.name) }, joined.edition) : t("app.toasts.yourRace"));
+    return catalogueRaceLabel(racePhase.race.editionId, races?.participations, t("app.toasts.yourRace"));
   })();
   const answer = (a: "ran" | "didnt" | "moved" | "feel") => track("debrief_answered", { answer: a });
   const nextSess = nextSession(plan, today) as DashboardSession | null;
   const nextIsToday = nextSess && nextSess.date === ymd(today);
-  // A session dated in the future can't already be done — ungated, the card
-  // refilled under the same button and a repeated tap ticked off sessions weeks
-  // out. Ran it early? "Log it" saves the run and ticks the session.
-  const canMarkDone = !!nextSess && nextSess.date <= todayStr;
+  // "I did it" sheet: the one door for every way a done session gets recorded (DidItSheet).
+  const [didIt, setDidIt] = useState<DashboardSession | null>(null);
   // Runs already in the log that could BE this session — the answer to "I ran
   // Thursday's tempo on Wednesday", which no amount of date-gating can give.
   // Proposed only: nothing links until the sheet is confirmed.
@@ -168,7 +210,6 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   // Recomputed per render rather than memoised: `today` and the selectors above
   // are rebuilt every render anyway, so a dep array would never hold. Each call
   // is one pass over `runs`.
-  const nextCandidates = nextSess ? candidateRuns(plan, nextSess, runs) : [];
   const reconcileOptions = reconciling ? candidateRuns(plan, reconciling, runs) : [];
   // Sessions the runner never got to. Only the freshest few are rendered — a
   // month away must not come back as a wall of guilt.
@@ -243,29 +284,106 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   const [showOverdueCoachIntro] = useState(settings.coachOverdueIntroSeen === false);
   // The same captured-at-mount rule for the notice on a plan started for the runner.
   const [autoNotice] = useState(!!plan?.goal?.autoFor && settings.autoStartNoticeFor !== plan.goal.autoFor);
+  // The race field's intro reaches existing runners too: absent = not yet shown (docs/race-field.md).
+  const [showFieldIntro] = useState(settings.raceFieldIntroSeen !== true);
+  // A one-time pointer for a runner who said "a watch" and has connected nothing; seeded at onboarding, so
+  // it never reaches an existing account. Captured at mount like the rest, so spending it can't pull the card.
+  const [watchNudge, setWatchNudge] = useState(() =>
+    watchConnectDue(settings, importProviders.some(p => p.kind === "cloud" && cachedCloudStatus(p.id) === true)));
+  const spendWatchNudge = () => {
+    if (settings.watchConnectSeen !== false) return;
+    if (patchSettings) patchSettings({ watchConnectSeen: true });
+    else saveSettings?.({ ...settings, watchConnectSeen: true });
+  };
+  // Race week's link ask, like the field intro, reaches existing runners (absent = not asked for this race). Captured at
+  // mount so spending it (seen, sent, declined) can't pull the card from under the reader.
+  const [linkAsk, setLinkAsk] = useState(() => {
+    if (raceDay) return null;
+    const target = raceWeekTarget({ plan, settings, participations: races?.participations || [], runs }, todayStr);
+    return target && !raceWeekLinkSpent(settings, target.key) ? target : null;
+  });
+  const spendLinkAsk = (outcome: "seen" | "sent" | "declined") => {
+    if (!linkAsk || !saveSettings) return;
+    if (outcome === "seen" && raceWeekLinkSpent(settings, linkAsk.key)) return;
+    const raceLinkAsk = { key: linkAsk.key, outcome };
+    if (patchSettings) patchSettings({ raceLinkAsk });
+    else saveSettings({ ...settings, raceLinkAsk });
+  };
+  // The year in review reaches existing runners (absent = not yet shown), in Dec and Jan only. Captured at mount so
+  // spending it (seen, opened, dismissed) can't pull the card from under the reader.
+  const [yearAsk] = useState(() => {
+    const year = yearInReviewWindow(todayStr);
+    return year != null && settings.yearStorySeen !== String(year) ? year : null;
+  });
+  const [yearGone, setYearGone] = useState(false);
+  const yearReady = useMemo(() => yearAsk != null
+    && !!yearReview({ runs, participations: races?.participations || [], stretch: stretchLog, year: yearAsk, today: todayStr }),
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
+  [yearAsk, runs, races, stretchLog, todayStr, i18n.language]);
+  const yearCard = yearReady && !yearGone ? yearAsk : null;
+  const spendYear = () => {
+    if (yearAsk == null || settings.yearStorySeen === String(yearAsk)) return;
+    if (patchSettings) patchSettings({ yearStorySeen: String(yearAsk) });
+    else saveSettings?.({ ...settings, yearStorySeen: String(yearAsk) });
+  };
+  const fieldIntro = showFieldIntro ? fieldIntroCandidates(races?.participations || [], todayStr) : [];
+  // Group news is held from the first render it arrives in, so spending it (the hub drops it) can't pull the card from under the reader.
+  const [heldGroupNews, setHeldGroupNews] = useState(groupNews ?? null);
+  if (groupNews && groupNews.key !== heldGroupNews?.key) setHeldGroupNews(groupNews);
+  // The Garmin announcement: its flag lands after the first render, so eligibility is held once met and spending
+  // it can't pull the card from under the reader. Skipped while Garmin is dormant or already connected here.
+  const [garminIntro, setGarminIntro] = useState<"held" | "gone" | null>(null);
+  if (!garminIntro && garminIntroOpen && settings.garminIntroSeen !== true
+    && garminProvider.isAvailable() && cachedCloudStatus("garmin") !== true) setGarminIntro("held");
+  // This device may never have asked (a new install): ask once, and drop the card for an account already connected.
+  const garminUnknown = garminIntro === "held" && cachedCloudStatus("garmin") === null;
+  useEffect(() => {
+    if (!garminUnknown) return;
+    // No unmount guard: the request writes the cache, which re-renders this away before the answer lands.
+    refreshCloudStatus(garminProvider).then(on => { if (on) setGarminIntro("gone"); }).catch(() => {});
+  }, [garminUnknown]);
+  // Premium only, with no locked twin for free accounts (docs/monetization.md, "The no-nag contract").
+  const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;
+  // Premium only, no locked twin. Held back while the weekly review owns the week (one coach card at a time).
+  const signal = isPremium && openCoachWith && saveSettings && !recorderOpen
+    ? coachSignals(runs, plan, settings, today, {reviewWeek: !!weeklyReviewDue(plan, undefined, today)}) : null;
+  const signalSeen = signal ? {kind: signal.kind, week: signalWeek(today)} : null;
+  const signalPrompt = signal ? t(`coach.signal.prompt.${signal.kind}`, signal) : "";
+  const askCoach = () => {
+    if (!signal || !signalSeen || !openCoachWith) return;
+    track("coach_signal", {kind: signal.kind, action: "opened"});
+    openCoachWith(signalPrompt, signalSeen);
+  };
+  // Home shows one thing that needs attention, the most pressing first.
+  // An update set aside this visit (a dismissed card, a declined retry); a new install event is a new object and returns.
+  const [setAsideUpdate, setSetAsideUpdate] = useState<AppUpdate | null>(null);
+  const update = availableUpdate && availableUpdate !== setAsideUpdate ? availableUpdate : null;
+  // A Play download the runner started outranks everything: hidden, it reads as "Update did nothing".
+  const slot = updateInFlight(update, recorderOpen) ? "update"
+    : dateChanges?.length && applyRaceDateChange && keepRaceDate ? "dates"
+    : linkAsk && saveSettings && !recorderOpen ? "raceLink"
+    : stretch && openStretch && saveSettings ? "stretch"
+    : reviewWeek && openWeekReview && saveSettings && !recorderOpen ? "weekReview"
+    : heldGroupNews && spendGroupNews && openRaceGroup && !recorderOpen ? "groupNews"
+    : overdueShown.length ? "overdue"
+    : signal && signal.kind !== "overdue" ? "coachSignal"
+    : watchNudge && saveSettings && !recorderOpen ? "watchConnect"
+    : updateCardShows(update, recorderOpen, readUpdateDismissed()) ? "update"
+    : reviewCard && !recorderOpen ? "review"
+    : yearCard != null && openYearStory && saveSettings && !recorderOpen ? "year"
+    : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro"
+    : garminIntro === "held" && saveSettings && !recorderOpen ? "garminIntro" : null;
+
   const overdueCoachIntroRef = useSeenOnScreen<HTMLDivElement>(
-    showOverdueCoachIntro && overdueCount > 0,
-    () => markCoachOverdueIntroSeen?.(),
+    showOverdueCoachIntro && overdueCount > 0 && slot === "overdue",
+    () => { track("hint_shown", { hint: "overdue_coach_intro" }); markCoachOverdueIntroSeen?.(); },
   );
-  const wkMon = weekStart(today);
-  // Running kilometres only: a cross-training session's distance is not one
-  // (docs/indoor-sessions.md), and these tiles are read as training volume.
-  const runOnly = runs.filter(r => !isCrossTraining(r));
-  const wkKm  = runOnly.filter(r => new Date(r.date + "T00:00:00") >= wkMon).reduce((s, r) => s + (r.km||0), 0);
-  const totKm = runOnly.reduce((s, r) => s + (r.km||0), 0);
-
-  const statCards = [
-    {l:t("dashboard.stats.thisWeek"),  v:wkKm.toFixed(1)+" km",  c:"text-orange-400",  I:Zap},
-    {l:t("dashboard.stats.runsRecorded"), v:String(runs.length),    c:"text-sky-400",     I:Activity},
-    {l:t("dashboard.stats.total"),       v:totKm.toFixed(0)+" km", c:"text-emerald-400", I:Route},
-  ];
-
   return (
     <div className="p-4 space-y-5 max-w-lg mx-auto">
       <div className="pt-4">
         {settings.name ? (
           <>
-            <p className="text-slate-400 text-sm">{t("dashboard.greeting")}</p>
+            <p className="text-fg-muted text-sm">{t("dashboard.greeting")}</p>
             <h1 className="text-2xl font-bold">{t("dashboard.greetingName", {name: settings.name})}</h1>
           </>
         ) : (
@@ -274,49 +392,39 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       </div>
 
       {recovery && openTracker && (
+        // oxlint-disable-next-line local/no-raw-button -- full-width interrupted-run banner row
         <button onClick={() => openTracker()}
-          className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-orange-500/40 bg-orange-500/10 hover:bg-orange-500/15 transition-colors">
-          <Play size={18} className="text-orange-400 flex-shrink-0"/>
+          className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-accent/40 bg-accent/10 hover:bg-accent/15 transition-colors">
+          <Play size={18} className="text-accent-fg flex-shrink-0"/>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-orange-100">{t("dashboard.recovery.title")}</p>
-            <p className="text-xs text-orange-300/80">
+            <p className="text-sm font-semibold text-accent-fg-pale">{t("dashboard.recovery.title")}</p>
+            <p className="text-xs text-accent-fg-soft/80">
               {t("dashboard.recovery.subtitle", {
                 km: recovery.km.toFixed(1),
                 date: recovery.startedAt ? fmt.sht(ymd(new Date(recovery.startedAt))) : "",
               })}
             </p>
           </div>
-          <span className="text-xs font-semibold text-orange-200 flex-shrink-0">{t("dashboard.recovery.action")}</span>
+          <span className="text-xs font-semibold text-accent-fg-pale flex-shrink-0">{t("dashboard.recovery.action")}</span>
         </button>
       )}
 
-      {availableUpdate && <UpdateCard version={availableUpdate}/>}
-
-      <RaceDateChanges changes={dateChanges} onApply={applyRaceDateChange} onKeep={keepRaceDate}/>
-
       {liveRun && openLiveWatch && (
+        // oxlint-disable-next-line local/no-raw-button -- live-run banner row with its pulsing dot
         <button onClick={openLiveWatch}
-          className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/15 transition-colors">
+          className="w-full rounded-xl p-3.5 flex items-center gap-3 text-left border border-ok/40 bg-ok/10 hover:bg-ok/15 transition-colors">
           <span className="relative flex h-2.5 w-2.5 flex-shrink-0" aria-hidden>
-            <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping"/>
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400"/>
+            <span className="absolute inline-flex h-full w-full rounded-full bg-ok-bright opacity-75 animate-ping"/>
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-ok-bright"/>
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-emerald-100">{t("liveShare.banner.title")}</p>
-            <p className="text-xs text-emerald-300/80">{t("liveShare.banner.subtitle", {km: (liveRun.stats?.km ?? 0).toFixed(1)})}</p>
+            <p className="text-sm font-semibold text-ok-fg-pale">{t("liveShare.banner.title")}</p>
+            <p className="text-xs text-ok-fg/80">{t("liveShare.banner.subtitle", {km: (liveRun.stats?.km ?? 0).toFixed(1)})}</p>
           </div>
-          <span className="flex items-center gap-1 text-xs font-semibold text-emerald-200 flex-shrink-0">
+          <span className="flex items-center gap-1 text-xs font-semibold text-ok-fg-pale flex-shrink-0">
             <Radio size={14}/>{t("liveShare.banner.action")}
           </span>
         </button>
-      )}
-
-      {stretch && openStretch && saveSettings && (
-        <StretchBanner suggestion={stretch} onStart={() => openStretch(stretch)}
-          onDismiss={() => {
-            saveSettings({ ...settings, stretchDismissed: todayStr });
-            showToast(t("stretch.banner.dismissed"), "ok", { label: t("stretch.banner.settings"), onClick: () => openSettings("training") });
-          }}/>
       )}
 
       {raceDay ? (
@@ -347,296 +455,308 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           {doneBlock && doneRecap && <BlockDoneCard block={doneBlock.block} recap={doneRecap}/>}
         </>
       ) : (
-      <div className="rounded-2xl p-5 border border-orange-500/30"
-        style={{background:"linear-gradient(135deg,rgba(249,115,22,.13),rgba(220,38,38,.13))"}}>
-        {settings.raceDate && settings.distanceKm ? (
+      <Card variant="hero" padding="lg">
+        {hasRace ? (
         <>
         <div className="flex justify-between items-center">
           <div>
-            <p className="text-orange-300 text-xs font-semibold uppercase tracking-widest mb-1">{t("dashboard.race.title")}</p>
+            <Eyebrow className="mb-1">{t("dashboard.race.title")}</Eyebrow>
             <p className="font-semibold">{fmt.date(settings.raceDate)}</p>
-            <p className="text-slate-400 text-sm mt-1">
+            <p className="text-fg-muted text-sm mt-1">
               {Number(settings.goalSec)
                 ? t("dashboard.race.summary", {distance: settings.distanceKm, goal: fmt.dur(Number(settings.goalSec)), pace: fmt.pace(Math.round(Number(settings.goalSec)/Number(settings.distanceKm)))})
                 : t("dashboard.race.summaryNoGoal", {distance: settings.distanceKm})}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-5xl font-black text-orange-400 leading-none">{daysLeft}</p>
-            <p className="text-slate-400 text-xs mt-1">{t("dashboard.race.daysToGo")}</p>
+            <p className="text-5xl font-black text-accent-fg leading-none">{daysLeft}</p>
+            <p className="text-fg-muted text-xs mt-1">{t("dashboard.race.daysToGo")}</p>
+            {!!toRace?.count && <p className="text-accent-fg-soft text-xs mt-0.5">{t("dashboard.race.runsLeft", {count: toRace.count})}</p>}
           </div>
         </div>
         {nextRace && (
+          // oxlint-disable-next-line local/no-raw-button -- footer row inside a card, divider above and two ends
           <button onClick={() => goTab("races")}
-            className="w-full text-left mt-3 pt-3 border-t border-orange-500/20 flex justify-between items-center gap-2">
-            <span className="text-xs text-slate-300 truncate">
-              <span className="text-orange-300/80 font-semibold">{t("dashboard.race.nextUp")}</span>
+            className="w-full text-left mt-3 pt-3 border-t border-accent/20 flex justify-between items-center gap-2">
+            <span className="text-xs text-fg-subtle truncate">
+              <span className="text-accent-fg-soft/80 font-semibold">{t("dashboard.race.nextUp")}</span>
               {nextRace.label + " · " + nextRace.distanceKm + "km"}
             </span>
-            <span className="text-xs text-slate-400 flex-shrink-0">{t("dashboard.race.daysShort", {days: Math.max(0, Math.ceil((new Date(nextRace.raceDate + "T00:00:00").getTime() - today.getTime()) / 86400000))})}</span>
+            <span className="text-xs text-fg-muted flex-shrink-0">{t("dashboard.race.daysShort", {days: Math.max(0, Math.ceil((new Date(nextRace.raceDate + "T00:00:00").getTime() - today.getTime()) / 86400000))})}</span>
           </button>
+        )}
+        {racePhase?.phase === "raceWeek" && isPremium && (
+          <div className="mt-3 pt-3 border-t border-accent/20 flex flex-wrap justify-end gap-1">
+            <RaceBriefingLink variant="link" plan={plan} settings={settings} participations={races?.participations || []} runs={runs} today={todayStr}/>
+            <PacingPlanLink variant="link" distanceKm={racePhase.race.km} goalSec={Number(settings.goalSec)} runs={runs}
+              elevation={Number(settings.raceElevation) || 0}/>
+          </div>
         )}
         </>
         ) : (
-          <button onClick={() => goTab("plan")} className="w-full text-left">
-            <p className="text-orange-300 text-xs font-semibold uppercase tracking-widest mb-1">{t("dashboard.race.title")}</p>
+          <div>
+            <Eyebrow className="mb-1">{t("dashboard.race.setupLabel")}</Eyebrow>
             <p className="font-semibold">{t("dashboard.race.setupTitle")}</p>
-            <p className="text-slate-400 text-sm mt-1">{t("dashboard.race.setupHint")}</p>
-          </button>
+            <p className="text-fg-muted text-sm mt-1">{t("dashboard.race.setupHint")}</p>
+            <Button className="mt-4" onClick={() => goTab("plan")}>{t("dashboard.setUpPlan")}</Button>
+          </div>
         )}
-      </div>
+      </Card>
       )}
 
       {phase?.recovery && <SoreRow onOpen={() => setSoreOpen(true)}/>}
 
-      <div className="grid grid-cols-3 gap-3">
-        {statCards.map(card => (
-          <div key={card.l} className="bg-slate-800 rounded-xl p-3">
-            <card.I size={15} className={card.c}/>
-            <p className={"text-xl font-bold mt-1 leading-tight " + card.c}>{card.v}</p>
-            <p className="text-slate-400 text-xs">{card.l}</p>
-          </div>
-        ))}
-      </div>
-
-      {!stretch && openStretch && !recorderOpen && (
-        <button onClick={() => openStretch()}
-          className="w-full bg-slate-800 rounded-xl p-3 flex items-center gap-3 text-left hover:bg-slate-700/70 transition-colors">
-          <PersonStanding size={20} className="text-teal-400 flex-shrink-0"/>
-          <div className="flex-1 min-w-0">
-            <p className="flex items-center gap-2 text-sm font-semibold">{t("stretch.home.title")}</p>
-            <p className="text-xs text-slate-400 truncate">{(n => n > 0 ? t("stretch.sheet.week", { count: n }) : t("stretch.home.sub"))(stretchesThisWeek(stretchLog, today))}</p>
-          </div>
-          <ChevronRight size={16} className="text-slate-500 flex-shrink-0"/>
-        </button>
-      )}
-
-      {nb && (
-        <button onClick={() => goProgress("badges")}
-          className="w-full bg-slate-800 rounded-xl p-3 flex items-center gap-3 text-left hover:bg-slate-700/70 transition-colors">
-          <Award size={20} className="text-orange-400 flex-shrink-0"/>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs text-slate-400">{t("dashboard.nextBadge")}</p>
-            <p className="text-sm font-semibold truncate">{nb.label + (nb.hint ? " · " + nb.hint : "")}</p>
-            <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden mt-1.5">
-              <div className="h-full bg-gradient-to-r from-orange-500 to-amber-400 rounded-full" style={{width: Math.round(nb.progress * 100) + "%"}}/>
-            </div>
-          </div>
-          <ChevronRight size={16} className="text-slate-600 flex-shrink-0"/>
-        </button>
-      )}
-
-      {overdueShown.length > 0 && (
-        <div className="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-4">
-          <div className="flex items-start gap-2.5">
-            <CalendarClock size={18} className="text-amber-300 flex-shrink-0 mt-0.5"/>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-amber-100">{t("dashboard.overdue.title", {count: overdue.length})}</p>
-              <p className="text-xs text-slate-400 mt-0.5 leading-snug">{t("dashboard.overdue.subtitle")}</p>
-            </div>
-          </div>
-          {showOverdueCoachIntro && (
-            <div ref={overdueCoachIntroRef} className="mt-3 flex items-start gap-2.5 rounded-xl bg-slate-900/60 p-3">
-              <CoachAvatar chip size={13} className="w-6 h-6 mt-0.5"/>
-              <p className="text-xs text-slate-400 leading-snug">{t("dashboard.overdue.coachIntro")}</p>
-            </div>
-          )}
-          <div className="mt-3 space-y-2">
-            {overdueShown.map(s => (
-              <div key={s.id} className="flex items-center gap-2 rounded-xl bg-slate-800/70 px-3 py-2">
-                <div className="min-w-0 flex-1">
-                  <p className={"text-[11px] font-bold uppercase tracking-wide " + sessionTypeClass(s.type, TCLR)}>
-                    {t("common.types." + s.type, {defaultValue: s.type})}
-                  </p>
-                  <p className="text-xs text-slate-300 truncate">{describeSession(s)}</p>
-                  <p className="text-[11px] text-slate-500">{fmt.sht(s.date) + " · " + s.km + " km"}</p>
-                </div>
-                {overdueLinkable.has(s.id) && (
-                  <button
-                    onClick={() => setReconciling(s)}
-                    aria-label={t("dashboard.session.alreadyRan")} title={t("dashboard.session.alreadyRan")}
-                    className="flex-shrink-0 p-2 rounded-lg border border-orange-500/40 bg-orange-500/10 hover:bg-orange-500/20 text-orange-200 transition-colors">
-                    <Link2 size={15}/>
-                  </button>
-                )}
-                <button
-                  onClick={() => {
-                    track("overdue_resolved", {action: "done"});
-                    toggleSess(s.wNum, s.id);
-                    showToast(t("dashboard.overdue.markedDone"), "ok", {label: t("common.undo"), onClick: () => toggleSess(s.wNum, s.id)});
-                  }}
-                  aria-label={t("common.done")} title={t("common.done")}
-                  className="flex-shrink-0 p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors">
-                  <Check size={15}/>
-                </button>
-                <button
-                  onClick={() => {
-                    track("overdue_resolved", {action: "skip"});
-                    skipSess(s.wNum, s.id);
-                    showToast(t("dashboard.overdue.markedSkipped"), "ok", {label: t("common.undo"), onClick: () => skipSess(s.wNum, s.id)});
-                  }}
-                  aria-label={t("common.skip")} title={t("dashboard.session.skipTitle")}
-                  className="flex-shrink-0 p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-slate-200 transition-colors">
-                  <X size={15}/>
-                </button>
-              </div>
-            ))}
-          </div>
-          {overdue.length > overdueShown.length && (
-            <button onClick={() => goTab("plan")}
-              className="mt-2 flex items-center gap-0.5 text-xs text-slate-400 hover:text-slate-200 transition-colors">
-              {t("dashboard.overdue.more", {count: overdue.length - overdueShown.length})}<ChevronRight size={13}/>
-            </button>
-          )}
-          <button
-            onClick={() => { track("overdue_resolved", {action: "coach"}); openCoach(null, "dashboard"); }}
-            className="w-full mt-3 flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-100 py-2.5 rounded-xl text-sm font-semibold transition-colors">
-            <CoachAvatar chip size={15}/>{t("dashboard.overdue.adjust")}
-          </button>
-        </div>
-      )}
-
       {confirmed ? (
         <div>
-          <p className="text-emerald-300 text-xs font-bold uppercase tracking-widest mb-2">
-            {t("dashboard.session.confirm.kicker")}
-          </p>
-          <div className="border-2 border-emerald-500/40 bg-emerald-500/10 rounded-2xl p-4 animate-slide-up">
+          <Eyebrow tone="ok" className="mb-2">{t("dashboard.session.confirm.kicker")}</Eyebrow>
+          <div className="border-2 border-ok/40 bg-ok/10 rounded-2xl p-4 animate-slide-up">
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-emerald-500 text-slate-900 flex items-center justify-center flex-shrink-0 animate-pop" aria-hidden>
+              <span className="w-8 h-8 rounded-full bg-ok text-on-accent flex items-center justify-center flex-shrink-0 animate-pop" aria-hidden>
                 <Check size={17} strokeWidth={3}/>
               </span>
               <div className="min-w-0" role="status">
-                <p className="text-sm text-white leading-snug">
+                <p className="text-sm text-fg leading-snug">
                   {t(confirmed.skipped ? "dashboard.session.confirm.skipped" : "dashboard.session.confirm.done", {title: confirmed.title})}
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">{confirmed.meta}</p>
+                <p className="text-xs text-fg-muted mt-0.5">{confirmed.meta}</p>
               </div>
             </div>
             <div className="flex justify-center mt-3">
-              <button onClick={undoConfirmed}
-                className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300 hover:text-emerald-200 transition-colors">
-                <RotateCcw size={13}/>{t("common.undo")}
-              </button>
+              <Button variant="ghost" size="sm" onClick={undoConfirmed}><RotateCcw size={13}/>{t("common.undo")}</Button>
             </div>
           </div>
         </div>
       ) : nextSess ? (
         <div>
-          <p className="text-orange-300 text-xs font-bold uppercase tracking-widest mb-2">
-            {nextIsToday ? t("dashboard.session.today") : t("dashboard.session.upNext")}
-          </p>
+          <Eyebrow className="mb-2">{nextIsToday ? t("dashboard.session.today") : t("dashboard.session.upNext")}</Eyebrow>
           <div key={"sess-" + advanced}
             className={"border-2 rounded-2xl p-4 " + (advanced ? "animate-slide-up " : "") + sessionTypeClass(nextSess.type, TBG)}>
+            {/* oxlint-disable-next-line local/no-raw-button -- the session summary block is the control */}
             <button onClick={() => goTab("plan")} className="w-full text-left group" title={t("dashboard.session.viewInPlan")}>
               <div className="flex items-start justify-between gap-2">
-                <span className={"text-xs font-bold uppercase tracking-wide " + sessionTypeClass(nextSess.type, TCLR)}>
-                  {t("common.types." + nextSess.type, {defaultValue: nextSess.type})}
+                <span className={"text-xs font-bold " + sessionTypeClass(nextSess.type, TCLR)}>
+                  {t(sessionTypeKey(nextSess), {defaultValue: nextSess.type})}
                 </span>
-                <ChevronRight size={16} className="text-slate-500 group-hover:text-slate-300 transition-colors flex-shrink-0 mt-0.5"/>
+                <ChevronRight size={16} className="text-fg-faint group-hover:text-fg-subtle transition-colors flex-shrink-0 mt-0.5"/>
               </div>
-              <p className="text-white text-base font-medium mt-1 leading-snug">{describeSession(nextSess)}</p>
-              <p className="text-slate-400 text-xs mt-2">
+              <p className="text-fg text-base font-medium mt-1 leading-snug">{describeSession(nextSess)}</p>
+              <p className="text-fg-muted text-xs mt-2">
                 {fmt.sht(nextSess.date) + " · " + sessionMeta(nextSess)}
               </p>
             </button>
             <HRTarget type={nextSess.type} settings={settings} openSettings={openSettings}/>
-            <button onClick={() => setShowSteps(v => !v)}
-              className="mt-2 flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors">
+            <TextButton size="xs" strong underline={false} className="mt-2 flex items-center gap-1" onClick={() => setShowSteps(v => !v)}>
               <ChevronRight size={12} className={"transition-transform " + (showSteps ? "rotate-90" : "")}/>
               {t("dashboard.session.howItUnfolds")}
-            </button>
+            </TextButton>
             {showSteps && (
-              <div className="mt-2 space-y-1.5 border-l-2 border-slate-700 pl-3">
+              <div className="mt-2 space-y-1.5 border-l-2 border-line pl-3">
+                <p className="text-xs text-fg-subtle leading-snug">{t("common.typeHints." + nextSess.type, {defaultValue: ""})}</p>
                 {sessionSteps(nextSess).map(st => (
-                  <p key={st.label} className="text-xs text-slate-400 leading-snug">
-                    <span className="text-slate-300 font-semibold">{st.label}: </span>{st.detail}
+                  <p key={st.label} className="text-xs text-fg-muted leading-snug">
+                    <span className="text-fg-subtle font-semibold">{st.label}: </span>{st.detail}
                   </p>
                 ))}
               </div>
             )}
-            {/* Same two verbs, same wiring as the plan row (PlanSessionRow):
-                Start run opens the recorder, Log it fills in a run already done.
-                Ticking off without logging anything stays available, quieter. */}
+            {/* The same two verbs as the plan row (PlanSessionRow): Start run opens the recorder,
+                I did it asks how the done session gets recorded (DidItSheet). */}
             <div className="flex gap-2 mt-3">
-              {canRecordSession(nextSess) && <button
+              {canRecordSession(nextSess) && <Button className="flex-1"
                 onClick={() => nextSess.type === "OTHER"
                   ? openIndoor?.({ wNum: nextSess.wNum, sId: nextSess.id, activity: sessionRecorderActivity(nextSess) })
-                  : openTracker?.({ wNum: nextSess.wNum, sId: nextSess.id })}
-                className="flex-1 flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                  : openTracker?.({ wNum: nextSess.wNum, sId: nextSess.id })}>
                 <Play size={15}/>{t("dashboard.session.startRun")}
-              </button>}
-              <button
-                onClick={() => goLog(planSessionPrefill(nextSess, nextSess.wNum))}
-                className="flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors">
-                <PenLine size={15}/>{t("dashboard.session.logIt")}
-              </button>
+              </Button>}
+              <Button variant="secondary" className="flex-1" onClick={() => setDidIt(nextSess)}><Check size={15}/>{t("log.didIt.button")}</Button>
             </div>
-            <div className="flex gap-4 mt-2.5 justify-center">
-              {canMarkDone && (
-                <button
-                  onClick={() => settleSess(nextSess, false)}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors">
-                  <Check size={13}/>{t("dashboard.session.markDone")}
-                </button>
-              )}
-              <button
-                onClick={() => settleSess(nextSess, true)}
-                className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors"
-                title={t("dashboard.session.skipTitle")}>
-                <X size={13}/>{t("common.skip")}
-              </button>
-            </div>
-            {/* Ran it already, on some other day? Name the run instead of being
-                told to come back tomorrow. */}
-            {nextCandidates.length > 0 ? (
-              <button onClick={() => setReconciling(nextSess)}
-                className="mt-2.5 w-full py-2 rounded-xl border border-orange-500/40 bg-orange-500/10 hover:bg-orange-500/20 text-orange-200 text-xs font-semibold transition-colors">
-                {t("dashboard.session.alreadyRan")}
-              </button>
-            ) : !canMarkDone && (
-              <p className="mt-2.5 text-center text-xs text-slate-500 leading-snug">
-                {t("dashboard.session.markDoneLocked", {date: fmt.sht(nextSess.date)})}
-              </p>
-            )}
+            <p className="mt-2.5 text-center text-xs text-fg-faint">
+              {t("dashboard.session.notToday")}{" "}
+              <TextButton strong underline={false} onClick={() => settleSess(nextSess, true)} title={t("dashboard.session.skipTitle")}>
+                {t("common.skip")}
+              </TextButton>
+            </p>
           </div>
         </div>
       ) : raceDay ? (
         <RaceDayPlanRow upcoming={!!raceDayRace} onClick={planRaceDay}/>
-      ) : !plan ? (
-        <div className="bg-slate-800 rounded-xl p-5 text-center space-y-3">
-          <p className="text-slate-400 text-sm">{t("dashboard.noPlan")}</p>
-          <button
-            onClick={() => goTab("plan")}
-            className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors">
-            {t("dashboard.setUpPlan")}
-          </button>
-        </div>
+      ) : !plan && !hasRace ? null : !plan ? (
+        <Card padding="lg" className="text-center space-y-3">
+          <p className="text-fg-muted text-sm">{t("dashboard.noPlan")}</p>
+          <Button onClick={() => goTab("plan")}>{t("dashboard.setUpPlan")}</Button>
+        </Card>
       ) : afterRace ? null : (
-        <div className="bg-slate-800 rounded-xl p-4 text-center text-slate-400 text-sm">{t("dashboard.allSessionsDone")}</div>
+        <Card className="text-center text-fg-muted text-sm">{t("dashboard.allSessionsDone")}</Card>
       )}
 
-      {plan && !afterRace && (
-        <button onClick={() => openCoach(null, "dashboard")}
-          className="w-full bg-slate-800 rounded-xl p-3.5 flex items-center gap-3 text-left hover:bg-slate-700/70 transition-colors">
-          <CoachAvatar chip size={18}/>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold">{t("dashboard.coach.title")}</p>
-            <p className="text-xs text-slate-400">{t("dashboard.coach.subtitle")}</p>
-          </div>
-          <ChevronRight size={16} className="text-slate-600 flex-shrink-0"/>
-        </button>
+      {/* One slot for whatever needs attention most (`slot`); the rest waits its turn. */}
+      {slot === "dates" && <RaceDateChanges changes={dateChanges} onApply={applyRaceDateChange} onKeep={keepRaceDate}/>}
+      {slot === "raceLink" && linkAsk && (
+        <RaceWeekLinkCard key={linkAsk.key} date={linkAsk.date} days={linkAsk.days} showToast={showToast}
+          onSeen={() => spendLinkAsk("seen")} onSent={() => spendLinkAsk("sent")}
+          onDismiss={() => { spendLinkAsk("declined"); setLinkAsk(null); }}/>
       )}
+      {slot === "watchConnect" && settings.watchBrand && (
+        <WatchConnectCard brand={settings.watchBrand}
+          onSeen={spendWatchNudge}
+          onDismiss={() => setWatchNudge(false)}
+          onOpen={() => { setWatchNudge(false); openSettings("integrations"); }}/>
+      )}
+      {slot === "update" && update && <UpdateCard update={update} recorderOpen={recorderOpen} onDismiss={() => setSetAsideUpdate(update)}/>}
+      {slot === "review" && reviewCard && <ReviewCard {...reviewCard}/>}
+      {slot === "weekReview" && reviewWeek && openWeekReview && saveSettings && (
+        <WeekReviewCard onOpen={() => openWeekReview(reviewWeek)}
+          onDismiss={() => saveSettings({ ...settings, weeklyReviewSeen: reviewWeek })}/>
+      )}
+      {slot === "coachSignal" && signal && signal.kind !== "overdue" && signalSeen && saveSettings && (
+        <CoachSignalCard signal={signal} onOpen={askCoach}
+          onDismiss={() => { track("coach_signal", {kind: signal.kind, action: "dismissed"}); saveSettings({...settings, coachSignalSeen: signalSeen}); }}/>
+      )}
+      {slot === "groupNews" && heldGroupNews && spendGroupNews && openRaceGroup && (
+        <GroupNewsCard key={heldGroupNews.key} item={heldGroupNews} publicName={publicName}
+          goalSec={(races?.participations || []).find(p => p.editionId === heldGroupNews.editionId)?.goalSec ?? null}
+          onSeen={() => spendGroupNews(heldGroupNews.editionId)} onOpenRace={openRaceGroup}
+          onNameSaved={onPublicNameSaved ?? (() => {})} showToast={showToast}/>
+      )}
+      {slot === "year" && yearCard != null && openYearStory && (
+        <YearStoryCard year={yearCard} onSeen={spendYear}
+          onOpen={() => { spendYear(); setYearGone(true); openYearStory(yearCard); }}
+          onDismiss={() => { spendYear(); setYearGone(true); }}/>
+      )}
+      {slot === "fieldIntro" && saveSettings && (
+        <FieldIntroCard candidates={fieldIntro} publicName={publicName}
+          goals={Object.fromEntries((races?.participations || []).filter(p => p.editionId).map(p => [String(p.editionId), p.goalSec ?? null]))}
+          onSeen={() => { if (settings.raceFieldIntroSeen !== true) saveSettings({ ...settings, raceFieldIntroSeen: true }); }}
+          onNameSaved={name => onPublicNameSaved?.(name)} showToast={showToast}/>
+      )}
+      {slot === "garminIntro" && saveSettings && (
+        <GarminIntroCard
+          onSeen={() => { if (settings.garminIntroSeen !== true) saveSettings({ ...settings, garminIntroSeen: true }); }}
+          onConnect={() => { setGarminIntro("gone"); openSettings("integrations"); }}
+          onDismiss={() => setGarminIntro("gone")}/>
+      )}
+      {slot === "stretch" && stretch && openStretch && saveSettings && (
+        <StretchBanner suggestion={stretch} onStart={() => openStretch(stretch)}
+          onDismiss={() => {
+            saveSettings({ ...settings, stretchDismissed: todayStr });
+            showToast(t("stretch.banner.dismissed"), "ok", { label: t("stretch.banner.settings"), onClick: () => openSettings("training") });
+          }}/>
+      )}
+
+      {slot === "overdue" && (
+        <Card variant="warn">
+          <div className="flex items-start gap-2.5">
+            <CalendarClock size={18} className="text-warn-fg flex-shrink-0 mt-0.5"/>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-warn-fg-pale">{t("dashboard.overdue.title", {count: overdue.length})}</p>
+              <p className="text-xs text-fg-muted mt-0.5 leading-snug">{t("dashboard.overdue.subtitle")}</p>
+            </div>
+          </div>
+          {showOverdueCoachIntro && (
+            <div ref={overdueCoachIntroRef}>
+              <Card variant="inset" className="mt-3 flex items-start gap-2.5">
+                <CoachAvatar chip size={13} className="w-6 h-6 mt-0.5"/>
+                <p className="text-xs text-fg-muted leading-snug">{t("dashboard.overdue.coachIntro")}</p>
+              </Card>
+            </div>
+          )}
+          <div className="mt-3 space-y-2">
+            {overdueShown.map(s => (
+              <div key={s.id} className="flex items-center gap-2 rounded-xl bg-surface/70 px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className={"text-2xs font-bold " + sessionTypeClass(s.type, TCLR)}>
+                    {t(sessionTypeKey(s), {defaultValue: s.type})}
+                  </p>
+                  <p className="text-xs text-fg-subtle truncate">{describeSession(s)}</p>
+                  <p className="text-2xs text-fg-faint">{fmt.sht(s.date) + " · " + s.km + " km"}</p>
+                </div>
+                {overdueLinkable.has(s.id) && (
+                  <Button variant="tint" iconOnly className="shrink-0"
+                    onClick={() => setReconciling(s)}
+                    aria-label={t("dashboard.session.alreadyRan")} title={t("dashboard.session.alreadyRan")}>
+                    <Link2 size={15}/>
+                  </Button>
+                )}
+                <Button variant="secondary" iconOnly className="shrink-0"
+                  onClick={() => {
+                    track("overdue_resolved", {action: "done"});
+                    toggleSess(s.wNum, s.id);
+                    showToast(t("dashboard.overdue.markedDone"), "ok", {label: t("common.undo"), onClick: () => toggleSess(s.wNum, s.id)});
+                  }}
+                  aria-label={t("common.done")} title={t("common.done")}>
+                  <Check size={15}/>
+                </Button>
+                <Button variant="secondary" iconOnly className="shrink-0"
+                  onClick={() => {
+                    track("overdue_resolved", {action: "skip"});
+                    skipSess(s.wNum, s.id);
+                    showToast(t("dashboard.overdue.markedSkipped"), "ok", {label: t("common.undo"), onClick: () => skipSess(s.wNum, s.id)});
+                  }}
+                  aria-label={t("common.skip")} title={t("dashboard.session.skipTitle")}>
+                  <X size={15}/>
+                </Button>
+              </div>
+            ))}
+          </div>
+          {overdue.length > overdueShown.length && (
+            <TextButton size="xs" underline={false} className="mt-2 flex items-center gap-0.5" onClick={() => goTab("plan")}>
+              {t("dashboard.overdue.more", {count: overdue.length - overdueShown.length})}<ChevronRight size={13}/>
+            </TextButton>
+          )}
+          <Button variant="secondary" fullWidth className="mt-3"
+            onClick={() => {
+              track("overdue_resolved", {action: "change"});
+              if (openChangePlan) openChangePlan("overdue"); else openCoach(null, "dashboard");
+            }}>
+            <CoachAvatar size={16} className="text-accent-fg"/>{t("dashboard.overdue.adjust")}
+          </Button>
+          {signal?.kind === "overdue" && (
+            <Button variant="ghost" size="sm" fullWidth className="mt-2" onClick={askCoach}>{t("coach.signal.overdueCta")}</Button>
+          )}
+        </Card>
+      )}
+
+      <WeekStripCard plan={plan} runs={runs} today={today}>
+        {nb && (
+          // oxlint-disable-next-line local/no-raw-button -- footer row inside the week card
+          <button onClick={() => goProgress("badges")}
+            className="w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-line/60 hover:bg-raised/40 transition-colors">
+            <Award size={18} className="text-accent-fg flex-shrink-0"/>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm truncate">
+                <span className="text-fg-muted">{t("dashboard.nextBadge")} · </span>
+                <span className="font-semibold">{nb.label}</span>
+                {nb.hint && <span className="text-fg-muted">{" · " + nb.hint}</span>}
+              </p>
+              <div className="h-1 bg-raised rounded-full overflow-hidden mt-1.5">
+                <div className="h-full bg-gradient-to-r from-accent to-warn-bright rounded-full" style={{width: Math.round(nb.progress * 100) + "%"}}/>
+              </div>
+            </div>
+            <ChevronRight size={16} className="text-fg-dim flex-shrink-0"/>
+          </button>
+        )}
+        {slot !== "stretch" && openStretch && !recorderOpen && (
+          // oxlint-disable-next-line local/no-raw-button -- footer row inside the week card
+          <button onClick={() => openStretch()}
+            className="w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-line/60 hover:bg-raised/40 transition-colors">
+            <PersonStanding size={20} className="text-stretch-bright flex-shrink-0"/>
+            <div className="flex-1 min-w-0">
+              <p className="flex items-center gap-2 text-sm font-semibold">{t("stretch.home.title")}</p>
+              <p className="text-xs text-fg-muted truncate">{(n => n > 0 ? t("stretch.sheet.week", { count: n }) : t("stretch.home.sub"))(stretchesThisWeek(stretchLog, today))}</p>
+            </div>
+            <ChevronRight size={16} className="text-fg-faint flex-shrink-0"/>
+          </button>
+        )}
+      </WeekStripCard>
 
       {runs.length > 0 && (
         <div>
           <div className="flex items-center justify-between mb-2">
-            <p className="text-slate-500 text-xs uppercase tracking-widest">{t("dashboard.recentRuns")}</p>
+            <Eyebrow tone="muted">{t("dashboard.recentRuns")}</Eyebrow>
             {runs.length > 3 && (
-              <button onClick={() => goProgress("log")}
-                className="text-xs text-orange-400 hover:text-orange-300 flex items-center gap-0.5 transition-colors">
+              <TextButton tone="accent" size="xs" underline={false} className="flex items-center gap-0.5" onClick={() => goProgress("log")}>
                 {t("dashboard.viewAll")}<ChevronRight size={13}/>
-              </button>
+              </TextButton>
             )}
           </div>
           <div className="space-y-2">
@@ -646,16 +766,14 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       )}
 
       {!runs.length && (
-        <div className="bg-slate-800 rounded-xl p-6 text-center space-y-2">
-          <Activity size={32} className="mx-auto text-slate-700"/>
-          <p className="text-sm text-slate-400">{t("dashboard.empty.noRuns")}</p>
-          <p className="text-xs text-slate-400">{t("dashboard.empty.hint")}</p>
-          {!plan && (
-            <p className="text-xs text-slate-400 pt-2 border-t border-slate-700/50">
-              {t("dashboard.empty.restore")}
-            </p>
-          )}
-        </div>
+        <Card padding="lg" className="text-center space-y-2">
+          <Activity size={32} className="mx-auto text-fg-dim"/>
+          <p className="text-sm text-fg-muted">{t("dashboard.empty.noRuns")}</p>
+          <p className="text-xs text-fg-muted">{t("dashboard.empty.hint")}</p>
+          <TextButton size="xs" onClick={() => openSettings("integrations")}>
+            {t("progress.history.bringRuns")}
+          </TextButton>
+        </Card>
       )}
 
       {soreOpen && (
@@ -676,6 +794,16 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
             if (run) settleRace?.(run.id, run.durationSec || null);
           }}
           onClose={() => setReconcilingRace(false)}/>
+      )}
+
+      {didIt && (
+        <DidItSheet session={didIt} canTick={didIt.date <= todayStr} hasSavedRuns={candidateRuns(plan, didIt, runs).length > 0}
+          onPick={choice => {
+            if (choice === "details") goLog(planSessionPrefill(didIt, didIt.wNum));
+            else if (choice === "saved") setReconciling(didIt);
+            else settleSess(didIt, false);
+          }}
+          onClose={() => setDidIt(null)}/>
       )}
 
       {reconciling && (

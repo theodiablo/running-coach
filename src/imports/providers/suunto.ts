@@ -22,6 +22,11 @@ const oauth = makeCloudOauth({
 export const suuntoEnabled = oauth.enabled;
 export const completeSuuntoAuth = oauth.completeAuth;
 
+// Account deletion cascades the stored grant away, so tell Suunto first (best effort, never throws).
+export async function deregisterSuunto(): Promise<void> {
+  if (suuntoEnabled) await oauth.invoke({ action: "disconnect" }).catch(() => null);
+}
+
 const EXT_PREFIX = "suunto:";
 // While runs await a save the cursor can't move, so a scan stops at the first page
 // that makes no progress; the cap only fast-forwards quiet history (those pages ack
@@ -101,7 +106,7 @@ export function suuntoWorkoutToRun(w: SyncWorkout, fitB64: string | null): Impor
   // Calendar date in the WATCH-local clock, consistent across both branches —
   // the parser's date is phone-local, which disagrees near midnight when the
   // run happened in another timezone (and would miss plan auto-tick).
-  // eslint-disable-next-line seams/no-iso-date-slice -- shifted by the run's own UTC offset first
+  // oxlint-disable-next-line seams/no-iso-date-slice -- shifted by the run's own UTC offset first
   const localDate = (utcMs: number) => new Date(utcMs + (offsetMin ?? 0) * 60_000).toISOString().slice(0, 10);
 
   if (fitB64) {
@@ -221,7 +226,7 @@ async function fetchWorkoutRun(w: SyncWorkout): Promise<ImportedRun | null | "tr
       const fails = readFitFails();
       fails[w.key] = (fails[w.key] || 0) + 1;
       writeFitFails(fails);
-      if (fails[w.key] >= FIT_FAIL_LIMIT) {
+      if (fails[w.key]! >= FIT_FAIL_LIMIT) {
         console.warn("suunto fit given up after repeated failures", w.key);
         const run = suuntoWorkoutToRun(w, null);
         cacheRun(w.key, run);
@@ -349,7 +354,8 @@ export const suuntoProvider: ImportProvider = {
   isConnected: async () => {
     if (!suuntoEnabled) return false;
     const res = await oauth.invoke<{ connected?: boolean }>({ action: "status" });
-    return !!res?.connected;
+    if (!res) throw new Error("status call failed");
+    return !!res.connected;
   },
   connect: oauth.connect,
   disconnect: () => {

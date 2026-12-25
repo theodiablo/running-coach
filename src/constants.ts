@@ -55,10 +55,17 @@ export const UNSYNCED_STATE_KEY = "rc_unsynced_state";
 // fails at cold start; reconciled against the live row on reconnect (db.ts).
 export const OFFLINE_STATE_KEY = "rc_offline_state";
 
+// localStorage: run ids whose public card pages could not be removed when the run was deleted ({userId, runIds}).
+// Drained by the card sweep with no age floor; cleared on sign-out (docs/share-link.md, "Stopping it").
+export const PENDING_CARD_REMOVALS_KEY = "rc_card_removals";
+
 // localStorage flag: the one-time Android battery-optimization nudge was shown
 // (the OS killing the app mid-run is the #1 cause of lost recordings). Once per
 // install, mirrors the other one-shot recording prompts above.
 export const BATTERY_NUDGE_KEY = "rc_battery_nudge";
+
+// localStorage: the Races tab's Find filters. Per-device, NOT synced: a browsing convenience.
+export const RACE_FILTERS_KEY = "rc_race_filters";
 
 // localStorage flag: last "share this run" choice. Per-device, NOT synced: a synced
 // "on" would put a run on the air from a device the user never armed. The ONE sharing
@@ -100,6 +107,8 @@ export const REC_NOTIF_ASKED_KEY = "rc_rec_notif_asked";
 // on THIS install, and disclosure shown once. A synced preference never assumes a grant.
 export const SESSION_NOTIF_AUTH_KEY = "rc_session_notif_auth";
 export const SESSION_NOTIF_DISCLOSED_KEY = "rc_session_notif_disclosed";
+// The day the reminder ladder started counting on this device (docs/reminders.md, "The ladder").
+export const REMINDER_LADDER_SINCE_KEY = "rc_reminder_ladder_since";
 
 // localStorage flag: asked once for ACCESS_BACKGROUND_LOCATION (declared in the main
 // manifest), only after foreground fine location is granted. Once per
@@ -154,6 +163,9 @@ export const HK_AUTH_KEY = "rc_hk_auth";
 // must match byte-for-byte even from the Capacitor shell (capacitor://localhost).
 export const WEB_APP_ORIGIN = "https://run.camboulive.solutions";
 
+// The address printed on every share card (docs/share-link.md): untranslated, no src, nothing per run.
+export const SHARE_ADDRESS = "run.camboulive.solutions/get";
+
 // Public privacy policy (static page in public/privacy.html, served at the site
 // root). Linked from the disclosure + login screen and required by the app stores
 // for background-location apps.
@@ -162,6 +174,8 @@ export const PRIVACY_URL = WEB_APP_ORIGIN + "/privacy.html";
 // Public health & safety / medical disclaimer (static page in public/disclaimer.html).
 // Linked from the in-app onboarding disclaimer so the full version is reachable.
 export const DISCLAIMER_URL = WEB_APP_ORIGIN + "/disclaimer.html";
+// Apple's standard licence: the Terms of use link App Review 3.1.2 wants beside a subscription (no custom EULA exists).
+export const APPLE_EULA_URL = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/";
 
 // Mirrors `minimum_password_length` in supabase/config.toml. Sign-up and the
 // Settings -> Account password form both validate against it so a rejection
@@ -179,15 +193,20 @@ export const DISCLAIMER_VERSION = "2026-06-1";
 // prompt (see UpdatePrompt.tsx) and by every "get the Android app" CTA.
 // Per-device: the latest_version whose in-app update card was dismissed.
 export const UPDATE_DISMISSED_KEY = "rc_update_dismissed";
+// Per-device: which Play version code the native update dialog was offered for, and how often.
+export const PLAY_UPDATE_PROMPT_KEY = "rc_play_update_prompt";
 
 export const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=solutions.camboulive.run";
 
-// App Store listing for the iOS shell. Empty until the App Store Connect app
-// record exists (Apple assigns the numeric id then) — fill in
-// "https://apps.apple.com/app/id<APPLE_ID>" once known. While empty, the
-// update prompt on iOS shows without a store button rather than dead-linking.
-export const APP_STORE_URL = "";
+// The App Store's numeric app id: the number in the app's App Store Connect URL
+// (appstoreconnect.apple.com/apps/<id>/…). Optional for the shell, which finds it by
+// bundle id once the app is public; web "get the app" links need it.
+export const APP_STORE_ID = "";
+
+// The developer's first name, signing the review card in every language.
+export const DEVELOPER_SIGNATURE = "Théo";
+export const APP_STORE_URL = APP_STORE_ID ? `https://apps.apple.com/app/id${APP_STORE_ID}` : "";
 
 // Public TestFlight opt-in for the iOS beta, surfaced on the marketing landing.
 export const TESTFLIGHT_BETA_URL = "https://testflight.apple.com/join/T73yu15A";
@@ -216,8 +235,8 @@ export const routeSuggestEnabled = !!MAP_KEY;
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // Per session-type text / border-background colour classes.
-export const TCLR = {EASY:"text-emerald-400",TEMPO:"text-yellow-400",INTERVALS:"text-orange-400",LONG:"text-sky-400",RACE:"text-red-400",WALK:"text-cyan-400",OTHER:"text-violet-400"};
-export const TBG  = {EASY:"border-emerald-500/30 bg-emerald-500/5",TEMPO:"border-yellow-500/30 bg-yellow-500/5",INTERVALS:"border-orange-500/30 bg-orange-500/5",LONG:"border-sky-500/30 bg-sky-500/5",RACE:"border-red-500/30 bg-red-500/5",WALK:"border-cyan-500/30 bg-cyan-500/5",OTHER:"border-violet-500/30 bg-violet-500/5"};
+export const TCLR = {EASY:"text-type-easy",TEMPO:"text-type-tempo",INTERVALS:"text-type-intervals",LONG:"text-type-long",RACE:"text-type-race",WALK:"text-type-walk",OTHER:"text-type-other"};
+export const TBG  = {EASY:"border-type-easy-tint/30 bg-type-easy-tint/5",TEMPO:"border-type-tempo-tint/30 bg-type-tempo-tint/5",INTERVALS:"border-type-intervals-tint/30 bg-type-intervals-tint/5",LONG:"border-type-long-tint/30 bg-type-long-tint/5",RACE:"border-type-race-tint/30 bg-type-race-tint/5",WALK:"border-type-walk-tint/30 bg-type-walk-tint/5",OTHER:"border-type-other-tint/30 bg-type-other-tint/5"};
 
 // Grade-adjust factor: each metre of climb counts as ~VERT_COST extra metres of
 // flat running. Shared by the race predictions and the plan builder so the two
@@ -226,16 +245,18 @@ export const VERT_COST = 8;
 
 // Shared Tailwind class strings for form controls, previously duplicated across
 // several components.
-export const INPUT_CLS = "w-full bg-slate-700 border border-slate-600 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-orange-400 placeholder-slate-500";
-export const LABEL_CLS = "block text-xs text-slate-400 mb-1.5";
+export const INPUT_CLS = "w-full bg-raised border border-line-strong rounded-xl p-3 text-fg text-sm focus:outline-none focus:border-accent-fg placeholder-fg-faint";
+// Swapped, not appended: two border-* utilities tie on specificity, so the last one in the class list needn't win.
+export const INPUT_ERR_CLS = INPUT_CLS.replace("border-line-strong", "border-danger-fg");
+export const LABEL_CLS = "block text-xs text-fg-muted mb-1.5";
 
 // Colored accent bar per run type, shared by the dashboard and history list.
 export const runBarColor = (type: string) => {
-  if (type === "LONG")      return "bg-sky-400";
-  if (type === "TEMPO")     return "bg-yellow-400";
-  if (type === "INTERVALS") return "bg-orange-400";
-  if (type === "RACE")      return "bg-red-400";
-  if (type === "WALK")      return "bg-cyan-400";
-  if (type === "OTHER")     return "bg-violet-400"; // matches TCLR.OTHER
-  return "bg-emerald-400";
+  if (type === "LONG")      return "bg-type-long";
+  if (type === "TEMPO")     return "bg-type-tempo";
+  if (type === "INTERVALS") return "bg-type-intervals";
+  if (type === "RACE")      return "bg-type-race";
+  if (type === "WALK")      return "bg-type-walk";
+  if (type === "OTHER")     return "bg-type-other";
+  return "bg-type-easy";
 };

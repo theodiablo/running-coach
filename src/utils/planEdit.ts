@@ -2,10 +2,8 @@
 // the coach's tools these never refuse on training grounds — `editIssues` runs
 // the shared validator and the editor WARNS; only structural soundness is
 // enforced here. Detail: docs/training-plan.md ("Manual edits").
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedTools from "../../supabase/functions/_shared/coach/tools.mjs";
-// @ts-expect-error Shared Deno/Vitest ESM has no TypeScript declaration file.
-import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.mjs";
+import * as sharedTools from "../../supabase/functions/_shared/coach/tools.ts";
+import * as sharedWeeks from "../../supabase/functions/_shared/coach/weeks.ts";
 import { validatePlan } from "./coachValidation";
 import { fmt } from "./format";
 import { canHoldTraining, inRecovery } from "./recovery";
@@ -96,7 +94,7 @@ export function addSlot(plan: Plan, week: PlanWeek, today: string): string | nul
     .filter(d => canPlaceOn(plan, d, today));
   if (!days.length) return null;
   const busy = new Set(week.sessions.filter(s => !s.skipped).map(s => s.date));
-  return days.find(d => !busy.has(d)) ?? days[0];
+  return days.find(d => !busy.has(d)) ?? days[0]!;
 }
 
 const relocate = (plan: Plan, id: string, date: string) => {
@@ -125,12 +123,11 @@ function shapeFor(p: Plan, type: string, week: PlanWeek, prior: PlanSession | nu
   const long = type === "LONG";
   const variant = long ? "long" : week.phase === "TAPER" ? "shortTaper" : "short";
   const ratio = "run " + fmt.interval(r.runSec) + " / walk " + fmt.interval(r.walkSec);
-  const whole = r.runSec % 60 === 0 && r.walkSec % 60 === 0;
   return {
     ...shape,
     desc: long ? "Long run/walk — " + ratio + ", conversational"
       : "Run/walk — " + ratio + ", " + (variant === "shortTaper" ? "short and relaxed" : "conversational"),
-    sd: { kind: "runwalk", variant, runSec: r.runSec, walkSec: r.walkSec, ...(whole ? { runMin: r.runSec / 60, walkMin: r.walkSec / 60 } : {}) },
+    sd: { kind: "runwalk", variant, runSec: r.runSec, walkSec: r.walkSec },
   };
 }
 
@@ -204,7 +201,7 @@ export function defaultKm(week: PlanWeek | null, type: string): number {
   const pick = pool.filter(s => s.type === type).length ? pool.filter(s => s.type === type) : pool.filter(s => s.type === "EASY");
   if (!pick.length) return 5;
   const kms = pick.map(s => Number(s.km)).sort((a, b) => a - b);
-  return Math.min(MAX_KM, Math.max(MIN_KM, round1(kms[Math.floor(kms.length / 2)])));
+  return Math.min(MAX_KM, Math.max(MIN_KM, round1(kms[Math.floor(kms.length / 2)]!)));
 }
 
 const LIGHTEN = 0.6;

@@ -400,6 +400,11 @@ describe.each(ANCHORS)("buildPlan output passes the shared validator (%s)", (_an
     ["10k, 9 weeks, from scratch", weeksOut(9), 3000, 10, {}],
     ["10k, 8 weeks, trained (credit)", weeksOut(8), 3000, 10, { recentRuns: trainedRuns() }],
     ["half, 12 weeks, trained (credit)", weeksOut(12), 6600, 21.1, { recentRuns: trainedRuns() }],
+    // Closer than the 3 taper weeks: the runway is never padded past race day.
+    ["5k, 4 days", dayAfter(anchor, 4), 1500, 5, {}],
+    ["half, 11 days", dayAfter(anchor, 11), 6600, 21.1, {}],
+    ["10k, 18 days, regular (self-reported)", dayAfter(anchor, 18), 3000, 10, { level: "regular" }],
+    ["half, 25 days", dayAfter(anchor, 25), 6600, 21.1, {}],
   ];
   const styles = ["balanced", "polarized", "runwalk", "lowfreq", "hansons"];
 

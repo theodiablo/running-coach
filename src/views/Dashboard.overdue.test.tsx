@@ -65,7 +65,7 @@ describe("Dashboard overdue card", () => {
   it("ticks the freshest overdue session with the right week and id", () => {
     const props = renderDash(planOf([sess("older", "2026-03-05"), sess("newer", "2026-03-08")]));
     // Most recent first, so the first row is the freshest miss.
-    fireEvent.click(screen.getAllByRole("button", {name: "Done"})[0]);
+    fireEvent.click(screen.getAllByRole("button", {name: "Done"})[0]!);
     expect(props.toggleSess).toHaveBeenCalledWith(1, "newer");
   });
 
@@ -79,6 +79,14 @@ describe("Dashboard overdue card", () => {
     const props = renderDash(planOf([sess("missed", "2026-03-08")]));
     fireEvent.click(screen.getByRole("button", {name: /Adjust my plan/}));
     expect(props.openCoach).toHaveBeenCalledWith(null, "dashboard");
+  });
+
+  it("opens the same Change my plan sheet as the Plan tab when the hub offers it", () => {
+    const openChangePlan = vi.fn();
+    const props = renderDash(planOf([sess("missed", "2026-03-08")]), {openChangePlan});
+    fireEvent.click(screen.getByRole("button", {name: /Adjust my plan/}));
+    expect(openChangePlan).toHaveBeenCalledWith("overdue");
+    expect(props.openCoach).not.toHaveBeenCalled();
   });
 
   it("keeps showing the next upcoming session alongside the backlog", () => {
@@ -103,7 +111,7 @@ describe("Dashboard overdue card", () => {
 
     renderDash(seven);
     expect(shown()).toHaveLength(1);
-    expect(shown()[0][1]).toEqual({count: 7});
+    expect(shown()[0]![1]).toEqual({count: 7});
 
     // A tab switch or the header brand-mark reset remounts Dashboard; the same
     // backlog must not be counted again.
@@ -115,7 +123,7 @@ describe("Dashboard overdue card", () => {
     cleanup();
     renderDash(planOf(["01", "02", "03", "04", "05", "06"].map(d => sess("s" + d, "2026-03-" + d))));
     expect(shown()).toHaveLength(2);
-    expect(shown()[1][1]).toEqual({count: 6});
+    expect(shown()[1]![1]).toEqual({count: 6});
   });
 
   describe("first-backlog coach explainer", () => {

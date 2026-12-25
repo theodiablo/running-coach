@@ -15,19 +15,19 @@ type GuidedWorkoutPanelProps = {
 };
 
 const KIND_CLR: Record<string, string> = {
-  warmup: "text-emerald-400",
-  work: "text-orange-400",
-  steady: "text-orange-400",
-  recover: "text-sky-400",
-  cooldown: "text-emerald-400",
-  run: "text-orange-400",
-  walk: "text-cyan-400",
+  warmup: "text-ok-bright",
+  work: "text-accent-fg",
+  steady: "text-accent-fg",
+  recover: "text-info-bright",
+  cooldown: "text-ok-bright",
+  run: "text-accent-fg",
+  walk: "text-type-walk",
 };
 
 const VERDICT = {
-  on:   { cls: "bg-emerald-500/15 border-emerald-500/40 text-emerald-300", key: "tracker.guided.pace.on" },
-  slow: { cls: "bg-sky-500/15 border-sky-500/40 text-sky-300",             key: "tracker.guided.pace.slow" },
-  fast: { cls: "bg-amber-500/15 border-amber-500/40 text-amber-300",       key: "tracker.guided.pace.fast" },
+  on:   { cls: "bg-ok/15 border-ok/40 text-ok-fg", key: "tracker.guided.pace.on" },
+  slow: { cls: "bg-info/15 border-info/40 text-info-fg",             key: "tracker.guided.pace.slow" },
+  fast: { cls: "bg-warn/15 border-warn/40 text-warn-fg",       key: "tracker.guided.pace.fast" },
 };
 
 export function GuidedWorkoutPanel({ display, live, hr }: GuidedWorkoutPanelProps) {
@@ -35,9 +35,9 @@ export function GuidedWorkoutPanel({ display, live, hr }: GuidedWorkoutPanelProp
 
   if (display.finished) {
     return (
-      <div className="bg-slate-800 rounded-xl px-3 py-2.5 border border-emerald-500/40 flex items-center gap-2.5">
-        <Flag size={16} className="text-emerald-400 shrink-0" />
-        <p className="flex-1 text-sm text-emerald-200">{t("tracker.guided.done")}</p>
+      <div className="bg-surface rounded-xl px-3 py-2.5 border border-ok/40 flex items-center gap-2.5">
+        <Flag size={16} className="text-ok-bright shrink-0" />
+        <p className="flex-1 text-sm text-ok-fg-pale">{t("tracker.guided.done")}</p>
       </div>
     );
   }
@@ -51,34 +51,34 @@ export function GuidedWorkoutPanel({ display, live, hr }: GuidedWorkoutPanelProp
   const targets = [step.pace ? fmt.pace(step.pace) + "/km" : "", step.hrHi != null && hr ? `${hr.lo}-${hr.hi} bpm` : ""].filter(Boolean).join(" · ");
 
   return (
-    <div className="bg-slate-800 rounded-xl px-3 py-2.5 border border-slate-700 space-y-1.5">
+    <div className="bg-surface rounded-xl px-3 py-2.5 border border-line space-y-1.5">
       <div className="flex items-center gap-2">
-        <span className={"text-xs font-bold uppercase tracking-wide " + (KIND_CLR[step.kind] || "text-slate-300")}>
+        <span className={"text-xs font-bold uppercase tracking-wide " + (KIND_CLR[step.kind] || "text-fg-subtle")}>
           {display.label}
         </span>
-        {display.detail && <span className="text-xs text-slate-400 truncate">{display.detail}</span>}
+        {display.detail && <span className="text-xs text-fg-muted truncate">{display.detail}</span>}
         <span className="flex-1" />
         {verdict && (
-          <span className={"text-[11px] font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 border " + verdict.cls}>
+          <span className={"text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 border " + verdict.cls}>
             {t(verdict.key)}
           </span>
         )}
         {live && display.hrHigh && (
-          <span className="text-[11px] font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 border bg-red-500/15 border-red-500/40 text-red-300">
+          <span className="text-2xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 border bg-danger/15 border-danger/40 text-danger-fg-soft">
             {t("tracker.guided.hrHigh")}
           </span>
         )}
       </div>
       {remaining != null && (
         <div className="flex items-end gap-2.5">
-          <p className="text-3xl font-bold text-white leading-none tabular-nums">{remaining}</p>
-          {live && <p className="text-[11px] text-slate-400 uppercase tracking-wide pb-0.5">{t("tracker.guided.left")}</p>}
-          {targets && <p className="ml-auto text-[11px] text-slate-400 pb-0.5">{targets}</p>}
+          <p className="text-3xl font-bold text-fg leading-none tabular-nums">{remaining}</p>
+          {live && <p className="text-2xs text-fg-muted uppercase tracking-wide pb-0.5">{t("tracker.guided.left")}</p>}
+          {targets && <p className="ml-auto text-2xs text-fg-muted pb-0.5">{targets}</p>}
         </div>
       )}
-      {remaining == null && targets && <p className="text-[11px] text-slate-400">{t("tracker.guided.target", { targets })}</p>}
+      {remaining == null && targets && <p className="text-2xs text-fg-muted">{t("tracker.guided.target", { targets })}</p>}
       {display.nextLabel && (
-        <p className="text-[11px] text-slate-500">{t("tracker.guided.next", { step: display.nextLabel })}</p>
+        <p className="text-2xs text-fg-faint">{t("tracker.guided.next", { step: display.nextLabel })}</p>
       )}
     </div>
   );

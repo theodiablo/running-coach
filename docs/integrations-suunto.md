@@ -39,7 +39,7 @@ server-side transaction** (so the sync cursor lives in our row), and pushes
   - `ack {cursor, stagedKeys}` → `ack_integration_cursor` RPC (atomic
     `greatest()`, rewind-proof) + staged-row deletion. The client acks only
     AFTER runs are saved — an unacked page re-serves next scan.
-  - `disconnect` → delete row + staged rows.
+  - `disconnect` → deauthorize at Suunto (`GET /oauth/deauthorize?client_id=`, best effort, the Authorisation API's documented "Deauthorize"; account deletion does it too), then delete row + staged rows.
 - **Client-side safeguards** (`providers/suunto.ts` scan loop):
   - *Calibration tripwire*: a page whose every fetched workout (≥3) maps to
     null is treated as a probable summary-schema mismatch — the scan stops
@@ -127,7 +127,7 @@ client's retry budget turned it into a *permanent* summary-only run after three
 scans. **Never infer one Suunto endpoint from another.**
 
 The export route is therefore taken from the partner docs, not inferred:
-`fitPath` in `_shared/suunto/fitExport.mjs`, pinned by
+`fitPath` in `_shared/suunto/fitExport.ts`, pinned by
 `src/imports/suuntoFitExport.test.ts`.
 
 It briefly shipped as a self-calibrating ladder of candidate paths and auth

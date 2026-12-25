@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation, Trans } from "react-i18next";
-import { TrendingUp } from "lucide-react";
+import type { TFunction } from "i18next";
+import { Share2, Sparkles, TrendingUp } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid, ReferenceLine } from "recharts";
 import { VERT_COST } from "../constants";
 import { fmt, weekKey, weekStart, ymd } from "../utils/format";
@@ -9,61 +10,123 @@ import { riegel, bestEffortAnchor, hrModelAnchor, hrModelUsable, hrModelBlocker,
 import { raceTargets, goalGap } from "../utils/raceTargets";
 import { findEdition } from "../utils/races";
 import { PredictionsInfo } from "../components/PredictionsInfo";
+import { PeriodCompareCard } from "../components/PeriodCompareCard";
+import { PbProgressionCard } from "../components/PbProgressionCard";
+import { YearInReviewCard } from "../components/YearInReviewCard";
 import { HRZonesCard } from "../components/HRZonesCard";
 import { StretchStatsCard } from "../components/StretchStatsCard";
 import type { StretchLogEntry } from "../utils/stretchSuggest";
 import { isCrossTraining } from "../types";
+import { canShareImage } from "../share/shareImage";
+import type { MomentEntry, ShareMoment } from "../share/moments";
+import { allTimeStats } from "../utils/yearStats";
 import { planPhase } from "../utils/planPhase";
+import { yearInReviewWindow, yearReview } from "../utils/yearReview";
+import { Card } from "../components/ui/Card";
+import { Button } from "../components/ui/Button";
+import { Disclosure } from "../components/ui/Disclosure";
+import { Notice } from "../components/ui/Notice";
+import { RowButton } from "../components/ui/RowButton";
+import { Segmented } from "../components/ui/Segmented";
+import { Tag } from "../components/ui/Tag";
 import type { Plan, RacesState, Run, SettingsState } from "../types";
+import { dayStart, useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 type StatsViewProps = {
   runs: Run[];
   settings: SettingsState;
-  races?: RacesState | null;
-  plan?: Plan | null;
-  goTab?: (tab: string) => void;
-  isPremium?: boolean;
-  stretchLog?: StretchLogEntry[];
+  races?: RacesState | null | undefined;
+  plan?: Plan | null | undefined;
+  goTab?: ((tab: string) => void) | undefined;
+  isPremium?: boolean | undefined;
+  stretchLog?: StretchLogEntry[] | undefined;
+  openShareMoment?: ((moment: ShareMoment, entry: MomentEntry) => void) | undefined;
+  openYearStory?: ((year: number) => void) | undefined;
 };
 type StatCard = { l: string; v: string; s: string; c: string };
-type Period = "4w" | "12w" | "all";
+const PERIODS = ["4w", "12w", "all"] as const;
+type Period = typeof PERIODS[number];
+type Windowed = StatsViewProps & { period: Period };
 
 // Whole Mon-Sun weeks, this one included, so the oldest weekly bar is never a partial week.
-function periodRuns<T extends { date: string }>(items: T[], period: Period): T[] {
+function periodRuns<T extends { date: string }>(items: T[], period: Period, today: string): T[] {
   if (period === "all") return items;
-  const cut = weekStart(new Date());
+  const cut = weekStart(dayStart(today));
   cut.setDate(cut.getDate() - 7 * ((period === "4w" ? 4 : 12) - 1));
   const from = ymd(cut);
   return items.filter(r => r.date >= from);
 }
 
+// Totals and the weekly bars lead; everything that takes explaining sits behind its own heading.
 export function StatsView(props: StatsViewProps) {
   const { t } = useTranslation();
   const { runs, settings } = props;
+  // One window for the whole screen: two selectors let the totals and the predictions disagree.
+  const [period, setPeriod] = useState<Period>("12w");
   return (
-    <div className="max-w-lg mx-auto">
-      <div className="px-4 pt-6 pb-0">
-        <h2 className="text-xl font-bold">{t("progress.stats.title")}</h2>
+    <div className="max-w-lg mx-auto pb-4 space-y-4">
+      <div className="px-4 pt-6 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-bold">{t("progress.stats.title")}</h2>
+          {props.openShareMoment && canShareImage() && allTimeStats(runs).km > 0 && (
+            <Button variant="secondary" size="lg" iconOnly aria-label={t("shareCard.stats.openLabel")}
+              onClick={() => props.openShareMoment?.({ kind: "stats", runs, today: ymd(new Date()) }, "stats")}>
+              <Share2 size={16} aria-hidden />
+            </Button>
+          )}
+        </div>
+        {runs.length > 0 && (
+          <Segmented variant="track" label={t("progress.stats.periodLabel")} value={period} onChange={setPeriod}
+            options={PERIODS.map(value => ({ value, label: t("progress.stats.period." + value) }))}/>
+        )}
       </div>
-      <Overview runs={runs} settings={settings} stretchLog={props.stretchLog} plan={props.plan} races={props.races}/>
-      <RacePredictions {...props}/>
-      <HRZonesCard runs={runs} settings={settings}/>
+      <YearStoryRow {...props}/>
+      <Overview runs={runs} settings={settings} stretchLog={props.stretchLog} plan={props.plan} races={props.races} period={period}/>
+      {props.isPremium && runs.length > 0 && (
+        <>
+          <div className="px-4"><PeriodCompareCard runs={runs}/></div>
+          <div className="px-4"><PbProgressionCard runs={runs}/></div>
+          <div className="px-4"><YearInReviewCard runs={runs}/></div>
+        </>
+      )}
+      <RacePredictions {...props} period={period}/>
+      {runs.length > 0 && effectiveMaxHR(settings) - (settings.restHR || 60) > 0 && <Disclosure className="px-4" title={t("progress.zones.title")}><HRZonesCard runs={runs} settings={settings}/></Disclosure>}
     </div>
   );
 }
 
-function Overview({runs, settings, stretchLog = [], plan, races}: StatsViewProps) {
+// Dec 1 to Jan 31 only: the story of the year just ended (or ending), for anyone with enough runs in it.
+function YearStoryRow({ runs, races, stretchLog, openYearStory }: StatsViewProps) {
+  const { t, i18n } = useTranslation();
+  const today = useToday();
+  const year = yearInReviewWindow(today);
+  const ready = useMemo(() => year != null && !!yearReview({ runs, participations: races?.participations || [], stretch: stretchLog ?? null, year, today }),
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- badge labels resolve through t(), so the language is an input
+  [runs, races, stretchLog, year, today, i18n.language]);
+  if (year == null || !ready || !openYearStory) return null;
+  return (
+    <div className="px-4">
+      <Card padding="none" className="overflow-hidden">
+        <RowButton icon={<Sparkles size={16} className="text-accent-fg-soft" aria-hidden />} title={t("shareCard.year.entry.row", { year })}
+          description={t("shareCard.year.entry.rowHint")} onClick={() => openYearStory(year)}/>
+      </Card>
+    </div>
+  );
+}
+
+function Overview({runs, settings, stretchLog = [], plan, races, period}: Windowed) {
   const { t } = useTranslation();
-  const [period, setPeriod] = useState<Period>("12w");
   // The user's goal pace, drawn on the pace trend so the reference line tracks
   // their actual target rather than a hardcoded 6:00. Dropped once the race is
   // behind them: a finished goal is not a line to chase.
-  const phase = plan ? planPhase({ plan, settings, participations: races?.participations, runs }, ymd(new Date())) : null;
+  const today = useToday();
+  const phase = plan ? planPhase({ plan, settings, participations: races?.participations, runs }, today) : null;
   const racePassed = phase?.phase === "debrief" || phase?.phase === "choosing" || phase?.phase === "recovery";
   const goalPace = !racePassed && settings && settings.goalSec && settings.distanceKm
     ? Number(settings.goalSec) / Number(settings.distanceKm) : 0;
 
-  const fRuns = periodRuns(runs, period);
+  const fRuns = periodRuns(runs, period, today);
 
   // Everything here except total TIME is a running measure. Cross-training has no
   // comparable distance or pace, and its HR would read as a running-fitness change that
@@ -115,12 +178,12 @@ function Overview({runs, settings, stretchLog = [], plan, races}: StatsViewProps
   const totTime = fRuns.reduce((s, r) => s + (r.durationSec || 0), 0);
 
   const stats = [
-    {l:t("progress.stats.cards.totalDistance"), v:totKm.toFixed(1) + " km",    s:t("progress.stats.cards.runsCount", {n: runOnly.length}), c:"text-orange-400"},
-    {l:t("progress.stats.cards.totalTime"),     v:(totTime/3600).toFixed(1) + " h", s:t("progress.stats.cards.movingTime"),     c:"text-violet-400"},
-    {l:t("progress.stats.cards.averagePace"),   v:fmt.pace(avgPace),             s:t("progress.stats.cards.minPerKm"),               c:"text-sky-400"},
-    totElev > 0 && {l:t("progress.stats.cards.totalElevation"), v:Math.round(totElev).toLocaleString() + " m", s:t("progress.stats.cards.climbed"), c:"text-emerald-400"},
-    bestPace && {l:t("progress.stats.cards.bestPace"),     v:fmt.pace(bestPace), s:t("progress.stats.cards.bestPaceSub"),            c:"text-amber-400"},
-    avgHR > 0 && {l:t("progress.stats.cards.avgHeartRate"), v:Math.round(avgHR) + "", s:t("progress.stats.cards.bpm"),           c:"text-red-400"},
+    {l:t("progress.stats.cards.totalDistance"), v:totKm.toFixed(1) + " km",    s:t("progress.stats.cards.runsCount", {n: runOnly.length}), c:"text-accent-fg"},
+    {l:t("progress.stats.cards.totalTime"),     v:(totTime/3600).toFixed(1) + " h", s:t("progress.stats.cards.movingTime"),     c:"text-type-other"},
+    {l:t("progress.stats.cards.averagePace"),   v:fmt.pace(avgPace),             s:t("progress.stats.cards.minPerKm"),               c:"text-info-bright"},
+    totElev > 0 && {l:t("progress.stats.cards.totalElevation"), v:Math.round(totElev).toLocaleString() + " m", s:t("progress.stats.cards.climbed"), c:"text-ok-bright"},
+    bestPace && {l:t("progress.stats.cards.bestPace"),     v:fmt.pace(bestPace), s:t("progress.stats.cards.bestPaceSub"),            c:"text-warn-bright"},
+    avgHR > 0 && {l:t("progress.stats.cards.avgHeartRate"), v:Math.round(avgHR) + "", s:t("progress.stats.cards.bpm"),           c:"text-danger-fg"},
   ].filter((s): s is StatCard => Boolean(s));
 
   const tt = {background:"#1e293b", border:"none", borderRadius:8, color:"#fff", fontSize:12};
@@ -131,38 +194,29 @@ function Overview({runs, settings, stretchLog = [], plan, races}: StatsViewProps
   if (!runs.length) return (
     <div className="p-4 space-y-4">
       <div className="flex flex-col items-center justify-center pt-16 text-center gap-3">
-        <TrendingUp size={48} className="text-slate-700"/>
-        <p className="text-slate-400">{t("progress.stats.empty")}</p>
+        <TrendingUp size={48} className="text-fg-dim"/>
+        <p className="text-fg-muted">{t("progress.stats.empty")}</p>
       </div>
       {stretchCard}
     </div>
   );
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex justify-between items-center">
-        <p className="text-slate-400 text-xs">{t("progress.stats.totalsCaption")}</p>
-        <div className="flex bg-slate-800 rounded-xl p-1 gap-0.5">
-          {(["4w","12w","all"] as const).map(p => (
-            <button key={p} onClick={() => setPeriod(p)}
-              className={"text-xs px-3 py-1.5 rounded-lg transition-colors " + (period === p ? "bg-orange-500 text-white" : "text-slate-400 hover:text-white")}>
-              {t("progress.stats.period." + p)}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className="space-y-4">
+      <div className="px-4 space-y-4">
+      <p className="text-fg-muted text-xs">{t("progress.stats.totalsCaption")}</p>
       <div className="grid grid-cols-2 gap-3">
         {stats.map(s => (
-          <div key={s.l} className="bg-slate-800 rounded-xl p-4">
-            <p className="text-slate-400 text-xs">{s.l}</p>
+          <Card key={s.l}>
+            <p className="text-fg-muted text-xs">{s.l}</p>
             <p className={"text-2xl font-bold mt-1 " + s.c}>{s.v}</p>
-            <p className="text-slate-400 text-xs">{s.s}</p>
-          </div>
+            <p className="text-fg-muted text-xs">{s.s}</p>
+          </Card>
         ))}
       </div>
       {wkBars.length > 1 && (
-        <div className="bg-slate-800 rounded-2xl p-4">
-          <p className="text-slate-400 text-sm font-medium mb-3">{t("progress.stats.weeklyDistance")}</p>
+        <Card>
+          <p className="text-fg-muted text-sm font-medium mb-3">{t("progress.stats.weeklyDistance")}</p>
           <ResponsiveContainer width="100%" height={150}>
             <BarChart data={wkBars} margin={{top:0,right:4,left:-18,bottom:0}}>
               <CartesianGrid strokeDasharray="3 3" stroke="#0f172a"/>
@@ -172,11 +226,16 @@ function Overview({runs, settings, stretchLog = [], plan, races}: StatsViewProps
               <Bar dataKey="km" fill="#f97316" radius={[4,4,0,0]}/>
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </Card>
       )}
+      {stretchCard}
+      </div>
+      {((totElev > 0 && wkElevBars.length > 1) || pLine.length > 2) && (
+      <Disclosure className="px-4" title={t("progress.stats.trends")}>
+      <div className="space-y-4">
       {totElev > 0 && wkElevBars.length > 1 && (
-        <div className="bg-slate-800 rounded-2xl p-4">
-          <p className="text-slate-400 text-sm font-medium mb-3">{t("progress.stats.weeklyElevation")}</p>
+        <Card>
+          <p className="text-fg-muted text-sm font-medium mb-3">{t("progress.stats.weeklyElevation")}</p>
           <ResponsiveContainer width="100%" height={150}>
             <BarChart data={wkElevBars} margin={{top:0,right:4,left:-18,bottom:0}}>
               <CartesianGrid strokeDasharray="3 3" stroke="#0f172a"/>
@@ -186,13 +245,13 @@ function Overview({runs, settings, stretchLog = [], plan, races}: StatsViewProps
               <Bar dataKey="elev" fill="#10b981" radius={[4,4,0,0]}/>
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </Card>
       )}
       {pLine.length > 2 && (
-        <div className="bg-slate-800 rounded-2xl p-4">
+        <Card>
           <div className="flex justify-between items-baseline mb-3">
-            <p className="text-slate-400 text-sm font-medium">{t("progress.stats.paceTrend")}</p>
-            <p className="text-slate-400 text-xs">{t("progress.stats.downFaster")}</p>
+            <p className="text-fg-muted text-sm font-medium">{t("progress.stats.paceTrend")}</p>
+            <p className="text-fg-muted text-xs">{t("progress.stats.downFaster")}</p>
           </div>
           <ResponsiveContainer width="100%" height={160}>
             <LineChart data={pLine} margin={{top:4,right:4,left:-18,bottom:0}}>
@@ -209,9 +268,11 @@ function Overview({runs, settings, stretchLog = [], plan, races}: StatsViewProps
                 dot={{r:3.5, fill:"#38bdf8", strokeWidth:0}}/>
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </Card>
       )}
-      {stretchCard}
+      </div>
+      </Disclosure>
+      )}
     </div>
   );
 }
@@ -233,15 +294,15 @@ function EstimatePair({bt, ht, km}: {bt: number; ht: number | null; km: number})
   return (
     <div className={"grid gap-3 " + (ht ? "grid-cols-2" : "grid-cols-1")}>
       <div>
-        <p className="text-slate-400 text-xs">{t("progress.predictions.bestEffortEstimate")}</p>
-        <p className="text-2xl font-bold mt-0.5 text-orange-400">{fmt.dur(bt)}</p>
-        <p className="text-slate-400 text-xs">{t("progress.predictions.pacePerKm", {pace: fmt.pace(bt / km)})}</p>
+        <p className="text-fg-muted text-xs">{t("progress.predictions.bestEffortEstimate")}</p>
+        <p className="text-2xl font-bold mt-0.5 text-accent-fg">{fmt.dur(bt)}</p>
+        <p className="text-fg-muted text-xs">{t("progress.predictions.pacePerKm", {pace: fmt.pace(bt / km)})}</p>
       </div>
       {ht && (
         <div>
-          <p className="text-slate-400 text-xs">{t("progress.predictions.hrEstimate")}</p>
-          <p className="text-2xl font-bold mt-0.5 text-sky-400">{fmt.dur(ht)}</p>
-          <p className="text-slate-400 text-xs">{t("progress.predictions.pacePerKm", {pace: fmt.pace(ht / km)})}</p>
+          <p className="text-fg-muted text-xs">{t("progress.predictions.hrEstimate")}</p>
+          <p className="text-2xl font-bold mt-0.5 text-info-bright">{fmt.dur(ht)}</p>
+          <p className="text-fg-muted text-xs">{t("progress.predictions.pacePerKm", {pace: fmt.pace(ht / km)})}</p>
         </div>
       )}
     </div>
@@ -249,19 +310,19 @@ function EstimatePair({bt, ht, km}: {bt: number; ht: number | null; km: number})
 }
 
 // "1:01 over" / "3:20 to spare" — the direction stated, never a bare signed number.
-const gapLabel = (diffSec: number, t: (k: string, v?: Record<string, unknown>) => string) =>
+const gapLabel = (diffSec: number, t: TFunction) =>
   Math.abs(diffSec) < 30
     ? t("progress.predictions.gapLevel")
     : t("progress.predictions." + (diffSec > 0 ? "gapOver" : "gapUnder"), {d: fmt.dur(Math.abs(diffSec))});
 
 // Project finish times from logged runs.
-function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
+function RacePredictions({runs, settings, races, goTab, period}: Windowed) {
   const { t } = useTranslation();
-  const [period, setPeriod] = useState<Period>("12w");
-  const [showLadder, setShowLadder] = useState(false);
+  const today = useToday();
+  const [showHow, setShowHow] = useState(false);
 
   // Same period filter the Overview uses, so both halves of Stats agree.
-  const fRuns = periodRuns(runs, period);
+  const fRuns = periodRuns(runs, period, today);
 
   // Effective max HR: explicit setting → Tanaka from age → highest HR observed.
   const effMax = effectiveMaxHR(settings)
@@ -277,7 +338,6 @@ function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
 
   // The runner's own upcoming races come first; the ladder below is the general
   // picture, always flat, and collapsed while there are real races to look at.
-  const today = ymd(new Date());
   const targets = raceTargets(races?.participations, settings, today,
     id => (findEdition(id)?.edition?.elevation ?? null) as number | null);
   const LADDER = [5, 10, 20];
@@ -298,131 +358,116 @@ function RacePredictions({runs, settings, races, goTab}: StatsViewProps) {
 
   if (!runs.length) return null;
 
+  const ladder = (
+    <div className="space-y-3">
+      {LADDER.map(d => {
+        const {bt, ht} = project(d, 0);
+        return (
+          <Card key={d}>
+            <p className="font-semibold mb-3">{t("progress.predictions.distanceKm", {d})}</p>
+            <EstimatePair bt={bt} ht={ht} km={d}/>
+          </Card>
+        );
+      })}
+    </div>
+  );
+
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-lg font-bold">{t("progress.predictions.title")}</h3>
-            <PredictionsInfo/>
-          </div>
-          <p className="text-slate-400 text-xs mt-0.5">{t("progress.predictions.subtitle")}</p>
+    <div className="px-4 space-y-4">
+      <div>
+        <div className="flex items-center gap-2">
+          <h3 className="text-lg font-bold">{t("progress.predictions.title")}</h3>
+          <PredictionsInfo/>
         </div>
-        <div className="flex bg-slate-800 rounded-xl p-1 gap-0.5">
-          {(["4w","12w","all"] as const).map(p => (
-            <button key={p} onClick={() => setPeriod(p)}
-              className={"text-xs px-3 py-1.5 rounded-lg transition-colors " + (period === p ? "bg-orange-500 text-white" : "text-slate-400 hover:text-white")}>
-              {t("progress.stats.period." + p)}
-            </button>
-          ))}
-        </div>
+        <p className="text-fg-muted text-xs mt-0.5">{t("progress.predictions.subtitle")}</p>
       </div>
 
       {!best ? (
-        <div className="bg-slate-800 rounded-xl p-4 text-center">
-          <p className="text-slate-400 text-sm">{t("progress.predictions.needRun")}</p>
-        </div>
+        <Card className="text-center">
+          <p className="text-fg-muted text-sm">{t("progress.predictions.needRun")}</p>
+        </Card>
       ) : (
         <>
           {targets.length > 0 && (
             <div className="space-y-3">
-              <p className="text-slate-400 text-xs font-semibold uppercase tracking-wide">{t("progress.predictions.racesHeading")}</p>
+              <p className="text-fg-muted text-xs font-semibold uppercase tracking-wide">{t("progress.predictions.racesHeading")}</p>
               {targets.map(target => {
                 const {bt, ht} = project(target.distanceKm, target.elevation);
                 const gap = goalGap(settings, target, bt);
                 const hrGap = ht != null ? goalGap(settings, target, ht) : null;
                 return (
-                  <div key={target.key} className={"bg-slate-800 rounded-xl p-4 space-y-3" + (target.isGoal ? " border border-orange-500/40" : "")}>
+                  <Card key={target.key} variant={target.isGoal ? "highlight" : "default"} className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-semibold">{target.label || t("progress.predictions.yourRace")}</p>
-                          {target.isGoal && <span className="text-[10px] font-bold tracking-wide bg-orange-500 text-white rounded px-1.5 py-0.5">{t("progress.predictions.goalRace")}</span>}
+                          {target.isGoal && <Tag tone="solid">{t("progress.predictions.goalRace")}</Tag>}
                         </div>
-                        <p className="text-slate-400 text-xs mt-1">
+                        <p className="text-fg-muted text-xs mt-1">
                           {fmt.sht(target.date)} · {t("progress.predictions.distanceKm", {d: target.distanceKm})}
                           {target.elevationKnown && target.elevation > 0 && " · +" + Math.round(target.elevation) + " m"}
                         </p>
                       </div>
-                      <span className={"flex-shrink-0 text-xs font-semibold rounded-lg px-2 py-1 " + (target.daysAway <= 14 ? "bg-amber-500/15 text-amber-400" : "bg-slate-700/60 text-slate-300")}>
-                        {countdown(target.daysAway)}
-                      </span>
+                      <Tag size="md" tone={target.daysAway <= 14 ? "warn" : "neutral"} className="shrink-0">{countdown(target.daysAway)}</Tag>
                     </div>
 
                     <EstimatePair bt={bt} ht={ht} km={target.distanceKm}/>
 
                     {gap && (
-                      <div className="rounded-lg bg-amber-500/10 p-3 space-y-1">
+                      <Notice tone="warn">
                         <div className="flex items-baseline justify-between gap-3">
-                          <span className="text-amber-400 text-xs">{t("progress.predictions.goalLabel")}</span>
-                          <span className="text-amber-400 font-bold">{fmt.dur(gap.goalSec)}</span>
+                          <span>{t("progress.predictions.goalLabel")}</span>
+                          <span className="text-base font-bold">{fmt.dur(gap.goalSec)}</span>
                         </div>
-                        <p className="text-amber-400/90 text-xs leading-relaxed">
+                        <p className="mt-1">
                           {t("progress.predictions.goalBest", {gap: gapLabel(gap.diffSec, t)})}
                           {hrGap && " " + t("progress.predictions.goalHr", {gap: gapLabel(hrGap.diffSec, t)})}
                         </p>
-                      </div>
+                      </Notice>
                     )}
 
                     {!target.elevationKnown && (
-                      <div className="rounded-lg bg-amber-500/10 p-3 flex items-center gap-3">
-                        <p className="text-amber-400 text-xs leading-relaxed flex-1">{t("progress.predictions.climbUnknown")}</p>
-                        {target.isGoal && goTab && (
-                          <button onClick={() => goTab("plan")} className="flex-shrink-0 text-xs font-semibold text-amber-400 border border-amber-500/40 rounded-lg px-2.5 py-1.5">
-                            {t("progress.predictions.addClimb")}
-                          </button>
-                        )}
-                      </div>
+                      <Notice tone="warn">
+                        <div className="flex items-center gap-3">
+                          <p className="flex-1">{t("progress.predictions.climbUnknown")}</p>
+                          {target.isGoal && goTab && (
+                            <Button variant="outline" size="sm" className="shrink-0" onClick={() => goTab("plan")}>{t("progress.predictions.addClimb")}</Button>
+                          )}
+                        </div>
+                      </Notice>
                     )}
-                  </div>
+                  </Card>
                 );
               })}
             </div>
           )}
 
-          {targets.length > 0 ? (
-            <button onClick={() => setShowLadder(v => !v)} aria-expanded={showLadder}
-              className="w-full flex items-center justify-between rounded-xl border border-slate-700 px-4 py-3 text-sm font-semibold text-slate-300">
-              <span>{t("progress.predictions.otherDistances")}</span>
-              <span className="text-slate-400 text-lg leading-none">{showLadder ? "−" : "+"}</span>
-            </button>
-          ) : null}
+          {targets.length > 0 ? <Disclosure title={t("progress.predictions.otherDistances")}>{ladder}</Disclosure> : ladder}
 
-          {(targets.length === 0 || showLadder) && (
-            <div className="space-y-3">
-              {LADDER.map(d => {
-                const {bt, ht} = project(d, 0);
-                return (
-                  <div key={d} className="bg-slate-800 rounded-xl p-4">
-                    <p className="font-semibold mb-3">{t("progress.predictions.distanceKm", {d})}</p>
-                    <EstimatePair bt={bt} ht={ht} km={d}/>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="bg-slate-800/50 rounded-xl p-4 space-y-2">
-            <p className="text-slate-400 text-xs">
+          <TextButton size="xs" strong onClick={() => setShowHow(v => !v)} aria-expanded={showHow}>
+            {t("progress.predictions.howWorked")}
+          </TextButton>
+          {showHow && <Card className="space-y-2">
+            <p className="text-fg-muted text-xs">
               <Trans i18nKey="progress.predictions.bestEffortExplainer"
                 values={{run: (best.raw.elevation || 0) > 0
                   ? t("progress.predictions.runSummaryClimb", {km: best.raw.km, dur: fmt.dur(best.durationSec), climb: Math.round(best.raw.elevation || 0)})
                   : t("progress.predictions.runSummary", {km: best.raw.km, dur: fmt.dur(best.durationSec)})}}
-                components={[<span className="text-orange-400 font-semibold"/>]}/>
+                components={[<span className="text-accent-fg font-semibold"/>]}/>
             </p>
             {hrOk ? (
-              <p className="text-slate-400 text-xs">
+              <p className="text-fg-muted text-xs">
                 <Trans i18nKey={"progress.predictions." + (hr.capped ? "hrExplainerCapped" : "hrExplainer")}
                   values={{n: hr.n, thr: hr.atHR, full: hr.thrHR}}
-                  components={[<span className="text-sky-400 font-semibold"/>]}/>
+                  components={[<span className="text-info-bright font-semibold"/>]}/>
               </p>
             ) : (
-              <p className="text-slate-500 text-xs">
+              <p className="text-fg-faint text-xs">
                 {t(HR_LOCKED_COPY[hrModelBlocker(hr) ?? "noData"], hrModelGap(hr))}
               </p>
             )}
-            <p className="text-slate-400 text-xs">{t("progress.predictions.gradeNote")}</p>
-          </div>
+            <p className="text-fg-muted text-xs">{t("progress.predictions.gradeNote")}</p>
+          </Card>}
         </>
       )}
     </div>

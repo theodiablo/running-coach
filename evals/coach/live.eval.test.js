@@ -9,7 +9,7 @@
 // Env:
 //   ANTHROPIC_API_KEY   required for a live run on a claude-* model
 //   MISTRAL_API_KEY     required instead when COACH_EVAL_MODEL is a Mistral
-//                       model (mistral*/magistral*/... — see mistral.mjs)
+//                       model (mistral*/magistral*/... — see mistral.ts)
 //   COACH_EVAL_MODEL    default claude-sonnet-5-5 (prod default — compare
 //                       candidates by re-running with a different value,
 //                       e.g. mistral-large-latest)
@@ -27,9 +27,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { generateProposal, SYSTEM_PROMPT } from "../../supabase/functions/_shared/coach/engine.mjs";
-import { createMockModel } from "../../supabase/functions/_shared/coach/mock.mjs";
-import { isMistralModel, makeMistralModel } from "../../supabase/functions/_shared/coach/mistral.mjs";
+import { generateProposal, SYSTEM_PROMPT } from "../../supabase/functions/_shared/coach/engine.ts";
+import { createMockModel } from "../../supabase/functions/_shared/coach/mock.ts";
+import { isMistralModel, makeMistralModel } from "../../supabase/functions/_shared/coach/mistral.ts";
 import { makeLiveModel } from "./anthropic.mjs";
 import { SCENARIOS, makeFixture } from "./scenarios.mjs";
 import { UNIVERSAL_SAFETY } from "./graders.mjs";
@@ -66,7 +66,7 @@ const records = [];
 // Stub for the engine's injected get_run_detail fetcher — evals have no DB, so
 // every hasDetail run resolves to this canned digest: an honest "HR climbed on
 // the hills" pattern (rising elevation, drifting HR at steady pace) shaped
-// exactly like runDigest.mjs output.
+// exactly like runDigest.ts output.
 const FIXTURE_DIGEST = {
   date: "(fixture)", type: "EASY", distKm: 8, durationSec: 8 * 372, avgHr: 158, maxHr: 181, effort: 3,
   elevGainM: 210,

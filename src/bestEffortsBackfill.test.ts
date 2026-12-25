@@ -42,7 +42,7 @@ describe("runsNeedingBackfill", () => {
     const picked = runsNeedingBackfill(runs);
     expect(picked).toHaveLength(RUN_LIMIT);
     // `runs` is newest-first, so the cap must keep the head of the list.
-    expect(picked[0].id).toBe("r0");
+    expect(picked[0]!.id).toBe("r0");
   });
 });
 
@@ -51,8 +51,8 @@ describe("backfillBestEfforts", () => {
     getRoute.mockResolvedValue(trace());
     const patches = await backfillBestEfforts([gpsRun("a")], USER);
     expect(patches).toHaveLength(1);
-    expect(patches[0].id).toBe("a");
-    expect(patches[0].bestEfforts["1k"]).toBeCloseTo(300, -1);
+    expect(patches[0]!.id).toBe("a");
+    expect(patches[0]!.bestEfforts["1k"]).toBeCloseTo(300, -1);
     expect(backfillDone(USER)).toBe(true);
   });
 

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Chip } from "./ui/Chip";
 import { DAYS } from "../constants";
 import { dayName } from "../i18n";
 import { fmt } from "../utils/format";
@@ -37,45 +38,25 @@ export function SessionConfigurator({sessions, onChange, recommend, legend}: Ses
       <div className="grid grid-cols-7 gap-1">
         {DAYS.map((_, i) => {
           const sel = sessions.find(s => s.dayOffset === i);
-          const rec = recommend?.[i] != null;
-          const cls = sel
-            ? "bg-orange-500 text-white"
-            : rec
-              ? "bg-transparent text-orange-300 border border-dashed border-orange-500/70 hover:bg-orange-500/10"
-              : "bg-slate-700 text-slate-400 hover:text-white hover:bg-slate-600";
           return (
-            <button key={i} onClick={() => toggle(i)}
-              className={"py-2 rounded-lg text-xs font-semibold transition-colors " + cls}>
-              {dayName(i)}
-            </button>
+            <Chip key={i} variant="solid" size="cell" on={!!sel} suggested={recommend?.[i] != null} onClick={() => toggle(i)}>{dayName(i)}</Chip>
           );
         })}
       </div>
       <div className="space-y-2">
         {sessions.slice().sort((a, b) => a.dayOffset - b.dayOffset).map(s => (
-          <div key={s.dayOffset} className="flex items-center gap-3 bg-slate-700/60 rounded-xl px-3 py-2.5">
-            <span className="text-sm font-bold text-orange-300 w-8 flex-shrink-0">{dayName(s.dayOffset)}</span>
-            <div className="grid grid-cols-6 gap-1 flex-1">
-              {[20, 30, 45, 60, 75, 90, 120, 150, 180].map(m => {
-                const isRec = recommend?.[s.dayOffset] === m;
-                const cls = s.minutes === m
-                  ? "bg-orange-500 text-white"
-                  : isRec
-                    ? "bg-transparent text-orange-300 border border-dashed border-orange-500/70"
-                    : "bg-slate-600 text-slate-400 hover:text-white";
-                return (
-                  <button key={m} onClick={() => setMins(s.dayOffset, m)}
-                    className={"py-1 rounded-md text-xs transition-colors " + cls}>
-                    {fmt.mins(m)}
-                  </button>
-                );
-              })}
+          <div key={s.dayOffset} className="flex items-center gap-3 bg-raised/60 rounded-xl px-3 py-2.5">
+            <span className="text-sm font-bold text-accent-fg-soft w-8 flex-shrink-0">{dayName(s.dayOffset)}</span>
+            <div className="grid grid-cols-5 gap-1 flex-1">
+              {[20, 30, 45, 60, 75, 90, 120, 150, 180].map(m => (
+                <Chip key={m} variant="solid" size="cell" on={s.minutes === m} suggested={recommend?.[s.dayOffset] === m} onClick={() => setMins(s.dayOffset, m)}>{fmt.mins(m)}</Chip>
+              ))}
             </div>
           </div>
         ))}
       </div>
-      {legend && <p className="text-xs text-slate-500 leading-snug">{legend}</p>}
-      <p className="text-xs text-slate-500 text-center">{t("onboarding.sessions.longestNote")}</p>
+      {legend && <p className="text-xs text-fg-faint leading-snug">{legend}</p>}
+      <p className="text-xs text-fg-faint text-center">{t("onboarding.sessions.longestNote")}</p>
     </div>
   );
 }

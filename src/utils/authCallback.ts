@@ -4,16 +4,15 @@ import { CLOUD_OAUTH, cloudOauthProviderIds, type CloudOauthProviderId } from ".
 // (its ?code= is NOT a Supabase code, never exchangeCodeForSession), provider error, password recovery, email-change OTP
 // (?token_hash=&type=, needs verifyOtp), bare ?message= notice, then PKCE ?code=. See CLAUDE.md "Auth callbacks".
 // Recovery outranks `code`: GoTrue's stock link can land as ?code=&type=recovery, which exchanged as a sign-in leaves no way to set a password.
-export type RecoveryTokens = { accessToken: string; refreshToken: string };
 
 export type AuthCallback =
   | { kind: "cloudOauth"; provider: CloudOauthProviderId; code: string | null; state: string | null }
-  | { kind: "error"; message: string }
-  // Our own template sends a token_hash to verify; GoTrue's stock one can
-  // arrive as a code to exchange, or (implicit /verify, e.g. a dashboard-sent
-  // reset) as a session in the fragment that our PKCE client refuses to adopt.
-  // All may be null: a link with nothing to redeem.
-  | { kind: "recovery"; tokenHash: string | null; code: string | null; tokens: RecoveryTokens | null }
+  | { kind: "error"; message: string; code: string | null }
+  // Our own template sends a token_hash to verify; GoTrue's stock one arrives as
+  // a code to exchange. A session in the fragment (implicit /verify) is never
+  // adopted: anyone can craft one, and it would swap the device's account.
+  // Both may be null: a link with nothing to redeem, which must fail.
+  | { kind: "recovery"; tokenHash: string | null; code: string | null }
   | { kind: "otp"; tokenHash: string; otpType: "email_change" }
   | { kind: "notice"; message: string }
   | { kind: "code"; code: string }
@@ -44,13 +43,10 @@ export function classifyAuthUrl(url: string): AuthCallback {
   const params = callbackParams(url);
   if (!params) return { kind: "none" };
   const provErr = params.get("error_description") || params.get("error");
-  if (provErr) return { kind: "error", message: provErr };
+  if (provErr) return { kind: "error", message: provErr, code: params.get("error_code") || params.get("error") };
   const tokenHash = params.get("token_hash");
   if (params.get("type") === "recovery") {
-    const accessToken = params.get("access_token");
-    const refreshToken = params.get("refresh_token");
-    const tokens = accessToken && refreshToken ? { accessToken, refreshToken } : null;
-    return { kind: "recovery", tokenHash, code: params.get("code"), tokens };
+    return { kind: "recovery", tokenHash, code: params.get("code") };
   }
   if (tokenHash && params.get("type") === "email_change") {
     return { kind: "otp", tokenHash, otpType: "email_change" };
@@ -89,4 +85,11 @@ export function emailChangeOutcome(
   // Nothing pending before, nothing pending now: the link bought us nothing
   // (expired, or already used — opening the same one twice).
   return { key: "app.toasts.emailChangeFailed", type: "err" };
+}
+
+// Where a web auth flow returns: the deploy's own base. A PR preview's origin has no SPA fallback and nothing at `/`
+// (infra/README.md), so a nested base must name its index.html or the `?code=` lands on a 403.
+export function webAuthRedirect(origin: string, base: string): string {
+  const b = base.startsWith("/") ? base.replace(/\/?$/, "/") : "/";
+  return b === "/" ? `${origin}/` : `${origin}${b}index.html`;
 }

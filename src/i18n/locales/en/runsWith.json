@@ -1,0 +1,54 @@
+{
+  "title": "What do you run with?",
+  "subtitle": "One question, so we can point you to the right setup. You can change it any time.",
+  "answers": {
+    "phone": {
+      "title": "Just my phone",
+      "hint": "The app records your run."
+    },
+    "watch": {
+      "title": "A watch",
+      "hint": "Garmin, Apple Watch, Polar and more."
+    },
+    "strap": {
+      "title": "A heart-rate strap",
+      "hint": "A chest strap or arm band that sends your heart rate by Bluetooth."
+    },
+    "none": {
+      "title": "Nothing yet, or not sure",
+      "hint": "That's fine. You can come back to this."
+    }
+  },
+  "brandTitle": "Which watch?",
+  "brands": {
+    "garmin": "Garmin",
+    "polar": "Polar",
+    "suunto": "Suunto",
+    "coros": "COROS",
+    "apple": "Apple Watch",
+    "other": "Another brand"
+  },
+  "otherHint": "Another brand means Amazfit or Zepp, Samsung, Fitbit and most others.",
+  "watchOf": "{{brand}} watch",
+  "change": "Change",
+  "connect": "Connect {{name}}",
+  "pairStrap": "Pair a strap",
+  "paths": {
+    "nothing": "Nothing to connect. The app records your run with your phone.",
+    "cloud": "Connect your {{name}} account and your runs arrive on their own.",
+    "storeAndroid": "Your watch app saves runs to Health Connect. Connect it here and they arrive on their own.",
+    "storeIos": "Your watch app saves runs to Apple Health. Connect it here and they arrive on their own.",
+    "ble": "Pair your strap and the app shows your heart rate during runs.",
+    "file": "Export a run from your {{name}} app and import the file here.",
+    "fileOther": "Export a run from your watch app and import the file here.",
+    "guideBelow": "A short guide is further down.",
+    "appBle": "Pairing a strap needs the mobile app. Get it on your phone.",
+    "appIphone": "An Apple Watch needs the iPhone app, because its runs come in through Apple Health."
+  },
+  "watchConnect": {
+    "title": "Connect your watch",
+    "cta": "Set it up",
+    "dismiss": "Not now"
+  },
+  "afterPlan": "Got it. After your plan is ready, we'll show you how to connect it."
+}

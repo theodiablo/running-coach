@@ -15,8 +15,9 @@ const tt = { background: "#1e293b", border: "none", borderRadius: 8, color: "#ff
 // One toggle chip for a chart series.
 export function Chip({ on, color, label, onToggle }: { on: boolean; color: string; label: string; onToggle: () => void }) {
   return (
+    // oxlint-disable-next-line local/no-raw-button -- chart legend toggle carrying its series colour
     <button aria-pressed={on} onClick={onToggle}
-      className={"flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors " + (on ? "bg-slate-700 text-white" : "text-slate-500")}>
+      className={"flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors " + (on ? "bg-raised text-fg" : "text-fg-faint")}>
       <span className="w-2.5 h-2.5 rounded-sm" style={{ background: on ? color : "#475569" }} />
       {label}
     </button>
@@ -37,8 +38,9 @@ export const RunChart = memo(function RunChart({ series, show, hasElev, hasHr, o
   const { t } = useTranslation();
   // recharts hands the chart state (with activeTooltipIndex) to move/click;
   // onClick also covers touch taps, where mouse-move never fires.
-  const pick = (s: { activeTooltipIndex?: number | string | null } | null | undefined) =>
-    onCursor?.(activeIndexFromChartState(s));
+  const pick = (s: { activeTooltipIndex?: number | string | null | undefined } | null | undefined) => {
+    onCursor?.(activeIndexFromChartState({ activeTooltipIndex: s?.activeTooltipIndex ?? null }));
+  };
   return (
     <ResponsiveContainer width="100%" height={200}>
       <ComposedChart data={series} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}
@@ -82,7 +84,7 @@ export function Readout({ row, hasHr, hasElev }: { row: RunSeriesRow | null; has
     <div aria-live="polite" className="flex flex-wrap items-center gap-x-4 gap-y-1 min-h-[1.75rem] text-sm">
       {row ? (
         <>
-          <span className="text-slate-100 font-semibold tabular-nums">{t("progress.detail.tooltip.km", { v: row.distKm.toFixed(2) })}</span>
+          <span className="text-fg-strong font-semibold tabular-nums">{t("progress.detail.tooltip.km", { v: row.distKm.toFixed(2) })}</span>
           <span className="tabular-nums" style={{ color: PACE_CLR }}>
             {row.paceSecPerKm != null ? t("progress.detail.tooltip.pace", { pace: fmt.pace(row.paceSecPerKm) }) : "—"}
           </span>
@@ -98,7 +100,7 @@ export function Readout({ row, hasHr, hasElev }: { row: RunSeriesRow | null; has
           )}
         </>
       ) : (
-        <span className="text-slate-500">{t("progress.detail.readout.hint")}</span>
+        <span className="text-fg-faint">{t("progress.detail.readout.hint")}</span>
       )}
     </div>
   );

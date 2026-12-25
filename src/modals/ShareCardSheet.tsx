@@ -1,0 +1,205 @@
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ShieldCheck } from "lucide-react";
+import { Button } from "../components/ui/Button";
+import { Notice } from "../components/ui/Notice";
+import { currentLang } from "../i18n";
+import { isNative } from "../native";
+import { cheersLine } from "../share/cardModel";
+import type { CardStyle } from "../share/cardModel";
+import { cardSummary } from "../share/cardSummary";
+import { cardView, useCardInput } from "../share/cardView";
+import type { CardSource } from "../share/cardView";
+import { drawCard } from "../share/drawCard";
+import type { CardView, TFn } from "../share/drawCard";
+import { toPublicCard } from "../share/publicCard";
+import { opensShareSheet } from "../share/shareImage";
+import type { PreparedImage } from "../share/shareImage";
+import { CREATED_PER_DAY, LIVE_PER_USER, publishCardLink, shareLinksOn } from "../share/shareLinkPublish";
+import type { LinkPublish } from "../share/shareLinkPublish";
+import { shareClosed, shareHandedOff, shareOpened } from "../share/shareEvents";
+import type { ShareEntry } from "../share/shareEvents";
+import { CardSheet, CardToggle } from "./CardSheet";
+import type { CardSheetEvents, CardShareLink } from "./CardSheet";
+import { Chip } from "../components/ui/Chip";
+
+export type ShareCardProps = CardSource & {
+  // Where the builder was opened from, for the share counter.
+  entry: ShareEntry;
+  showToast?: ((msg: string, type?: string) => void) | undefined;
+  // Opens Settings on Shared run cards (the "too many links" notice offers it); absent where the hub can't.
+  onOpenSharedCards?: (() => void) | undefined;
+  onClose: () => void;
+};
+
+const ids = new WeakMap<object, number>();
+let nextId = 0;
+const idOf = (o: object | null | undefined) => {
+  if (!o) return 0;
+  if (!ids.has(o)) ids.set(o, ++nextId);
+  return ids.get(o)!;
+};
+
+// The share builder: one preview, the offered styles, a few switches, one button.
+// docs/share-card.md ("The builder").
+export function ShareCardSheet({ entry, run, runs, plan, settings, participations, points, session, showToast, onOpenSharedCards, onClose }: ShareCardProps) {
+  const { t } = useTranslation();
+  const tf: TFn = (key, vars) => t(key, vars ?? {});
+  const { input, masked, indoor, offered, preselected } = useCardInput({ run, runs, plan, settings, participations, points, session });
+  const [picked, setStyle] = useState<CardStyle>(preselected);
+  const style = offered.includes(picked) ? picked : preselected;
+  const [showRoute, setShowRoute] = useState(true);
+  const [showPace, setShowPace] = useState(true);
+  const [showHr, setShowHr] = useState(false);
+  const [showCheers, setShowCheers] = useState(true);
+  // Level B (docs/share-link.md): the button waits for app_config.share_links.
+  const [linksOn, setLinksOn] = useState(false);
+  const [addLink, setAddLink] = useState(true);
+  const [linking, setLinking] = useState(false);
+  // Keyed by the card it was raised for: a notice about one card never sits under another.
+  const [linkNotice, setLinkNotice] = useState<{ key: string; text: string; total?: boolean } | null>(null);
+  // Set when a web tap's activation expired after publishing: the next tap shares the cached URL at once.
+  const [ready, setReady] = useState<{ key: string; linked: boolean } | null>(null);
+  // One page per card as drawn (`prepKey`); a refused publish is remembered when retrying can't change it.
+  const urls = useRef(new Map<string, string>());
+  const refused = useRef(new Map<string, LinkPublish>());
+  // A failed publish that also cost the tap its activation: the next tap sends the image without trying again.
+  const imageOnly = useRef(new Set<string>());
+
+  useEffect(() => {
+    let alive = true;
+    void shareLinksOn().then(on => { if (alive) setLinksOn(on); });
+    return () => { alive = false; };
+  }, []);
+
+  // Counted against the style offered at open, even if a late trace changes the pre-selection.
+  const [openedWith] = useState(preselected);
+  const view: CardView = cardView(input, style, masked, indoor, { showRoute, showPace, showHr, showCheers }, tf);
+
+  const summary = cardSummary(view, tf);
+  const routeOn = view.style === "route" && view.showRoute && !!view.shape;
+  // Only where Share opens a sheet: a download drops the text, so a page made there would reach no one.
+  const linkAvailable = linksOn && !!run.id && opensShareSheet();
+  const hrShown = view.model.stats.some(st => st.label.key === "shareCard.stat.hr");
+
+  const fileName = `run-${run.date}.png`;
+  // Everything the exported pixels depend on; the trace's identity stands in for its shape.
+  const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(masked), summary].join("|");
+
+  const linkNoticeFor = (r: LinkPublish): { key: string; text: string; total?: boolean } | null => {
+    if (r.status === "published") return null;
+    const key = prepKey;
+    if (r.status === "limit") {
+      if (r.which === "total") return { key, text: t("shareCard.link.limitTotal", { count: LIVE_PER_USER }), total: true };
+      return { key, text: r.which === "day" ? t("shareCard.link.limitDay", { count: CREATED_PER_DAY }) : t("shareCard.link.limitGlobal") };
+    }
+    return { key, text: t(`shareCard.link.${r.status}`) };
+  };
+
+  // The card's URL: cached, else published. Null = the image goes out with the store link and a notice says why.
+  const cardLinkFor = async (image: PreparedImage): Promise<string | null> => {
+    const cached = urls.current.get(prepKey);
+    if (cached) return cached;
+    if (imageOnly.current.delete(prepKey)) return null;
+    const failed = refused.current.get(prepKey);
+    if (failed) { setLinkNotice(linkNoticeFor(failed)); return null; }
+    setLinking(true);
+    let r: LinkPublish;
+    try {
+      r = await publishCardLink({ runId: run.id!, card: toPublicCard(view, input, currentLang()), image: image.blob });
+    } catch {
+      r = { status: "unavailable" };
+    } finally {
+      setLinking(false);
+    }
+    if (r.status !== "published") {
+      if (r.status === "invalid" || r.status === "off") refused.current.set(prepKey, r);
+      setLinkNotice(linkNoticeFor(r));
+      return null;
+    }
+    urls.current.set(prepKey, r.url);
+    return r.url;
+  };
+
+  const shareUrl = async (image: PreparedImage): Promise<CardShareLink> => {
+    if (!linkAvailable || !addLink) return { url: null };
+    const publishes = !urls.current.has(prepKey) && !refused.current.has(prepKey) && !imageOnly.current.has(prepKey);
+    const url = await cardLinkFor(image);
+    // A browser refuses navigator.share once the tap's activation lapsed over the publish (unknown = lapsed).
+    if (publishes && !isNative && !(typeof navigator !== "undefined" && navigator.userActivation?.isActive)) {
+      if (!url) imageOnly.current.add(prepKey);
+      setReady({ key: prepKey, linked: !!url });
+      return { url, hold: true };
+    }
+    return { url };
+  };
+
+  const events: CardSheetEvents = {
+    opened: () => shareOpened(entry, openedWith),
+    handedOff: (result, first, timings) => shareHandedOff(result, entry, openedWith, style, first, timings),
+    closed: () => shareClosed(entry, openedWith, style),
+  };
+
+  return (
+    <CardSheet
+      draw={(ctx, scale) => drawCard(ctx, view, scale)}
+      prepKey={prepKey}
+      fileName={fileName}
+      linkTag={style}
+      summary={summary}
+      events={events}
+      showToast={showToast}
+      onClose={onClose}
+      onShareTap={() => { setLinkNotice(null); setReady(null); }}
+      shareUrl={shareUrl}
+      busyLabel={linking ? t("shareCard.link.creating") : null}
+      above={close => (
+        <>
+          {linkNotice?.key === prepKey && (
+            <Notice tone="warn" live className="mb-2">
+              {linkNotice.text}
+              {linkNotice.total && onOpenSharedCards && (
+                <Button variant="outline" size="sm" className="mt-2" onClick={() => { close(); onOpenSharedCards(); }}>
+                  {t("shareCard.link.openShared")}
+                </Button>
+              )}
+            </Notice>
+          )}
+          {ready?.key === prepKey && <Notice tone="info" live className="mb-2">{t(ready.linked ? "shareCard.link.ready" : "shareCard.link.readyImage")}</Notice>}
+        </>
+      )}
+      note={view.style === "route" && view.showRoute && view.shape && (
+        <p className="flex items-start justify-center gap-1.5 text-xs text-fg-muted text-center">
+          <ShieldCheck size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
+          {t("shareCard.privacyNote")}
+        </p>
+      )}
+      chips={(
+        <div role="group" aria-label={t("shareCard.styleGroup")}
+          className="grid gap-2" style={{ gridTemplateColumns: `repeat(${offered.length}, minmax(0, 1fr))` }}>
+          {offered.map(s => (
+            <Chip key={s} size="md" on={style === s} onClick={() => setStyle(s)}>
+              {t(`shareCard.styles.${s}`)}
+            </Chip>
+          ))}
+        </div>
+      )}
+      toggles={(
+        <div className="rounded-2xl bg-surface divide-y divide-page">
+          {style === "route" && (
+            <CardToggle label={t("shareCard.toggles.route")} hint={t("shareCard.toggles.routeHint")} on={showRoute} onChange={setShowRoute} />
+          )}
+          {!indoor && <CardToggle label={t("shareCard.toggles.pace")} hint={t("shareCard.toggles.paceHint")} on={showPace} onChange={setShowPace} />}
+          {cheersLine(run) && <CardToggle label={t("shareCard.showCheers")} hint={t("shareCard.showCheersHint")} on={showCheers} onChange={setShowCheers} />}
+          {indoor && !!run.hr && <CardToggle label={t("shareCard.toggles.hr")} hint={t("shareCard.toggles.hrHint")} on={showHr} onChange={setShowHr} />}
+          {linkAvailable && (
+            <CardToggle label={t("shareCard.link.toggle")} on={addLink} onChange={setAddLink}
+              hint={t(routeOn ? "shareCard.link.disclosureRoute" : "shareCard.link.disclosure") + (hrShown ? " " + t("shareCard.link.disclosureHr") : "")} />
+          )}
+        </div>
+      )}
+    />
+  );
+}
+
+export default ShareCardSheet;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
-import { polarExerciseToRun } from "./polar";
+import { polarExerciseToRun, expectedPolarStates } from "./polar";
 
 // A tiny GPX with HR extensions (≈1.11 km north, 10 min), same shape as gpx.test.
 const GPX = `<?xml version="1.0" encoding="UTF-8"?>
@@ -83,7 +83,6 @@ describe("polarExerciseToRun", () => {
 });
 
 // ── Native deep-link OAuth plumbing (pure parts) ─────────────────────────────
-import { expectedPolarStates } from "./polar";
 import { buildAuthUrl } from "../cloudOauth";
 import { classifyCloudReturn, CLOUD_OAUTH, cloudOauthProviderIds } from "../../cloudOauthPreinit";
 
@@ -159,8 +158,8 @@ describe("cloud OAuth state helpers", () => {
       for (let j = 0; j < cfgs.length; j++) {
         if (i === j) continue;
         // A shared prefix would let one provider's return classify as another's.
-        expect(cfgs[j].statePrefix.startsWith(cfgs[i].statePrefix + ":")).toBe(false);
-        expect(cfgs[j].statePrefix).not.toBe(cfgs[i].statePrefix);
+        expect(cfgs[j]!.statePrefix.startsWith(cfgs[i]!.statePrefix + ":")).toBe(false);
+        expect(cfgs[j]!.statePrefix).not.toBe(cfgs[i]!.statePrefix);
       }
     }
     const allKeys = cfgs.flatMap(c => [c.codeKey, c.stateKey, c.nonceKey, c.verifierKey, c.deepLink]);

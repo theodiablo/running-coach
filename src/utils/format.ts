@@ -2,7 +2,8 @@
 // Dates follow the active UI locale; the "min"/"h" tokens in mins/estMin stay
 // as-is — they're the standard abbreviations in English, Spanish and French.
 
-import { currentLocaleTag } from "../i18n";
+import { currentLocaleTag, localeTagOf } from "../i18n";
+import type { LangId } from "../i18n";
 
 export const p2 = (n: string | number) => String(n).padStart(2, "0");
 
@@ -30,6 +31,8 @@ export const fmt = {
   },
   date: (s: string) => s ? new Date(s+"T12:00:00").toLocaleDateString(currentLocaleTag(),{day:"numeric",month:"short",year:"numeric"}) : "",
   sht:  (s: string) => s ? new Date(s+"T12:00:00").toLocaleDateString(currentLocaleTag(),{day:"numeric",month:"short"}) : "",
+  // sht in a given language, not the active one (a public card reads in its runner's).
+  shtIn: (s: string, lang: LangId) => s ? new Date(s+"T12:00:00").toLocaleDateString(localeTagOf(lang),{day:"numeric",month:"short"}) : "",
   // A distance for display: 21.0975 -> "21.1", 10 -> "10".
   km: (k: number | string | null | undefined) => Number.isFinite(Number(k)) && k !== null && k !== "" ? String(Math.round(Number(k) * 10) / 10) : "",
   // A whole-minute duration as a compact label: 30min, 1h, 1h15, 1h50. Avoids
@@ -54,6 +57,9 @@ export const parseDur = (str: string | null | undefined): number | null => {
   return parts.reduce((acc, p) => acc * 60 + Number(p), 0);
 };
 
+/** Whole seconds as m:ss. */
+export const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+
 // Local YYYY-MM-DD. Using toISOString() here would convert to UTC and shift the
 // calendar day for anyone east of GMT (e.g. a Monday at local midnight becomes
 // the Sunday before), so we read the date parts in local time instead.
@@ -64,7 +70,7 @@ export const addDays = (date: string, n: number) => {
   const d = new Date(date + "T00:00:00Z");
   if (Number.isNaN(d.getTime())) return date; // garbage in stays garbage, never a RangeError
   d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10); // eslint-disable-line seams/no-iso-date-slice -- UTC in, UTC out
+  return d.toISOString().slice(0, 10); // oxlint-disable-line seams/no-iso-date-slice -- UTC in, UTC out
 };
 
 // Monday (local) of the week containing `d` — the app buckets weeks Mon-Sun.

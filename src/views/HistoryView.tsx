@@ -2,26 +2,31 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { History, Pencil, Trash2, Map as MapIcon } from "lucide-react";
 import { currentLocaleTag } from "../i18n";
-import { fmt, weekKey, ymd } from "../utils/format";
+import { addDays, fmt, weekKey, ymd } from "../utils/format";
 import { RunRow } from "../components/RunRow";
 import { RouteMap } from "../components/RouteMap";
 import { useRouteTrace } from "../hooks/useRouteTrace";
+import { Button } from "../components/ui/Button";
 import { EditRunModal } from "../modals/EditRunModal";
-import type { ReactNode } from "react";
 import { isCrossTraining } from "../types";
-import type { Run, RunPatch, RunHighlight } from "../types";
+import type { Run, RunPatch, RunHighlight, SettingsPage } from "../types";
+import { useToday } from "../hooks/useToday";
+import { TextButton } from "../components/ui/TextButton";
 
 type RouteMapLoaderProps = { run: Run };
 type HistoryViewProps = {
   runs: Run[];
   deleteRun: (id: string) => void;
+  openSettings?: ((page?: SettingsPage) => void) | undefined;
   updateRun: (id: string, patch: RunPatch) => void;
-  goTab?: (tab: string) => void;
+  goTab?: ((tab: string) => void) | undefined;
   // Open the full-screen per-run analytics view (map + charts + splits).
-  openRunDetail?: (run: Run) => void;
+  openRunDetail?: ((run: Run) => void) | undefined;
   // Runs to scroll to and flag (async HR relink / watch import); cleared by the
   // hub on a timeout, so it's transient.
-  highlight?: RunHighlight | null;
+  highlight?: RunHighlight | null | undefined;
+  // Bumped on each navigation here; re-fires the highlight scroll the hub's scroll-to-top undid.
+  navKey?: number | undefined;
 };
 type RunGroup = { key: string; items: Run[]; km: number };
 
@@ -32,13 +37,13 @@ function RouteMapLoader({run}: RouteMapLoaderProps) {
   const { t } = useTranslation();
   const { route } = useRouteTrace(run);
   if (route === undefined)
-    return <div className="h-20 rounded-xl bg-slate-800 flex items-center justify-center text-slate-500 text-sm">{t("progress.history.loadingRoute")}</div>;
+    return <div className="h-20 rounded-xl bg-surface flex items-center justify-center text-fg-faint text-sm">{t("progress.history.loadingRoute")}</div>;
   if (!route)
-    return <div className="h-20 rounded-xl bg-slate-800 flex items-center justify-center text-slate-500 text-sm">{t("progress.history.routeUnavailable")}</div>;
+    return <div className="h-20 rounded-xl bg-surface flex items-center justify-center text-fg-faint text-sm">{t("progress.history.routeUnavailable")}</div>;
   return (
     <>
       {!run.routeId && (
-        <p className="text-[11px] text-amber-400 text-center">{t("progress.history.pendingSync")}</p>
+        <p className="text-2xs text-warn-bright text-center">{t("progress.history.pendingSync")}</p>
       )}
       <RouteMap points={route.points} interactive expandable className="h-56 rounded-xl overflow-hidden" style={{}}/>
     </>
@@ -46,29 +51,32 @@ function RouteMapLoader({run}: RouteMapLoaderProps) {
 }
 
 // The full run log, newest first, grouped by Mon-Sun week.
-export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, highlight}: HistoryViewProps) {
+export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, highlight, navKey, openSettings}: HistoryViewProps) {
   const { t } = useTranslation();
+  const today = useToday();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [editRun,   setEditRun]   = useState<Run | null>(null);
   const [mapId,     setMapId]     = useState<string | null>(null);
 
   // Scroll the first flagged run into view when we're navigated here from an HR /
-  // import toast. Keyed on the id list so re-navigating to the same runs re-fires.
+  // import toast. navKey re-fires it when the same runs are navigated to again.
   const highlightKey = (highlight?.ids || []).join(",");
   useEffect(() => {
     if (!highlightKey) return;
     const el = document.getElementById("run-" + highlightKey.split(",")[0]);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [highlightKey]);
+  }, [highlightKey, navKey]);
 
   if (!runs.length) return (
     <div className="max-w-lg mx-auto flex flex-col items-center justify-center pt-24 text-center gap-3 p-4">
-      <History size={48} className="text-slate-700"/>
-      <p className="text-slate-400">{t("progress.history.empty")}</p>
-      <button onClick={() => goTab && goTab("log")}
-        className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
-        {t("progress.history.recordFirst")}
-      </button>
+      <History size={48} className="text-fg-dim"/>
+      <p className="text-fg-muted">{t("progress.history.empty")}</p>
+      <Button onClick={() => goTab && goTab("log")}>{t("progress.history.recordFirst")}</Button>
+      {openSettings && (
+        <TextButton size="sm" onClick={() => openSettings("integrations")}>
+          {t("progress.history.bringRuns")}
+        </TextButton>
+      )}
     </div>
   );
 
@@ -84,15 +92,13 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
     g.items.push(r);
     g.km += runKm(r);
   });
-  const now = new Date();
-  const thisWeek = weekKey(ymd(now));
-  const prev = new Date(now); prev.setDate(prev.getDate() - 7);
-  const lastWeek = weekKey(ymd(prev));
+  const thisWeek = weekKey(today);
+  const lastWeek = weekKey(addDays(today, -7));
   const weekLabel = (mon: string) => {
     if (mon === thisWeek) return t("progress.history.thisWeek");
     if (mon === lastWeek) return t("progress.history.lastWeek");
     const sun = new Date(mon + "T12:00:00"); sun.setDate(sun.getDate() + 6);
-    const to = mon.slice(0, 4) === String(now.getFullYear()) ? fmt.sht(ymd(sun))
+    const to = mon.slice(0, 4) === today.slice(0, 4) ? fmt.sht(ymd(sun))
       : sun.toLocaleDateString(currentLocaleTag(), {day:"numeric", month:"short", year:"numeric"});
     return t("progress.history.weekRange", {from: fmt.sht(mon), to});
   };
@@ -101,7 +107,7 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
     <div className="max-w-lg mx-auto p-4">
       <div className="mt-4 mb-4">
         <h2 className="text-xl font-bold">{t("progress.history.title")}</h2>
-        <p className="text-slate-400 text-xs mt-0.5">
+        <p className="text-fg-muted text-xs mt-0.5">
           {t("progress.history.subtitle", {count: runs.length, km: totKm.toFixed(0)})}
         </p>
       </div>
@@ -110,8 +116,8 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
         {groups.map(g => (
           <div key={g.key}>
             <div className="flex items-baseline justify-between mb-2">
-              <p className="text-slate-400 text-xs uppercase tracking-widest">{weekLabel(g.key)}</p>
-              {g.km > 0 && <p className="text-slate-500 text-xs">{t("progress.history.weekKm", {km: g.km.toFixed(1)})}</p>}
+              <p className="text-fg-muted text-xs uppercase tracking-widest">{weekLabel(g.key)}</p>
+              {g.km > 0 && <p className="text-fg-faint text-xs">{t("progress.history.weekKm", {km: g.km.toFixed(1)})}</p>}
             </div>
             <div className="space-y-2">
               {g.items.map(r => (
@@ -121,32 +127,24 @@ export function HistoryView({runs, deleteRun, updateRun, goTab, openRunDetail, h
                     highlight={!!(r.id && highlight?.ids.includes(r.id))}
                     badgeLabel={highlight?.label}
                     actions={
-                    confirmId === r.id ? (
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <button onClick={() => { if (r.id) deleteRun(r.id); setConfirmId(null); setMapId(m => m === r.id ? null : m); }}
-                          className="text-xs font-semibold text-red-400 hover:text-red-300 px-2 py-2">{t("common.delete")}</button>
-                        <button onClick={() => setConfirmId(null)}
-                          className="text-xs text-slate-400 hover:text-slate-200 px-2 py-2">{t("common.cancel")}</button>
-                      </div>
-                    ) : (
                       <div className="flex items-center gap-0.5 flex-shrink-0">
                         {(r.routeId || r.routeTmp) && (
-                          <button onClick={() => setMapId(mapId === r.id ? null : r.id || null)} aria-label={t("progress.history.viewRoute")}
-                            className={"flex items-center justify-center transition-colors " + (mapId === r.id ? "text-orange-400" : "text-slate-400 hover:text-orange-400")} style={{minWidth:40, minHeight:40}}>
+                          // oxlint-disable-next-line local/no-raw-button -- icon toggle tinted while on, Button has no pressed look
+                          <button type="button" onClick={() => setMapId(mapId === r.id ? null : r.id || null)} aria-label={t("progress.history.viewRoute")} aria-pressed={mapId === r.id}
+                            className={"p-3 rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg " + (mapId === r.id ? "bg-accent/15 text-accent-fg" : "text-fg-muted hover:text-fg-soft")}>
                             <MapIcon size={16}/>
                           </button>
                         )}
-                        <button onClick={() => setEditRun(r)} aria-label={t("progress.history.editRun")}
-                          className="flex items-center justify-center text-slate-400 hover:text-orange-400 transition-colors" style={{minWidth:40, minHeight:40}}>
-                          <Pencil size={16}/>
-                        </button>
-                        <button onClick={() => setConfirmId(r.id || null)} aria-label={t("progress.history.deleteRun")}
-                          className="flex items-center justify-center text-slate-400 hover:text-red-400 transition-colors" style={{minWidth:40, minHeight:40}}>
-                          <Trash2 size={16}/>
-                        </button>
+                        <Button variant="ghost" size="lg" iconOnly onClick={() => setEditRun(r)} aria-label={t("progress.history.editRun")}><Pencil size={16}/></Button>
+                        <Button variant="ghost" size="lg" iconOnly onClick={() => setConfirmId(r.id || null)} aria-label={t("progress.history.deleteRun")}><Trash2 size={16}/></Button>
                       </div>
-                    ) as ReactNode
                   }/>
+                  {confirmId === r.id && (
+                    <div role="group" aria-label={t("progress.history.deleteRun")} className="flex justify-end gap-2">
+                      <Button variant="secondary" size="sm" onClick={() => setConfirmId(null)}>{t("common.cancel")}</Button>
+                      <Button variant="danger" size="sm" onClick={() => { if (r.id) deleteRun(r.id); setConfirmId(null); setMapId(m => m === r.id ? null : m); }}>{t("common.delete")}</Button>
+                    </div>
+                  )}
                   {mapId === r.id && (r.routeId || r.routeTmp) && <RouteMapLoader run={r}/>}
                 </div>
               ))}

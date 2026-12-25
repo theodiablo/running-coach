@@ -15,11 +15,15 @@ vi.mock("./db", () => ({
   flushNow: async () => {},
   isStoreLoaded: () => true,
   isStoreReconciled: () => true,
+  subscribeStoreReconciled: () => () => {},
   isCached: () => true,
 }));
 
 vi.mock("./races", () => ({
-  listRaces: async () => [],
+  peekRaceSearch: () => null,
+  raceSearchVersion: () => 0,
+  searchRaces: async () => ({ races: [], next: null, total: 0 }),
+  listKnownRaces: async () => [],
   addRace: vi.fn(),
   addEdition: vi.fn(),
   reportRace: vi.fn(),
@@ -54,7 +58,7 @@ const stored = () => ({
   races: store[STORAGE_KEYS.RACES] as RacesState,
   settings: store[STORAGE_KEYS.SETTINGS] as SettingsState,
 });
-const raceSession = () => stored().plan.weeks[0].sessions.find(s => s.id === "race")!;
+const raceSession = () => stored().plan.weeks[0]!.sessions.find(s => s.id === "race")!;
 
 describe("RunningCoach · settling the race from the debrief", () => {
   beforeEach(() => {
@@ -77,12 +81,12 @@ describe("RunningCoach · settling the race from the debrief", () => {
     render(<RunningCoach onSignOut={() => {}} />);
     fireEvent.click(await screen.findByRole("button", { name: "Didn't run it" }));
     expect(raceSession().skipped).toBe(true);
-    expect(stored().races.participations[0].status).toBe("skipped");
+    expect(stored().races.participations[0]!.status).toBe("skipped");
     expect(await screen.findByRole("button", { name: /Set your next goal/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(raceSession().skipped).toBe(false);
-    expect(stored().races.participations[0].status).toBe("wishlist");
+    expect(stored().races.participations[0]!.status).toBe("wishlist");
     expect(await screen.findByText("How did City 10K 2026 go?")).toBeInTheDocument();
   });
 
@@ -97,7 +101,7 @@ describe("RunningCoach · settling the race from the debrief", () => {
     expect(await screen.findByText(/48:20, inside your 50:00 goal/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Hard" }));
-    expect((store[STORAGE_KEYS.RUNS] as Run[])[0].effort).toBe(6);
+    expect((store[STORAGE_KEYS.RUNS] as Run[])[0]!.effort).toBe(6);
     expect(await screen.findByRole("button", { name: /Set your next goal/ })).toBeInTheDocument();
   });
 

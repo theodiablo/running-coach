@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   initStore: vi.fn(async (): Promise<string> => "failed"),
   signOut: vi.fn(async () => ({ error: null })),
   flushNow: vi.fn(async () => {}),
+  forget: vi.fn(),
 }));
 
 vi.mock("./supabase", () => ({
@@ -38,7 +39,9 @@ vi.mock("./db", () => ({
   flushNow: h.flushNow,
   isStoreLoaded: () => false,
   subscribeStoreRefresh: () => () => {},
+  subscribeStoreReconciled: () => () => {},
   clearOfflineMirror: vi.fn(),
+  forgetUnsyncedSnapshot: h.forget,
 }));
 
 vi.mock("./marketing/MarketingGate", () => ({ default: () => <div>Marketing landing</div> }));
@@ -79,5 +82,6 @@ describe("app_state load failure", () => {
     fireEvent.click(screen.getByRole("button", { name: /sign out/i }));
     await waitFor(() => expect(h.signOut).toHaveBeenCalled());
     expect(h.flushNow).toHaveBeenCalled();
+    expect(h.forget).toHaveBeenCalled();
   });
 });

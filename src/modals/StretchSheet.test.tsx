@@ -23,12 +23,57 @@ describe("StretchSheet", () => {
   });
 
   it("opens a Home suggestion straight on its routine, saying why", () => {
-    setup({ routine: "cooldown", focus: "hills", km: 12 });
+    setup({ routine: "cooldown", variant: "classic", focus: "hills", km: 12 });
     expect(screen.getByText("Cool-down")).toBeInTheDocument();
     expect(screen.getByText("A hilly 12.0 km, so the calf stretches get 45 s.")).toBeInTheDocument();
     const rows = screen.getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent("Wall calf stretch");
     expect(rows[0]).toHaveTextContent("45 s each side");
+  });
+
+  it("offers the other versions of a routine and plays the one picked", () => {
+    setup({ routine: "cooldown", variant: "classic", focus: "hills", km: 12 });
+    expect(screen.getByRole("button", { name: "Classic" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Standing" }));
+    expect(screen.getByRole("button", { name: "Standing" })).toHaveAttribute("aria-pressed", "true");
+    const rows = screen.getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Toes-up wall calf stretch");
+    expect(rows[0]).toHaveTextContent("45 s each side");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(screen.getByRole("img", { name: "Toes-up wall calf stretch" })).toBeInTheDocument();
+  });
+
+  it("logs the version that was played", () => {
+    vi.useFakeTimers();
+    try {
+      const p = setup({ routine: "cooldown", variant: "classic", focus: "standard", km: 8 });
+      fireEvent.click(screen.getByRole("button", { name: "Mix" }));
+      fireEvent.click(screen.getByRole("button", { name: "Start" }));
+      fireEvent.click(screen.getAllByRole("button", { name: "Start" }).at(-1)!);
+      act(() => { vi.advanceTimersByTime(20 * 60e3); });
+      expect(p.onComplete).toHaveBeenCalledWith("cooldown", "mix", expect.any(Number));
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("drops a suggestion's tuning once back on the list", () => {
+    setup({ routine: "cooldown", variant: "standing", focus: "hills", km: 12 });
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("45 s each side");
+    fireEvent.click(screen.getByText("All routines"));
+    fireEvent.click(screen.getByText("Cool-down"));
+    expect(screen.getByRole("button", { name: "Classic" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("30 s each side");
+  });
+
+  it("opens a routine from the list on the version after the last one done", () => {
+    setup(null, [{ date: "2026-03-09", at: 1, routine: "cooldown", variant: "classic", sec: 420 }]);
+    fireEvent.click(screen.getByText("Cool-down"));
+    expect(screen.getByRole("button", { name: "Standing" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("shows no version picker for a routine that has one version", () => {
+    setup(null);
+    fireEvent.click(screen.getByText("Warm-up drills"));
+    expect(screen.queryByRole("group", { name: "Versions" })).not.toBeInTheDocument();
   });
 
   it("shows the rest-day rounds and the closing stretch apart", () => {
@@ -50,14 +95,14 @@ describe("StretchSheet", () => {
   });
 
   it("starts the player and logs the routine it ran", () => {
-    setup({ routine: "recovery", km: 18, race: false });
+    setup({ routine: "recovery", variant: "classic", km: 18, race: false });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     expect(screen.getByText("Get ready")).toBeInTheDocument();
     expect(screen.getAllByText("Wall calf stretch").length).toBeGreaterThan(0);
   });
 
   it("previews a move from the routine, both sides, then the next one", () => {
-    setup({ routine: "cooldown", focus: "standard", km: 8 });
+    setup({ routine: "cooldown", variant: "classic", focus: "standard", km: 8 });
     fireEvent.click(screen.getByText("Wall calf stretch"));
     expect(screen.getByRole("heading", { name: "Wall calf stretch" })).toBeInTheDocument();
     expect(screen.getByText("Back leg straight, heel down")).toBeInTheDocument();

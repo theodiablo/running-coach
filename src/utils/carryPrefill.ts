@@ -12,10 +12,10 @@ const FORM_OWNED = new Set([
 // Not run data: `pace` is a display hint, `session`/`sessionOffered` name the
 // plan session the save ticks off and how it got there (RunningCoach consumes
 // them from the prefill), `celebrated` says the recorder already showed this
-// run's best efforts, and `id` is minted by addRuns.
-const NOT_RUN_DATA = new Set(["pace", "session", "sessionOffered", "celebrated", "id"]);
+// run's best efforts, `previewTrack` only draws the review's route line, and `id` is minted by addRuns.
+const NOT_RUN_DATA = new Set(["pace", "session", "sessionOffered", "celebrated", "previewTrack", "id"]);
 
-export function carryPrefill(prefill: Partial<Run> | null | undefined): Partial<Run> {
+export function carryPrefill(prefill: { [K in keyof Run]?: Run[K] | undefined } | null | undefined): Partial<Run> {
   if (!prefill) return {};
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(prefill)) {
