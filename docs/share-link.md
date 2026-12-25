@@ -24,7 +24,7 @@ What each style prints at the bottom today (`src/share/drawCard.ts`, card space
 
 | Style | Bottom row |
 | --- | --- |
-| route | footer line at y 616, 11 px muted: `shareCard.footer` "Tracked with Running Coach", or `footerStores` "... · free on iPhone and Android" once `APP_STORE_URL` is set (`cardView.ts`); device tag right |
+| route | footer line at y 616, 11 px muted: `shareCard.footerStores` "Tracked with Running Coach · free on iPhone and Android" (`cardView.ts`); device tag right |
 | number | brand mark + "Running Coach" at y 604; device tag right |
 | week | brand mark + `shareCard.week.footer` "My plan, built by Running Coach" at y 615; device tag right |
 

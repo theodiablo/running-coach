@@ -13,7 +13,7 @@ answers a `302`:
 | User-Agent | Target |
 | --- | --- |
 | Android | Play listing, `&referrer=utm_source=<src>&utm_medium=qr` (Play Console → acquisition by campaign) |
-| iPhone / iPod / old iPad | TestFlight today; the App Store listing once it exists |
+| iPhone / iPod / old iPad | The App Store listing (with `pt`/`ct` campaign tags once `APP_STORE_PROVIDER_TOKEN` is set) |
 | anything else | the web app, `?utm_source=<src>&utm_medium=qr` |
 
 iPadOS 13+ Safari reports itself as a Mac, so iPads land on the web page, which
@@ -55,13 +55,13 @@ The numbers arrive in the weekly digest (`admin_metrics()` → `qr`; see
 `docs/product-metrics.md`) as this week's scans by platform and by `src`. Share
 cards print `share-<style>` (`src/share/shareImage.ts`), so they show up there as
 a source next to the flyers. For the funnel past the redirect, read installs per campaign in
-Play Console and, once on the App Store, App Store Connect.
+Play Console and, once the provider token is set, App Store Connect.
 
-## Switching iOS to the App Store
+## iOS campaign attribution
 
-Set `IOS_URL` in `_shared/storeRedirect.ts` to the listing (and `APP_STORE_URL`
-in `src/constants.ts`; a test pins the two together) and, for campaign
-attribution, `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics →
+`IOS_URL` in `_shared/storeRedirect.ts` is the listing (`APP_STORE_URL` in
+`src/constants.ts`; a test pins the two together). Installs per campaign show
+up in App Store Connect once `APP_STORE_PROVIDER_TOKEN` is set (App Analytics →
 Campaigns). Redeploying the function is enough; nothing printed changes.
 
 ## Making a flyer code

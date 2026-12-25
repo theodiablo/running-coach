@@ -15,7 +15,7 @@
     "ctaPrimary": "Empezar gratis",
     "ctaSecondary": "Ya tengo una cuenta",
     "freeNote": "Todo lo que necesitas para entrenar es gratis: planes, seguimiento por GPS, compartir en directo, carreras y entrenador, con un límite diario de uso responsable para mantener la gratuidad del servicio.",
-    "iosBeta": "Únete a la beta de iOS",
+    "ios": "Descargar en la App Store",
     "android": "Descargar en Google Play"
   },
   "stats": {
@@ -66,9 +66,9 @@
   },
   "cta": {
     "heading": "¿Listo para correr tu mejor carrera?",
-    "body": "Crea una cuenta gratis y consigue tu plan de entrenamiento en minutos. Todo lo que necesitas para entrenar está incluido, con un límite diario de uso responsable del entrenador. La aplicación de Android ya está en Google Play y la de iOS está en beta.",
+    "body": "Crea una cuenta gratis y consigue tu plan de entrenamiento en minutos. Todo lo que necesitas para entrenar está incluido, con un límite diario de uso responsable del entrenador. La aplicación está en la App Store y en Google Play.",
     "primary": "Empezar gratis",
-    "iosBeta": "Únete a la beta de iOS",
+    "ios": "Descargar en la App Store",
     "android": "Descargar en Google Play"
   },
   "footer": {

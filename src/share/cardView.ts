@@ -4,7 +4,6 @@ import { dayName } from "../i18n";
 import { fmt } from "../utils/format";
 import { planPhase } from "../utils/planPhase";
 import { catalogueRaceLabel } from "../utils/races";
-import { APP_STORE_URL } from "../constants";
 import { isCrossTraining } from "../types";
 import { cardStyles, cheersLine, numberModel, routeModel, weekModel } from "./cardModel";
 import type { CardInput, CardStyle } from "./cardModel";
@@ -56,7 +55,7 @@ export function cardView(input: CardInput, style: CardStyle, masked: RouteShape 
   const cheers = showCheers ? cheersLine(run) : null;
   if (style === "route") {
     return { style, t, source, cheers, date, showRoute, shape: masked, model: routeModel(input, showPace, showHr),
-      footer: { key: APP_STORE_URL ? "shareCard.footerStores" : "shareCard.footer" } };
+      footer: { key: "shareCard.footerStores" } };
   }
   const week = style === "week" ? weekModel(input, showPace, showHr) : null;
   if (week) {

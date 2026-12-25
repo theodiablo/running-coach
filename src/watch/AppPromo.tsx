@@ -13,8 +13,7 @@ const PLAY_PATH = "M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.2
 
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-// "iPhone", not "App Store": the button leads to TestFlight, and Apple reserves
-// its store name and badge for real listings. Swap in the badge once one exists.
+// "iPhone", not "App Store": Apple allows its store name on a button only as the official badge.
 function StoreButton({ store, href, primary, compact }: {
   store: "play" | "ios"; href: string; primary: boolean; compact?: boolean | undefined;
 }) {
@@ -22,7 +21,7 @@ function StoreButton({ store, href, primary, compact }: {
   const ios = store === "ios";
   const size = compact ? 22 : 26;
   return (
-    <div className="relative flex flex-col">
+    <div className="flex flex-col">
       <a href={href} {...external}
         aria-label={t(ios ? "liveShare.public.store.iosAria" : "liveShare.public.store.playAria")}
         className={`flex items-center justify-center gap-2.5 rounded-2xl ${NAVY} transition-colors
@@ -40,13 +39,6 @@ function StoreButton({ store, href, primary, compact }: {
           </span>
         </span>
       </a>
-      {ios && (
-        // oxlint-disable-next-line local/no-raw-palette -- a one-off sticker yellow, not a status
-        <span aria-hidden className={`pointer-events-none absolute ${compact ? "-top-3.5" : "top-[5px]"} right-2 rotate-[4deg] rounded-full bg-yellow-300 ${NAVY}
-          px-1.5 py-[3px] text-2xs font-extrabold uppercase tracking-wide whitespace-nowrap shadow-[0_2px_0_rgba(2,6,23,0.45)]`}>
-          {t("liveShare.public.store.betaSticker")}
-        </span>
-      )}
     </div>
   );
 }
@@ -56,13 +48,11 @@ function StoreButton({ store, href, primary, compact }: {
 export function StoreButtons({ platform, placement, hrefFor, compact }: {
   platform: VisitorPlatform; placement?: PromoPlacement; hrefFor?: (store: "play" | "ios") => string; compact?: boolean;
 }) {
-  const { t } = useTranslation();
   const href = (store: "play" | "ios") => hrefFor ? hrefFor(store) : getLink(placement ?? "footer", store);
   if (platform === "ios") {
     return (
       <div className="flex flex-col gap-2.5">
         <StoreButton store="ios" href={href("ios")} primary compact={compact} />
-        <p className="text-center text-xs text-fg-muted">{t("liveShare.public.store.iosNote")}</p>
         <StoreButton store="play" href={href("play")} primary={false} compact={compact} />
       </div>
     );
@@ -152,11 +142,11 @@ export function PinnedPromo({ onAbout }: { onAbout: () => void }) {
 }
 
 // Once the run is over the viewer is free to look elsewhere, so the pitch grows into a card with
-// one primary button chosen by platform (docs/watch-cta.md): Android goes app-first, everyone
-// else starts a plan on the web, and the other way in sits underneath.
+// one primary button chosen by platform (docs/watch-cta.md): phones go app-first, desktop
+// starts a plan on the web, and the other way in sits underneath.
 export function EndedCard({ platform }: { platform: VisitorPlatform }) {
   const { t } = useTranslation();
-  const android = platform === "android";
+  const store = platform === "android" ? "play" : platform === "ios" ? "ios" : null;
   const primary = "flex items-center justify-center rounded-2xl bg-accent hover:bg-accent-fg text-ink min-h-14 px-4 py-2 text-lg font-extrabold tracking-tight text-center";
   return (
     <section className="rounded-[20px] bg-navy border border-accent/35 p-4 space-y-3.5">
@@ -167,17 +157,15 @@ export function EndedCard({ platform }: { platform: VisitorPlatform }) {
           <p className="mt-0.5 text-sm text-fg-muted leading-snug">{t("liveShare.public.cta.body")}</p>
         </div>
       </div>
-      <a href={getLink("ended", android ? "play" : "web")} {...external} className={primary}>
-        {t(android ? "liveShare.public.cta.appButton" : "liveShare.public.cta.button")}
+      <a href={getLink("ended", store ?? "web")} {...external} className={primary}>
+        {t(store ? "liveShare.public.cta.appButton" : "liveShare.public.cta.button")}
       </a>
-      <p className="text-center text-xs text-fg-muted">{t(android ? "liveShare.public.cta.appNote" : "liveShare.public.cta.note")}</p>
-      {android ? (
+      <p className="text-center text-xs text-fg-muted">{t(store ? "liveShare.public.cta.appNote" : "liveShare.public.cta.note")}</p>
+      {store ? (
         <a href={getLink("ended", "web")} {...external}
           className="flex items-center justify-center min-h-10 text-sm text-fg-subtle hover:text-fg-soft underline underline-offset-2">
           {t("liveShare.public.cta.webLink")}
         </a>
-      ) : platform === "ios" ? (
-        <StoreButton store="ios" href={getLink("ended", "ios")} primary={false} compact />
       ) : (
         <div className="flex flex-col gap-2.5">
           <StoreButton store="play" href={getLink("ended", "play")} primary={false} compact />

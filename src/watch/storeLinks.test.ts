@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { visitorPlatform, playStoreLink, iosBetaLink, siteLink, planLink, getLink } from "./storeLinks";
-import { PLAY_STORE_URL, TESTFLIGHT_BETA_URL, WEB_APP_ORIGIN } from "../constants";
+import { visitorPlatform, playStoreLink, siteLink, planLink, getLink } from "./storeLinks";
+import { APP_STORE_URL, PLAY_STORE_URL, WEB_APP_ORIGIN } from "../constants";
 
 const UA = {
   android: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/128.0 Mobile Safari/537.36",
@@ -32,10 +32,6 @@ describe("store links", () => {
     });
   });
 
-  it("sends iPhone visitors to the public TestFlight beta", () => {
-    expect(iosBetaLink()).toBe(TESTFLIGHT_BETA_URL);
-  });
-
   it("points the site link at the landing page, tagged", () => {
     expect(siteLink("footer")).toMatch(/^\/\?utm_source=live_share&.*utm_content=footer$/);
   });
@@ -60,7 +56,7 @@ describe("getLink", () => {
   it("links direct on a preview or local origin, where /get does not exist", () => {
     for (const origin of ["http://localhost:5173", "https://run.camboulive.solutions.pr-1.example"]) {
       expect(getLink("ended", "play", origin)).toBe(playStoreLink("ended"));
-      expect(getLink("ended", "ios", origin)).toBe(TESTFLIGHT_BETA_URL);
+      expect(getLink("ended", "ios", origin)).toBe(APP_STORE_URL);
       expect(getLink("ended", "web", origin)).toBe(planLink("ended"));
     }
     expect(planLink("ended")).toBe(`${siteLink("ended")}&start=plan`);

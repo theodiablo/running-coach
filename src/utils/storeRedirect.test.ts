@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { PLAY_STORE_URL, TESTFLIGHT_BETA_URL, APP_STORE_URL } from "../constants";
-import { playStoreLink, planLink, iosBetaLink } from "../watch/storeLinks";
+import { APP_STORE_URL, PLAY_STORE_URL } from "../constants";
+import { playStoreLink, planLink } from "../watch/storeLinks";
 import {
   PLAY_STORE_URL as SHARED_PLAY,
   IOS_URL,
@@ -23,7 +23,7 @@ const WINDOWS =
 describe("store targets", () => {
   it("match the app's own store links", () => {
     expect(SHARED_PLAY).toBe(PLAY_STORE_URL);
-    expect(IOS_URL).toBe(APP_STORE_URL || TESTFLIGHT_BETA_URL);
+    expect(IOS_URL).toBe(APP_STORE_URL);
   });
 });
 
@@ -70,8 +70,8 @@ describe("routeScan", () => {
     expect(r.location).toBe(`${PLAY_STORE_URL}&referrer=utm_source%3Dgym%26utm_medium%3Dqr`);
   });
 
-  it("sends iPhone to TestFlight while there is no App Store listing", () => {
-    expect(routeScan({ method: "GET", userAgent: IPHONE, src: "gym" }).location).toBe(TESTFLIGHT_BETA_URL);
+  it("sends iPhone to the App Store listing", () => {
+    expect(routeScan({ method: "GET", userAgent: IPHONE, src: "gym" }).location).toBe(APP_STORE_URL);
   });
 
   it("sends everything else to the web app with utm tags", () => {
@@ -91,7 +91,7 @@ describe("routeScan", () => {
 describe("routeScan: the printed flyers are unchanged", () => {
   it.each([
     [ANDROID, "gym", `${PLAY_STORE_URL}&referrer=utm_source%3Dgym%26utm_medium%3Dqr`],
-    [IPHONE, "gym", TESTFLIGHT_BETA_URL],
+    [IPHONE, "gym", APP_STORE_URL],
     [WINDOWS, "gym", "https://run.camboulive.solutions/?utm_source=gym&utm_medium=qr"],
     [WINDOWS, null, "https://run.camboulive.solutions/?utm_source=none&utm_medium=qr"],
   ])("%s %s with no new param", (ua, src, location) => {
@@ -110,7 +110,7 @@ describe("routeScan: explicit targets", () => {
   it("sends each to= where it says, whatever the device, and keeps the device in the count", () => {
     const r = (ua: string, to: string) => routeScan({ method: "GET", userAgent: ua, src: "gym", to });
     expect(r(WINDOWS, "play")).toMatchObject({ platform: "other", location: `${PLAY_STORE_URL}&referrer=utm_source%3Dgym%26utm_medium%3Dqr` });
-    expect(r(WINDOWS, "ios").location).toBe(TESTFLIGHT_BETA_URL);
+    expect(r(WINDOWS, "ios").location).toBe(APP_STORE_URL);
     expect(r(ANDROID, "web").location).toBe("https://run.camboulive.solutions/?utm_source=gym&utm_medium=qr");
     expect(r(ANDROID, "web").platform).toBe("android");
   });
@@ -137,8 +137,8 @@ describe("routeScan: the watch page profile", () => {
     }
   });
 
-  it("sends iPhone to TestFlight, which takes no tags", () => {
-    expect(go("watch-ended-ios", "ios", IPHONE).location).toBe(iosBetaLink());
+  it("sends iPhone to the App Store listing", () => {
+    expect(go("watch-ended-ios", "ios", IPHONE).location).toBe(APP_STORE_URL);
   });
 
   it("counts the tap under the slug and the visitor's own device", () => {

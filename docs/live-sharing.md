@@ -785,14 +785,14 @@ side-panel card on desktop) for the whole run, and a finished run gets a full
 card. The visitor's own store comes first (`visitorPlatform`, which also
 catches iPadOS behind its Mac user agent); desktop gets both.
 
-- **The iOS button says "iPhone", never "App Store".** It leads to TestFlight,
-  and Apple reserves its store name and badge for real listings. Swap in the
-  official badge (and `APP_STORE_URL`) once the listing exists.
+- **The iOS button says "iPhone", never "App Store".** It leads to the
+  listing (`APP_STORE_URL`), but Apple allows its store name on a button only as
+  its official badge artwork, which this custom button isn't.
 - **UTMs, never the token.** Play links carry `utm_source=live_share`,
   `utm_medium=watch_page`, `utm_campaign=race_link` and the placement as
   `utm_content` (`idle` | `live` | `ended` | `sheet` | `footer`); Play Console
-  reads these. TestFlight ignores query strings, so iPhone taps are
-  unmeasured. The share token must never ride out in any outbound link.
+  reads these. iPhone taps are counted by `/get`; installs need
+  `APP_STORE_PROVIDER_TOKEN` (`docs/store-redirect.md`). The share token must never ride out in any outbound link.
 - **Next: a finish recap and race context.** The ended state gains a recap and
   a platform-dependent plan CTA (Android: the app; iPhone and desktop: the web),
   counted through `/get`, and a race-day runner's page names the race. Design

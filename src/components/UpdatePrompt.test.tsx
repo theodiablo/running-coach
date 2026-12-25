@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { PLAY_STORE_URL, UPDATE_DISMISSED_KEY } from "../constants";
+import { APP_STORE_URL, PLAY_STORE_URL, UPDATE_DISMISSED_KEY } from "../constants";
 
 // Mutable platform flags so one file can exercise both shells; the component
 // reads the imported bindings at call time, so getters stay live per-test.
@@ -61,12 +61,12 @@ describe("UpdateCard: store fallback", () => {
     expect(browserOpen).not.toHaveBeenCalled();
   });
 
-  it("iOS: no dead link when the sheet can't open and no listing URL is known", async () => {
+  it("iOS: falls back to the listing when the sheet can't open", async () => {
     platform.isIos = true;
     render(<UpdateCard update={store("1.16.1")} />);
     fireEvent.click(screen.getByRole("button", { name: "Update" }));
     await waitFor(() => expect(bridge.openAppStorePage).toHaveBeenCalled());
-    expect(browserOpen).not.toHaveBeenCalled();
+    await waitFor(() => expect(browserOpen).toHaveBeenCalledWith({ url: APP_STORE_URL }));
   });
 
   it("names the version", () => {

@@ -117,10 +117,8 @@
     "close": "Cerrar",
     "store": {
       "getItOn": "Disponible en",
-      "betaSticker": "Prueba la beta",
       "playAria": "Disponible en Google Play",
-      "iosAria": "Disponible en iPhone, beta gratuita",
-      "iosNote": "Beta gratuita con la app TestFlight de Apple. Pronto en la App Store."
+      "iosAria": "Disponible en iPhone"
     },
     "follow": {
       "cta": "Seguir",

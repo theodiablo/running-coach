@@ -13,7 +13,7 @@ import { WatchSyncLog } from "./WatchSyncLog";
 import { TrackDiagLog } from "./TrackDiagLog";
 import { BetaBadge } from "../components/BetaBadge";
 import { ToggleSwitch } from "../components/ToggleSwitch";
-import { PLAY_STORE_URL, APP_STORE_URL, TESTFLIGHT_BETA_URL } from "../constants";
+import { PLAY_STORE_URL, APP_STORE_URL } from "../constants";
 import type { ImportProvider } from "../imports/types";
 import { track } from "../telemetry";
 import { Button } from "../components/ui/Button";
@@ -217,7 +217,6 @@ function CloudRow({ provider, ...props }: ConnectionsProps & { provider: ImportP
 // links — this is the web build, no Capacitor browser concerns.
 function MobileAppPointer() {
   const { t } = useTranslation();
-  const iosUrl = APP_STORE_URL || TESTFLIGHT_BETA_URL;
   return (
     <div className="space-y-2 pt-3 border-t border-line/60">
       <RowShell
@@ -233,7 +232,7 @@ function MobileAppPointer() {
           className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft text-center">
           {t("settings.connections.mobile.android")}
         </a>
-        <a href={iosUrl} target="_blank" rel="noopener noreferrer"
+        <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer"
           className="py-2.5 rounded-xl text-sm font-semibold bg-raised hover:bg-raised-hover text-fg-soft text-center">
           {t("settings.connections.mobile.ios")}
         </a>

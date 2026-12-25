@@ -3,9 +3,8 @@
 // which also pins these URLs to src/constants.ts). docs/store-redirect.md.
 
 export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=solutions.camboulive.run";
-// TestFlight until the App Store listing exists; then the listing, and set
-// APP_STORE_PROVIDER_TOKEN so App Store Connect attributes each campaign.
-export const IOS_URL = "https://testflight.apple.com/join/T73yu15A";
+export const IOS_URL = "https://apps.apple.com/app/id6791111927";
+// Set it (App Store Connect > App Analytics > Campaigns) to attribute installs to each campaign.
 export const APP_STORE_PROVIDER_TOKEN = "";
 export const WEB_URL = "https://run.camboulive.solutions/";
 
@@ -63,8 +62,8 @@ export function targetFor(platform: string, src: string, opts: { start?: boolean
       : `${PLAY_STORE_URL}&referrer=${encodeURIComponent(campaign)}`;
   }
   if (platform === "ios") {
-    return APP_STORE_PROVIDER_TOKEN && IOS_URL.startsWith("https://apps.apple.com/")
-      ? `${IOS_URL}${IOS_URL.includes("?") ? "&" : "?"}pt=${APP_STORE_PROVIDER_TOKEN}&ct=${src}&mt=8`
+    return APP_STORE_PROVIDER_TOKEN
+      ? `${IOS_URL}?pt=${APP_STORE_PROVIDER_TOKEN}&ct=${src}&mt=8`
       : IOS_URL;
   }
   return `${WEB_URL}?${watch ? tags : campaign}${startQs}`;
