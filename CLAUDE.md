@@ -606,7 +606,7 @@ writes; the safety detectors read it, so reword it only with
 - `docs/coach-agent.md` — coach architecture, validator, evals, resiliency.
 - `docs/telemetry.md` — analytics/crash-reporting seam and consent.
 - `docs/email.md` — news email vs account mail, consent, per-account unsubscribe link and one-click headers.
-- `docs/feedback.md` — the beta feedback button.
+- `docs/feedback.md` — the feedback button.
 - `docs/design-system.md` — colour/type/radius tokens, the `ui/` primitives, the snapshot harness.
 - `docs/ui-flows.md` — onboarding, one-time signposts, run entry (Log/Review), Home's attention slot, duration field, run form, Settings hub.
 - `docs/stretching.md` — stretching (free): research and what copy may claim, routines, poses-as-data, Home suggestion rules, the player.

@@ -1,10 +1,9 @@
 {
   "button": "Feedback",
   "aria": "Send feedback",
-  "badge": "Beta",
   "intro": {
     "title": "Tell us what's not working",
-    "body": "Running Coach is in beta, and you're one of a small number of people using it on real training. If something is wrong, confusing, or just annoying, this button reaches us directly.",
+    "body": "If something is wrong, confusing, or just annoying, this button reaches us directly.",
     "start": "Got it"
   },
   "compose": {
@@ -26,10 +25,10 @@
   },
   "coachmark": {
     "title": "Found something odd?",
-    "body": "This button is here for the beta. Tap it any time to tell us what's not working."
+    "body": "Tap this button any time to tell us what's not working."
   },
   "settingsRow": "Send feedback",
-  "settingsHint": "Running Coach is in beta — tell us what's not working.",
+  "settingsHint": "Tell us what's not working.",
   "sent": "Thanks — that landed.",
   "error": "That didn't send. Try again in a moment."
 }

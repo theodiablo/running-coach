@@ -1,10 +1,9 @@
 {
   "button": "Avis",
   "aria": "Envoyer un avis",
-  "badge": "Bêta",
   "intro": {
     "title": "Dis-nous ce qui ne va pas",
-    "body": "Running Coach est en bêta, et tu fais partie des rares personnes qui l'utilisent sur un vrai entraînement. Si quelque chose est cassé, confus ou simplement pénible, ce bouton nous joint directement.",
+    "body": "Si quelque chose est cassé, confus ou simplement pénible, ce bouton nous joint directement.",
     "start": "C'est compris"
   },
   "compose": {
@@ -26,10 +25,10 @@
   },
   "coachmark": {
     "title": "Un truc bizarre ?",
-    "body": "Ce bouton est là pour la bêta. Appuie dessus quand tu veux pour nous dire ce qui ne va pas."
+    "body": "Appuie sur ce bouton quand tu veux pour nous dire ce qui ne va pas."
   },
   "settingsRow": "Envoyer un avis",
-  "settingsHint": "Running Coach est en bêta. Dis-nous ce qui ne va pas.",
+  "settingsHint": "Dis-nous ce qui ne va pas.",
   "sent": "Merci, c'est bien reçu.",
   "error": "L'envoi a échoué. Réessaie dans un instant."
 }
