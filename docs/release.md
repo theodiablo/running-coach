@@ -304,8 +304,16 @@ publication: run "Publish app version" once the release is live.
 ## Store listing: screenshots and descriptions
 
 - **Text** lives in `store-assets/listing/<en|fr|es>.md`: one block per store
-  field, within each field's limit. It is pasted into Play Console and App
-  Store Connect by hand. Keep it true to `docs/monetization.md` (nothing
+  field, within each field's limit (`src/storeListing.test.ts`). The "Update
+  store listing" workflow (`scripts/store-listing.mjs`) pushes it, with
+  regenerated screenshots, to both stores; `dry_run` is on by default (Play
+  validates then discards its edit, the App Store side only reads) and the
+  images are attached to the run. It feeds every store locale that already
+  exists for a language (`es-ES` and `es-419`), else the default. On the App
+  Store everything but the promotional text needs a version being prepared,
+  and What's New is skipped on a first version. Not covered: Play release
+  notes (per release: "Promote Android build") and Apple's creative assets
+  (Asset Library, by hand). Keep it true to `docs/monetization.md` (nothing
   premium while the tier is dormant, "everything you need to train is free")
   and to the copy commitments in `docs/marketing.md`; the App Store text names
   no other platform. French and Spanish follow the same register rules as the
