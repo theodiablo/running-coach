@@ -67,3 +67,6 @@ race-crawl-report/
 
 # UI snapshot output (scripts/ui-snapshots)
 /ui-snapshots/
+
+# Store listing images (scripts/store-screenshots): regenerated, never committed
+/store-assets/screenshots/

@@ -73,7 +73,7 @@ export function releaseNotesFromInput(text, language = "en-US") {
 
 const b64url = (buf) => Buffer.from(buf).toString("base64url");
 
-async function accessToken(key) {
+export async function accessToken(key) {
   const now = Math.floor(Date.now() / 1000);
   const aud = key.token_uri || "https://oauth2.googleapis.com/token";
   const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));

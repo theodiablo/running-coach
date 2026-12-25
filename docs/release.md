@@ -301,6 +301,55 @@ ended). `dry_run` resolves and prints every write without making it. Reads retry
 transient failures; writes never do. As on Android, promotion is not
 publication: run "Publish app version" once the release is live.
 
+## Store listing: screenshots and descriptions
+
+- **Text** lives in `store-assets/listing/<en|fr|es>.md`: one block per store
+  field, within each field's limit (`src/storeListing.test.ts`). The "Update
+  store listing" workflow (`scripts/store-listing.mjs`) pushes it, with
+  regenerated screenshots, to both stores; `dry_run` is on by default (Play
+  validates then discards its edit, the App Store side only reads) and the
+  images are attached to the run. A merge to `main` that touches the
+  listing text, the generator or the uploader runs it as a dry run only;
+  publishing is always a manual run with `dry_run` off. A dry run proves
+  sign-in, the store state and the Play edit; Apple only checks text and
+  images on a real write, so the App Store goes first and Play's single
+  commit last. The App Store text carries no emoji (Apple refuses them). A
+  Play edit cancels another open one on the same service account: don't
+  release or promote Android while this runs. It feeds every store locale that already
+  exists for a language (`es-ES` and `es-419`), else the default. On the App
+  Store everything but the promotional text needs a version being prepared,
+  and What's New is skipped on a first version. Not covered: Play release
+  notes (per release: "Promote Android build") and Apple's creative assets
+  (Asset Library, by hand). Keep it true to `docs/monetization.md` (nothing
+  premium while the tier is dormant, "everything you need to train is free")
+  and to the copy commitments in `docs/marketing.md`; the App Store text names
+  no other platform. French and Spanish follow the same register rules as the
+  app.
+- **Images** come from `npm run store:screenshots` (`scripts/store-screenshots/`):
+  ten screens of the real app per locale, driven through the UI-snapshot
+  harness and its fixtures, each framed with a headline at Play's size
+  (1080x1920) and the App Store's two iPhone sizes (1206x2622, the required
+  Dynamic Island medium display, in `ios-6.3in/`; 1320x2868 in `ios/`), plus
+  Play's 1024x500 feature graphic and the App Store's creative assets
+  (`CREATIVES` in `frame.mjs`: product page header 3840x1646, search result
+  3840x2560, universal 5244x2950; text and the hero phone stay inside Apple's
+  safe area, `--guides` draws it). Apple's rules for them: one idea, a short
+  localized phrase, no price, URL, award or other platform; App Review 2.3
+  for the text. iPhone Duo screenshots become required in April 2027 for
+  builds on the iOS 27.1 SDK and are not generated yet. Output goes to `store-assets/screenshots/` (git-ignored:
+  regenerate, never commit). `--lang fr`, `--only home,coach` and
+  `--out <dir>` narrow a run. Play takes 8 phone screenshots, the App Store 10.
+- A scene finds its buttons by their English label and clicks the translated
+  one (`scenes.mjs`), so a renamed label fails the run loudly instead of
+  capturing the wrong screen. Headlines are in `scenes.mjs` (`copy`).
+- **The map in these images is drawn** (`map.mjs`): no tile provider is
+  reachable from a cloud sandbox, so streets are generated and the sample run
+  follows them. `STORE_REAL_TILES=1` with a real `VITE_MAPTILER_KEY` uses
+  MapTiler instead, from a machine that can reach it.
+- Two things differ from a plain browser render, both to match the store apps:
+  the recorder's browser-only "keep this screen on" note is hidden, and Share
+  buttons read "Share" rather than "Download".
+
 ## What App Review checks beyond the binary
 
 - **Permission primers (5.1.1(iv)).** A screen that explains a permission before

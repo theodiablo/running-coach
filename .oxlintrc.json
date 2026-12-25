@@ -489,10 +489,12 @@
     },
     {
       "files": [
-        "scripts/ui-snapshots/**"
+        "scripts/ui-snapshots/**",
+        "scripts/store-screenshots/**"
       ],
       "globals": {
         "document": "readonly",
+        "getComputedStyle": "readonly",
         "Image": "readonly"
       }
     },
