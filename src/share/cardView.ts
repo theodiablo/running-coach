@@ -1,6 +1,7 @@
 // What a card draws for one run: shared by the builder and the finish screen's preview.
 import { useMemo } from "react";
 import { dayName } from "../i18n";
+import { isIos } from "../native";
 import { fmt } from "../utils/format";
 import { planPhase } from "../utils/planPhase";
 import { catalogueRaceLabel } from "../utils/races";
@@ -55,7 +56,8 @@ export function cardView(input: CardInput, style: CardStyle, masked: RouteShape 
   const cheers = showCheers ? cheersLine(run) : null;
   if (style === "route") {
     return { style, t, source, cheers, date, showRoute, shape: masked, model: routeModel(input, showPace, showHr),
-      footer: { key: "shareCard.footerStores" } };
+      // App Review 2.3.10: the iOS app names no other mobile platform.
+      footer: { key: isIos ? "shareCard.footer" : "shareCard.footerStores" } };
   }
   const week = style === "week" ? weekModel(input, showPace, showHr) : null;
   if (week) {

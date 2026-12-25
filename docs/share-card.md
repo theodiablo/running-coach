@@ -235,7 +235,8 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
   name that does not fit at its smallest size becomes "Running Coach" alone
   (`fitFooter`), never a cut word. The public card page names the device brand, with a Garmin
   model only in a constrained shape (`normalizeSource`, `docs/share-link.md`). Footer: "Tracked with Running Coach". The route style adds "free on iPhone and
-  Android" (`shareCard.footerStores`).
+  Android" (`shareCard.footerStores`), except in the iOS app, where App Review
+  2.3.10 discourages naming another platform.
 
 **A: Route line**
 

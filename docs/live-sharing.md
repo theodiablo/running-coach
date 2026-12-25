@@ -794,7 +794,7 @@ catches iPadOS behind its Mac user agent); desktop gets both.
   reads these. iPhone taps are counted by `/get`; installs need
   `APP_STORE_PROVIDER_TOKEN` (`docs/store-redirect.md`). The share token must never ride out in any outbound link.
 - **Next: a finish recap and race context.** The ended state gains a recap and
-  a platform-dependent plan CTA (Android: the app; iPhone and desktop: the web),
+  a platform-dependent plan CTA (phones: the app; desktop: the web),
   counted through `/get`, and a race-day runner's page names the race. Design
   (finish recap built; race context not built): `docs/watch-cta.md`.
 - **No app Escape dispatcher here.** `RunningCoach` owns it and never mounts, so

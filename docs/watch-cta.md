@@ -6,7 +6,7 @@ is built; B (race context) is design only.**
 
 | | What | Backend | Status |
 |---|---|---|---|
-| **D** | Finish recap, then one primary CTA by platform (Android: the app; iPhone and desktop: "Start my plan, free" on the web), then Follow | `/get` learns explicit targets; no migration | built |
+| **D** | Finish recap, then one primary CTA by platform (phones: the app; desktop: "Start my plan, free" on the web), then Follow | `/get` learns explicit targets; no migration | built |
 | **B** | Race context: race name, progress along its distance, expected finish, plan for the race's next edition | one column, `live-watch` read | design only |
 
 Out of scope: "Do you run too?", a course line (the catalogue has no course
@@ -476,7 +476,6 @@ stays the default. If it is built, the web CTA remains the fallback.
    sell the finish line and the start line instead.
 6. **Race-day mode only** in PR 2; runners with a plan and a RACE session are a
    follow-up on the same column.
-7. **Platform split**: Android app-first, iPhone (until the App Store listing)
-   and desktop web-first, for both D and B.
+7. **Platform split**: phones app-first, desktop web-first, for both D and B.
 8. **Every store and plan tap goes through `/get`**, counted server-side;
    site links stay direct.
