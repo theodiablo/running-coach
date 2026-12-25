@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Loader } from "lucide-react";
+import { CalendarCheck, ChartColumn, Loader, MessagesSquare, Route, Sparkles, Timer, type LucideIcon } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Notice } from "../../components/ui/Notice";
-import { Segmented } from "../../components/ui/Segmented";
+import { RadioTile } from "../../components/ui/RadioTile";
 import { APPLE_EULA_URL, DISCLAIMER_URL, PRIVACY_URL } from "../../constants";
 import { billingAvailable, getPlans, openManage, purchase, restore, type BillingErrorKind, type BillingPlan, type PlanId } from "../../billing";
 import { isIos, isNative } from "../../native";
@@ -18,7 +18,10 @@ import { TextButton } from "../../components/ui/TextButton";
 export const ACTIVATE_POLL_MS = 3000;
 export const ACTIVATE_TRIES = 20;
 
-const FEATURES = ["review", "coach", "compare", "pacing", "routes"] as const;
+const FEATURES: readonly { key: string; Icon: LucideIcon }[] = [
+  { key: "review", Icon: CalendarCheck }, { key: "coach", Icon: MessagesSquare }, { key: "compare", Icon: ChartColumn },
+  { key: "pacing", Icon: Timer }, { key: "routes", Icon: Route },
+];
 const LINK = "text-accent-fg hover:text-accent-fg-soft";
 
 type PremiumPageProps = {
@@ -117,18 +120,34 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
 
   const store = isIos ? t("premium.page.storeApple") : t("premium.page.storeGoogle");
   const features = (
-    <Card className="space-y-2.5">
-      <p className="text-sm font-semibold text-fg-soft">{t("premium.page.featuresTitle")}</p>
-      <ul className="space-y-2">
-        {FEATURES.map(k => (
-          <li key={k} className="flex gap-2 text-sm text-fg-subtle">
-            <Check size={15} className="text-accent-fg shrink-0 mt-0.5" aria-hidden="true"/>
-            <span>{t(`premium.page.features.${k}`)}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs text-fg-muted">{t("premium.page.stillFree")}</p>
-    </Card>
+    <>
+      <Card variant="hero" padding="lg" className="flex items-center gap-4">
+        <span className="shrink-0 size-12 rounded-2xl bg-accent/15 text-accent-fg flex items-center justify-center">
+          <Sparkles size={24} aria-hidden="true"/>
+        </span>
+        <div className="min-w-0">
+          <p className="text-lg font-bold text-fg">{t("premium.page.hero.title")}</p>
+          <p className="text-sm text-fg-subtle mt-0.5">{t("premium.page.hero.body")}</p>
+        </div>
+      </Card>
+      <Card className="space-y-4">
+        <p className="text-sm font-semibold text-fg-soft">{t("premium.page.featuresTitle")}</p>
+        <ul className="space-y-3.5">
+          {FEATURES.map(({ key, Icon }) => (
+            <li key={key} className="flex gap-3">
+              <span className="shrink-0 size-9 rounded-xl bg-accent/10 text-accent-fg flex items-center justify-center">
+                <Icon size={18} aria-hidden="true"/>
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-fg">{t(`premium.page.features.${key}.title`)}</p>
+                <p className="text-xs text-fg-muted mt-0.5">{t(`premium.page.features.${key}.body`)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-fg-muted border-t border-line pt-3">{t("premium.page.stillFree")}</p>
+      </Card>
+    </>
   );
 
   if (premium) {
@@ -193,25 +212,22 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
         <p role="status" className="text-sm text-fg-muted">{t("premium.page.loadingPlans")}</p>
       ) : (
         <div className="space-y-3">
-          <Segmented label={t("premium.page.planLabel")} value={plan} onChange={setPlan}
-            options={plans.map(p => ({
-              value: p.id,
-              label: (
-                <span className="block px-1">
-                  <span className="block">{t(`premium.page.plan.${p.id}`)}</span>
-                  <span className="block text-xs font-normal opacity-90">{priceLine(p)}</span>
-                </span>
-              ),
-            }))}/>
-          {chosen && (
-            <div className="space-y-1 text-xs text-fg-muted px-1">
-              {chosen.pricePerMonthText && <p>{t("premium.page.perMonthEquivalent", { price: chosen.pricePerMonthText })}</p>}
-              {chosen.intro && (
-                <p>{chosen.intro.free
-                  ? t(`premium.page.trial.${chosen.intro.unit}`, { count: chosen.intro.count })
-                  : t("premium.page.introPrice", { price: chosen.intro.priceText })}</p>
-              )}
-            </div>
+          <div role="radiogroup" aria-label={t("premium.page.planLabel")} className="space-y-2">
+            {plans.map(p => (
+              <RadioTile key={p.id} checked={plan === p.id} onClick={() => setPlan(p.id)} center={false} className="w-full"
+                title={(
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="text-base">{t(`premium.page.plan.${p.id}`)}</span>
+                    <span className="text-fg">{priceLine(p)}</span>
+                  </span>
+                )}
+                {...(p.pricePerMonthText && { description: t("premium.page.perMonthEquivalent", { price: p.pricePerMonthText }) })}/>
+            ))}
+          </div>
+          {chosen?.intro && (
+            <p className="text-xs text-fg-muted px-1">{chosen.intro.free
+              ? t(`premium.page.trial.${chosen.intro.unit}`, { count: chosen.intro.count })
+              : t("premium.page.introPrice", { price: chosen.intro.priceText })}</p>
           )}
           <Button fullWidth size="lg" onClick={subscribe} disabled={busy || !chosen}>
             {phase === "buying" ? t("premium.page.waitingStore") : t("premium.page.subscribe")}
@@ -223,11 +239,11 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
         </div>
       )}
 
-      <div className="space-y-2 text-xs">
+      <div className="flex flex-col items-center gap-2 text-xs">
         <Button variant="ghost" size="sm" onClick={doRestore} disabled={busy}>
           {restoring ? t("premium.page.restoring") : t("premium.page.restore")}
         </Button>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <a href={isIos ? APPLE_EULA_URL : DISCLAIMER_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
             {t(isIos ? "premium.page.terms" : "premium.page.disclaimer")}
           </a>
