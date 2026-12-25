@@ -2,7 +2,7 @@
 // a verified session of an ADMIN_USER_ID account that gave this function a recent authenticator code
 // (ADMIN_TOTP_SECRET). Everyone else gets the same 403. Every write is recorded in admin_audit before it runs.
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { estimateCost } from "../_shared/adminMetrics.ts";
 import {
   CODE_TRY_WINDOW_SEC, adminIds, allowedOrigin, checkAdmin, codeState, isUuid, matchTotp, parseCrawlKey, parseEditionFix, parseId, parseNote, parseRaceFix, parseRange, parseSeen, takeCodeTry, totpKey,
