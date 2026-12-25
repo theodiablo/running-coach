@@ -2,7 +2,7 @@
 // token is the capability). A thin door over the service-role-only race_group_preview(); every dead link answers the
 // one `{ state: "gone" }`. POST only, so the token never sits in a URL log. Detail: docs/race-group.md.
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { countsOpen, isGroupToken, PREVIEW_MAX_BODY, previewBody, previewResponse, rateMax } from "../_shared/raceGroup.ts";
 import { isBot } from "../_shared/storeRedirect.ts";
 

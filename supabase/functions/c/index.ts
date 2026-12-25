@@ -3,7 +3,7 @@
 // stored preview or the generic image; POST /c = the card's parameters, an open count, or a report.
 // Uniform answers for every dead token. Detail: docs/share-link.md, "Level B".
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import {
   CARD_API_MAX_BODY, CARD_PAGE_HEADERS, CORS_HEADERS, READ_RATE_DEFAULT, REPORT_RATE_DEFAULT, REPORT_REASON, SITE_ORIGIN,
   cardImageHeaders, cardOpenOutcome, cardPageHtml, countsCardOpen, editionLabel, embedded, fromByteaHex, hasLiveImage, isStaleImage, readCappedBytes,
