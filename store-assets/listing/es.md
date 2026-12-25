@@ -125,7 +125,7 @@ Entrena para la carrera, no solo para correr.
 
 Running Coach crea un plan de entrenamiento según tu carrera, tu semana y tu forma de correr. Cuando surja un imprevisto, cuéntale a tu entrenador qué pasó y te propondrá un ajuste seguro. Ves cada cambio antes de que se aplique.
 
-📋 UN PLAN HECHO PARA TU CARRERA
+UN PLAN HECHO PARA TU CARRERA
 • Elige la distancia, la fecha de tu carrera y tu tiempo objetivo, de 5K a maratón
 • ¿Aún sin carrera? Entrena para ponerte en forma o ganar ritmo, sin fecha límite
 • Sesiones que encajan en los días y el tiempo que tienes de verdad
@@ -133,46 +133,46 @@ Running Coach crea un plan de entrenamiento según tu carrera, tu semana y tu fo
 • Cada sesión te explica cómo correrla: calentamiento, esfuerzos, recuperación
 • ¿Te saltaste alguna? El plan es comprensivo y te ayuda a retomar
 
-💬 UN ENTRENADOR CON IA CON EL QUE PUEDES HABLAR
+UN ENTRENADOR CON IA CON EL QUE PUEDES HABLAR
 ¿Una rodilla resentida, una semana perdida, un fin de semana ocupado? Dilo con tus palabras. Tu entrenador propone un cambio en tu plan, te muestra exactamente qué se mueve y espera a que lo apruebes. Nada cambia a tus espaldas.
 
-📍 SEGUIMIENTO POR GPS
+SEGUIMIENTO POR GPS
 • Distancia, ritmo, desnivel y frecuencia cardíaca en tiempo real
 • Sigue grabando con la pantalla apagada
 • La sesión de hoy en pantalla, con avisos de audio para el ritmo y las series (beta)
 • Un mapa de cada recorrido, con parciales, ritmo, desnivel y zonas de frecuencia cardíaca
 • También sesiones indoor: bici o elíptica, con zonas de frecuencia cardíaca en directo
 
-📡 COMPARTE EN DIRECTO Y RECIBE ÁNIMOS
+COMPARTE EN DIRECTO Y RECIBE ÁNIMOS
 Envía un solo enlace a tus amigos y tu familia. Te siguen en directo en un mapa, desde cualquier navegador, sin instalar nada, y pueden animarte. Ves sus ánimos al terminar.
 
-🏅 CARRERAS, EN COMPAÑÍA
+CARRERAS, EN COMPAÑÍA
 • Busca en un catálogo de carreras que no deja de crecer: nombre, ciudad, país o distancia
 • Añade la tuya si falta, para todo el mundo
 • Mira cuántas personas más se preparan para la misma línea de salida
 • Invita a quienes la corren contigo a un grupo privado
 
-📈 UN PROGRESO QUE SE VE
+UN PROGRESO QUE SE VE
 • Totales semanales, tendencias de ritmo y de frecuencia cardíaca
 • Marcas personales medidas en tus propios entrenamientos
 • Predicciones para tu objetivo, a partir de tu ritmo y de tu frecuencia cardíaca
 • Insignias amables que premian la constancia, nunca rachas frágiles
 
-🖼️ COMPARTE TUS LOGROS
+COMPARTE TUS LOGROS
 Convierte un entrenamiento, una insignia, tus estadísticas o tu año entero en una tarjeta cuidada. Tu recorrido se dibuja como una línea, sin la salida ni la llegada, para que tu casa siga siendo privada.
 
-🧘 ESTIRAMIENTOS PARA CORREDORES
+ESTIRAMIENTOS PARA CORREDORES
 Rutinas guiadas para después de entrenar y para el día siguiente a una tirada larga, con temporizador e ilustraciones claras. Gratis, como todo lo que necesitas para entrenar.
 
-⌚ TU RELOJ Y TUS SENSORES
+TU RELOJ Y TUS SENSORES
 • Sincroniza los entrenamientos terminados de tu Apple Watch y otros relojes con Apple Salud
 • Conecta una cuenta de Polar o Suunto para traerlos automáticamente
 • Importa archivos GPX, TCX y CSV desde Strava, Garmin, Zepp y otras apps
 
-🔔 RECORDATORIOS QUE AYUDAN, SIN AGOBIAR
+RECORDATORIOS QUE AYUDAN, SIN AGOBIAR
 Recordatorios opcionales para tus sesiones, pensados para ayudarte a empezar. Cada tipo tiene su propio interruptor.
 
-🔒 TUS DATOS, TU CONTROL
+TUS DATOS, TU CONTROL
 Tus datos de entrenamiento son tuyos. El acceso a Apple Salud es opcional y solo se usa para completar tu propio registro. Las analíticas están desactivadas por defecto y requieren tu permiso.
 
 Todo lo que necesitas para entrenar es gratis. El entrenador con IA tiene un límite diario de uso responsable.

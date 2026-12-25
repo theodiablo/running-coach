@@ -81,9 +81,9 @@ const watching = async (c) => {
   await c.page.locator("header").first().waitFor({ timeout: 15000 });
   await c.settle();
   // The page's own install prompts have no place in a store screenshot (App Review 2.3.10).
-  for (const key of ["public.getApp", "public.rowCta"]) {
-    await c.page.getByText(c.t("liveShare", key), { exact: true }).evaluateAll((els) => els.forEach((el) => { (el.closest("a,button,aside") ?? el).style.display = "none"; }));
-  }
+  const promo = ["public.getApp", "public.rowBody", "public.rowCta"].map((key) => c.page.getByText(c.t("liveShare", key), { exact: true }));
+  for (const el of promo) await el.evaluateAll((els) => els.forEach((e) => { (e.closest("div.border-t, div.rounded-2xl, a, button") ?? e).style.display = "none"; }));
+  for (const el of promo) if (await el.first().isVisible().catch(() => false)) throw new Error("the watch page still shows an install prompt");
   for (let i = 0; i < 2; i++) { await c.page.locator(".leaflet-control-zoom-out").click(); await c.page.waitForTimeout(400); }
 };
 

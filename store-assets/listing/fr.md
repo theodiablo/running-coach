@@ -125,7 +125,7 @@ Prépare ta course, pas juste ta prochaine sortie.
 
 Running Coach construit un plan d'entraînement autour de ta course, de ta semaine et de ta façon de courir. En cas d'imprévu, raconte à ton coach ce qui s'est passé : il te propose un ajustement prudent. Tu vois chaque changement avant qu'il soit appliqué.
 
-📋 UN PLAN CONSTRUIT AUTOUR DE TA COURSE
+UN PLAN CONSTRUIT AUTOUR DE TA COURSE
 • Choisis ta distance, la date de ta course et ton chrono visé, du 5 km au marathon
 • Pas encore de course ? Entraîne-toi pour être plus en forme ou plus rapide, sans date butoir
 • Des séances calées sur les jours et le temps dont tu disposes vraiment
@@ -133,46 +133,46 @@ Running Coach construit un plan d'entraînement autour de ta course, de ta semai
 • Chaque séance t'explique comment la courir : échauffement, efforts, récupération
 • Des séances manquées ? Le plan reste indulgent et t'aide à reprendre
 
-💬 UN COACH IA À QUI PARLER
+UN COACH IA À QUI PARLER
 Un genou sensible, une semaine manquée, un week-end chargé ? Dis-le avec tes mots. Ton coach propose une modification de ton plan, te montre exactement ce qui bouge et attend ton accord. Rien ne change dans ton dos.
 
-📍 SUIVI GPS DE TES SORTIES
+SUIVI GPS DE TES SORTIES
 • Distance, allure, dénivelé et fréquence cardiaque en direct
 • L'enregistrement continue écran éteint
 • La séance du jour à l'écran, avec des annonces audio pour l'allure et le fractionné (bêta)
 • Une carte de chaque parcours, avec temps au kilomètre, allure, dénivelé et zones cardiaques
 • Les séances en salle aussi : vélo ou elliptique, avec les zones cardiaques en direct
 
-📡 PARTAGE EN DIRECT ET ENCOURAGEMENTS
+PARTAGE EN DIRECT ET ENCOURAGEMENTS
 Envoie un seul lien à tes proches. Ils te suivent en direct sur une carte, depuis n'importe quel navigateur, sans rien installer, et peuvent t'encourager. Tu découvres leurs encouragements à l'arrivée.
 
-🏅 LES COURSES, ENSEMBLE
+LES COURSES, ENSEMBLE
 • Cherche dans un catalogue de courses qui grandit : nom, ville, pays ou distance
 • Ajoute la tienne si elle manque, pour tout le monde
 • Vois combien d'autres personnes préparent la même ligne de départ
 • Invite celles et ceux qui la courent avec toi dans un groupe privé
 
-📈 DES PROGRÈS QUI SE VOIENT
+DES PROGRÈS QUI SE VOIENT
 • Totaux par semaine, tendances d'allure et de fréquence cardiaque
 • Des records personnels mesurés sur tes propres sorties
 • Des prévisions de chrono pour ton objectif, d'après ton allure et ta fréquence cardiaque
 • Des badges bienveillants qui saluent la régularité, jamais des séries fragiles
 
-🖼️ PARTAGE TES RÉUSSITES
+PARTAGE TES RÉUSSITES
 Transforme une sortie, un badge, tes statistiques ou ton année entière en une belle carte. Ton parcours est dessiné comme une ligne, sans le départ ni l'arrivée, pour que ton adresse reste privée.
 
-🧘 DES ÉTIREMENTS PENSÉS POUR LA COURSE À PIED
+DES ÉTIREMENTS PENSÉS POUR LA COURSE À PIED
 Des routines guidées pour après une sortie et pour le lendemain d'une sortie longue, avec un minuteur et des illustrations claires. Gratuit, comme tout ce qu'il te faut pour t'entraîner.
 
-⌚ TA MONTRE ET TES CAPTEURS
+TA MONTRE ET TES CAPTEURS
 • Synchronise tes sorties terminées depuis ton Apple Watch et d'autres montres via Apple Santé
 • Connecte un compte Polar ou Suunto pour récupérer tes sorties automatiquement
 • Importe des fichiers GPX, TCX et CSV depuis Strava, Garmin, Zepp et d'autres applis
 
-🔔 DES RAPPELS QUI AIDENT, SANS INSISTER
+DES RAPPELS QUI AIDENT, SANS INSISTER
 Des rappels facultatifs pour tes séances, écrits pour t'aider à démarrer. Chaque type a son propre interrupteur.
 
-🔒 TES DONNÉES, TON CONTRÔLE
+TES DONNÉES, TON CONTRÔLE
 Tes données d'entraînement t'appartiennent. L'accès à Apple Santé est facultatif et ne sert qu'à remplir ton propre journal de sorties. Les statistiques d'usage sont désactivées par défaut et soumises à ton accord.
 
 Tout ce qu'il te faut pour t'entraîner est gratuit. Le coach IA a une limite d'usage raisonnable par jour.

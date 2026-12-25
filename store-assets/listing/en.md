@@ -125,7 +125,7 @@ Train for the race, not just the run.
 
 Running Coach builds a training plan around your race, your week and how you actually run. When life gets in the way, tell your coach what happened and it suggests a safe adjustment. You see every change before it is applied.
 
-📋 A PLAN BUILT AROUND YOUR RACE
+A PLAN BUILT AROUND YOUR RACE
 • Pick your distance, race date and goal time, from 5K to marathon
 • No race yet? Train to get fitter or faster with an open-ended plan
 • Sessions that fit the days and the time you really have
@@ -133,46 +133,46 @@ Running Coach builds a training plan around your race, your week and how you act
 • Every session tells you how to run it: warm-up, efforts, recovery
 • Missed a few? The plan stays forgiving and helps you pick up again
 
-💬 AN AI COACH YOU CAN TALK TO
+AN AI COACH YOU CAN TALK TO
 A sore knee, a missed week, a busy weekend? Say it in plain words. Your coach proposes a change to your plan, shows exactly what moves, and waits for you to approve it. Nothing changes behind your back.
 
-📍 GPS RUN TRACKING
+GPS RUN TRACKING
 • Live distance, pace, elevation and heart rate
 • Keeps recording with the screen off
 • Today's session on screen, with audio cues for pace and intervals (beta)
 • A map of every route, with splits, pace, elevation and heart-rate zone charts
 • Indoor sessions too: bike or elliptical, with live heart-rate zones
 
-📡 LIVE SHARING AND CHEERS
+LIVE SHARING AND CHEERS
 Send friends and family one link. They follow you live on a map, from any browser, without installing anything, and can cheer you on. You see their cheers when you finish.
 
-🏅 RACES, TOGETHER
+RACES, TOGETHER
 • Search a growing race catalogue by name, city, country or distance
 • Add your race if it is missing, for everyone
 • See how many other runners are training for the same start line
 • Invite the people you run it with to a private group
 
-📈 PROGRESS YOU CAN SEE
+PROGRESS YOU CAN SEE
 • Weekly totals, pace and heart-rate trends
 • Personal bests measured from your own runs
 • Race predictions for your goal, from your pace and from your heart rate
 • Gentle badges that celebrate consistency, never fragile streaks
 
-🖼️ SHARE YOUR WINS
+SHARE YOUR WINS
 Turn a run, a badge, your stats or your whole year into a clean card. Your route is drawn as a line with the start and finish left out, so home stays private.
 
-🧘 STRETCHING FOR RUNNERS
+STRETCHING FOR RUNNERS
 Guided routines for after a run and for the day after a long one, with a timer and clear illustrations. Free, like everything you need to train.
 
-⌚ YOUR WATCH AND SENSORS
+YOUR WATCH AND SENSORS
 • Sync finished runs from your Apple Watch and other watches through Apple Health
 • Connect a Polar or Suunto account to bring runs in automatically
 • Import GPX, TCX and CSV files from Strava, Garmin, Zepp and other apps
 
-🔔 REMINDERS THAT HELP, NOT NAG
+REMINDERS THAT HELP, NOT NAG
 Optional reminders for your sessions, written to help you start. Each kind has its own switch.
 
-🔒 YOUR DATA, YOUR CONTROL
+YOUR DATA, YOUR CONTROL
 Your training data is yours. Apple Health access is optional and only used to fill in your own run log. Analytics are opt-in and off by default.
 
 Everything you need to train is free. The AI coach has a daily fair-use limit.

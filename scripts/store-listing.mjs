@@ -53,6 +53,8 @@ export function listingProblems(listing) {
       const v = listing[store][k], n = unit === "bytes" ? Buffer.byteLength(v) : [...v].length;
       if (!v.trim()) out.push(`${store} ${heading} is empty`);
       if (n > max) out.push(`${store} ${heading} is ${n} ${unit ?? "characters"}, limit ${max}`);
+      // App Store Connect refuses emoji in listing text.
+      if (store === "appStore" && /\p{Extended_Pictographic}|\uFE0F/u.test(v)) out.push(`${store} ${heading} contains an emoji`);
     }
   }
   return out;
@@ -156,7 +158,7 @@ async function syncAppStore(env, { listings, text, images, dryRun, shotsDir, log
   const editable = versions.find((v) => ASC_EDITABLE.has(stateOf(v))), live = versions.find((v) => ASC_LIVE.has(stateOf(v)));
   const target = editable ?? live;
   if (!target) throw new Error("No App Store version is editable or live; nothing to update.");
-  if (!editable) log(`App Store: no version is being prepared, so only the promotional text can change on ${target.attributes.versionString}. Create the next version in App Store Connect, then run this again.`);
+  if (!editable) log(`App Store: no version is being prepared, so only the promotional text can change on ${target.attributes.versionString}. Run this again once a version is in "Prepare for Submission".`);
   else log(`App Store: updating version ${editable.attributes.versionString} (${stateOf(editable)})`);
 
   const locs = (await get(`/appStoreVersions/${target.id}/appStoreVersionLocalizations?limit=50`)).data;
@@ -164,6 +166,7 @@ async function syncAppStore(env, { listings, text, images, dryRun, shotsDir, log
   const info = infos.find((i) => ASC_EDITABLE.has(stateOf(i)));
   const readInfoLocs = async () => (info ? (await get(`/appInfos/${info.id}/appInfoLocalizations?limit=50`)).data : []);
   let infoLocs = await readInfoLocs();
+  const privacyUrl = (infoLocs.find((x) => x.attributes.locale === "en-US") ?? infoLocs[0])?.attributes.privacyPolicyUrl;
   const urls = locs.find((x) => x.attributes.locale === "en-US")?.attributes ?? locs[0]?.attributes ?? {};
   if (text && !info) log("App Store: name and subtitle are locked until a new version is being prepared");
 
@@ -184,8 +187,8 @@ async function syncAppStore(env, { listings, text, images, dryRun, shotsDir, log
         } else log(`App Store ${locale}: not on the live version, nothing to update`);
         if (info) {
           const il = infoLocs.find((x) => x.attributes.locale === locale), attrs = { name: a.name, subtitle: a.subtitle };
-          if (il) await write(`${locale} name, subtitle`, "PATCH", `/appInfoLocalizations/${il.id}`, { data: { type: "appInfoLocalizations", id: il.id, attributes: attrs } });
-          else await write(`${locale} name, subtitle (new)`, "POST", "/appInfoLocalizations", { data: { type: "appInfoLocalizations", attributes: { locale, ...attrs }, relationships: { appInfo: rel("appInfos", info.id) } } });
+          if (il) await write(`${locale} name, subtitle`, "PATCH", `/appInfoLocalizations/${il.id}`, { data: { type: "appInfoLocalizations", id: il.id, attributes: { ...attrs, ...(privacyUrl && !il.attributes.privacyPolicyUrl && { privacyPolicyUrl: privacyUrl }) } } });
+          else await write(`${locale} name, subtitle (new)`, "POST", "/appInfoLocalizations", { data: { type: "appInfoLocalizations", attributes: { locale, ...attrs, ...(privacyUrl && { privacyPolicyUrl: privacyUrl }) }, relationships: { appInfo: rel("appInfos", info.id) } } });
         }
       }
       if (!images) continue;
@@ -244,8 +247,9 @@ async function main(env) {
     }
   }
   try {
-    if (store !== "appstore") await syncPlay(env, opts);
+    // Play publishes in one commit, so it goes last: an App Store failure then leaves Play untouched.
     if (store !== "play") await syncAppStore(env, opts);
+    if (store !== "appstore") await syncPlay(env, opts);
   } finally {
     if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `## Store listing${dryRun ? " (dry run)" : ""}\n\n${lines.map((l) => `- ${l}`).join("\n")}\n`);
   }

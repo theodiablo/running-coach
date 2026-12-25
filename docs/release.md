@@ -310,7 +310,12 @@ publication: run "Publish app version" once the release is live.
   validates then discards its edit, the App Store side only reads) and the
   images are attached to the run. A merge to `main` that touches the
   listing text, the generator or the uploader runs it as a dry run only;
-  publishing is always a manual run with `dry_run` off. It feeds every store locale that already
+  publishing is always a manual run with `dry_run` off. A dry run proves
+  sign-in, the store state and the Play edit; Apple only checks text and
+  images on a real write, so the App Store goes first and Play's single
+  commit last. The App Store text carries no emoji (Apple refuses them). A
+  Play edit cancels another open one on the same service account: don't
+  release or promote Android while this runs. It feeds every store locale that already
   exists for a language (`es-ES` and `es-419`), else the default. On the App
   Store everything but the promotional text needs a version being prepared,
   and What's New is skipped on a first version. Not covered: Play release

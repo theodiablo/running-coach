@@ -34,6 +34,13 @@ describe("listingProblems", () => {
   });
 });
 
+describe("App Store emoji", () => {
+  it("is refused, since App Store Connect rejects it", () => {
+    const l = read("en");
+    expect(listingProblems({ ...l, appStore: { ...l.appStore, description: "🔒 Your data" } })).toEqual(["appStore Description contains an emoji"]);
+  });
+});
+
 describe("parseListing", () => {
   it("refuses a file missing a block", () => {
     expect(() => parseListing("## Google Play\n\n### Title\n\n```\nA\n```\n")).toThrow(/Short description/);
