@@ -100,19 +100,17 @@ always draws in that coordinate space after `ctx.scale(k, k)`:
   retina screens and the preview is the export, scaled down.
 
 The canvas is created with `document.createElement("canvas")`, never
-`OffscreenCanvas`, which iOS only has from 16.4.
+`OffscreenCanvas`.
 
-**iOS 15.4 floor** (CLAUDE.md, "iOS 15.4 is the deployment floor"). The canvas
-features we use must exist in a Safari 15 engine:
+**iOS 16.4 floor** (CLAUDE.md, "iOS 16.4 is the deployment floor"). The canvas
+features we use must exist in a Safari 16.4 engine:
 
-- `ctx.roundRect` is iOS 16+ → our own `roundRect` path helper (`arcTo`).
 - `ctx.letterSpacing` is iOS 18+ → not used. The −0.03em tracking on B's big
   number is dropped, or emulated by drawing glyphs one at a time if the
   difference shows.
+- Rounded rects go through our own `roundRect` path helper (`arcTo`), written
+  when the floor was iOS 15; `ctx.roundRect` itself is fine from iOS 16.
 - `canvas.toBlob`, `FontFace`, `document.fonts.load` and `Path2D` are all fine.
-- No regex lookbehind in the new code (linted) or anything it pulls in (the
-  bundle scan still runs in `npm run build`).
-- `build.target` is unchanged.
 
 **Fonts.** The app UI uses the system font, which is no good for an exported
 image: it differs per platform, and canvas can't reliably name it. The cards use
@@ -454,8 +452,8 @@ is one seam, and the builder never branches on the platform.
 
 **What the native plugins mean for a release:**
 
-- Two new official plugins (`@capacitor/share@8`, `@capacitor/filesystem@8`,
-  matching our Capacitor 8) mean `npx cap sync` and **a store release of both
+- Two official plugins (`@capacitor/share`, `@capacitor/filesystem`, on the
+  app's Capacitor major) mean `npx cap sync` and **a store release of both
   shells**. The web bundle ships inside the shells, so a bundle never meets an
   older shell without the plugin. Every call is still gated on
   `Capacitor.isPluginAvailable("Share")` **and**
@@ -815,7 +813,7 @@ Unit tests (`.ts` suites in the node environment, no jsdom):
   assertions, since node has no canvas):
   - no route path when the switch is off;
   - no pace text when off or on `km: 0`;
-  - `roundRect` never called as a native method (the iOS 15 floor);
+  - `roundRect` never called as a native method (our own helper);
   - every text draw fits its box in en/fr/es.
 - `shareImage.test.ts`:
   - web share with `canShare` true and false (download);

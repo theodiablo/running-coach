@@ -46,7 +46,7 @@ bottom ~8%.
 
 A QR code was considered and rejected: it cannot be scanned where the card is
 seen and costs the card's design. If ever added it must encode the per-style
-constant only, and the encoder must pass `scripts/check-bundle-regex.mjs`.
+constant only.
 
 ## Level B: a public page per shared card (hybrid)
 

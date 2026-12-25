@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import viteConfig from "../vite.config";
 
 // WKWebView's engine IS the OS version. If Vite's build target outruns IPHONEOS_DEPLOYMENT_TARGET the
-// bundler may emit syntax iOS 15 cannot parse, killing the whole chunk (the ios16.4 default did).
+// bundler may emit syntax the oldest supported iOS cannot parse, killing the whole chunk.
 // This keeps the two from drifting in either direction.
 
 const pbxproj = readFileSync("ios/App/App.xcodeproj/project.pbxproj", "utf8");
@@ -34,21 +34,19 @@ describe("iOS build-target floor", () => {
   });
 });
 
-// Dependabot scans the committed SPM lockfile, not what `cap sync` resolves in CI, so keep it current.
-describe("Capacitor Swift package pin", () => {
-  const iosVersion = JSON.parse(readFileSync("node_modules/@capacitor/ios/package.json", "utf8")).version;
+// Capacitor 9 builds from the installed @capacitor/ios sources, so package-lock.json is the only pin.
+describe("Capacitor Swift package", () => {
   const manifest = readFileSync("ios/App/CapApp-SPM/Package.swift", "utf8");
   const resolved = JSON.parse(
     readFileSync("ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved", "utf8"),
   );
 
-  it("CapApp-SPM pins the installed @capacitor/ios (run `npx cap sync ios`)", () => {
-    expect(manifest).toMatch(/capacitor-swift-pm\.git", exact: "([^"]+)"/);
-    expect(manifest.match(/capacitor-swift-pm\.git", exact: "([^"]+)"/)![1]).toBe(iosVersion);
+  it("CapApp-SPM uses the local package (run `npx cap sync ios`)", () => {
+    expect(manifest).toContain('.package(name: "capacitor-ios", path: "symlinks/capacitor-ios")');
+    expect(manifest).not.toContain("capacitor-swift-pm");
   });
 
-  it("Package.resolved locks the same capacitor-swift-pm version", () => {
-    const pin = resolved.pins.find((p: { identity: string }) => p.identity === "capacitor-swift-pm");
-    expect(pin?.state.version).toBe(iosVersion);
+  it("Package.resolved carries no binary capacitor-swift-pm pin", () => {
+    expect(resolved.pins.some((p: { identity: string }) => p.identity === "capacitor-swift-pm")).toBe(false);
   });
 });

@@ -300,7 +300,6 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/utils/f.ts", 'import { motion } from "framer-motion"; motion();'), "seams/css-only-animations"],
     [probe("src/utils/g.ts", "export const g = (plan: { goalSec: number }) => plan.goalSec;"), "seams/goal-from-settings"],
     [probe("src/utils/h.ts", "export const e = (r: { bestEfforts: unknown }) => r.bestEfforts;"), "seams/best-efforts-through-helpers"],
-    [probe("src/utils/i.ts", "export const re = /(?<=a)b/;"), "seams/no-regex-lookbehind"],
     [probe("src/utils/j.ts", "export const d = new Date().toISOString().slice(0, 10);"), "seams/no-iso-date-slice"],
     [probe("src/utils/j.test.ts", "export const d = new Date().toISOString().slice(0, 10);"), "seams/no-iso-date-slice"],
     [probe("src/utils/k.js", "export const a = 1;"), "local/forbid-file"],

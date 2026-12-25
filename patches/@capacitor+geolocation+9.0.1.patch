@@ -1,0 +1,15 @@
+diff --git a/node_modules/@capacitor/geolocation/dist/esm/index.js b/node_modules/@capacitor/geolocation/dist/esm/index.js
+index 78ca7fc..8331054 100644
+--- a/node_modules/@capacitor/geolocation/dist/esm/index.js
++++ b/node_modules/@capacitor/geolocation/dist/esm/index.js
+@@ -3,10 +3,6 @@ import { exposeSynapse } from '@capacitor/synapse';
+ const Geolocation = registerPlugin('Geolocation', {
+     web: () => import('./web').then((m) => new m.GeolocationWeb()),
+ });
+-// The location button bundles the Native Islands runtime, so it is loaded on its own rather than with the plugin:
+-// bundlers then keep it out of the app's initial bundle. Custom elements upgrade whenever they are defined, so an
+-// <os-location-button> already in the page still becomes the button once this resolves.
+-void import('./location-button.js').then((m) => m.registerLocationButtonElement(Geolocation));
+ exposeSynapse();
+ export * from './definitions';
+ export { Geolocation };

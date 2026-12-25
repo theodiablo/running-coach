@@ -368,18 +368,18 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   `navigator.wakeLock` doesn't exist in either WebView, so never pin the display
   on native (only `useKeepAwake`, the stretch player); OS permissions and
   pairings are per-install, so check the local marker before any bridge.
-- **iOS 15.4 is the deployment floor, and a regex lookbehind (`(?<=`/`(?<!`)
-  anywhere in the bundle breaks it** — JavaScriptCore before 16.4 fails to
-  *parse* the module, so the whole chunk dies (a lazily-imported one as an
-  unhandled rejection). It reaches us through dependencies, not our own code, so
-  `scripts/check-bundle-regex.mjs` scans the build output and fails
-  `npm run build`; fix a dependency with `patch-package` (our own regex
-  literals are linted). Lookahead, named groups and `\p{…}` are fine.
-- **`build.target` must never outrun `IPHONEOS_DEPLOYMENT_TARGET`** — WKWebView's
-  engine is the OS version, so an iOS 15 shell runs a Safari 15 engine. Vite's
-  default is `baseline-widely-available` (= ios16.4), so the target is pinned in
-  `vite.config.ts` and `src/iosCompat.test.ts` fails CI if the two drift. It
-  lowers *syntax* only — no regex feature is ever lowered, and no API polyfilled.
+- **iOS 16.4 is the deployment floor** (Capacitor 9 needs 16; 16.4 is where
+  JavaScriptCore gained regex lookbehind, so the bundle needs no guard for one).
+  **`build.target` must never outrun `IPHONEOS_DEPLOYMENT_TARGET`** — WKWebView's
+  engine is the OS version, so an iOS 16.4 shell runs a Safari 16.4 engine. The
+  target is pinned in `vite.config.ts` and `src/iosCompat.test.ts` fails CI if
+  the two drift. It lowers *syntax* only: no API is polyfilled, so one newer
+  than the floor is a review question (`docs/live-tracking.md`, "The iOS 16.4
+  compatibility floor").
+- **Capacitor 9 toolchain:** the CLI needs Node 24; Android builds with AGP 9
+  (built-in Kotlin: no module applies a Kotlin plugin) on Gradle 9, compileSdk
+  37 with targetSdk held at 36; iOS compiles Capacitor from `node_modules`
+  through the link `cap sync` creates, so sync before opening Xcode.
 - **A screen before an OS permission prompt uses `PermissionPrimerButtons`**:
   one "Continue" on iOS (App Review 5.1.1(iv) rejects "Allow" and "Not now"
   there), the accept/decline pair Google Play's prominent disclosure needs on

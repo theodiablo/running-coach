@@ -187,7 +187,6 @@
       ],
       "rules": {
         "seams/no-iso-date-slice": "error",
-        "seams/no-regex-lookbehind": "error",
         "seams/gps-through-geo-source": "error",
         "seams/tiles-through-cache": "error",
         "seams/telemetry-sdk": "error",
@@ -358,7 +357,6 @@
         "src/**/*.test.{ts,tsx}"
       ],
       "rules": {
-        "seams/no-regex-lookbehind": "off",
         "seams/gps-through-geo-source": "off",
         "seams/tiles-through-cache": "off",
         "seams/telemetry-sdk": "off",

@@ -1,5 +1,5 @@
 diff --git a/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/BluetoothLe.kt b/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/BluetoothLe.kt
-index 1e01c7a..86fbced 100644
+index 2a40df7..3d984b1 100644
 --- a/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/BluetoothLe.kt
 +++ b/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/BluetoothLe.kt
 @@ -38,6 +38,8 @@ import com.getcapacitor.annotation.ActivityCallback
@@ -56,19 +56,20 @@ index 1e01c7a..86fbced 100644
      private var aliases: Array<String> = arrayOf()
  
      override fun load() {
-@@ -522,7 +555,10 @@ class BluetoothLe : Plugin() {
+@@ -522,8 +555,11 @@ class BluetoothLe : Plugin() {
          val device = getOrCreateDevice(call) ?: return
          val timeout = call.getFloat("timeout", CONNECTION_TIMEOUT)!!.toLong()
          val skipDescriptorDiscovery = call.getBoolean("skipDescriptorDiscovery", false)!!
--        device.connect(timeout, skipDescriptorDiscovery) { response ->
 +        // Android's background-connection mode — scan-free reconnects.
 +        // Android-only; iOS/web ignore the option.
 +        val autoConnect = call.getBoolean("autoConnect", false)!!
-+        device.connect(timeout, skipDescriptorDiscovery, autoConnect) { response ->
+         val requireServices = call.getBoolean("requireServices", true)!!
+-        device.connect(timeout, skipDescriptorDiscovery, requireServices) { response ->
++        device.connect(timeout, skipDescriptorDiscovery, requireServices, autoConnect) { response ->
              run {
                  if (response.success) {
                      call.resolve()
-@@ -827,6 +863,10 @@ class BluetoothLe : Plugin() {
+@@ -828,6 +864,10 @@ class BluetoothLe : Plugin() {
                      "notification|${device.getId()}|${(characteristic.first)}|${(characteristic.second)}"
                  val ret = JSObject()
                  ret.put("value", response.value)
@@ -79,7 +80,7 @@ index 1e01c7a..86fbced 100644
                  try {
                      notifyListeners(key, ret)
                  } catch (e: ConcurrentModificationException) {
-@@ -862,6 +902,137 @@ class BluetoothLe : Plugin() {
+@@ -863,6 +903,137 @@ class BluetoothLe : Plugin() {
          }
      }
  
@@ -218,20 +219,18 @@ index 1e01c7a..86fbced 100644
          if (bluetoothAdapter == null) {
              call.reject("Bluetooth LE not initialized.")
 diff --git a/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt b/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt
-index 858a65f..2b041ae 100644
+index 2d23f99..a81a4ad 100644
 --- a/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt
 +++ b/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt
-@@ -398,7 +398,8 @@ class Device(
-      * - request MTU
-      */
-     fun connect(
--        timeout: Long, skipDescriptorDiscovery: Boolean, callback: (CallbackResponse) -> Unit
-+        timeout: Long, skipDescriptorDiscovery: Boolean, autoConnect: Boolean,
-+        callback: (CallbackResponse) -> Unit
+@@ -469,6 +469,7 @@ class Device(
+         timeout: Long,
+         skipDescriptorDiscovery: Boolean,
+         requireServices: Boolean,
++        autoConnect: Boolean,
+         callback: (CallbackResponse) -> Unit
      ) {
          val key = "connect"
-         this.skipDescriptorDiscovery = skipDescriptorDiscovery
-@@ -415,7 +416,7 @@ class Device(
+@@ -491,7 +492,7 @@ class Device(
              initializeCallbacksHandlerThread()
              bluetoothGatt = device.connectGatt(
                  context,
@@ -240,7 +239,7 @@ index 858a65f..2b041ae 100644
                  gattCallback,
                  BluetoothDevice.TRANSPORT_LE,
                  BluetoothDevice.PHY_OPTION_NO_PREFERRED,
-@@ -423,13 +424,15 @@ class Device(
+@@ -499,13 +500,15 @@ class Device(
              )
          } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
              bluetoothGatt = device.connectGatt(
@@ -259,7 +258,7 @@ index 858a65f..2b041ae 100644
      }
  
 diff --git a/node_modules/@capacitor-community/bluetooth-le/dist/esm/definitions.d.ts b/node_modules/@capacitor-community/bluetooth-le/dist/esm/definitions.d.ts
-index 2bbe4bd..5c0b9d5 100644
+index eb8116e..b67f577 100644
 --- a/node_modules/@capacitor-community/bluetooth-le/dist/esm/definitions.d.ts
 +++ b/node_modules/@capacitor-community/bluetooth-le/dist/esm/definitions.d.ts
 @@ -226,6 +226,16 @@ export interface ConnectClientOptions extends TimeoutOptions {
@@ -276,6 +275,6 @@ index 2bbe4bd..5c0b9d5 100644
 +     * @default false
 +     */
 +    autoConnect?: boolean;
- }
- export interface ConnectOptions extends DeviceIdOptions, ConnectClientOptions {
- }
+     /**
+      * Only resolve `connect` once the device's services are known (**Android** only).
+      * Some Android Bluetooth stacks report a successful service discovery with no

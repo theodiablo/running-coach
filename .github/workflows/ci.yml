@@ -26,7 +26,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           check-latest: true
           cache: npm
 
@@ -47,7 +47,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           check-latest: true
           cache: npm
 
@@ -64,8 +64,5 @@ jobs:
       - name: Typecheck edge functions
         run: npm run typecheck:supabase
 
-      # Also runs scripts/check-bundle-regex.mjs, which fails on a shipped regex
-      # lookbehind — unparseable on our iOS 15 target, and only ever introduced
-      # by a dependency, so the built bundle is the only place to catch it.
       - name: Build
         run: npm run build

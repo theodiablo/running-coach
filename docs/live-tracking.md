@@ -150,10 +150,10 @@ longer refresh is dropped after 90s rather than displayed stale.
 
 iOS backend detail: the local `LiveActivityPlugin`
 (`ios/App/App/LiveActivityPlugin.swift`, push/end, gated
-`#available(iOS 16.2, *)` — the app deployment target stays 15.4, older
-devices just don't get the card). The card UI lives in the widget extension
+`#available(iOS 16.2, *)`, always true now that the app's deployment target
+is 16.4). The card UI lives in the widget extension
 target `LiveActivityWidgetExtension` (`ios/App/LiveActivityWidget/`,
-deployment target 16.2); `RunActivityAttributes.swift` is compiled into BOTH
+deployment target 16.4, like the app); `RunActivityAttributes.swift` is compiled into BOTH
 the app and the extension (shared content-state contract — never fork it).
 The widget's bundle id `solutions.camboulive.run.widgets` signs with its own
 App Store profile — see `docs/release.md` → iOS signing.
@@ -436,12 +436,17 @@ stores); the web S3/CloudFront deploy stays untouched.
 
 ## iOS shell (`ios/`)
 
-Capacitor 8 generated an **SPM** project (no CocoaPods) — `cap sync ios`
+The iOS shell is an **SPM** project (no CocoaPods) — `cap sync ios`
 rewrites `ios/App/CapApp-SPM/Package.swift` and correctly excludes the
 Android-only pianissimo Health Connect plugin (no `Package.swift`/ios dir). It
-runs fine on Linux; only `xcodebuild` needs a Mac. Commit the Xcode workspace
-`Package.resolved`. SwiftPM can retain an old background-geolocation manifest
-by package identity after an npm upgrade; if it reports a Capacitor 7/8
+runs fine on Linux; only `xcodebuild` needs a Mac. Since Capacitor 9 the
+framework is built from source: the manifest points at
+`CapApp-SPM/symlinks/capacitor-ios`, a link `cap sync` creates to
+`node_modules/@capacitor/ios` (ignored by git), and the same sync rewrites each
+plugin's `Package.swift` in `node_modules` to use it, so always sync before
+opening Xcode. Commit the Xcode workspace `Package.resolved`; it now lists only
+the plugins' own remote dependencies. SwiftPM can retain an old plugin manifest
+by package identity after an npm upgrade; if it reports a Capacitor
 constraint conflict, reset package caches or resolve with fresh DerivedData
 rather than replacing Capacitor's generated package path.
 
@@ -451,7 +456,7 @@ App-local Swift plugins are NOT auto-registered: `MainViewController.swift`
 hand-added to `project.pbxproj` (build-file + file-ref + group + sources
 phase); the project also carries a second native target,
 `LiveActivityWidgetExtension` (WidgetKit appex embedded via the app target's
-"Embed Foundation Extensions" phase, deployment target 16.2) — a file shared
+"Embed Foundation Extensions" phase, deployment target 16.4) — a file shared
 with it (e.g. `RunActivityAttributes.swift`) needs a build-file entry in BOTH
 Sources phases; `ios-pr.yml` (no-signing
 Simulator build on PRs touching `ios/**`) is the compile check. Info.plist owns
@@ -633,61 +638,48 @@ anchored to the WebView's window, rejects with the `ASAuthorizationError` code
 force-unwrapped token fields with a rejection. Detail: `docs/release.md`
 ("Sign in with Apple").
 
-### `mdast-util-gfm-autolink-literal` (iOS 15 regex lookbehind)
+### Android build files of the two pre-Capacitor-9 plugins
 
-Pulled in by `remark-gfm`, which renders the coach's markdown replies. It
-shipped its bare-email autolink regex with a **lookbehind**
-(`(?<=` …), which **iOS < 16.4 JavaScriptCore cannot parse** — Safari only
-shipped lookbehind in 16.4, and our deployment target is 15.4. A lookbehind is
-fatal at *parse* time, not match time, so the entire `CoachChat` chunk failed to
-load with `SyntaxError: Invalid regular expression: invalid group specifier
-name`. Because `RunningCoach` warms that chunk with a bare `import()` right
-after sign-in, an iPhone on iOS 15 hit the app-wide crash overlay the moment it
-signed in — reported as "Google login crashes". The patch deletes the
-lookbehind; `findEmail` already re-checks the preceding character in JS
-(`previous(match, true)`, whose `index === 0 || unicodeWhitespace ||
-unicodePunctuation` test covers exactly `^ | \s | \p{P} | \p{S}`, since
-micromark defines `unicodePunctuation` as `/\p{P}|\p{S}/u`), so autolinking is
-unchanged — pinned by `src/coachMarkdown.test.tsx`.
+`@capacitor-community/apple-sign-in` 7.1.0 and
+`@pianissimoproject/capacitor-health-connect` 0.7.1 have no Capacitor 9 release,
+and their `android/build.gradle` does not configure under AGP 9: it names
+`proguard-android.txt` (refused), sets a library `targetSdkVersion`, and
+health-connect also applies `kotlin-android` with its own Kotlin 1.8 plugin,
+which AGP 9's built-in Kotlin rejects. Each patch rewrites that one file the way
+the Capacitor 9 plugins do (`lint {}`, `proguard-android-optimize.txt`,
+`kotlin { jvmToolchain(21) }`, no Kotlin plugin). Re-check on a bump; drop the
+hunk once upstream ships its own.
 
-**The general rule: no regex lookbehind may reach the bundle.** It only ever
-arrives through a dependency, so `scripts/check-bundle-regex.mjs` scans the
-build output and fails `npm run build` (and therefore CI, which now builds).
-Lookahead, named groups and `\p{…}` escapes are all fine on iOS 15 — lookbehind
-is the lone gap.
+### `@capacitor/geolocation` (no location-button chunk)
 
-## The iOS 15.4 compatibility floor
+9.0 loads `location-button.js` (the Android 17 `<os-location-button>` element,
+about 226 kB minified) from the plugin's entry point as an unawaited dynamic
+import. We do not use the element, the import would cost every web visit that
+chunk, and a failed fetch is an unhandled rejection. The patch removes that one
+import from `dist/esm/index.js`; the version is pinned exactly so it matches.
 
-Three separate things have to agree, and only the first is enforced by the
-compiler:
+## The iOS 16.4 compatibility floor
 
-1. **Syntax — `build.target` in `vite.config.ts`.** WKWebView's JS engine *is*
-   the OS version, so an iPhone on iOS 15 runs a Safari 15 engine no matter how
-   current the app is. Vite's default target is `baseline-widely-available`,
-   which resolves to **ios16.4** — it was emitting class static blocks, which
-   iOS 15 cannot parse. The target now pins `safari15.4`/`ios15.4` (the other
-   three legs keep the baseline, since one bundle serves web too), and
-   `src/iosCompat.test.ts` fails CI if it ever drifts past
-   `IPHONEOS_DEPLOYMENT_TARGET`. Raise both together, never just one.
-2. **Regex — `scripts/check-bundle-regex.mjs`.** Setting the target does *not*
-   help here: the bundler leaves an unsupported regex literal exactly as it
-   found it, no error and no warning (verified). Hence the separate scan.
-3. **Runtime APIs — neither of the above.** A target lowers syntax; it never
-   polyfills a method. `Object.hasOwn` and `structuredClone` (both Safari
-   **15.4**) reach the bundle via `es-toolkit`, pulled in by `recharts` for the
-   Progress charts, and would throw on iOS 15.0–15.3. **This is why the floor is
-   15.4, not 15.0**: a full `structuredClone` polyfill is not cheap, and the
-   plain-data one below was added later, for Android. The band it drops was 0.21% of iOS
-   devices worldwide (~1 in 480, and 9.6% of iOS 15 itself; ~90% of iOS 15 was
-   already on 15.4+, since Apple still ships 15.8.x security updates to the
-   iPhone 6s/7/SE1 generation that is stuck there), lower again in Europe, on
-   2015–2016 hardware that struggles with GPS tracking anyway.
+`IPHONEOS_DEPLOYMENT_TARGET` is **16.4**. Capacitor 9 requires iOS 16, and 16.4
+rather than 16.0 because every iPhone that runs 16.0 can update to 16.7, and
+16.4 is where JavaScriptCore gained regex lookbehind, so no dependency needs a
+patch for one any more. Phones stuck on iOS 15 (iPhone 6s, 7, first SE) keep the
+last build they installed and get no further update.
 
-   Nothing enforces this leg, so it stays a review question: **an API newer than
-   the floor is invisible to both the target and the regex scan.** If a
-   dependency ever pulls in one that matters, either polyfill at the `main.tsx`
-   entry or raise the floor again — and if you raise it, raise `build.target`
-   with it.
+Two things have to agree, and only the first is enforced:
+
+1. **Syntax: `build.target` in `vite.config.ts`.** WKWebView's JS engine *is*
+   the OS version, so an iPhone on iOS 16.4 runs a Safari 16.4 engine no matter
+   how current the app is. The target pins `safari16.4`/`ios16.4` (today equal
+   to Vite's `baseline-widely-available`, pinned so a Vite bump cannot move it),
+   and `src/iosCompat.test.ts` fails CI if it ever drifts past
+   `IPHONEOS_DEPLOYMENT_TARGET`. Raise both together, never just one. One bundle
+   serves the web too, so the same floor applies to Safari on the website.
+2. **Runtime APIs: nothing.** A target lowers syntax; it never polyfills a
+   method. **An API newer than the floor is invisible to the build**, so it
+   stays a review question (`ctx.letterSpacing` is iOS 18, the Screen Wake Lock
+   API 18.4). If a dependency ever pulls one in that matters, polyfill at the
+   `main.tsx` entry or raise the floor, and `build.target` with it.
 
    **Android has no such floor.** `minSdkVersion` says nothing about the WebView,
    which is a separate Play-updated app: Android 11 with WebView **Chrome 90** has
@@ -820,10 +812,10 @@ itself is kept. That once broke Capacitor's reflection-based permission
 machinery in production (NPE at `Bridge.getPermissionStates`, hit both by
 background-geolocation's lifecycle hooks — the `patches/` workaround — and by
 `Geolocation.checkPermissions()`/`watchPosition()` when the live tracker
-opens). Capacitor 8's consumer rules now keep those annotation classes, and
+opens). Capacitor's consumer rules now keep those annotation classes, and
 `android/app/proguard-rules.pro` restates the keeps plus the
-runtime-annotation attributes. The build also turns on
-`android.r8.optimizedResourceShrinking` and `-repackageclasses` for size (Play
+runtime-annotation attributes. The build also uses AGP 9's default optimized
+resource shrinking and `-repackageclasses` for size (Play
 Console's "R8 configuration" panel lists all three). Classes Capacitor loads by
 name (`capacitor.plugins.json`) extend `Plugin` and are kept, so repackaging
 never renames them. **A resource looked up by name (`getIdentifier`) must be

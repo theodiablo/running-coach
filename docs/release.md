@@ -92,7 +92,7 @@ Other iOS signing gotchas, all hit in practice:
 Both iOS jobs (`ios-pr.yml`, `release.yml`) run on GitHub's `xcode-27` image and
 select the newest Xcode 27+ on it, failing if `xcrun` reports an iOS SDK below 27.
 That label is still a GitHub *preview*; move to the GA macOS image that ships
-Xcode 27 once one exists. The deployment target (15.4) is a floor, not a ceiling:
+Xcode 27 once one exists. The deployment target (16.4) is a floor, not a ceiling:
 bumping the SDK never drops older devices.
 
 Built with the iOS 27 SDK, an app without the **UIScene lifecycle** does not
@@ -559,9 +559,9 @@ objects it uploads, so an asset unchanged since before this rule keeps none.
 
 ## CI caching & budget
 
-- **All workflows use Node 22** (Capacitor 8 CLI floor) — keep new workflows on
-  22 so they share one npm cache key family. Every `setup-node` step sets
-  `check-latest: true`: without it a bare `22` resolves to the runner image's
+- **All workflows use Node 24** (Capacitor 9 CLI floor) — keep new workflows on
+  24 so they share one npm cache key family. Every `setup-node` step sets
+  `check-latest: true`: without it a bare `24` resolves to the runner image's
   cached build, which can lag a Node security release by days.
 - **Android — the cache is seeded from `main`, read everywhere else.** GitHub
   scopes each ref's Actions cache to itself; a run may restore only its own

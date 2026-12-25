@@ -12,10 +12,9 @@ const base = process.env.VITE_BASE || (process.env.VITE_NATIVE_BUILD ? './' : '/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   base,
-  // Must not outrun the iOS deployment target (15.4): WKWebView's engine is the OS version, and Vite's default
-  // `baseline-widely-available` (ios16.4) emitted syntax iOS 15 can't parse. Only the Safari/iOS legs move.
-  // Syntax only: nothing lowers a regex lookbehind (scripts/check-bundle-regex.mjs catches those) or polyfills APIs.
-  build: { target: ['safari15.4', 'ios15.4', 'chrome111', 'edge111', 'firefox114'] },
+  // Must not outrun the iOS deployment target (16.4): WKWebView's engine is the OS version. Pinned (today it equals
+  // Vite's `baseline-widely-available`) so a Vite bump cannot move it. Syntax only: no API is polyfilled.
+  build: { target: ['safari16.4', 'ios16.4', 'chrome111', 'edge111', 'firefox114'] },
   // jsdom boot dominated the suite's wall time, so only component suites (.tsx)
   // pay for it; a .ts suite that needs a DOM opts in with a
   // `// @vitest-environment jsdom` docblock.

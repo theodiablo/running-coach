@@ -1,24 +1,11 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
-// Kotlin for this module's local WatchImportPlugin (Health Connect reads are
-// suspend APIs). Declared HERE, not in the root buildscript: a module-level
-// classpath stays in this module's classloader, so the Capacitor plugin
-// subprojects keep resolving their own KGP versions (see the root build.gradle
-// note). 2.2.20 matches @capacitor-community/bluetooth-le, so no new Kotlin
-// version enters the build, and it targets JVM 21 like the Capacitor-generated
-// Java config.
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20"
-    }
-}
-
 apply plugin: 'com.android.application'
-apply plugin: 'kotlin-android'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
     namespace = "solutions.camboulive.run"
@@ -26,6 +13,7 @@ android {
     defaultConfig {
         applicationId "solutions.camboulive.run"
         minSdkVersion rootProject.ext.minSdkVersion
+        // Explicit: AGP 9 otherwise targets compileSdk (37).
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Injected by CI (.github/workflows/android.yml): versionCode =
         // run_number*1000 + run_attempt (monotonic, and unique even across a
@@ -67,12 +55,6 @@ android {
     }
 }
 
-repositories {
-    flatDir{
-        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
-    }
-}
-
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
@@ -86,12 +68,11 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
-    implementation project(':capacitor-cordova-android-plugins')
 
     // WatchImportPlugin (local, in this module): read finished exercise sessions
     // from Health Connect. connect-client is pinned to the same version the
     // health-connect plugin resolves; coroutines back its suspend read APIs.
-    // (No explicit kotlin-stdlib — KGP 2.x adds its own matching stdlib.)
+    // (No explicit kotlin-stdlib: AGP's built-in Kotlin adds its own.)
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3"
     implementation "androidx.health.connect:connect-client:1.1.0-alpha02"
 
@@ -104,12 +85,9 @@ dependencies {
 
 apply from: 'capacitor.build.gradle'
 
-// Kotlin targets JVM 21, matching the Java 21 that capacitor.build.gradle sets —
-// same DSL the bluetooth-le plugin uses on KGP 2.2.
+// Kotlin (AGP's built-in) targets JVM 21, matching the Java 21 that capacitor.build.gradle sets.
 kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_21
-    }
+    jvmToolchain(21)
 }
 
 try {
