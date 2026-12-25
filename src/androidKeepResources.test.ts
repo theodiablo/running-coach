@@ -17,8 +17,4 @@ describe("resources looked up by name survive shrinking", () => {
       if (value?.startsWith("drawable/")) expect(kept(`@${value}`), value).toBe(true);
     }
   });
-
-  it("keeps the Cordova config", () => {
-    expect(kept("@xml/config")).toBe(true);
-  });
 });

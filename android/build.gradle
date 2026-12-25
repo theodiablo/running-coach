@@ -9,7 +9,7 @@ buildscript {
     dependencies {
         classpath 'com.android.tools.build:gradle:9.4.1'
         classpath 'com.google.gms:google-services:4.5.0'
-        // No kotlin-gradle-plugin anywhere: AGP 9 compiles Kotlin itself, and a
+        // No kotlin-gradle-plugin here: AGP 9 compiles Kotlin itself, and a
         // module that also applies kotlin-android fails to configure.
 
         // NOTE: Do not place your application dependencies here; they belong

@@ -50,7 +50,7 @@ Baselines (30 days to 2026-12-18, measured before #445's CI split and the test-c
 Baseline (trial build of this checkout, 2026-12-19; raw / gzip-9):
 - Initial chunk `index-*.js` 1,525,139 / 464,253 (was 2,328,677 / 676,637 before #445's lazy surfaces; brotli-11 of the old chunk was 545,845, not re-measured). CSS 114,954 / 23,059. No modulepreload hints.
 - Lazy chunks: `CartesianChart` (recharts, now off the first paint) 412,983 / 114,486; `module` (PostHog SDK) 338,581 / 113,927; `CoachChat` 188,462 / 55,324; fr locale 180,327 / 59,218; es locale 176,383 / 58,240; `SettingsModal` 75,919; `LiveRunTracker` 66,681; `ProgressView` 64,017; `RacesView` 56,372; `PublicWatch` 32,244; `StretchSheet` 29,688; `MarketingGate` 29,635. `RouteMap` (Leaflet) is its own chunk.
-- What still dominates the first chunk: react-dom, the en locale JSON, supabase-js (auth-js, realtime-js, storage-js unused but not droppable with `createClient`), i18next, Dashboard/PlanView/LogView/RunReview, `plan.ts`. Android AAB is about 6.2 MB with only about 1.3 MB of web content, so JS work moves startup parse time, not store download size.
+- What still dominates the first chunk: react-dom, the en locale JSON, supabase-js (auth-js, realtime-js, storage-js unused but not droppable with `createClient`), i18next, Dashboard/PlanView/LogView/RunReview, `plan.ts`. Android AAB is about 7.4 MB (R8 mapping included) with only about 1.3 MB of web content, so JS work moves startup parse time, not store download size.
 - CloudFront `compress = true` (`infra/site.tf`) serves its own on-the-fly brotli, which was measured weaker than brotli-11 (732 KB vs 546 KB for the old chunk, and even larger than its gzip, 694 KB).
 
 **Precompress to brotli-11 at deploy** (code + Terraform; the maintainer asked to keep it on the list).
@@ -86,22 +86,22 @@ One of two full runs on 2026-12-19 reported 2 failing tests in 1 file (not ident
 
 ## Dependencies
 
-State on 2026-12-25: TypeScript 7.1, Oxlint, fast-check 5, jsdom 31.3, Vitest 5 and Capacitor 9.2 are in (Node 24 in CI, AGP 9.4 / Gradle 9.8, compileSdk 37, iOS floor 16.4); `@revenuecat/purchases-capacitor` is at 15.5.0, `@capacitor-community/bluetooth-le` at 9.0.0 and `background-geolocation` at 2.0.1 (both patches regenerated). Beyond routine patch bumps, `npm outdated` shows only the Fontsource 6 family. `npm audit` is clean on 2026-12-25. No module carries its own Kotlin Gradle plugin any more (AGP 9 compiles Kotlin), which retires the 2.2.x advisory GHSA-r937-wjx7-w2jp.
+State on 2026-12-25: TypeScript 7.1, Oxlint, fast-check 5, jsdom 31.3, Vitest 5 and Capacitor 9.2 are in (Node 24 in CI, AGP 9.4 / Gradle 9.8, compileSdk 37, iOS floor 16.4); `@revenuecat/purchases-capacitor` is at 15.5.0, `@capacitor-community/bluetooth-le` at 9.0.0 and `background-geolocation` at 2.0.1 (both patches regenerated). Beyond routine patch bumps, `npm outdated` shows only the Fontsource 6 family. `npm audit` is clean on 2026-12-25. No module applies its own Kotlin Gradle plugin any more (AGP 9 compiles Kotlin); RevenueCat still lists 2.2.20 on its buildscript classpath, so the moderate build-tooling advisory GHSA-r937-wjx7-w2jp (fixed in 2.4.20) is not proven gone.
 
 **Bumping `bluetooth-le`** (code): the Kotlin sources are CRLF, so plain `patch` refuses the old patch. Three-way merge each patched file instead: `git merge-file ours base theirs`, with ours = old version + old patch, base = old version, theirs = new version, resolve, copy into `node_modules`, then `npx patch-package @capacitor-community/bluetooth-le` and delete the old patch file. Do it before `cap sync`, which rewrites the plugin's `Package.swift` (patch-package would capture that). `tsc` catches a typing that landed in the wrong interface. Test heart rate on a device. The same recipe carried `background-geolocation` to 2.0.1.
 
 **Open after the Capacitor 9 move:**
 - The move was compiled (debug APK, release bundle, iOS simulator build in CI) but not run on a device here. Before a store release, check on a phone: GPS recording with the screen off, the run notification, Bluetooth heart rate (9.0 changed `connect`: it now waits for services and retries an empty discovery), sign-in deep links on both platforms, Health Connect import, a purchase.
-- Dispatch `release.yml` with `dry_run` before the first Capacitor 9 release: only a Debug simulator build has compiled the source-built Capacitor, never a signed Release archive.
+- Dispatch `release.yml` with `dry_run` before the first Capacitor 9 release: only a Debug simulator build has compiled the source-built Capacitor, never a signed Release archive. The dry run stops after the archive, so export and Apple's upload validation are first tested by the real release (TestFlight only).
 - `Package.resolved` was edited by hand (capacitor-swift-pm pin dropped, ion-ios-geolocation 3.0.0) and does not list every remote package; regenerate it in Xcode after `cap sync`. No workflow enforces it.
-- targetSdk stays 36 while compileSdk is 37. Raising it opts into Android 17 behaviour changes and needs its own device pass; Play wants API 37 about August 2027.
+- targetSdk stays 36 while compileSdk is 37. Raising it opts into Android 17 behaviour changes and needs its own device pass.
 - iOS still boots from `Main.storyboard` + `SceneDelegate` (the UIKit scene path Capacitor 9 keeps supporting). Capacitor 9's template is a SwiftUI `App` struct; moving means `CapacitorView` wrapping `MainViewController` and re-testing every URL callback.
 - Edge-to-edge on Android 14 and below is left off (`EdgeToEdge.enable` not called), so those phones look as before.
 - `@pianissimoproject/capacitor-health-connect` 0.7.1 is abandoned (single release, last publish 2025-07-10, peer `^7` overridden to our core). It is patched for process-killing coroutine crashes and now for its AGP 9 build file; it is the biggest long-term maintenance and supply-chain risk. Consider vendoring it as a local plugin. `@capacitor-community/apple-sign-in` 7.1.0 has no Capacitor 9 release either (same build-file patch).
 - Always bump with explicit package lists, never a bare `npm update`.
 - The `minimatch ^11.0.1` override was never tested for removal.
 - `background-geolocation` 2.0.1 is byte-identical to 1.3.1 in `BackgroundGeolocation.java`, so the NPE fix is still not upstream; keep the patch.
-- Play: targeting API 36 satisfies the 2026 deadline (from memory); API 37 is due about August 2027. The 16 KB page-size requirement for native libs was not verified.
+- Play: targeting API 36 satisfies the 2026 deadline (from memory); API 37 is due about August 2027. The app's only native library (`libandroidx.graphics.path.so`, from Compose) is 16 KB aligned.
 
 ## Docs and hygiene
 

@@ -99,8 +99,7 @@ always draws in that coordinate space after `ctx.scale(k, k)`:
 - preview: k = displayed width / 360 × `devicePixelRatio`, so it is sharp on
   retina screens and the preview is the export, scaled down.
 
-The canvas is created with `document.createElement("canvas")`, never
-`OffscreenCanvas`.
+The canvas is created with `document.createElement("canvas")`.
 
 **iOS 16.4 floor** (CLAUDE.md, "iOS 16.4 is the deployment floor"). The canvas
 features we use must exist in a Safari 16.4 engine:

@@ -662,13 +662,17 @@ is pinned exactly so it matches.
 - **Android:** `GeolocationPlugin.load()` installs web-message listeners and an
   overlay container beside the WebView, and `handleOnResume` pokes that
   container, which holds the WebView. `MainActivity` destroys the WebView when
-  the renderer is reclaimed during a run, and nothing guards that resume call
-  against a destroyed WebView, so the overlay is never created (the `runOnUiThread` block and
-  the two host resume/pause calls are removed). The app manifest also removes
-  the `USE_LOCATION_BUTTON` permission the library merges in.
+  the renderer is reclaimed during a run, and that resume call then throws
+  (`postVisualStateCallback` on a destroyed WebView), killing the process and
+  the recording. The patch removes everything button-related from
+  `GeolocationPlugin.kt` (registry, overlay controller, its plugin methods),
+  leaving the 8.x plugin; with nothing reaching it, R8 drops Compose and the
+  overlay library (about 1.9 MB of the release AAB). The app manifest also
+  removes the `USE_LOCATION_BUTTON` permission the library merges in.
 
-The Compose and overlay libraries still ship in the APK as dependencies of
-`iongeolocation-android` 4.x; R8 strips what nothing reaches.
+On a bump, re-check `load()` and the lifecycle hooks for anything new that
+touches the WebView, and that `androidx.compose` stays out of the release
+`mapping.txt`.
 
 ## The iOS 16.4 compatibility floor
 
@@ -690,7 +694,8 @@ Two things have to agree, and only the first is enforced:
    `IPHONEOS_DEPLOYMENT_TARGET`. Raise both together, never just one. One bundle
    serves the web too, so the same floor applies to Safari on the website:
    below 16.4 the site still loads, but the coach chunk (the markdown parser
-   uses lookbehind) fails to parse and opening the coach shows the crash screen.
+   uses lookbehind) fails to parse; `ChunkLoadBoundary` treats that as a failed
+   load, so the coach closes with a toast instead of crashing.
    `build.cssTarget` stays at the old values so the stylesheet is unchanged.
 2. **Runtime APIs: nothing.** A target lowers syntax; it never polyfills a
    method. **An API newer than the floor is invisible to the build**, so it

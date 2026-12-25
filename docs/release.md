@@ -81,8 +81,9 @@ Other iOS signing gotchas, all hit in practice:
 - The ASC key must have the **Admin** role (App Manager fails with "Cloud
   signing permission error").
 - Apple's cloud-managed "Distribution Managed" certificate is REJECTED by App
-  Store Connect ("Invalid Signature") on apps with embedded frameworks (all
-  Capacitor apps — hence the manual .p12).
+  Store Connect ("Invalid Signature") on apps with embedded frameworks, which
+  Capacitor 8 apps were — hence the manual .p12. Unverified since Capacitor 9
+  links statically; keep the manual certificate.
 - Upload validation demands `NSHealthUpdateUsageDescription` in Info.plist even
   though the app never writes to Health — HealthKit framework presence alone
   triggers it, so keep that key when touching Info.plist.

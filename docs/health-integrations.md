@@ -390,9 +390,9 @@ HC plugins coexist deliberately — don't merge them. The app module gets Kotlin
 + coroutines + `connect-client` (pinned to the pianissimo version).
 
 **Gotcha — no module applies a Kotlin Gradle plugin.** AGP 9 compiles Kotlin
-itself, and a module that also applies `kotlin-android` (or puts its own
-`kotlin-gradle-plugin` on a buildscript classpath) fails to configure. The app
-module and every Capacitor 9 plugin just declare `kotlin { jvmToolchain(21) }`,
+itself, and a module that also applies `kotlin-android` fails to configure
+(RevenueCat still lists the plugin on its classpath and skips applying it). The
+app module and the Kotlin plugins just declare `kotlin { jvmToolchain(21) }`,
 matching the Java 21 the generated `capacitor.build.gradle` sets; the pianissimo
 plugin predates this and is patched to the same shape (`docs/live-tracking.md`,
 "npm dependency patches").

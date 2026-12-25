@@ -34,6 +34,16 @@ describe("iOS build-target floor", () => {
   });
 });
 
+// The stylesheet keeps its lower floor: old Safari and WebViews cannot read range media queries.
+describe("CSS target", () => {
+  it("stays below Safari 16.4", () => {
+    const css = viteConfig.build?.cssTarget;
+    const safari = (Array.isArray(css) ? css : [css]).find((t) => typeof t === "string" && t.startsWith("safari"));
+    expect(safari).toBeDefined();
+    expect(Number(String(safari).slice("safari".length))).toBeLessThan(16.4);
+  });
+});
+
 // Capacitor 9 builds from the installed @capacitor/ios sources, so package-lock.json is the only pin.
 describe("Capacitor Swift package", () => {
   const manifest = readFileSync("ios/App/CapApp-SPM/Package.swift", "utf8");

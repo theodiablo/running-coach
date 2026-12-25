@@ -17,7 +17,7 @@ log() { printf '\n▸ %s\n' "$1"; }
 node_major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
 if [ "$node_major" -lt 24 ] && [ -x /opt/node24/bin/node ]; then
   export PATH="/opt/node24/bin:$PATH"
-  if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+  if [ -n "${CLAUDE_ENV_FILE:-}" ] && ! grep -qs '/opt/node24/bin' "$CLAUDE_ENV_FILE"; then
     echo 'export PATH="/opt/node24/bin:$PATH"' >>"$CLAUDE_ENV_FILE"
   fi
   log "Using Node $(node -v) from /opt/node24"

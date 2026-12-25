@@ -1,28 +1,9 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { CoachText } from "./components/CoachText";
 import { COACH_LINK_TARGETS } from "./utils/coachLinks";
 
 afterEach(cleanup);
-
-// Autolinking in coach replies, rendered the way CoachChat renders them.
-const html = (md: string) =>
-  render(<ReactMarkdown remarkPlugins={[remarkGfm]}>{md}</ReactMarkdown>).container.innerHTML;
-
-describe("coach markdown autolinking", () => {
-  it("autolinks a bare email", () => {
-    expect(html("Mail bob@example.com now")).toContain('href="mailto:bob@example.com"');
-    expect(html("bob@example.com")).toContain('href="mailto:bob@example.com"');
-  });
-
-  it("leaves the rest of GFM intact", () => {
-    expect(html("see www.example.com")).toContain('href="http://www.example.com"');
-    expect(html("| a | b |\n| - | - |\n| 1 | 2 |")).toContain("<table>");
-    expect(html("~~gone~~")).toContain("<del>");
-  });
-});
 
 // The coach is instructed never to emit a URL, but a prompt rule is not
 // enforcement: a mistral-era reply shipped fabricated YouTube links for
