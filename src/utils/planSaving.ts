@@ -11,4 +11,4 @@ export function yearlySavingPct(plans: readonly BillingPlan[]): number | null {
 }
 
 /** The store's price text without empty decimals: "€30.00" reads "€30", "30,00 €" reads "30 €"; "€2.50" and "1.000" are left alone. */
-export const tidyPrice = (text: string): string => text.replace(/(\d)[.,]00(?!\d)/, "$1");
+export const tidyPrice = (text: string): string => text.replace(/(\d)[.,]00(?![\d.,])/, "$1");

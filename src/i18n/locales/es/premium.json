@@ -26,7 +26,7 @@
         "body": "Tu coach lee tu semana frente al plan y propone como máximo un cambio."
       },
       "coach": {
-        "title": "Más coach",
+        "title": "Más tiempo con el coach",
         "body": "Más conversaciones con tu coach cada día."
       },
       "compare": {
@@ -35,7 +35,7 @@
       },
       "pacing": {
         "title": "Plan de ritmo para tu carrera",
-        "body": "El ritmo que llevar y tus tiempos de paso (5 km, 10 km, mitad) para llegar en tu objetivo."
+        "body": "El ritmo que llevar y tus tiempos de paso a lo largo del recorrido, para cumplir tu objetivo."
       },
       "routes": {
         "title": "Ideas de rutas",

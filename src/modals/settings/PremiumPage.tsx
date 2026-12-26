@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarCheck, ChartColumn, Loader, MessagesSquare, Route, Sparkles, Timer, type LucideIcon } from "lucide-react";
 import { Button } from "../../components/ui/Button";
@@ -24,7 +24,7 @@ const FEATURES: readonly { key: string; Icon: LucideIcon }[] = [
   { key: "review", Icon: CalendarCheck }, { key: "coach", Icon: MessagesSquare }, { key: "compare", Icon: ChartColumn },
   { key: "pacing", Icon: Timer }, { key: "routes", Icon: Route },
 ];
-const riseAfter = (i: number) => ({ "--rise-delay": `${i * 70}ms` }) as CSSProperties;
+const riseAfter = (i: number) => ({ animationDelay: `${i * 70}ms` });
 const LINK = "text-accent-fg hover:text-accent-fg-soft";
 
 type PremiumPageProps = {

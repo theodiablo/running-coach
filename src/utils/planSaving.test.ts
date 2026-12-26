@@ -32,5 +32,7 @@ describe("tidyPrice", () => {
     expect(tidyPrice("1.000 kr")).toBe("1.000 kr");
     expect(tidyPrice("¥500")).toBe("¥500");
     expect(tidyPrice("$1,200.00")).toBe("$1,200");
+    expect(tidyPrice("₹1,00,000")).toBe("₹1,00,000");
+    expect(tidyPrice("CHF 30.00")).toBe("CHF 30");
   });
 });

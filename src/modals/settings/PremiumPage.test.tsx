@@ -48,6 +48,18 @@ describe("PremiumPage", () => {
     expect(h.track).toHaveBeenCalledWith("premium_page_opened", { source: "hub" });
   });
 
+  it("shows a whole price without empty decimals and claims no saving it cannot compute", async () => {
+    h.getPlans.mockResolvedValue([
+      { id: "annual", priceText: "€30.00", price: null, currency: null, period: "year", pricePerMonthText: "€2.50", intro: null },
+      { id: "monthly", priceText: "€4.00", price: null, currency: null, period: "month", pricePerMonthText: null, intro: null },
+    ]);
+    render(<Harness refresh={async () => null}/>);
+    expect(await screen.findByText("€30 per year")).toBeInTheDocument();
+    expect(screen.getByText("€4 per month")).toBeInTheDocument();
+    expect(screen.getByText(/^€30 per year\. Your subscription renews/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Save /)).toBeNull();
+  });
+
   it("shows a premium runner their date and a manage button", async () => {
     render(<Harness initial={FUTURE} refresh={async () => FUTURE}/>);
     expect(screen.getByText("You are Premium")).toBeInTheDocument();
