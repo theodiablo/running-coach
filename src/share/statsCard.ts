@@ -1,5 +1,5 @@
 // Stats share card: one hero distance and up to four supporting figures. Pure model + Canvas 2D draw.
-// No roundRect/letterSpacing (iOS 15.4). docs/share-card.md.
+// No roundRect/letterSpacing: docs/share-card.md.
 import type { PeriodTotals } from "../utils/yearStats";
 import {
   ACCENT, ACCENT_SOFT, CARD_H, CARD_W, DISPLAY, INK, LIGHT, LINE, MUTED, PAD, SOFT,

@@ -63,7 +63,6 @@ export function parseReverseResult(json: unknown): { country: string | null; cit
 // (never throws) if unconfigured, offline or unmatched: the fields stay editable either way.
 export const REVERSE_GEOCODE_TIMEOUT_MS = 6000;
 
-// A controller + timer, not AbortSignal.timeout(): that needs iOS 16 and the floor is 15.4.
 export async function reverseGeocode(point: { lat: number; lng: number }) {
   if (!MAP_KEY) return null;
   const controller = new AbortController();

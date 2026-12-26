@@ -1,5 +1,5 @@
 // Badge share cards: one unlocked badge, and the whole collection. Pure models + Canvas 2D draws.
-// No roundRect/letterSpacing (iOS 15.4). docs/share-card.md.
+// No roundRect/letterSpacing: docs/share-card.md.
 import type { Badge } from "../utils/badges";
 import {
   ACCENT, ACCENT_SOFT, CARD_H, CARD_W, DISPLAY, INK, LIGHT, LINE, MUTED, PAD, SOFT,

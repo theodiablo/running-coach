@@ -13,7 +13,8 @@ function isChunkLoadError(err: unknown): boolean {
     /Loading chunk [\w-]+ failed/i.test(msg) || // webpack-style
     /Importing a module script failed/i.test(msg) || // Safari
     /error loading dynamically imported module/i.test(msg) || // Firefox
-    /Failed to fetch/i.test(msg)
+    /Failed to fetch/i.test(msg) ||
+    /Invalid regular expression/i.test(msg) // Safari < 16.4 cannot parse a chunk that ships lookbehind
   );
 }
 

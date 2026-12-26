@@ -102,11 +102,6 @@ export default {
           if (c.type === "MemberExpression" && propName(c) === "from" && table === "app_state") report(node);
         },
       })),
-    "no-regex-lookbehind": rule(
-      "No regex lookbehind: JavaScriptCore before iOS 16.4 cannot parse the module, and iOS 15.4 is the floor.",
-      (report) => ({
-        Literal(node) { if (node.regex && /\(\?<[=!]/.test(node.regex.pattern)) report(node); },
-      })),
     "no-iso-date-slice": rule(
       "toISOString() is UTC, so east of GMT it can name the wrong day. Use ymd(date) for a local day, addDays(s, n) for date arithmetic (src/utils/format.ts).",
       (report) => ({

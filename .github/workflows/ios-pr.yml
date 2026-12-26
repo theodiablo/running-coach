@@ -38,8 +38,8 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # Capacitor 8 CLI requires Node >= 22.
-          node-version: 22
+          # Capacitor 9 CLI requires Node >= 24.
+          node-version: 24
           check-latest: true
           cache: npm
 
@@ -70,9 +70,9 @@ jobs:
         run: npx cap sync ios
 
       # Cache the SPM package clones so xcodebuild skips the resolve/clone on
-      # warm runs (saves minutes at the macOS ×10 multiplier). Keyed on the
-      # synced CapApp-SPM manifest (cap sync rewrites it from package-lock.json,
-      # which is why this step sits AFTER Sync Capacitor). Same key family as
+      # warm runs (saves minutes at the macOS ×10 multiplier). Keyed on
+      # package-lock.json: the plugin versions decide the remote packages, and
+      # the synced CapApp-SPM manifest only holds local paths. Same key family as
       # release.yml's ios job so PR and release runs warm each other. The repo
       # name is part of the key because SwiftPM bakes the runner's absolute
       # workspace path (which contains the repo name) into SourcePackages state
@@ -82,8 +82,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/SourcePackages
-          key: spm-${{ runner.os }}-${{ github.event.repository.name }}-${{ hashFiles('ios/App/CapApp-SPM/Package.swift') }}
-          restore-keys: spm-${{ runner.os }}-${{ github.event.repository.name }}-
+          key: spm-src-${{ runner.os }}-${{ github.event.repository.name }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: spm-src-${{ runner.os }}-${{ github.event.repository.name }}-
 
       - name: Build for Simulator (no signing)
         run: |

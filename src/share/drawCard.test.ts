@@ -27,7 +27,7 @@ beforeAll(() => {
 
 type Drawn = { s: string; x: number; y: number; w: number; align: string };
 
-// A real canvas behind a proxy that records text and refuses what iOS 15.4 lacks.
+// A real canvas behind a proxy that records text and refuses what the cards must not use.
 function instrumented() {
   const canvas = createCanvas(360, 640);
   const target = canvas.getContext("2d");

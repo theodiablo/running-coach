@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="false"
@@ -110,6 +111,9 @@
     </application>
 
     <!-- Permissions -->
+
+    <!-- @capacitor/geolocation 9 merges this in for a location button the app does not use. -->
+    <uses-permission android:name="android.permission.USE_LOCATION_BUTTON" tools:node="remove" />
 
     <uses-permission android:name="android.permission.INTERNET" />
 

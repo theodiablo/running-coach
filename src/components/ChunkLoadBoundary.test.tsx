@@ -37,6 +37,7 @@ describe("ChunkLoadBoundary", () => {
     "Loading chunk 42 failed",
     "error loading dynamically imported module",
     "Importing a module script failed",
+    "Invalid regular expression: invalid group specifier name",
   ])("shows the fallback on a chunk-load error: %s", (message) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     render(

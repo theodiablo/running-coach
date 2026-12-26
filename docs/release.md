@@ -81,8 +81,9 @@ Other iOS signing gotchas, all hit in practice:
 - The ASC key must have the **Admin** role (App Manager fails with "Cloud
   signing permission error").
 - Apple's cloud-managed "Distribution Managed" certificate is REJECTED by App
-  Store Connect ("Invalid Signature") on apps with embedded frameworks (all
-  Capacitor apps — hence the manual .p12).
+  Store Connect ("Invalid Signature") on apps with embedded frameworks, which
+  Capacitor 8 apps were — hence the manual .p12. Unverified since Capacitor 9
+  links statically; keep the manual certificate.
 - Upload validation demands `NSHealthUpdateUsageDescription` in Info.plist even
   though the app never writes to Health — HealthKit framework presence alone
   triggers it, so keep that key when touching Info.plist.
@@ -92,7 +93,7 @@ Other iOS signing gotchas, all hit in practice:
 Both iOS jobs (`ios-pr.yml`, `release.yml`) run on GitHub's `xcode-27` image and
 select the newest Xcode 27+ on it, failing if `xcrun` reports an iOS SDK below 27.
 That label is still a GitHub *preview*; move to the GA macOS image that ships
-Xcode 27 once one exists. The deployment target (15.4) is a floor, not a ceiling:
+Xcode 27 once one exists. The deployment target (16.4) is a floor, not a ceiling:
 bumping the SDK never drops older devices.
 
 Built with the iOS 27 SDK, an app without the **UIScene lifecycle** does not
@@ -150,7 +151,12 @@ THAT flips the update prompt on. Don't reintroduce a direct `latest_version`
 write in `release.yml`. `min_supported_version` / `min_supported_version_ios`
 (hard gates) are bumped by hand on a breaking change.
 Clients below a `min_supported_version*` get a non-dismissible "update required"
-screen. `pending_version*` is excluded from the client SELECT grant (column-level
+screen. **The gate does not know the device's iOS version.** The first build
+with the 16.4 floor cannot be installed on iOS 15, so raising
+`min_supported_version_ios` to it or above locks those phones out for good;
+leave it at or below the last 15.4-floor build unless that is the intent. They
+also see the dismissible "update available" card for a version the App Store
+will not offer them. `pending_version*` is excluded from the client SELECT grant (column-level
 privileges), so an unreleased version number is never readable by app clients.
 The release and publish workflows need the `SUPABASE_ACCESS_TOKEN` secret and
 `SUPABASE_PROJECT_REF` variable (a CI secret only, never in `config.ts` or a
@@ -608,9 +614,9 @@ objects it uploads, so an asset unchanged since before this rule keeps none.
 
 ## CI caching & budget
 
-- **All workflows use Node 22** (Capacitor 8 CLI floor) — keep new workflows on
-  22 so they share one npm cache key family. Every `setup-node` step sets
-  `check-latest: true`: without it a bare `22` resolves to the runner image's
+- **All workflows use Node 24** (Capacitor 9 CLI floor) — keep new workflows on
+  24 so they share one npm cache key family. Every `setup-node` step sets
+  `check-latest: true`: without it a bare `24` resolves to the runner image's
   cached build, which can lag a Node security release by days.
 - **Android — the cache is seeded from `main`, read everywhere else.** GitHub
   scopes each ref's Actions cache to itself; a run may restore only its own
@@ -637,8 +643,8 @@ objects it uploads, so an asset unchanged since before this rule keeps none.
   restore-key matching, which is exactly what lets PRs read main's seed above.
 - **iOS:** SPM clones are pinned to `ios/SourcePackages`
   (`-clonedSourcePackagesDirPath`, gitignored) and cached via `actions/cache`
-  keyed on the repo name + the *synced* `CapApp-SPM/Package.swift` — the cache
-  step must stay AFTER `npx cap sync ios`, which rewrites that manifest, and
+  keyed on the repo name + `package-lock.json` (the plugin versions decide the
+  remote packages; the synced `CapApp-SPM/Package.swift` only holds local paths), and
   the repo name is in the key because SwiftPM bakes the runner's absolute
   workspace path (`/Users/runner/work/<repo>/<repo>`) into `SourcePackages`
   state, so a cache surviving a repo rename fails the archive with "no

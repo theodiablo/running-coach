@@ -389,15 +389,13 @@ aggregated `Distance`/`ElevationGained`/`HeartRate`/`ExerciseDuration`. The two
 HC plugins coexist deliberately — don't merge them. The app module gets Kotlin
 + coroutines + `connect-client` (pinned to the pianissimo version).
 
-**Gotcha — never put `kotlin-gradle-plugin` on the ROOT buildscript
-classpath:** the root classpath is the parent classloader for every plugin
-subproject, so a root KGP overrides the versions the Capacitor plugins resolve
-for themselves (bluetooth-le needs 2.2.x for its `compilerOptions` DSL,
-pianissimo builds with 1.8.x — a root pin broke one or the other in CI).
-Instead the app module declares its **own** `buildscript` KGP (**2.2.20**,
-matching bluetooth-le) in `android/app/build.gradle` and targets **JVM 21** via
-`kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_21 } }`, matching the
-Java 21 the generated `capacitor.build.gradle` sets.
+**Gotcha — no module applies a Kotlin Gradle plugin.** AGP 9 compiles Kotlin
+itself, and a module that also applies `kotlin-android` fails to configure
+(RevenueCat still lists the plugin on its classpath and skips applying it). The
+app module and the Kotlin plugins just declare `kotlin { jvmToolchain(21) }`,
+matching the Java 21 the generated `capacitor.build.gradle` sets; the pianissimo
+plugin predates this and is patched to the same shape (`docs/live-tracking.md`,
+"npm dependency patches").
 
 New `READ_EXERCISE`/`READ_DISTANCE`/`READ_ELEVATION_GAINED` manifest scopes
 need a Play health-data declaration update before release. **Garmin → HC is

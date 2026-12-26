@@ -960,7 +960,7 @@ index a92fcf9..eae03e1 100644
              service.stopService();
          }
 diff --git a/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java b/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java
-index 2c5de94..bf81efe 100644
+index 6d7392c..d17f775 100644
 --- a/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java
 +++ b/node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java
 @@ -1,6 +1,7 @@
@@ -971,10 +971,10 @@ index 2c5de94..bf81efe 100644
  import android.app.Service;
  import android.content.Intent;
  import android.content.pm.ServiceInfo;
-@@ -41,6 +42,10 @@ public class BackgroundGeolocationService extends Service {
-         public Notification backgroundNotification;
+@@ -42,6 +43,10 @@ public class BackgroundGeolocationService extends Service {
      }
-     private HashSet<Watcher> watchers = new HashSet<Watcher>();
+     // Insertion-ordered, so that the most recently added watcher is known.
+     private LinkedHashSet<Watcher> watchers = new LinkedHashSet<Watcher>();
 +    // Whether startForeground actually succeeded. Android refuses it to a
 +    // backgrounded app, and the notification must never claim a recording the
 +    // service isn't holding (docs/live-tracking.md, "Started behind a locked screen").
@@ -982,7 +982,7 @@ index 2c5de94..bf81efe 100644
  
      @Override
      public IBinder onBind(Intent intent) {
-@@ -53,11 +58,13 @@ public class BackgroundGeolocationService extends Service {
+@@ -54,11 +59,13 @@ public class BackgroundGeolocationService extends Service {
      // service is terminated immediately.
      @Override
      public boolean onUnbind(Intent intent) {
@@ -992,16 +992,16 @@ index 2c5de94..bf81efe 100644
 +            for (Watcher watcher : watchers) {
 +                watcher.client.removeLocationUpdates(watcher.locationCallback);
 +            }
-+            watchers = new HashSet<Watcher>();
++            watchers = new LinkedHashSet<Watcher>();
 +            stopSelf();
          }
--        watchers = new HashSet<Watcher>();
+-        watchers = new LinkedHashSet<Watcher>();
 -        stopSelf();
          return false;
      }
  
-@@ -70,20 +77,24 @@ public class BackgroundGeolocationService extends Service {
-         return null;
+@@ -74,20 +81,24 @@ public class BackgroundGeolocationService extends Service {
+         return notification;
      }
  
 -    private void promote(Notification notification) {
@@ -1027,7 +1027,7 @@ index 2c5de94..bf81efe 100644
                  final String id,
                  Notification backgroundNotification,
                  float distanceFilter
-@@ -146,20 +157,81 @@ public class BackgroundGeolocationService extends Service {
+@@ -150,7 +161,7 @@ public class BackgroundGeolocationService extends Service {
              }
          }
  
@@ -1036,13 +1036,15 @@ index 2c5de94..bf81efe 100644
              for (Watcher watcher : watchers) {
                  if (watcher.id.equals(id)) {
                      watcher.client.removeLocationUpdates(watcher.locationCallback);
-                     watchers.remove(watcher);
-                     if (getNotification() == null) {
+@@ -162,6 +173,7 @@ public class BackgroundGeolocationService extends Service {
+                     Notification notification = getNotification();
+                     if (notification == null) {
                          stopForeground(true);
 +                        foreground = false;
+                     } else {
+                         promote(notification);
                      }
-                     return;
-                 }
+@@ -170,7 +182,67 @@ public class BackgroundGeolocationService extends Service {
              }
          }
  

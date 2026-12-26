@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Looked up by name at runtime, which resource shrinking can't see: local-notifications' smallIcon,
-     background-geolocation's strings, Capacitor's Cordova config (docs/live-tracking.md). -->
+     background-geolocation's strings (docs/live-tracking.md). -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_notify,@string/capacitor_background_geolocation_*,@xml/config" />
+    tools:keep="@drawable/ic_stat_notify,@string/capacitor_background_geolocation_*" />
