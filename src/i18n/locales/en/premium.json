@@ -51,6 +51,7 @@
     "perYear": "{{price}} per year",
     "perMonth": "{{price}} per month",
     "perMonthEquivalent": "That is {{price}} per month.",
+    "save": "Save {{pct}}%",
     "trial": {
       "day_one": "Starts with {{count}} day free.",
       "day_other": "Starts with {{count}} days free.",

@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarCheck, ChartColumn, Loader, MessagesSquare, Route, Sparkles, Timer, type LucideIcon } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Notice } from "../../components/ui/Notice";
 import { RadioTile } from "../../components/ui/RadioTile";
+import { Tag } from "../../components/ui/Tag";
 import { APPLE_EULA_URL, DISCLAIMER_URL, PRIVACY_URL } from "../../constants";
 import { billingAvailable, getPlans, openManage, purchase, restore, type BillingErrorKind, type BillingPlan, type PlanId } from "../../billing";
 import { isIos, isNative } from "../../native";
 import { isPremiumActive, requestPremiumSync } from "../../premium";
 import { track } from "../../telemetry";
 import { fmt, ymd } from "../../utils/format";
+import { yearlySavingPct } from "../../utils/planSaving";
 import { TextButton } from "../../components/ui/TextButton";
 
 // Settings › Premium: the one door of the no-nag contract (docs/monetization.md). The page never
@@ -22,6 +24,7 @@ const FEATURES: readonly { key: string; Icon: LucideIcon }[] = [
   { key: "review", Icon: CalendarCheck }, { key: "coach", Icon: MessagesSquare }, { key: "compare", Icon: ChartColumn },
   { key: "pacing", Icon: Timer }, { key: "routes", Icon: Route },
 ];
+const riseAfter = (i: number) => ({ "--rise-delay": `${i * 70}ms` }) as CSSProperties;
 const LINK = "text-accent-fg hover:text-accent-fg-soft";
 
 type PremiumPageProps = {
@@ -121,9 +124,9 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
   const store = isIos ? t("premium.page.storeApple") : t("premium.page.storeGoogle");
   const features = (
     <>
-      <Card variant="hero" padding="lg" className="flex items-center gap-4">
+      <Card variant="hero" padding="lg" className="flex items-center gap-4 animate-rise">
         <span className="shrink-0 size-12 rounded-2xl bg-accent/15 text-accent-fg flex items-center justify-center">
-          <Sparkles size={24} aria-hidden="true"/>
+          <Sparkles size={24} aria-hidden="true" className="animate-twinkle"/>
         </span>
         <div className="min-w-0">
           <p className="text-lg font-bold text-fg">{t("premium.page.hero.title")}</p>
@@ -133,8 +136,8 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
       <Card className="space-y-4">
         <p className="text-sm font-semibold text-fg-soft">{t("premium.page.featuresTitle")}</p>
         <ul className="space-y-3.5">
-          {FEATURES.map(({ key, Icon }) => (
-            <li key={key} className="flex gap-3">
+          {FEATURES.map(({ key, Icon }, i) => (
+            <li key={key} className="flex gap-3 animate-rise" style={riseAfter(i + 1)}>
               <span className="shrink-0 size-9 rounded-xl bg-accent/10 text-accent-fg flex items-center justify-center">
                 <Icon size={18} aria-hidden="true"/>
               </span>
@@ -175,6 +178,7 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
   }
 
   const chosen = plans?.find(p => p.id === plan);
+  const saving = plans ? yearlySavingPct(plans) : null;
   const busy = phase === "buying" || phase === "activating" || restoring;
   const priceLine = (p: BillingPlan) => t(p.period === "year" ? "premium.page.perYear" : "premium.page.perMonth", { price: p.priceText });
 
@@ -217,7 +221,10 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
               <RadioTile key={p.id} checked={plan === p.id} onClick={() => setPlan(p.id)} center={false} className="w-full"
                 title={(
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="text-base">{t(`premium.page.plan.${p.id}`)}</span>
+                    <span className="flex items-center gap-2 text-base">
+                      {t(`premium.page.plan.${p.id}`)}
+                      {p.id === "annual" && saving !== null && <Tag tone="solid" size="md" className="animate-pop-late">{t("premium.page.save", { pct: saving })}</Tag>}
+                    </span>
                     <span className="text-fg">{priceLine(p)}</span>
                   </span>
                 )}

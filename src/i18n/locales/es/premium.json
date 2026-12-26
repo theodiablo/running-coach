@@ -51,6 +51,7 @@
     "perYear": "{{price}} al año",
     "perMonth": "{{price}} al mes",
     "perMonthEquivalent": "Equivale a {{price}} al mes.",
+    "save": "Ahorra un {{pct}} %",
     "trial": {
       "day_one": "Empieza con {{count}} día gratis.",
       "day_other": "Empieza con {{count}} días gratis.",
