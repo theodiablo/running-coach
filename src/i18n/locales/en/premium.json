@@ -34,8 +34,8 @@
         "body": "Set this training block against the last one in Stats."
       },
       "pacing": {
-        "title": "Race-day pacing",
-        "body": "A pacing plan with splits for your finish time."
+        "title": "Pacing plan for your race",
+        "body": "The pace to hold, and the times to hit at 5 km, 10 km and halfway, to finish on your goal."
       },
       "routes": {
         "title": "Route ideas",

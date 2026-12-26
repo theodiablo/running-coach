@@ -12,7 +12,7 @@ import { isIos, isNative } from "../../native";
 import { isPremiumActive, requestPremiumSync } from "../../premium";
 import { track } from "../../telemetry";
 import { fmt, ymd } from "../../utils/format";
-import { yearlySavingPct } from "../../utils/planSaving";
+import { tidyPrice, yearlySavingPct } from "../../utils/planSaving";
 import { TextButton } from "../../components/ui/TextButton";
 
 // Settings › Premium: the one door of the no-nag contract (docs/monetization.md). The page never
@@ -180,7 +180,7 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
   const chosen = plans?.find(p => p.id === plan);
   const saving = plans ? yearlySavingPct(plans) : null;
   const busy = phase === "buying" || phase === "activating" || restoring;
-  const priceLine = (p: BillingPlan) => t(p.period === "year" ? "premium.page.perYear" : "premium.page.perMonth", { price: p.priceText });
+  const priceLine = (p: BillingPlan) => t(p.period === "year" ? "premium.page.perYear" : "premium.page.perMonth", { price: tidyPrice(p.priceText) });
 
   return (
     <div className="space-y-5">
@@ -228,13 +228,13 @@ export function PremiumPage({ premiumUntil, onRefreshPremium, source }: PremiumP
                     <span className="text-fg">{priceLine(p)}</span>
                   </span>
                 )}
-                {...(p.pricePerMonthText && { description: t("premium.page.perMonthEquivalent", { price: p.pricePerMonthText }) })}/>
+                {...(p.pricePerMonthText && { description: t("premium.page.perMonthEquivalent", { price: tidyPrice(p.pricePerMonthText) }) })}/>
             ))}
           </div>
           {chosen?.intro && (
             <p className="text-xs text-fg-muted px-1">{chosen.intro.free
               ? t(`premium.page.trial.${chosen.intro.unit}`, { count: chosen.intro.count })
-              : t("premium.page.introPrice", { price: chosen.intro.priceText })}</p>
+              : t("premium.page.introPrice", { price: tidyPrice(chosen.intro.priceText) })}</p>
           )}
           <Button fullWidth size="lg" onClick={subscribe} disabled={busy || !chosen}>
             {phase === "buying" ? t("premium.page.waitingStore") : t("premium.page.subscribe")}

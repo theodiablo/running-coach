@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BillingPlan } from "../billing/types";
-import { yearlySavingPct } from "./planSaving";
+import { tidyPrice, yearlySavingPct } from "./planSaving";
 
 const plan = (id: BillingPlan["id"], price: number | null, currency: string | null = "EUR"): BillingPlan =>
   ({ id, priceText: "x", price, currency, period: id === "annual" ? "year" : "month", pricePerMonthText: null, intro: null });
@@ -20,5 +20,17 @@ describe("yearlySavingPct", () => {
   it("claims nothing when the yearly plan saves little or costs more", () => {
     expect(yearlySavingPct([plan("annual", 47), plan("monthly", 4)])).toBeNull();
     expect(yearlySavingPct([plan("annual", 60), plan("monthly", 4)])).toBeNull();
+  });
+});
+
+describe("tidyPrice", () => {
+  it("drops empty decimals and nothing else", () => {
+    expect(tidyPrice("€30.00")).toBe("€30");
+    expect(tidyPrice("30,00 €")).toBe("30 €");
+    expect(tidyPrice("€2.50")).toBe("€2.50");
+    expect(tidyPrice("€29.99")).toBe("€29.99");
+    expect(tidyPrice("1.000 kr")).toBe("1.000 kr");
+    expect(tidyPrice("¥500")).toBe("¥500");
+    expect(tidyPrice("$1,200.00")).toBe("$1,200");
   });
 });
