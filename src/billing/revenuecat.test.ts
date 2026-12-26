@@ -17,7 +17,7 @@ vi.mock("../native", () => ({ isNative: true, get isAndroid() { return h.native.
 vi.mock("@revenuecat/purchases-capacitor", () => ({ Purchases: h.plugin }));
 
 const pkg = (id: string, price: string, extra: Record<string, unknown> = {}) => ({
-  identifier: id, product: { priceString: price, pricePerMonthString: "€2.50", introPrice: null, ...extra },
+  identifier: id, product: { priceString: price, price: Number(price.slice(1)), currencyCode: "EUR", pricePerMonthString: "€2.50", introPrice: null, ...extra },
 });
 const offerings = { current: { annual: pkg("$rc_annual", "€30.00"), monthly: pkg("$rc_monthly", "€4.00") } };
 
@@ -59,8 +59,8 @@ describe("revenueCatProvider", () => {
     await p.logIn("u1");
     const plans = await p.getPlans();
     expect(plans).toEqual([
-      { id: "annual", priceText: "€30.00", period: "year", pricePerMonthText: "€2.50", intro: null },
-      { id: "monthly", priceText: "€4.00", period: "month", pricePerMonthText: null, intro: null },
+      { id: "annual", priceText: "€30.00", price: 30, currency: "EUR", period: "year", pricePerMonthText: "€2.50", intro: null },
+      { id: "monthly", priceText: "€4.00", price: 4, currency: "EUR", period: "month", pricePerMonthText: null, intro: null },
     ]);
   });
 

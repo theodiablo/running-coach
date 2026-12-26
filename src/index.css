@@ -176,6 +176,9 @@ textarea,
   --animate-expand: expand 0.2s ease-out;
   --animate-countdown: countdown-zoom 0.9s ease-out both;
   --animate-tick: tick 0.4s ease-out;
+  --animate-rise: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-twinkle: twinkle 1.4s ease-in-out 0.35s 2;
+  --animate-pop-late: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 0.55s both;
   --animate-confetti: confetti-fall var(--cf-dur, 1.6s) ease-in var(--cf-delay, 0s) both;
 }
 
@@ -222,6 +225,14 @@ textarea,
   0% { opacity: 0.3; transform: translateY(0.25em) scale(0.96); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes twinkle {
+  0%, 100% { transform: scale(1) rotate(0); }
+  50% { transform: scale(1.18) rotate(12deg); }
+}
 @keyframes confetti-fall {
   from { opacity: 1; transform: translate3d(0, -10px, 0) rotate(0); }
   to { opacity: 0; transform: translate3d(var(--cf-dx, 0), 80vh, 0) rotate(var(--cf-rot, 540deg)); }
@@ -266,6 +277,7 @@ textarea,
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

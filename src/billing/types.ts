@@ -12,6 +12,9 @@ export type BillingPlan = {
   id: PlanId;
   /** Store-localised, straight from the store. Never build one by hand. */
   priceText: string;
+  /** The amount behind priceText, for comparing plans only: never shown. Null when the store gives none. */
+  price: number | null;
+  currency: string | null;
   period: PlanPeriod;
   /** Store-localised monthly equivalent, only for the annual plan and only when the store gives one. */
   pricePerMonthText: string | null;

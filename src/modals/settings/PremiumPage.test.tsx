@@ -15,8 +15,8 @@ vi.mock("../../premium", async (orig) => ({ ...(await orig<typeof import("../../
 const { PremiumPage } = await import("./PremiumPage");
 
 const PLANS = [
-  { id: "annual", priceText: "€29.99", period: "year", pricePerMonthText: "€2.50", intro: null },
-  { id: "monthly", priceText: "€3.99", period: "month", pricePerMonthText: null, intro: null },
+  { id: "annual", priceText: "€29.99", price: 29.99, currency: "EUR", period: "year", pricePerMonthText: "€2.50", intro: null },
+  { id: "monthly", priceText: "€3.99", price: 3.99, currency: "EUR", period: "month", pricePerMonthText: null, intro: null },
 ];
 const FUTURE = new Date(Date.now() + 40 * 864e5).toISOString();
 
@@ -41,10 +41,23 @@ describe("PremiumPage", () => {
     expect(screen.getByRole("radio", { name: /Yearly/ })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("radio", { name: /Monthly/ })).toHaveAttribute("aria-checked", "false");
     expect(screen.getByText("That is €2.50 per month.")).toBeInTheDocument();
+    expect(screen.getByText("Save 37%")).toBeInTheDocument();
     expect(screen.getByText(/renews automatically until you cancel/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Restore purchases" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", expect.stringContaining("privacy"));
     expect(h.track).toHaveBeenCalledWith("premium_page_opened", { source: "hub" });
+  });
+
+  it("shows a whole price without empty decimals and claims no saving it cannot compute", async () => {
+    h.getPlans.mockResolvedValue([
+      { id: "annual", priceText: "€30.00", price: null, currency: null, period: "year", pricePerMonthText: "€2.50", intro: null },
+      { id: "monthly", priceText: "€4.00", price: null, currency: null, period: "month", pricePerMonthText: null, intro: null },
+    ]);
+    render(<Harness refresh={async () => null}/>);
+    expect(await screen.findByText("€30 per year")).toBeInTheDocument();
+    expect(screen.getByText("€4 per month")).toBeInTheDocument();
+    expect(screen.getByText(/^€30 per year\. Your subscription renews/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Save /)).toBeNull();
   });
 
   it("shows a premium runner their date and a manage button", async () => {
