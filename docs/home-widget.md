@@ -66,8 +66,10 @@ is always on screen while notifications can go quiet.
 
 - A rest day is never shown to a runner on the smaller ask or later.
 - Never a list of open sessions or a count of what was skipped.
-- Open plans replace "runs left" with the week number; every `{{race}}` line
-  has a fallback.
+- "Runs left" follows `docs/motivation.md` 2b: only with a main race within 8
+  weeks. Otherwise (an open plan, or a race further out) the week number takes
+  its place, the lock-screen circle included; every `{{race}}` line has a
+  fallback.
 
 ## Come-back lines
 
@@ -104,9 +106,12 @@ Copy rules, on top of `docs/motivation.md`'s:
 
 ## Tap counts
 
-Every tap on the widget adds one to an anonymous daily total, by state and, for
-a come-back line, by line id. A non-personal server counter under
-`docs/telemetry.md`'s five rules: no consent, no ids, enums only. Views are not
+Every tap on the widget adds one to an anonymous total, by state and, for a
+come-back line, by line id. A non-personal server counter under
+`docs/telemetry.md`'s five rules: no consent, no ids, enums only. **The bucket
+is weekly unless the security review clears a daily one:** a tap can lead
+straight to a run or a plan change, which the account's own data dates, and
+that is the case telemetry's "wider bucket than a day" rule is for. Views are not
 counted (a widget cannot report being seen); the per-runner shuffle keeps
 exposure even. Needs its own migration and security review when built.
 
