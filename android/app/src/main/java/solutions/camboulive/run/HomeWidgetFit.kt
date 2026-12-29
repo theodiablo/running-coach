@@ -26,7 +26,7 @@ data class WidgetPlan(
 
 // Measures every row's text and keeps what fits under the title, by priority (docs/home-widget.md).
 object HomeWidgetFit {
-    // An unknown bound: no launcher has sent options yet, so assume a tight 2x2.
+    // An unknown bound: no launcher has sent options yet, so assume a tight small one.
     private const val UNKNOWN_DP = 150
     private const val NARROW_DP = 130
     // Below this the title and label stop shrinking, whatever the font scale.

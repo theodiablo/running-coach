@@ -147,6 +147,26 @@ hear it, is dropped: it must never open something in the next account.
 - **"Your week" as a second widget** for runners on track (seven bars: filled
   is done, outlined is to run). Never the one offered: for a runner who has not
   started it is seven empty bars.
+- **A one-row widget on a rotated home screen** is about 50dp tall, which
+  leaves no room for the title. Phone launchers rarely rotate; if one does,
+  drop the label and tighten the padding at very short heights.
+
+## Checking it on a phone
+
+Nothing here is verified by tests alone: the launcher decides the size, the
+add dialog and where the widget lands. Before a widget change merges, on a
+tall-cell grid (5 columns) and a squarer one if available:
+
+1. Remove every placed widget, then add Small, Medium and Large from
+   Settings. Each add dialog shows today's real widget; accepting lands on
+   the home screen with the widget in view.
+2. The shapes are 2x1, 4x1 and 4x2, with no empty space around the text.
+3. Add one from the launcher's own widget picker: three entries, each with
+   its name and preview.
+4. Resize each one row taller and one shorter: rows appear and drop, the
+   title never clips.
+5. Tap the body and the Start run button: each opens the right place.
+6. Change the system font size to the largest, then repeat step 2.
 
 ## How it is built (Android)
 
@@ -186,13 +206,23 @@ today's entry and draws it.
   an open recorder or sheet.
   A come-back tap that opens `ChangePlanSheet` answers the check-in, like its
   notification: the ladder starts over.
-- **Three providers, one per size** (small 2x2, medium 4x2, large 4x4), all
+- **Three providers, one per size**, all
   subclasses of `HomeWidgetProvider`: Android's pin dialog and the launcher's
   widget list place a provider at its own default size and offer no size
   choice, so one provider can only ever be added as 2x2. The Settings page
   picks the size and `requestPin({size})` pins that provider.
+- **Default sizes are rows, not squares** (`targetCell*`: small 2x1, medium
+  4x1, large 4x2; `minResizeHeight` 40dp so one row is in range). Cells are
+  taller than wide on most phones, so 2x2 and 4x4 came out as tall slabs. A
+  Launcher3-style launcher takes the largest span over portrait AND landscape
+  cells from `minHeight`, so dp alone cannot ask for one row; it honours
+  `targetCell*` only inside the resize range. One row is 100dp on a short-cell
+  grid: the layouts are tested there.
+- **The pin dialog draws today's real entry** (`EXTRA_APPWIDGET_PREVIEW`,
+  planned for the smallest default size), and once the launcher reports the widget placed
+  (`ACTION_PINNED`) the provider shows the home screen, so the runner sees it.
 - **The layout still follows the real size**, whichever provider was placed, so
-  resizing works: small under 200dp wide, large from 200dp wide and 270dp tall,
+  resizing works: small under 200dp wide, large from 200dp wide and 200dp tall,
   medium otherwise. Within a size a row is drawn only if it fits at the phone's
   font size; the title always survives, the rest drops in a fixed order.
 - **One fixture ties the two sides:**

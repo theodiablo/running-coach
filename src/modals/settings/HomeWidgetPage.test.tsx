@@ -23,14 +23,16 @@ const manual = /pick the small, medium or large one/;
 describe("HomeWidgetPage", () => {
   it("previews three sizes and offers to add", async () => {
     show();
-    expect(screen.getAllByText("Pick a goal and get your first week.")).toHaveLength(3);
+    expect(screen.getAllByText("Pick a goal and get your first week.")).toHaveLength(1);
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
     expect(await screen.findByRole("button", { name: "Add to home screen" })).toBeInTheDocument();
     expect(screen.queryByText(manual)).toBeNull();
   });
 
   it("says what to expect, and adds the size that was chosen", async () => {
     show();
-    expect(screen.getByText("What to expect")).toBeInTheDocument();
+    expect(screen.getByText("Your next run, always in view")).toBeInTheDocument();
+    expect(screen.getByText("It stays kind")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Medium/ })).toBeChecked();
     fireEvent.click(screen.getByRole("radio", { name: /Large/ }));
     expect(screen.getByRole("radio", { name: /Large/ })).toBeChecked();

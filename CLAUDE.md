@@ -384,6 +384,14 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   one "Continue" on iOS (App Review 5.1.1(iv) rejects "Allow" and "Not now"
   there), the accept/decline pair Google Play's prominent disclosure needs on
   Android. `docs/release.md` ("What App Review checks beyond the binary").
+- **A surface the OS draws is not verified until it is seen on a device**
+  (widget, notification, share sheet, permission or pin dialog, launcher
+  picker). Unit tests and renders only check our own assumptions about it, so:
+  before building, write the platform's rules down with their source in the
+  feature's `docs/` page (sizing, who draws what, what the user can choose);
+  the PR's first line says whether a device saw it; the maintainer tries the
+  PR's APK before `/ship` merges it (`.claude/skills/ship/`). A new screen
+  gets a rendered screenshot in the PR.
 - **Never resolve a promise with a Capacitor plugin proxy** (`async` returning
   it, `.then(m => m.Plugin)`): the proxy answers `then`, so the promise calls
   `Plugin.then()`, which rejects as unimplemented and never settles. Box it

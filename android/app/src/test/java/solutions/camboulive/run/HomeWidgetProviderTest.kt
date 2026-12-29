@@ -108,8 +108,8 @@ class HomeWidgetProviderTest {
     @Test fun sizes() {
         assertEquals(WidgetSize.SMALL, HomeWidgetProvider.sizeFor(0, 0))
         assertEquals(WidgetSize.SMALL, HomeWidgetProvider.sizeFor(199, 500))
-        assertEquals(WidgetSize.MEDIUM, HomeWidgetProvider.sizeFor(200, 269))
-        assertEquals(WidgetSize.LARGE, HomeWidgetProvider.sizeFor(200, 270))
+        assertEquals(WidgetSize.MEDIUM, HomeWidgetProvider.sizeFor(200, 199))
+        assertEquals(WidgetSize.LARGE, HomeWidgetProvider.sizeFor(200, 200))
     }
 
     @Test fun runWithHeartRate() {
@@ -275,7 +275,9 @@ class HomeWidgetProviderTest {
     }
 
     private val cells get() = listOf(small, medium, large, Cell("tiny", 110, 110), Cell("short", 320, 140),
-        Cell("wide-thin", 320, 110), Cell("large-min", 200, 270), Cell("tall", 180, 360))
+        Cell("wide-thin", 320, 110), Cell("large-min", 200, 270), Cell("tall", 180, 360),
+        Cell("row-small", 130, 100), Cell("row-medium", 276, 100), Cell("rows-large", 276, 220),
+        Cell("tall-row-small", 146, 137), Cell("tall-row-medium", 292, 137), Cell("tall-rows-large", 292, 275))
     private val scales = listOf(1f, 1.15f, 1.3f, 1.5f, 2f)
 
     private fun View.visibleViews(): List<View> = if (visibility != View.VISIBLE) emptyList() else
@@ -393,6 +395,38 @@ class HomeWidgetProviderTest {
         assertNotNull(alarms.peekNextScheduledAlarm())
     }
 
+    @Test fun thePinPreviewIsTodaysRealEntryAtEachSize() {
+        HomeWidgetStore.write(context, Samples.payload(LocalDate.now().toString(), Samples.RUN_HR))
+        fun shown(size: String?) = HomeWidgetProvider.preview(context, size)!!
+            .apply(Robolectric.buildActivity(Activity::class.java).setup().get(), null)
+        assertEquals("Today", shown("small").text(R.id.widget_label))
+        assertNull(shown("small").findViewById<View>(R.id.widget_cta))
+        assertNotNull(shown("medium").findViewById<View>(R.id.widget_cta))
+        assertNotNull(shown("large").findViewById<View>(R.id.widget_footer))
+        assertNull(shown(null).findViewById<View>(R.id.widget_cta))
+    }
+
+    @Test fun aPlacedWidgetShowsTheHomeScreen() {
+        val app = shadowOf(RuntimeEnvironment.getApplication())
+        while (app.nextStartedActivity != null) { /* drain */ }
+        val callback = shadowOf(HomeWidgetProvider.pinned(context))
+        assertTrue(callback.isBroadcast)
+        assertTrue(callback.flags and PendingIntent.FLAG_IMMUTABLE != 0)
+        assertEquals(HomeWidgetProvider::class.java.name, callback.savedIntent.component?.className)
+        HomeWidgetProvider().onReceive(context, Intent(HomeWidgetProvider.ACTION_REFRESH))
+        assertNull(app.nextStartedActivity)
+        HomeWidgetProvider().onReceive(context, callback.savedIntent)
+        val started = app.nextStartedActivity
+        assertEquals(Intent.ACTION_MAIN, started.action)
+        assertTrue(started.categories.contains(Intent.CATEGORY_HOME))
+    }
+
+    @Test fun eachDefaultSizeGetsItsOwnLayoutOnShortAndTallCells() {
+        listOf(130 to 100, 146 to 137).forEach { (w, h) -> assertEquals(WidgetSize.SMALL, HomeWidgetProvider.sizeFor(w, h)) }
+        listOf(276 to 100, 292 to 137).forEach { (w, h) -> assertEquals(WidgetSize.MEDIUM, HomeWidgetProvider.sizeFor(w, h)) }
+        listOf(276 to 220, 292 to 275).forEach { (w, h) -> assertEquals(WidgetSize.LARGE, HomeWidgetProvider.sizeFor(w, h)) }
+    }
+
     @Test fun rowsGiveWayToTheTitle() {
         val v = draw(Samples.RUN_HR, Cell("large-min", 250, 290))
         assertTrue(v.shown(R.id.widget_next1))
@@ -414,7 +448,9 @@ class HomeWidgetProviderTest {
     @Test fun screenshots() {
         val dir = File("build/widget-shots").apply { mkdirs() }
         val entries: Map<String, String?> = Samples.ENTRIES + ("neutral" to null)
-        val extra = listOf(Cell("tiny", 110, 110), Cell("medium-short", 320, 140), Cell("large-min", 250, 270))
+        val extra = listOf(Cell("tiny", 110, 110), Cell("medium-short", 320, 140), Cell("large-min", 250, 270),
+            Cell("tall-cell-small", 146, 137), Cell("tall-cell-medium", 292, 137), Cell("tall-cell-large", 292, 275),
+            Cell("row-small", 130, 100), Cell("row-medium", 276, 100), Cell("rows-large", 276, 220))
         listOf(1f, 1.3f, 2f).forEach { scale ->
             RuntimeEnvironment.setFontScale(scale)
             val suffix = if (scale == 1f) "" else "-x$scale"

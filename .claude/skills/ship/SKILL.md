@@ -24,6 +24,13 @@ green on its head, no merge conflict; if not, drive it there first (CLAUDE.md
 label and wait for that build too: it is the only Gradle/R8 build before the
 release, and a sandbox can't run one.
 
+**A surface the OS draws needs a device check before the merge** (CLAUDE.md,
+"Native platforms"): when the PR adds or changes a widget, notification,
+share sheet, permission or pin dialog, post the PR's APK link with the steps
+to try, and stop until the maintainer says what they saw on a phone. A
+second `/ship` is not that answer unless it says the check was done or is
+waived.
+
 Wait on CI through PR events (`subscribe_pr_activity`, then end the turn), not
 scheduled check-ins.
 
@@ -44,6 +51,11 @@ lens covers. Each reports findings with a concrete failure path, severity
   blobs); security (RLS, auth callbacks, premium gating, secrets); copy and
   i18n rules; test gaps. Split a large diff by area when one agent can't
   hold all of it.
+- **A change the runner sees gets one journey reviewer who is given no
+  diff**: only the task ("add the widget from Settings") and the code to
+  read. It walks every step and says what the runner sees, where they land
+  and what is unexplained. For a platform surface, a second reviewer checks
+  each assumption about the OS against its documentation or source.
 - Model per CLAUDE.md "Sub-agents": `opus` for security-sensitive review and
   anything adjudicating architecture or what a test protects; `sonnet` for
   the other lenses. A review that gates a release leans `opus` when unsure.

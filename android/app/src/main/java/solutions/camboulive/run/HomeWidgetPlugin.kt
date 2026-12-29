@@ -2,6 +2,7 @@ package solutions.camboulive.run
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.os.Bundle
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -62,8 +63,12 @@ class HomeWidgetPlugin : Plugin() {
     fun requestPin(call: PluginCall) {
         val requested = try {
             val manager = AppWidgetManager.getInstance(context)
+            val size = call.getString("size")
+            val extras = HomeWidgetProvider.preview(context, size)?.let {
+                Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, it) }
+            }
             manager != null && manager.isRequestPinAppWidgetSupported &&
-                manager.requestPinAppWidget(HomeWidgetProvider.component(context, call.getString("size")), null, null)
+                manager.requestPinAppWidget(HomeWidgetProvider.component(context, size), extras, HomeWidgetProvider.pinned(context))
         } catch (_: Exception) { false }
         call.resolve(JSObject().put("requested", requested))
     }

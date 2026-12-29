@@ -326,7 +326,7 @@
   },
   "widget": {
     "reminderNote": "Want your plan in view without notifications? See Settings › Home screen widget.",
-    "intro": "Your next run, always in view on your home screen. No need to open the app, and nothing to dismiss.",
+    "intro": "On your home screen. No need to open the app, and nothing to dismiss.",
     "sizes": {
       "small": "Small",
       "medium": "Medium",
@@ -336,13 +336,23 @@
     "addAnother": "Add another",
     "added": "It's on your home screen.",
     "manual": "To add it yourself: touch and hold an empty spot on your home screen, tap Widgets, find Running Coach, then pick the small, medium or large one.",
-    "expectTitle": "What to expect",
-    "expect": [
-      "It changes by itself each day: today's run, a rest day, or the run still open.",
-      "Tap it to open the app on that run.",
-      "If a few runs slip by, it asks for less and stays kind. It never keeps score."
-    ],
     "choose": "Choose a size",
-    "resize": "You can change the size later: touch and hold the widget, then drag its edges."
+    "resize": "You can change the size later: touch and hold the widget, then drag its edges.",
+    "headline": "Your next run, always in view",
+    "benefits": [
+      {
+        "title": "It changes by itself each day",
+        "body": "Today's run, a rest day, or a run you can still do."
+      },
+      {
+        "title": "One tap gets you going",
+        "body": "It opens the app on today's run."
+      },
+      {
+        "title": "It stays kind",
+        "body": "Miss a few runs and it asks for less. It never keeps score."
+      }
+    ],
+    "sizeHint": "Bigger sizes add a tip, the Start button and what comes next, as space allows."
   }
 }

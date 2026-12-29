@@ -15,7 +15,7 @@ import android.widget.RemoteViews
 import java.time.LocalDate
 import java.time.ZoneId
 
-// Draws today's baked entry (docs/home-widget.md). Never throws, and starts nothing.
+// Draws today's baked entry (docs/home-widget.md). Never throws; starts only the home screen.
 // One provider per size, so the launcher's picker and the pin dialog offer each one.
 open class HomeWidgetProvider : AppWidgetProvider() {
 
@@ -23,6 +23,7 @@ open class HomeWidgetProvider : AppWidgetProvider() {
         try {
             super.onReceive(context, intent)
             when (intent.action) {
+                ACTION_PINNED -> showHome(context)
                 ACTION_REFRESH, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
                 Intent.ACTION_MY_PACKAGE_REPLACED -> redrawAll(context)
             }
@@ -49,9 +50,10 @@ open class HomeWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_REFRESH = "solutions.camboulive.run.WIDGET_REFRESH"
+        const val ACTION_PINNED = "solutions.camboulive.run.WIDGET_PINNED"
         private const val LARGE_MIN_WIDTH_DP = 200
-        // The large layout's rows do not fit in less.
-        private const val LARGE_MIN_HEIGHT_DP = 270
+        // Two rows of a short-cell grid; HomeWidgetFit drops the rows that do not fit.
+        private const val LARGE_MIN_HEIGHT_DP = 200
         private const val AFTER_MIDNIGHT_MS = 5_000L
 
         private val PROVIDERS = mapOf(
@@ -62,6 +64,29 @@ open class HomeWidgetProvider : AppWidgetProvider() {
 
         fun component(context: Context, size: String?): ComponentName =
             ComponentName(context, PROVIDERS[size] ?: HomeWidgetProvider::class.java)
+
+        // The least a launcher gives each size, in dp, so the dialog never squeezes rows.
+        private val NOMINAL = mapOf("small" to (130 to 100), "medium" to (276 to 100), "large" to (276 to 220))
+
+        /** Today's real entry, drawn for the pin dialog instead of the static sample. */
+        fun preview(context: Context, size: String?): RemoteViews? = try {
+            val (w, h) = NOMINAL[size] ?: NOMINAL.getValue("small")
+            val entry = try { HomeWidgetStore.pick(HomeWidgetStore.read(context), LocalDate.now()) } catch (_: Exception) { null }
+            safeRender(context, 0, w, h, entry)
+        } catch (_: Exception) { null }
+
+        /** Sent by the launcher once the widget is placed. */
+        fun pinned(context: Context): PendingIntent = PendingIntent.getBroadcast(
+            context, 1, Intent(context, HomeWidgetProvider::class.java).setAction(ACTION_PINNED),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+        // The app is in front when the dialog is accepted, so this is not a background start.
+        private fun showHome(context: Context) {
+            try {
+                context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) { }
+        }
 
         fun ids(context: Context): IntArray {
             val manager = AppWidgetManager.getInstance(context) ?: return IntArray(0)
@@ -104,14 +129,15 @@ open class HomeWidgetProvider : AppWidgetProvider() {
 
         private fun defaults(context: Context, id: Int): Pair<Int, Int> = try {
             when (AppWidgetManager.getInstance(context)?.getAppWidgetInfo(id)?.provider?.className) {
-                HomeWidgetMediumProvider::class.java.name -> 250 to 110
+                HomeWidgetProvider::class.java.name -> 130 to 100
+                HomeWidgetMediumProvider::class.java.name -> 250 to 100
                 HomeWidgetLargeProvider::class.java.name -> 250 to LARGE_MIN_HEIGHT_DP
                 else -> 0 to 0
             }
         } catch (_: Exception) { 0 to 0 }
 
         fun sizeFor(widthDp: Int, heightDp: Int): WidgetSize = when {
-            // No options yet: the default 2x2.
+            // No options yet: the small default.
             widthDp < LARGE_MIN_WIDTH_DP -> WidgetSize.SMALL
             heightDp >= LARGE_MIN_HEIGHT_DP -> WidgetSize.LARGE
             else -> WidgetSize.MEDIUM
