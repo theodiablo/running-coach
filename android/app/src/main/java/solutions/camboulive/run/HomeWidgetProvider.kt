@@ -129,6 +129,7 @@ open class HomeWidgetProvider : AppWidgetProvider() {
 
         private fun defaults(context: Context, id: Int): Pair<Int, Int> = try {
             when (AppWidgetManager.getInstance(context)?.getAppWidgetInfo(id)?.provider?.className) {
+                HomeWidgetProvider::class.java.name -> 130 to 100
                 HomeWidgetMediumProvider::class.java.name -> 250 to 100
                 HomeWidgetLargeProvider::class.java.name -> 250 to LARGE_MIN_HEIGHT_DP
                 else -> 0 to 0
@@ -136,7 +137,7 @@ open class HomeWidgetProvider : AppWidgetProvider() {
         } catch (_: Exception) { 0 to 0 }
 
         fun sizeFor(widthDp: Int, heightDp: Int): WidgetSize = when {
-            // No options yet: the default 2x2.
+            // No options yet: the small default.
             widthDp < LARGE_MIN_WIDTH_DP -> WidgetSize.SMALL
             heightDp >= LARGE_MIN_HEIGHT_DP -> WidgetSize.LARGE
             else -> WidgetSize.MEDIUM

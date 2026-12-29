@@ -9,7 +9,7 @@ import { buildHomeWidgetPayload, homeWidgetStatus, requestWidgetPin, type HomeWi
 import { widgetEntryFor } from "../../utils/homeWidget";
 
 const SIZES: WidgetSize[] = ["small", "medium", "large"];
-// The shape each size takes on a home screen: a square, a banner, a block.
+// The shape each size takes on a home screen: a short tile, a banner, a block.
 const SHAPE: Record<WidgetSize, string> = { small: "w-6 h-6", medium: "w-14 h-6", large: "w-14 h-11" };
 const ICONS = [Sun, Pointer, Heart];
 

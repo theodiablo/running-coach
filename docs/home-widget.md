@@ -147,6 +147,9 @@ hear it, is dropped: it must never open something in the next account.
 - **"Your week" as a second widget** for runners on track (seven bars: filled
   is done, outlined is to run). Never the one offered: for a runner who has not
   started it is seven empty bars.
+- **A one-row widget on a rotated home screen** is about 50dp tall, which
+  leaves no room for the title. Phone launchers rarely rotate; if one does,
+  drop the label and tighten the padding at very short heights.
 
 ## Checking it on a phone
 
@@ -209,7 +212,7 @@ today's entry and draws it.
   choice, so one provider can only ever be added as 2x2. The Settings page
   picks the size and `requestPin({size})` pins that provider.
 - **Default sizes are rows, not squares** (`targetCell*`: small 2x1, medium
-  4x1, large 4x2; `minResizeHeight` 50dp so one row is in range). Cells are
+  4x1, large 4x2; `minResizeHeight` 40dp so one row is in range). Cells are
   taller than wide on most phones, so 2x2 and 4x4 came out as tall slabs. A
   Launcher3-style launcher takes the largest span over portrait AND landscape
   cells from `minHeight`, so dp alone cannot ask for one row; it honours
@@ -219,7 +222,7 @@ today's entry and draws it.
   planned for the smallest default size), and once the launcher reports the widget placed
   (`ACTION_PINNED`) the provider shows the home screen, so the runner sees it.
 - **The layout still follows the real size**, whichever provider was placed, so
-  resizing works: small under 200dp wide, large from 200dp wide and 270dp tall,
+  resizing works: small under 200dp wide, large from 200dp wide and 200dp tall,
   medium otherwise. Within a size a row is drawn only if it fits at the phone's
   font size; the title always survives, the rest drops in a fixed order.
 - **One fixture ties the two sides:**
