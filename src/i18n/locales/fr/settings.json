@@ -337,7 +337,7 @@
     "added": "Il est sur ton écran d'accueil.",
     "manual": "Pour l'ajouter toi-même : appuie longuement sur un endroit vide de ton écran d'accueil, touche Widgets, cherche Running Coach, puis choisis le petit, le moyen ou le grand.",
     "choose": "Choisis une taille",
-    "resize": "Tu peux changer la taille plus tard : appuie longuement sur le widget, puis fais glisser ses bords.",
+    "resize": "Appuie longuement sur un widget, puis fais glisser ses bords pour changer sa taille. Plus haut, il en montre plus.",
     "headline": "Ta prochaine sortie, toujours sous les yeux",
     "benefits": [
       {
@@ -353,6 +353,6 @@
         "body": "Si tu manques quelques sorties, il demande moins. Il ne tient jamais les comptes."
       }
     ],
-    "sizeHint": "Les plus grands ajoutent un conseil, le bouton Démarrer et la suite, selon la place."
+    "sizeHint": "Le petit et le moyen montrent la sortie d'un coup d'œil. Le grand ajoute un conseil, le bouton Démarrer et la suite."
   }
 }

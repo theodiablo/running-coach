@@ -16,38 +16,37 @@ const AMBER = "#fde047";
 
 export type WidgetSize = "small" | "medium" | "large";
 
-// An on-screen approximation of the widget; the native layouts are what ships.
+// What each size shows when first placed (one row, one row, two rows); the native layouts are what ships.
 export function WidgetPreview({ entry, size }: { entry: WidgetEntry; size: WidgetSize }) {
   const tint = TINT[entry.tint];
-  const wide = size !== "small";
-  const stats = wide ? entry.stats : entry.stats?.slice(0, 1);
+  const large = size === "large";
+  const stats = large ? entry.stats : size === "medium" ? entry.stats?.slice(0, 1) : undefined;
   return (
-    <div className={"rounded-3xl p-3.5 flex flex-col gap-1 text-white overflow-hidden " + (wide ? "w-full max-w-xs" : "w-40")}
+    <div className={"rounded-3xl flex flex-col text-white overflow-hidden " + (large ? "w-full max-w-xs p-4 gap-1" : size === "medium" ? "w-full max-w-xs px-4 py-3 gap-0.5" : "w-36 px-4 py-3 gap-0.5")}
       style={{ backgroundColor: tint.ground }}>
       <p className="text-xs font-semibold" style={{ color: entry.amber ? AMBER : tint.label }}>{entry.label}</p>
-      <p className={"font-bold leading-tight " + (entry.stats ? "text-2xl" : "text-base")}>{entry.title}</p>
+      <p className={"font-bold leading-tight " + (entry.stats ? (large ? "text-3xl" : "text-2xl") : large ? "text-xl" : "text-sm")}>{entry.title}</p>
       {entry.kind && <p className="text-xs leading-snug">{entry.kind}</p>}
       {stats?.map(s => (
-        <p key={s.value} className="text-xs leading-snug">
+        <p key={s.value} className="text-xs leading-snug truncate">
           <span className="font-semibold">{s.value}</span>
-          {s.caption && <span className="opacity-70">{" · " + s.caption}</span>}
+          {s.caption && <span className="opacity-70">{" " + s.caption}</span>}
         </p>
       ))}
-      {!!entry.effort && (
+      {large && !!entry.effort && (
         <span aria-hidden className="flex gap-1">
           {[1, 2, 3, 4, 5].map(n => <span key={n} className={"w-1.5 h-1.5 rounded-full bg-current " + (n <= entry.effort! ? "" : "opacity-30")}/>)}
         </span>
       )}
-      {wide && entry.phrase && <p className="text-xs leading-snug opacity-80">{entry.phrase}</p>}
-      {wide && entry.cta && (
-        <span className="self-start mt-1 rounded-full px-3 py-1 text-xs font-semibold bg-accent text-on-accent">{entry.cta}</span>
+      {large && entry.phrase && <p className="text-xs leading-snug opacity-80">{entry.phrase}</p>}
+      {large && entry.cta && (
+        <span className="mt-1 rounded-full px-3 py-1.5 text-xs font-semibold text-center bg-accent text-on-accent">{entry.cta}</span>
       )}
-      {size === "large" && entry.upcoming?.map(u => (
-        <p key={u.day + u.text} className="text-xs leading-snug">
+      {large && entry.upcoming?.slice(0, 1).map(u => (
+        <p key={u.day + u.text} className="text-xs leading-snug mt-1">
           <span className="font-semibold" style={{ color: TINT[u.tint].label }}>{u.day}</span>{" " + u.text}
         </p>
       ))}
-      {size === "large" && entry.footer && <p className="text-xs opacity-70">{entry.footer}</p>}
     </div>
   );
 }
