@@ -337,7 +337,7 @@
     "added": "Ya está en tu pantalla de inicio.",
     "manual": "Para añadirlo tú: mantén presionado un espacio vacío de tu pantalla de inicio, toca Widgets, busca Running Coach y elige el pequeño, el mediano o el grande.",
     "choose": "Elige un tamaño",
-    "resize": "Puedes cambiar el tamaño después: mantén presionado el widget y arrastra sus bordes.",
+    "resize": "Mantén presionado un widget y arrastra sus bordes para cambiar su tamaño. Más alto, muestra más.",
     "headline": "Tu próximo entrenamiento, siempre a la vista",
     "benefits": [
       {
@@ -353,6 +353,6 @@
         "body": "Si se te pasan algunos entrenamientos, pide menos. Nunca lleva la cuenta."
       }
     ],
-    "sizeHint": "Los más grandes añaden un consejo, el botón Empezar y lo que viene, según el espacio."
+    "sizeHint": "Los más grandes muestran más, según el espacio: un consejo, el botón Empezar, lo que viene."
   }
 }

@@ -337,7 +337,7 @@
     "added": "It's on your home screen.",
     "manual": "To add it yourself: touch and hold an empty spot on your home screen, tap Widgets, find Running Coach, then pick the small, medium or large one.",
     "choose": "Choose a size",
-    "resize": "You can change the size later: touch and hold the widget, then drag its edges.",
+    "resize": "Touch and hold a widget, then drag its edges to resize it. A taller widget shows more.",
     "headline": "Your next run, always in view",
     "benefits": [
       {
@@ -353,6 +353,6 @@
         "body": "Miss a few runs and it asks for less. It never keeps score."
       }
     ],
-    "sizeHint": "Bigger sizes add a tip, the Start button and what comes next, as space allows."
+    "sizeHint": "Bigger sizes show more, as space allows: a tip, the Start button, what comes next."
   }
 }
