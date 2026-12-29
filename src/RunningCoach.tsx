@@ -1577,7 +1577,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     countWidgetTap({ state, ...(line && { line }) });
     if (onboarding || recorderOpen) return;
     // Settings is where the widget was just added from; any other overlay keeps the tap out.
-    if (hasDismissable()) { if (!showSettings) return; resumeRecorderRef.current = null; dismissAll(); }
+    if (hasDismissable()) {
+      if (!showSettings || feedbackSource) return;
+      // Settings fields save on blur, and unmounting a focused field fires none.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      resumeRecorderRef.current = null;
+      dismissAll();
+    }
     // Like a tapped check-in notification: opening it is the answer, and the ladder starts over.
     if (target === "changePlan" && state === "comeback") { answerWidgetCheckin(); setLadderNonce(n => n + 1); }
     if (target === "changePlan" && plan) { openChangePlan("widget"); return; }

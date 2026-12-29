@@ -47,8 +47,8 @@ export function WidgetPreview({ entry, size }: { entry: WidgetEntry; size: Widge
       {entry.cta && (large || (medium && bare && !entry.kind)) && (
         <span className={"mt-1 rounded-full px-3 py-1.5 text-xs font-semibold text-center bg-accent text-on-accent " + (large ? "" : "self-end")}>{entry.cta}</span>
       )}
-      {large && entry.upcoming?.slice(0, entry.cta ? 1 : 2).map(u => (
-        <p key={u.day + u.text} className="text-xs leading-snug mt-1">
+      {large && entry.upcoming?.slice(0, entry.cta ? 1 : 2).map((u, n) => (
+        <p key={n + u.day + u.text} className="text-xs leading-snug mt-1">
           <span className="font-semibold" style={{ color: TINT[u.tint].label }}>{u.day}</span>{" " + u.text}
         </p>
       ))}
