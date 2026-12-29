@@ -145,5 +145,12 @@
     "body": "Conecta Garmin Connect y cada entrenamiento que grabes con tu reloj llega aquí en cuanto se sincroniza, con recorrido, ritmo y frecuencia cardiaca. Puedes dejar el móvil en casa. Los entrenamientos de antes de conectar se quedan en Garmin; impórtalos como archivos .fit.",
     "connect": "Conectar Garmin",
     "notNow": "Ahora no"
+  },
+  "widgetInvite": {
+    "title": "Tu próximo entrenamiento, en tu pantalla de inicio",
+    "body": "Mira lo que toca sin abrir la app.",
+    "cta": "Añadir widget",
+    "dismiss": "Ahora no",
+    "toast": "Lo tienes en Ajustes › Widget de pantalla de inicio"
   }
 }

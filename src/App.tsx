@@ -18,6 +18,7 @@ import { initStore, clearStore, flushNow, subscribeStoreRefresh, clearOfflineMir
 import { clearCloudStatus } from "./imports/cloudStatus";
 import { clearShareLinkCache } from "./live/shareLinkStore";
 import { clearSessionReminders } from "./notify/sessionReminders";
+import { clearHomeWidget } from "./widget/homeWidget";
 import { clearPendingCardRemovals } from "./share/pendingRemovals";
 import { readOfflineSession } from "./utils/offlineSession";
 import { readRecoveryBuffer } from "./utils/runRecovery";
@@ -205,6 +206,7 @@ export default function App() {
         clearPendingCardRemovals();
         clearCloudStatus();
         void clearSessionReminders(); // they quote the account's plan, and outlive the session
+        void clearHomeWidget(); // so does the widget
       } else if (offlineSessionRef.current) {
         return; // offline refresh failure — keep the adopted session
       }

@@ -31,9 +31,10 @@ import groupInvite from "./groupInvite.json";
 import cardPage from "./cardPage.json";
 import runsWith from "./runsWith.json";
 import unsubscribe from "./unsubscribe.json";
+import widget from "./widget.json";
 
 export default {
   common, nav, dashboard, plan, styles, races, coach, tracker,
   log, progress, badges, settings, onboarding, login, app, authErrors, routeFinder, premium, liveShare,
-  bestEfforts, reminders, feedback, celebration, stretch, raceDay, whatsNext, shareCard, groupInvite, cardPage, runsWith, unsubscribe,
+  bestEfforts, reminders, feedback, celebration, stretch, raceDay, whatsNext, shareCard, groupInvite, cardPage, runsWith, unsubscribe, widget,
 };

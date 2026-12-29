@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Running Coach</string>
-    <string name="title_activity_main">Running Coach</string>
-    <string name="package_name">solutions.camboulive.run</string>
-    <string name="custom_url_scheme">solutions.camboulive.run</string>
-    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_notify</string>
+    <string name="app_name" translatable="false">Running Coach</string>
+    <string name="title_activity_main" translatable="false">Running Coach</string>
+    <string name="package_name" translatable="false">solutions.camboulive.run</string>
+    <string name="custom_url_scheme" translatable="false">solutions.camboulive.run</string>
+    <string name="capacitor_background_geolocation_notification_icon" translatable="false">drawable/ic_stat_notify</string>
 </resources>

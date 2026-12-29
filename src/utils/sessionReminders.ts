@@ -137,6 +137,18 @@ function ladder(sessions: PlanSession[], {lastRun, since, today, ahead}: LadderO
   return rungs;
 }
 
+const datedSessions = (plan: Plan): PlanSession[] =>
+  plan.weeks.flatMap(w => w.sessions).filter(s => !!s.date).sort((a, b) => a.date.localeCompare(b.date));
+
+// Every session's rung as of `today`: the one walk behind the reminders and the home-screen widget.
+export function sessionRungs(plan: Plan | null, {runs, since, today, imports}: {
+  runs?: ReminderContext["runs"]; since?: string | null | undefined; today: string; imports?: boolean | undefined;
+}): Map<string, Rung> {
+  if (!plan?.weeks?.length) return new Map();
+  const lastRun = (runs ?? []).reduce((max, r) => (r.date && r.date > max ? r.date : max), "");
+  return ladder(datedSessions(plan), {lastRun, since: since ?? "", today, ahead: !imports});
+}
+
 const tipFor = (s: PlanSession): string => {
   const pool = [
     ...(t("reminders.tips.general", {returnObjects: true}) as string[]),
@@ -194,9 +206,8 @@ export function reminderSchedule(
   ctx: ReminderContext = {},
 ): ScheduledReminder[] {
   if (!prefs.enabled || !plan?.weeks?.length) return [];
-  const sessions = plan.weeks.flatMap(w => w.sessions).filter(s => !!s.date).sort((a, b) => a.date.localeCompare(b.date));
-  const lastRun = (ctx.runs ?? []).reduce((max, r) => (r.date && r.date > max ? r.date : max), "");
-  const rungs = ladder(sessions, {lastRun, since: ctx.since ?? "", today: ymd(now), ahead: !ctx.imports});
+  const sessions = datedSessions(plan);
+  const rungs = sessionRungs(plan, {runs: ctx.runs, since: ctx.since, today: ymd(now), imports: ctx.imports});
   // Catalogue labels end in the edition's year ("Behobia 2027"), which a title has no room for.
   const bare = (ctx.raceName ?? "").trim().replace(/\s+\d{4}$/, "");
   const named = bare.length <= RACE_NAME_MAX ? bare : "";

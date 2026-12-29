@@ -1,8 +1,9 @@
 # Home-screen and lock-screen widget
 
-**Status: design only, nothing is built.** Decided by the maintainer on
-2026-12-28 after a design round and a copy review. The mock-ups live on the
-maintainer's design canvas; this file is the record of what was chosen and why.
+**Status: the Android home-screen widget is built; iPhone (home and lock
+screen) is design only.** Decided by the maintainer on 2026-12-28 after a
+design round and a copy review. "How it is built" at the end holds the Android
+implementation and what it leaves out.
 
 ## Why
 
@@ -64,6 +65,14 @@ is always on screen while notifications can go quiet.
 | Before week 1 | "Your plan starts Monday. A walk before then?" | Home |
 | No plan | "Pick a goal and get your first week." | the app |
 
+- **Today's run stays on show until it is done**: a cross-training session
+  logged the same day does not replace it.
+- **A weekday that would mislead is replaced.** An open run a week old reads
+  "From last week"; a plan starting a week or more out shows its date. "Next"
+  and "See you" still name a bare weekday however far out (a known gap).
+- **A finished plan** (the days after its last session, the race included) asks
+  "What's next?", never "your first week".
+- A session the phone cannot record (a swim) has no Start button.
 - A rest day is never shown to a runner on the smaller ask or later.
 - Never a list of open sessions or a count of what was skipped.
 - "Runs left" follows `docs/motivation.md` 2b: only with a main race within 8
@@ -81,6 +90,9 @@ Pool: Ten minutes counts. · Nothing to catch up on. · Got 15 minutes? · the
 runner's reason, quoted · Still your plan. · Shoes on. See what happens. · Five
 minutes out, five back. · Slow is welcome here. · Slow counts. So does slower.
 · The plan fits around you. · One run this week? · Too much plan?
+
+The quoted reason is left out of the pool when it is longer than 45 characters
+(it would not fit a small widget); it still shows under the smaller ask.
 
 Copy rules, on top of `docs/motivation.md`'s:
 
@@ -108,12 +120,15 @@ Copy rules, on top of `docs/motivation.md`'s:
 
 Every tap on the widget adds one to an anonymous total, by state and, for a
 come-back line, by line id. A non-personal server counter under
-`docs/telemetry.md`'s five rules: no consent, no ids, enums only. **The bucket
-is weekly unless the security review clears a daily one:** a tap can lead
-straight to a run or a plan change, which the account's own data dates, and
-that is the case telemetry's "wider bucket than a day" rule is for. Views are not
-counted (a widget cannot report being seen); the per-runner shuffle keeps
-exposure even. Needs its own migration and security review when built.
+`docs/telemetry.md`'s five rules: no consent, no ids, enums only
+(`widget_tap_counts`, raised by `widget_tap_count()` from
+`src/widget/tapCount.ts`). **The bucket is weekly:** a tap can lead straight to
+a run or a plan change, which the account's own data dates, and that is the
+case telemetry's "wider bucket than a day" rule is for. Views are not counted
+(a widget cannot report being seen); the per-device shuffle keeps exposure
+even. A tap is counted even when it is not routed (a recorder or sheet is
+open). A tap made while signed out, or more than a minute before the app could
+hear it, is dropped: it must never open something in the next account.
 
 ## Follow-ups (not in the first version)
 
@@ -132,3 +147,61 @@ exposure even. Needs its own migration and security review when built.
 - **"Your week" as a second widget** for runners on track (seven bars: filled
   is done, outlined is to run). Never the one offered: for a runner who has not
   started it is seven empty bars.
+
+## How it is built (Android)
+
+**Everything is baked ahead, like a reminder.** The widget cannot run the app's
+code, so the app writes every day's finished text and the widget only picks
+today's entry and draws it.
+
+- **The contract is `src/utils/homeWidgetTypes.ts`**: a `WidgetPayload` of
+  consecutive `days` (one `WidgetEntry` each) plus an `after` rotation for the
+  days past the last baked one. Every string in it is final and already in the
+  runner's language; the widget holds no copy of its own beyond "Open Running
+  Coach" (no payload: signed out, or never synced).
+- **`buildWidgetPayload` (`src/utils/homeWidget.ts`) is the one author**, pure
+  and clock-free. Today is read from the real plan and run log; each later day
+  is written *assuming the sessions before it stay untouched*, on the reminder
+  ladder's own rungs (`sessionRungs`, the same walk `reminderSchedule` does), so
+  an unopened app walks down to the smaller ask and the come-back lines by
+  itself. Runners whose runs arrive by import are not assumed idle.
+- **The ladder's start day** is the reminders' own (`ladderSince`) when
+  reminders are on; otherwise the day this device first synced a widget.
+- **The come-back pool is shuffled per device** (a random seed in local
+  storage, never synced, never sent) and reshuffled each time it runs out.
+- **The seam is `src/widget/`**: `homeWidget.ts` wraps the `HomeWidget` plugin
+  (`setPayload`, `clear`, `status`, `requestPin`, the `widgetTap` event) and is
+  a no-op off Android. `RunningCoach` syncs on the same triggers as reminders
+  and clears on sign-out: the payload quotes the account's plan and outlives the
+  session.
+- **Native** (`android/.../HomeWidget*.kt`): the payload is one JSON string in
+  the app's private `SharedPreferences`. `HomeWidgetProvider` draws it with
+  `RemoteViews`, choosing small, medium or large from the widget's current size,
+  and redraws just after midnight (an inexact alarm, no permission), on a time
+  or time-zone change, and every 3 hours as a backstop. Nothing in it starts
+  the app's process work, a service or the WebView.
+- **A tap** is a `PendingIntent` to `MainActivity` carrying the entry's state,
+  line and target. The plugin hands it to the app (`widgetTap`, retained across
+  a cold start); `RunningCoach` routes it like a notification tap and never over
+  an open recorder or sheet.
+  A come-back tap that opens `ChangePlanSheet` answers the check-in, like its
+  notification: the ladder starts over.
+- **Sizes:** small under 200dp wide, large from 200dp wide and 270dp tall,
+  medium otherwise. Within a size a row is drawn only if it fits at the phone's
+  font size; the title always survives, the rest drops in a fixed order.
+- **One fixture ties the two sides:**
+  `android/app/src/test/resources/widget-payload.fixture.json` is the real
+  builder's output, asserted in Vitest and parsed in the Kotlin tests. A
+  contract change that reaches only one side fails the other's suite.
+- **The tests run on the JVM** (Robolectric: parsing, row fitting, taps, and
+  PNGs it renders into the build folder's `widget-shots`). A launcher, the pin
+  dialog and the midnight alarm under Doze are checked on a device.
+
+**Left out of this version**
+
+- **The night-before question** ("When will you go?", the picked time): the app
+  has no sheet to pick a time in. A rest day names the next session instead.
+- **iPhone**, home and lock screen.
+- **Wallpaper tinting** (Android's themed widgets): the run's colour is the
+  design.
+- Everything under "Follow-ups".
