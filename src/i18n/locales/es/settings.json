@@ -326,7 +326,7 @@
   },
   "widget": {
     "reminderNote": "¿Quieres tener tu plan a la vista sin notificaciones? Mira Ajustes › Widget de pantalla de inicio.",
-    "intro": "Mira tu próximo entrenamiento sin abrir la app.",
+    "intro": "Tu próximo entrenamiento, siempre a la vista en tu pantalla de inicio. Sin abrir la app y sin nada que descartar.",
     "sizes": {
       "small": "Pequeño",
       "medium": "Mediano",
@@ -335,6 +335,14 @@
     "add": "Añadir a la pantalla de inicio",
     "addAnother": "Añadir otro",
     "added": "Ya está en tu pantalla de inicio.",
-    "manual": "Mantén presionada tu pantalla de inicio, toca Widgets y busca Running Coach."
+    "manual": "Para añadirlo tú: mantén presionado un espacio vacío de tu pantalla de inicio, toca Widgets, busca Running Coach y elige el pequeño, el mediano o el grande.",
+    "expectTitle": "Qué esperar",
+    "expect": [
+      "Cambia solo cada día: el entrenamiento de hoy, un día de descanso o el que sigue pendiente.",
+      "Tócalo para abrir la app en ese entrenamiento.",
+      "Si se te pasan algunos entrenamientos, pide menos y sigue siendo amable. Nunca lleva la cuenta."
+    ],
+    "choose": "Elige un tamaño",
+    "resize": "Puedes cambiar el tamaño después: mantén presionado el widget y arrastra sus bordes."
   }
 }

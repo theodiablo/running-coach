@@ -363,6 +363,36 @@ class HomeWidgetProviderTest {
         assertNull(alarms.peekNextScheduledAlarm())
     }
 
+    @Test fun everySizeHasItsOwnProviderAndAllAreRedrawn() {
+        val manager = AppWidgetManager.getInstance(context)
+        val shadow = shadowOf(manager)
+        val ids = listOf(HomeWidgetProvider::class.java, HomeWidgetMediumProvider::class.java, HomeWidgetLargeProvider::class.java)
+            .map { shadow.createWidget(it, R.layout.widget_small) }
+        assertEquals(ids.sorted(), HomeWidgetProvider.ids(context).sorted())
+        assertEquals(HomeWidgetLargeProvider::class.java.name, HomeWidgetProvider.component(context, "large").className)
+        assertEquals(HomeWidgetMediumProvider::class.java.name, HomeWidgetProvider.component(context, "medium").className)
+        assertEquals(HomeWidgetProvider::class.java.name, HomeWidgetProvider.component(context, null).className)
+        listOf(HomeWidgetProvider::class.java, HomeWidgetMediumProvider::class.java, HomeWidgetLargeProvider::class.java)
+            .forEachIndexed { i, c ->
+                shadow.addBoundWidget(ids[i], android.appwidget.AppWidgetProviderInfo().apply { provider = android.content.ComponentName(context, c) })
+            }
+        HomeWidgetStore.write(context, Samples.payload(LocalDate.now().toString(), Samples.RUN_HR))
+        HomeWidgetProvider.redrawAll(context)
+        ids.forEach { assertEquals("Today", shadow.getViewFor(it).text(R.id.widget_label)) }
+        // No size options yet: each provider starts on its own layout.
+        assertNull(shadow.getViewFor(ids[0]).findViewById<View>(R.id.widget_cta))
+        assertNotNull(shadow.getViewFor(ids[1]).findViewById<View>(R.id.widget_cta))
+        assertNotNull(shadow.getViewFor(ids[2]).findViewById<View>(R.id.widget_footer))
+    }
+
+    @Test fun theAlarmStaysWhileAnotherSizeIsStillPlaced() {
+        val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
+        shadowOf(AppWidgetManager.getInstance(context)).createWidget(HomeWidgetMediumProvider::class.java, R.layout.widget_small)
+        HomeWidgetProvider.arm(context)
+        HomeWidgetProvider().onDisabled(context)
+        assertNotNull(alarms.peekNextScheduledAlarm())
+    }
+
     @Test fun rowsGiveWayToTheTitle() {
         val v = draw(Samples.RUN_HR, Cell("large-min", 250, 290))
         assertTrue(v.shown(R.id.widget_next1))

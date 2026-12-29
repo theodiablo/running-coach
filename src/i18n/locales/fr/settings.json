@@ -326,7 +326,7 @@
   },
   "widget": {
     "reminderNote": "Envie d'avoir ton plan sous les yeux sans notifications ? Va voir Réglages › Widget d'écran d'accueil.",
-    "intro": "Vois ta prochaine sortie sans ouvrir l'appli.",
+    "intro": "Ta prochaine sortie, toujours visible sur ton écran d'accueil. Pas besoin d'ouvrir l'appli, et rien à faire disparaître.",
     "sizes": {
       "small": "Petit",
       "medium": "Moyen",
@@ -334,7 +334,15 @@
     },
     "add": "Ajouter à l'écran d'accueil",
     "addAnother": "En ajouter un autre",
-    "added": "Il est déjà sur ton écran d'accueil.",
-    "manual": "Appuie longuement sur ton écran d'accueil, touche Widgets, puis cherche Running Coach."
+    "added": "Il est sur ton écran d'accueil.",
+    "manual": "Pour l'ajouter toi-même : appuie longuement sur un endroit vide de ton écran d'accueil, touche Widgets, cherche Running Coach, puis choisis le petit, le moyen ou le grand.",
+    "expectTitle": "À quoi t'attendre",
+    "expect": [
+      "Il change tout seul chaque jour : la sortie du jour, un jour de repos, ou la sortie encore à faire.",
+      "Touche-le pour ouvrir l'appli sur cette sortie.",
+      "Si quelques sorties passent, il demande moins et reste bienveillant. Il ne compte jamais les points."
+    ],
+    "choose": "Choisis une taille",
+    "resize": "Tu peux changer la taille plus tard : appuie longuement sur le widget, puis fais glisser ses bords."
   }
 }

@@ -37,7 +37,7 @@ describe("home widget seam", () => {
     await w.syncHomeWidget(input);
     await w.clearHomeWidget();
     expect(await w.homeWidgetStatus()).toEqual({ supported: false, pinSupported: false, count: 0 });
-    expect(await w.requestWidgetPin()).toBe(false);
+    expect(await w.requestWidgetPin("small")).toBe(false);
     w.listenWidgetTaps(() => {});
     expect(native.calls).toEqual([]);
   });
@@ -65,7 +65,7 @@ describe("home widget seam", () => {
   it("answers status and pin without resolving the proxy", async () => {
     const w = await load();
     expect(await w.homeWidgetStatus()).toEqual({ supported: true, pinSupported: true, count: 2 });
-    expect(await w.requestWidgetPin()).toBe(true);
+    expect(await w.requestWidgetPin("large")).toBe(true);
     expect(native.calls).not.toContain("then");
   });
 

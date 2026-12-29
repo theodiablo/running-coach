@@ -16,7 +16,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 // Draws today's baked entry (docs/home-widget.md). Never throws, and starts nothing.
-class HomeWidgetProvider : AppWidgetProvider() {
+// One provider per size, so the launcher's picker and the pin dialog offer each one.
+open class HomeWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         try {
@@ -41,7 +42,9 @@ class HomeWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        try { context.getSystemService(AlarmManager::class.java)?.cancel(refreshIntent(context)) } catch (_: Exception) { }
+        try {
+            if (ids(context).isEmpty()) context.getSystemService(AlarmManager::class.java)?.cancel(refreshIntent(context))
+        } catch (_: Exception) { }
     }
 
     companion object {
@@ -51,9 +54,19 @@ class HomeWidgetProvider : AppWidgetProvider() {
         private const val LARGE_MIN_HEIGHT_DP = 270
         private const val AFTER_MIDNIGHT_MS = 5_000L
 
-        fun ids(context: Context): IntArray =
-            AppWidgetManager.getInstance(context)
-                ?.getAppWidgetIds(ComponentName(context, HomeWidgetProvider::class.java)) ?: IntArray(0)
+        private val PROVIDERS = mapOf(
+            "small" to HomeWidgetProvider::class.java,
+            "medium" to HomeWidgetMediumProvider::class.java,
+            "large" to HomeWidgetLargeProvider::class.java,
+        )
+
+        fun component(context: Context, size: String?): ComponentName =
+            ComponentName(context, PROVIDERS[size] ?: HomeWidgetProvider::class.java)
+
+        fun ids(context: Context): IntArray {
+            val manager = AppWidgetManager.getInstance(context) ?: return IntArray(0)
+            return PROVIDERS.values.flatMap { manager.getAppWidgetIds(ComponentName(context, it)).asList() }.toIntArray()
+        }
 
         fun redrawAll(context: Context) {
             try {
@@ -73,8 +86,10 @@ class HomeWidgetProvider : AppWidgetProvider() {
         // Portrait is minWidth x maxHeight, landscape maxWidth x minHeight.
         fun views(context: Context, id: Int, options: Bundle?, today: LocalDate): RemoteViews {
             fun dp(key: String) = options?.getInt(key) ?: 0
-            val minW = dp(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-            val minH = dp(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            // No options yet: the placed provider's own default size.
+            val (defW, defH) = defaults(context, id)
+            val minW = dp(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: defW
+            val minH = dp(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).takeIf { it > 0 } ?: defH
             val maxW = dp(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH).takeIf { it > 0 } ?: minW
             val maxH = dp(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: minH
             val entry = try { HomeWidgetStore.pick(HomeWidgetStore.read(context), today) } catch (_: Exception) { null }
@@ -86,6 +101,14 @@ class HomeWidgetProvider : AppWidgetProvider() {
             } catch (_: Exception) { true }
             return if (sameLandscape) portrait else RemoteViews(safeRender(context, id, maxW, minH, entry), portrait)
         }
+
+        private fun defaults(context: Context, id: Int): Pair<Int, Int> = try {
+            when (AppWidgetManager.getInstance(context)?.getAppWidgetInfo(id)?.provider?.className) {
+                HomeWidgetMediumProvider::class.java.name -> 250 to 110
+                HomeWidgetLargeProvider::class.java.name -> 250 to LARGE_MIN_HEIGHT_DP
+                else -> 0 to 0
+            }
+        } catch (_: Exception) { 0 to 0 }
 
         fun sizeFor(widthDp: Int, heightDp: Int): WidgetSize = when {
             // No options yet: the default 2x2.
@@ -234,3 +257,7 @@ class HomeWidgetProvider : AppWidgetProvider() {
         }
     }
 }
+
+class HomeWidgetMediumProvider : HomeWidgetProvider()
+
+class HomeWidgetLargeProvider : HomeWidgetProvider()

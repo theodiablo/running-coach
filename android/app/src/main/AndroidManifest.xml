@@ -103,7 +103,8 @@
              broadcasts arrive explicitly; these actions are the ones needing a filter. -->
         <receiver
             android:name=".HomeWidgetProvider"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_name_small">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.TIME_SET" />
@@ -113,6 +114,28 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/home_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".HomeWidgetMediumProvider"
+            android:exported="false"
+            android:label="@string/widget_name_medium">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_info_medium" />
+        </receiver>
+        <receiver
+            android:name=".HomeWidgetLargeProvider"
+            android:exported="false"
+            android:label="@string/widget_name_large">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_info_large" />
         </receiver>
 
         <provider
