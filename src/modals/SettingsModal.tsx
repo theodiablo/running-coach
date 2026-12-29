@@ -12,6 +12,9 @@ import { HelpPage } from "./settings/HelpPage";
 import { PremiumPage } from "./settings/PremiumPage";
 import { PublicNamePage } from "./settings/PublicNamePage";
 import { SharedCardsPage } from "./settings/SharedCardsPage";
+import { HomeWidgetPage } from "./settings/HomeWidgetPage";
+import { isAndroid } from "../native";
+import type { HomeWidgetInput } from "../widget/homeWidget";
 import { prefetchCloudStatus } from "../imports/cloudStatus";
 import { track } from "../telemetry";
 import { listMyCards, shareLinksOn } from "../share/shareLinkPublish";
@@ -41,6 +44,8 @@ type SettingsModalProps = {
   showToast?: ((msg: string, type?: string) => void) | undefined;
   scanImportsNow?: (() => Promise<number>) | undefined;
   plan?: Plan | null | undefined;
+  // What the home-screen widget is built from, for its page's previews.
+  widgetInput?: HomeWidgetInput | undefined;
   // The reminder scheduler's inputs, for the Notifications card's preview.
   reminderCtx?: ReminderContext | undefined;
   // Open straight onto a sub-page. Every nudge that sends the user here is
@@ -65,7 +70,7 @@ const trackSettingsPage = (page: string, direct: boolean) => { if (TRACKED_PAGES
 // mounts on top and registers its OWN dismiss handler, so back/Escape pops one level.
 // Flows that replace the whole screen (backup, restore, delete account, coach) close
 // settings first; RunningCoach wires their handlers that way.
-export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, reminderCtx, canRate = false, onRate, publicName, onPublicNameSaved, clearGroupNews, isPremium = false, premiumOpen = false, premiumUntil = null, onRefreshPremium = async () => null}: SettingsModalProps) {
+export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, widgetInput, reminderCtx, canRate = false, onRate, publicName, onPublicNameSaved, clearGroupNews, isPremium = false, premiumOpen = false, premiumUntil = null, onRefreshPremium = async () => null}: SettingsModalProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
   useEffect(() => { prefetchCloudStatus(); }, []);
@@ -166,6 +171,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
             <PremiumPage premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium} source={initialPage === "premium" ? "teaser" : "hub"}/>
           )}
           {page === "help" && <HelpPage settings={settings}/>}
+          {page === "widget" && isAndroid && widgetInput && <HomeWidgetPage input={widgetInput}/>}
         </SubPage>
       )}
     </div>

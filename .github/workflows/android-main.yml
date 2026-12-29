@@ -92,3 +92,8 @@ jobs:
       - name: Build debug APK and release bundle (seed cache)
         working-directory: android
         run: ./gradlew assembleDebug bundleRelease
+
+      # After the build (and the APK upload): a Robolectric download hiccup must not block either.
+      - name: Android unit tests
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest

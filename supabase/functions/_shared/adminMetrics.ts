@@ -66,6 +66,8 @@ export type Metrics = {
   qr?: QrMetrics | null;
   share_card?: ShareCardMetrics | null;
   share_moments?: ShareMomentsMetrics | null;
+  // Platform -> "state" or "state/line" -> taps.
+  widget_taps?: Record<string, Counts> | null;
   live?: LiveMetrics | null;
 };
 
@@ -251,6 +253,12 @@ function sharePageSection(p: SharePageMetrics): string[] {
   ];
 }
 
+// An anonymous weekly counter; absent before the migration, silent until someone taps.
+function widgetTapsSection(t: Record<string, Counts>): string[] {
+  const platforms = Object.keys(t).sort();
+  return platforms.length ? ["", "Widget taps (4 full weeks, approximate)", ...platforms.map((p) => row(p, tally(t[p])))] : [];
+}
+
 export function formatDigest(
   m: Metrics,
   { crashes = null }: { crashes?: CrashRow[] | Error | null } = {},
@@ -300,6 +308,7 @@ export function formatDigest(
     ...(m.qr ? storeLinkSection(m.qr) : []),
     ...(m.share_card ? shareCardSection(m.share_card) : []),
     ...(m.share_moments ? shareMomentsSection(m.share_moments) : []),
+    ...(m.widget_taps ? widgetTapsSection(m.widget_taps) : []),
     ...(m.live ? liveSection(m.live) : []),
     ...formatCrashSection(crashes),
     "",

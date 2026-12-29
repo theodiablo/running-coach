@@ -22,6 +22,10 @@
       "title": "Premium",
       "desc": "Ce que Premium ajoute, et ton abonnement."
     },
+    "widget": {
+      "title": "Widget d'écran d'accueil",
+      "desc": "Ta prochaine sortie, sur ton écran d'accueil."
+    },
     "help": {
       "title": "Aide et FAQ",
       "desc": "Comment l'app fonctionne, de ton plan aux prévisions de course."
@@ -319,5 +323,18 @@
     "confirmAll_one": "Arrêter de partager cette carte ? Son lien indiquera qu'elle n'est plus partagée. Les aperçus déjà envoyés restent dans ces conversations.",
     "confirmAll_other": "Arrêter de partager les {{count}} cartes ? Leurs liens indiqueront qu'elles ne sont plus partagées. Les aperçus déjà envoyés restent dans ces conversations.",
     "removedAll": "Toutes les cartes sont retirées"
+  },
+  "widget": {
+    "reminderNote": "Envie d'avoir ton plan sous les yeux sans notifications ? Va voir Réglages › Widget d'écran d'accueil.",
+    "intro": "Vois ta prochaine sortie sans ouvrir l'appli.",
+    "sizes": {
+      "small": "Petit",
+      "medium": "Moyen",
+      "large": "Grand"
+    },
+    "add": "Ajouter à l'écran d'accueil",
+    "addAnother": "En ajouter un autre",
+    "added": "Il est déjà sur ton écran d'accueil.",
+    "manual": "Appuie longuement sur ton écran d'accueil, touche Widgets, puis cherche Running Coach."
   }
 }

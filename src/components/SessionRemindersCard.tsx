@@ -102,6 +102,8 @@ export function SessionRemindersCard({ settings, saveSettings, plan, reminderCtx
       {stretch.denied && <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.denied")}</p>}
       {stretch.muted && <p className="text-xs text-warn-fg leading-snug">{t("stretch.remind.muted")}</p>}
 
+      {isAndroid && <p className="text-xs text-fg-faint">{t("settings.widget.reminderNote")}</p>}
+
       {showDisclosure && (
         <SessionReminderDisclosure onCancel={cancel} onAccept={accept}/>
       )}

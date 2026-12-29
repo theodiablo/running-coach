@@ -180,7 +180,7 @@ choice either way.
   `{hadRuns:boolean}` when it starts a plan for a runner who never answered
   (`src/RunningCoach.tsx`). Enums only, never a race or a time.
 - "Change my plan" (`docs/training-plan.md`): `plan_change_opened`
-  `{source:"plan"|"overdue"|"notification"}` when the sheet is opened, and
+  `{source:"plan"|"overdue"|"notification"|"widget"}` when the sheet is opened, and
   `plan_change_picked` `{choice:"goal"|"avail"|"style"|"session"|"coach"}`
   for the answer (`src/views/PlanView.tsx`, `src/RunningCoach.tsx`). Enums
   only. It answers whether runners now find how to change their plan, and
@@ -355,7 +355,8 @@ choice either way.
     (`FieldIntroCard`; `acted` = "Choose", `dismissed` = "Not now") and
     `audio_hint` (`LiveRunTracker`; `acted` = opened the workout or audio sheet
     while it showed; shown only otherwise) and `watch_connect` (`WatchConnectCard`,
-    Home; `acted` = "Set it up", `dismissed` = "Not now"). `hint_shown` fires when the hint is actually
+    Home; `acted` = "Set it up", `dismissed` = "Not now") and `home_widget`
+    (`WidgetInviteCard`, Home; `acted` = "Add widget", `dismissed` = "Not now"). `hint_shown` fires when the hint is actually
     on screen (for `useSeenOnScreen` hints, when it is spent). `how` is `acted`
     (used the thing it points at), `dismissed` (its own control) or `left`
     (spent by navigating away).
@@ -508,6 +509,7 @@ so the log alone says that a user opened the share builder and roughly when.
 | `signup_link_counts` | onboarding, through `signup_link_count()` as `authenticated`, once when it completes (`src/utils/linkSource.ts`, `docs/link-source.md`) | **monthly** totals of the kind of link that brought the runner: `invite`, `live`, `share_card`, `flyer`, `other`, `none`. Android and web only: iPhone and shells without the plugin write nothing |
 | `race_group_opens` | the public `group-invite` function, through the service-role-only `race_group_preview()` (`docs/race-group.md`) | **weekly** totals (the ISO week's Monday, UTC) of invite-page opens by outcome: `ok`, `full`, `gone`; well-formed tokens only |
 | `share_card_opens` | the public `c` function, through the service-role-only `share_card_open_count()` (`docs/share-link.md`) | **weekly** totals (the ISO week's Monday, UTC) of card-page opens by outcome: `ok`, `gone`; well-formed tokens only, no bots |
+| `widget_tap_counts` | a tap on the home-screen widget, through `widget_tap_count()` as `authenticated` (`src/widget/tapCount.ts`, `docs/home-widget.md`, "Tap counts") | **weekly** totals (the ISO week's Monday, UTC) by platform (`android`, `ios`), widget state and come-back line id |
 
 **A counter raised at a moment the account's own data also dates needs a
 wider bucket than a day.** Finishing onboarding writes `healthAck.at` into the
@@ -547,6 +549,18 @@ open up with a runner's publish. A visitor's open is not dated in the runner's
 data, so the week is wide enough; no platform, no token, no referrer is kept.
 The link hand-off stays out of `share_card_counts` for the mirror reason:
 `share_cards.created_at` would date a daily `n = 1`.
+
+`widget_tap_counts` is weekly too: a tap can lead straight to a run or a plan
+change that the account's `app_state` dates, so a daily `n = 1` could name its
+runner. It keeps platform, which says which widget was tapped. What remains: two
+backups dating an increment to a day; a week with a single tap on a platform,
+whose state and line are then readable; and states the database can derive per
+account (`race` from a race date, `skipped` from a skipped session, the `reason`
+line from a written reason): if one account alone could have produced a state
+that week, its count says that account uses the widget and tapped it. That
+reveals widget use only, to someone already holding the database, and does not
+expire. Accepted; merging those states into broader ones is the fix if it stops
+being.
 
 **Not under it:** `live_broadcasts` keeps `user_id` (it dedupes a re-published
 run and counts runners), so it fails the first rule. It is a usage ledger read

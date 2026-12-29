@@ -37,7 +37,7 @@ public class MainActivity extends BridgeActivity {
         // LivePublish (screen-off live-share uploads), WorkoutGuide (screen-off
         // guided-workout cues) and IndoorSession (the foreground service that
         // holds the process while an indoor session records), StoreBridge (Play's
-        // in-app update flow).
+        // in-app update flow), HomeWidget (the home-screen widget and its taps).
         registerPlugin(WatchImportPlugin.class);
         registerPlugin(RunPermissionsPlugin.class);
         registerPlugin(LivePublishPlugin.class);
@@ -46,6 +46,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ShellDiagPlugin.class);
         registerPlugin(StoreBridgePlugin.class);
         registerPlugin(InstallReferrerPlugin.class);
+        registerPlugin(HomeWidgetPlugin.class);
+        HomeWidgetTap.stripRestored(savedInstanceState, getIntent());
         super.onCreate(savedInstanceState);
 
         // Shell diagnostics (ShellDiagLog). Always on, unlike the GPS log: these
@@ -179,9 +181,17 @@ public class MainActivity extends BridgeActivity {
         ShellDiagLog.record(this, "background", ShellDiagLog.powerSnapshot(this));
     }
 
+    @Override
+    protected void onNewIntent(Intent intent) {
+        // A tap while a rebuild is owed would reach a dead WebView: keep a copy for relaunch().
+        if (rendererRebuildPending && intent != null) setIntent(new Intent(intent));
+        super.onNewIntent(intent);
+    }
+
     private void relaunch() {
         Intent restart = new Intent(getApplicationContext(), MainActivity.class);
         restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        HomeWidgetTap.carry(getIntent(), restart);
         startActivity(restart);
     }
 }

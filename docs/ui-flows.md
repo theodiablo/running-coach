@@ -44,7 +44,8 @@ differs per shape: an in-page hint spends itself through `useSeenOnScreen`
 visit that never scrolled; a full-screen pointer spends on leaving its surface
 too, because not every exit is one of its own dismiss controls (`BottomNav`
 sits at the header's `z-20`, above the coachmark's dimmer, so a tab tap
-unmounts it without running `onDismiss`).
+unmounts it without running `onDismiss`). The widget invitation's marker is per
+device (local storage), not synced, because a widget is per install.
 
 ## One screen, one job (log, review, plan-session verbs)
 
@@ -71,7 +72,8 @@ word for either, nor put those choices back on the card.
 phase card, today's session, ONE attention `slot` (in `Dashboard.tsx`, most
 pressing first: race date change, race-week link ask, stretch suggestion, open sessions, update,
 review ask; a Play download the runner already started tops them all, since its Restart
-tap is the only way it installs), the week card (`WeekStripCard`, with the next badge and the
+tap is the only way it installs; the widget invitation sits low, just above the
+Garmin intro, `docs/home-widget.md`), the week card (`WeekStripCard`, with the next badge and the
 stretching row as its footer) and recent runs. A new Home card joins the
 slot's order; it never stacks as another always-on card. Badges also show on
 the finish screen (`docs/run-celebration.md`).

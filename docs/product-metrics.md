@@ -110,6 +110,11 @@ event counts undercount, and runs and plans live only in the `app_state` blob.
   weekly `share_card_opens` counter, split ok / dead link. Aggregates only; the
   digest omits the section when the field is absent. Reports of a card are
   counted in the log scan (`docs/monitoring.md`), not here.
+- **Widget taps** (`widget_taps`, from the weekly `widget_tap_counts` counter,
+  `docs/home-widget.md`, "Tap counts"): taps over the 4 completed ISO weeks
+  (UTC), as platform, then `state` or `state/line`, then the total. One digest
+  line per platform; nothing when there are no taps or before the migration
+  lands. Views are not counted, so these are not a tap rate.
 - **Crashes** come from PostHog, not the database: this week's crash types from
   opt-in reports, `NEW` when first seen this week, with the builds that sent
   them. The digest omits the section unless the function has

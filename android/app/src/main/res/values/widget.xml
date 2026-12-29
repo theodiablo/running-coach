@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="widget_radius">22dp</dimen>
+    <string name="widget_open_app">Open Running Coach</string>
+    <string name="widget_description">Your next run, on your home screen.</string>
+    <string name="widget_preview_label">Today</string>
+    <string name="widget_preview_title">5 km</string>
+    <string name="widget_preview_kind">Easy run</string>
+</resources>

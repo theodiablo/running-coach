@@ -41,6 +41,11 @@ import { cachedCloudStatus, refreshCloudStatus } from "../imports/cloudStatus";
 import { FieldIntroCard } from "../components/races/FieldIntroCard";
 import { WatchConnectCard } from "../components/WatchConnectCard";
 import { watchConnectDue } from "../utils/watchConnectNudge";
+import { WidgetInviteCard } from "../components/WidgetInviteCard";
+import { homeWidgetStatus, widgetInviteSeen, widgetLadderSince } from "../widget/homeWidget";
+import { widgetInviteDue } from "../utils/widgetInvite";
+import { prefsFrom } from "../utils/sessionReminders";
+import { isAndroid } from "../native";
 import { importProviders } from "../imports/registry";
 import { GroupNewsCard } from "../components/races/GroupNewsCard";
 import type { GroupHomeNews } from "../raceGroup";
@@ -342,6 +347,20 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     // No unmount guard: the request writes the cache, which re-renders this away before the answer lands.
     refreshCloudStatus(garminProvider).then(on => { if (on) setGarminIntro("gone"); }).catch(() => {});
   }, [garminUnknown]);
+  // The widget invitation (docs/home-widget.md). The widget count is asked once; unknown = not due.
+  // Captured at mount so marking it seen can't pull the card from under the reader.
+  const [widgetInvite, setWidgetInvite] = useState(() => isAndroid && !widgetInviteSeen());
+  const [widgetCount, setWidgetCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!widgetInvite) return;
+    let alive = true;
+    void homeWidgetStatus().then(s => { if (alive) setWidgetCount(s.supported ? s.count : null); });
+    return () => { alive = false; };
+  }, [widgetInvite]);
+  const widgetDue = widgetInvite && widgetInviteDue({
+    android: isAndroid, seen: false, count: widgetCount, recorderOpen, runs, plan,
+    remindersOn: prefsFrom(settings).enabled, today: todayStr, since: widgetLadderSince(todayStr), imports: settings.runsWith === "watch",
+  });
   // Premium only, with no locked twin for free accounts (docs/monetization.md, "The no-nag contract").
   const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;
   // Premium only, no locked twin. Held back while the weekly review owns the week (one coach card at a time).
@@ -372,6 +391,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     : reviewCard && !recorderOpen ? "review"
     : yearCard != null && openYearStory && saveSettings && !recorderOpen ? "year"
     : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro"
+    : widgetDue ? "widgetInvite"
     : garminIntro === "held" && saveSettings && !recorderOpen ? "garminIntro" : null;
 
   const overdueCoachIntroRef = useSeenOnScreen<HTMLDivElement>(
@@ -628,6 +648,10 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           goals={Object.fromEntries((races?.participations || []).filter(p => p.editionId).map(p => [String(p.editionId), p.goalSec ?? null]))}
           onSeen={() => { if (settings.raceFieldIntroSeen !== true) saveSettings({ ...settings, raceFieldIntroSeen: true }); }}
           onNameSaved={name => onPublicNameSaved?.(name)} showToast={showToast}/>
+      )}
+      {slot === "widgetInvite" && (
+        <WidgetInviteCard onClose={() => setWidgetInvite(false)} onManual={() => openSettings("widget")}
+          onDismiss={() => showToast(t("dashboard.widgetInvite.toast"))}/>
       )}
       {slot === "garminIntro" && saveSettings && (
         <GarminIntroCard

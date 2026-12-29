@@ -16,7 +16,7 @@ import { LINK_SENT_EVENT, linkSentPatch } from "./live/linkSent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
 import { reportScreen, resetScreenReport, screenForTab } from "./telemetry/screens";
-import { buildPlan, carryProgress } from "./utils/plan";
+import { buildPlan, canRecordSession, carryProgress, sessionRecorderActivity } from "./utils/plan";
 import { hasGarminData } from "./utils/attribution";
 import { seenHorizon } from "./utils/horizon";
 import { applySessionEdit, findSession, lightenRecovery, type SessionEdit } from "./utils/planEdit";
@@ -42,6 +42,9 @@ import { runAchievements, isPersonalBest, type EffortRank } from "./utils/bestEf
 import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
 import { syncSessionReminders, clearSessionReminders, resetLadderSince, REMINDER_GRANT_EVENT } from "./notify/sessionReminders";
 import { listenNotifTaps, type NotifTap } from "./notify/taps";
+import { syncHomeWidget, clearHomeWidget, listenWidgetTaps, answerWidgetCheckin } from "./widget/homeWidget";
+import { countWidgetTap } from "./widget/tapCount";
+import type { WidgetTap } from "./utils/homeWidgetTypes";
 import { syncStretchReminder } from "./notify/stretchReminder";
 import { stretchReminderDue, stretchRemindersOn } from "./utils/stretchReminder";
 import { whyNow } from "./utils/why";
@@ -617,7 +620,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // deriving the schedule here means none can forget (an effect syncing the OS scheduler, no
   // setState). No-op on web. Reminders outlive the session, so cancel them on sign-out or
   // the next user on a shared phone sees the previous plan's content.
-  const signOutClearingReminders = () => { void clearSessionReminders(); onSignOut(); };
+  const signOutClearingReminders = () => { void clearSessionReminders(); void clearHomeWidget(); onSignOut(); };
 
   // `loading` is load-bearing: before hydration `plan` is null and `settings` is defaults, so
   // an unguarded run would take the disabled branch and cancel every pending reminder on ANY
@@ -640,15 +643,26 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Bumped when the runner answers a check-in: the ladder starts over from today.
   const [ladderNonce, setLadderNonce] = useState(0);
   const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace, reminderImports, reminderWhy].join("|");
+  const reminderSyncRef = useRef<Promise<void> | undefined>(undefined);
   useEffect(() => {
     if (loading) return;
-    void syncSessionReminders(plan, prefsFrom(settings), reminderCtx);
+    reminderSyncRef.current = syncSessionReminders(plan, prefsFrom(settings), reminderCtx);
     // `settings` is read through the serialized reminderKey so an unrelated
     // settings edit doesn't re-schedule the whole plan. The language is in the
     // key because the notification text is baked by t() at schedule time —
     // without it, pending reminders keep the language they were written in.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
   }, [plan, reminderKey, grantNonce, ladderNonce, loading]);
+
+  // The home-screen widget's text is baked ahead like a reminder (docs/home-widget.md). Same `loading` guard;
+  // the seam drops an unchanged payload.
+  const widgetInput = { plan, runs, settings, today, imports: reminderImports, why: reminderWhy };
+  useEffect(() => {
+    if (loading) return;
+    void syncHomeWidget(widgetInput, reminderSyncRef.current);
+    // `widgetInput` is rebuilt every render from these.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
+  }, [plan, runs, settings, today, reminderImports, reminderWhy, i18n.language, grantNonce, ladderNonce, loading]);
 
   // Back online: retry queued route uploads straight away — they otherwise wait
   // for the next app load, and a killed app never reaches it. The app_state blob
@@ -1137,7 +1151,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Opens the Plan tab straight on its goal editor (the one-shot request is
   // cleared by setTab on the way out).
   const openPlanGoalEdit = () => { setPlanEditNonce(n => n + 1); setTab("plan"); };
-  const openChangePlan = (source: "overdue" | "notification") => {
+  const openChangePlan = (source: "overdue" | "notification" | "widget") => {
     track("plan_change_opened", { source });
     setPlanChangeNonce(n => n + 1); setTab("plan");
   };
@@ -1273,6 +1287,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     return listenNotifTaps(onNotifTap);
   }, [loading]);
 
+  // Assigned below, where the recorder's openers exist.
+  const widgetRouteRef = useRef<(tap: WidgetTap) => void>(() => {});
+  useEffect(() => {
+    if (loading) return;
+    return listenWidgetTaps(tap => widgetRouteRef.current(tap));
+  }, [loading]);
+
   if (loading) return (
     <div className="h-screen bg-page flex items-center justify-center">
       <Loader className="text-accent-fg animate-spin" size={32}/>
@@ -1341,7 +1362,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // never counts as a page, the same shape openTracker/openCoach use.
   const openSettings = (page?: unknown) => {
     saveUserContext(userContextRef.current);
-    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" || page === "sharedCards" || page === "premium" ? page : null);
+    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" || page === "sharedCards" || page === "premium" || page === "widget" ? page : null);
     setShowSettings(true);
   };
   // Leaving settings FOR another full-screen flow (backup, restore, coach,
@@ -1550,6 +1571,24 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // Manual "scan older runs" for the Integrations settings panel — wider window,
     // bypasses the once-per-session auto throttle.
     scanImportsNow: () => checkWatchRef.current({ days: WATCH_MANUAL_SCAN_DAYS, manual: true })};
+  // A widget tap (docs/home-widget.md): counted always, then routed like a notification tap.
+  // oxlint-disable-next-line react/refs -- assigned in render so the once-registered listener never calls a stale route
+  widgetRouteRef.current = ({ state, line, target }: WidgetTap) => {
+    countWidgetTap({ state, ...(line && { line }) });
+    if (onboarding || recorderOpen || hasDismissable()) return;
+    // Like a tapped check-in notification: opening it is the answer, and the ladder starts over.
+    if (target === "changePlan" && state === "comeback") { answerWidgetCheckin(); setLadderNonce(n => n + 1); }
+    if (target === "changePlan" && plan) { openChangePlan("widget"); return; }
+    if (target !== "start") { setTab("dash"); return; }
+    // Today's session as the widget picks it, linked the way Home's "Start run" links it.
+    const todo = (plan?.weeks ?? []).flatMap(w => w.sessions.map(s => ({ ...s, wNum: w.weekNumber })))
+      .filter(s => s.date === today && !s.done && !s.skipped && s.type !== "RACE");
+    const sess = todo.find(s => s.type !== "OTHER") ?? todo[0];
+    if (!sess) shared.openTracker();
+    else if (!canRecordSession(sess)) setTab("dash");
+    else if (sess.type === "OTHER") shared.openIndoor({ wNum: sess.wNum, sId: sess.id, activity: sessionRecorderActivity(sess) });
+    else shared.openTracker({ wNum: sess.wNum, sId: sess.id });
+  };
   // Record is a center FAB (an action, not a destination), so the row holds the
   // four real destinations, split 2 / 2 around it.
   return (
@@ -1635,7 +1674,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       {showRestore && <LazyGate onError={chunkFail(RestoreS, () => setShowRestore(false))}><RestoreS.C onRestore={handleRestore}     onClose={() => setShowRestore(false)}/></LazyGate>}
       {showSettings && <LazyGate cover onError={() => { SettingsS.reset(); closeSettings(); showToast(t("coach.errors.transport.offline"), "err"); }}><SettingsS.C
         settings={settings} saveSettings={saveSettings} userContext={userContext} saveUserContext={saveUserContext} showToast={showToast}
-        scanImportsNow={shared.scanImportsNow} user={user} plan={plan} reminderCtx={reminderCtx} initialPage={settingsPage ?? undefined}
+        scanImportsNow={shared.scanImportsNow} user={user} plan={plan} widgetInput={widgetInput} reminderCtx={reminderCtx} initialPage={settingsPage ?? undefined}
         publicName={publicName} onPublicNameSaved={setPublicName} clearGroupNews={clearGroupNews}
         isPremium={isPremium} premiumOpen={premiumOpen} premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium}
         canRate={!!reviewChannel?.link} onRate={review.rateFromSettings}

@@ -174,3 +174,8 @@ jobs:
                 issue_number: context.payload.pull_request.number, body,
               });
             }
+
+      # After the build (and the APK upload): a Robolectric download hiccup must not block either.
+      - name: Android unit tests
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest

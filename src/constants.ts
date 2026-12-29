@@ -110,6 +110,12 @@ export const SESSION_NOTIF_DISCLOSED_KEY = "rc_session_notif_disclosed";
 // The day the reminder ladder started counting on this device (docs/reminders.md, "The ladder").
 export const REMINDER_LADDER_SINCE_KEY = "rc_reminder_ladder_since";
 
+// Home-screen widget, per device (docs/home-widget.md): the come-back shuffle seed (never synced or
+// sent), its own ladder start day when reminders have none, and the invitation's seen marker.
+export const WIDGET_SEED_KEY = "rc_widget_seed";
+export const WIDGET_SINCE_KEY = "rc_widget_since";
+export const WIDGET_INVITE_SEEN_KEY = "rc_widget_invite_seen";
+
 // localStorage flag: asked once for ACCESS_BACKGROUND_LOCATION (declared in the main
 // manifest), only after foreground fine location is granted. Once per
 // install so a denied Settings round-trip never re-nags. See src/geo/background.ts.

@@ -145,5 +145,12 @@
     "body": "Connect Garmin Connect and every run you record on your watch arrives here once it syncs, with route, pace and heart rate. You can leave your phone at home. Runs from before you connect stay on Garmin; import those as .fit files.",
     "connect": "Connect Garmin",
     "notNow": "Not now"
+  },
+  "widgetInvite": {
+    "title": "Your next run, on your home screen",
+    "body": "See what's next without opening the app.",
+    "cta": "Add widget",
+    "dismiss": "Not now",
+    "toast": "It's in Settings › Home screen widget"
   }
 }

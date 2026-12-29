@@ -213,7 +213,7 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   user's row) — then revoke `EXECUTE` from `public, anon, authenticated` and
   grant it to `service_role` alone, unless the client is the intended caller
   (`delete_my_account`, `race_field`, `race_group`, `race_group_link`,
-  `race_group_join`, `share_card_count`, `signup_source_count`, `signup_link_count`: the accepted lint-0029 findings, listed in
+  `race_group_join`, `share_card_count`, `signup_source_count`, `signup_link_count`, `widget_tap_count`: the accepted lint-0029 findings, listed in
   `src/migrationConventions.test.ts`). Service-role-only
   tables pair `enable row level security` (no policies = deny all) with an
   explicit `revoke all ... from anon, authenticated`; the linter's INFO
@@ -592,7 +592,7 @@ writes; the safety detectors read it, so reword it only with
 - `docs/social.md` — social features: what is decided, what is rejected and why (rankings, leaderboards).
 - `docs/link-source.md` — which link brought a new runner: anonymous monthly count, Play install referrer, web stash.
 - `docs/share-card.md` — post-run share card: Canvas 2D rendering, pre-selection, route masking, web/native sharing, analytics.
-- `docs/home-widget.md` — home-screen and lock-screen widget (design only, not built): the look, what each state says, the come-back lines, the invitation, tap counts, follow-ups.
+- `docs/home-widget.md` — home-screen widget (Android built; iPhone and lock screen design only): the look, what each state says, the come-back lines, the invitation, tap counts, the payload contract and native refresh, follow-ups.
 - `docs/share-moments.md` — sharing beyond one run: badge and stats cards, the year-in-review story, the builder shell they share.
 - `docs/share-link.md` — the address on every card and the public `/c/<token>` page: storage, `c`, `share-card-publish`, threat model.
 - `docs/races.md` — race catalogue (server-side search, filters, race page and goals), contributions, badges.
