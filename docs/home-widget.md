@@ -191,13 +191,15 @@ today's entry and draws it.
   widget list place a provider at its own default size and offer no size
   choice, so one provider can only ever be added as 2x2. The Settings page
   picks the size and `requestPin({size})` pins that provider.
-- **Default sizes are in dp, not cells** (small 110x110, medium 250x110, large
-  250x270; no `targetCell*`): home-screen cells are often much taller than
-  wide, so a fixed 2x2 or 4x4 came out as a tall slab. The launcher picks the
-  fewest cells that fit, which gives a compact square, a wide banner and a
-  wide block on any grid.
+- **Default sizes are rows, not squares** (`targetCell*`: small 2x1, medium
+  4x1, large 4x2; `minResizeHeight` 50dp so one row is in range). Cells are
+  taller than wide on most phones, so 2x2 and 4x4 came out as tall slabs. A
+  Launcher3-style launcher takes the largest span over portrait AND landscape
+  cells from `minHeight`, so dp alone cannot ask for one row; it honours
+  `targetCell*` only inside the resize range. One row is 100dp on a short-cell
+  grid: the layouts are tested there.
 - **The pin dialog draws today's real entry** (`EXTRA_APPWIDGET_PREVIEW`,
-  Android 12+), and once the launcher reports the widget placed
+  planned for the smallest default size), and once the launcher reports the widget placed
   (`ACTION_PINNED`) the provider shows the home screen, so the runner sees it.
 - **The layout still follows the real size**, whichever provider was placed, so
   resizing works: small under 200dp wide, large from 200dp wide and 270dp tall,

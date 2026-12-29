@@ -40,7 +40,7 @@ export function WidgetPreview({ entry, size }: { entry: WidgetEntry; size: Widge
       )}
       {wide && entry.phrase && <p className="text-xs leading-snug opacity-80">{entry.phrase}</p>}
       {wide && entry.cta && (
-        <span className="self-start mt-1 rounded-full px-3 py-1 text-xs font-semibold bg-accent text-white">{entry.cta}</span>
+        <span className="self-start mt-1 rounded-full px-3 py-1 text-xs font-semibold bg-accent text-on-accent">{entry.cta}</span>
       )}
       {size === "large" && entry.upcoming?.map(u => (
         <p key={u.day + u.text} className="text-xs leading-snug">

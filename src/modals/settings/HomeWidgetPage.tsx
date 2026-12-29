@@ -38,7 +38,7 @@ export function HomeWidgetPage({ input }: { input: HomeWidgetInput }) {
   return (
     <div className="space-y-5">
       <div aria-hidden className="rounded-3xl bg-line p-4 space-y-4">
-        <div className="min-h-48 flex items-center justify-center">
+        <div className="min-h-64 flex items-center justify-center">
           <WidgetPreview entry={entry} size={size}/>
         </div>
         <div className="flex justify-between">
@@ -52,9 +52,9 @@ export function HomeWidgetPage({ input }: { input: HomeWidgetInput }) {
       <div className="space-y-2">
         <div role="radiogroup" aria-label={t("settings.widget.choose")} className="grid grid-cols-3 gap-2">
           {SIZES.map(s => (
-            <RadioTile key={s} checked={s === size} onClick={() => setSize(s)} className="flex flex-col items-center gap-2"
+            <RadioTile key={s} checked={s === size} onClick={() => setSize(s)}
               title={<>
-                <span aria-hidden className="h-12 flex items-center">
+                <span aria-hidden className="h-12 flex items-center justify-center">
                   <span className={"block rounded-md bg-current opacity-80 " + SHAPE[s]}/>
                 </span>
                 {t(`settings.widget.sizes.${s}`)}

@@ -15,7 +15,7 @@ import android.widget.RemoteViews
 import java.time.LocalDate
 import java.time.ZoneId
 
-// Draws today's baked entry (docs/home-widget.md). Never throws, and starts nothing.
+// Draws today's baked entry (docs/home-widget.md). Never throws; starts only the home screen.
 // One provider per size, so the launcher's picker and the pin dialog offer each one.
 open class HomeWidgetProvider : AppWidgetProvider() {
 
@@ -52,8 +52,8 @@ open class HomeWidgetProvider : AppWidgetProvider() {
         const val ACTION_REFRESH = "solutions.camboulive.run.WIDGET_REFRESH"
         const val ACTION_PINNED = "solutions.camboulive.run.WIDGET_PINNED"
         private const val LARGE_MIN_WIDTH_DP = 200
-        // The large layout's rows do not fit in less.
-        private const val LARGE_MIN_HEIGHT_DP = 270
+        // Two rows of a short-cell grid; HomeWidgetFit drops the rows that do not fit.
+        private const val LARGE_MIN_HEIGHT_DP = 200
         private const val AFTER_MIDNIGHT_MS = 5_000L
 
         private val PROVIDERS = mapOf(
@@ -65,8 +65,8 @@ open class HomeWidgetProvider : AppWidgetProvider() {
         fun component(context: Context, size: String?): ComponentName =
             ComponentName(context, PROVIDERS[size] ?: HomeWidgetProvider::class.java)
 
-        // Roughly what a launcher gives each size, in dp.
-        private val NOMINAL = mapOf("small" to (160 to 160), "medium" to (330 to 160), "large" to (330 to 340))
+        // The least a launcher gives each size, in dp, so the dialog never squeezes rows.
+        private val NOMINAL = mapOf("small" to (130 to 100), "medium" to (276 to 100), "large" to (276 to 220))
 
         /** Today's real entry, drawn for the pin dialog instead of the static sample. */
         fun preview(context: Context, size: String?): RemoteViews? = try {
@@ -129,7 +129,7 @@ open class HomeWidgetProvider : AppWidgetProvider() {
 
         private fun defaults(context: Context, id: Int): Pair<Int, Int> = try {
             when (AppWidgetManager.getInstance(context)?.getAppWidgetInfo(id)?.provider?.className) {
-                HomeWidgetMediumProvider::class.java.name -> 250 to 110
+                HomeWidgetMediumProvider::class.java.name -> 250 to 100
                 HomeWidgetLargeProvider::class.java.name -> 250 to LARGE_MIN_HEIGHT_DP
                 else -> 0 to 0
             }

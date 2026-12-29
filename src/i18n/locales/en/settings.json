@@ -342,17 +342,17 @@
     "benefits": [
       {
         "title": "It changes by itself each day",
-        "body": "Today's run, a rest day, or the run still open."
+        "body": "Today's run, a rest day, or a run you can still do."
       },
       {
-        "title": "One tap opens that run",
-        "body": "Straight to it, no hunting in the app."
+        "title": "One tap gets you going",
+        "body": "It opens the app on today's run."
       },
       {
         "title": "It stays kind",
-        "body": "Miss a few and it asks for less. It never keeps score."
+        "body": "Miss a few runs and it asks for less. It never keeps score."
       }
     ],
-    "sizeHint": "Medium adds a tip for the run. Large adds the Start button and what comes next."
+    "sizeHint": "Bigger sizes add a tip, the Start button and what comes next, as space allows."
   }
 }
