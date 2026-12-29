@@ -58,16 +58,6 @@
             android:ellipsize="end"
             android:text="@string/widget_preview_kind" />
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="13sp"
-            android:textColor="#e2e8f0"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:layout_marginTop="4dp"
-            android:text="@string/widget_preview_phrase" />
-        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="13sp"

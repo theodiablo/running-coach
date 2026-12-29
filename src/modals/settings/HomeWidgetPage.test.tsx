@@ -18,7 +18,7 @@ const show = (status: Partial<typeof widget.status> = {}, pin = true) => {
   Object.assign(widget, { status: { supported: true, pinSupported: true, count: 0, ...status }, pin });
   render(<HomeWidgetPage input={input}/>);
 };
-const manual = /touch and hold an empty spot/;
+const manual = /pick the small, medium or large one/;
 
 describe("HomeWidgetPage", () => {
   it("previews three sizes and offers to add", async () => {

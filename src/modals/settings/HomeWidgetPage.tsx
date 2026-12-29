@@ -47,7 +47,7 @@ export function HomeWidgetPage({ input }: { input: HomeWidgetInput }) {
           return (
             <RadioTile key={s} checked={selected} onClick={() => setSize(s)} center={false} className="w-full"
               title={t(`settings.widget.sizes.${s}`)}
-              description={<span className="block mt-2"><WidgetPreview entry={entry} size={s}/></span>}/>
+              description={<span aria-hidden className="block mt-2"><WidgetPreview entry={entry} size={s}/></span>}/>
           );
         })}
         <p className="text-xs text-fg-faint">{t("settings.widget.resize")}</p>

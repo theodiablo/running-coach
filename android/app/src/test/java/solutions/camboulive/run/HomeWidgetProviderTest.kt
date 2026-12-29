@@ -372,9 +372,17 @@ class HomeWidgetProviderTest {
         assertEquals(HomeWidgetLargeProvider::class.java.name, HomeWidgetProvider.component(context, "large").className)
         assertEquals(HomeWidgetMediumProvider::class.java.name, HomeWidgetProvider.component(context, "medium").className)
         assertEquals(HomeWidgetProvider::class.java.name, HomeWidgetProvider.component(context, null).className)
+        listOf(HomeWidgetProvider::class.java, HomeWidgetMediumProvider::class.java, HomeWidgetLargeProvider::class.java)
+            .forEachIndexed { i, c ->
+                shadow.addBoundWidget(ids[i], android.appwidget.AppWidgetProviderInfo().apply { provider = android.content.ComponentName(context, c) })
+            }
         HomeWidgetStore.write(context, Samples.payload(LocalDate.now().toString(), Samples.RUN_HR))
         HomeWidgetProvider.redrawAll(context)
         ids.forEach { assertEquals("Today", shadow.getViewFor(it).text(R.id.widget_label)) }
+        // No size options yet: each provider starts on its own layout.
+        assertNull(shadow.getViewFor(ids[0]).findViewById<View>(R.id.widget_cta))
+        assertNotNull(shadow.getViewFor(ids[1]).findViewById<View>(R.id.widget_cta))
+        assertNotNull(shadow.getViewFor(ids[2]).findViewById<View>(R.id.widget_footer))
     }
 
     @Test fun theAlarmStaysWhileAnotherSizeIsStillPlaced() {

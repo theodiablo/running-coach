@@ -86,8 +86,10 @@ open class HomeWidgetProvider : AppWidgetProvider() {
         // Portrait is minWidth x maxHeight, landscape maxWidth x minHeight.
         fun views(context: Context, id: Int, options: Bundle?, today: LocalDate): RemoteViews {
             fun dp(key: String) = options?.getInt(key) ?: 0
-            val minW = dp(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-            val minH = dp(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            // No options yet: the placed provider's own default size.
+            val (defW, defH) = defaults(context, id)
+            val minW = dp(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: defW
+            val minH = dp(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).takeIf { it > 0 } ?: defH
             val maxW = dp(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH).takeIf { it > 0 } ?: minW
             val maxH = dp(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: minH
             val entry = try { HomeWidgetStore.pick(HomeWidgetStore.read(context), today) } catch (_: Exception) { null }
@@ -99,6 +101,14 @@ open class HomeWidgetProvider : AppWidgetProvider() {
             } catch (_: Exception) { true }
             return if (sameLandscape) portrait else RemoteViews(safeRender(context, id, maxW, minH, entry), portrait)
         }
+
+        private fun defaults(context: Context, id: Int): Pair<Int, Int> = try {
+            when (AppWidgetManager.getInstance(context)?.getAppWidgetInfo(id)?.provider?.className) {
+                HomeWidgetMediumProvider::class.java.name -> 250 to 110
+                HomeWidgetLargeProvider::class.java.name -> 250 to LARGE_MIN_HEIGHT_DP
+                else -> 0 to 0
+            }
+        } catch (_: Exception) { 0 to 0 }
 
         fun sizeFor(widthDp: Int, heightDp: Int): WidgetSize = when {
             // No options yet: the default 2x2.
