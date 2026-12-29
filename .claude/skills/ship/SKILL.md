@@ -86,9 +86,25 @@ edge-function-only, CI- or test-only PRs, and say so.
 
 First check the "Release mobile apps" runs for one already on this merge
 commit (a re-invoked `/ship` or a resumed session); if there is one, watch it
-instead. Otherwise dispatch `release.yml` on `main` with `bump: patch`
-(minor/major only when the maintainer says so). It uploads to the Play
-internal track and TestFlight and tags the version (`docs/release.md`).
+instead. Otherwise dispatch `release.yml` on `main` with the `bump` the
+release deserves. It uploads to the Play internal track and TestFlight and
+tags the version (`docs/release.md`).
+
+Pick the bump from what the release carries since the last `v*` tag
+(`git log <last tag>..origin/main`), not from this PR alone; the highest
+applicable level wins, and the maintainer's word overrides it:
+
+- **patch**: fixes, copy, polish, dependency patches, anything the runner
+  would not describe as new.
+- **minor**: a feature or screen the runner can see and use, a new
+  integration, a new platform capability or permission, or a change of
+  foundations that could behave differently on devices (a Capacitor or
+  toolchain major, a raised minimum OS version).
+- **major**: the app is reorganised around a different way of using it, or a
+  release the maintainer wants to announce as one. Rare: when in doubt
+  between minor and major, ship minor and say so.
+
+State the level and the one-line reason in the final report.
 
 A dispatched run on `main` sends no PR event: check on it until it finishes
 (one delayed check-in or a background watch). A transient platform failure
