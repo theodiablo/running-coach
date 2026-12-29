@@ -5,4 +5,10 @@
     <string name="widget_preview_label">Hoy</string>
     <string name="widget_preview_title">5 km</string>
     <string name="widget_preview_kind">Rodaje suave</string>
+    <string name="widget_name_small">Próximo entrenamiento (pequeño)</string>
+    <string name="widget_name_medium">Próximo entrenamiento (mediano)</string>
+    <string name="widget_name_large">Próximo entrenamiento (grande)</string>
+    <string name="widget_preview_phrase">Ve suave. Deberías poder conversar.</string>
+    <string name="widget_preview_cta">Empezar</string>
+    <string name="widget_preview_next">Domingo · Tirada larga, 12 km</string>
 </resources>

@@ -4,12 +4,12 @@ import { buildWidgetPayload } from "../../utils/homeWidget";
 import type { SettingsState } from "../../types";
 import type { HomeWidgetInput } from "../../widget/homeWidget";
 
-const widget = vi.hoisted(() => ({ status: { supported: true, pinSupported: true, count: 0 }, pin: true }));
+const widget = vi.hoisted(() => ({ status: { supported: true, pinSupported: true, count: 0 }, pin: true, asked: [] as string[] }));
 afterEach(cleanup);
 vi.mock("../../widget/homeWidget", () => ({
   buildHomeWidgetPayload: (i: HomeWidgetInput) => buildWidgetPayload(i),
   homeWidgetStatus: async () => widget.status,
-  requestWidgetPin: async () => widget.pin,
+  requestWidgetPin: async (size: string) => { widget.asked.push(size); return widget.pin; },
 }));
 const { HomeWidgetPage } = await import("./HomeWidgetPage");
 
@@ -18,7 +18,7 @@ const show = (status: Partial<typeof widget.status> = {}, pin = true) => {
   Object.assign(widget, { status: { supported: true, pinSupported: true, count: 0, ...status }, pin });
   render(<HomeWidgetPage input={input}/>);
 };
-const manual = /Touch and hold your home screen/;
+const manual = /touch and hold an empty spot/;
 
 describe("HomeWidgetPage", () => {
   it("previews three sizes and offers to add", async () => {
@@ -28,10 +28,23 @@ describe("HomeWidgetPage", () => {
     expect(screen.queryByText(manual)).toBeNull();
   });
 
+  it("says what to expect, and adds the size that was chosen", async () => {
+    show();
+    expect(screen.getByText("What to expect")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Medium/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: /Large/ }));
+    expect(screen.getByRole("radio", { name: /Large/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Medium/ })).not.toBeChecked();
+    widget.asked.length = 0;
+    fireEvent.click(await screen.findByRole("button", { name: "Add to home screen" }));
+    expect(widget.asked).toEqual(["large"]);
+  });
+
   it("gives the manual steps when the launcher can't pin", async () => {
     show({ pinSupported: false });
     expect(await screen.findByText(manual)).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
   });
 
   it("falls back to the manual steps when the request is refused", async () => {
@@ -42,7 +55,7 @@ describe("HomeWidgetPage", () => {
 
   it("says it is already there and still offers another", async () => {
     show({ count: 1 });
-    expect(await screen.findByText("It's already on your home screen.")).toBeInTheDocument();
+    expect(await screen.findByText("It's on your home screen.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add another" })).toBeInTheDocument();
   });
 });

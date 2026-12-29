@@ -22,7 +22,7 @@ export function WidgetInviteCard({ onClose, onManual, onDismiss }: WidgetInviteC
   return (
     <PromptCard ref={ref} tone="accent" icon={<LayoutGrid size={17}/>} title={t("dashboard.widgetInvite.title")} body={t("dashboard.widgetInvite.body")}
       actions={<>
-        <Button size="sm" onClick={() => { resolve("acted"); void requestWidgetPin().then(ok => { if (!ok) onManual(); }); }}>{t("dashboard.widgetInvite.cta")}</Button>
+        <Button size="sm" onClick={() => { resolve("acted"); void requestWidgetPin("medium").then(ok => { if (!ok) onManual(); }); }}>{t("dashboard.widgetInvite.cta")}</Button>
         <Button variant="ghost" size="sm" onClick={() => { resolve("dismissed"); onDismiss(); }}>{t("dashboard.widgetInvite.dismiss")}</Button>
       </>}/>
   );

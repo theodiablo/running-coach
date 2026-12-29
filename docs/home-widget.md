@@ -186,7 +186,13 @@ today's entry and draws it.
   an open recorder or sheet.
   A come-back tap that opens `ChangePlanSheet` answers the check-in, like its
   notification: the ladder starts over.
-- **Sizes:** small under 200dp wide, large from 200dp wide and 270dp tall,
+- **Three providers, one per size** (small 2x2, medium 4x2, large 4x4), all
+  subclasses of `HomeWidgetProvider`: Android's pin dialog and the launcher's
+  widget list place a provider at its own default size and offer no size
+  choice, so one provider can only ever be added as 2x2. The Settings page
+  picks the size and `requestPin({size})` pins that provider.
+- **The layout still follows the real size**, whichever provider was placed, so
+  resizing works: small under 200dp wide, large from 200dp wide and 270dp tall,
   medium otherwise. Within a size a row is drawn only if it fits at the phone's
   font size; the title always survives, the rest drops in a fixed order.
 - **One fixture ties the two sides:**

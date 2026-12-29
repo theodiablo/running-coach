@@ -5,4 +5,10 @@
     <string name="widget_preview_label">Aujourd\’hui</string>
     <string name="widget_preview_title">5 km</string>
     <string name="widget_preview_kind">Footing facile</string>
+    <string name="widget_name_small">Prochaine sortie (petit)</string>
+    <string name="widget_name_medium">Prochaine sortie (moyen)</string>
+    <string name="widget_name_large">Prochaine sortie (grand)</string>
+    <string name="widget_preview_phrase">Reste léger. Tu dois pouvoir discuter.</string>
+    <string name="widget_preview_cta">Démarrer</string>
+    <string name="widget_preview_next">Dimanche · Sortie longue, 12 km</string>
 </resources>

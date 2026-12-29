@@ -363,6 +363,28 @@ class HomeWidgetProviderTest {
         assertNull(alarms.peekNextScheduledAlarm())
     }
 
+    @Test fun everySizeHasItsOwnProviderAndAllAreRedrawn() {
+        val manager = AppWidgetManager.getInstance(context)
+        val shadow = shadowOf(manager)
+        val ids = listOf(HomeWidgetProvider::class.java, HomeWidgetMediumProvider::class.java, HomeWidgetLargeProvider::class.java)
+            .map { shadow.createWidget(it, R.layout.widget_small) }
+        assertEquals(ids.sorted(), HomeWidgetProvider.ids(context).sorted())
+        assertEquals(HomeWidgetLargeProvider::class.java.name, HomeWidgetProvider.component(context, "large").className)
+        assertEquals(HomeWidgetMediumProvider::class.java.name, HomeWidgetProvider.component(context, "medium").className)
+        assertEquals(HomeWidgetProvider::class.java.name, HomeWidgetProvider.component(context, null).className)
+        HomeWidgetStore.write(context, Samples.payload(LocalDate.now().toString(), Samples.RUN_HR))
+        HomeWidgetProvider.redrawAll(context)
+        ids.forEach { assertEquals("Today", shadow.getViewFor(it).text(R.id.widget_label)) }
+    }
+
+    @Test fun theAlarmStaysWhileAnotherSizeIsStillPlaced() {
+        val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
+        shadowOf(AppWidgetManager.getInstance(context)).createWidget(HomeWidgetMediumProvider::class.java, R.layout.widget_small)
+        HomeWidgetProvider.arm(context)
+        HomeWidgetProvider().onDisabled(context)
+        assertNotNull(alarms.peekNextScheduledAlarm())
+    }
+
     @Test fun rowsGiveWayToTheTitle() {
         val v = draw(Samples.RUN_HR, Cell("large-min", 250, 290))
         assertTrue(v.shown(R.id.widget_next1))
