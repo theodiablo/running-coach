@@ -17,16 +17,29 @@ describe("WidgetPreview", () => {
     render(<WidgetPreview entry={entry} size="small"/>);
     expect(screen.getByText("7.4 km")).toBeInTheDocument();
     expect(screen.getByText("Tempo run")).toBeInTheDocument();
-    expect(screen.queryByText("147-174 bpm")).toBeNull();
+    expect(screen.queryByText("5:20")).toBeNull();
     expect(screen.queryByText("Start run")).toBeNull();
   });
 
-  it("adds one stat line on medium, and no button or tip", () => {
-    render(<WidgetPreview entry={entry} size="medium"/>);
+  it("keeps a two-stat run to its title on one row, and shows a single stat", () => {
+    const { unmount } = render(<WidgetPreview entry={entry} size="medium"/>);
+    expect(screen.queryByText("147-174 bpm")).toBeNull();
+    unmount();
+    render(<WidgetPreview entry={{ ...entry, stats: entry.stats!.slice(0, 1) }} size="medium"/>);
     expect(screen.getByText("147-174 bpm")).toBeInTheDocument();
-    expect(screen.queryByText("5:20")).toBeNull();
     expect(screen.queryByText("Start run")).toBeNull();
     expect(screen.queryByText("Strong and steady.")).toBeNull();
+  });
+
+  it("gives a come-back line its button and tip on medium, since nothing else fills the row", () => {
+    const back = { state: "comeback", tint: "plum", label: "Whenever you like", title: "Nothing to catch up on.",
+      phrase: "Start small.", cta: "Change plan", ctaTarget: "changePlan", target: "changePlan" } as unknown as WidgetEntry;
+    const { unmount } = render(<WidgetPreview entry={back} size="medium"/>);
+    expect(screen.getByText("Change plan")).toBeInTheDocument();
+    expect(screen.getByText("Start small.")).toBeInTheDocument();
+    unmount();
+    render(<WidgetPreview entry={back} size="small"/>);
+    expect(screen.queryByText("Change plan")).toBeNull();
   });
 
   it("adds the tip, the button and what comes next on large", () => {

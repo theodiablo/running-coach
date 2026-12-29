@@ -353,6 +353,6 @@
         "body": "Miss a few runs and it asks for less. It never keeps score."
       }
     ],
-    "sizeHint": "Small and Medium show the run at a glance. Large adds a tip, the Start button and what comes next."
+    "sizeHint": "Bigger sizes show more, as space allows: a tip, the Start button, what comes next."
   }
 }

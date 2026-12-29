@@ -16,16 +16,25 @@ const AMBER = "#fde047";
 
 export type WidgetSize = "small" | "medium" | "large";
 
-// What each size shows when first placed (one row, one row, two rows); the native layouts are what ships.
+// Roughly what each size shows when first placed on a tall-cell grid (one row, one row, two rows).
+// The native fit (HomeWidgetFit.kt) decides for real, and shows less on shorter cells.
 export function WidgetPreview({ entry, size }: { entry: WidgetEntry; size: WidgetSize }) {
   const tint = TINT[entry.tint];
   const large = size === "large";
-  const stats = large ? entry.stats : size === "medium" ? entry.stats?.slice(0, 1) : undefined;
+  const medium = size === "medium";
+  // A one-row widget has room for one stat line, so a two-stat run shows none.
+  const stats = large ? entry.stats : entry.stats?.length === 1 ? entry.stats : undefined;
+  const bare = !entry.stats;
+  const dots = !!entry.effort && (
+    <span aria-hidden className="flex gap-1 shrink-0">
+      {[1, 2, 3, 4, 5].map(n => <span key={n} className={"w-1.5 h-1.5 rounded-full bg-current " + (n <= entry.effort! ? "" : "opacity-30")}/>)}
+    </span>
+  );
   return (
-    <div className={"rounded-3xl flex flex-col text-white overflow-hidden " + (large ? "w-full max-w-xs p-4 gap-1" : size === "medium" ? "w-full max-w-xs px-4 py-3 gap-0.5" : "w-36 px-4 py-3 gap-0.5")}
+    <div className={"rounded-3xl flex flex-col text-white overflow-hidden " + (large ? "w-full max-w-xs p-4 gap-1" : medium ? "w-full max-w-xs px-4 py-3 gap-0.5" : "w-36 px-4 py-3 gap-0.5")}
       style={{ backgroundColor: tint.ground }}>
       <p className="text-xs font-semibold" style={{ color: entry.amber ? AMBER : tint.label }}>{entry.label}</p>
-      <p className={"font-bold leading-tight " + (entry.stats ? (large ? "text-3xl" : "text-2xl") : large ? "text-xl" : "text-sm")}>{entry.title}</p>
+      <p className={"font-bold leading-tight " + (bare ? (large ? "text-2xl" : medium ? "text-xl" : "text-sm") : large ? "text-3xl" : "text-2xl")}>{entry.title}</p>
       {entry.kind && <p className="text-xs leading-snug">{entry.kind}</p>}
       {stats?.map(s => (
         <p key={s.value} className="text-xs leading-snug truncate">
@@ -33,20 +42,17 @@ export function WidgetPreview({ entry, size }: { entry: WidgetEntry; size: Widge
           {s.caption && <span className="opacity-70">{" " + s.caption}</span>}
         </p>
       ))}
-      {large && !!entry.effort && (
-        <span aria-hidden className="flex gap-1">
-          {[1, 2, 3, 4, 5].map(n => <span key={n} className={"w-1.5 h-1.5 rounded-full bg-current " + (n <= entry.effort! ? "" : "opacity-30")}/>)}
-        </span>
+      {dots}
+      {(large || (medium && !stats)) && entry.phrase && <p className="text-xs leading-snug opacity-80">{entry.phrase}</p>}
+      {entry.cta && (large || (medium && bare && !entry.kind)) && (
+        <span className={"mt-1 rounded-full px-3 py-1.5 text-xs font-semibold text-center bg-accent text-on-accent " + (large ? "" : "self-end")}>{entry.cta}</span>
       )}
-      {large && entry.phrase && <p className="text-xs leading-snug opacity-80">{entry.phrase}</p>}
-      {large && entry.cta && (
-        <span className="mt-1 rounded-full px-3 py-1.5 text-xs font-semibold text-center bg-accent text-on-accent">{entry.cta}</span>
-      )}
-      {large && entry.upcoming?.slice(0, 1).map(u => (
+      {large && entry.upcoming?.slice(0, entry.cta ? 1 : 2).map(u => (
         <p key={u.day + u.text} className="text-xs leading-snug mt-1">
           <span className="font-semibold" style={{ color: TINT[u.tint].label }}>{u.day}</span>{" " + u.text}
         </p>
       ))}
+      {large && !entry.cta && entry.footer && <p className="text-xs opacity-70">{entry.footer}</p>}
     </div>
   );
 }
