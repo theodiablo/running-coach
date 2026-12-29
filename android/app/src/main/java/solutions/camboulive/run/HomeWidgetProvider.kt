@@ -217,8 +217,16 @@ open class HomeWidgetProvider : AppWidgetProvider() {
             v.text(R.id.widget_cta, e.cta.takeIf { WidgetRow.CTA in rows })
             if (e.cta != null) v.setTextViewTextSize(R.id.widget_cta, TypedValue.COMPLEX_UNIT_PX, plan.ctaPx)
             // Its top margin would cost the title space with nothing in it.
-            if (size == WidgetSize.MEDIUM) v.visible(R.id.widget_actions, WidgetRow.CTA in rows || WidgetRow.PHRASE in rows)
-            if (e.cta != null) v.setOnClickPendingIntent(R.id.widget_cta, tap(context, id * 2 + 1, e, e.ctaTarget))
+            if (size == WidgetSize.MEDIUM) {
+                v.visible(R.id.widget_actions, WidgetRow.CTA in rows || WidgetRow.PHRASE in rows)
+                v.text(R.id.widget_cta_side, e.cta.takeIf { WidgetRow.CTA_SIDE in rows })
+                for (top in intArrayOf(R.id.widget_label, R.id.widget_title, R.id.widget_kind)) v.setViewPadding(top, 0, 0, plan.endExtraPx, 0)
+            }
+            if (e.cta != null) {
+                val start = tap(context, id * 2 + 1, e, e.ctaTarget)
+                v.setOnClickPendingIntent(R.id.widget_cta, start)
+                if (size == WidgetSize.MEDIUM) v.setOnClickPendingIntent(R.id.widget_cta_side, start)
+            }
             if (size != WidgetSize.LARGE) return v
 
             ROWS.forEachIndexed { i, row ->

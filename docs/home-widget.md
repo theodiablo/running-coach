@@ -16,8 +16,10 @@ runs. A widget that only looks good for someone already running misses him.
 - **Layout:** the next run. Label ("Today"), distance, kind of run, then one
   spot under the number. Sizes as first placed: small and medium are one
   row (label, distance, kind, and one stat line or the effort dots where the
-  row is tall enough), large is two rows (adds the coach's phrase, Start run
-  and what comes after). Resized taller, each shows more.
+  row is tall enough; a stat line too long for the widget keeps its value),
+  large is two rows (adds the coach's phrase and what comes after). Start run
+  is on medium and large: under the text when its own row fits, else beside
+  the title on medium. Resized taller, each shows more.
 - **Colour of the run:** the widget takes a deep tint of the session's colour,
   so the kind of day reads before any word does.
 

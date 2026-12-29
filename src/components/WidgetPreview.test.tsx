@@ -13,21 +13,20 @@ const entry = {
 
 // Mirrors what the launcher's default size has room for (docs/home-widget.md).
 describe("WidgetPreview", () => {
-  it("shows a one-row small widget: the day, the distance, the kind", () => {
+  it("shows a one-row small widget: the day, the distance, the kind, the first stat", () => {
     render(<WidgetPreview entry={entry} size="small"/>);
     expect(screen.getByText("7.4 km")).toBeInTheDocument();
     expect(screen.getByText("Tempo run")).toBeInTheDocument();
+    expect(screen.getByText("147-174 bpm")).toBeInTheDocument();
     expect(screen.queryByText("5:20")).toBeNull();
     expect(screen.queryByText("Start run")).toBeNull();
   });
 
-  it("keeps a two-stat run to its title on one row, and shows a single stat", () => {
-    const { unmount } = render(<WidgetPreview entry={entry} size="medium"/>);
-    expect(screen.queryByText("147-174 bpm")).toBeNull();
-    unmount();
-    render(<WidgetPreview entry={{ ...entry, stats: entry.stats!.slice(0, 1) }} size="medium"/>);
+  it("adds the Start button beside the text on medium, with the first stat", () => {
+    render(<WidgetPreview entry={entry} size="medium"/>);
     expect(screen.getByText("147-174 bpm")).toBeInTheDocument();
-    expect(screen.queryByText("Start run")).toBeNull();
+    expect(screen.queryByText("5:20")).toBeNull();
+    expect(screen.getByText("Start run")).toBeInTheDocument();
     expect(screen.queryByText("Strong and steady.")).toBeNull();
   });
 
