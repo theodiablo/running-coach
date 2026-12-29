@@ -393,6 +393,26 @@ class HomeWidgetProviderTest {
         assertNotNull(alarms.peekNextScheduledAlarm())
     }
 
+    @Test fun thePinPreviewIsTodaysRealEntryAtEachSize() {
+        HomeWidgetStore.write(context, Samples.payload(LocalDate.now().toString(), Samples.RUN_HR))
+        fun shown(size: String?) = HomeWidgetProvider.preview(context, size)!!
+            .apply(Robolectric.buildActivity(Activity::class.java).setup().get(), null)
+        assertEquals("Today", shown("small").text(R.id.widget_label))
+        assertNull(shown("small").findViewById<View>(R.id.widget_cta))
+        assertNotNull(shown("medium").findViewById<View>(R.id.widget_cta))
+        assertNotNull(shown("large").findViewById<View>(R.id.widget_footer))
+        assertNull(shown(null).findViewById<View>(R.id.widget_cta))
+    }
+
+    @Test fun aPlacedWidgetShowsTheHomeScreen() {
+        val app = shadowOf(RuntimeEnvironment.getApplication())
+        while (app.nextStartedActivity != null) { /* drain */ }
+        HomeWidgetProvider().onReceive(context, Intent(context, HomeWidgetProvider::class.java).setAction(HomeWidgetProvider.ACTION_PINNED))
+        val started = app.nextStartedActivity
+        assertEquals(Intent.ACTION_MAIN, started.action)
+        assertTrue(started.categories.contains(Intent.CATEGORY_HOME))
+    }
+
     @Test fun rowsGiveWayToTheTitle() {
         val v = draw(Samples.RUN_HR, Cell("large-min", 250, 290))
         assertTrue(v.shown(R.id.widget_next1))
@@ -414,7 +434,8 @@ class HomeWidgetProviderTest {
     @Test fun screenshots() {
         val dir = File("build/widget-shots").apply { mkdirs() }
         val entries: Map<String, String?> = Samples.ENTRIES + ("neutral" to null)
-        val extra = listOf(Cell("tiny", 110, 110), Cell("medium-short", 320, 140), Cell("large-min", 250, 270))
+        val extra = listOf(Cell("tiny", 110, 110), Cell("medium-short", 320, 140), Cell("large-min", 250, 270),
+            Cell("tall-cell-small", 146, 137), Cell("tall-cell-medium", 292, 137), Cell("tall-cell-large", 292, 275))
         listOf(1f, 1.3f, 2f).forEach { scale ->
             RuntimeEnvironment.setFontScale(scale)
             val suffix = if (scale == 1f) "" else "-x$scale"

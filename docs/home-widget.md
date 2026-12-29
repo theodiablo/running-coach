@@ -186,11 +186,19 @@ today's entry and draws it.
   an open recorder or sheet.
   A come-back tap that opens `ChangePlanSheet` answers the check-in, like its
   notification: the ladder starts over.
-- **Three providers, one per size** (small 2x2, medium 4x2, large 4x4), all
+- **Three providers, one per size**, all
   subclasses of `HomeWidgetProvider`: Android's pin dialog and the launcher's
   widget list place a provider at its own default size and offer no size
   choice, so one provider can only ever be added as 2x2. The Settings page
   picks the size and `requestPin({size})` pins that provider.
+- **Default sizes are in dp, not cells** (small 110x110, medium 250x110, large
+  250x270; no `targetCell*`): home-screen cells are often much taller than
+  wide, so a fixed 2x2 or 4x4 came out as a tall slab. The launcher picks the
+  fewest cells that fit, which gives a compact square, a wide banner and a
+  wide block on any grid.
+- **The pin dialog draws today's real entry** (`EXTRA_APPWIDGET_PREVIEW`,
+  Android 12+), and once the launcher reports the widget placed
+  (`ACTION_PINNED`) the provider shows the home screen, so the runner sees it.
 - **The layout still follows the real size**, whichever provider was placed, so
   resizing works: small under 200dp wide, large from 200dp wide and 270dp tall,
   medium otherwise. Within a size a row is drawn only if it fits at the phone's

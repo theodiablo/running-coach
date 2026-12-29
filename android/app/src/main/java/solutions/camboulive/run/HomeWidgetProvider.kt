@@ -23,6 +23,7 @@ open class HomeWidgetProvider : AppWidgetProvider() {
         try {
             super.onReceive(context, intent)
             when (intent.action) {
+                ACTION_PINNED -> showHome(context)
                 ACTION_REFRESH, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
                 Intent.ACTION_MY_PACKAGE_REPLACED -> redrawAll(context)
             }
@@ -49,6 +50,7 @@ open class HomeWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_REFRESH = "solutions.camboulive.run.WIDGET_REFRESH"
+        const val ACTION_PINNED = "solutions.camboulive.run.WIDGET_PINNED"
         private const val LARGE_MIN_WIDTH_DP = 200
         // The large layout's rows do not fit in less.
         private const val LARGE_MIN_HEIGHT_DP = 270
@@ -62,6 +64,29 @@ open class HomeWidgetProvider : AppWidgetProvider() {
 
         fun component(context: Context, size: String?): ComponentName =
             ComponentName(context, PROVIDERS[size] ?: HomeWidgetProvider::class.java)
+
+        // Roughly what a launcher gives each size, in dp.
+        private val NOMINAL = mapOf("small" to (160 to 160), "medium" to (330 to 160), "large" to (330 to 340))
+
+        /** Today's real entry, drawn for the pin dialog instead of the static sample. */
+        fun preview(context: Context, size: String?): RemoteViews? = try {
+            val (w, h) = NOMINAL[size] ?: NOMINAL.getValue("small")
+            val entry = try { HomeWidgetStore.pick(HomeWidgetStore.read(context), LocalDate.now()) } catch (_: Exception) { null }
+            safeRender(context, 0, w, h, entry)
+        } catch (_: Exception) { null }
+
+        /** Sent by the launcher once the widget is placed. */
+        fun pinned(context: Context): PendingIntent = PendingIntent.getBroadcast(
+            context, 1, Intent(context, HomeWidgetProvider::class.java).setAction(ACTION_PINNED),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+        // The app is in front when the dialog is accepted, so this is not a background start.
+        private fun showHome(context: Context) {
+            try {
+                context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) { }
+        }
 
         fun ids(context: Context): IntArray {
             val manager = AppWidgetManager.getInstance(context) ?: return IntArray(0)
