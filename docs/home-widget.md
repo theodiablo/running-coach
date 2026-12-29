@@ -194,7 +194,7 @@ today's entry and draws it.
   builder's output, asserted in Vitest and parsed in the Kotlin tests. A
   contract change that reaches only one side fails the other's suite.
 - **The tests run on the JVM** (Robolectric: parsing, row fitting, taps, and
-  rendered PNGs under `android/app/build/widget-shots/`). A launcher, the pin
+  PNGs it renders into the build folder's `widget-shots`). A launcher, the pin
   dialog and the midnight alarm under Doze are checked on a device.
 
 **Left out of this version**
