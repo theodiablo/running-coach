@@ -37,12 +37,12 @@ export function HomeWidgetPage({ input }: { input: HomeWidgetInput }) {
 
   return (
     <div className="space-y-5">
-      <div aria-hidden className="rounded-3xl bg-line p-4 space-y-4">
-        <div className="min-h-64 flex items-center justify-center">
+      <div aria-hidden className="rounded-3xl bg-line p-3 space-y-3">
+        <div className="min-h-44 flex items-center justify-center">
           <WidgetPreview entry={entry} size={size}/>
         </div>
-        <div className="flex justify-between">
-          {[0, 1, 2, 3].map(n => <span key={n} className="w-11 h-11 rounded-xl bg-line-strong"/>)}
+        <div className="flex justify-around">
+          {[0, 1, 2, 3].map(n => <span key={n} className="w-8 h-8 rounded-lg bg-line-strong"/>)}
         </div>
       </div>
       <div className="space-y-1">
@@ -77,18 +77,23 @@ export function HomeWidgetPage({ input }: { input: HomeWidgetInput }) {
           );
         })}
       </ul>
-      {added && <p role="status" className="text-sm text-fg-soft">{t("settings.widget.added")}</p>}
+      <p className="text-xs text-fg-faint">{t("settings.widget.resize")}</p>
       {manual ? (
-        <Card>
+        <Card className="space-y-2">
+          {added && <p role="status" className="text-sm text-fg-soft">{t("settings.widget.added")}</p>}
           <p className="text-sm text-fg-soft">{t("settings.widget.manual")}</p>
         </Card>
       ) : status && (
-        <Button fullWidth variant={added ? "secondary" : "primary"}
-          onClick={() => void requestWidgetPin(size).then(ok => { if (!ok) setRefused(true); })}>
-          {t(added ? "settings.widget.addAnother" : "settings.widget.add")}
-        </Button>
+        // Pinned to the bottom of the page's scroll area, over the text, so the action is always in view.
+        <div className="sticky bottom-0 -mx-4 px-4 pt-3 bg-page border-t border-line-subtle space-y-2"
+          style={{ paddingBottom: "calc(1rem + var(--safe-bottom))", marginBottom: "calc(-1rem - var(--safe-bottom))" }}>
+          {added && <p role="status" className="text-xs text-fg-soft text-center">{t("settings.widget.added")}</p>}
+          <Button fullWidth variant={added ? "secondary" : "primary"}
+            onClick={() => void requestWidgetPin(size).then(ok => { if (!ok) setRefused(true); })}>
+            {t(added ? "settings.widget.addAnother" : "settings.widget.add")}
+          </Button>
+        </div>
       )}
-      <p className="text-xs text-fg-faint text-center">{t("settings.widget.resize")}</p>
     </div>
   );
 }

@@ -31,10 +31,10 @@ export function WidgetPreview({ entry, size }: { entry: WidgetEntry; size: Widge
     </span>
   );
   return (
-    <div className={"rounded-3xl flex flex-col text-white overflow-hidden " + (large ? "w-full max-w-xs p-4 gap-1" : medium ? "w-full max-w-xs px-4 py-3 gap-0.5" : "w-36 px-4 py-3 gap-0.5")}
+    <div className={"rounded-3xl flex flex-col text-white overflow-hidden " + (large ? "w-full max-w-xs px-4 py-3 gap-0.5" : medium ? "w-full max-w-xs px-4 py-3 gap-0.5" : "w-36 px-4 py-3 gap-0.5")}
       style={{ backgroundColor: tint.ground }}>
       <p className="text-xs font-semibold" style={{ color: entry.amber ? AMBER : tint.label }}>{entry.label}</p>
-      <p className={"font-bold leading-tight " + (bare ? (large ? "text-2xl" : medium ? "text-xl" : "text-sm") : large ? "text-3xl" : "text-2xl")}>{entry.title}</p>
+      <p className={"font-bold leading-tight " + (bare ? (large ? "text-2xl" : medium ? "text-xl" : "text-sm") : "text-2xl")}>{entry.title}</p>
       {entry.kind && <p className="text-xs leading-snug">{entry.kind}</p>}
       {stats?.map(s => (
         <p key={s.value} className="text-xs leading-snug truncate">
