@@ -148,6 +148,23 @@ hear it, is dropped: it must never open something in the next account.
   is done, outlined is to run). Never the one offered: for a runner who has not
   started it is seven empty bars.
 
+## Checking it on a phone
+
+Nothing here is verified by tests alone: the launcher decides the size, the
+add dialog and where the widget lands. Before a widget change merges, on a
+tall-cell grid (5 columns) and a squarer one if available:
+
+1. Remove every placed widget, then add Small, Medium and Large from
+   Settings. Each add dialog shows today's real widget; accepting lands on
+   the home screen with the widget in view.
+2. The shapes are 2x1, 4x1 and 4x2, with no empty space around the text.
+3. Add one from the launcher's own widget picker: three entries, each with
+   its name and preview.
+4. Resize each one row taller and one shorter: rows appear and drop, the
+   title never clips.
+5. Tap the body and the Start run button: each opens the right place.
+6. Change the system font size to the largest, then repeat step 2.
+
 ## How it is built (Android)
 
 **Everything is baked ahead, like a reminder.** The widget cannot run the app's
