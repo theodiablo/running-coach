@@ -44,8 +44,9 @@
   },
   "tomorrow": "mañana",
   "open": {
-    "from": "Era del {{day}}. Hoy también vale.",
-    "lastWeek": "De la semana pasada. Hoy también vale."
+    "from": "Del {{day}}",
+    "lastWeek": "Semana pasada",
+    "today": "Hoy también vale."
   },
   "small": {
     "title": "Solo 15 minutos.",

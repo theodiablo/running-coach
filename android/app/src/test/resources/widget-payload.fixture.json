@@ -75,11 +75,25 @@
       "kind": "Easy run",
       "stats": [
         {
-          "value": "From Wednesday. Today works too."
+          "value": "From Wednesday",
+          "caption": "Today works too."
         }
       ],
       "cta": "Start run",
       "ctaTarget": "start",
+      "upcoming": [
+        {
+          "day": "Fri",
+          "text": "Long run · 5 km",
+          "tint": "long"
+        },
+        {
+          "day": "Sun",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        }
+      ],
+      "footer": "Week 1 of 1",
       "target": "home"
     },
     {
@@ -124,11 +138,25 @@
       "kind": "Long run",
       "stats": [
         {
-          "value": "From Friday. Today works too."
+          "value": "From Friday",
+          "caption": "Today works too."
         }
       ],
       "cta": "Start run",
       "ctaTarget": "start",
+      "upcoming": [
+        {
+          "day": "Sun",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        },
+        {
+          "day": "Tue",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        }
+      ],
+      "footer": "Week 1 of 1",
       "target": "home"
     },
     {
