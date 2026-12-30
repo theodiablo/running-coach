@@ -2,6 +2,7 @@
 // Puts ONE key of ONE account's app_state blob back from a pg_dump data file
 // (.github/workflows/db-restore.yml, docs/backups.md). Prints counts only: the
 // repository is public and so are its workflow logs.
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -12,8 +13,11 @@ const COPY_ESCAPES = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v" };
 // COPY text format: a backslash escapes the next character.
 export const copyUnescape = field => field.replace(/\\(.)/g, (_, c) => COPY_ESCAPES[c] ?? c);
 
-// The account's row in the dump's `COPY public.app_state` block, or null.
-export function findRow(sql, userId) {
+// How a run names its account in public: ids are random, so the hash gives nothing away.
+export const fingerprint = userId => createHash("sha256").update(userId).digest("hex");
+
+// The account's row (by fingerprint) in the dump's `COPY public.app_state` block, or null.
+export function findRow(sql, account) {
   const start = sql.search(/^COPY public\.app_state \(([^)]*)\) FROM stdin;$/m);
   if (start < 0) throw new Error("dump has no COPY public.app_state block");
   const header = sql.slice(start, sql.indexOf("\n", start));
@@ -24,7 +28,7 @@ export function findRow(sql, userId) {
   const body = sql.slice(sql.indexOf("\n", start) + 1, end < 0 ? undefined : end);
   for (const line of body.split("\n")) {
     const fields = line.split("\t");
-    if (fields[at.user] !== userId) continue;
+    if (fingerprint(fields[at.user] ?? "") !== account) continue;
     return JSON.parse(copyUnescape(fields[at.data]));
   }
   return null;
@@ -78,10 +82,9 @@ export const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(
 
 function main(argv) {
   const arg = name => { const i = argv.indexOf("--" + name); return i < 0 ? undefined : argv[i + 1]; };
-  const [dump, key, mode, currentFile, out] = ["dump", "key", "mode", "current", "out"].map(arg);
-  const userId = process.env.RESTORE_USER_ID;
-  if (!dump || !key || !mode || !currentFile || !out || !userId) throw new Error("usage: RESTORE_USER_ID=… db-restore.mjs --dump data.sql --key rc_races --mode add-missing --current current.json --out next.json");
-  const row = findRow(readFileSync(dump, "utf8"), userId);
+  const [dump, account, key, mode, currentFile, out] = ["dump", "account", "key", "mode", "current", "out"].map(arg);
+  if (!dump || !account || !key || !mode || !currentFile || !out) throw new Error("usage: db-restore.mjs --dump data.sql --account <sha256 of the user id> --key rc_races --mode add-missing --current current.json --out next.json");
+  const row = findRow(readFileSync(dump, "utf8"), account);
   if (!row) throw new Error("the backup has no row for that account");
   const current = JSON.parse(readFileSync(currentFile, "utf8")).value;
   const { next, added } = restoreValue(key, mode, current, row[key]);
