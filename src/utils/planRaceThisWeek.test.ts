@@ -115,5 +115,10 @@ describe("a race this week across later rebuilds", () => {
     const next = carryProgress(withRace, build([race(at(5))]), "rebuild");
     expect(sessions(next).filter(s => s.editionId === "local-5k" && s.date >= at(2)).map(s => s.date)).toEqual([at(5)]);
     expect(new Set(sessions(next).map(x => x.id)).size).toBe(sessions(next).length);
+    // And once the whole week is history.
+    pin(at(8));
+    const later = carryProgress(next, build([race(at(5))]), "rebuild");
+    expect(sessions(later).filter(s => s.editionId === "local-5k").map(s => s.date)).toEqual([at(1), at(5)]);
+    expect(new Set(sessions(later).map(x => x.id)).size).toBe(sessions(later).length);
   });
 });

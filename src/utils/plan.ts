@@ -1116,7 +1116,9 @@ export function carryProgress(oldPlan: Plan | null, rebuilt: Plan, mode: "rebuil
     // Re-added on its day, unless that day's race is already settled; a skip the runner made stays.
     const fresh = added.filter(r => !kept.some(s => bare(s.id) === r.id && s.date === r.date))
       .map(r => w.sessions.some(s => s.skipped && bare(s.id) === r.id && s.date === r.date) ? { ...r, skipped: true } : r);
-    return { ...w, sessions: [...kept, ...fresh].sort((a, b) => a.date.localeCompare(b.date)) };
+    // A race moved within the week leaves its lived day behind: that one takes a dated id, so the two never share one.
+    const settled = kept.map(s => fresh.some(r => bare(s.id) === r.id) ? { ...s, id: `${s.id}@${s.date}` } : s);
+    return { ...w, sessions: [...settled, ...fresh].sort((a, b) => a.date.localeCompare(b.date)) };
   };
   const history = (npStart
     ? oldPlan.weeks.filter(w => (w.startDate || "") < npStart && (w.startDate || "") <= todayStr)
