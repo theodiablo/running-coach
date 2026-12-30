@@ -22,31 +22,35 @@ export function WidgetPreview({ entry, size }: { entry: WidgetEntry; size: Widge
   const tint = TINT[entry.tint];
   const large = size === "large";
   const medium = size === "medium";
-  // A one-row widget has room for one stat line, so a two-stat run shows none.
-  const stats = large ? entry.stats : entry.stats?.length === 1 ? entry.stats : undefined;
+  // A one-row widget has room for one stat line: the first.
+  const stats = large ? entry.stats : entry.stats?.slice(0, 1);
   const bare = !entry.stats;
+  const under = large || (bare && !entry.kind);
+  const side = medium && !!entry.cta && !under;
+  // The native widget keeps the button's width clear of the label, title and kind.
+  const clear = side ? " pr-24" : "";
+  const cta = "rounded-full px-3 py-1.5 text-xs font-semibold text-center bg-accent text-on-accent ";
   const dots = !!entry.effort && (
     <span aria-hidden className="flex gap-1 shrink-0">
       {[1, 2, 3, 4, 5].map(n => <span key={n} className={"w-1.5 h-1.5 rounded-full bg-current " + (n <= entry.effort! ? "" : "opacity-30")}/>)}
     </span>
   );
   return (
-    <div className={"rounded-3xl flex flex-col text-white overflow-hidden " + (large ? "w-full max-w-xs p-4 gap-1" : medium ? "w-full max-w-xs px-4 py-3 gap-0.5" : "w-36 px-4 py-3 gap-0.5")}
+    <div className={"relative rounded-3xl flex flex-col text-white overflow-hidden " + (large ? "w-full max-w-xs px-4 py-3 gap-0.5" : medium ? "w-full max-w-xs px-4 py-3 gap-0.5" : "w-36 px-4 py-3 gap-0.5")}
       style={{ backgroundColor: tint.ground }}>
-      <p className="text-xs font-semibold" style={{ color: entry.amber ? AMBER : tint.label }}>{entry.label}</p>
-      <p className={"font-bold leading-tight " + (bare ? (large ? "text-2xl" : medium ? "text-xl" : "text-sm") : large ? "text-3xl" : "text-2xl")}>{entry.title}</p>
-      {entry.kind && <p className="text-xs leading-snug">{entry.kind}</p>}
+      <p className={"text-xs font-semibold" + clear} style={{ color: entry.amber ? AMBER : tint.label }}>{entry.label}</p>
+      <p className={"font-bold leading-tight " + (bare ? (large ? "text-2xl" : medium ? "text-xl" : "text-sm") : "text-2xl") + clear}>{entry.title}</p>
+      {entry.kind && <p className={"text-xs leading-snug" + clear}>{entry.kind}</p>}
       {stats?.map(s => (
         <p key={s.value} className="text-xs leading-snug truncate">
           <span className="font-semibold">{s.value}</span>
-          {s.caption && <span className="opacity-70">{" " + s.caption}</span>}
+          {s.caption && (size !== "small" || (s.value + s.caption).length <= 14) && <span className="opacity-70">{" " + s.caption}</span>}
         </p>
       ))}
       {dots}
       {(large || (medium && !stats)) && entry.phrase && <p className="text-xs leading-snug opacity-80">{entry.phrase}</p>}
-      {entry.cta && (large || (medium && bare && !entry.kind)) && (
-        <span className={"mt-1 rounded-full px-3 py-1.5 text-xs font-semibold text-center bg-accent text-on-accent " + (large ? "" : "self-end")}>{entry.cta}</span>
-      )}
+      {entry.cta && (large || (medium && under)) && <span className={cta + "mt-1 " + (large ? "" : "self-end")}>{entry.cta}</span>}
+      {side && <span className={cta + "absolute top-3 right-4"}>{entry.cta}</span>}
       {large && entry.upcoming?.slice(0, entry.cta ? 1 : 2).map((u, n) => (
         <p key={n + u.day + u.text} className="text-xs leading-snug mt-1">
           <span className="font-semibold" style={{ color: TINT[u.tint].label }}>{u.day}</span>{" " + u.text}

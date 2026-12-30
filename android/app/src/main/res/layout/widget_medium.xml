@@ -219,4 +219,23 @@
                 android:paddingBottom="8dp" />
         </LinearLayout>
     </LinearLayout>
+    <TextView
+        android:id="@+id/widget_cta_side"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|top"
+        android:layout_marginTop="18dp"
+        android:layout_marginEnd="14dp"
+        android:textSize="13sp"
+        android:textColor="#0f172a"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textStyle="bold"
+        android:visibility="gone"
+        android:background="@drawable/widget_cta"
+        android:gravity="center"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp" />
 </FrameLayout>

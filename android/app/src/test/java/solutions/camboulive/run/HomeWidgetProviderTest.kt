@@ -83,6 +83,13 @@ class HomeWidgetProviderTest {
     private fun View.isShown(root: View): Boolean =
         visibility == View.VISIBLE && (this === root || (parent as View).isShown(root))
 
+    private fun View.topIn(root: View): Int {
+        var y = 0
+        var at: View = this
+        while (at !== root) { y += at.top; at = at.parent as View }
+        return y
+    }
+
     private fun View.shown(id: Int) = findViewById<View>(id)?.visibility == View.VISIBLE
 
     private fun bitmap(view: View): Bitmap =
@@ -425,6 +432,59 @@ class HomeWidgetProviderTest {
         listOf(130 to 100, 146 to 137).forEach { (w, h) -> assertEquals(WidgetSize.SMALL, HomeWidgetProvider.sizeFor(w, h)) }
         listOf(276 to 100, 292 to 137).forEach { (w, h) -> assertEquals(WidgetSize.MEDIUM, HomeWidgetProvider.sizeFor(w, h)) }
         listOf(276 to 220, 292 to 275).forEach { (w, h) -> assertEquals(WidgetSize.LARGE, HomeWidgetProvider.sizeFor(w, h)) }
+    }
+
+    @Test fun aStatLineTooLongForItsWidgetKeepsItsValue() {
+        val hr = Samples.RUN_EFFORT.replace(Regex(""""stats":\[.*?]"""), """"stats":[{"value":"147–174 bpm","caption":"Zones 3–4 · tempo"}]""")
+            .replace(""""effort":3,""", "")
+        assertTrue(hr.contains("147–174 bpm") && !hr.contains("effort"))
+        val small = draw(hr, Cell("tall-row-small", 146, 137))
+        assertTrue(small.shown(R.id.widget_stats))
+        assertEquals("147–174 bpm", small.text(R.id.widget_stat1_value))
+        assertTrue(!small.shown(R.id.widget_stat1_caption))
+        val wide = draw(hr, Cell("tall-row-medium", 292, 137))
+        assertEquals("Zones 3–4 · tempo", wide.text(R.id.widget_stat1_caption))
+    }
+
+    @Test fun aOneRowMediumKeepsItsButtonBesideTheText() {
+        listOf(Cell("tall-row-medium", 292, 137), Cell("row-medium", 276, 100)).forEach { cell ->
+            val v = draw(Samples.RUN_HR, cell)
+            assertEquals(cell.name, "Start run", v.text(R.id.widget_cta_side))
+            assertTrue(cell.name, !v.shown(R.id.widget_cta))
+            val side = v.findViewById<View>(R.id.widget_cta_side)
+            val title = v.findViewById<TextView>(R.id.widget_title)
+            assertTrue(cell.name, title.layout.getLineWidth(0) <= side.left - title.left)
+            assertEquals("start", extras(v, R.id.widget_cta_side).getStringExtra("widget_target"))
+        }
+        // The rows under it keep their full width and clear the button.
+        listOf(Samples.RUN_HR, Samples.RUN_EFFORT, Samples.FRENCH_INTERVALS, Samples.SMALL_ASK).forEach { entry ->
+            listOf(1f, 1.3f, 2f).forEach { scale ->
+                RuntimeEnvironment.setFontScale(scale)
+                val v = draw(entry, Cell("tall-row-medium", 292, 137))
+                val side = v.findViewById<View>(R.id.widget_cta_side)
+                if (side.visibility == View.VISIBLE) listOf(R.id.widget_stats, R.id.widget_effort, R.id.widget_phrase).forEach { id ->
+                    val row = v.findViewById<View>(id)
+                    if (row.isShown(v)) {
+                        assertTrue("x$scale ${entry.take(40)}", row.topIn(v) >= side.topIn(v) + side.height)
+                    }
+                }
+            }
+        }
+        RuntimeEnvironment.setFontScale(1f)
+        // Too short for the button, or a title it would squeeze: no button.
+        assertTrue(!draw(Samples.RUN_HR, Cell("short", 276, 56)).shown(R.id.widget_cta_side))
+        listOf(Samples.COMEBACK, Samples.FRENCH).forEach { entry ->
+            listOf(64, 72, 100).forEach { h ->
+                val with = draw(entry, Cell("h$h", 276, h))
+                val title = with.findViewById<TextView>(R.id.widget_title)
+                assertEquals("h$h", 0, title.ellipsized())
+                if (with.shown(R.id.widget_cta_side)) title.assertWholeWords("h$h")
+            }
+        }
+        // With room for its own row the button stays under the text.
+        val roomy = draw(Samples.RUN_HR, medium)
+        assertEquals("Start run", roomy.text(R.id.widget_cta))
+        assertTrue(!roomy.shown(R.id.widget_cta_side))
     }
 
     @Test fun rowsGiveWayToTheTitle() {
