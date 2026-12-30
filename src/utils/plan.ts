@@ -75,6 +75,8 @@ type BuiltPlan = {
   openedAfter?: RecoveryWindow;
   goal?: PlanGoal;
   horizon?: HorizonCheck;
+  // Races entered between today and week 1's Monday; buildPlan turns them into a part-week.
+  earlyRaces?: PlanSession[];
 };
 
 // Everything a style's week composer needs from the buildPlan closure. One
@@ -151,11 +153,29 @@ export function buildPlan(
   planOpts: BuildPlanOptions = {}
 ): BuiltPlan {
   const built = composePlan(raceDate, goalSec, planSessions, distanceKm, raceElevation, planOpts);
-  const lead = (p: BuiltPlan) => planOpts.startNow ? withLeadIn(p, planOpts.recentRuns || [], planOpts.races || []) : p;
+  const lead = (p: BuiltPlan) => {
+    const { earlyRaces, ...rest } = p;
+    if (earlyRaces?.length) return withRaceWeek(rest, earlyRaces);
+    return planOpts.startNow ? withLeadIn(rest, planOpts.recentRuns || [], planOpts.races || []) : rest;
+  };
   if (built.goal) return lead(built);
   const horizon = assessHorizon(built, { goalSec, planSessions: built.planSessions, distanceKm: Number(built.distanceKm) },
     (g, ps) => composePlan(raceDate, g, ps, distanceKm, raceElevation, planOpts));
   return lead(horizon ? { ...built, horizon } : built);
+}
+
+const slotIdFor = (n: number, date: string) => "w" + n + "d" + (new Date(date + "T00:00:00").getDay() + 6) % 7;
+const shiftWeeks = (weeks: PlanWeek[]): PlanWeek[] => weeks.map(w => ({ ...w, weekNumber: w.weekNumber + 1,
+  sessions: w.sessions.map(s => isSlotId(s.id) ? { ...s, id: slotIdFor(w.weekNumber + 1, s.date) } : s) }));
+
+// A race this week sits before week 1's Monday: it gets a part-week of its own, which carryProgress
+// folds into the current week of the plan being rebuilt (docs/training-plan.md, "A race this week").
+function withRaceWeek(built: BuiltPlan, races: PlanSession[]): BuiltPlan {
+  const w1 = built.weeks[0];
+  if (!w1?.startDate) return built;
+  const sessions = races.slice().sort((a, b) => a.date.localeCompare(b.date));
+  return { ...built, weeks: [{ weekNumber: 1, startDate: plusDays(w1.startDate, -7), phase: w1.phase === "RECOVERY" ? "BASE" : w1.phase,
+    leadIn: true, sessions }, ...shiftWeeks(built.weeks)] };
 }
 
 // Week 1's sessions, a week early, on the days still ahead this week: a rest day is left after a run logged today or yesterday.
@@ -167,13 +187,10 @@ function withLeadIn(built: BuiltPlan, recentRuns: RecentRun[], races: OverlayRac
   if (steepStart(built, today) || races.some(r => r?.date >= today && r.date < w1.startDate!)) return built;
   const lastRun = recentRuns.reduce((m, r) => r?.date && r.date <= today && r.date > m && !isCrossTraining(r) ? r.date : m, "");
   const from = lastRun && plusDays(lastRun, 2) > today ? plusDays(lastRun, 2) : today;
-  const slotId = (n: number, date: string) => "w" + n + "d" + (new Date(date + "T00:00:00").getDay() + 6) % 7;
   const sessions = w1.sessions.filter(s => s.type !== "RACE" && isSlotId(s.id)).map(s => ({ ...s, date: plusDays(s.date, -7) }))
-    .filter(s => s.date >= from).map(s => ({ ...s, id: slotId(1, s.date) }));
+    .filter(s => s.date >= from).map(s => ({ ...s, id: slotIdFor(1, s.date) }));
   if (!sessions.length) return built;
-  const rest = built.weeks.map(w => ({ ...w, weekNumber: w.weekNumber + 1,
-    sessions: w.sessions.map(s => isSlotId(s.id) ? { ...s, id: slotId(w.weekNumber + 1, s.date) } : s) }));
-  return { ...built, weeks: [{ weekNumber: 1, startDate: plusDays(w1.startDate, -7), phase: w1.phase, leadIn: true, sessions }, ...rest] };
+  return { ...built, weeks: [{ weekNumber: 1, startDate: plusDays(w1.startDate, -7), phase: w1.phase, leadIn: true, sessions }, ...shiftWeeks(built.weeks)] };
 }
 
 // The longest a long run may last (docs/training-plan.md, "Long-run peak").
@@ -408,14 +425,17 @@ function composePlan(
   // User-added races inside the plan window become RACE sessions on their week; the plan still peaks/tapers for the main race.
   // Pace is a Riegel estimate off the main goal, never feeding training paces. `opts.races`: [{editionId, date, distanceKm, elevation}].
   const seenDates = new Set<string>();
+  const earlyRaces: PlanSession[] = [];
   (planOpts.races || []).forEach(r => {
     if (!r || !r.date || !r.distanceKm) return;
     const d = new Date(r.date + "T00:00:00");
-    if (d < w0 || d >= race) return;          // outside the plan window
+    // Still ahead this week, before week 1 starts: kept aside for a part-week of its own.
+    const early = d >= today && d < mon0;
+    if ((d < w0 && !early) || d >= race) return;          // outside the plan window
     if (daysBetween(r.date, raceDateText) < 7) return;            // too close to the main race (keep a hard race out of the final taper days)
     if (seenDates.has(r.date)) return;        // one race per date
     const wi = Math.floor(daysBetween(ymd(w0), r.date) / 7);
-    if (wi < 0 || wi >= weeks.length) return;
+    if (!early && (wi < 0 || wi >= weeks.length)) return;
     seenDates.add(r.date);
     const secKm = r.distanceKm;
     // Riegel projection of the main goal to this distance (t2 = t1·(d2/d1)^1.06).
@@ -427,6 +447,7 @@ function composePlan(
       sd: { kind: "race", km: secKm, ...(secElev > 0 ? { elevM: secElev } : {}) },
       km: secKm, pace: secPace, done: false, runId: null, editionId: r.editionId || null,
     };
+    if (early) { earlyRaces.push(session); return; }
     const wk = weeks[wi];
     if (!wk) return;
     // Replace a same-day training session if one exists, else add an extra one.
@@ -592,7 +613,7 @@ function composePlan(
   }
   return {raceDate, goalSec, distanceKm, raceElevation: gain, targetPace: tgt, racePace,
     longRunPeakKm: Math.round(peakLong * 10) / 10, startLongKm: Math.round(startLong * 10) / 10, planSessions, style, weeks,
-    ...(recovery ? { recovery } : {}), ...(openedAfter ? { openedAfter } : {}),
+    ...(recovery ? { recovery } : {}), ...(openedAfter ? { openedAfter } : {}), ...(earlyRaces.length ? { earlyRaces } : {}),
     ...(openGoal ? { goal: {
       kind: openGoal.kind, target: openGoal.target ?? "healthy", distanceKm: dist, ...(light ? { light: true } : {}),
       blockWeeks: OPEN_BLOCK_WEEKS, startDate: plusDays(ymd(w0), -7 * blockOffset), ...(paceSource !== undefined && { paceSource }),
@@ -993,6 +1014,7 @@ const DONE_LOOKAHEAD_DAYS = 7;
 // The stored session shape from types.ts, not this file's builder-local
 // `PlanSession` (declared near the top) — only the stored one carries `skipped`.
 type StoredSession = Plan["weeks"][number]["sessions"][number];
+type StoredWeek = Plan["weeks"][number];
 type Carried = { flag: PlanProgress; type: string };
 
 // Re-apply done/skipped/runId from an old plan onto a new one. Pure. Modes: "coach" (proposal derived from the live plan: ids are
@@ -1071,17 +1093,35 @@ export function carryProgress(oldPlan: Plan | null, rebuilt: Plan, mode: "rebuil
   // The weeks the rebuilt plan doesn't reach (it starts on the NEXT MONDAY): carried verbatim, not re-stamped. Two bounds:
   // *Before np's start* keeps the join contiguous, including the part-run current week; *Already begun* makes a week history,
   // so an old plan whose weeks all sit in the future (race pushed back) isn't retained as though lived.
-  const npStart = np.weeks[0]?.startDate || "";
+  // A race this week arrives as a part-week of its own (withRaceWeek); the old plan's current week absorbs it below.
+  const raceWeek = np.weeks[0]?.leadIn && np.weeks[0].sessions.every(s => s.type === "RACE") ? np.weeks[0] : null;
   const todayStr = ymd(startOfToday());
+  const absorbs = !!raceWeek && oldPlan.weeks.some(w => w.startDate === raceWeek.startDate && (w.startDate || "") <= todayStr);
+  const body = absorbs ? np.weeks.slice(1) : np.weeks;
+  const npStart = body[0]?.startDate || "";
+  const bare = (id: string) => id.startsWith(HISTORY_ID_PREFIX) ? id.slice(HISTORY_ID_PREFIX.length) : id;
+  const added = absorbs ? raceWeek!.sessions : [];
+  // The current week follows the race list in both directions: a race added lands on its day (over an
+  // untouched session there), and one taken off the plan leaves. Days already lived stay as they were.
+  const withRaces = (w: StoredWeek): StoredWeek => {
+    if (!(todayStr >= (w.startDate || "") && todayStr < plusDays(w.startDate || todayStr, 7))) return w;
+    const kept = w.sessions.filter(s => {
+      if (s.date < todayStr || s.done || s.runId) return true;
+      if (s.type === "RACE" && bare(s.id).startsWith("race-")) return false;
+      return !added.some(r => r.date === s.date);
+    });
+    const fresh = added.filter(r => !kept.some(s => bare(s.id) === r.id));
+    return { ...w, sessions: [...kept, ...fresh].sort((a, b) => a.date.localeCompare(b.date)) };
+  };
   const history = (npStart
     ? oldPlan.weeks.filter(w => (w.startDate || "") < npStart && (w.startDate || "") <= todayStr)
     : [])
     .slice(-KEEP_HISTORY_WEEKS)
-    .map(w => ({ ...w, sessions: w.sessions.map(s => ({ ...s, id: historyId(s.id) })) }));
+    .map(w => withRaces({ ...w, sessions: w.sessions.map(s => ({ ...s, id: historyId(s.id) })) }));
 
   // Renumber across the join so "week n of m", overdueByWeek's keys and the
   // coach's week_number tools all address the merged plan coherently.
-  return { ...np, weeks: [...history, ...np.weeks.map(w => ({ ...w, sessions: w.sessions.map(stamp) }))]
+  return { ...np, weeks: [...history, ...body.map(w => ({ ...w, sessions: w.sessions.map(stamp) }))]
     .map((w, i) => ({ ...w, weekNumber: i + 1 })) };
 }
 

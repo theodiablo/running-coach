@@ -510,6 +510,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   };
 
   useEffect(() => {
+    // An unmounted hub's late callbacks hold the data it booted on: they must never reach the store.
+    let alive = true;
     void (async () => {
       const r = await db.get(STORAGE_KEYS.RUNS) as Run[] | null;
       const p = await db.get(STORAGE_KEYS.PLAN) as Plan | null;
@@ -517,6 +519,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       const rc = await db.get(STORAGE_KEYS.RACES) as Partial<RacesState> | null;
       const uc = await db.get(STORAGE_KEYS.USER_CONTEXT) as Partial<UserContextState> | null;
       const sl = readStretchLog(await db.get(STORAGE_KEYS.STRETCH_LOG));
+      if (!alive || !isStoreLoaded()) return;
       if (r) setRuns(r);
       setStretchLog(sl);
       if (p) setPlan(p);
@@ -548,6 +551,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // Supabase must not delay the app. On resolve, publish it and thank the
       // user for any of their contributions that a maintainer has since verified.
       void loadCatalogue({ editionIds: referencedEditionIds(loaded.participations, s, p), userId: currentUserId() }).then(cat => {
+        if (!alive) return;
         setCatalogue(cat);
         // Merge onto the freshest races (racesRef), NOT the boot snapshot: the
         // user may have wishlisted/logged during the load, and that change must
@@ -576,6 +580,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       let bootRuns: Run[] = r || [];
       const bootHrFilled: string[] = [];
       const patchBootRunHr = (runId: string, patch: RunPatch) => {
+        if (!alive) return;
         bootRuns = bootRuns.map(x => x.id === runId ? { ...x, ...patch, hrPending: undefined, hrPendingHk: undefined } : x);
         setRuns(bootRuns);
         db.set(STORAGE_KEYS.RUNS, bootRuns);
@@ -600,7 +605,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         // per user, not per device: localStorage outlives sign-out.
         if (backfillDone(user?.id)) return;
         return backfillBestEfforts(bootRuns, user?.id).then(patches => {
-          if (!patches.length) return;
+          if (!alive || !patches.length) return;
           // oxlint-disable-next-line seams/best-efforts-through-helpers -- a backfill patch, not a run read
           const byId = new Map(patches.map(p => [p.id, p.bestEfforts]));
           setRuns(prev => {
@@ -611,6 +616,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         });
       });
     })();
+    return () => { alive = false; };
     // Boot-once load: `t` is stable and must not re-trigger the whole boot on a
     // language switch, so it is intentionally omitted from the deps.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
