@@ -203,6 +203,7 @@
         "local/hr-samples-through-expand": "error",
         "seams/lazy-through-surfaces": "error",
         "seams/app-state-through-db": "error",
+        "seams/store-writes-through-writer": "error",
         "local/no-plugin-proxy-promise": "error",
         "local/icon-button-label": "error",
         "local/no-raw-button": "error"
@@ -374,6 +375,7 @@
         "local/hr-samples-through-expand": "off",
         "seams/lazy-through-surfaces": "off",
         "seams/app-state-through-db": "off",
+        "seams/store-writes-through-writer": "off",
         "local/no-plugin-proxy-promise": "off",
         "local/icon-button-label": "off",
         "local/no-raw-button": "off"

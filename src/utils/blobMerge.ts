@@ -22,10 +22,10 @@ const isIdList = (v: unknown): v is Item[] =>
   Array.isArray(v) && v.every(x => isPlain(x) && (typeof x.id === "string" || typeof x.id === "number"));
 
 // Per item: a side's addition or edit survives, a deletion wins only over an item the other side left untouched.
-function mergeById(base: Item[], local: Item[], server: Item[]): Item[] {
-  const map = (xs: Item[]) => new Map(xs.map(x => [String(x.id), x]));
+function mergeByKey<T>(base: T[], local: T[], server: T[], keyOf: (x: T) => string): T[] {
+  const map = (xs: T[]) => new Map(xs.map(x => [keyOf(x), x]));
   const b = map(base), l = map(local), s = map(server);
-  const out: Item[] = [];
+  const out: T[] = [];
   for (const id of new Set([...l.keys(), ...s.keys()])) {
     const li = l.get(id), si = s.get(id), bi = b.get(id);
     if (!bi) { out.push((li ?? si)!); continue; }
@@ -33,6 +33,22 @@ function mergeById(base: Item[], local: Item[], server: Item[]): Item[] {
     if (!si) { if (!same(li, bi)) out.push(li); continue; }
     out.push(same(li, bi) ? si : li);
   }
+  return out;
+}
+const mergeById = (base: Item[], local: Item[], server: Item[]) => mergeByKey(base, local, server, x => String(x.id));
+
+// A race on the list has no id: its edition names it, or its label and date when hand-entered.
+const raceKey = (p: unknown) => (isPlain(p) ? String(p.editionId || `${String(p.label ?? "")}|${String(p.raceDate ?? "")}`) : canon(p));
+const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+// The races list per race, so a race added on one device and another added (or logged) on the
+// other both survive; the seen/thanked sets as sets. The rest of the object merges as usual.
+function mergeRaces(base: Blob, local: Blob, server: Blob): Blob {
+  const out = mergeObjects(base, local, server, false);
+  if (Array.isArray(local.participations) && Array.isArray(server.participations))
+    out.participations = mergeByKey(asList(base.participations), local.participations, server.participations, raceKey);
+  for (const k of ["seenBadges", "ackVerified"])
+    if (Array.isArray(local[k]) && Array.isArray(server[k])) out[k] = mergeByKey(asList(base[k]), local[k], server[k], canon);
   return out;
 }
 
@@ -79,6 +95,7 @@ function mergeValue(key: string, base: unknown, local: unknown, server: unknown,
   }
   if (top && key === STORAGE_KEYS.STRETCH_LOG && Array.isArray(local) && Array.isArray(server)) return mergeStretchLog(local, server);
   if (top && key === STORAGE_KEYS.PLAN && isPlain(local) && isPlain(server)) return mergePlan(isPlain(base) ? base : {}, local, server);
+  if (top && key === STORAGE_KEYS.RACES && isPlain(local) && isPlain(server)) return mergeRaces(isPlain(base) ? base : {}, local, server);
   if (isPlain(local) && isPlain(server)) return mergeObjects(isPlain(base) ? base : {}, local, server, false);
   return local; // both edited one value: this device's newer edit wins, as before
 }

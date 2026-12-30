@@ -102,6 +102,8 @@ export default {
           if (c.type === "MemberExpression" && propName(c) === "from" && table === "app_state") report(node);
         },
       })),
+    "store-writes-through-writer": restrictedProperty("db", "set",
+      "Write the store through the hub's writer (useStoreWriter, src/storeWriter.ts): a bare db.set also runs from an unmounted hub, with the data it booted on."),
     "no-iso-date-slice": rule(
       "toISOString() is UTC, so east of GMT it can name the wrong day. Use ymd(date) for a local day, addDays(s, n) for date arithmetic (src/utils/format.ts).",
       (report) => ({

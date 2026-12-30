@@ -144,6 +144,7 @@ export async function initStore(uid: string): Promise<StoreInitResult> {
   // Flush any write still sitting in the debounce buffer before we replace the
   // cache, otherwise a reload would silently discard unsaved changes.
   await flushNow();
+  generation++;
   userId = uid;
   // Drop the outgoing user's data up front. Until the new row lands, the cache
   // must not hold the previous user's blob: with `userId` already switched, any
@@ -386,10 +387,15 @@ export function currentUserId() {
   return userId;
 }
 
+// Bumped whenever the cache is replaced (a load, a sign-out): what a hub's writer was opened on.
+let generation = 0;
+export const storeGeneration = () => generation;
+
 export function clearStore() {
   // Deliberately does NOT clear the offline mirror: clearStore also runs on transient
   // null-session states of an offline cold start, and wiping it there would destroy the
   // offline boot. App.tsx calls clearOfflineMirror() on an explicit SIGNED_OUT.
+  generation++;
   userId = null;
   cache = {};
   base = {};
