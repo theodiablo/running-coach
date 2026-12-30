@@ -389,11 +389,14 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   picker). Unit tests and renders only check our own assumptions about it, so:
   before building, write the platform's rules down with their source in the
   feature's `docs/` page (sizing, who draws what, what the user can choose);
-  the PR's first line says whether a device saw it. The maintainer checks it
-  on the closed-testing build `/ship` delivers (a sideloaded PR APK means a
-  reinstall, a new login and every permission again), so `/ship` does not
-  wait for a device and its report ends with what to look at
-  (`.claude/skills/ship/`). A new screen gets a rendered screenshot in the PR.
+  the PR's first line says whether a device saw it. A new screen gets a
+  rendered screenshot in the PR.
+- **Anything only a phone can show is checked on the beta build `/ship`
+  delivers, never before the merge**: the maintainer installs the Android
+  closed-testing update from the store (a sideloaded PR APK means a reinstall,
+  a new login and every permission again) and has no iPhone, so iOS is tried
+  by a TestFlight tester. `/ship` does not wait for a device; its report ends
+  with what to look at, per platform (`.claude/skills/ship/`).
 - **Never resolve a promise with a Capacitor plugin proxy** (`async` returning
   it, `.then(m => m.Plugin)`): the proxy answers `then`, so the promise calls
   `Plugin.then()`, which rejects as unimplemented and never settles. Box it
