@@ -220,7 +220,10 @@ open class HomeWidgetProvider : AppWidgetProvider() {
             if (size == WidgetSize.MEDIUM) {
                 v.visible(R.id.widget_actions, WidgetRow.CTA in rows || WidgetRow.PHRASE in rows)
                 v.text(R.id.widget_cta_side, e.cta.takeIf { WidgetRow.CTA_SIDE in rows })
-                for (top in intArrayOf(R.id.widget_label, R.id.widget_title, R.id.widget_kind)) v.setViewPadding(top, 0, 0, plan.endExtraPx, 0)
+                val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                for (top in intArrayOf(R.id.widget_label, R.id.widget_title, R.id.widget_kind)) {
+                    v.setViewPadding(top, if (rtl) plan.endExtraPx else 0, 0, if (rtl) 0 else plan.endExtraPx, 0)
+                }
             }
             if (e.cta != null) {
                 val start = tap(context, id * 2 + 1, e, e.ctaTarget)

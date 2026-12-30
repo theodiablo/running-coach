@@ -24,6 +24,7 @@ data class WidgetPlan(
     val ctaPx: Float,
     // Room kept at the end of the label, title and kind for a button beside them.
     val endExtraPx: Int = 0,
+    val titleFits: Boolean = true,
 )
 
 // Measures every row's text and keeps what fits under the title, by priority (docs/home-widget.md).
@@ -38,6 +39,9 @@ object HomeWidgetFit {
     // The least text width worth keeping beside a button.
     private const val BESIDE_MIN_DP = 110
     private const val CTA_GAP_DP = 10
+    // widget_medium.xml: the side button's top margin, and the least space left under it.
+    private const val CTA_TOP_DP = 18
+    private const val CTA_BOTTOM_DP = 10
 
     // A medium too short for the button's own row puts it beside the text instead.
     fun plan(context: Context, size: WidgetSize, widthDp: Int, heightDp: Int, e: WidgetEntry): WidgetPlan {
@@ -47,8 +51,12 @@ object HomeWidgetFit {
         if (size != WidgetSize.MEDIUM || cta == null || WidgetRow.CTA in full.rows) return full
         val extra = m.width(cta, m.sp(13), true) + m.dp(28 + CTA_GAP_DP)
         val beside = m.dp((if (widthDp > 0) widthDp else UNKNOWN_DP) - 2 * full.sidePaddingDp - SLACK_DP) - extra
-        if (beside < m.dp(BESIDE_MIN_DP)) return full
+        val button = m.height(cta, m.sp(13), extra, true) + m.dp(16)
+        val height = m.dp(if (heightDp > 0) heightDp else UNKNOWN_DP)
+        if (beside < m.dp(BESIDE_MIN_DP) || m.dp(CTA_TOP_DP) + button + m.dp(CTA_BOTTOM_DP) > height) return full
         val narrow = plan(m, size, widthDp, heightDp, e, extra)
+        // The button never costs a row or a readable title.
+        if (!narrow.titleFits || !narrow.rows.containsAll(full.rows)) return full
         return narrow.copy(rows = narrow.rows + WidgetRow.CTA_SIDE, ctaPx = m.sp(13), endExtraPx = extra.toInt())
     }
 
@@ -130,7 +138,8 @@ object HomeWidgetFit {
         }
 
         val titlePx = m.fitSize(e.title, titleSp, top, titleLines, reserve + left, bold = true)
-        return WidgetPlan(size, side, rows, stats, labelPx, titlePx, ctaPx)
+        val titleFits = m.fits(e.title, titlePx, top, titleLines, true) && m.height(e.title, titlePx, top, true) <= reserve + left
+        return WidgetPlan(size, side, rows, stats, labelPx, titlePx, ctaPx, titleFits = titleFits)
     }
 
     private class Measure(context: Context) {

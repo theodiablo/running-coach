@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Heart, Pointer, Sun } from "lucide-react";
 import { WidgetPreview, type WidgetSize } from "../../components/WidgetPreview";
 import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
 import { RadioTile } from "../../components/ui/RadioTile";
 import { buildHomeWidgetPayload, homeWidgetStatus, requestWidgetPin, type HomeWidgetInput, type HomeWidgetStatus } from "../../widget/homeWidget";
 import { widgetEntryFor } from "../../utils/homeWidget";
@@ -78,20 +77,17 @@ export function HomeWidgetPage({ input }: { input: HomeWidgetInput }) {
         })}
       </ul>
       <p className="text-xs text-fg-faint">{t("settings.widget.resize")}</p>
-      {manual ? (
-        <Card className="space-y-2">
-          {added && <p role="status" className="text-sm text-fg-soft">{t("settings.widget.added")}</p>}
-          <p className="text-sm text-fg-soft">{t("settings.widget.manual")}</p>
-        </Card>
-      ) : status && (
+      {status && (
         // Pinned to the bottom of the page's scroll area, over the text, so the action is always in view.
         <div className="sticky bottom-0 -mx-4 px-4 pt-3 bg-page border-t border-line-subtle space-y-2"
           style={{ paddingBottom: "calc(1rem + var(--safe-bottom))", marginBottom: "calc(-1rem - var(--safe-bottom))" }}>
           {added && <p role="status" className="text-xs text-fg-soft text-center">{t("settings.widget.added")}</p>}
-          <Button fullWidth variant={added ? "secondary" : "primary"}
-            onClick={() => void requestWidgetPin(size).then(ok => { if (!ok) setRefused(true); })}>
-            {t(added ? "settings.widget.addAnother" : "settings.widget.add")}
-          </Button>
+          {manual ? <p className="text-sm text-fg-soft">{t("settings.widget.manual")}</p> : (
+            <Button fullWidth variant={added ? "secondary" : "primary"}
+              onClick={() => void requestWidgetPin(size).then(ok => { if (!ok) setRefused(true); })}>
+              {t(added ? "settings.widget.addAnother" : "settings.widget.add")}
+            </Button>
+          )}
         </div>
       )}
     </div>

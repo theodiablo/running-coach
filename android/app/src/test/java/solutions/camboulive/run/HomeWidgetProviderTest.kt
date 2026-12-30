@@ -471,6 +471,16 @@ class HomeWidgetProviderTest {
             }
         }
         RuntimeEnvironment.setFontScale(1f)
+        // Too short for the button, or a title it would squeeze: no button.
+        assertTrue(!draw(Samples.RUN_HR, Cell("short", 276, 56)).shown(R.id.widget_cta_side))
+        listOf(Samples.COMEBACK, Samples.FRENCH).forEach { entry ->
+            listOf(64, 72, 100).forEach { h ->
+                val with = draw(entry, Cell("h$h", 276, h))
+                val title = with.findViewById<TextView>(R.id.widget_title)
+                assertEquals("h$h", 0, title.ellipsized())
+                if (with.shown(R.id.widget_cta_side)) title.assertWholeWords("h$h")
+            }
+        }
         // With room for its own row the button stays under the text.
         val roomy = draw(Samples.RUN_HR, medium)
         assertEquals("Start run", roomy.text(R.id.widget_cta))
