@@ -1,0 +1,184 @@
+# Put one part of ONE account's app_state row back from a daily backup.
+#
+# This repository is public, and so are its workflow logs. So:
+#   - the account is never an input: it is the RESTORE_USER_ID secret of the
+#     `restore` environment, set before the run and masked in every log line;
+#   - the job prints counts and the backup's name, never a value from the dump;
+#     psql's stderr is discarded because an error can quote the statement;
+#   - nothing is uploaded as an artifact, and the work directory is deleted.
+#
+# Who can run it: the repository owner only (the job's `if`), from main only,
+# and every run waits for the `restore` environment's required reviewer. That
+# environment also holds the three secrets, so no other job can read them, and
+# it is the only OIDC subject the AWS role trusts (infra/restore/main.tf).
+#
+# Setup and the restore procedure: docs/backups.md ("The restore workflow").
+
+name: Database restore (one account)
+
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        description: Which part of the account's data to restore
+        type: choice
+        required: true
+        options: [rc_races, rc_runs, rc_stretch_log, rc_plan, rc_settings, rc_user_context]
+      mode:
+        description: add-missing keeps what the account holds now and adds what only the backup has; replace puts the backup's value back whole
+        type: choice
+        required: true
+        default: add-missing
+        options: [add-missing, replace]
+      backup:
+        description: Backup to read, as a UTC stamp prefix (20261229 or 20261229T0220). Empty = the newest
+        type: string
+        required: false
+      apply:
+        description: Write the result. Off = dry run, which only reports what would change
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write # OIDC -> AWS
+  contents: read
+
+concurrency:
+  group: db-restore
+  cancel-in-progress: false
+
+env:
+  BACKUP_PREFIX: supabase
+
+jobs:
+  restore:
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The restore role trusts only this environment, and its reviewer approves each run.
+    environment: restore
+    steps:
+      - name: Check inputs and configuration
+        env:
+          KEY: ${{ inputs.key }}
+          MODE: ${{ inputs.mode }}
+          BACKUP: ${{ inputs.backup }}
+          DB_URL: ${{ secrets.SUPABASE_DB_RESTORE_URL }}
+          ROLE: ${{ secrets.AWS_RESTORE_ROLE_ARN }}
+          RESTORE_USER_ID: ${{ secrets.RESTORE_USER_ID }}
+          BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+        run: |
+          set -euo pipefail
+          for name in DB_URL ROLE RESTORE_USER_ID BUCKET; do
+            if [ -z "${!name}" ]; then echo "::error::missing secret for $name (docs/backups.md)"; exit 1; fi
+          done
+          [[ "$KEY" =~ ^rc_[a-z_]+$ ]] || { echo "::error::bad key"; exit 1; }
+          [[ "$MODE" =~ ^(add-missing|replace)$ ]] || { echo "::error::bad mode"; exit 1; }
+          [[ "$BACKUP" =~ ^[0-9TZ]{0,16}$ ]] || { echo "::error::backup must be a UTC stamp prefix such as 20261229"; exit 1; }
+          [[ "$RESTORE_USER_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::RESTORE_USER_ID is not a user id"; exit 1; }
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ${{ secrets.AWS_REGION }}
+          role-to-assume: ${{ secrets.AWS_RESTORE_ROLE_ARN }}
+
+      - name: Fetch the backup
+        id: fetch
+        env:
+          BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP: ${{ inputs.backup }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/restore"
+          mkdir -p "$work"
+          key="$(aws s3api list-objects-v2 --bucket "$BUCKET" --prefix "$BACKUP_PREFIX/run-app-$BACKUP" \
+            --query 'sort_by(Contents, &Key)[-1].Key' --output text)"
+          if [ -z "$key" ] || [ "$key" = "None" ]; then echo "::error::no backup matches that stamp"; exit 1; fi
+          aws s3 cp --only-show-errors "s3://$BUCKET/$key" "$work/backup.tar.gz"
+          tar -xzf "$work/backup.tar.gz" -C "$work"
+          dump="$(find "$work" -name data.sql | head -1)"
+          [ -n "$dump" ] || { echo "::error::the archive has no data.sql"; exit 1; }
+          echo "dump=$dump" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$key")" >> "$GITHUB_OUTPUT"
+          echo "Using $(basename "$key")"
+
+      - name: Work out the restore
+        id: plan
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_RESTORE_URL }}
+          RESTORE_USER_ID: ${{ secrets.RESTORE_USER_ID }}
+          KEY: ${{ inputs.key }}
+          MODE: ${{ inputs.mode }}
+          DUMP: ${{ steps.fetch.outputs.dump }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/restore"
+          # stderr discarded: a psql error can quote the statement, and this log is public.
+          if ! psql "$DB_URL" -X -Atq -v ON_ERROR_STOP=1 -v uid="$RESTORE_USER_ID" -v key="$KEY" -o "$work/current.json" 2>/dev/null <<'SQL'
+          select jsonb_build_object('at', updated_at::text, 'value', data->:'key')
+            from public.app_state where user_id = :'uid'::uuid;
+          SQL
+          then echo "::error::could not read the account's row"; exit 1; fi
+          [ -s "$work/current.json" ] || { echo "::error::the account has no app_state row"; exit 1; }
+          status=0
+          node scripts/db-restore.mjs --dump "$DUMP" --key "$KEY" --mode "$MODE" \
+            --current "$work/current.json" --out "$work/next.json" | tee "$work/summary.txt" || status=$?
+          if [ "$status" -eq 3 ]; then echo "todo=false" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -ne 0 ]; then exit 1
+          else echo "todo=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Write it back
+        id: write
+        if: inputs.apply && steps.plan.outputs.todo == 'true'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_RESTORE_URL }}
+          RESTORE_USER_ID: ${{ secrets.RESTORE_USER_ID }}
+          KEY: ${{ inputs.key }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/restore"
+          at="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("current.json", "utf8")).at)')"
+          # Only onto the row this run read: the app may have saved in between.
+          if ! done="$(psql "$DB_URL" -X -Atq -v ON_ERROR_STOP=1 -v uid="$RESTORE_USER_ID" -v key="$KEY" -v at="$at" 2>/dev/null <<'SQL'
+          \set next `cat next.json`
+          update public.app_state
+             set data = jsonb_set(data, array[:'key'], :'next'::jsonb, true), updated_at = now()
+           where user_id = :'uid'::uuid and updated_at::text = :'at'
+          returning 1;
+          SQL
+          )"; then echo "::error::the update failed"; exit 1; fi
+          if [ "$done" != "1" ]; then
+            echo "::error::the row changed while this ran (the app saved). Close the app on every device and run again."
+            exit 1
+          fi
+          echo "Restored."
+
+      - name: Summary
+        if: always()
+        env:
+          NAME: ${{ steps.fetch.outputs.name }}
+          KEY: ${{ inputs.key }}
+          MODE: ${{ inputs.mode }}
+          APPLY: ${{ inputs.apply }}
+          WROTE: ${{ steps.write.outcome }}
+        run: |
+          {
+            echo "## Database restore"
+            echo
+            echo "- Backup: \`${NAME:-none}\`"
+            echo "- Key: \`$KEY\`, mode: \`$MODE\`"
+            if [ -f "$RUNNER_TEMP/restore/summary.txt" ]; then echo "- $(cat "$RUNNER_TEMP/restore/summary.txt")"; fi
+            if [ "$WROTE" = "success" ]; then echo "- **Written.** Reopen the app to see it."
+            elif [ "$APPLY" = "true" ]; then echo "- Nothing written."
+            else echo "- Dry run: nothing written. Run again with \`apply\` ticked."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the working copy
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/restore"

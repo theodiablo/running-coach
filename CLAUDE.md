@@ -191,7 +191,9 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   Apply refuses any destroying/replacing plan unless dispatched with
   `allow_destroy`. Pre-Terraform resources are adopted with `import` blocks;
   account-wide shared ones (the GitHub OIDC provider) stay `data` sources so
-  this config can never destroy them. Detail: `infra/README.md`.
+  this config can never destroy them. The one role that can read a backup
+  (`infra/restore/`, for `db-restore.yml`) is a separate root applied from a
+  workstation only: never move it into `infra/` or under the CI role prefix. Detail: `infra/README.md`.
 - **Migrations are append-only** once a version may have reached Supabase:
   never rename/remove a pushed `supabase/migrations/*.sql` version — keep a
   no-op marker and put real schema in a later migration. **Never hand-pick the
@@ -625,7 +627,7 @@ writes; the safety detectors read it, so reword it only with
 - `docs/ui-flows.md` — onboarding, one-time signposts, run entry (Log/Review), Home's attention slot, duration field, run form, Settings hub.
 - `docs/stretching.md` — stretching (free): research and what copy may claim, routines, poses-as-data, Home suggestion rules, the player.
 - `docs/capacity.md` — recorded rate limits (Supabase Auth, SES, edge-function budgets) and what caps throughput.
-- `docs/backups.md` — daily DB backup to S3, retention, restore procedure.
+- `docs/backups.md` — daily DB backup to S3, retention, the one-account restore workflow, restore by hand.
 - `docs/monitoring.md` — the daily Supabase log scan and Claude's daily triage of logs, app crashes, beta feedback and race contributions: thresholds, setup, tuning.
 - `docs/store-redirect.md` — the flyer QR code's `/get` redirect: per-device store routing and anonymous scan counts.
 - `docs/product-metrics.md` — maintainer metrics: `admin_metrics()`, the `admin-metrics` function's two doors, the weekly digest.
