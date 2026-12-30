@@ -540,6 +540,8 @@ export default function App() {
       // Tie telemetry to the Supabase user id (no-op without consent/provider).
       identifyUser(session.user.id);
       setStoreReadyUid(null);
+      // The cache is being replaced: the user it held is no longer "already loaded".
+      loadedUidRef.current = null;
       void initStore(session.user.id).then((result) => {
         if (cancelled) return;
         if (result === "failed") {

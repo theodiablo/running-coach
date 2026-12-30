@@ -168,13 +168,16 @@ const slotIdFor = (n: number, date: string) => "w" + n + "d" + (new Date(date + 
 const shiftWeeks = (weeks: PlanWeek[]): PlanWeek[] => weeks.map(w => ({ ...w, weekNumber: w.weekNumber + 1,
   sessions: w.sessions.map(s => isSlotId(s.id) ? { ...s, id: slotIdFor(w.weekNumber + 1, s.date) } : s) }));
 
+// The part-week is never the recovery block or the race week itself (readers find the race week by its phase).
+const LEAD_PHASE: Record<string, PlanWeek["phase"]> = { RECOVERY: "BASE", RACE: "TAPER" };
+
 // A race this week sits before week 1's Monday: it gets a part-week of its own, which carryProgress
 // folds into the current week of the plan being rebuilt (docs/training-plan.md, "A race this week").
 function withRaceWeek(built: BuiltPlan, races: PlanSession[]): BuiltPlan {
   const w1 = built.weeks[0];
   if (!w1?.startDate) return built;
   const sessions = races.slice().sort((a, b) => a.date.localeCompare(b.date));
-  return { ...built, weeks: [{ weekNumber: 1, startDate: plusDays(w1.startDate, -7), phase: w1.phase === "RECOVERY" ? "BASE" : w1.phase,
+  return { ...built, weeks: [{ weekNumber: 1, startDate: plusDays(w1.startDate, -7), phase: LEAD_PHASE[w1.phase] ?? w1.phase,
     leadIn: true, sessions }, ...shiftWeeks(built.weeks)] };
 }
 
@@ -1110,14 +1113,18 @@ export function carryProgress(oldPlan: Plan | null, rebuilt: Plan, mode: "rebuil
       if (s.type === "RACE" && bare(s.id).startsWith("race-")) return false;
       return !added.some(r => r.date === s.date);
     });
-    const fresh = added.filter(r => !kept.some(s => bare(s.id) === r.id));
+    // Re-added on its day, unless that day's race is already settled; a skip the runner made stays.
+    const fresh = added.filter(r => !kept.some(s => bare(s.id) === r.id && s.date === r.date))
+      .map(r => w.sessions.some(s => s.skipped && bare(s.id) === r.id && s.date === r.date) ? { ...r, skipped: true } : r);
     return { ...w, sessions: [...kept, ...fresh].sort((a, b) => a.date.localeCompare(b.date)) };
   };
   const history = (npStart
     ? oldPlan.weeks.filter(w => (w.startDate || "") < npStart && (w.startDate || "") <= todayStr)
     : [])
     .slice(-KEEP_HISTORY_WEEKS)
-    .map(w => withRaces({ ...w, sessions: w.sessions.map(s => ({ ...s, id: historyId(s.id) })) }));
+    .map(w => withRaces({ ...w, sessions: w.sessions.map(s => ({ ...s, id: historyId(s.id) })) }))
+    // A part-week that only ever held a race, once that race is off the plan.
+    .filter((w, i) => !(i === 0 && w.leadIn && !w.sessions.length));
 
   // Renumber across the join so "week n of m", overdueByWeek's keys and the
   // coach's week_number tools all address the merged plan coherently.

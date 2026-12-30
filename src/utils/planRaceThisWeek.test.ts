@@ -56,8 +56,8 @@ describe.each([
 
   it("keeps a session already done on the race's day", () => {
     const before = old();
-    const day = sessions(before).find(s => s.date === at(raceOff));
-    if (!day) return;
+    const day = sessions(before).find(s => s.date === at(raceOff))!;
+    expect(day).toBeDefined();
     const ticked = { ...before, weeks: before.weeks.map(w => ({ ...w, sessions: w.sessions.map(s => s === day ? { ...s, done: true, runId: "r1" } : s) })) };
     const next = carryProgress(ticked, build([race(at(raceOff))]), "rebuild");
     expect(sessions(next).filter(s => s.date === at(raceOff)).map(s => s.type).sort()).toEqual([day.type, "RACE"].sort());
@@ -77,5 +77,43 @@ describe("a race this week with no current week to join", () => {
   it("is ignored once its day has passed", () => {
     pin(at(4));
     expect(raceIn(build([race(at(3))]))).toBeUndefined();
+  });
+
+  it("leaves no empty week behind when the race comes off a first plan", () => {
+    pin(at(2));
+    const first = build([race(at(5))]);
+    expect(first.weeks[0]!.sessions.map(x => x.type)).toEqual(["RACE"]);
+    const without = carryProgress(first, build(), "rebuild");
+    expect(without.weeks.every(w => w.sessions.length > 0)).toBe(true);
+    expect(without.weeks[0]).toMatchObject({ weekNumber: 1 });
+  });
+
+  it("never names the part-week the race week, even with the main race next week", () => {
+    pin(at(2));
+    const p = buildPlan(at(13), 7200, DAYS, 21.1, 0, { style: "balanced", level: "some", races: [race(at(3))] }) as unknown as Plan;
+    expect(p.weeks[0]).toMatchObject({ leadIn: true });
+    expect(p.weeks[0]!.phase).not.toBe("RACE");
+    expect(p.weeks.filter(w => w.phase === "RACE")).toHaveLength(1);
+  });
+});
+
+describe("a race this week across later rebuilds", () => {
+  const old = () => { pin(at(-3)); const p = build(); pin(at(0)); return p; };
+  const mark = (p: Plan, patch: Record<string, unknown>) =>
+    ({ ...p, weeks: p.weeks.map(w => ({ ...w, sessions: w.sessions.map(s => s.editionId === "local-5k" ? { ...s, ...patch } : s) })) });
+
+  it("keeps the runner's skip", () => {
+    const withRace = carryProgress(old(), build([race(at(5))]), "rebuild");
+    pin(at(2));
+    const next = carryProgress(mark(withRace, { skipped: true }), build([race(at(5))]), "rebuild");
+    expect(sessions(next).filter(s => s.editionId === "local-5k")).toMatchObject([{ date: at(5), skipped: true }]);
+  });
+
+  it("follows a race moved to later in the week, after its first day went by", () => {
+    const withRace = carryProgress(old(), build([race(at(1))]), "rebuild");
+    pin(at(2));
+    const next = carryProgress(withRace, build([race(at(5))]), "rebuild");
+    expect(sessions(next).filter(s => s.editionId === "local-5k" && s.date >= at(2)).map(s => s.date)).toEqual([at(5)]);
+    expect(new Set(sessions(next).map(x => x.id)).size).toBe(sessions(next).length);
   });
 });

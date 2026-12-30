@@ -123,9 +123,9 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   `docs/marketing.md`.
 - **The hub mounts only for the user whose store is loaded** (`storeReadyUid` in
   `App.tsx`, never a sticky boolean: a session that returns after a null one
-  would mount it over the cleared cache), and a hub's async callback checks it
-  is still mounted before any `db.set` (`alive` in the boot effect): a late
-  write from a replaced hub carries the data it booted on.
+  would mount it over the cleared cache), and the boot effect's async callbacks
+  check it is still mounted before any `db.set` (`alive`): a late write from a
+  replaced hub carries the data it booted on.
 - **One route, no router.** `main.tsx` branches on `/watch/:token` *before*
   `<App/>` mounts, so no auth/store effect runs for a stranger
   (`docs/live-sharing.md`). **Vite's `base` is a property of the deploy; every
