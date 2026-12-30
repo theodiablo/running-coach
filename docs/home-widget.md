@@ -59,7 +59,7 @@ is always on screen while notifications can go quiet.
 |---|---|---|
 | Rest day | "Rest day. That's training too." and the next session | Home |
 | Run done | the run, "See you {{day}}." | Home |
-| A run still open | "From {{day}}. Today works too." (amber label) | Home |
+| A run still open | "From {{day}}" with "Today works too." as its caption, so a small widget keeps the day (amber label); large adds what comes next | Home |
 | Skipped | "Skipped. Next: {{day}}" | Home |
 | The night before | "Tomorrow · {{session}}. When will you go?" | pick a time |
 | Their answer | "Tomorrow {{time}}" and one night-before tip | Home |

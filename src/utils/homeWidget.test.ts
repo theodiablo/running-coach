@@ -158,8 +158,9 @@ describe.each([["Monday", "2026-03-09"], ["midweek", "2026-03-12"]])("home widge
 
   it("stops naming the weekday of an open run a week old", () => {
     const p = build({plan: planOf([sess(-6), sess(20)]), since: day(-10)});
-    expect(p.days[0]!.stats![0]!.value).toMatch(/^From \w+day\. Today works too\.$/);
-    expect(p.days[1]!.stats![0]!.value).toBe("From last week. Today works too.");
+    expect(p.days[0]!.stats![0]!.value).toMatch(/^From \w+day$/);
+    expect(p.days[0]!.stats![0]!.caption).toBe("Today works too.");
+    expect(p.days[1]!.stats![0]).toEqual({value: "From last week", caption: "Today works too."});
   });
 
   it("leaves a long reason out of the come-back titles, not off the smaller ask", () => {
@@ -178,6 +179,7 @@ describe.each([["Monday", "2026-03-09"], ["midweek", "2026-03-12"]])("home widge
     const p = build({plan, runs: [run(-6)], since: day(-10)});
     expect(p.days[0]).toMatchObject({state: "open", title: "8 km", amber: true, target: "home"});
     expect(p.days[0]!.stats).toHaveLength(1);
+    expect(p.days[0]!.upcoming).toHaveLength(1);
     expect(p.days[12]!.state).toBe("open");
     expect(p.days[13]!.state).toBe("rest");
     const imported = build({plan, runs: [run(-6)], since: day(-10), imports: true});

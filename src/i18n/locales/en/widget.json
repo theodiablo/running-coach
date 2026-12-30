@@ -44,8 +44,9 @@
   },
   "tomorrow": "tomorrow",
   "open": {
-    "from": "From {{day}}. Today works too.",
-    "lastWeek": "From last week. Today works too."
+    "from": "From {{day}}",
+    "lastWeek": "From last week",
+    "today": "Today works too."
   },
   "small": {
     "title": "Just 15 minutes.",

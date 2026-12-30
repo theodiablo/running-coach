@@ -289,9 +289,10 @@ export function buildWidgetPayload(input: WidgetInput): WidgetPayload {
       return {
         state: "open", tint: TINTS[type], label: t("widget.labels.stillOpen"), amber: true,
         title: sizeText(open) || kindName(type), kind: kindName(type),
+        // Short value first: a small widget keeps it and drops the caption.
         stats: [{value: daysBetween(open.date, date) < 7
-          ? t("widget.open.from", {day: weekday(open.date)}) : t("widget.open.lastWeek")}],
-        ...startCta(open), target: "home",
+          ? t("widget.open.from", {day: weekday(open.date)}) : t("widget.open.lastWeek"), caption: t("widget.open.today")}],
+        ...startCta(open), ...largeExtras(date), target: "home",
       };
     }
     return {

@@ -18,7 +18,10 @@ object Samples {
         "upcoming":[{"day":"Tomorrow","text":"Easy run, 5 km","tint":"easy"},{"day":"Saturday","text":"Long run, 10 km","tint":"long"}],
         "footer":"Week 3","target":"home"}"""
     const val OPEN = """{"state":"open","tint":"long","label":"Still open","amber":true,"title":"10 km",
-        "kind":"Long run","phrase":"From Sunday. Today works too.","cta":"Start run","ctaTarget":"start","target":"home"}"""
+        "kind":"Long run","stats":[{"value":"From Sunday","caption":"Today works too."}],
+        "cta":"Start run","ctaTarget":"start","target":"home",
+        "upcoming":[{"day":"Thu","text":"Easy run · 5 km","tint":"easy"},{"day":"Sun","text":"Long run · 12 km","tint":"long"}],
+        "footer":"12 runs left"}"""
     const val FRENCH = """{"state":"comeback","line":"fiveOutFiveBack","tint":"plum","label":"Quand tu veux",
         "title":"Cinq minutes aller, cinq minutes retour.","cta":"Changer le programme","ctaTarget":"changePlan","target":"start"}"""
 
