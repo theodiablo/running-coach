@@ -24,12 +24,12 @@ green on its head, no merge conflict; if not, drive it there first (CLAUDE.md
 label and wait for that build too: it is the only Gradle/R8 build before the
 release, and a sandbox can't run one.
 
-**A surface the OS draws needs a device check before the merge** (CLAUDE.md,
-"Native platforms"): when the PR adds or changes a widget, notification,
-share sheet, permission or pin dialog, post the PR's APK link with the steps
-to try, and stop until the maintainer says what they saw on a phone. A
-second `/ship` is not that answer unless it says the check was done or is
-waived.
+**A surface the OS draws is checked on a phone after the release, not
+before the merge** (CLAUDE.md, "Native platforms"): the maintainer installs
+the closed-testing update from the store, so do not stop for a device check
+or ask for the PR's APK to be tried. A widget, notification, share sheet,
+permission or pin dialog change makes the rendered images and the platform
+reviewer in step 2 the only check before testers get it: hold both to that.
 
 Wait on CI through PR events (`subscribe_pr_activity`, then end the turn), not
 scheduled check-ins.
@@ -146,7 +146,9 @@ the in-app update prompt.
 One short message: what the review found and what was fixed or left (and
 why), the merge commit, the release version and run link, where each beta
 step ended (Play closed testing; TestFlight Friends + Others, or waiting on
-Beta App Review) with its run link and the tester notes used, and the next
-steps: promotion to production (`/promote`) and, once the stores publish,
+Beta App Review) with its run link and the tester notes used, what to look
+at on a phone when the change touched a surface the OS draws (numbered steps, and what each should show; the PR is not verified until the
+maintainer answers, and what they find goes into a follow-up PR), and the
+next steps: promotion to production (`/promote`) and, once the stores publish,
 "Publish app version" (`/promote publish`). Offer them; don't run them
 unasked.

@@ -158,8 +158,9 @@ hear it, is dropped: it must never open something in the next account.
 ## Checking it on a phone
 
 Nothing here is verified by tests alone: the launcher decides the size, the
-add dialog and where the widget lands. Before a widget change merges, on a
-tall-cell grid (5 columns) and a squarer one if available:
+add dialog and where the widget lands. After a widget change reaches closed
+testing (the maintainer installs the store update), on a tall-cell grid
+(5 columns) and a squarer one if available:
 
 1. Remove every placed widget, then add Small, Medium and Large from
    Settings. Each add dialog shows today's real widget; accepting lands on
