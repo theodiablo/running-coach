@@ -182,6 +182,12 @@ One-time setup:
      --body 'postgresql://db_restore.jpnxghiyjpuqnznxyfaf:<password>@aws-1-eu-central-2.pooler.supabase.com:5432/postgres'
    ```
 
+It also reads the repository-level `AWS_REGION` and `BACKUP_S3_BUCKET` the
+backup already uses. What a run shows publicly is its inputs, the backup's
+name, a count ("would add 3 item(s)") and whether it wrote: never whose.
+Restore `rc_runs` before `rc_plan`, or a restored session can point at a run
+that is gone.
+
 Each restore: `gh secret set RESTORE_USER_ID --env restore --body '<user-uuid>'`,
 run the workflow as a dry run, read the summary, run it again with `apply`.
 

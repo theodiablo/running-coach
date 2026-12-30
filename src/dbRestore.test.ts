@@ -60,6 +60,12 @@ describe("restoreValue", () => {
     expect(next).toEqual([{ id: "r3", date: "2026-12-25", km: 5 }, { id: "r2", date: "2026-12-20", km: 9 }, { id: "r1", date: "2026-12-01", km: 7 }]);
   });
 
+  it("adds nothing when the account already holds it all, whatever the key order", () => {
+    const current = { seenBadges: [], participations: [{ raceDate: "2026-11-08", editionId: "a" }] };
+    const backup = { participations: [{ editionId: "a", raceDate: "2026-11-08" }], seenBadges: [] };
+    expect(restore.same(restoreValue("rc_races", "add-missing", current, backup).next, current)).toBe(true);
+  });
+
   it("replace hands the backup's value back whole", () => {
     expect(restoreValue("rc_plan", "replace", { weeks: [] }, { weeks: [1] })).toEqual({ next: { weeks: [1] }, added: null });
   });
@@ -82,7 +88,7 @@ describe("db-restore.yml", () => {
   });
 
   it("runs for the owner only, from main, behind the restore environment", () => {
-    expect(yml).toContain("github.actor == github.repository_owner && github.ref == 'refs/heads/main'");
+    expect(yml).toContain("github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.ref == 'refs/heads/main'");
     expect(yml).toMatch(/^\s+environment: restore$/m);
   });
 });

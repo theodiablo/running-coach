@@ -52,7 +52,8 @@ env:
 
 jobs:
   restore:
-    if: github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    # triggering_actor: a re-run keeps the first run's actor, so actor alone would let someone else re-run it.
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The restore role trusts only this environment, and its reviewer approves each run.
@@ -98,7 +99,7 @@ jobs:
           work="$RUNNER_TEMP/restore"
           mkdir -p "$work"
           key="$(aws s3api list-objects-v2 --bucket "$BUCKET" --prefix "$BACKUP_PREFIX/run-app-$BACKUP" \
-            --query 'sort_by(Contents, &Key)[-1].Key' --output text)"
+            --query 'sort_by(Contents || `[]`, &Key)[-1].Key' --output text)"
           if [ -z "$key" ] || [ "$key" = "None" ]; then echo "::error::no backup matches that stamp"; exit 1; fi
           aws s3 cp --only-show-errors "s3://$BUCKET/$key" "$work/backup.tar.gz"
           tar -xzf "$work/backup.tar.gz" -C "$work"
@@ -143,7 +144,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/restore"
-          at="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("current.json", "utf8")).at)')"
+          at="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("current.json", "utf8")).at)' 2>/dev/null)"
           # Only onto the row this run read: the app may have saved in between.
           if ! done="$(psql "$DB_URL" -X -Atq -v ON_ERROR_STOP=1 -v uid="$RESTORE_USER_ID" -v key="$KEY" -v at="$at" 2>/dev/null <<'SQL'
           \set next `cat next.json`

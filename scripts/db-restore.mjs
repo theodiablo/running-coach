@@ -64,14 +64,17 @@ export function restoreValue(key, mode, current, backup) {
     return { added, next: {
       ...bak, ...cur, participations,
       seenBadges: union(cur.seenBadges, bak.seenBadges),
-      ackVerified: union(cur.ackVerified, bak.ackVerified),
+      ...((cur.ackVerified || bak.ackVerified) && { ackVerified: union(cur.ackVerified, bak.ackVerified) }),
       ...((cur.dateAcks || bak.dateAcks) && { dateAcks: { ...bak.dateAcks, ...cur.dateAcks } }),
     } };
   }
   throw new Error(`${key} has no items to add one by one: use mode "replace"`);
 }
 
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Order-free: jsonb hands object keys back in its own order.
+const canon = (v) => Array.isArray(v) ? v.map(canon)
+  : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v;
+export const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 
 function main(argv) {
   const arg = name => { const i = argv.indexOf("--" + name); return i < 0 ? undefined : argv[i + 1]; };
