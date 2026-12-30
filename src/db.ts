@@ -85,7 +85,8 @@ export function subscribeStoreRefresh(cb: StoreRefreshListener) {
 // Whether the UI now reflects the cache.
 const notifyRefresh = (reason: RefreshReason): boolean => {
   let remounted = true;
-  refreshListeners.forEach(cb => { try { if (cb(reason) === false) remounted = false; } catch { /* listener's problem */ } });
+  // A listener that threw did not remount: treat it as one that kept its hub.
+  refreshListeners.forEach(cb => { try { if (cb(reason) === false) remounted = false; } catch { remounted = false; } });
   // The hub about to be replaced must not write over the cache it never saw.
   if (remounted) generation++;
   return remounted;

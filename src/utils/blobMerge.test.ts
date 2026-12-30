@@ -116,6 +116,14 @@ describe("mergeBlobs — real data shapes", () => {
     expect(merged.participations).toEqual([part("a", { goalSec: 3000, status: "done", timeSec: 3100 })]);
   });
 
+  it("never mixes two outcomes of one race: the local result stands whole", () => {
+    const base = races([part("a", { timeSec: null, runId: null, source: "manual" })]);
+    const local = races([part("a", { status: "skipped", timeSec: null, runId: null, source: "manual" })]);
+    const server = races([part("a", { status: "done", timeSec: 3000, runId: "r1", source: "auto", notes: "windy" })]);
+    expect((mergeBlobs(base, local, server).rc_races as { participations: unknown[] }).participations)
+      .toEqual([part("a", { status: "skipped", timeSec: null, runId: null, source: "manual", notes: "windy" })]);
+  });
+
   it("merges the seen-badge and thanked sets, and the other race fields as usual", () => {
     const base = races([], { seenBadges: ["x"], ackVerified: ["r1"], dateAcks: { a: "2027-01-01" } });
     const local = races([], { seenBadges: ["x", "mine"], ackVerified: ["r1"], dateAcks: { a: "2027-01-01", b: "2027-02-02" } });

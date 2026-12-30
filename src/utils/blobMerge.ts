@@ -42,14 +42,23 @@ const mergeById = (base: Item[], local: Item[], server: Item[]) => mergeByKey(ba
 const raceKey = (p: unknown) => (isPlain(p) ? String(p.editionId || `${String(p.label ?? "")}|${String(p.raceDate ?? "")}`) : canon(p));
 const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
+// How the race went is one fact: status, time, run and source come from one device, never a mix.
+const OUTCOME = ["status", "timeSec", "runId", "source"];
+function mergeRace(b: unknown, l: unknown, s: unknown): unknown {
+  if (!isPlain(b) || !isPlain(l) || !isPlain(s)) return l;
+  const out = mergeObjects(b, l, s, false);
+  const from = OUTCOME.some(k => !same(l[k], b[k])) ? l : s;
+  for (const k of OUTCOME) { if (k in from) out[k] = from[k]; else delete out[k]; }
+  return out;
+}
+
 // The races list per race, so a race added on one device and another added (or logged) on the
 // other both survive; the seen/thanked sets as sets. The rest of the object merges as usual.
 function mergeRaces(base: Blob, local: Blob, server: Blob): Blob {
   const out = mergeObjects(base, local, server, false);
   if (Array.isArray(local.participations) && Array.isArray(server.participations))
     // A race changed on both devices merges field by field: a result logged here, a goal set there.
-    out.participations = mergeByKey(asList(base.participations), local.participations, server.participations, raceKey,
-      (b, l, s) => (isPlain(b) && isPlain(l) && isPlain(s) ? mergeObjects(b, l, s, false) : l));
+    out.participations = mergeByKey(asList(base.participations), local.participations, server.participations, raceKey, mergeRace);
   for (const k of ["seenBadges", "ackVerified"])
     if (Array.isArray(local[k]) && Array.isArray(server[k])) out[k] = mergeByKey(asList(base[k]), local[k], server[k], canon);
   return out;
