@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Heart, Pointer, Sun } from "lucide-react";
-import { WidgetPreview, type WidgetSize } from "../../components/WidgetPreview";
+import { WidgetPreview, WidgetBackdrop, type WidgetSize } from "../../components/WidgetPreview";
 import { Button } from "../../components/ui/Button";
 import { RadioTile } from "../../components/ui/RadioTile";
 import { buildHomeWidgetPayload, homeWidgetStatus, requestWidgetPin, type HomeWidgetInput, type HomeWidgetStatus } from "../../widget/homeWidget";
@@ -36,14 +36,7 @@ export function HomeWidgetPage({ input }: { input: HomeWidgetInput }) {
 
   return (
     <div className="space-y-5">
-      <div aria-hidden className="rounded-3xl bg-line p-3 space-y-3">
-        <div className="min-h-44 flex items-center justify-center">
-          <WidgetPreview entry={entry} size={size}/>
-        </div>
-        <div className="flex justify-around">
-          {[0, 1, 2, 3].map(n => <span key={n} className="w-8 h-8 rounded-lg bg-line-strong"/>)}
-        </div>
-      </div>
+      <WidgetBackdrop entry={entry}><WidgetPreview entry={entry} size={size}/></WidgetBackdrop>
       <div className="space-y-1">
         <h3 className="text-2xl font-extrabold text-fg leading-tight">{t("settings.widget.headline")}</h3>
         <p className="text-sm text-fg-muted">{t("settings.widget.intro")}</p>

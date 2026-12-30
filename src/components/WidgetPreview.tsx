@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { WidgetEntry, WidgetTint } from "../utils/homeWidgetTypes";
 
 // Fixed palette (docs/home-widget.md); mirrors android/app/src/main/res.
@@ -13,6 +14,13 @@ const TINT: Record<WidgetTint, { ground: string; label: string }> = {
   plum: { ground: "#45123a", label: "#f9a8d4" },
 };
 const AMBER = "#fde047";
+
+// The preview on a backdrop in the run's own colour, like a widget on a wallpaper.
+export function WidgetBackdrop({ entry, children }: { entry: WidgetEntry; children: ReactNode }) {
+  const { ground, label } = TINT[entry.tint];
+  const background = `radial-gradient(120% 90% at 0% 0%, ${label}55, transparent 60%), radial-gradient(90% 80% at 100% 100%, ${label}33, transparent 65%), linear-gradient(135deg, ${ground}, #0b1220)`;
+  return <div aria-hidden className="rounded-3xl px-5 py-6 min-h-36 flex items-center justify-center" style={{ background }}>{children}</div>;
+}
 
 export type WidgetSize = "small" | "medium" | "large";
 
@@ -36,7 +44,7 @@ export function WidgetPreview({ entry, size }: { entry: WidgetEntry; size: Widge
     </span>
   );
   return (
-    <div className={"relative rounded-3xl flex flex-col text-white overflow-hidden " + (large ? "w-full max-w-xs px-4 py-3 gap-0.5" : medium ? "w-full max-w-xs px-4 py-3 gap-0.5" : "w-36 px-4 py-3 gap-0.5")}
+    <div className={"relative rounded-3xl flex flex-col text-white overflow-hidden shadow-xl ring-1 ring-white/10 " + (large ? "w-full max-w-xs px-4 py-3 gap-0.5" : medium ? "w-full max-w-xs px-4 py-3 gap-0.5" : "w-36 px-4 py-3 gap-0.5")}
       style={{ backgroundColor: tint.ground }}>
       <p className={"text-xs font-semibold" + clear} style={{ color: entry.amber ? AMBER : tint.label }}>{entry.label}</p>
       <p className={"font-bold leading-tight " + (bare ? (large ? "text-2xl" : medium ? "text-xl" : "text-sm") : "text-2xl") + clear}>{entry.title}</p>
