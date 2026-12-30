@@ -29,6 +29,10 @@
     "help": {
       "title": "Aide et FAQ",
       "desc": "Comment l'app fonctionne, de ton plan aux prévisions de course."
+    },
+    "widgetIos": {
+      "title": "Widgets",
+      "desc": "Ta prochaine sortie, sur ton écran verrouillé ou ton écran d'accueil."
     }
   },
   "profile": {
@@ -360,13 +364,14 @@
     "steps": [
       {
         "title": "Sur ton écran verrouillé",
-        "body": "Appuie longuement sur ton écran verrouillé, touche Personnaliser, puis Écran verrouillé. Touche la zone sous l'horloge et choisis Running Coach."
+        "body": "Appuie longuement sur ton écran verrouillé, touche Personnaliser, puis Écran verrouillé. Touche la zone sous l'horloge, choisis Running Coach, puis touche OK. Si la zone est pleine, retire d'abord un widget."
       },
       {
         "title": "Sur ton écran d'accueil",
-        "body": "Appuie longuement sur un endroit vide, touche Modifier ou + en haut, puis Ajouter un widget. Cherche Running Coach et choisis une taille."
+        "body": "Appuie longuement sur un endroit vide. Touche Modifier, puis Ajouter un widget (sur un iPhone plus ancien, touche +). Cherche Running Coach, choisis une taille, touche Ajouter le widget, puis OK."
       }
     ],
-    "sizeHintIos": "Sur l'écran d'accueil, les grandes tailles en montrent plus : un conseil, le bouton pour démarrer, la suite. L'écran verrouillé affiche la version courte."
+    "sizeHintIos": "Sur l'écran d'accueil, les grandes tailles en montrent plus : un conseil, le bouton pour démarrer, la suite. L'écran verrouillé affiche la version courte.",
+    "reminderNoteIos": "Envie d'avoir ton plan sous les yeux sans notifications ? Va voir Réglages › Widgets."
   }
 }

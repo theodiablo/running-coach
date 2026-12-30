@@ -298,9 +298,11 @@ and the iPhone User Guide (support.apple.com/guide/iphone):
 - **One widget, six families**, added to the existing extension
   (`ios/App/LiveActivityWidget/HomeWidget.swift`, next to the Live Activity).
   The home-screen families draw the same entry as Android: small shows the
-  label, the title, the kind and one stat; medium adds the phrase and the Start
-  button; large adds what comes next and the footer. SwiftUI fits the text
-  itself (line limits and scaling), so there is no row-fitting code.
+  label, the title, the kind and one stat; medium adds the Start
+  button on the label's row (about 116pt of height on the smallest iPhone, so
+  the tip shows only on a day without stats); large adds the tip, what comes
+  next and the footer. Each family has a fixed set of rows that fits; SwiftUI
+  only shrinks text within a row, it never drops one.
 - **Lock screen:** the rectangle is three short lines (label, "5 km · Easy
   run", the first stat; a day without a run gets its phrase over two lines).
   The circle is the runs left before the race (`runsLeft` on the entry), or a
@@ -310,7 +312,12 @@ and the iPhone User Guide (support.apple.com/guide/iphone):
   Group `group.solutions.camboulive.run`. The timeline holds one entry per day
   for 14 days, switching at local midnight, picked the way `HomeWidgetStore.kt`
   picks (the baked day, else the `after` rotation); the app reloads it on every
-  sync and on sign-out. An unreadable payload shows "Open Running Coach".
+  sync and on sign-out. An unreadable payload shows "Open Running Coach" and is read again
+  within the hour. Dates are matched on the Gregorian calendar, whatever the
+  phone's own.
+- **Outside full colour** (the tinted and clear home screens) the system
+  flattens every colour to one tint, so the Start button turns into a
+  translucent pill with white text instead of dark on orange.
 - **A tap** opens `solutions.camboulive.run://widget/<state>/<target>[/<line>]`.
   `SceneDelegate` hands it to the plugin (`widgetTap`, held until the bridge
   has loaded on a cold start) and keeps it from Capacitor's `appUrlOpen`; the

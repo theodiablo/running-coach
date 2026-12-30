@@ -4,6 +4,7 @@ import { User, Cable, HeartPulse, CircleHelp, Sparkles, LayoutGrid } from "lucid
 import { RowButton } from "../../components/ui/RowButton";
 import type { SettingsPage } from "../../types";
 import { widgetSupported } from "../../widget/homeWidget";
+import { hubKey } from "./hubKey";
 
 // The settings root: a menu, nothing else. Every actual control lives on one of
 // the sub-pages, so this screen stays scannable as integrations pile up.
@@ -24,7 +25,7 @@ export function SettingsHub({ onOpen, showPremium = false }: { onOpen: (page: Se
       {ROWS.filter(r => (r.page !== "premium" || showPremium) && (r.page !== "widget" || widgetSupported)).map(({ page, Icon }) => (
         <RowButton key={page} onClick={() => onOpen(page)}
           icon={<Icon size={18} className="text-accent-fg"/>}
-          title={t(`settings.hub.${page}.title`)} description={t(`settings.hub.${page}.desc`)}/>
+          title={t(`settings.hub.${hubKey(page)}.title`)} description={t(`settings.hub.${hubKey(page)}.desc`)}/>
       ))}
     </Card>
   );

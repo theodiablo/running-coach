@@ -14,8 +14,11 @@ enum HomeWidgetShared {
         "slowWelcome", "slowCounts", "planFits", "oneRun", "tooMuchPlan"]
     private static let targets: Set<String> = ["home", "start", "changePlan"]
 
-    // nil when the App Group is missing from the build's entitlements.
-    static var defaults: UserDefaults? { UserDefaults(suiteName: group) }
+    // nil when the App Group is missing from the build's entitlements (the suite alone would not say).
+    static var defaults: UserDefaults? {
+        guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil else { return nil }
+        return UserDefaults(suiteName: group)
+    }
 
     static func readPayload() -> String? { defaults?.string(forKey: payloadKey) }
 

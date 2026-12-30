@@ -31,6 +31,12 @@ describe("iPhone widget contract", () => {
     expect(read("App.xcodeproj/project.pbxproj").match(/CODE_SIGN_ENTITLEMENTS = LiveActivityWidget\/LiveActivityWidget.entitlements;/g)).toHaveLength(2);
   });
 
+  it("declares the widget's own use of the shared store, and matches dates on the Gregorian calendar", () => {
+    expect(read("LiveActivityWidget/PrivacyInfo.xcprivacy")).toContain("NSPrivacyAccessedAPICategoryUserDefaults");
+    expect(read("App.xcodeproj/project.pbxproj")).toContain("A1E5F2160000000000000216 /* PrivacyInfo.xcprivacy in Resources */,");
+    expect(widget).not.toMatch(/Calendar\.current|= \.current\) ->/);
+  });
+
   it("builds a tap link the auth classifier ignores", () => {
     const scheme = /scheme = "([^"]+)"/.exec(shared)?.[1];
     const host = /host = "([^"]+)"/.exec(shared)?.[1];

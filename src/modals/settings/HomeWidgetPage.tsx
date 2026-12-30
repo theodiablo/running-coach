@@ -35,9 +35,28 @@ export function HomeWidgetPage({ input }: { input: HomeWidgetInput }) {
   const added = (status?.count ?? 0) > 0;
   const manual = refused || (!!status && !status.pinSupported);
 
+  const sizes = (
+    <div className="space-y-2">
+      <div role="radiogroup" aria-label={t("settings.widget.choose")} className="grid grid-cols-3 gap-2">
+        {SIZES.map(s => (
+          <RadioTile key={s} checked={s === size} onClick={() => setSize(s)}
+            title={<>
+              <span aria-hidden className="h-12 flex items-center justify-center">
+                <span className={"block rounded-md bg-current opacity-80 " + SHAPE[s]}/>
+              </span>
+              {t(`settings.widget.sizes.${s}`)}
+            </>}/>
+        ))}
+      </div>
+      <p className="text-xs text-fg-faint">{t(isIos ? "settings.widget.sizeHintIos" : "settings.widget.sizeHint")}</p>
+    </div>
+  );
+
   return (
     <div className="space-y-5">
       <WidgetBackdrop entry={entry}><WidgetPreview entry={entry} size={size}/></WidgetBackdrop>
+      {/* On iPhone the tiles only change the preview, so they sit right under it. */}
+      {isIos && sizes}
       <div className="space-y-1">
         <h3 className="text-2xl font-extrabold text-fg leading-tight">{t("settings.widget.headline")}</h3>
         <p className="text-sm text-fg-muted">{t(isIos ? "settings.widget.introIos" : "settings.widget.intro")}</p>
@@ -60,20 +79,7 @@ export function HomeWidgetPage({ input }: { input: HomeWidgetInput }) {
           {added && <p role="status" className="text-xs text-fg-soft">{t("settings.widget.addedIos")}</p>}
         </section>
       )}
-      <div className="space-y-2">
-        <div role="radiogroup" aria-label={t("settings.widget.choose")} className="grid grid-cols-3 gap-2">
-          {SIZES.map(s => (
-            <RadioTile key={s} checked={s === size} onClick={() => setSize(s)}
-              title={<>
-                <span aria-hidden className="h-12 flex items-center justify-center">
-                  <span className={"block rounded-md bg-current opacity-80 " + SHAPE[s]}/>
-                </span>
-                {t(`settings.widget.sizes.${s}`)}
-              </>}/>
-          ))}
-        </div>
-        <p className="text-xs text-fg-faint">{t(isIos ? "settings.widget.sizeHintIos" : "settings.widget.sizeHint")}</p>
-      </div>
+      {!isIos && sizes}
       <ul className="space-y-3">
         {(t("settings.widget.benefits", { returnObjects: true }) as { title: string; body: string }[]).map((b, n) => {
           const Icon = ICONS[n] ?? Sun;

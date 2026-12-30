@@ -29,6 +29,10 @@
     "help": {
       "title": "Ayuda y preguntas frecuentes",
       "desc": "Cómo funciona la app, desde tu plan hasta las predicciones de carrera."
+    },
+    "widgetIos": {
+      "title": "Widgets",
+      "desc": "Tu próximo entrenamiento, en tu pantalla de bloqueo o de inicio."
     }
   },
   "profile": {
@@ -360,13 +364,14 @@
     "steps": [
       {
         "title": "En tu pantalla de bloqueo",
-        "body": "Mantén presionada tu pantalla de bloqueo, toca Personalizar y luego Pantalla de bloqueo. Toca la zona bajo el reloj y elige Running Coach."
+        "body": "Mantén presionada tu pantalla de bloqueo, toca Personalizar y luego Pantalla de bloqueo. Toca la zona bajo el reloj, elige Running Coach y toca OK. Si la zona está llena, quita antes un widget."
       },
       {
         "title": "En tu pantalla de inicio",
-        "body": "Mantén presionado un espacio vacío, toca Editar o + arriba y luego Añadir widget. Busca Running Coach y elige un tamaño."
+        "body": "Mantén presionado un espacio vacío. Toca Editar y luego Añadir widget (en un iPhone más antiguo, toca +). Busca Running Coach, elige un tamaño, toca Añadir widget y luego OK."
       }
     ],
-    "sizeHintIos": "En la pantalla de inicio, los tamaños grandes muestran más: un consejo, el botón de empezar, lo que viene. La pantalla de bloqueo muestra la versión corta."
+    "sizeHintIos": "En la pantalla de inicio, los tamaños grandes muestran más: un consejo, el botón de empezar, lo que viene. La pantalla de bloqueo muestra la versión corta.",
+    "reminderNoteIos": "¿Quieres tener tu plan a la vista sin notificaciones? Mira Ajustes › Widgets."
   }
 }

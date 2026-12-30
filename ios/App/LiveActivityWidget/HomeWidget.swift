@@ -34,7 +34,8 @@ struct HomeWidgetDay: Decodable {
     let runsLeft: Int?
     let target: String?
 
-    var isRun: Bool { stats?.isEmpty == false || effort != nil }
+    // A day whose title is a short size ("5 km"), not a phrase: `kind` then belongs beside it.
+    var isRun: Bool { ["run", "race", "open", "done"].contains(state ?? "") || stats?.isEmpty == false || effort != nil }
     var url: URL? { HomeWidgetShared.tapURL(state: state ?? "stale", target: target ?? "home", line: line) }
     var ctaURL: URL? { HomeWidgetShared.tapURL(state: state ?? "stale", target: ctaTarget ?? target ?? "home", line: line) }
 }
@@ -49,12 +50,19 @@ struct HomeWidgetPayload: Decodable {
 enum HomeWidgetPick {
     static let version = 1
 
-    static func dayString(_ date: Date, _ calendar: Calendar = .current) -> String {
+    // The payload's dates are Gregorian, whatever calendar the phone is set to.
+    static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+
+    static func dayString(_ date: Date, _ calendar: Calendar = HomeWidgetPick.calendar) -> String {
         let c = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 
-    static func date(_ day: String, _ calendar: Calendar = .current) -> Date? {
+    static func date(_ day: String, _ calendar: Calendar = HomeWidgetPick.calendar) -> Date? {
         let parts = day.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
@@ -68,7 +76,7 @@ enum HomeWidgetPick {
     }
 
     // The baked day for `date`, else the `after` rotation, else nil. Mirrors HomeWidgetStore.kt.
-    static func entry(_ payload: HomeWidgetPayload?, on date: Date, _ calendar: Calendar = .current) -> HomeWidgetDay? {
+    static func entry(_ payload: HomeWidgetPayload?, on date: Date, _ calendar: Calendar = HomeWidgetPick.calendar) -> HomeWidgetDay? {
         guard let payload = payload else { return nil }
         let day = dayString(date, calendar)
         if let baked = payload.days?.first(where: { $0.date == day }) { return baked }
@@ -108,9 +116,13 @@ struct HomeWidgetProvider: TimelineProvider {
 
     // One entry per day, switching at local midnight; the app reloads it whenever the plan changes.
     func getTimeline(in context: Context, completion: @escaping (Timeline<HomeWidgetTimelineEntry>) -> Void) {
-        let calendar = Calendar.current
-        let payload = HomeWidgetPick.payload(HomeWidgetShared.readPayload())
+        let calendar = HomeWidgetPick.calendar
         let now = Date()
+        // Nothing readable (signed out, or the store not reachable yet): look again soon.
+        guard let payload = HomeWidgetPick.payload(HomeWidgetShared.readPayload()) else {
+            let entry = HomeWidgetTimelineEntry(date: now, day: HomeWidgetPick.neutral)
+            return completion(Timeline(entries: [entry], policy: .after(now.addingTimeInterval(3600))))
+        }
         let today = calendar.startOfDay(for: now)
         var entries: [HomeWidgetTimelineEntry] = []
         for offset in 0..<HomeWidgetProvider.daysAhead {
@@ -144,7 +156,7 @@ enum HomeWidgetPalette {
 private extension View {
     // iOS 17 draws the background itself and adds the margins; before it, the view does both.
     @ViewBuilder func homeWidgetGround(_ color: Color?) -> some View {
-        if #available(iOSApplicationExtension 17.0, *) {
+        if #available(iOS 17.0, *) {
             containerBackground(for: .widget) {
                 if let color = color { color } else { Color.clear }
             }
@@ -158,6 +170,7 @@ private extension View {
 
 struct HomeWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var rendering
     let day: HomeWidgetDay
 
     var body: some View {
@@ -215,62 +228,116 @@ struct HomeWidgetView: View {
     }
 
     @ViewBuilder private var home: some View {
-        let large = family == .systemLarge
-        let small = family == .systemSmall
-        VStack(alignment: .leading, spacing: 3) {
-            Text(day.label)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(day.amber == true ? HomeWidgetPalette.amber : HomeWidgetPalette.label(day.tint))
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            Text(day.title)
-                .font(.system(size: day.isRun ? (large ? 40 : 32) : (small ? 17 : 22), weight: .bold))
-                .foregroundColor(.white)
-                .lineLimit(day.isRun ? 1 : 3)
-                .minimumScaleFactor(0.6)
-            if let kind = day.kind {
-                Text(kind).font(.system(size: 14)).foregroundColor(.white).lineLimit(small ? 2 : 1).minimumScaleFactor(0.8)
-            }
-            ForEach(Array((day.stats ?? []).prefix(small ? 1 : 2).enumerated()), id: \.offset) { _, stat in
-                statLine(stat, small: small)
-            }
-            if let effort = day.effort, (1...5).contains(effort) { dots(effort) }
-            if !small, let phrase = day.phrase {
-                Text(phrase).font(.system(size: 13)).foregroundColor(.white.opacity(0.85)).lineLimit(2).minimumScaleFactor(0.85)
-            }
-            if !small, let cta = day.cta, let url = day.ctaURL {
-                Link(destination: url) {
-                    Text(cta)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(HomeWidgetPalette.ctaText)
-                        .lineLimit(1)
-                        .padding(.vertical, 7)
-                        .padding(.horizontal, 14)
-                        .frame(maxWidth: large ? .infinity : nil)
-                        .background(Capsule().fill(HomeWidgetPalette.cta))
-                }
-                .frame(maxWidth: .infinity, alignment: large ? .center : .trailing)
-                .padding(.top, 2)
-            }
-            if large {
-                ForEach(Array((day.upcoming ?? []).prefix(2).enumerated()), id: \.offset) { _, next in
-                    HStack(spacing: 6) {
-                        Circle().fill(HomeWidgetPalette.label(next.tint)).frame(width: 7, height: 7)
-                        Text(next.day).font(.system(size: 13)).foregroundColor(.white.opacity(0.7))
-                        Text(next.text).font(.system(size: 13)).foregroundColor(.white).lineLimit(1)
-                    }
-                    .padding(.top, 2)
-                }
-                if let footer = day.footer {
-                    Text(footer).font(.system(size: 12)).foregroundColor(.white.opacity(0.7)).lineLimit(1).padding(.top, 2)
-                }
+        switch family {
+        case .systemSmall: small
+        case .systemLarge: large
+        default: medium
+        }
+    }
+
+    private var label: some View {
+        Text(day.label)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundColor(day.amber == true ? HomeWidgetPalette.amber : HomeWidgetPalette.label(day.tint))
+            .lineLimit(1)
+            .widgetAccentable()
+    }
+
+    private func title(run: CGFloat, phrase: CGFloat, lines: Int) -> some View {
+        Text(day.title)
+            .font(.system(size: day.isRun ? run : phrase, weight: .bold))
+            .foregroundColor(.white)
+            .lineLimit(day.isRun ? 1 : lines)
+            .minimumScaleFactor(0.6)
+    }
+
+    private func kind(lines: Int) -> some View {
+        Text(day.kind ?? "").font(.system(size: 14)).foregroundColor(.white).lineLimit(lines).minimumScaleFactor(0.8)
+    }
+
+    private func phrase(lines: Int) -> some View {
+        Text(day.phrase ?? "").font(.system(size: 13)).foregroundColor(.white.opacity(0.85)).lineLimit(lines).minimumScaleFactor(0.85)
+    }
+
+    // Outside full colour the system flattens every colour to one tint: keep the label readable.
+    @ViewBuilder private func cta(wide: Bool) -> some View {
+        if let cta = day.cta, let url = day.ctaURL {
+            let full = rendering == .fullColor
+            Link(destination: url) {
+                Text(cta)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(full ? HomeWidgetPalette.ctaText : .white)
+                    .lineLimit(1)
+                    .padding(.vertical, wide ? 7 : 5)
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: wide ? .infinity : nil)
+                    .background(Capsule().fill(full ? HomeWidgetPalette.cta : Color.white.opacity(0.2)))
             }
         }
     }
 
-    private func statLine(_ stat: HomeWidgetStat, small: Bool) -> some View {
-        var text = Text(stat.value).font(.system(size: small ? 14 : 15, weight: .bold)).foregroundColor(.white)
-        if let caption = stat.caption, !small {
+    // One tap area, so no button: label, the size, the kind, one stat.
+    private var small: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            label
+            Spacer(minLength: 0)
+            title(run: 32, phrase: 17, lines: 3)
+            if day.kind != nil { kind(lines: day.isRun ? 1 : 2) }
+            if let stat = day.stats?.first { statLine(stat, caption: (stat.value + (stat.caption ?? "")).count <= 14) }
+            if let effort = day.effort, (1...5).contains(effort) { dots(effort) }
+        }
+    }
+
+    // About 116pt of height on the smallest iPhone: the button shares the label's row.
+    private var medium: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .center, spacing: 8) {
+                label
+                Spacer(minLength: 0)
+                cta(wide: false)
+            }
+            Spacer(minLength: 0)
+            title(run: 32, phrase: 22, lines: 2)
+            if day.kind != nil { kind(lines: 1) }
+            if day.stats?.isEmpty == false || day.effort != nil {
+                HStack(spacing: 8) {
+                    if let stat = day.stats?.first { statLine(stat, caption: true) }
+                    if let effort = day.effort, (1...5).contains(effort) { dots(effort) }
+                }
+            } else if day.phrase != nil {
+                phrase(lines: 1)
+            }
+        }
+    }
+
+    private var large: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            label
+            title(run: 40, phrase: 24, lines: 3)
+            if day.kind != nil { kind(lines: 2) }
+            ForEach(Array((day.stats ?? []).prefix(2).enumerated()), id: \.offset) { _, stat in
+                statLine(stat, caption: true)
+            }
+            if let effort = day.effort, (1...5).contains(effort) { dots(effort) }
+            if day.phrase != nil { phrase(lines: 2) }
+            Spacer(minLength: 0)
+            cta(wide: true)
+            ForEach(Array((day.upcoming ?? []).prefix(2).enumerated()), id: \.offset) { _, next in
+                HStack(spacing: 6) {
+                    Circle().fill(HomeWidgetPalette.label(next.tint)).frame(width: 7, height: 7)
+                    Text(next.day).font(.system(size: 13)).foregroundColor(.white.opacity(0.7))
+                    Text(next.text).font(.system(size: 13)).foregroundColor(.white).lineLimit(1)
+                }
+            }
+            if let footer = day.footer {
+                Text(footer).font(.system(size: 12)).foregroundColor(.white.opacity(0.7)).lineLimit(1)
+            }
+        }
+    }
+
+    private func statLine(_ stat: HomeWidgetStat, caption show: Bool) -> some View {
+        var text = Text(stat.value).font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+        if let caption = stat.caption, show {
             text = text + Text(" " + caption).font(.system(size: 12)).foregroundColor(.white.opacity(0.7))
         }
         return text.lineLimit(1).minimumScaleFactor(0.75)

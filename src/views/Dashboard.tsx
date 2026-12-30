@@ -44,6 +44,7 @@ import { watchConnectDue } from "../utils/watchConnectNudge";
 import { WidgetInviteCard } from "../components/WidgetInviteCard";
 import { homeWidgetStatus, widgetInviteSeen, widgetLadderSince, widgetSupported } from "../widget/homeWidget";
 import { widgetInviteDue } from "../utils/widgetInvite";
+import { isIos } from "../native";
 import { prefsFrom } from "../utils/sessionReminders";
 import { importProviders } from "../imports/registry";
 import { GroupNewsCard } from "../components/races/GroupNewsCard";
@@ -650,7 +651,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
       )}
       {slot === "widgetInvite" && (
         <WidgetInviteCard onClose={() => setWidgetInvite(false)} onManual={() => openSettings("widget")}
-          onDismiss={() => showToast(t("dashboard.widgetInvite.toast"))}/>
+          onDismiss={() => showToast(t(isIos ? "dashboard.widgetInvite.toastIos" : "dashboard.widgetInvite.toast"))}/>
       )}
       {slot === "garminIntro" && saveSettings && (
         <GarminIntroCard

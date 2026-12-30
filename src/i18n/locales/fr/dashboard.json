@@ -151,6 +151,9 @@
     "body": "Vois ce qui t'attend sans ouvrir l'appli.",
     "cta": "Ajouter le widget",
     "dismiss": "Pas maintenant",
-    "toast": "Tu le trouveras dans Réglages › Widget d'écran d'accueil"
+    "toast": "Tu le trouveras dans Réglages › Widget d'écran d'accueil",
+    "titleIos": "Ta prochaine sortie, sur ton écran verrouillé",
+    "ctaIos": "Montre-moi comment",
+    "toastIos": "Tu le trouveras dans Réglages › Widgets"
   }
 }
