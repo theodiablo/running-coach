@@ -1,9 +1,10 @@
 # Home-screen and lock-screen widget
 
-**Status: the Android home-screen widget is built; iPhone (home and lock
-screen) is design only.** Decided by the maintainer on 2026-12-28 after a
-design round and a copy review. "How it is built" at the end holds the Android
-implementation and what it leaves out.
+**Status: the Android home-screen widget is built and seen on a phone; the
+iPhone widget (home and lock screen) is built and not yet seen on a device.**
+Decided by the maintainer on 2026-12-28 after a design round and a copy review.
+"How it is built" at the end holds the Android implementation, "iPhone" the
+iOS one, and what each leaves out.
 
 ## Why
 
@@ -122,7 +123,8 @@ Copy rules, on top of `docs/motivation.md`'s:
   the first saved run, or, for a runner with a plan and reminders on who has
   not run, at the latest when reminders move to the smaller ask.
 - Android places the widget through the system's pin dialog. iOS has no such
-  API, so a sheet teaches the steps, lock screen first.
+  API, so the Settings page teaches the steps, lock screen first, and the
+  card's button opens that page.
 - "Not now" removes the card for good and says where the widget lives. The way
   back is a permanent Settings page (previews, the same Add flow), named in the
   notification settings too, and the phone's own widget list.
@@ -203,7 +205,7 @@ today's entry and draws it.
   storage, never synced, never sent) and reshuffled each time it runs out.
 - **The seam is `src/widget/`**: `homeWidget.ts` wraps the `HomeWidget` plugin
   (`setPayload`, `clear`, `status`, `requestPin`, the `widgetTap` event) and is
-  a no-op off Android. `RunningCoach` syncs on the same triggers as reminders
+  a no-op off Android and iPhone (`widgetSupported`). `RunningCoach` syncs on the same triggers as reminders
   and clears on sign-out: the payload quotes the account's plan and outlives the
   session.
 - **Native** (`android/.../HomeWidget*.kt`): the payload is one JSON string in
@@ -249,7 +251,79 @@ today's entry and draws it.
 
 - **The night-before question** ("When will you go?", the picked time): the app
   has no sheet to pick a time in. A rest day names the next session instead.
-- **iPhone**, home and lock screen.
 - **Wallpaper tinting** (Android's themed widgets): the run's colour is the
   design.
 - Everything under "Follow-ups".
+
+## iPhone
+
+**Not seen on a device yet.** Nothing here can be compiled or run outside
+macOS: the `ios-pr` workflow compiles it for the Simulator, and a TestFlight
+tester looks at it after `/ship`.
+
+### The platform's rules
+
+From Apple's WidgetKit documentation (developer.apple.com/documentation/widgetkit)
+and the iPhone User Guide (support.apple.com/guide/iphone):
+
+- **The system picks the size, in families.** Home screen: `systemSmall`
+  (a square, two icons wide), `systemMedium` (four wide, same height),
+  `systemLarge` (four wide, twice as tall). Lock screen: `accessoryRectangular`
+  (about three text lines), `accessoryCircular`, and `accessoryInline` (one
+  line of text above the clock). The runner picks the family in the widget
+  gallery; a widget cannot be resized by dragging before iOS 18.
+- **A widget is a separate process that only draws.** It gets a timeline of
+  dated entries and the system shows each at its date. It cannot run the app's
+  code, so the app shares data through an App Group's `UserDefaults`.
+- **Reloads are budgeted** (a few dozen a day) except those the app asks for
+  while it is in the foreground (`WidgetCenter.reloadTimelines`).
+- **The lock screen draws every widget in one colour** ("vibrant" rendering),
+  and the home screen can too (tinted, iOS 18). `widgetAccentable()` marks what
+  takes the accent.
+- **Taps:** the whole widget opens the app with `widgetURL`. `Link` adds
+  separate tap areas on medium and large only; small and the lock-screen
+  families have one. Buttons that act without opening the app need iOS 17.
+- **From iOS 17 the system owns the background and the margins**
+  (`containerBackground(for: .widget)`); a widget that skips it shows an error
+  in place of its content. On iOS 16 the view pads and fills itself.
+- **No API places a widget.** Lock screen: touch and hold it, Customize, Lock
+  Screen, then the row under the clock. Home screen: touch and hold an empty
+  spot, Edit (iOS 18; a + before), Add Widget.
+- **App Groups are a capability of both App IDs** (the app and the extension),
+  granted in the Developer portal and carried by each provisioning profile;
+  both targets declare the group in their entitlements.
+
+### How it is built
+
+- **One widget, six families**, added to the existing extension
+  (`ios/App/LiveActivityWidget/HomeWidget.swift`, next to the Live Activity).
+  The home-screen families draw the same entry as Android: small shows the
+  label, the title, the kind and one stat; medium adds the phrase and the Start
+  button; large adds what comes next and the footer. SwiftUI fits the text
+  itself (line limits and scaling), so there is no row-fitting code.
+- **Lock screen:** the rectangle is three short lines (label, "5 km · Easy
+  run", the first stat; a day without a run gets its phrase over two lines).
+  The circle is the runs left before the race (`runsLeft` on the entry), or a
+  runner. The line above the clock is "5 km · Easy run" or the day's phrase.
+- **The payload is the same JSON string** as Android's, written by the
+  `HomeWidget` plugin (`ios/App/App/HomeWidgetPlugin.swift`) into the App
+  Group `group.solutions.camboulive.run`. The timeline holds one entry per day
+  for 14 days, switching at local midnight, picked the way `HomeWidgetStore.kt`
+  picks (the baked day, else the `after` rotation); the app reloads it on every
+  sync and on sign-out. An unreadable payload shows "Open Running Coach".
+- **A tap** opens `solutions.camboulive.run://widget/<state>/<target>[/<line>]`.
+  `SceneDelegate` hands it to the plugin (`widgetTap`, held until the bridge
+  has loaded on a cold start) and keeps it from Capacitor's `appUrlOpen`; the
+  path has no query, so the auth classifier reads it as nothing if it ever
+  gets there. From then on it is the Android path: routing, the one-minute
+  rule, the weekly count.
+- **`status()` counts placed widgets** (`getCurrentConfigurations`, lock screen
+  included); `requestPin` always answers false, so the invitation card opens
+  the Settings page.
+- **Tests:** `src/utils/homeWidgetIos.test.ts` pins what the Swift side copies
+  from the contract (states, lines, targets, tints, version, the group in both
+  entitlements). The drawing itself is checked on a device.
+
+**Left out:** buttons that act without opening the app (iOS 17), StandBy and
+Apple Watch layouts, and a localized widget-gallery name beyond the three
+languages picked from the phone's language.

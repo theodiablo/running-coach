@@ -623,7 +623,7 @@ writes; the safety detectors read it, so reword it only with
 - `docs/social.md` — social features: what is decided, what is rejected and why (rankings, leaderboards).
 - `docs/link-source.md` — which link brought a new runner: anonymous monthly count, Play install referrer, web stash.
 - `docs/share-card.md` — post-run share card: Canvas 2D rendering, pre-selection, route masking, web/native sharing, analytics.
-- `docs/home-widget.md` — home-screen widget (Android built; iPhone and lock screen design only): the look, what each state says, the come-back lines, the invitation, tap counts, the payload contract and native refresh, follow-ups.
+- `docs/home-widget.md` — home-screen and lock-screen widget (Android and iPhone built): the look, what each state says, the come-back lines, the invitation, tap counts, the payload contract and native refresh, follow-ups.
 - `docs/share-moments.md` — sharing beyond one run: badge and stats cards, the year-in-review story, the builder shell they share.
 - `docs/share-link.md` — the address on every card and the public `/c/<token>` page: storage, `c`, `share-card-publish`, threat model.
 - `docs/races.md` — race catalogue (server-side search, filters, race page and goals), contributions, badges.

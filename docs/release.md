@@ -556,6 +556,16 @@ the capability; `ios-appstore-profile.mjs` preflights that, since a profile
 minted without it fails the archive with a bare "doesn't match the entitlements
 file".
 
+**App Group (the home and lock-screen widget).** The app and its widget
+extension share `group.solutions.camboulive.run` (`docs/home-widget.md`,
+"iPhone"). Once, in the Developer portal: Identifiers, the + button, App
+Groups, create that group; then on BOTH App IDs (`solutions.camboulive.run`
+and `solutions.camboulive.run.widgets`) tick App Groups, press Configure and
+tick the group. The App Store Connect API cannot do this. The profile script
+preflights the capability on both identifiers; it cannot see whether the group
+itself was ticked, which shows up as the same "doesn't match the entitlements
+file" at archive time.
+
 ### One-time setup (outside this repo)
 
 - Apple Developer → Identifiers: the App ID `solutions.camboulive.run` with

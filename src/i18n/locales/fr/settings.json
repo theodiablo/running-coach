@@ -353,6 +353,20 @@
         "body": "Si tu manques quelques sorties, il demande moins. Il ne tient jamais les comptes."
       }
     ],
-    "sizeHint": "Les plus grands en montrent plus, selon la place : un conseil, le bouton Démarrer, la suite."
+    "sizeHint": "Les plus grands en montrent plus, selon la place : un conseil, le bouton Démarrer, la suite.",
+    "introIos": "Sur ton écran verrouillé ou ton écran d'accueil. Pas besoin d'ouvrir l'appli, et rien à faire disparaître.",
+    "addedIos": "Il est sur ton iPhone.",
+    "howTitle": "Comment l'ajouter",
+    "steps": [
+      {
+        "title": "Sur ton écran verrouillé",
+        "body": "Appuie longuement sur ton écran verrouillé, touche Personnaliser, puis Écran verrouillé. Touche la zone sous l'horloge et choisis Running Coach."
+      },
+      {
+        "title": "Sur ton écran d'accueil",
+        "body": "Appuie longuement sur un endroit vide, touche Modifier ou + en haut, puis Ajouter un widget. Cherche Running Coach et choisis une taille."
+      }
+    ],
+    "sizeHintIos": "Sur l'écran d'accueil, les grandes tailles en montrent plus : un conseil, le bouton pour démarrer, la suite. L'écran verrouillé affiche la version courte."
   }
 }

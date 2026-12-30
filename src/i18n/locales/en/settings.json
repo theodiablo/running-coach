@@ -353,6 +353,20 @@
         "body": "Miss a few runs and it asks for less. It never keeps score."
       }
     ],
-    "sizeHint": "Bigger sizes show more, as space allows: a tip, the Start button, what comes next."
+    "sizeHint": "Bigger sizes show more, as space allows: a tip, the Start button, what comes next.",
+    "introIos": "On your lock screen or your home screen. No need to open the app, and nothing to dismiss.",
+    "addedIos": "It's on your iPhone.",
+    "howTitle": "How to add it",
+    "steps": [
+      {
+        "title": "On your lock screen",
+        "body": "Touch and hold your lock screen, tap Customize, then Lock Screen. Tap the row under the clock and pick Running Coach."
+      },
+      {
+        "title": "On your home screen",
+        "body": "Touch and hold an empty spot, tap Edit or + at the top, then Add Widget. Find Running Coach and pick a size."
+      }
+    ],
+    "sizeHintIos": "On the home screen, bigger sizes show more: a tip, the Start button, what comes next. The lock screen shows the short version."
   }
 }

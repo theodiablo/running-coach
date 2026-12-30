@@ -47,6 +47,8 @@ export type WidgetEntry = {
   upcoming?: WidgetUpcoming[];
   // Large: "28 runs left", or the week number.
   footer?: string;
+  // The iPhone lock-screen circle: runs left before the race, as a number.
+  runsLeft?: number;
   target: WidgetTarget;
 };
 

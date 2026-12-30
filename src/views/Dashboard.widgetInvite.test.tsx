@@ -13,6 +13,7 @@ beforeEach(() => {
 vi.mock("../native", () => ({ isNative: true, isAndroid: true, isIos: false, platform: "android" }));
 vi.mock("../telemetry", () => ({ track: vi.fn() }));
 vi.mock("../widget/homeWidget", () => ({
+  widgetSupported: true,
   widgetInviteSeen: () => widget.seen,
   markWidgetInviteSeen: widget.mark,
   requestWidgetPin: widget.request,

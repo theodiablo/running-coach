@@ -13,14 +13,14 @@ describe.each([["Monday", "2026-03-09"], ["midweek", "2026-03-12"]])("widgetInvi
   const sess = (n: number): PlanSession => ({ id: "s" + n, date: addDays(today, n), type: "EASY", desc: "", km: 5, pace: 360, done: false }) as PlanSession;
   const planOf = (...days: number[]) => ({ weeks: [{ weekNumber: 1, startDate: addDays(today, -30), phase: "BASE", sessions: days.map(sess) }] }) as unknown as Plan;
   const base = () => ({
-    android: true, seen: false, count: 0, recorderOpen: false, runs: [{ date: today, type: "EASY", km: 5 }],
+    supported: true, seen: false, count: 0, recorderOpen: false, runs: [{ date: today, type: "EASY", km: 5 }],
     plan: null as Plan | null, remindersOn: false, today, since: addDays(today, -14), imports: false,
   });
 
   it("is due after the first run", () => expect(widgetInviteDue(base())).toBe(true));
 
   it.each([
-    ["off Android", { android: false }],
+    ["where no widget exists", { supported: false }],
     ["already seen", { seen: true }],
     ["already placed", { count: 1 }],
     ["count unknown", { count: null }],

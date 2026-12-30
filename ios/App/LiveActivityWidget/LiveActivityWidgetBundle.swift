@@ -7,5 +7,6 @@ import SwiftUI
 struct LiveActivityWidgetBundle: WidgetBundle {
     var body: some Widget {
         RunLiveActivityWidget()
+        HomeWidget()
     }
 }

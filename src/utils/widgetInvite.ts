@@ -2,7 +2,7 @@ import { sessionRungs } from "./sessionReminders";
 import type { Plan, Run } from "../types";
 
 type WidgetInviteInput = {
-  android: boolean;
+  supported: boolean;
   seen: boolean;
   // Widgets already on the home screen; null = not known.
   count: number | null;
@@ -17,8 +17,8 @@ type WidgetInviteInput = {
 
 // Home's one-time widget invitation (docs/home-widget.md, "The invitation"): after the first run, or for a
 // runner who has not started, once the reminders reach the smaller ask.
-export function widgetInviteDue({ android, seen, count, recorderOpen, runs, plan, remindersOn, today, since, imports }: WidgetInviteInput): boolean {
-  if (!android || seen || count !== 0 || recorderOpen) return false;
+export function widgetInviteDue({ supported, seen, count, recorderOpen, runs, plan, remindersOn, today, since, imports }: WidgetInviteInput): boolean {
+  if (!supported || seen || count !== 0 || recorderOpen) return false;
   if (runs.length) return true;
   if (!plan || !remindersOn) return false;
   const next = plan.weeks.flatMap(w => w.sessions)

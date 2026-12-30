@@ -13,8 +13,7 @@ import { PremiumPage } from "./settings/PremiumPage";
 import { PublicNamePage } from "./settings/PublicNamePage";
 import { SharedCardsPage } from "./settings/SharedCardsPage";
 import { HomeWidgetPage } from "./settings/HomeWidgetPage";
-import { isAndroid } from "../native";
-import type { HomeWidgetInput } from "../widget/homeWidget";
+import { widgetSupported, type HomeWidgetInput } from "../widget/homeWidget";
 import { prefetchCloudStatus } from "../imports/cloudStatus";
 import { track } from "../telemetry";
 import { listMyCards, shareLinksOn } from "../share/shareLinkPublish";
@@ -171,7 +170,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
             <PremiumPage premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium} source={initialPage === "premium" ? "teaser" : "hub"}/>
           )}
           {page === "help" && <HelpPage settings={settings}/>}
-          {page === "widget" && isAndroid && widgetInput && <HomeWidgetPage input={widgetInput}/>}
+          {page === "widget" && widgetSupported && widgetInput && <HomeWidgetPage input={widgetInput}/>}
         </SubPage>
       )}
     </div>
