@@ -143,7 +143,55 @@ select rolname, rolbypassrls, rolcanlogin from pg_roles where rolname = 'db_back
 
 Backups are plain SQL. Prefer the narrowest restore that fixes the problem.
 
-### One user's row (the common case)
+### The restore workflow (one account, one key)
+
+`.github/workflows/db-restore.yml` puts **one key** of **one account's** blob
+back from a backup (`rc_races`, `rc_runs`, ...), without anyone downloading a
+dump. Two modes: `add-missing` keeps what the account holds now and adds the
+items only the backup has (races by edition, runs by id, stretch entries);
+`replace` puts the backup's value back whole (the only mode for the plan,
+settings and coach memory). It is a dry run unless `apply` is ticked, and it
+writes only onto the row it read, so close the app on every device first: a
+save in between makes the run fail rather than overwrite it. The logic is
+`scripts/db-restore.mjs` (`src/dbRestore.test.ts`).
+
+**The repository is public, and so are its logs.** The account is therefore
+never an input: it is the `RESTORE_USER_ID` secret, masked everywhere. The job
+prints counts and the backup's name only, discards psql's stderr (an error can
+quote the statement), uploads no artifact and deletes its working copy.
+
+**Who can run it.** The job runs for the repository owner only, from `main`
+only, and waits for the `restore` environment's required reviewer. Its three
+secrets live in that environment, and the AWS role trusts that environment
+alone. This is the one place a CI job reads a dump (`infra/README.md`, "The
+restore role").
+
+One-time setup:
+
+1. `cd infra/restore && terraform init && terraform apply` from a workstation
+   (CI never applies this root).
+2. GitHub, Settings, Environments, `restore`: required reviewer = you, with
+   "Prevent self-review" off; deployment branches = `main` only.
+3. Merge the PR, so `db_restore` exists, then set its password once
+   (`alter role db_restore with password '<generated>';`). It can read and
+   update `app_state` and nothing else.
+4. Secrets of the `restore` environment:
+   ```bash
+   gh secret set AWS_RESTORE_ROLE_ARN    --env restore --body "$(terraform -chdir=infra/restore output -raw restore_role_arn)"
+   gh secret set SUPABASE_DB_RESTORE_URL --env restore \
+     --body 'postgresql://db_restore.jpnxghiyjpuqnznxyfaf:<password>@aws-1-eu-central-2.pooler.supabase.com:5432/postgres'
+   ```
+
+It also reads the repository-level `AWS_REGION` and `BACKUP_S3_BUCKET` the
+backup already uses. What a run shows publicly is its inputs, the backup's
+name, a count ("would add 3 item(s)") and whether it wrote: never whose.
+Restore `rc_runs` before `rc_plan`, or a restored session can point at a run
+that is gone.
+
+Each restore: `gh secret set RESTORE_USER_ID --env restore --body '<user-uuid>'`,
+run the workflow as a dry run, read the summary, run it again with `apply`.
+
+### One user's row by hand
 
 Do this instead of a full restore whenever a single account is affected. Pull
 the backup, extract that user's blob, and write it back:
