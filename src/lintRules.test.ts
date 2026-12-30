@@ -207,6 +207,14 @@ tester.run("seams/app-state-through-db", seams.rules["app-state-through-db"]!, {
   ],
 });
 
+tester.run("seams/store-writes-through-writer", seams.rules["store-writes-through-writer"]!, {
+  valid: ['store.set("rc_runs", runs);', 'db.get("rc_runs");', 'cache.set("a", 1);'],
+  invalid: [
+    { code: 'db.set("rc_runs", runs);', errors: [{ messageId: "seam" }] },
+    { code: "const { set } = db; set(k, v);", errors: [{ messageId: "seam" }] },
+  ],
+});
+
 tester.run("no-plugin-proxy-promise", rule("no-plugin-proxy-promise"), {
   valid: [
     'export const get = () => import("@capacitor/share").then(m => ({ plugin: m.Share }));',
@@ -329,6 +337,7 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("scripts/n.mjs", "export const a = undefinedThing;"), "eslint/no-undef"],
     [probe("src/RunningCoach.tsx", 'import { lazy } from "react"; export const C = lazy(() => import("./x"));'), "seams/lazy-through-surfaces"],
     [probe("src/utils/as.ts", 'declare const s: { from(t: string): unknown }; export const r = s.from("app_state");'), "seams/app-state-through-db"],
+    [probe("src/utils/sw2.ts", 'declare const db: { set(k: string, v: unknown): void }; db.set("rc_runs", []);'), "seams/store-writes-through-writer"],
     [probe("src/utils/px.ts", 'export const g = () => import("@capacitor/share").then(m => m.Share);'), "local/no-plugin-proxy-promise"],
     [probe("src/views/Ic.tsx", 'import { X } from "lucide-react"; export const I = () => <button><X/></button>;'), "local/icon-button-label"],
     [probe("src/utils/fp.ts", "export async function a() {}\nexport function b() { a(); }"), "typescript/no-floating-promises"],
@@ -358,6 +367,7 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/lazySurfaces.ts", 'import { lazy } from "react"; export const C = lazy(() => import("./x"));'), "seams/lazy-through-surfaces"],
     [probe("src/modals/FooGate.tsx", 'import { lazy } from "react"; export const C = lazy(() => import("./x"));'), "seams/lazy-through-surfaces"],
     [probe("src/db.ts", 'declare const s: { from(t: string): unknown }; export const r = s.from("app_state");'), "seams/app-state-through-db"],
+    [probe("src/utils/sw3.test.ts", 'declare const db: { set(k: string, v: unknown): void }; db.set("rc_runs", []);'), "seams/store-writes-through-writer"],
     [probe("src/utils/url.test.ts", 'export const u = "javascript:alert(1)";'), "eslint/no-script-url"],
     [probe("src/utils/thrown.test.ts", 'export const f = () => { throw "x"; };'), "typescript/only-throw-error"],
     [probe("src/utils/fc.test.ts", 'import * as fc from "fast-check"; fc.assert(fc.property(fc.nat(), n => { if (n < 0) throw new Error("x"); }));'), "typescript/no-floating-promises"],

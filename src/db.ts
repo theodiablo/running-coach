@@ -85,7 +85,10 @@ export function subscribeStoreRefresh(cb: StoreRefreshListener) {
 // Whether the UI now reflects the cache.
 const notifyRefresh = (reason: RefreshReason): boolean => {
   let remounted = true;
-  refreshListeners.forEach(cb => { try { if (cb(reason) === false) remounted = false; } catch { /* listener's problem */ } });
+  // A listener that threw did not remount: treat it as one that kept its hub.
+  refreshListeners.forEach(cb => { try { if (cb(reason) === false) remounted = false; } catch { remounted = false; } });
+  // The hub about to be replaced must not write over the cache it never saw.
+  if (remounted) generation++;
   return remounted;
 };
 
@@ -144,6 +147,7 @@ export async function initStore(uid: string): Promise<StoreInitResult> {
   // Flush any write still sitting in the debounce buffer before we replace the
   // cache, otherwise a reload would silently discard unsaved changes.
   await flushNow();
+  generation++;
   userId = uid;
   // Drop the outgoing user's data up front. Until the new row lands, the cache
   // must not hold the previous user's blob: with `userId` already switched, any
@@ -386,10 +390,15 @@ export function currentUserId() {
   return userId;
 }
 
+// Bumped whenever the cache is replaced under the hub (a load, a sign-out, a merge that remounts it): what its writer was opened on.
+let generation = 0;
+export const storeGeneration = () => generation;
+
 export function clearStore() {
   // Deliberately does NOT clear the offline mirror: clearStore also runs on transient
   // null-session states of an offline cold start, and wiping it there would destroy the
   // offline boot. App.tsx calls clearOfflineMirror() on an explicit SIGNED_OUT.
+  generation++;
   userId = null;
   cache = {};
   base = {};

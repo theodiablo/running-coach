@@ -15,6 +15,7 @@ vi.mock("./db", () => ({
   currentUserId: () => "test-user",
   flushNow: async () => {},
   isStoreLoaded: () => true,
+  storeGeneration: () => 0,
   isStoreReconciled: () => true,
   subscribeStoreReconciled: () => () => {},
   isCached: () => true,

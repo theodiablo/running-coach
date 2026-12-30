@@ -123,9 +123,15 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   `docs/marketing.md`.
 - **The hub mounts only for the user whose store is loaded** (`storeReadyUid` in
   `App.tsx`, never a sticky boolean: a session that returns after a null one
-  would mount it over the cleared cache), and the boot effect's async callbacks
-  check it is still mounted before any `db.set` (`alive`): a late write from a
-  replaced hub carries the data it booted on.
+  would mount it over the cleared cache), and **it writes the store only through
+  its writer** (`useStoreWriter`, `src/storeWriter.ts`; a bare `db.set` is a lint
+  error). The writer refuses a write once its hub is unmounted or the cache was
+  replaced under it (a load, a merge that remounts), and one that empties a
+  collection the hub held several items of (`{ shrink: true }` is the runner's
+  own restore); a refusal from a mounted hub is reported as a crash event. A hub's async callback still checks `alive` first.
+  `src/db.lifecycle.property.test.ts` replays generated sign-outs, remounts and
+  late callbacks against the real store: extend its hub model with a new kind
+  of write rather than reasoning about it.
 - **One route, no router.** `main.tsx` branches on `/watch/:token` *before*
   `<App/>` mounts, so no auth/store effect runs for a stranger
   (`docs/live-sharing.md`). **Vite's `base` is a property of the deploy; every
@@ -142,7 +148,7 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   reusable widgets in `src/components/`, pure helpers in `src/utils/`.
 - **Persistence:** `db.get/set(STORAGE_KEYS.*)` (`src/db.ts`,
   `src/constants.ts`). Every state change is mirrored to `db` in the same
-  handler that calls `setState`. Writes debounce ~600ms into a single upsert
+  handler that calls `setState` (through the hub's writer, above). Writes debounce ~600ms into a single upsert
   and flush on page hide/unload, one at a time (overlapping upserts on a slow
   link can land out of order). **Two devices can be open at once, so a save never
   overwrites a write it has not seen:** the save is conditional on the row's
@@ -150,7 +156,7 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   verbatim; each device stamps it from its own clock); on a conflict it reads
   the row and three-way merges it (`mergeBlobs`, `src/utils/blobMerge.ts`: runs
   by id, plan sessions by id, runIds released with their run, keys compared
-  order-free since jsonb reorders them), then remounts the app. If the remount
+  order-free since jsonb reorders them, races on the list by edition), then remounts the app. If the remount
   is skipped (a recording), later saves merge against what the UI still shows.
   Every flush attempt first snapshots the cache, with the row it was made on,
   to localStorage (`UNSYNCED_STATE_KEY`); a failed save retries (online

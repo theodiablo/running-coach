@@ -82,4 +82,53 @@ describe("mergeBlobs — real data shapes", () => {
     expect(mergeBlobs({ rc_settings: { a: 1, b: 1 } }, { rc_settings: { a: 2, b: 1 } }, { rc_settings: { a: 1, b: 3 } }).rc_settings)
       .toEqual({ a: 2, b: 3 });
   });
+
+  const part = (editionId: string | null, extra: Record<string, unknown> = {}) => ({ editionId, label: editionId ?? "My 10K", raceDate: "2027-02-21", status: "wishlist", ...extra });
+  const races = (participations: unknown[], extra: Record<string, unknown> = {}) => ({ rc_races: { participations, seenBadges: [], ...extra } });
+
+  it("keeps a race added on each device", () => {
+    const base = races([part("a")]);
+    const merged = mergeBlobs(base, races([part("a"), part("mine")]), races([part("a"), part("theirs"), part(null)])).rc_races as { participations: unknown[] };
+    expect(merged.participations).toEqual([part("a"), part("mine"), part("theirs"), part(null)]);
+  });
+
+  it("keeps a result logged on one device and a removal made on the other", () => {
+    const base = races([part("a"), part("b")]);
+    const local = races([part("a", { status: "done", timeSec: 3000 }), part("b")]);
+    const server = races([part("a")]);
+    expect((mergeBlobs(base, local, server).rc_races as { participations: unknown[] }).participations)
+      .toEqual([part("a", { status: "done", timeSec: 3000 })]);
+  });
+
+  it("with no common ancestor, an empty list on one device erases nothing", () => {
+    const merged = mergeBlobs({}, races([]), races([part("a"), part("b")])).rc_races as { participations: unknown[] };
+    expect(merged.participations).toEqual([part("a"), part("b")]);
+  });
+
+  // A three-way merge cannot tell a seeded [] from a runner who removed everything: the writer's collapse guard does.
+  it("reads an emptied list as removals, and still keeps what the other device added since", () => {
+    const merged = mergeBlobs(races([part("a"), part("b")]), races([]), races([part("a"), part("b"), part("c")])).rc_races as { participations: unknown[] };
+    expect(merged.participations).toEqual([part("c")]);
+  });
+
+  it("merges one race changed on both devices field by field", () => {
+    const merged = mergeBlobs(races([part("a")]), races([part("a", { goalSec: 3000 })]), races([part("a", { status: "done", timeSec: 3100 })])).rc_races as { participations: unknown[] };
+    expect(merged.participations).toEqual([part("a", { goalSec: 3000, status: "done", timeSec: 3100 })]);
+  });
+
+  it("never mixes two outcomes of one race: the local result stands whole", () => {
+    const base = races([part("a", { timeSec: null, runId: null, source: "manual" })]);
+    const local = races([part("a", { status: "skipped", timeSec: null, runId: null, source: "manual" })]);
+    const server = races([part("a", { status: "done", timeSec: 3000, runId: "r1", source: "auto", notes: "windy" })]);
+    expect((mergeBlobs(base, local, server).rc_races as { participations: unknown[] }).participations)
+      .toEqual([part("a", { status: "skipped", timeSec: null, runId: null, source: "manual", notes: "windy" })]);
+  });
+
+  it("merges the seen-badge and thanked sets, and the other race fields as usual", () => {
+    const base = races([], { seenBadges: ["x"], ackVerified: ["r1"], dateAcks: { a: "2027-01-01" } });
+    const local = races([], { seenBadges: ["x", "mine"], ackVerified: ["r1"], dateAcks: { a: "2027-01-01", b: "2027-02-02" } });
+    const server = races([], { seenBadges: ["x", "theirs"], ackVerified: ["r1", "r2"], dateAcks: { a: "2027-01-01" } });
+    expect(mergeBlobs(base, local, server).rc_races).toEqual(
+      { participations: [], seenBadges: ["x", "mine", "theirs"], ackVerified: ["r1", "r2"], dateAcks: { a: "2027-01-01", b: "2027-02-02" } });
+  });
 });
