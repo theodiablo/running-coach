@@ -119,7 +119,11 @@ function Splash() {
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined); // undefined = still resolving
-  const [storeReady, setStoreReady] = useState(false);
+  // The user id whose store is loaded, not a boolean: a session that returns after a null one
+  // (or another account's) must never mount the app over a cleared cache for even one commit.
+  const [storeReadyUid, setStoreReadyUid] = useState<string | null>(null);
+  // Reset during render: the same user signing back in must wait for the store again.
+  if (session === null && storeReadyUid !== null) setStoreReadyUid(null);
   // The user id whose app_state row could not be read, or null. Distinct from
   // "not ready": the store refuses writes until a load succeeds (db.ts), so offer
   // a retry instead of an empty account. Held WITH the user id (like `premium`) so
@@ -535,7 +539,9 @@ export default function App() {
       if (loadedUidRef.current === session.user.id) return; // already loaded
       // Tie telemetry to the Supabase user id (no-op without consent/provider).
       identifyUser(session.user.id);
-      setStoreReady(false);
+      setStoreReadyUid(null);
+      // The cache is being replaced: the user it held is no longer "already loaded".
+      loadedUidRef.current = null;
       void initStore(session.user.id).then((result) => {
         if (cancelled) return;
         if (result === "failed") {
@@ -550,12 +556,10 @@ export default function App() {
         if (result === "slow") emitAuthNotice("app.offline.slowLink");
         loadedUidRef.current = session.user.id;
         setStoreFailedUid(null);
-        setStoreReady(true);
+        setStoreReadyUid(session.user.id);
       });
     } else {
       // Signed out: drop the in-memory store and forget which user it held.
-      // No need to reset storeReady here — we render <LoginScreen/> whenever
-      // there's no session, and the next sign-in resets it before reloading.
       loadedUidRef.current = null;
       resetUser();
       void billingLogOut();
@@ -662,7 +666,7 @@ export default function App() {
       />
     );
   }
-  if (!storeReady) return <Splash />;
+  if (storeReadyUid !== session.user.id) return <Splash />;
   return (
     <>
       <RunningCoach key={storeNonce} onSignOut={signOutFlushed} user={session.user}
