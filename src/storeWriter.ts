@@ -23,8 +23,9 @@ const SIZE: Record<string, (v: unknown) => number> = {
   [STORAGE_KEYS.RACES]: v => len(field(v, "participations")),
   [STORAGE_KEYS.PLAN]: v => len(field(v, "weeks")),
 };
-// Items go one at a time (a deleted run, a removed race): several to none in one write is a
-// hub writing state it never loaded. Settings: an onboarded account never goes back.
+// Items go one at a time (a deleted run, a removed race): several to none in one write is a bug, not
+// a runner. Measured against what this hub read, so it is a second net: a hub that booted on an
+// emptied cache is stopped by the checks in refusal(). Settings: an onboarded account never goes back.
 export function collapses(k: string, prev: unknown, next: unknown): boolean {
   if (k === STORAGE_KEYS.SETTINGS) return field(prev, "onboarded") === true && field(next, "onboarded") !== true;
   const size = SIZE[k];
@@ -34,7 +35,8 @@ export function collapses(k: string, prev: unknown, next: unknown): boolean {
 function report(reason: Refusal, key: string) {
   const err = new Error(`store write refused (${reason}): ${key}`);
   console.error(err.message);
-  if (getCrashConsent()) captureError(err, { reason, key });
+  // A late callback in an unmounted hub is ordinary; the other refusals mean something is wrong.
+  if (reason !== "closed" && getCrashConsent()) captureError(err, { reason, key });
 }
 
 export function openStoreWriter(): StoreWriter & { open(): void; close(): void } {

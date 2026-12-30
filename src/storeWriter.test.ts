@@ -35,16 +35,24 @@ describe("the hub's store writer", () => {
   });
 
   it.each([
-    ["its hub was unmounted", (w: ReturnType<typeof openStoreWriter>) => w.close(), "closed"],
     ["the store is not loaded", () => { h.loaded = false; }, "unloaded"],
     ["the store was loaded again (another account, or the same one)", () => { h.gen = 2; }, "stale"],
   ])("refuses once %s, and reports it", (_label, breakIt, reason) => {
     const w = openStoreWriter();
-    breakIt(w);
+    breakIt();
     expect(w.live()).toBe(false);
     expect(w.set(STORAGE_KEYS.RACES, races(0))).toBe(false);
     expect(h.store).toEqual({});
     expect(h.captured).toEqual([`store write refused (${reason}): ${STORAGE_KEYS.RACES}`]);
+  });
+
+  it("refuses once its hub is unmounted, without filing a crash: a late callback is ordinary", () => {
+    const w = openStoreWriter();
+    w.close();
+    expect(w.live()).toBe(false);
+    expect(w.set(STORAGE_KEYS.RACES, races(0))).toBe(false);
+    expect(h.store).toEqual({});
+    expect(h.captured).toEqual([]);
   });
 
   it("stays dead when it was opened before the store loaded", () => {
@@ -58,7 +66,7 @@ describe("the hub's store writer", () => {
   it("reports nothing to telemetry without crash consent", () => {
     h.crash = false;
     const w = openStoreWriter();
-    w.close();
+    h.gen = 2;
     expect(w.set(STORAGE_KEYS.RUNS, [])).toBe(false);
     expect(h.captured).toEqual([]);
   });

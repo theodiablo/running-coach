@@ -100,9 +100,20 @@ describe("mergeBlobs — real data shapes", () => {
       .toEqual([part("a", { status: "done", timeSec: 3000 })]);
   });
 
-  it("never lets an empty list on one device erase a race the other added", () => {
+  it("with no common ancestor, an empty list on one device erases nothing", () => {
     const merged = mergeBlobs({}, races([]), races([part("a"), part("b")])).rc_races as { participations: unknown[] };
     expect(merged.participations).toEqual([part("a"), part("b")]);
+  });
+
+  // A three-way merge cannot tell a seeded [] from a runner who removed everything: the writer's collapse guard does.
+  it("reads an emptied list as removals, and still keeps what the other device added since", () => {
+    const merged = mergeBlobs(races([part("a"), part("b")]), races([]), races([part("a"), part("b"), part("c")])).rc_races as { participations: unknown[] };
+    expect(merged.participations).toEqual([part("c")]);
+  });
+
+  it("merges one race changed on both devices field by field", () => {
+    const merged = mergeBlobs(races([part("a")]), races([part("a", { goalSec: 3000 })]), races([part("a", { status: "done", timeSec: 3100 })])).rc_races as { participations: unknown[] };
+    expect(merged.participations).toEqual([part("a", { goalSec: 3000, status: "done", timeSec: 3100 })]);
   });
 
   it("merges the seen-badge and thanked sets, and the other race fields as usual", () => {

@@ -22,16 +22,17 @@ const isIdList = (v: unknown): v is Item[] =>
   Array.isArray(v) && v.every(x => isPlain(x) && (typeof x.id === "string" || typeof x.id === "number"));
 
 // Per item: a side's addition or edit survives, a deletion wins only over an item the other side left untouched.
-function mergeByKey<T>(base: T[], local: T[], server: T[], keyOf: (x: T) => string): T[] {
+// `both` settles an item each side changed differently; without it the local one stands.
+function mergeByKey<T>(base: T[], local: T[], server: T[], keyOf: (x: T) => string, both?: (b: T, l: T, s: T) => T): T[] {
   const map = (xs: T[]) => new Map(xs.map(x => [keyOf(x), x]));
   const b = map(base), l = map(local), s = map(server);
   const out: T[] = [];
   for (const id of new Set([...l.keys(), ...s.keys()])) {
-    const li = l.get(id), si = s.get(id), bi = b.get(id);
-    if (!bi) { out.push((li ?? si)!); continue; }
-    if (!li) { if (si && !same(si, bi)) out.push(si); continue; }
-    if (!si) { if (!same(li, bi)) out.push(li); continue; }
-    out.push(same(li, bi) ? si : li);
+    const li = l.get(id) as T, si = s.get(id) as T, bi = b.get(id) as T;
+    if (!b.has(id)) { out.push(l.has(id) ? li : si); continue; }
+    if (!l.has(id)) { if (!same(si, bi)) out.push(si); continue; }
+    if (!s.has(id)) { if (!same(li, bi)) out.push(li); continue; }
+    out.push(same(li, bi) ? si : same(si, bi) || !both ? li : both(bi, li, si));
   }
   return out;
 }
@@ -46,7 +47,9 @@ const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 function mergeRaces(base: Blob, local: Blob, server: Blob): Blob {
   const out = mergeObjects(base, local, server, false);
   if (Array.isArray(local.participations) && Array.isArray(server.participations))
-    out.participations = mergeByKey(asList(base.participations), local.participations, server.participations, raceKey);
+    // A race changed on both devices merges field by field: a result logged here, a goal set there.
+    out.participations = mergeByKey(asList(base.participations), local.participations, server.participations, raceKey,
+      (b, l, s) => (isPlain(b) && isPlain(l) && isPlain(s) ? mergeObjects(b, l, s, false) : l));
   for (const k of ["seenBadges", "ackVerified"])
     if (Array.isArray(local[k]) && Array.isArray(server[k])) out[k] = mergeByKey(asList(base[k]), local[k], server[k], canon);
   return out;

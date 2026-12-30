@@ -86,6 +86,8 @@ export function subscribeStoreRefresh(cb: StoreRefreshListener) {
 const notifyRefresh = (reason: RefreshReason): boolean => {
   let remounted = true;
   refreshListeners.forEach(cb => { try { if (cb(reason) === false) remounted = false; } catch { /* listener's problem */ } });
+  // The hub about to be replaced must not write over the cache it never saw.
+  if (remounted) generation++;
   return remounted;
 };
 
@@ -387,7 +389,7 @@ export function currentUserId() {
   return userId;
 }
 
-// Bumped whenever the cache is replaced (a load, a sign-out): what a hub's writer was opened on.
+// Bumped whenever the cache is replaced under the hub (a load, a sign-out, a merge that remounts it): what its writer was opened on.
 let generation = 0;
 export const storeGeneration = () => generation;
 

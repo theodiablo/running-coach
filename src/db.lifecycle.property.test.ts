@@ -3,8 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import * as fc from "fast-check";
 
 // The store's whole-blob upsert under generated lifecycles: sign-outs, failed reads, hubs
-// mounted over an empty cache, callbacks that fire after their hub is gone. Whatever the
-// order, a race the runner added must still be on the server row.
+// mounted over an empty cache, another device's write, callbacks that fire after their hub is
+// gone. Whatever the order, the server row ends with exactly the races that were added.
 
 type Row = { data: Record<string, unknown>; updated_at: string };
 const h = vi.hoisted(() => ({ rows: new Map<string, { data: Record<string, unknown>; updated_at: string }>(), failReads: false }));
@@ -25,14 +25,14 @@ vi.mock("./supabase", () => ({
             setHeader: () => q,
             maybeSingle: async () => {
               if (h.failReads) throw new Error("network down");
-              return { data: h.rows.get(uid) ?? null, error: null };
+              return { data: structuredClone(h.rows.get(uid) ?? null), error: null };
             },
           };
           return q;
         },
       }),
       upsert: async (row: Row & { user_id: string }) => {
-        h.rows.set(row.user_id, { data: row.data, updated_at: row.updated_at });
+        h.rows.set(row.user_id, { data: structuredClone(row.data), updated_at: row.updated_at });
         return { error: null };
       },
       update: (row: Row) => {
@@ -42,7 +42,7 @@ vi.mock("./supabase", () => ({
           select: async () => {
             const cur = h.rows.get(where.user_id ?? "");
             if (!cur || Date.parse(cur.updated_at) !== Date.parse(where.updated_at ?? "")) return { data: [], error: null };
-            h.rows.set(where.user_id!, { data: row.data, updated_at: row.updated_at });
+            h.rows.set(where.user_id!, { data: structuredClone(row.data), updated_at: row.updated_at });
             return { data: [{ updated_at: row.updated_at }], error: null };
           },
         };
@@ -52,7 +52,7 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-import { db, initStore, clearStore, isStoreLoaded } from "./db";
+import { db, initStore, clearStore, isStoreLoaded, subscribeStoreRefresh } from "./db";
 import { openStoreWriter } from "./storeWriter";
 import { STORAGE_KEYS } from "./constants";
 
@@ -72,6 +72,7 @@ type Action =
   | { t: "mountStale" }
   | { t: "addRace" }
   | { t: "late"; hub: number }
+  | { t: "foreign" }
   | { t: "flush" };
 
 const USERS = ["a", "b"];
@@ -83,6 +84,8 @@ const actionArb: fc.Arbitrary<Action> = fc.oneof(
   { weight: 3, arbitrary: fc.constant({ t: "mountStale" as const }) },
   { weight: 4, arbitrary: fc.record({ t: fc.constant("late" as const), hub: fc.nat(8) }) },
   { weight: 3, arbitrary: fc.constant({ t: "addRace" as const }) },
+  // Another device saves: the next save here conflicts, merges and remounts the hub.
+  { weight: 3, arbitrary: fc.constant({ t: "foreign" as const }) },
   { weight: 2, arbitrary: fc.constant({ t: "flush" as const }) },
 );
 
@@ -113,9 +116,23 @@ async function lifecycle(actions: Action[], open: () => Writer) {
     return hub;
   };
   const unmount = () => { live?.store.close(); live = null; };
+  // App's storeNonce remount: the old hub goes now, the new one mounts on a later tick, as React does.
+  const pending: { mount: Promise<void> | null } = { mount: null };
+  const off = subscribeStoreRefresh(() => {
+    if (live) { unmount(); pending.mount = Promise.resolve().then(mount).then(hub => { live = hub; }); }
+    return true;
+  });
 
+  try {
   for (const a of actions) {
-    if (a.t === "signIn") {
+    if (pending.mount) { await pending.mount; pending.mount = null; }
+    if (a.t === "foreign") {
+      const u = user ?? "a", row = h.rows.get(u)!, id = `${u}-other-${n++}`;
+      const rc = row.data[STORAGE_KEYS.RACES] as Races;
+      h.rows.set(u, { data: { ...row.data, [STORAGE_KEYS.RACES]: { ...rc, participations: [...rc.participations, { editionId: id }] } },
+        updated_at: new Date(Date.now() + 100000 + n).toISOString() });
+      expected.get(u)!.push(id);
+    } else if (a.t === "signIn") {
       await settle();
       unmount();
       h.failReads = a.readFails;
@@ -134,7 +151,9 @@ async function lifecycle(actions: Action[], open: () => Writer) {
       if (!live?.booted || !user) continue;
       const id = `${user}-new-${n++}`;
       live.races = { ...live.races, participations: [...live.races.participations, { editionId: id }] };
-      if (live.store.set(STORAGE_KEYS.RACES, live.races) !== false) expected.get(user)!.push(id);
+      // Counted whether or not the writer took it: a live hub's write that is refused is a loss too.
+      live.store.set(STORAGE_KEYS.RACES, live.races);
+      expected.get(user)!.push(id);
     } else if (a.t === "late") {
       // A catalogue answer landing in whichever hub asked, mounted or not.
       const hub = hubs[a.hub % Math.max(hubs.length, 1)];
@@ -145,12 +164,14 @@ async function lifecycle(actions: Action[], open: () => Writer) {
       await settle();
     }
   }
+  if (pending.mount) await pending.mount;
   // Let every pending save and retry land.
   await vi.advanceTimersByTimeAsync(11 * 60 * 1000);
-  return USERS.map(u => {
-    const saved = ((h.rows.get(u)?.data[STORAGE_KEYS.RACES] as Races | undefined)?.participations ?? []).map(p => p.editionId);
-    return { user: u, lost: expected.get(u)!.filter(id => !saved.includes(id)) };
-  });
+  } finally { off(); }
+  return USERS.map(u => ({
+    user: u, expected: expected.get(u)!.slice().sort(),
+    saved: ((h.rows.get(u)?.data[STORAGE_KEYS.RACES] as Races | undefined)?.participations ?? []).map(p => p.editionId).sort(),
+  }));
 }
 
 describe("the store across sign-outs, remounts and late callbacks", () => {
@@ -168,15 +189,18 @@ describe("the store across sign-outs, remounts and late callbacks", () => {
 
   const property = (open: () => Writer) =>
     fc.asyncProperty(fc.array(actionArb, { minLength: 4, maxLength: 25 }), async actions => {
-      for (const r of await lifecycle(actions, open)) expect(r.lost, `user ${r.user}`).toEqual([]);
+      for (const r of await lifecycle(actions, open)) expect(r.saved, `user ${r.user}`).toEqual(r.expected);
     });
 
-  it("never loses a race the runner added", async () => {
+  it("ends with exactly the races that were added, on the right account", async () => {
     await fc.assert(property(openStoreWriter), { numRuns: 300 });
   });
 
   it("catches a hub that writes the store bare", async () => {
     const run = async () => { await fc.assert(property(bareWriter), { numRuns: 300 }); };
-    await expect(run()).rejects.toThrow(/Property failed/);
+    // For the right reason: a race is missing from a row, not the harness throwing.
+    const failure = await run().then(() => null, (e: Error) => e);
+    expect(failure?.message).toMatch(/Property failed/);
+    expect(String((failure?.cause as Error | undefined)?.message)).toMatch(/user [ab]: expected \[/);
   });
 });

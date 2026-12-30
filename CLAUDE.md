@@ -125,10 +125,10 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   `App.tsx`, never a sticky boolean: a session that returns after a null one
   would mount it over the cleared cache), and **it writes the store only through
   its writer** (`useStoreWriter`, `src/storeWriter.ts`; a bare `db.set` is a lint
-  error). The writer refuses a write once its hub is unmounted or the store was
-  loaded again since, and one that empties a collection the hub held several
-  items of (`{ shrink: true }` is the runner's own restore); a refusal is
-  reported as a crash event. A hub's async callback still checks `alive` first.
+  error). The writer refuses a write once its hub is unmounted or the cache was
+  replaced under it (a load, a merge that remounts), and one that empties a
+  collection the hub held several items of (`{ shrink: true }` is the runner's
+  own restore); a refusal from a mounted hub is reported as a crash event. A hub's async callback still checks `alive` first.
   `src/db.lifecycle.property.test.ts` replays generated sign-outs, remounts and
   late callbacks against the real store: extend its hub model with a new kind
   of write rather than reasoning about it.
