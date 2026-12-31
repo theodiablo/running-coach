@@ -53,7 +53,15 @@
     "kind": "It still counts."
   },
   "race": {
-    "phrase": "Good luck. Enjoy it."
+    "goal": "Goal {{time}}",
+    "banked_one": "1 run in the bank",
+    "banked_other": "{{count}} runs in the bank",
+    "phrases": [
+      "Good luck. Enjoy it.",
+      "Start slower than you want to.",
+      "You've done the training. Now enjoy it.",
+      "Smile at the start line."
+    ]
   },
   "footer": {
     "runsLeft_one": "Last run before race day",

@@ -44,6 +44,7 @@ import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
 import { syncSessionReminders, clearSessionReminders, resetLadderSince, REMINDER_GRANT_EVENT } from "./notify/sessionReminders";
 import { listenNotifTaps, type NotifTap } from "./notify/taps";
 import { syncHomeWidget, clearHomeWidget, listenWidgetTaps, answerWidgetCheckin } from "./widget/homeWidget";
+import { widgetStartSession } from "./utils/homeWidget";
 import { countWidgetTap } from "./widget/tapCount";
 import type { WidgetTap } from "./utils/homeWidgetTypes";
 import { syncStretchReminder } from "./notify/stretchReminder";
@@ -665,13 +666,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
 
   // The home-screen widget's text is baked ahead like a reminder (docs/home-widget.md). Same `loading` guard;
   // the seam drops an unchanged payload.
-  const widgetInput = { plan, runs, settings, today, imports: reminderImports, why: reminderWhy };
+  const widgetInput = { plan, runs, settings, today, imports: reminderImports, why: reminderWhy, participations: races.participations };
   useEffect(() => {
     if (loading) return;
     void syncHomeWidget(widgetInput, reminderSyncRef.current);
     // `widgetInput` is rebuilt every render from these.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
-  }, [plan, runs, settings, today, reminderImports, reminderWhy, i18n.language, grantNonce, ladderNonce, loading]);
+  }, [plan, runs, settings, races.participations, today, reminderImports, reminderWhy, i18n.language, grantNonce, ladderNonce, loading]);
 
   // Back online: retry queued route uploads straight away — they otherwise wait
   // for the next app load, and a killed app never reaches it. The app_state blob
@@ -1598,9 +1599,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (target === "changePlan" && plan) { openChangePlan("widget"); return; }
     if (target !== "start") { setTab("dash"); return; }
     // Today's session as the widget picks it, linked the way Home's "Start run" links it.
-    const todo = (plan?.weeks ?? []).flatMap(w => w.sessions.map(s => ({ ...s, wNum: w.weekNumber })))
-      .filter(s => s.date === today && !s.done && !s.skipped && s.type !== "RACE");
-    const sess = todo.find(s => s.type !== "OTHER") ?? todo[0];
+    const sess = widgetStartSession((plan?.weeks ?? []).flatMap(w => w.sessions.map(s => ({ ...s, wNum: w.weekNumber }))), today);
     if (!sess) shared.openTracker();
     else if (!canRecordSession(sess)) setTab("dash");
     else if (sess.type === "OTHER") shared.openIndoor({ wNum: sess.wNum, sId: sess.id, activity: sessionRecorderActivity(sess) });

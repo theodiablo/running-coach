@@ -4,7 +4,7 @@ import es from "../i18n/locales/es";
 import fr from "../i18n/locales/fr";
 import type { Plan, PlanSession, Run, SettingsState } from "../types";
 import { addDays, fmt } from "./format";
-import { buildWidgetPayload, widgetEntryFor, WIDGET_DAYS, type WidgetInput } from "./homeWidget";
+import { buildWidgetPayload, widgetEntryFor, widgetStartSession, WIDGET_DAYS, type WidgetInput } from "./homeWidget";
 import { WIDGET_LINES, WIDGET_STATES, WIDGET_TARGETS, WIDGET_TINTS, type WidgetEntry, type WidgetLine } from "./homeWidgetTypes";
 
 const settings = {distanceKm: 10, raceDate: "", maxHR: 0, restHR: 60} as unknown as SettingsState;
@@ -121,12 +121,57 @@ describe.each([["Monday", "2026-03-09"], ["midweek", "2026-03-12"]])("home widge
     expect(e.title).toMatch(/^Skipped\. Next: \w+day$/);
   });
 
-  it("shows race day without a finish time, then no plan after it", () => {
+  it("shows race day with no projected time, then no plan after it", () => {
     const p = build({plan: planOf([sess(0, {type: "RACE", km: 10})])});
-    expect(p.days[0]).toMatchObject({state: "race", tint: "race", label: "Race day", title: "10 km"});
+    expect(p.days[0]).toMatchObject({state: "race", tint: "race", label: "Race day", title: "10 km", kind: "Race",
+      cta: "Start run", ctaTarget: "start", target: "home"});
     expect(p.days[0]!.stats).toBeUndefined();
+    expect(p.days[0]!.phrase).toBeTruthy();
     expect(p.days[1]).toMatchObject({state: "noplan", title: "What's next?", kind: "Pick a goal for your next weeks."});
     expect(p.after).toEqual([expect.objectContaining({state: "noplan", title: "What's next?"})]);
+  });
+
+  it("names the race and shows the runner's own goal, with its pace", () => {
+    const main = sess(3, {id: "race", type: "RACE", km: 10, editionId: "e1"});
+    const p = build({plan: planOf([sess(0, {done: true}), sess(1, {done: true}), main]),
+      settings: {...settings, goalSec: 3000} as SettingsState,
+      participations: [{editionId: "e1", label: "Behobia 2027", goalSec: 2700}]});
+    expect(p.days[3]).toMatchObject({kind: "Behobia", stats: [{value: "Goal 50:00", caption: "5:00 /km"}],
+      footer: "2 runs in the bank"});
+  });
+
+  it("puts the runs in the bank where the goal would be when none is set", () => {
+    const p = build({plan: planOf([sess(0, {done: true}), sess(1, {done: true}), sess(3, {id: "race", type: "RACE", km: 5})])});
+    expect(p.days[3]).toMatchObject({kind: "Race", stats: [{value: "2 runs in the bank"}], footer: "Week 1 of 1"});
+  });
+
+  it("counts only training runs done before race day as in the bank", () => {
+    const p = build({plan: planOf([sess(0, {done: true}), sess(1, {done: true, type: "OTHER", km: 0}),
+      sess(2, {id: "tune", type: "RACE", km: 5, done: true}), sess(3, {id: "race", type: "RACE", km: 5}), sess(4, {done: true})])});
+    expect(p.days[3]!.stats).toEqual([{value: "1 run in the bank"}]);
+  });
+
+  it("starts the race from the widget on race day, ahead of another session that day", () => {
+    const day = (type: string, over = {}) => ({...sess(0), type, ...over}) as PlanSession;
+    const date = sess(0).date;
+    expect(widgetStartSession([day("EASY", {id: "a"}), day("RACE", {id: "race"})], date)?.id).toBe("race");
+    expect(widgetStartSession([day("OTHER", {id: "o"}), day("EASY", {id: "a"})], date)?.id).toBe("a");
+    expect(widgetStartSession([day("RACE", {id: "race", done: true})], date)).toBeUndefined();
+  });
+
+  it("stands \"Race\" in for a name that would wrap beside the Start button", () => {
+    const p = build({plan: planOf([sess(3, {id: "race", type: "RACE", km: 42.2, editionId: "e1"})]),
+      participations: [{editionId: "e1", label: "ASICS Marathon de Paris 2027"}]});
+    expect(p.days[3]!.kind).toBe("Race");
+  });
+
+  it("reads a secondary race's goal off its participation, and drops a name too long to fit", () => {
+    const other = sess(4, {id: "race-e2", type: "RACE", km: 5, editionId: "e2"});
+    const p = build({plan: planOf([other, sess(20, {id: "race", type: "RACE", km: 10})]),
+      settings: {...settings, goalSec: 3000} as SettingsState,
+      participations: [{editionId: "e2", label: "Marathon International de Bordeaux Métropole 2027", goalSec: 1500}]});
+    expect(p.days[4]).toMatchObject({kind: "Race", stats: [{value: "Goal 25:00", caption: "5:00 /km"}]});
+    expect(p.days[4]!.upcoming?.[0]).toMatchObject({tint: "race"});
   });
 
   it("asks for a goal without a plan", () => {

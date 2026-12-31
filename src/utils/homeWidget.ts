@@ -1,6 +1,6 @@
 import { currentLocaleTag, dayName, t } from "../i18n";
 import { isCrossTraining } from "../types";
-import type { Plan, PlanSession, Run, SettingsState } from "../types";
+import type { Participation, Plan, PlanSession, Run, SettingsState } from "../types";
 import { addDays, estMin, fmt } from "./format";
 import { effectiveMaxHR, sessionHR } from "./hr";
 import { WIDGET_LINES, WIDGET_PAYLOAD_VERSION } from "./homeWidgetTypes";
@@ -25,12 +25,16 @@ export type WidgetInput = {
   imports?: boolean;
   why?: string;
   seed?: number;
+  // Names a race and its own goal; the main race's goal is settings.goalSec.
+  participations?: readonly Participation[];
 };
 
 export const WIDGET_DAYS = 28;
 const AFTER_CYCLES = 4;
 // A longer reason makes too long a title on the small widget; the smaller ask still quotes it.
 const REASON_TITLE_MAX = 45;
+// A longer race name wraps beside the Start button, which the widget then drops; "Race" stands in.
+const RACE_NAME_MAX = 20;
 // Any fixed day: it only numbers the days of the come-back rotation.
 const ROTATION_ANCHOR = "2026-01-05";
 
@@ -50,6 +54,18 @@ const weekday = (date: string) => dateOf(date).toLocaleDateString(currentLocaleT
 const dayOrTomorrow = (from: string, date: string) => daysBetween(from, date) === 1 ? t("widget.tomorrow") : weekday(date);
 const untouched = (s: PlanSession) => !s.done && !s.skipped;
 const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+// Catalogue labels end in the edition's year ("Behobia 2027"), which the widget has no room for.
+const raceName = (label: unknown) => {
+  const bare = String(label ?? "").trim().replace(/\s+\d{4}$/, "");
+  return bare.length <= RACE_NAME_MAX ? bare : "";
+};
+
+// The session a widget tap starts: the one the widget shows for that day.
+export const widgetStartSession = <S extends PlanSession>(sessions: readonly S[], date: string): S | undefined => {
+  const todo = sessions.filter(s => s.date === date && !s.done && !s.skipped);
+  return todo.find(s => s.type === "RACE") ?? todo.find(s => s.type !== "OTHER") ?? todo[0];
+};
 
 const kmText = (km: number | string | null | undefined) => (Number(km) > 0 ? fmt.km(km) + " km" : "");
 
@@ -160,7 +176,7 @@ function spot(s: PlanSession, title: string, runs: readonly Run[], settings: Set
 }
 
 export function buildWidgetPayload(input: WidgetInput): WidgetPayload {
-  const {plan, settings, today, since, imports = false, seed = 0} = input;
+  const {plan, settings, today, since, imports = false, seed = 0, participations = []} = input;
   const why = (input.why ?? "").trim();
   const quote = youSaid(why);
   const poolQuote = why.length > REASON_TITLE_MAX ? "" : quote;
@@ -220,6 +236,29 @@ export function buildWidgetPayload(input: WidgetInput): WidgetPayload {
     };
   };
 
+  // The race's name, the runner's own goal, and the training behind it: never a projected time.
+  const raceEntry = (race: PlanSession, date: string): WidgetEntry => {
+    const part = race.editionId ? participations.find(p => p.editionId === race.editionId) : undefined;
+    const km = Number(race.km) || 0;
+    const goal = Number(race.id === "race" ? settings.goalSec : part?.goalSec) || 0;
+    const banked = sessions.filter(s => s.done && isTrainingRun(s) && s.date < date).length;
+    const bank = banked ? t("widget.race.banked", {count: banked}) : "";
+    // Without a goal the bank takes its spot, so the footer falls back to the week.
+    const stats: WidgetStat[] = goal > 0
+      ? [{value: t("widget.race.goal", {time: fmt.dur(goal)}), ...(km > 0 && {caption: fmt.pace(goal / km) + " /km"})}]
+      : bank ? [{value: bank}] : [];
+    const pool = t("widget.race.phrases", {returnObjects: true}) as string[];
+    const upcoming = upcomingAfter(date);
+    const footer = (goal > 0 && bank) || footerFor(date);
+    return {
+      state: "race", tint: "race", label: t("widget.labels.raceDay"),
+      title: kmText(race.km) || kmText(settings.distanceKm) || kindName("RACE"),
+      kind: raceName(part?.label) || kindName("RACE"), ...(stats.length && {stats}),
+      phrase: pool[reminderId(race.id + date) % pool.length]!, ...startCta(race),
+      ...(upcoming.length && {upcoming}), ...(footer && {footer}), target: "home",
+    };
+  };
+
   const entryFor = (date: string): WidgetEntry => {
     if (!last) return noPlan();
     if (date > last.date) return finished();
@@ -237,13 +276,7 @@ export function buildWidgetPayload(input: WidgetInput): WidgetPayload {
       }
     }
     const race = dated.find(s => s.type === "RACE" && untouched(s));
-    if (race) {
-      const title = kmText(race.km) || kmText(settings.distanceKm) || kindName("RACE");
-      return {
-        state: "race", tint: "race", label: t("widget.labels.raceDay"), title, kind: kindName("RACE"),
-        phrase: t("widget.race.phrase"), target: "home",
-      };
-    }
+    if (race) return raceEntry(race, date);
 
     const todo = dated.filter(s => s.type !== "RACE" && untouched(s));
     const session = todo.find(s => s.type !== "OTHER") ?? todo[0];

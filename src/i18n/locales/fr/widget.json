@@ -53,7 +53,15 @@
     "kind": "Ça compte quand même."
   },
   "race": {
-    "phrase": "Bonne course. Profites-en."
+    "goal": "Objectif {{time}}",
+    "banked_one": "1 sortie dans les jambes",
+    "banked_other": "{{count}} sorties dans les jambes",
+    "phrases": [
+      "Bonne course. Profites-en.",
+      "Pars moins vite que tu ne le voudrais.",
+      "L'entraînement est fait. Profite.",
+      "Souris sur la ligne de départ."
+    ]
   },
   "footer": {
     "runsLeft_one": "Dernière séance avant la course",

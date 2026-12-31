@@ -53,7 +53,15 @@
     "kind": "También cuenta."
   },
   "race": {
-    "phrase": "Mucha suerte. Disfrútalo."
+    "goal": "Objetivo {{time}}",
+    "banked_one": "1 entrenamiento en las piernas",
+    "banked_other": "{{count}} entrenamientos en las piernas",
+    "phrases": [
+      "Mucha suerte. Disfrútalo.",
+      "Sal más despacio de lo que te pide el cuerpo.",
+      "El entrenamiento está hecho. Disfruta.",
+      "Sonríe en la salida."
+    ]
   },
   "footer": {
     "runsLeft_one": "Última sesión antes de la carrera",
