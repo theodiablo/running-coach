@@ -313,6 +313,11 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
 - **Distance has one definition**: `walkTrack` in `src/utils/geo.ts`, exposed as
   `distanceKm` and `flattenTrack`'s `cumKm` (gaps bridged by the straight line).
   Never sum `haversineM` legs anywhere else; ports (`runDigest.ts`) mirror it.
+- **A run is one window of its recording.** Idle ends are cut once, by
+  `finishRecording` (`src/utils/recording.ts`) at Stop, and every saved figure
+  (time, distance, heart rate, climb, start) comes from its result; a stored
+  route is read through `readRunTrace`. Never measure off the raw recording:
+  `docs/live-tracking.md` ("One window").
 - **Derived data has one definition each** (`docs/` file in brackets):
   best efforts are extracted once at save time and read through
   `effortsFor` / `rankRunEfforts`, never the raw field, and no surface claims
@@ -466,9 +471,9 @@ writes; the safety detectors read it, so reword it only with
   `points` is the simplified `[lat,lng,t,alt]` array (null = gap marker),
   `stats` is `{km, durationSec, elevation, avgPace}` plus the free-form
   sidecar (e.g. `hrSamples`, stored compacted: read it through
-  `expandHrSamples`, never raw). Manual pauses ride `stats.pauses`, and any
-  trace analysis reads the trace through `tracePausesRemoved`
-  (`src/utils/pauses.ts`) so it is on the run's moving clock
+  `readRunTrace`, never raw). Manual pauses ride `stats.pauses`, and any
+  trace analysis reads the trace through `readRunTrace`
+  (`src/utils/runTrace.ts`) so it is on the run's moving clock
   (`docs/run-analysis.md`).
 - **Plan:** `buildPlan(...)` → `{..., weeks:[{weekNumber, startDate, phase,
   sessions:[{id, date, type, desc, km, pace, done}]}]}`. Session types: EASY,

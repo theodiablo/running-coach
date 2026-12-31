@@ -84,13 +84,16 @@ tester.run("no-summed-haversine", rule("no-summed-haversine"), {
   ],
 });
 
-tester.run("hr-samples-through-expand", rule("hr-samples-through-expand"), {
+tester.run("hr-samples-through-trace", rule("hr-samples-through-trace"), {
   valid: [
-    "const s = expandHrSamples(route?.stats?.hrSamples as HrSample[] | undefined);",
+    "const s = readRunTrace(route, run.startedAt).hrSamples;",
     "route.stats.hrSamples = compact(samples);",
     "const s = buf.hrSamples;",
   ],
-  invalid: [{ code: "const s = route.stats.hrSamples;", errors: [{ messageId: "raw" }] }],
+  invalid: [
+    { code: "const s = route.stats.hrSamples;", errors: [{ messageId: "raw" }] },
+    { code: "const s = expandHrSamples(route?.stats?.hrSamples as HrSample[] | undefined);", errors: [{ messageId: "raw" }] },
+  ],
 });
 
 tester.run("no-arbitrary-design-values", rule("no-arbitrary-design-values"), {
@@ -322,7 +325,7 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/modals/Sheet.tsx", "declare const ModalOverlay: (p: { children: string }) => null; export const S = () => <ModalOverlay>x</ModalOverlay>;"), "local/modal-dismissable"],
     [probe("src/views/In.tsx", "declare const setV: (n: number) => void; export const I = () => <input onChange={e => setV(parseFloat(e.target.value) || 0)}/>;"), "local/no-parse-or-zero-in-onchange"],
     [probe("src/utils/dist.ts", "declare function haversineM(a: number, b: number): number; export let t = 0; t += haversineM(1, 2);"), "local/no-summed-haversine"],
-    [probe("src/utils/hr.ts", "export const s = (route: { stats: { hrSamples: unknown } }) => route.stats.hrSamples;"), "local/hr-samples-through-expand"],
+    [probe("src/utils/hr.ts", "export const s = (route: { stats: { hrSamples: unknown } }) => route.stats.hrSamples;"), "local/hr-samples-through-trace"],
     [probe("src/utils/db.ts", 'declare const admin: { from(t: string): { select(c: string): Promise<{ data: unknown; error: unknown }> } }; export async function f() { const { data } = await admin.from("t").select("id"); return data; }'), "local/supabase-check-error"],
     [probe("supabase/functions/y/index.mjs", 'export async function f(admin) { const { data } = await admin.rpc("x", {}); return data; }'), "local/supabase-check-error"],
     [probe("src/utils/warm.ts", 'import("./x");'), "local/dynamic-import-catch"],

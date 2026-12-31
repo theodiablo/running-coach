@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
-import { parseActivityFile } from "./gpx";
+import { activityToRun, parseActivityFile } from "./gpx";
 
 // ~1.11 km of due-north track (0.01° lat ≈ 1.11 km), 3 points, 10 min, with
 // Garmin-style hr extensions and rising elevation.
@@ -99,4 +99,11 @@ describe("parseActivityFile — TCX", () => {
     expect(run.hrMax).toBe(158);
     expect(run.points).toHaveLength(2);
   });
+});
+
+it("leaves out heart rate recorded before the first fix, which the duration leaves out too", () => {
+  const t0 = 1_700_000_000_000;
+  const points = Array.from({ length: 11 }, (_, i) => [43 + i * 0.001, 2, t0 + i * 30_000, null] as [number, number, number, null]);
+  const hr = Array.from({ length: 60 }, (_, i) => ({ bpm: i < 30 ? 90 : 170, t: t0 + (i - 30) * 10_000 }));
+  expect(activityToRun(points, hr, "").run).toMatchObject({ durationSec: 300, hr: 170 });
 });

@@ -80,6 +80,21 @@ describe("trimmedMovingSec", () => {
   });
 });
 
+describe("trimmedMovingSec with located pauses", () => {
+  it("still trims both ends in full when the pause was mid-run", () => {
+    const tr = track().stand(200).run(600);
+    const pausedAt = tr.t;
+    tr.stand(100).run(600).stand(300);
+    // 1800 s on the wall, 100 of them paused.
+    expect(trimmedMovingSec(1700, tr.pts, T0, tr.t, [[pausedAt, pausedAt + 100_000]]).durationSec).toBe(1200);
+  });
+
+  it("does not trim again what a pause inside an idle end already took off the clock", () => {
+    const tr = track().stand(200).run(3600);
+    expect(trimmedMovingSec(3650, tr.pts, T0, tr.t, [[T0 + 20_000, T0 + 170_000]])).toEqual({ durationSec: 3600, trimmedSec: 50 });
+  });
+});
+
 describe("trimIdleEnds", () => {
   it("cuts the trace to departure and arrival, so drift standing there isn't distance", () => {
     const tr = track().stand(60, 30).stand(60, 50).stand(60, 50).run(600).gap().run(600).stand(120, 20);

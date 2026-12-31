@@ -3,8 +3,7 @@ import { getGpsServiceState, subscribeGpsServiceState } from "../geo/liveNotific
 import { useTranslation } from "react-i18next";
 import { Play, Pause, Square, X, Loader, MapPin, HeartPulse, LocateFixed, Search, Lock, Radio, BatteryCharging, Volume2, VolumeX } from "lucide-react";
 import { fmt, ymd } from "../utils/format";
-import { ROUTE_SIMPLIFY_M, distanceKm, simplify } from "../utils/geo";
-import { trimIdleEnds } from "../utils/idleEdges";
+import { ROUTE_SIMPLIFY_M, simplify } from "../utils/geo";
 import { tracePausesRemoved } from "../utils/pauses";
 import { saveRoute, queuePendingRoute } from "../routes";
 import { canPublishNow, endLiveRun, publishLiveRun, resetLivePublisher, sweepOwnLiveRun } from "../live/publisher";
@@ -327,20 +326,16 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   // (never location or free text — see docs/telemetry.md).
   const finishRun = () => {
     track("live_run_stopped", { km: +stats.km.toFixed(2), durationSec: stats.movingSec });
-    const { startedAt } = rt.runWindow();
-    const stoppedAt = Date.now();
-    rt.stop();
-    // Measured exactly as handleSave will, so its best efforts are the ones saved.
-    const cut = trimIdleEnds(stats.movingSec, points, startedAt, stoppedAt);
-    const simplified = simplify(cut.points, ROUTE_SIMPLIFY_M);
-    const firstAt = points.find(Boolean)?.[2] || startedAt || stoppedAt;
+    // What handleSave will save, so its best efforts are the ones saved.
+    const done = rt.stop();
+    const simplified = simplify(done.points, ROUTE_SIMPLIFY_M);
     const run: Run = {
-      date: ymd(new Date(firstAt)), type: "EASY", km: +distanceKm(cut.points).toFixed(2),
-      durationSec: cut.durationSec,
-      elevation: stats.elevation, source: "gps", bestEfforts: bestEffortsFromTrack(simplified),
+      date: ymd(new Date(done.startMs)), type: "EASY", km: +done.km.toFixed(2),
+      durationSec: done.durationSec,
+      elevation: done.elevation, source: "gps", bestEfforts: bestEffortsFromTrack(simplified),
     };
     const moving = tracePausesRemoved(simplified, rt.pauses());
-    const c = celebrate({ run, runs, points: moving, session, at: new Date(startedAt || firstAt) });
+    const c = celebrate({ run, runs, points: moving, session, at: new Date(done.startMs) });
     if (!c) return;
     celebratedRef.current = true;
     setCelebration({ c, run, points: moving });
@@ -421,16 +416,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   const gpsService = useSyncExternalStore(subscribeGpsServiceState, getGpsServiceState, getGpsServiceState);
   const pendingPoints = (pending?.points || []).filter(Boolean).length;
 
-  // Once stopped, the run that saves: standing at the start/finish trimmed off.
-  const trim = useMemo(() => {
-    if (state !== "stopped") return null;
-    const { startedAt, stoppedAt } = rt.runWindow();
-    const cut = trimIdleEnds(stats.movingSec, points, startedAt, stoppedAt);
-    return { ...cut, km: cut.points === points ? stats.km : distanceKm(cut.points) };
-  }, [state, stats.movingSec, stats.km, points, rt]);
-  const runSec = trim?.durationSec ?? stats.movingSec;
-  const runKm = trim?.km ?? stats.km;
-  const avgPace = trim && runKm > 0 ? runSec / runKm : stats.avgPace;
+  // Once stopped, `stats` and `points` are the run that saves, idle ends already trimmed off.
+  const { movingSec: runSec, km: runKm, avgPace } = stats;
 
   // Returning from a locked screen / app background snaps the live map back to the
   // current position at the default zoom (the requested reset). visibilitychange
@@ -537,14 +524,14 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     const status = state === "tracking" ? "live" : state === "paused" ? "paused" : state === "stopped" ? "ended" : null;
     if (!status) return;
     if (!canPublishNow(status, sharePublic)) return;
-    const runStart = rt.runWindow().startedAt;
+    const runStart = rt.recordingStartedAt();
     if (sharePublic && runStart) cheerKeyRef.current = new Date(runStart).toISOString();
     void publishLiveRun({
       status,
       points: simplify(points, 5),
       stats: { km: +runKm.toFixed(2), durationSec: runSec, elevation: stats.elevation,
         avgPace: Math.round(avgPace), curPace: Math.round(stats.curPace) },
-      startedAt: rt.runWindow().startedAt,
+      startedAt: rt.recordingStartedAt(),
       sharePublic,
       publishToken: publishTokenRef.current,
       // The column isn't there yet (a deploy ahead of its migration): nothing
@@ -633,6 +620,8 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
   };
 
   const handleSave = async () => {
+    const done = rt.finished;
+    if (!done) return;
     setBusy(true);
     // Read alongside the HR resolve (the read caps itself at 3 s), before endShare tears the live row down.
     const cheerRead = readCheers();
@@ -640,23 +629,20 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     // way, and a failed delete must never stand between the runner and a saved
     // run (the boot sweep clears an orphan row).
     endShare();
-    const simplified = simplify(trim?.points ?? points, ROUTE_SIMPLIFY_M);
-    const km = +runKm.toFixed(2);
+    const simplified = simplify(done.points, ROUTE_SIMPLIFY_M);
+    const km = +done.km.toFixed(2);
     // Heart rate via the shared resolver (src/hr/runHr.ts), same as the indoor recorder: live stream folded
-    // with the native journal, coverage-guarded; a post-run store is queried over the tracker's window
-    // (point timestamps if startedAt is missing). Resolved BEFORE the route upload so samples ride the sidecar.
-    const { startedAt, stoppedAt } = rt.runWindow();
-    let endMs = stoppedAt || Date.now();
-    if (!stoppedAt) for (let i = points.length - 1; i >= 0; i--) { const p = points[i]; if (p) { endMs = p[2]; break; } }
+    // with the native journal, coverage-guarded; a post-run store is queried. Both over the run's own window,
+    // never the whole recording's. Resolved BEFORE the route upload so samples ride the sidecar.
     const [resolved] = await Promise.all([resolveRunHr({
-      hrSrc, liveSamples: rt.hrSamples, durationSec: stats.movingSec,
-      startMs: startedAt || points.find(Boolean)?.[2] || Date.now(), endMs,
+      hrSrc, liveSamples: done.hrSamples, durationSec: done.durationSec,
+      startMs: done.startMs, endMs: done.endMs,
     }), cheerRead]);
     const hrSamples = resolved.samples;
     const pauses = rt.pauses();
-    const statObj = { km, durationSec: runSec, elevation: stats.elevation, avgPace: Math.round(avgPace),
+    const statObj = { km, durationSec: done.durationSec, elevation: done.elevation, avgPace: Math.round(avgPace),
       ...(hrSamples.length ? { hrSamples } : {}), ...(pauses.length ? { pauses } : {}) };
-    const date = ymd(new Date(points.find(Boolean)?.[2] || startedAt || Date.now()));
+    const date = ymd(new Date(done.startMs));
     let routeId = null, routeTmp = null;
     try {
       routeId = await saveRoute({ points: simplified, stats: statObj });
@@ -678,20 +664,18 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     // later comparison read identical numbers. Cheap (a two-pointer sweep) and
     // local — the post-run PB check never refetches a trace or calls the server.
     const bestEfforts = bestEffortsFromTrack(simplified);
-    // Stamp the run's real start instant so a later watch import of the same run
-    // (Health Connect) can dedupe by time overlap instead of double-logging it.
-    const startedAtMs = startedAt || points.find(Boolean)?.[2] || null;
     rt.finalize();
     setBusy(false);
     onFinish({
       date, type: "EASY", km,
-      durationSec: runSec,
-      elevation: stats.elevation || undefined,
+      durationSec: done.durationSec,
+      elevation: done.elevation || undefined,
       source: "gps",
       // Always stamped, even when empty ("measured, covers no standard
       // distance") — that's what keeps the one-time backfill off this run.
       bestEfforts,
-      ...(startedAtMs ? { startedAt: new Date(startedAtMs).toISOString() } : {}),
+      // The run's own start, so a watch import of the same run dedupes by time overlap.
+      startedAt: new Date(done.startMs).toISOString(),
       ...(routeId ? { routeId } : {}),
       ...(routeTmp ? { routeTmp, routePending: true } : {}),
       ...runHrFields(resolved),
@@ -903,9 +887,9 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
                 <BetaBadge />{t(hrLine.key, hrLine.params ?? {})}
               </p>
             )}
-            {trim && trim.trimmedSec >= 60 && (
+            {rt.finished && rt.finished.trimmedSec >= 60 && (
               <p className="text-xs text-fg-muted text-center">
-                {t("tracker.idleTrimmed", { dur: fmt.mins(Math.round(trim.trimmedSec / 60)) })}
+                {t("tracker.idleTrimmed", { dur: fmt.mins(Math.round(rt.finished.trimmedSec / 60)) })}
               </p>
             )}
           </>

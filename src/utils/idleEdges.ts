@@ -3,6 +3,7 @@
 // official race time. The tracker drops stationary fixes as jitter, so idling
 // shows up as a slow leg (or silence) at either end of the trace.
 import { haversineM, type StoredTrackPoint, type TrackPointOrGap } from "./geo";
+import { pausedMsBefore, type PauseWindow } from "./pauses";
 
 const WINDOW_MS = 60_000; // sustained movement needed to call it a departure/arrival
 const MOVING_MPS = 0.5;   // floor: below a steep hike, above stationary GPS drift
@@ -73,22 +74,25 @@ export function idleEdgesSec(points: TrackPointOrGap[], startedAt: number | null
   };
 }
 
-// Moving seconds minus the idle ends. The paused total is credited against the
-// trim, so a second is never trimmed twice.
-export function trimmedMovingSec(movingSec: number, points: TrackPointOrGap[], startedAt: number | null, stoppedAt: number | null) {
+// Moving seconds minus the idle ends. A pause inside an idle end already stopped the clock, so it
+// is not trimmed again; paused time with no known position (older recordings) is credited in full.
+export function trimmedMovingSec(movingSec: number, points: TrackPointOrGap[], startedAt: number | null, stoppedAt: number | null, pauses: readonly PauseWindow[] = []) {
   const { leadSec, tailSec } = idleEdgesSec(points, startedAt, stoppedAt);
   if (!startedAt || !stoppedAt) return { durationSec: movingSec, trimmedSec: 0 };
-  const pausedSec = Math.max(0, (stoppedAt - startedAt) / 1000 - movingSec);
-  const trimmedSec = Math.round(Math.min(Math.max(0, leadSec + tailSec - pausedSec), movingSec));
+  const pausedSec = (from: number, to: number) => Math.max(0, pausedMsBefore(pauses, to) - pausedMsBefore(pauses, from)) / 1000;
+  const lead = leadSec - pausedSec(startedAt, startedAt + leadSec * 1000);
+  const tail = tailSec - pausedSec(stoppedAt - tailSec * 1000, stoppedAt);
+  const unlocatedSec = Math.max(0, (stoppedAt - startedAt) / 1000 - movingSec - pausedSec(startedAt, stoppedAt));
+  const trimmedSec = Math.round(Math.min(Math.max(0, lead + tail - unlocatedSec), movingSec));
   return { durationSec: movingSec - trimmedSec, trimmedSec };
 }
 
-// The run as it saves: the trimmed clock, and the trace cut to the fixes it
-// departed from and arrived at, so the drift standing there isn't distance.
-export function trimIdleEnds(movingSec: number, points: TrackPointOrGap[], startedAt: number | null, stoppedAt: number | null) {
-  const time = trimmedMovingSec(movingSec, points, startedAt, stoppedAt);
+// The run as it saves: the trimmed clock, the trace cut to the fixes it departed from and
+// arrived at, and the instants of those edges (an untrimmed edge is Start or Stop itself).
+export function trimIdleEnds(movingSec: number, points: TrackPointOrGap[], startedAt: number | null, stoppedAt: number | null, pauses: readonly PauseWindow[] = []) {
+  const time = trimmedMovingSec(movingSec, points, startedAt, stoppedAt, pauses);
   const b = startedAt && stoppedAt ? idleBounds(points) : null;
-  if (!b) return { ...time, points };
+  if (!b) return { ...time, points, startMs: startedAt, endMs: stoppedAt };
   let from = 0, to = points.length - 1;
   for (let i = 0, real = 0; i < points.length; i++) {
     if (!points[i]) continue;
@@ -96,5 +100,9 @@ export function trimIdleEnds(movingSec: number, points: TrackPointOrGap[], start
     if (real === b.arrive) to = i;
     real++;
   }
-  return { ...time, points: points.slice(from, to + 1) };
+  return {
+    ...time, points: points.slice(from, to + 1),
+    startMs: b.depart === 0 ? startedAt : b.pts[b.depart]![2],
+    endMs: b.arrive === b.pts.length - 1 ? stoppedAt : b.pts[b.arrive]![2],
+  };
 }

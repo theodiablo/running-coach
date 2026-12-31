@@ -204,12 +204,12 @@ const noSummedHaversine = {
   },
 };
 
-const hrSamplesThroughExpand = {
+const hrSamplesThroughTrace = {
   meta: {
     type: "problem",
     schema: [],
     messages: {
-      raw: "stats.hrSamples is stored compacted: read it through expandHrSamples(...), never raw.",
+      raw: "Read stats.hrSamples through readRunTrace (src/utils/runTrace.ts): it is stored compacted, and can cover more than the run.",
     },
   },
   create(context) {
@@ -222,7 +222,6 @@ const hrSamplesThroughExpand = {
         if (!isStats) return;
         const n = unwrap(node);
         if (n.parent?.type === "AssignmentExpression" && n.parent.left === n) return;
-        if (n.parent?.type === "CallExpression" && calleeName(n.parent) === "expandHrSamples" && n.parent.arguments.includes(n)) return;
         context.report({ node, messageId: "raw" });
       },
     };
@@ -445,7 +444,7 @@ export default {
     "modal-dismissable": modalDismissable,
     "no-parse-or-zero-in-onchange": noParseOrZeroInOnChange,
     "no-summed-haversine": noSummedHaversine,
-    "hr-samples-through-expand": hrSamplesThroughExpand,
+    "hr-samples-through-trace": hrSamplesThroughTrace,
     "forbid-file": forbidFile,
     "no-arbitrary-design-values": noArbitraryDesignValues,
     "no-raw-palette": noRawPalette,

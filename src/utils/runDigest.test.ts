@@ -195,6 +195,17 @@ describe("buildRunDigest", () => {
     expect(d.notes.join(" ")).toMatch(/HR zones unavailable/);
   });
 
+  it("leaves out heart rate recorded before the trimmed start and after the finish", () => {
+    const t0 = 1_700_000_000_000;
+    const pts: [number, number, number, number][] = Array.from({ length: 61 }, (_, i) => [43 + i * 0.00027, 2, t0 + i * 10_000, 10]);
+    const beats = (from: number, sec: number, bpm: number) => Array.from({ length: sec }, (_, i) => ({ bpm, t: from + i * 1000 }));
+    const race = beats(t0, 601, 175);
+    const padded = [...beats(t0 - 800_000, 800, 95), ...race, ...beats(t0 + 601_000, 200, 110)];
+    const build = (hrSamples: typeof race, startedAt: number) => digest.buildRunDigest({
+      run: { ...RUN, startedAt: new Date(startedAt).toISOString() }, points: pts, stats: { hrSamples, durationSec: 600 }, settings: SETTINGS });
+    expect(build(padded, t0 - 800_000)).toEqual(build(race, t0));
+  });
+
   it("HR-only route (no GPS): time-indexed HR series + zones, with a note", () => {
     const d = digest.buildRunDigest({ run: RUN, points: [], stats: { hrSamples: hrStream }, settings: SETTINGS });
     expect(d.splits).toBeUndefined();

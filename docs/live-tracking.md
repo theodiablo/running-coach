@@ -260,8 +260,8 @@ so HR fidelity is decoupled from `simplify()`'s point thinning), stored
 **compacted** (`compactHrSamples`): folded to ~1Hz, then a stretch at one bpm
 keeps only its first sample plus a keep-alive every `HR_KEEPALIVE_MS` (5 s), so
 a longer silence is a real dropout. It is a step function, and every reader
-calls `expandHrSamples` first (`RunDetailModal`, the coach's `runDigest.ts`)
-so analytics see an even 1Hz stream; dense legacy rows pass through unchanged.
+goes through `readRunTrace` (or the coach's `runDigest.ts`), which expands it
+first so analytics see an even 1Hz stream; dense legacy rows pass through unchanged.
 `hr`/`hrMax` are taken from the full stream before compaction. Stored routes
 are simplified at `ROUTE_SIMPLIFY_M` (3 m), close enough to the full trace that
 splits land near the distance measured live.
@@ -360,8 +360,36 @@ on the run's whole distance, but each split's pace is its moving time over its
 moving distance, so neither the idle time nor the drift distance lands in km 1
 or the last split. Mid-run stops stay counted,
 like an official race time; an end already moving at its first/last fix trims
-nothing, so GPS warm-up while running is never cut. Manual pauses aren't located
-in time, so their total is credited against the trim. Map basemap: see "Map basemap (MapTiler)" below.
+nothing, so GPS warm-up while running is never cut. A manual pause inside an idle
+end already stopped the clock and is not trimmed twice; one mid-run changes
+nothing. Paused time with no known position (older recovery buffers) is credited
+against the trim.
+
+**One window.** Time and distance were trimmed while heart rate and climb were
+still taken off the whole recording, so the edges now belong to the recording and
+not to each figure:
+
+- **Save**: `finishRecording` (`src/utils/recording.ts`) runs once, in
+  `useRunTracker`'s `stop`. From then on the hook returns the finished run's
+  `points`, `stats` and `hrSamples` and never the raw ones. A new figure goes in
+  `finishRecording`. `recordingStartedAt()` is the one raw instant left, the key
+  of the live row and of the cheers; the saved `startedAt` is the run's own start.
+- **Heart rate**: `resolveRunHr` clips to the window it is given, because the
+  native journal holds the whole recording. A post-run source is asked for the
+  same window.
+- **Read**: `readRunTrace` (`src/utils/runTrace.ts`, mirrored in `runDigest.ts`)
+  is the only reader of a stored route's heart rate (lint). `clipToRun`
+  (`_shared/coach/runWindow.ts`) drops what older rows recorded outside the run:
+  an end keeps its samples only as far as the route's duration accounts for time
+  the trace doesn't span.
+- **Older runs**: `src/hrWindowRepair.ts` corrects the saved average once per
+  user, only where it is the whole stream's own average, never a typed one.
+- **Guard**: `LiveRunTracker.trim.test.tsx` records one run with and without
+  standing around it and compares the whole saved run and route, so a new field
+  is covered without editing the test; `recording.property.test.ts` does the same
+  over generated runs and pauses.
+
+Map basemap: see "Map basemap (MapTiler)" below.
 
 ## `RouteMap` — the ONE shared map
 

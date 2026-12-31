@@ -91,6 +91,14 @@ const finish = () => act(() => {
   vi.advanceTimersByTime(HOLD_MS);
 });
 
+// Closes the finish celebration (its Continue arms after a moment), then saves.
+const save = async () => {
+  act(() => { vi.advanceTimersByTime(500); });
+  const next = screen.getAllByRole("button", { name: "Continue" });
+  if (next.length > 1) act(() => { fireEvent.click(next.at(-1)!); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
+};
+
 describe("IndoorTracker", () => {
   it("hands the plan session it was opened from to the finish screen's share card", async () => {
     const session = { id: "w2-s1", date: "2023-11-14", type: "OTHER", desc: "Bike 45 min", km: 0, pace: "", done: false };
@@ -98,7 +106,6 @@ describe("IndoorTracker", () => {
     start();
     streamFullSession();
     vi.setSystemTime(START + 1_800_000);
-    act(() => { vi.advanceTimersByTime(1000); }); // a clock tick, so the screen's moving time is 30 min
     finish();
     act(() => { vi.advanceTimersByTime(500); }); // past the finish screen's release guard
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /share this run/i })); });
@@ -137,7 +144,7 @@ describe("IndoorTracker", () => {
     streamFullSession();
     vi.setSystemTime(START + 1_800_000); // 30 min
     finish();
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
+    await save();
 
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(onFinish.mock.calls[0]![0]).toMatchObject({
@@ -172,7 +179,7 @@ describe("IndoorTracker", () => {
     act(() => hr.watches[0]!.onSample!({ bpm: 122, t: START + 60_000 }));
     vi.setSystemTime(START + 1_800_000);
     finish();
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
+    await save();
 
     const saved = onFinish.mock.calls[0]![0];
     expect(saved.hr).toBeUndefined();
@@ -190,7 +197,7 @@ describe("IndoorTracker", () => {
     streamFullSession();
     vi.setSystemTime(START + 1_800_000);
     finish();
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
+    await save();
     // The other side of the coverage guard: a stream that covered the session
     // does get quoted as its heart rate.
     const saved = onFinish.mock.calls[0]![0];
@@ -205,7 +212,7 @@ describe("IndoorTracker", () => {
     start();
     vi.setSystemTime(START + 600_000);
     finish();
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
+    await save();
     expect(onFinish.mock.calls[0]![0]!.activity).toBe("elliptical");
   });
 
@@ -215,7 +222,7 @@ describe("IndoorTracker", () => {
     start();
     vi.setSystemTime(START + 600_000);
     finish();
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
+    await save();
     expect(onFinish.mock.calls[0]![0]!.activity).toBe("rower");
   });
 
@@ -230,7 +237,7 @@ describe("IndoorTracker", () => {
       start();
       vi.setSystemTime(START + 1_800_000);
       finish();
-      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
+      await save();
       return onFinish.mock.calls[0]![0];
     };
 
@@ -405,7 +412,7 @@ describe("IndoorTracker", () => {
     start();
     vi.setSystemTime(START + 600_000);
     finish();
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue" })); });
+    await save();
     const saved = onFinish.mock.calls[0]![0];
     expect(saved).toMatchObject({ type: "OTHER", km: 0, durationSec: 600 });
     // No sensor, no invented numbers.
