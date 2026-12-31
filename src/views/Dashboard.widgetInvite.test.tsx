@@ -79,6 +79,14 @@ describe("Dashboard widget invitation", () => {
     expect(screen.queryByText(title)).toBeNull();
   });
 
+  it("holds the sheet back while something else is up over Home, without spending the ask or showing the card", async () => {
+    renderDash({ ...before, homeCalm: false });
+    await settle();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText(title)).toBeNull();
+    expect(widget.mark).not.toHaveBeenCalled();
+  });
+
   it("adds the widget from the sheet", async () => {
     renderDash(before);
     await screen.findByRole("dialog", { name: title });

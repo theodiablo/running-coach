@@ -281,7 +281,12 @@ struct HomeWidgetView: View {
         VStack(alignment: .leading, spacing: 3) {
             label
             Spacer(minLength: 0)
-            title(run: 32, phrase: 17, lines: 3)
+            // An interval title ("6 x 400 m fast") is too long for one big line.
+            if day.isRun && day.title.count > 9 {
+                Text(day.title).font(.system(size: 20, weight: .bold)).foregroundColor(.white).lineLimit(2).minimumScaleFactor(0.7)
+            } else {
+                title(run: 32, phrase: 17, lines: 3)
+            }
             if day.kind != nil { kind(lines: day.isRun ? 1 : 2) }
             if let stat = day.stats?.first { statLine(stat, caption: (stat.value + (stat.caption ?? "")).count <= 14) }
             if let effort = day.effort, (1...5).contains(effort) { dots(effort) }
@@ -305,7 +310,7 @@ struct HomeWidgetView: View {
                     if let effort = day.effort, (1...5).contains(effort) { dots(effort) }
                 }
             } else if day.phrase != nil {
-                phrase(lines: 1)
+                phrase(lines: day.isRun ? 1 : 2)
             }
         }
     }

@@ -129,6 +129,8 @@ type DashboardProps = {
   saveSettings?: (s: SettingsState) => void;
   patchSettings?: (patch: Partial<SettingsState>) => void;
   recorderOpen?: boolean;
+  // Nothing else is up over Home: a one-time sheet may open.
+  homeCalm?: boolean;
   promoteEdition?: (joined: JoinedEdition) => void;
   // The post-race debrief's actions (the hub owns the plan and the races).
   settleRace?: (runId: string | null, timeSec: number | null) => boolean;
@@ -155,7 +157,7 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openCoachWith, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, openYearStory, saveSettings, patchSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, garminIntroOpen = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openCoachWith, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, openYearStory, saveSettings, patchSettings, recorderOpen = false, homeCalm = true, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, garminIntroOpen = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
@@ -652,7 +654,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           onSeen={() => { if (settings.raceFieldIntroSeen !== true) saveSettings({ ...settings, raceFieldIntroSeen: true }); }}
           onNameSaved={name => onPublicNameSaved?.(name)} showToast={showToast}/>
       )}
-      {widgetAnnounce && (
+      {widgetAnnounce && homeCalm && (
         <WidgetAnnounceSheet onClose={() => setWidgetInvite(false)} onManual={() => openSettings("widget")}
           onDismiss={() => showToast(t(isIos ? "dashboard.widgetInvite.toastIos" : "dashboard.widgetInvite.toast"))}/>
       )}
