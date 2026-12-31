@@ -235,13 +235,15 @@ export function buildWidgetPayload(input: WidgetInput): WidgetPayload {
     const part = race.editionId ? participations.find(p => p.editionId === race.editionId) : undefined;
     const km = Number(race.km) || 0;
     const goal = Number(race.id === "race" ? settings.goalSec : part?.goalSec) || 0;
+    const banked = sessions.filter(s => s.done && s.type !== "RACE" && s.date < date).length;
+    const bank = banked ? t("widget.race.banked", {count: banked}) : "";
+    // Without a goal the bank takes its spot, so the footer falls back to the week.
     const stats: WidgetStat[] = goal > 0
       ? [{value: t("widget.race.goal", {time: fmt.dur(goal)}), ...(km > 0 && {caption: fmt.pace(goal / km) + " /km"})}]
-      : [];
-    const banked = sessions.filter(s => s.done && s.type !== "RACE" && s.date < date).length;
+      : bank ? [{value: bank}] : [];
     const pool = t("widget.race.phrases", {returnObjects: true}) as string[];
     const upcoming = upcomingAfter(date);
-    const footer = banked ? t("widget.race.banked", {count: banked}) : footerFor(date);
+    const footer = (goal > 0 && bank) || footerFor(date);
     return {
       state: "race", tint: "race", label: t("widget.labels.raceDay"),
       title: kmText(race.km) || kmText(settings.distanceKm) || kindName("RACE"),

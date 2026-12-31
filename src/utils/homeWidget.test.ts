@@ -140,6 +140,11 @@ describe.each([["Monday", "2026-03-09"], ["midweek", "2026-03-12"]])("home widge
       footer: "2 runs in the bank"});
   });
 
+  it("puts the runs in the bank where the goal would be when none is set", () => {
+    const p = build({plan: planOf([sess(0, {done: true}), sess(1, {done: true}), sess(3, {id: "race", type: "RACE", km: 5})])});
+    expect(p.days[3]).toMatchObject({kind: "Race", stats: [{value: "2 runs in the bank"}], footer: "Week 1 of 1"});
+  });
+
   it("reads a secondary race's goal off its participation, and drops a name too long to fit", () => {
     const other = sess(4, {id: "race-e2", type: "RACE", km: 5, editionId: "e2"});
     const p = build({plan: planOf([other, sess(20, {id: "race", type: "RACE", km: 10})]),
