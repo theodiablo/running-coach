@@ -1,6 +1,7 @@
 // When a shared run really starts: watchers see the run, not the standing before it
 // (docs/live-sharing.md, "The clock starts when the runner does"). The recorder decides from its
 // full trace; live-publish decides from the stored points while the phone's screen is off.
+import { PUBLISH_MAX_POINTS } from "./livePublish.ts";
 import { elevGainM, flattenTrack, haversineM, idleBounds, type TrackPointOrGap } from "./coach/runDigest.ts";
 
 // What the recorder's own totals had counted when the runner set off.
@@ -39,6 +40,11 @@ export function waitingTrail<P extends TrackPointOrGap>(points: P[]): P[] {
 export const avgPaceOf = (km: number, durationSec: number): number =>
   km > 0.01 && durationSec > 0 ? Math.round(durationSec / km) : 0;
 
+// Whether an append's answer calls for looking. A full batch may be a backlog, whose totals run ahead
+// of its last fix: the difference would be taken for time before the start, for good.
+export const shouldLookForDeparture = (answer: { live?: unknown; waiting?: unknown } | null, sent: unknown): boolean =>
+  answer?.live === true && answer.waiting === true && Array.isArray(sent) && sent.length < PUBLISH_MAX_POINTS;
+
 // The row once the runner has set off, from the stored points and the phone's running totals.
 // Null while they haven't, or when the totals can't be split yet.
 export function departedRow(points: TrackPointOrGap[], raw: RawStats): { points: TrackPointOrGap[]; stats: LiveStats } | null {
@@ -47,7 +53,7 @@ export function departedRow(points: TrackPointOrGap[], raw: RawStats): { points:
   const run = points.slice(at);
   const track = flattenTrack(run);
   const first = track[0], last = track[track.length - 1];
-  if (!first || !last) return null;
+  if (!first || !last || last.t <= first.t) return null;
   const km = Math.min(raw.km, last.cumKm);
   const durationSec = Math.min(raw.durationSec, Math.round((last.t - first.t) / 1000));
   const elevation = Math.min(raw.elevation ?? 0, Math.round(elevGainM(track)));
@@ -61,7 +67,7 @@ export function departedRow(points: TrackPointOrGap[], raw: RawStats): { points:
   };
 }
 
-// `lead` is bookkeeping between the phone and the server: how long someone stood around is not a watcher's business.
+// `lead` is bookkeeping between the phone and the server, not something a watcher needs.
 export function watcherStats(stats: unknown): Record<string, unknown> {
   if (!stats || typeof stats !== "object") return {};
   const { lead: _lead, ...shown } = stats as Record<string, unknown>;

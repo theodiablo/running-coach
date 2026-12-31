@@ -55,7 +55,7 @@ begin
                                   (stats->>'elevation')::numeric, 0), 0),
           'avgPace',     coalesce(
             case when stats ? 'lead'
-                 then round(((p_stats->>'durationSec')::numeric - coalesce((stats#>>'{lead,durationSec}')::numeric, 0))
+                 then round(nullif(greatest((p_stats->>'durationSec')::numeric - coalesce((stats#>>'{lead,durationSec}')::numeric, 0), 0), 0)
                       / nullif(greatest((p_stats->>'km')::numeric - coalesce((stats#>>'{lead,km}')::numeric, 0), 0), 0))
                  else (p_stats->>'avgPace')::numeric end,
             (stats->>'avgPace')::numeric, 0),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
-import { departedRow, departureIndex, watcherStats } from "../../supabase/functions/_shared/liveDeparture.ts";
+import { readdirSync, readFileSync } from "node:fs";
+import { departedRow, departureIndex, shouldLookForDeparture, watcherStats } from "../../supabase/functions/_shared/liveDeparture.ts";
 import { finishRecording, liveRecording } from "../utils/recording";
 import type { TrackPointOrGap } from "../utils/geo";
 
@@ -79,6 +80,29 @@ describe("the departure found by the server", () => {
     expect(at(840, 90)).toMatchObject({ stats: { km: 0.27, durationSec: 90, avgPace: 333, lead: { durationSec: 840 } } });
     expect(at(840, 90)!.points[0]).toEqual(run(0, 3)[0]);
     expect(at(840, 90)!.stats).not.toHaveProperty("waiting");
+  });
+
+  it("leaves a backlog alone: its totals are ahead of the fixes it carries", () => {
+    const yes = { live: true, waiting: true };
+    expect(shouldLookForDeparture(yes, run(100, 3))).toBe(true);
+    expect(shouldLookForDeparture(yes, new Array(300).fill(null))).toBe(false);
+    expect(shouldLookForDeparture({ live: true }, run(100, 3))).toBe(false);
+    expect(shouldLookForDeparture(null, run(100, 3))).toBe(false);
+  });
+
+  it("never counts backwards when clocks disagree", () => {
+    const back: TrackPointOrGap[] = [[43, 2, GUN + 300_000, 1], [43 + 250 * M, 2, GUN, 1]];
+    expect(departedRow(back, { km: 1, durationSec: 100, elevation: 0, avgPace: 0, curPace: 0 })).toBeNull();
+  });
+
+  it("has a database function that takes the lead off every total and keeps it", () => {
+    const dir = "supabase/migrations/";
+    const sql = readdirSync(dir).sort().reverse().map(f => readFileSync(dir + f, "utf8"))
+      .find(s => /function\s+public\.live_publish_append\s*\(/i.test(s))!;
+    const { lead } = at(840, 90)!.stats;
+    for (const k of Object.keys(lead!)) expect(sql).toContain(`stats#>>'{lead,${k}}'`);
+    expect(sql).toContain("jsonb_build_object('lead', stats->'lead')");
+    expect(sql).toContain("'waiting', v_waiting");
   });
 
   it("does nothing while they stand, or without the phone's totals", () => {

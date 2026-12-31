@@ -5,7 +5,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { isValidPublishToken, isValidPointBatch, sanitizeStats } from "../_shared/livePublish.ts";
-import { departedRow } from "../_shared/liveDeparture.ts";
+import { departedRow, shouldLookForDeparture } from "../_shared/liveDeparture.ts";
 
 // Stricter than live-watch's read budget: one uploader per run writes every
 // 30s, so even a phone with two runs' uploaders wedged on retries stays far
@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
       if (isMigrationMissing(error.code)) return migrationMissing();
       throw error;
     }
-    if (data?.live === true && data.waiting === true) await startIfDeparted(admin, token, stats);
+    if (shouldLookForDeparture(data, body!.points)) await startIfDeparted(admin, token, stats);
     // The RPC's own contract: { live: false } or { live: true, capped: bool }.
     return json(data ?? { live: false });
   } catch (err) {

@@ -69,7 +69,7 @@ describe("MultiWatch", () => {
     followRunner(A, "Marie");
     fetchLiveWatchBatch.mockResolvedValue({ kind: "ok", results: [summary({ stats: { km: 0, durationSec: 0, waiting: true } })] });
     render(<PublicWatch token={null} />);
-    expect(await screen.findByText("Waiting for the start")).toBeInTheDocument();
+    expect(await screen.findByText(/^Waiting for the start · Updated/)).toBeInTheDocument();
   });
 
   it("keeps a finished run after its row is swept, and never blanks on a failed read", async () => {

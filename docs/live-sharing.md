@@ -129,10 +129,14 @@ identity, sweep marker, cheers ledger key).
 - **Screen off, the server decides**, since no JS runs on the phone:
   `live_publish_append` answers `waiting: true`, and `live-publish` looks for the
   departure in the stored points (`departedRow`, `_shared/liveDeparture.ts`). It
-  writes only over the `updated_at` it read, so the phone's own write wins.
+  writes only over the `updated_at` it read, so the phone's own write wins. A full
+  batch is never decided on: it may be a backlog, whose totals run ahead of its fixes.
+- **Known limit**: the server decides once. Someone who walks to the pen after
+  Start and then stands is counted from that walk, until the run is long enough
+  for its own pace to rule the walk out and the phone's screen comes on.
 - **`stats.lead`** is what the phone's totals had counted at the departure. Native
   batches carry raw totals, so the RPC takes it off each one. `live-watch` strips
-  it: how long someone stood around is not a watcher's business.
+  it (`started_at` still tells roughly when recording began).
 - An app without this sends neither key and is shown as before.
 
 ## Native screen-off uploads (Android)

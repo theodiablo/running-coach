@@ -131,7 +131,7 @@ export function LiveWatchView(
   const elevGain = Math.round(stats.elevation ?? elevGainM(points));
   // Two rows is the floor for a line worth drawing; a run that just started
   // keeps the compact stats-only panel instead of an empty chart frame.
-  const hasChart = series.length >= 2 && !state.waiting;
+  const hasChart = series.length >= 2 && !stats.waiting;
 
   const [cursor, setCursor] = useState<number | null>(null);
   const active = cursor != null && cursor >= 0 && cursor < flat.length ? cursor : null;
