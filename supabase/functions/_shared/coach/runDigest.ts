@@ -1,9 +1,10 @@
 // Server-side run-detail digest for get_run_detail: collapses a run_routes row into a
 // ~1-2KB coordinate-free summary. Ports src/utils/{geo,pauses,runSeries,runSplits,hr}.ts; keep in
 // sync (runDigest.test.ts). flattenTrack never emits lat/lng, so a digest cannot leak
-// location. Imports only runnerFacts.ts.
+// location. Imports only runnerFacts.ts and runWindow.ts.
 
 import { runnerAge } from "./runnerFacts.ts";
+import { clipToRun } from "./runWindow.ts";
 
 export type TrackPoint = readonly (number | null | undefined)[];
 export type TrackPointOrGap = TrackPoint | null;
@@ -63,6 +64,7 @@ export type DigestRun = {
   hr?: number | null;
   hrMax?: number | null;
   effort?: number | null;
+  startedAt?: unknown;
 };
 
 const R = 6371000; // Earth's mean radius, metres
@@ -470,13 +472,17 @@ const round2 = (x: number) => Math.round(x * 100) / 100;
 export function buildRunDigest({ run, points, stats, settings, today = undefined }: {
   run: DigestRun;
   points: unknown;
-  stats?: { pauses?: unknown; hrSamples?: unknown } | null;
+  stats?: { pauses?: unknown; hrSamples?: unknown; durationSec?: unknown } | null;
   settings?: HrSettings | null;
   today?: Date | undefined;
 }): RunDigest {
   const pauses = readPauses(stats?.pauses);
   const pts = tracePausesRemoved(Array.isArray(points) ? points : [], pauses);
-  const hrSamples = samplesPausesRemoved(expandHrSamples(Array.isArray(stats?.hrSamples) ? stats.hrSamples : []), pauses);
+  const start = typeof run.startedAt === "string" ? Date.parse(run.startedAt) : NaN;
+  const hrSamples = clipToRun(
+    samplesPausesRemoved(expandHrSamples(Array.isArray(stats?.hrSamples) ? stats.hrSamples : []), pauses), pts,
+    { startMs: Number.isFinite(start) ? start - pausedMsBefore(pauses, start) : null, durationSec: Number(stats?.durationSec) || 0 },
+  );
   const maxHR = effectiveMaxHR(settings ?? {}, today);
   const restHR = (settings?.restHR) || 60; // match every other zone call site's fallback
 

@@ -76,6 +76,19 @@ describe("PublicWatch", () => {
     expect(await screen.findByText("40 m")).toBeInTheDocument();
   });
 
+  it("says the runner hasn't set off yet, and never calls that silence a lost signal", async () => {
+    const t0 = Date.now() - 600_000;
+    fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({
+      updated_at: new Date(t0).toISOString(), points: [[1, 2, t0 - 60_000, 100], [1.0001, 2, t0, 104]],
+      stats: { km: 0, durationSec: 0, elevation: 0, avgPace: 0, curPace: 0, waiting: true },
+    }) });
+    render(<PublicWatch token={TOKEN} />);
+
+    expect(await screen.findByText(/Waiting for the start · Updated 10 min ago/)).toBeInTheDocument();
+    expect(screen.getByText("0:00")).toBeInTheDocument();
+    expect(screen.queryByText(/signal may have dropped/i)).toBeNull();
+  });
+
   it("gives one answer for every flavour of 'nothing here'", async () => {
     // A bad token, a run that hasn't started and a swept row all arrive as
     // { kind: "none" } — the page must not add a distinction of its own.

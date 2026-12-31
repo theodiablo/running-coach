@@ -3,6 +3,7 @@
 // Detail: docs/live-sharing.md ("Following several runners").
 
 import { isValidShareToken } from "./liveShare.ts";
+import { watcherStats } from "./liveDeparture.ts";
 
 export type BatchEntry = { t: string; full: boolean; since: string | null };
 export type LiveRow = Record<string, unknown>;
@@ -105,7 +106,7 @@ export function answerEntry(
   gate: Gate,
 ): LiveAnswer {
   if (!row || !rowVisible(row, gate)) return { live: false };
-  const base = { status: row.status, started_at: row.started_at, updated_at: row.updated_at, stats: row.stats ?? {}, ...cheerFlag(row) };
+  const base = { status: row.status, started_at: row.started_at, updated_at: row.updated_at, stats: watcherStats(row.stats), ...cheerFlag(row) };
   if (!wantsFull(entry, row)) return { live: true, run: { ...base, head: pickHead(row) } };
   if (entry.since !== null && entry.since === row.updated_at) return { live: true, unchanged: true };
   if (!fullRow || !rowVisible(fullRow, gate)) return { live: false };
@@ -113,7 +114,7 @@ export function answerEntry(
     live: true,
     run: {
       status: fullRow.status, started_at: fullRow.started_at, updated_at: fullRow.updated_at,
-      stats: fullRow.stats ?? {}, points: fullRow.points ?? [], ...cheerFlag(fullRow),
+      stats: watcherStats(fullRow.stats), points: fullRow.points ?? [], ...cheerFlag(fullRow),
     },
   };
 }

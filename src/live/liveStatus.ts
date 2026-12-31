@@ -9,19 +9,23 @@ export const QUIET_MS = 180000;
 export type LiveRowState = {
   ended: boolean;
   paused: boolean;
+  // Recording, but the runner hasn't set off yet.
+  waiting: boolean;
   quiet: boolean;
   quietMs: number;
   updatedAt: number;
 };
 
 // A paused run publishes nothing BY DESIGN (the pause itself was pushed through
-// as a status change), so silence after one is expected, not a lost signal.
-export function liveRowState(row: { status: string; updated_at: string } | null, now: number): LiveRowState {
+// as a status change), so silence after one is expected, not a lost signal. Same before
+// the start: someone standing still emits no fixes.
+export function liveRowState(row: { status: string; updated_at: string; stats?: { waiting?: boolean } } | null, now: number): LiveRowState {
   const updatedAt = row ? Date.parse(row.updated_at) : NaN;
   const quietMs = Number.isFinite(updatedAt) ? Math.max(0, now - updatedAt) : 0;
   const ended = !row || row.status === "ended";
   const paused = row?.status === "paused";
-  return { ended, paused, quiet: !ended && !paused && quietMs >= QUIET_MS, quietMs, updatedAt };
+  const waiting = !ended && !paused && row?.stats?.waiting === true;
+  return { ended, paused, waiting, quiet: !ended && !paused && !waiting && quietMs >= QUIET_MS, quietMs, updatedAt };
 }
 
 // The "Updated x ago" line as an i18n key + params (liveShare.watch.*).

@@ -439,7 +439,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           </span>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-ok-fg-pale">{t("liveShare.banner.title")}</p>
-            <p className="text-xs text-ok-fg/80">{t("liveShare.banner.subtitle", {km: (liveRun.stats?.km ?? 0).toFixed(1)})}</p>
+            <p className="text-xs text-ok-fg/80">{liveRun.stats?.waiting ? t("liveShare.watch.notStarted") : t("liveShare.banner.subtitle", {km: (liveRun.stats?.km ?? 0).toFixed(1)})}</p>
           </div>
           <span className="flex items-center gap-1 text-xs font-semibold text-ok-fg-pale flex-shrink-0">
             <Radio size={14}/>{t("liveShare.banner.action")}

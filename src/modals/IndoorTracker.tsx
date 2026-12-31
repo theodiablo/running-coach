@@ -118,10 +118,9 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
   const [celebration, setCelebration] = useState<{ c: Celebration; run: Run } | null>(null);
   const finishSession = () => {
     track("indoor_session_stopped", { activity, durationSec: stats.movingSec });
-    const { startedAt } = rt.runWindow();
-    rt.stop();
-    const run: Run = { date: ymd(new Date(startedAt || Date.now())), type: "OTHER", km: 0, durationSec: stats.movingSec, activity, source: "indoor" };
-    const c = celebrate({ run, runs, at: new Date(startedAt || Date.now()) });
+    const done = rt.stop();
+    const run: Run = { date: ymd(new Date(done.startMs)), type: "OTHER", km: 0, durationSec: done.durationSec, activity, source: "indoor" };
+    const c = celebrate({ run, runs, at: new Date(done.startMs) });
     if (c) setCelebration({ c, run });
   };
 
@@ -141,14 +140,15 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
   };
 
   const handleSave = async () => {
+    const done = rt.finished;
+    if (!done) return;
     setBusy(true);
-    const { startedAt, stoppedAt } = rt.runWindow();
     // HR through the one shared resolver (src/hr/runHr.ts): live stream plus native journal,
     // coverage-guarded, or a post-run store queried over the session window. The journal
     // matters more here: with no location service, backgrounding freezes JS at once.
     const resolved = await resolveRunHr({
-      hrSrc, liveSamples: rt.hrSamples, durationSec: stats.movingSec,
-      startMs: startedAt || Date.now(), endMs: stoppedAt || Date.now(),
+      hrSrc, liveSamples: done.hrSamples, durationSec: done.durationSec,
+      startMs: done.startMs, endMs: done.endMs,
     });
     // On this screen heart rate IS the session, so a fragment's average would
     // misreport the whole thing. Run detail recomputes the coverage from the
@@ -160,15 +160,15 @@ export function IndoorTracker({ onFinish, onClose, minimized = false, onMinimize
     // no standard distance") so the backfill skips it. persistImportedRoute with no points
     // returns hrRouteId, as a health-store import does; offline it drops the raw stream, avg/max still save.
     const prefill = await persistImportedRoute({
-      date: ymd(new Date(startedAt || Date.now())),
+      date: ymd(new Date(done.startMs)),
       type: "OTHER",
       km: 0,
-      durationSec: stats.movingSec,
+      durationSec: done.durationSec,
       activity,
       source: "indoor",
       bestEfforts: {},
       ...runHrFields(resolved),
-      ...(startedAt ? { startedAt: new Date(startedAt).toISOString() } : {}),
+      startedAt: new Date(done.startMs).toISOString(),
       hrSamples: resolved.samples,
     });
     rt.finalize();
