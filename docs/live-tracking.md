@@ -384,6 +384,11 @@ not to each figure:
   the trace doesn't span.
 - **Live**: `liveRecording` cuts the same start off what is shared while the run is
   still on (`docs/live-sharing.md`, "The clock starts when the runner does").
+- **Pauses**: the ends are found on the trace with pauses closed up (time and ground),
+  so a pause near an end costs no running. Paused at the line and stopped later,
+  the run ends at the pause.
+- **Known limit**: standing perfectly still after the finish leaves no fix at all
+  (jitter is dropped), which the trace can't tell from lost GPS, so it isn't cut.
 - **Older runs**: `src/hrWindowRepair.ts` corrects the saved average once per
   user, only where it is the whole stream's own average, never a typed one.
 - **Guard**: `LiveRunTracker.trim.test.tsx` records one run with and without

@@ -41,7 +41,7 @@ import { MomentShareGate } from "./modals/MomentShareGate";
 import { YearStoryGate } from "./modals/YearStoryGate";
 import { runAchievements, isPersonalBest, type EffortRank } from "./utils/bestEfforts";
 import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
-import { applyHrPatches, hrRepairDone, repairHrWindows } from "./hrWindowRepair";
+import { applyHrPatches, hrRepairDone, markHrRepairDone, repairHrWindows } from "./hrWindowRepair";
 import { syncSessionReminders, clearSessionReminders, resetLadderSince, REMINDER_GRANT_EVENT } from "./notify/sessionReminders";
 import { listenNotifTaps, type NotifTap } from "./notify/taps";
 import { syncHomeWidget, clearHomeWidget, listenWidgetTaps, answerWidgetCheckin } from "./widget/homeWidget";
@@ -621,11 +621,12 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         });
       }).then(() => {
         if (!alive || hrRepairDone(user?.id)) return;
-        return repairHrWindows(bootRuns, user?.id).then(patches => {
-          if (!alive || !patches.length) return;
+        return repairHrWindows(bootRuns).then(({ patches, complete }) => {
+          if (!alive) return;
+          if (!patches.length) { if (complete) markHrRepairDone(user?.id); return; }
           setRuns(prev => {
             const next = applyHrPatches(prev, patches);
-            store.set(STORAGE_KEYS.RUNS, next);
+            if (store.set(STORAGE_KEYS.RUNS, next) && complete) markHrRepairDone(user?.id);
             return next;
           });
         });

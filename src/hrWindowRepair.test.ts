@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getRoute = vi.fn();
 vi.mock("./routes", () => ({ getRoute: (...a: unknown[]) => getRoute(...a) }));
 
-import { applyHrPatches, hrPatchFor, hrRepairDone, repairHrWindows } from "./hrWindowRepair";
+import { applyHrPatches, hrPatchFor, hrRepairDone, markHrRepairDone, repairHrWindows } from "./hrWindowRepair";
 import type { Run } from "./types";
 
 const T0 = 1_700_000_000_000;
@@ -23,7 +23,13 @@ beforeEach(() => { localStorage.clear(); getRoute.mockReset(); });
 
 describe("hrPatchFor", () => {
   it("replaces an average taken over the whole recording, keeping a peak hit in the run", () => {
-    expect(hrPatchFor(run(), route())).toEqual({ id: "r1", was: 134, hr: 180, hrMax: 183 });
+    expect(hrPatchFor(run(), route())).toEqual({ id: "r1", was: 134, wasMax: 183, hr: 180, hrMax: 183 });
+  });
+  it("replaces a peak hit while standing, never one the runner typed", () => {
+    const r = route();
+    r.stats.hrSamples[5]!.bpm = 199;
+    expect(hrPatchFor(run({ hrMax: 199 }), r)).toMatchObject({ hr: 180, hrMax: 180 });
+    expect(hrPatchFor(run({ hrMax: 188 }), r)).toMatchObject({ hr: 180, hrMax: 188 });
   });
   it("leaves a value the runner typed, and a run that is already right", () => {
     expect(hrPatchFor(run({ hr: 150 }), route())).toBeNull();
@@ -35,14 +41,17 @@ describe("hrPatchFor", () => {
 describe("repairHrWindows", () => {
   it("runs once per user, and again only after a failed read", async () => {
     getRoute.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(route());
-    expect(await repairHrWindows([run()], "u")).toEqual([]);
+    expect(await repairHrWindows([run()])).toEqual({ patches: [], complete: false });
+    expect(await repairHrWindows([run()])).toMatchObject({ patches: [{ id: "r1" }], complete: true });
+    // Reading is not keeping: only the caller, once its write is accepted, ends the pass.
     expect(hrRepairDone("u")).toBe(false);
-    expect(await repairHrWindows([run()], "u")).toHaveLength(1);
+    markHrRepairDone("u");
     expect(hrRepairDone("u")).toBe(true);
     expect(hrRepairDone("other")).toBe(false);
   });
   it("never overwrites an average edited while the pass was running", () => {
-    const patch = { id: "r1", was: 134, hr: 180, hrMax: 183 };
+    const patch = { id: "r1", was: 134, wasMax: 183, hr: 180, hrMax: 181 };
+    expect(applyHrPatches([run({ hrMax: 190 })], [patch])[0]).toMatchObject({ hr: 180, hrMax: 190 });
     expect(applyHrPatches([run()], [patch])[0]!.hr).toBe(180);
     expect(applyHrPatches([run({ hr: 171 })], [patch])[0]!.hr).toBe(171);
   });
