@@ -3,7 +3,7 @@
 // official race time. The tracker drops stationary fixes as jitter, so idling
 // shows up as a slow leg (or silence) at either end of the trace.
 import { haversineM, type StoredTrackPoint, type TrackPointOrGap } from "./geo";
-import { pausedMsBefore, type PauseWindow } from "./pauses";
+import { pausedMsBefore, readPauses, type PauseWindow } from "./pauses";
 
 const WINDOW_MS = 60_000; // sustained movement needed to call it a departure/arrival
 const MOVING_MPS = 0.5;   // floor: below a steep hike, above stationary GPS drift
@@ -33,7 +33,7 @@ function heldMps(points: TrackPointOrGap[]) {
 
 // The trace as if it had never been paused: no time and no ground covered across a pause, so
 // one near an end neither slows the running next to it nor passes a stroll for it.
-function pausesClosed(points: TrackPointOrGap[], pauses: readonly PauseWindow[]): TrackPointOrGap[] {
+export function pausesClosed(points: TrackPointOrGap[], pauses: readonly PauseWindow[]): TrackPointOrGap[] {
   if (!pauses.length) return points;
   let prev: StoredTrackPoint | null = null, lat = 0, lng = 0, paused = 0;
   return (points as (StoredTrackPoint | null)[]).map(p => {
@@ -110,8 +110,8 @@ export function trimmedMovingSec(movingSec: number, points: TrackPointOrGap[], s
 export function trimIdleEnds(movingSec: number, points: TrackPointOrGap[], startedAt: number | null, stoppedAt: number | null, pauses: readonly PauseWindow[] = [], ends: IdleEnds = "both") {
   const time = trimmedMovingSec(movingSec, points, startedAt, stoppedAt, pauses, ends);
   const b = startedAt && stoppedAt ? idleBounds(points, pauses) : null;
-  // Paused at the line and stopped later: the run ended with the pause.
-  const pausedAt = stoppedAt && pauses.find(([from, to]) => from < stoppedAt && to >= stoppedAt)?.[0];
+  // Paused at the line and stopped later: the run ended with the pause (a recovery adds a second one touching it).
+  const pausedAt = stoppedAt && readPauses(pauses).find(([from, to]) => from < stoppedAt && to >= stoppedAt)?.[0];
   const lastFix = points.reduce((t, p) => (p ? Number(p[2]) : t), 0);
   const ended = pausedAt ? Math.max(pausedAt, lastFix) : stoppedAt;
   if (!b) return { ...time, points, startMs: startedAt, endMs: ended };

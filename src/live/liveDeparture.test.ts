@@ -59,6 +59,12 @@ describe("a shared run on the phone", () => {
     expect(at([[GUN + 100_000, GUN + 200_000]], 1100)).toMatchObject({ durationSec: 500, lead: { durationSec: 600 } });
   });
 
+  it("keeps waiting for someone who walked to the pen with the run paused", () => {
+    const now = GUN + 60_000, points: TrackPointOrGap[] = [[43, 2, GUN - 600_000, 1], [43 + 400 * M, 2, GUN, 1]];
+    expect(liveRecording({ points, startedAt: GUN - 600_000, now, movingSec: 120, pauses: [[GUN - 550_000, GUN - 10_000]], km: 0.4, elevation: 0, curPace: 0 })
+      .stats.waiting).toBe(true);
+  });
+
   it("notices someone too slow to count as moving once they are far from the start", () => {
     const crawl: TrackPointOrGap[] = Array.from({ length: 60 }, (_, i) => [43 + i * 4 * M, 2, GUN + i * 10_000, 100]);
     expect(departureIndex(crawl.slice(0, 40))).toBeNull();

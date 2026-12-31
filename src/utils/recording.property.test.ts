@@ -79,6 +79,11 @@ describe("a pause near an end", () => {
     const end = T0 + 600_000, stop = end + 900_000;
     expect(finishRecording({ ...bare, stoppedAt: stop, pauses: [[end + 2000, stop]] })).toMatchObject({ durationSec: 600, startMs: T0, endMs: end + 2000 });
   });
+  it("ends it there too when the app was killed before the save", () => {
+    const { bare } = build(0, 600, 0, 3.5, null);
+    const line = T0 + 602_000, first = T0 + 1_500_000, second = T0 + 9_000_000;
+    expect(finishRecording({ ...bare, stoppedAt: second, pauses: [[line, first], [first, second]] }).endMs).toBe(line);
+  });
   it("does not take a stroll made while paused for the start", () => {
     const { padded } = build(600, 600, 0, 3.5, null);
     const from = padded.startedAt! + 60_000, to = T0 - 120_000;
