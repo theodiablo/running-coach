@@ -122,6 +122,11 @@ Copy rules, on top of `docs/motivation.md`'s:
 - **Once**, on Home's attention slot, phones only, whichever comes first: after
   the first saved run, or, for a runner with a plan and reminders on who has
   not run, at the latest when reminders move to the smaller ask.
+- **A runner who had the app before the widget** (a run dated before
+  `WIDGET_RELEASED`) is told in a bottom sheet instead, with a sample widget
+  (always the same easy run and its phrase, so it looks right whatever today holds), as soon as Home opens: it waits for no slot. Same conditions
+  (Android, no widget placed, no recorder), same per-device marker, so nobody
+  gets both, and a runner who already answered the card is not asked again.
 - Android places the widget through the system's pin dialog. iOS has no such
   API, so the Settings page teaches the steps, lock screen first, and the
   card's button opens that page.

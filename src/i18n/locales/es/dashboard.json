@@ -155,5 +155,10 @@
     "titleIos": "Tu próximo entrenamiento, en tu pantalla de bloqueo",
     "ctaIos": "Enséñame cómo",
     "toastIos": "Lo tienes en Ajustes › Widgets"
+  },
+  "widgetAnnounce": {
+    "eyebrow": "Nuevo",
+    "title": "Tu próximo entrenamiento, en tu pantalla de inicio",
+    "body": "Un widget muestra el entrenamiento de hoy, con el color del día. Sin abrir la app y sin nada que cerrar."
   }
 }

@@ -155,5 +155,10 @@
     "titleIos": "Your next run, on your lock screen",
     "ctaIos": "Show me how",
     "toastIos": "It's in Settings › Widgets"
+  },
+  "widgetAnnounce": {
+    "eyebrow": "New",
+    "title": "Your next run, on your home screen",
+    "body": "A widget shows today's run, in the colour of the day. No need to open the app, and nothing to dismiss."
   }
 }

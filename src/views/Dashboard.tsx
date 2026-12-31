@@ -43,7 +43,8 @@ import { WatchConnectCard } from "../components/WatchConnectCard";
 import { watchConnectDue } from "../utils/watchConnectNudge";
 import { WidgetInviteCard } from "../components/WidgetInviteCard";
 import { homeWidgetStatus, widgetInviteSeen, widgetLadderSince, widgetSupported } from "../widget/homeWidget";
-import { widgetInviteDue } from "../utils/widgetInvite";
+import { hadAppBeforeWidget, widgetInviteDue, WIDGET_RELEASED, WIDGET_RELEASED_IOS } from "../utils/widgetInvite";
+import { WidgetAnnounceSheet } from "../components/WidgetAnnounceSheet";
 import { isIos } from "../native";
 import { prefsFrom } from "../utils/sessionReminders";
 import { importProviders } from "../imports/registry";
@@ -361,6 +362,8 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     supported: widgetSupported, seen: false, count: widgetCount, recorderOpen, runs, plan,
     remindersOn: prefsFrom(settings).enabled, today: todayStr, since: widgetLadderSince(todayStr), imports: settings.runsWith === "watch",
   });
+  // A runner from before the widget is told once in a sheet; it is not a slot card, so it waits for none.
+  const widgetAnnounce = widgetDue && hadAppBeforeWidget(runs, isIos ? WIDGET_RELEASED_IOS : WIDGET_RELEASED);
   // Premium only, with no locked twin for free accounts (docs/monetization.md, "The no-nag contract").
   const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;
   // Premium only, no locked twin. Held back while the weekly review owns the week (one coach card at a time).
@@ -391,7 +394,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     : reviewCard && !recorderOpen ? "review"
     : yearCard != null && openYearStory && saveSettings && !recorderOpen ? "year"
     : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro"
-    : widgetDue ? "widgetInvite"
+    : widgetDue && !widgetAnnounce ? "widgetInvite"
     : garminIntro === "held" && saveSettings && !recorderOpen ? "garminIntro" : null;
 
   const overdueCoachIntroRef = useSeenOnScreen<HTMLDivElement>(
@@ -648,6 +651,10 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           goals={Object.fromEntries((races?.participations || []).filter(p => p.editionId).map(p => [String(p.editionId), p.goalSec ?? null]))}
           onSeen={() => { if (settings.raceFieldIntroSeen !== true) saveSettings({ ...settings, raceFieldIntroSeen: true }); }}
           onNameSaved={name => onPublicNameSaved?.(name)} showToast={showToast}/>
+      )}
+      {widgetAnnounce && (
+        <WidgetAnnounceSheet onClose={() => setWidgetInvite(false)} onManual={() => openSettings("widget")}
+          onDismiss={() => showToast(t(isIos ? "dashboard.widgetInvite.toastIos" : "dashboard.widgetInvite.toast"))}/>
       )}
       {slot === "widgetInvite" && (
         <WidgetInviteCard onClose={() => setWidgetInvite(false)} onManual={() => openSettings("widget")}
