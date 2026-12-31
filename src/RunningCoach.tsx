@@ -44,6 +44,7 @@ import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
 import { syncSessionReminders, clearSessionReminders, resetLadderSince, REMINDER_GRANT_EVENT } from "./notify/sessionReminders";
 import { listenNotifTaps, type NotifTap } from "./notify/taps";
 import { syncHomeWidget, clearHomeWidget, listenWidgetTaps, answerWidgetCheckin } from "./widget/homeWidget";
+import { widgetStartSession } from "./utils/homeWidget";
 import { countWidgetTap } from "./widget/tapCount";
 import type { WidgetTap } from "./utils/homeWidgetTypes";
 import { syncStretchReminder } from "./notify/stretchReminder";
@@ -1598,9 +1599,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     if (target === "changePlan" && plan) { openChangePlan("widget"); return; }
     if (target !== "start") { setTab("dash"); return; }
     // Today's session as the widget picks it, linked the way Home's "Start run" links it.
-    const todo = (plan?.weeks ?? []).flatMap(w => w.sessions.map(s => ({ ...s, wNum: w.weekNumber })))
-      .filter(s => s.date === today && !s.done && !s.skipped && s.type !== "RACE");
-    const sess = todo.find(s => s.type !== "OTHER") ?? todo[0];
+    const sess = widgetStartSession((plan?.weeks ?? []).flatMap(w => w.sessions.map(s => ({ ...s, wNum: w.weekNumber }))), today);
     if (!sess) shared.openTracker();
     else if (!canRecordSession(sess)) setTab("dash");
     else if (sess.type === "OTHER") shared.openIndoor({ wNum: sess.wNum, sId: sess.id, activity: sessionRecorderActivity(sess) });

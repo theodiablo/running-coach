@@ -33,8 +33,8 @@ export const WIDGET_DAYS = 28;
 const AFTER_CYCLES = 4;
 // A longer reason makes too long a title on the small widget; the smaller ask still quotes it.
 const REASON_TITLE_MAX = 45;
-// A longer race name would wrap the kind line on a small widget; "Race" stands in.
-const RACE_NAME_MAX = 24;
+// A longer race name wraps beside the Start button, which the widget then drops; "Race" stands in.
+const RACE_NAME_MAX = 20;
 // Any fixed day: it only numbers the days of the come-back rotation.
 const ROTATION_ANCHOR = "2026-01-05";
 
@@ -59,6 +59,12 @@ const mod = (n: number, m: number) => ((n % m) + m) % m;
 const raceName = (label: unknown) => {
   const bare = String(label ?? "").trim().replace(/\s+\d{4}$/, "");
   return bare.length <= RACE_NAME_MAX ? bare : "";
+};
+
+// The session a widget tap starts: the one the widget shows for that day.
+export const widgetStartSession = <S extends PlanSession>(sessions: readonly S[], date: string): S | undefined => {
+  const todo = sessions.filter(s => s.date === date && !s.done && !s.skipped);
+  return todo.find(s => s.type === "RACE") ?? todo.find(s => s.type !== "OTHER") ?? todo[0];
 };
 
 const kmText = (km: number | string | null | undefined) => (Number(km) > 0 ? fmt.km(km) + " km" : "");
@@ -235,7 +241,7 @@ export function buildWidgetPayload(input: WidgetInput): WidgetPayload {
     const part = race.editionId ? participations.find(p => p.editionId === race.editionId) : undefined;
     const km = Number(race.km) || 0;
     const goal = Number(race.id === "race" ? settings.goalSec : part?.goalSec) || 0;
-    const banked = sessions.filter(s => s.done && s.type !== "RACE" && s.date < date).length;
+    const banked = sessions.filter(s => s.done && isTrainingRun(s) && s.date < date).length;
     const bank = banked ? t("widget.race.banked", {count: banked}) : "";
     // Without a goal the bank takes its spot, so the footer falls back to the week.
     const stats: WidgetStat[] = goal > 0

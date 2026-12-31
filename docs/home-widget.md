@@ -44,7 +44,8 @@ runs. A widget that only looks good for someone already running misses him.
   parts and the jogs. On a day without a run the coach's phrase takes the whole
   widget.
 - **Race day** names the race (the runner's label without its year, "Race" when
-  it is too long for a small widget), shows the goal the runner set for it and
+  it would wrap beside the Start button, which
+  the widget would then drop), shows the goal the runner set for it and
   its pace (the main race's is `settings.goalSec`, another race's is its
   participation's), never a projected time, then Start run, a race-day phrase,
   what comes after and how many runs are in the bank (in the goal's spot when
