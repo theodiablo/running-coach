@@ -528,6 +528,6 @@ class HomeWidgetProviderTest {
 
     private companion object {
         val GROUNDS = mapOf("easy" to "#073b2e", "long" to "#0b2b47", "tempo" to "#3a2c05", "intervals" to "#4a1d0b",
-            "plum" to "#45123a", "rest" to "#1e293b")
+            "plum" to "#45123a", "rest" to "#1e293b", "race" to "#4c0f14")
     }
 }

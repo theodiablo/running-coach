@@ -665,13 +665,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
 
   // The home-screen widget's text is baked ahead like a reminder (docs/home-widget.md). Same `loading` guard;
   // the seam drops an unchanged payload.
-  const widgetInput = { plan, runs, settings, today, imports: reminderImports, why: reminderWhy };
+  const widgetInput = { plan, runs, settings, today, imports: reminderImports, why: reminderWhy, participations: races.participations };
   useEffect(() => {
     if (loading) return;
     void syncHomeWidget(widgetInput, reminderSyncRef.current);
     // `widgetInput` is rebuilt every render from these.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
-  }, [plan, runs, settings, today, reminderImports, reminderWhy, i18n.language, grantNonce, ladderNonce, loading]);
+  }, [plan, runs, settings, races.participations, today, reminderImports, reminderWhy, i18n.language, grantNonce, ladderNonce, loading]);
 
   // Back online: retry queued route uploads straight away — they otherwise wait
   // for the next app load, and a killed app never reaches it. The app_state blob

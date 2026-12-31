@@ -36,9 +36,22 @@ object Samples {
         "kind":"Fractionné","stats":[{"value":"Impossible de parler","caption":"36 min"},{"value":"Petit trot","caption":"entre les deux"}],
         "effort":5,"phrase":"Court et vif. Et c'est fini.","cta":"Démarrer","ctaTarget":"start","target":"home"}"""
 
+    // Strings the real author produces for race day (homeWidget.ts raceEntry).
+    const val RACE = """{"state":"race","tint":"race","label":"Race day","title":"10 km","kind":"Behobia",
+        "stats":[{"value":"Goal 50:00","caption":"5:00 /km"}],"phrase":"Start slower than you want to.",
+        "cta":"Start run","ctaTarget":"start","target":"home",
+        "upcoming":[{"day":"Tue","text":"Easy run · 4 km","tint":"easy"},{"day":"Thu","text":"Easy run · 5 km","tint":"easy"}],
+        "footer":"34 runs in the bank"}"""
+    const val RACE_BARE = """{"state":"race","tint":"race","label":"Race day","title":"5 km","kind":"Race",
+        "phrase":"Good luck. Enjoy it.","cta":"Start run","ctaTarget":"start","target":"home","footer":"Week 8 of 8"}"""
+    const val FRENCH_RACE = """{"state":"race","tint":"race","label":"Jour de course","title":"21.1 km","kind":"Semi de Bordeaux",
+        "stats":[{"value":"Objectif 1:55:00","caption":"5:27 /km"}],"phrase":"Pars plus lentement que tu en as envie.",
+        "cta":"Démarrer","ctaTarget":"start","target":"home","footer":"41 sorties dans les jambes"}"""
+
     val ENTRIES = linkedMapOf("run-hr" to RUN_HR, "run-effort" to RUN_EFFORT, "small-ask" to SMALL_ASK,
         "comeback" to COMEBACK, "rest" to REST, "open" to OPEN, "french" to FRENCH,
-        "french-open" to FRENCH_OPEN, "french-kind" to FRENCH_KIND, "french-intervals" to FRENCH_INTERVALS)
+        "french-open" to FRENCH_OPEN, "french-kind" to FRENCH_KIND, "french-intervals" to FRENCH_INTERVALS,
+        "race" to RACE, "race-bare" to RACE_BARE, "french-race" to FRENCH_RACE)
 
     fun payload(date: String, entry: String, after: String = COMEBACK) =
         """{"v":1,"days":[${entry.replaceFirst("{", "{\"date\":\"$date\",")}],"afterFrom":"$date","after":[$after]}"""

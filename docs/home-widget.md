@@ -43,6 +43,11 @@ runs. A widget that only looks good for someone already running misses him.
   recorded heart rate; pace once they have GPS runs. Intervals show the fast
   parts and the jogs. On a day without a run the coach's phrase takes the whole
   widget.
+- **Race day** names the race (the runner's label without its year, "Race" when
+  it is too long for a small widget), shows the goal the runner set for it and
+  its pace (the main race's is `settings.goalSec`, another race's is its
+  participation's), never a projected time, then Start run, a race-day phrase,
+  what comes after and how many runs are in the bank.
 - **The runner's own reason is rare.** "You said: …" shows on the smaller ask
   and as one line of the come-back pool, never on an ordinary run day.
 - **iPhone leads with the lock screen**, where reminders land: the rectangle
