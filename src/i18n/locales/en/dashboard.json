@@ -152,5 +152,10 @@
     "cta": "Add widget",
     "dismiss": "Not now",
     "toast": "It's in Settings › Home screen widget"
+  },
+  "widgetAnnounce": {
+    "eyebrow": "New",
+    "title": "Your next run, on your home screen",
+    "body": "A widget shows today's run, in the colour of the day. No need to open the app, and nothing to dismiss."
   }
 }

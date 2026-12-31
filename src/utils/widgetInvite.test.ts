@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Plan, PlanSession } from "../types";
 import { addDays } from "./format";
-import { widgetInviteDue } from "./widgetInvite";
+import { hadAppBeforeWidget, WIDGET_RELEASED, widgetInviteDue } from "./widgetInvite";
 
 describe.each([["Monday", "2026-03-09"], ["midweek", "2026-03-12"]])("widgetInviteDue (%s)", (_name, today) => {
   beforeEach(() => {
@@ -33,5 +33,13 @@ describe.each([["Monday", "2026-03-09"], ["midweek", "2026-03-12"]])("widgetInvi
     expect(widgetInviteDue({ ...idle, plan: planOf(-6, -4, -2, 1) })).toBe(true);
     expect(widgetInviteDue({ ...idle, plan: planOf(-4, -2, 1) })).toBe(false);
     expect(widgetInviteDue({ ...idle, plan: planOf(-6, -4, -2, 1), remindersOn: false })).toBe(false);
+  });
+});
+
+describe("hadAppBeforeWidget", () => {
+  it("is true only with a run dated before the widget's release", () => {
+    expect(hadAppBeforeWidget([{ date: "2026-12-29" }, { date: "2027-02-01" }])).toBe(true);
+    expect(hadAppBeforeWidget([{ date: WIDGET_RELEASED }, { date: "" }])).toBe(false);
+    expect(hadAppBeforeWidget([])).toBe(false);
   });
 });

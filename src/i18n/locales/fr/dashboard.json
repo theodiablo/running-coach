@@ -152,5 +152,10 @@
     "cta": "Ajouter le widget",
     "dismiss": "Pas maintenant",
     "toast": "Tu le trouveras dans Réglages › Widget d'écran d'accueil"
+  },
+  "widgetAnnounce": {
+    "eyebrow": "Nouveau",
+    "title": "Ta prochaine sortie, sur ton écran d'accueil",
+    "body": "Un widget affiche la sortie du jour, dans la couleur du jour. Pas besoin d'ouvrir l'appli, et rien à fermer."
   }
 }

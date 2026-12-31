@@ -356,7 +356,8 @@ choice either way.
     `audio_hint` (`LiveRunTracker`; `acted` = opened the workout or audio sheet
     while it showed; shown only otherwise) and `watch_connect` (`WatchConnectCard`,
     Home; `acted` = "Set it up", `dismissed` = "Not now") and `home_widget`
-    (`WidgetInviteCard`, Home; `acted` = "Add widget", `dismissed` = "Not now"). `hint_shown` fires when the hint is actually
+    (`WidgetInviteCard`, Home; `acted` = "Add widget", `dismissed` = "Not now") and
+    `home_widget_announce` (`WidgetAnnounceSheet`, the same ask as a sheet for a runner from before the widget). `hint_shown` fires when the hint is actually
     on screen (for `useSeenOnScreen` hints, when it is spent). `how` is `acted`
     (used the thing it points at), `dismissed` (its own control) or `left`
     (spent by navigating away).

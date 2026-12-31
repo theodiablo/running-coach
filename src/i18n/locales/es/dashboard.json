@@ -152,5 +152,10 @@
     "cta": "Añadir widget",
     "dismiss": "Ahora no",
     "toast": "Lo tienes en Ajustes › Widget de pantalla de inicio"
+  },
+  "widgetAnnounce": {
+    "eyebrow": "Nuevo",
+    "title": "Tu próximo entrenamiento, en tu pantalla de inicio",
+    "body": "Un widget muestra el entrenamiento de hoy, con el color del día. Sin abrir la app y sin nada que cerrar."
   }
 }
