@@ -21,8 +21,8 @@ export function WidgetAnnounceSheet({ onClose, onManual, onDismiss }: WidgetAnno
   useEffect(() => { track("hint_shown", { hint: "home_widget_announce" }); markWidgetInviteSeen(); }, []);
   // A fixed sample, not the runner's day: it has to look its best whatever today holds.
   const entry: WidgetEntry = {
-    state: "run", tint: "easy", label: t("widget.labels.today"), title: "5 km", kind: t("widget.kinds.EASY"),
-    phrase: (t("widget.phrases.EASY", { returnObjects: true }) as string[])[1] ?? "", cta: t("widget.cta.start"), ctaTarget: "start", target: "home",
+    state: "comeback", line: "shoesOn", tint: "plum", label: t("widget.labels.today"), title: t("widget.lines.shoesOn.title"),
+    kind: t("widget.lines.shoesOn.support"), cta: t("widget.cta.start"), ctaTarget: "start", target: "home",
   };
   const resolve = (how: "acted" | "dismissed") => { track("hint_resolved", { hint: "home_widget_announce", how }); onClose(); };
   const dismiss = () => { resolve("dismissed"); onDismiss(); };
