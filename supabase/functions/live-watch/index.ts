@@ -8,6 +8,7 @@ import { isValidShareToken } from "../_shared/liveShare.ts";
 import {
   activeOwners, answerBatch, BATCH_MAX_BODY, HEAD_COLUMNS, optionalColumn, parseBatchBody, parseBatchViewer, validTokens, validViewer, wantsFull,
 } from "../_shared/liveWatchBatch.ts";
+import { watcherStats } from "../_shared/liveDeparture.ts";
 
 // Mirrors RESUME_MAX_AGE_MS / useLiveRun's MAX_AGE_MS. Enforced HERE too: a row left by a phone that never reopens the app is
 // swept by nothing (docs/live-sharing.md "Known limits"), so past this window the link goes dark on its own.
@@ -162,7 +163,7 @@ async function serveRun(admin: Admin, userId: string, viewer: string | null): Pr
   // should see "this run has ended" rather than the page blinking into
   // "nothing here". The row is deleted moments later and the link goes dark on
   // the next poll anyway.
-  return json({ live: true, run });
+  return json({ live: true, run: { ...run, stats: watcherStats(run.stats) } });
 }
 
 // The body, or null past `max` bytes — counted as it streams, since a chunked

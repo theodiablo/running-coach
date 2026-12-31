@@ -65,6 +65,13 @@ describe("MultiWatch", () => {
     expect(screen.getByText("7.40")).toBeInTheDocument();
   });
 
+  it("says who is still waiting for the start", async () => {
+    followRunner(A, "Marie");
+    fetchLiveWatchBatch.mockResolvedValue({ kind: "ok", results: [summary({ stats: { km: 0, durationSec: 0, waiting: true } })] });
+    render(<PublicWatch token={null} />);
+    expect(await screen.findByText("Waiting for the start")).toBeInTheDocument();
+  });
+
   it("keeps a finished run after its row is swept, and never blanks on a failed read", async () => {
     followRunner(A, "Léa");
     vi.useFakeTimers({ shouldAdvanceTime: true });

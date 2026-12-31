@@ -3,6 +3,7 @@
 import { distanceKm, elevGainM, type TrackPointOrGap } from "./geo";
 import { trimIdleEnds } from "./idleEdges";
 import type { PauseWindow } from "./pauses";
+import { avgPaceOf, departureIndex, waitingStats, waitingTrail, type LiveStats } from "../../supabase/functions/_shared/liveDeparture.ts";
 import { inWindow } from "../../supabase/functions/_shared/coach/runWindow.ts";
 
 export type RawRecording<S extends { t: number }> = {
@@ -35,5 +36,24 @@ export function finishRecording<S extends { t: number }>(raw: RawRecording<S>): 
     hrSamples: inWindow(raw.hrSamples, start, end),
     km: distanceKm(points),
     elevation: Math.round(elevGainM(points)),
+  };
+}
+
+// A recording still going on, as watchers see it: the same start the saved run will have, nothing cut
+// at the end. `raw` is what the recorder shows its own runner (docs/live-sharing.md).
+export function liveRecording(
+  raw: Omit<RawRecording<never>, "hrSamples" | "stoppedAt"> & { now: number; km: number; elevation: number; curPace: number },
+): { points: TrackPointOrGap[]; stats: LiveStats } {
+  if (departureIndex(raw.points) === null) return { points: waitingTrail(raw.points), stats: waitingStats() };
+  const { points, durationSec } = trimIdleEnds(raw.movingSec, raw.points, raw.startedAt, raw.now, raw.pauses, "start");
+  const km = distanceKm(points), elevation = Math.round(elevGainM(points));
+  return {
+    points,
+    stats: {
+      km: +km.toFixed(2), durationSec, elevation, avgPace: avgPaceOf(km, durationSec), curPace: Math.round(raw.curPace),
+      lead: {
+        km: Math.max(0, raw.km - km), durationSec: raw.movingSec - durationSec, elevation: Math.max(0, raw.elevation - elevation),
+      },
+    },
   };
 }

@@ -152,6 +152,7 @@ function StatusLine({ data, state }: { data: RunnerData; state: LiveRowState }) 
   if (state.ended) return <span className="inline-flex items-center gap-1"><Flag size={11} aria-hidden />{t("liveShare.public.finished")}</span>;
   if (state.paused) return <span className="inline-flex items-center gap-1 text-warn-fg"><Pause size={11} aria-hidden />{t("liveShare.watch.paused")}</span>;
   if (state.quiet) return <span className="text-warn-fg">{t("liveShare.public.multi.quiet", { mins: Math.round(state.quietMs / 60000) })}</span>;
+  if (state.waiting) return <span>{t("liveShare.watch.notStarted")}</span>;
   const fresh = freshness(state);
   return (
     <span className="inline-flex items-center gap-1.5">
@@ -370,7 +371,7 @@ export default function MultiWatch() {
                         elevGain={Math.round(sel.data.run.stats.elevation ?? (selTrack ? elevGainM(selTrack) : 0))}
                         hasElev={selTrack ? hasSeriesElev : sel.data.run.stats.elevation != null} />
                       {sel.data.run.accepts_cheers === true && <CheerButton token={sel.r.token} cheers={cheers} compact finish={sel.state.ended} />}
-                      {series.length >= 2 && (
+                      {series.length >= 2 && !sel.state.waiting && (
                         <Card padding="sm">
                           <RunChart series={series} show={{ elev: true, pace: true, hr: false }} hasElev={hasSeriesElev} hasHr={false} />
                         </Card>

@@ -52,6 +52,7 @@
     "title": "Live run",
     "waiting": "Waiting for the first position",
     "paused": "Paused",
+    "notStarted": "Waiting for the start",
     "updatedNow": "Updated just now",
     "updatedSecs": "Updated {{secs}}s ago",
     "updatedMins": "Updated {{mins}} min ago",

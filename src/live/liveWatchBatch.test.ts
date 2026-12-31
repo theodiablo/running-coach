@@ -30,6 +30,13 @@ const row = (over: Record<string, unknown> = {}) => ({
 const fullRow = (over: Record<string, unknown> = {}) => ({ ...row(over), points: [[43.2, -1.9, 0, 10], [43.3, -1.9, 1, 10], null] });
 const entry = (over: Partial<Entry> = {}): Entry => ({ t: T, full: false, since: null, ...over });
 
+it("keeps how long a runner stood before the start out of every answer", () => {
+  const stats = { km: 5, lead: { km: 0, durationSec: 840, elevation: 0 } };
+  for (const e of [entry(), entry({ full: true })])
+    expect(b.answerEntry(e, row({ stats }), fullRow({ stats }), gate)).toMatchObject({ run: { stats: { km: 5 } } });
+  expect(JSON.stringify(b.answerEntry(entry({ full: true }), row({ stats }), fullRow({ stats }), gate))).not.toContain("lead");
+});
+
 describe("parseBatchBody", () => {
   it("reads entries and keeps a bad token as an entry, not an error", () => {
     expect(b.parseBatchBody(JSON.stringify({ tokens: [{ t: T, full: true, since: UPDATED }, { t: 5 }] }))).toEqual([

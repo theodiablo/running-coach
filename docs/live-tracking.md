@@ -382,6 +382,8 @@ not to each figure:
   (`_shared/coach/runWindow.ts`) drops what older rows recorded outside the run:
   an end keeps its samples only as far as the route's duration accounts for time
   the trace doesn't span.
+- **Live**: `liveRecording` cuts the same start off what is shared while the run is
+  still on (`docs/live-sharing.md`, "The clock starts when the runner does").
 - **Older runs**: `src/hrWindowRepair.ts` corrects the saved average once per
   user, only where it is the whole stream's own average, never a typed one.
 - **Guard**: `LiveRunTracker.trim.test.tsx` records one run with and without

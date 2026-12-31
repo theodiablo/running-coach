@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Play, Pause, Square, X, Loader, MapPin, HeartPulse, LocateFixed, Search, Lock, Radio, BatteryCharging, Volume2, VolumeX } from "lucide-react";
 import { fmt, ymd } from "../utils/format";
 import { ROUTE_SIMPLIFY_M, simplify } from "../utils/geo";
+import { liveRecording } from "../utils/recording";
 import { tracePausesRemoved } from "../utils/pauses";
 import { saveRoute, queuePendingRoute } from "../routes";
 import { canPublishNow, endLiveRun, publishLiveRun, resetLivePublisher, sweepOwnLiveRun } from "../live/publisher";
@@ -526,11 +527,16 @@ export function LiveRunTracker({ onFinish, onClose, minimized = false, onMinimiz
     if (!canPublishNow(status, sharePublic)) return;
     const runStart = rt.recordingStartedAt();
     if (sharePublic && runStart) cheerKeyRef.current = new Date(runStart).toISOString();
+    // Stopped, `points` and `stats` are already the finished run; until then watchers get it from where it set off.
+    const shown = status === "ended"
+      ? { points, stats: { km: +runKm.toFixed(2), durationSec: runSec, elevation: stats.elevation, avgPace: Math.round(avgPace), curPace: Math.round(stats.curPace) } }
+      : liveRecording({ points, movingSec: runSec, startedAt: runStart, pauses: rt.pauses(), now: Date.now(),
+        km: runKm, elevation: stats.elevation, curPace: stats.curPace });
     void publishLiveRun({
       status,
-      points: simplify(points, 5),
-      stats: { km: +runKm.toFixed(2), durationSec: runSec, elevation: stats.elevation,
-        avgPace: Math.round(avgPace), curPace: Math.round(stats.curPace) },
+      // The few fixes sent before the start keep their times: the server reads the departure from them.
+      points: "waiting" in shown.stats ? shown.points : simplify(shown.points, 5),
+      stats: shown.stats,
       startedAt: rt.recordingStartedAt(),
       sharePublic,
       publishToken: publishTokenRef.current,

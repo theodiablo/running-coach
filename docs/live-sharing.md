@@ -51,6 +51,7 @@ staleness model. Public links are **"Sharing with someone else"** below.
 | Cheers: Cheer button, the write function, the runner's read | `src/live/cheers.ts`, `src/watch/CheerButton.tsx`, `supabase/functions/live-cheer/`, `src/live/runCheers.ts` (`docs/cheers.md`) |
 | Publish token (write capability) | `src/live/publishToken.ts`, `supabase/functions/_shared/livePublish.ts` |
 | Native upload endpoint | `supabase/functions/live-publish/index.ts` + RPCs in migration `20260805062612` |
+| Where a shared run starts | `supabase/functions/_shared/liveDeparture.ts`, `liveRecording` in `src/utils/recording.ts` |
 | Native uploader (Android) | `android/.../LivePublishPlugin.kt`, seam `src/geo/liveUpload.ts` |
 
 One row per user in `live_runs` (`user_id` is the primary key), written while
@@ -104,6 +105,35 @@ The consequence is that **a stationary runner publishes nothing**: with
 fix at the recorder; the watcher owns staleness and says so on its own. Status
 transitions (pause / resume / finish) bypass the throttle, because a paused run
 drops fixes and would otherwise leave the watcher on a stale status indefinitely.
+
+## The clock starts when the runner does
+
+Someone presses Start in the pen and stands there: the watcher sees the run, not
+the wait. Every published figure and the trace begin at the fix the runner set
+off from, the same start the saved run gets (`idleBounds`; `docs/live-tracking.md`,
+"One window"). Only the start is cut while live: a stop on the way counts, and
+the end is cut at Stop. `started_at` stays the instant Start was pressed (row
+identity, sweep marker, cheers ledger key).
+
+- **Until then the row says `stats.waiting`**, with every figure at zero, and the
+  page reads "Waiting for the start". That silence is expected (standing still
+  emits no fixes), so it is never called a lost signal. Movement has to hold
+  before it counts, so a runner who sets off at once also reads as waiting for up
+  to about a minute, then the clock shows their real time. 200 m from the first
+  fix is setting off however slowly.
+- **Foregrounded, the recorder decides** (`liveRecording`, `src/utils/recording.ts`)
+  from its full trace, again at every publish: as the run's own pace emerges a
+  slow walk to the line can drop out, so the clock may step back once. While
+  waiting it sends its last 2 minutes of fixes unsimplified, because `simplify()`
+  would drop the fix the departure is read from.
+- **Screen off, the server decides**, since no JS runs on the phone:
+  `live_publish_append` answers `waiting: true`, and `live-publish` looks for the
+  departure in the stored points (`departedRow`, `_shared/liveDeparture.ts`). It
+  writes only over the `updated_at` it read, so the phone's own write wins.
+- **`stats.lead`** is what the phone's totals had counted at the departure. Native
+  batches carry raw totals, so the RPC takes it off each one. `live-watch` strips
+  it: how long someone stood around is not a watcher's business.
+- An app without this sends neither key and is shown as before.
 
 ## Native screen-off uploads (Android)
 

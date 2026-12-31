@@ -63,21 +63,24 @@ export function idleBounds(points: TrackPointOrGap[]) {
   return { pts, depart: d, arrive: a };
 }
 
+// Which ends to cut: a run still going on has only a start (docs/live-sharing.md).
+export type IdleEnds = "both" | "start";
+
 // Idle seconds before the runner set off and after they stopped for good.
-export function idleEdgesSec(points: TrackPointOrGap[], startedAt: number | null, stoppedAt: number | null) {
+export function idleEdgesSec(points: TrackPointOrGap[], startedAt: number | null, stoppedAt: number | null, ends: IdleEnds = "both") {
   const b = startedAt && stoppedAt ? idleBounds(points) : null;
   if (!b || !startedAt || !stoppedAt) return { leadSec: 0, tailSec: 0 };
   const { pts, depart: d, arrive: a } = b;
   return {
     leadSec: d === 0 ? 0 : Math.max(0, (pts[d]![2] - startedAt) / 1000),
-    tailSec: a === pts.length - 1 ? 0 : Math.max(0, (stoppedAt - pts[a]![2]) / 1000),
+    tailSec: ends === "start" || a === pts.length - 1 ? 0 : Math.max(0, (stoppedAt - pts[a]![2]) / 1000),
   };
 }
 
 // Moving seconds minus the idle ends. A pause inside an idle end already stopped the clock, so it
 // is not trimmed again; paused time with no known position (older recordings) is credited in full.
-export function trimmedMovingSec(movingSec: number, points: TrackPointOrGap[], startedAt: number | null, stoppedAt: number | null, pauses: readonly PauseWindow[] = []) {
-  const { leadSec, tailSec } = idleEdgesSec(points, startedAt, stoppedAt);
+export function trimmedMovingSec(movingSec: number, points: TrackPointOrGap[], startedAt: number | null, stoppedAt: number | null, pauses: readonly PauseWindow[] = [], ends: IdleEnds = "both") {
+  const { leadSec, tailSec } = idleEdgesSec(points, startedAt, stoppedAt, ends);
   if (!startedAt || !stoppedAt) return { durationSec: movingSec, trimmedSec: 0 };
   const pausedSec = (from: number, to: number) => Math.max(0, pausedMsBefore(pauses, to) - pausedMsBefore(pauses, from)) / 1000;
   const lead = leadSec - pausedSec(startedAt, startedAt + leadSec * 1000);
@@ -89,20 +92,21 @@ export function trimmedMovingSec(movingSec: number, points: TrackPointOrGap[], s
 
 // The run as it saves: the trimmed clock, the trace cut to the fixes it departed from and
 // arrived at, and the instants of those edges (an untrimmed edge is Start or Stop itself).
-export function trimIdleEnds(movingSec: number, points: TrackPointOrGap[], startedAt: number | null, stoppedAt: number | null, pauses: readonly PauseWindow[] = []) {
-  const time = trimmedMovingSec(movingSec, points, startedAt, stoppedAt, pauses);
+export function trimIdleEnds(movingSec: number, points: TrackPointOrGap[], startedAt: number | null, stoppedAt: number | null, pauses: readonly PauseWindow[] = [], ends: IdleEnds = "both") {
+  const time = trimmedMovingSec(movingSec, points, startedAt, stoppedAt, pauses, ends);
   const b = startedAt && stoppedAt ? idleBounds(points) : null;
   if (!b) return { ...time, points, startMs: startedAt, endMs: stoppedAt };
+  const arrive = ends === "start" ? b.pts.length - 1 : b.arrive;
   let from = 0, to = points.length - 1;
   for (let i = 0, real = 0; i < points.length; i++) {
     if (!points[i]) continue;
     if (real === b.depart) from = i;
-    if (real === b.arrive) to = i;
+    if (real === arrive) to = i;
     real++;
   }
   return {
     ...time, points: points.slice(from, to + 1),
     startMs: b.depart === 0 ? startedAt : b.pts[b.depart]![2],
-    endMs: b.arrive === b.pts.length - 1 ? stoppedAt : b.pts[b.arrive]![2],
+    endMs: arrive === b.pts.length - 1 ? stoppedAt : b.pts[arrive]![2],
   };
 }
