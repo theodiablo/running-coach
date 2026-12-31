@@ -159,6 +159,8 @@
   "widgetAnnounce": {
     "eyebrow": "Nuevo",
     "title": "Tu próximo entrenamiento, en tu pantalla de inicio",
-    "body": "Un widget muestra el entrenamiento de hoy, con el color del día. Sin abrir la app y sin nada que cerrar."
+    "body": "Un widget muestra el entrenamiento de hoy, con el color del día. Sin abrir la app y sin nada que cerrar.",
+    "titleIos": "Tu próximo entrenamiento, en tu pantalla de bloqueo",
+    "bodyIos": "Un widget muestra el entrenamiento de hoy en tu pantalla de bloqueo o de inicio. Sin abrir la app y sin nada que cerrar."
   }
 }

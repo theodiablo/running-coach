@@ -42,4 +42,11 @@ describe("hadAppBeforeWidget", () => {
     expect(hadAppBeforeWidget([{ date: WIDGET_RELEASED }, { date: "" }])).toBe(false);
     expect(hadAppBeforeWidget([])).toBe(false);
   });
+
+  it("uses the later iPhone release date when given one", async () => {
+    const { hadAppBeforeWidget, WIDGET_RELEASED, WIDGET_RELEASED_IOS } = await import("./widgetInvite");
+    expect(WIDGET_RELEASED_IOS > WIDGET_RELEASED).toBe(true);
+    expect(hadAppBeforeWidget([{ date: WIDGET_RELEASED }])).toBe(false);
+    expect(hadAppBeforeWidget([{ date: WIDGET_RELEASED }], WIDGET_RELEASED_IOS)).toBe(true);
+  });
 });

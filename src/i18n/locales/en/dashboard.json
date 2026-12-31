@@ -159,6 +159,8 @@
   "widgetAnnounce": {
     "eyebrow": "New",
     "title": "Your next run, on your home screen",
-    "body": "A widget shows today's run, in the colour of the day. No need to open the app, and nothing to dismiss."
+    "body": "A widget shows today's run, in the colour of the day. No need to open the app, and nothing to dismiss.",
+    "titleIos": "Your next run, on your lock screen",
+    "bodyIos": "A widget shows today's run on your lock screen or home screen. No need to open the app, and nothing to dismiss."
   }
 }

@@ -6,6 +6,7 @@ import { Button } from "./ui/Button";
 import { Sheet } from "./ui/Sheet";
 import { WidgetBackdrop, WidgetPreview } from "./WidgetPreview";
 import { track } from "../telemetry";
+import { isIos } from "../native";
 
 type WidgetAnnounceSheetProps = {
   onClose: () => void;
@@ -26,16 +27,17 @@ export function WidgetAnnounceSheet({ onClose, onManual, onDismiss }: WidgetAnno
   };
   const resolve = (how: "acted" | "dismissed") => { track("hint_resolved", { hint: "home_widget_announce", how }); onClose(); };
   const dismiss = () => { resolve("dismissed"); onDismiss(); };
+  const title = t(isIos ? "dashboard.widgetAnnounce.titleIos" : "dashboard.widgetAnnounce.title");
   return (
-    <Sheet onClose={dismiss} label={t("dashboard.widgetAnnounce.title")} spacing="roomy" width="lg">
+    <Sheet onClose={dismiss} label={title} spacing="roomy" width="lg">
       <WidgetBackdrop entry={entry}><WidgetPreview entry={entry} size="medium"/></WidgetBackdrop>
       <div className="space-y-1">
         <p className="text-xs font-semibold text-accent-fg">{t("dashboard.widgetAnnounce.eyebrow")}</p>
-        <h3 className="text-xl font-extrabold text-fg leading-tight">{t("dashboard.widgetAnnounce.title")}</h3>
-        <p className="text-sm text-fg-muted">{t("dashboard.widgetAnnounce.body")}</p>
+        <h3 className="text-xl font-extrabold text-fg leading-tight">{title}</h3>
+        <p className="text-sm text-fg-muted">{t(isIos ? "dashboard.widgetAnnounce.bodyIos" : "dashboard.widgetAnnounce.body")}</p>
       </div>
       <div className="space-y-2">
-        <Button fullWidth onClick={() => { resolve("acted"); void requestWidgetPin("medium").then(ok => { if (!ok) onManual(); }); }}>{t("dashboard.widgetInvite.cta")}</Button>
+        <Button fullWidth onClick={() => { resolve("acted"); void requestWidgetPin("medium").then(ok => { if (!ok) onManual(); }); }}>{t(isIos ? "dashboard.widgetInvite.ctaIos" : "dashboard.widgetInvite.cta")}</Button>
         <Button fullWidth variant="ghost" onClick={dismiss}>{t("dashboard.widgetInvite.dismiss")}</Button>
       </div>
     </Sheet>
