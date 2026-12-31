@@ -71,7 +71,7 @@ describe("Dashboard widget invitation", () => {
   it("tells a runner from before the widget in a sheet, ahead of any slot card, and spends the one ask", async () => {
     const p = renderDash({ ...before, reviewCard: { ask: 1, onSeen: vi.fn(), onAnswer: vi.fn() } });
     const sheet = await screen.findByRole("dialog", { name: title });
-    expect(sheet.textContent).toContain("Slow enough to chat. That's the idea.");
+    expect(sheet.textContent).toContain("Shoes on. See what happens.");
     expect(widget.mark).toHaveBeenCalled();
     fireEvent.click(within(sheet).getByRole("button", { name: "Not now" }));
     expect(p.showToast).toHaveBeenCalledWith("It's in Settings › Home screen widget");
