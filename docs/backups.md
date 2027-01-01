@@ -156,12 +156,14 @@ save in between makes the run fail rather than overwrite it. The logic is
 `scripts/db-restore.mjs` (`src/dbRestore.test.ts`).
 
 **The repository is public, and so are its logs.** The account is therefore
-never an input: it is the `RESTORE_USER_ID` secret, masked everywhere. The job
-prints counts and the backup's name only, discards psql's stderr (an error can
-quote the statement), uploads no artifact and deletes its working copy.
+named by a fingerprint, the SHA-256 of its user id: ids are random, so nobody
+can work back from it. A raw id skips the job before anything logs it. The run's
+title carries the fingerprint, so check it before approving. The job prints
+counts and the backup's name only, discards psql's stderr (an error can quote
+the statement), uploads no artifact and deletes its working copy.
 
 **Who can run it.** The job runs for the repository owner only, from `main`
-only, and waits for the `restore` environment's required reviewer. Its three
+only, and waits for the `restore` environment's required reviewer. Its two
 secrets live in that environment, and the AWS role trusts that environment
 alone. This is the one place a CI job reads a dump (`infra/README.md`, "The
 restore role").
@@ -184,12 +186,18 @@ One-time setup:
 
 It also reads the repository-level `AWS_REGION` and `BACKUP_S3_BUCKET` the
 backup already uses. What a run shows publicly is its inputs, the backup's
-name, a count ("would add 3 item(s)") and whether it wrote: never whose.
+name, a count ("would add 3 item(s)") and whether it wrote: never whose,
+beyond the fingerprint.
 Restore `rc_runs` before `rc_plan`, or a restored session can point at a run
 that is gone.
 
-Each restore: `gh secret set RESTORE_USER_ID --env restore --body '<user-uuid>'`,
-run the workflow as a dry run, read the summary, run it again with `apply`.
+Each restore: start a dry run, approve it, read the summary, then run it again
+with `-f apply=true`. The id is in Supabase, Authentication, Users (lowercase):
+
+```bash
+gh workflow run db-restore.yml --ref main -f key=rc_races -f mode=add-missing \
+  -f account="$(printf %s '<user-uuid>' | sha256sum | cut -d' ' -f1)"
+```
 
 ### One user's row by hand
 

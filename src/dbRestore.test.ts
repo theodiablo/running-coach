@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 import * as restore from "../scripts/db-restore.mjs";
 
 type Json = Record<string, unknown>;
-const { copyUnescape, findRow, restoreValue } = restore as {
+const { copyUnescape, findRow, fingerprint, restoreValue } = restore as {
   copyUnescape: (s: string) => string;
-  findRow: (sql: string, userId: string) => Json | null;
+  findRow: (sql: string, account: string) => Json | null;
+  fingerprint: (userId: string) => string;
   restoreValue: (key: string, mode: string, current: unknown, backup: unknown) => { next: unknown; added: number | null };
 };
 
@@ -24,15 +25,20 @@ describe("findRow", () => {
   it("reads one account's blob out of the app_state block, escapes undone", () => {
     const data = { rc_user_context: { notes: 'She said "go"\nthen a tab\there, and a \\ too' }, rc_races: { participations: [part("a-2026")] } };
     const sql = dump([copyLine("99999999-2222-3333-4444-555555555555", { rc_runs: [] }), copyLine(UID, data)]);
-    expect(findRow(sql, UID)).toEqual(data);
+    expect(findRow(sql, fingerprint(UID))).toEqual(data);
+    expect(findRow(sql, UID)).toBeNull();
+  });
+
+  it("fingerprints an id as the documented sha256sum command does", () => {
+    expect(fingerprint(UID)).toBe("666ff6ccaa5b3c07feaa3a95d3a4bd2c46ac9e9abdb09ca9133528d3dc1e8952");
   });
 
   it("finds nothing for an account the dump lacks, and never reads another table's row", () => {
-    expect(findRow(dump([]), UID)).toBeNull();
+    expect(findRow(dump([]), fingerprint(UID))).toBeNull();
   });
 
   it("refuses a dump with no app_state block", () => {
-    expect(() => findRow("COPY public.profiles (id) FROM stdin;\n\\.\n", UID)).toThrow(/app_state/);
+    expect(() => findRow("COPY public.profiles (id) FROM stdin;\n\\.\n", fingerprint(UID))).toThrow(/app_state/);
   });
 
   it("undoes COPY escapes", () => {
@@ -80,9 +86,10 @@ describe("restoreValue", () => {
 describe("db-restore.yml", () => {
   const yml = readFileSync(".github/workflows/db-restore.yml", "utf8");
 
-  it("never takes the account as an input and never lets psql write to the public log", () => {
-    expect(yml).not.toMatch(/inputs\.user/);
-    expect(yml).toContain("secrets.RESTORE_USER_ID");
+  it("names the account by fingerprint only, skips a raw id, and never lets psql write to the public log", () => {
+    expect(yml).not.toMatch(/inputs\.user|RESTORE_USER_ID/);
+    expect(yml).toMatch(/^ {4}if: .*&& !contains\(inputs\.account, '-'\)$/m);
+    expect(yml).toContain('[[ "$ACCOUNT" =~ ^[0-9a-f]{64}$ ]]');
     for (const call of yml.match(/psql "\$DB_URL"[^\n]*/g) ?? []) expect(call).toContain("2>/dev/null");
     expect(yml).not.toMatch(/upload-artifact/);
   });
