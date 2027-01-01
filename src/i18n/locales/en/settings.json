@@ -29,6 +29,10 @@
     "help": {
       "title": "Help & FAQ",
       "desc": "How the app works, from your plan to race predictions."
+    },
+    "widgetIos": {
+      "title": "Widgets",
+      "desc": "Your next run, on your lock screen or home screen."
     }
   },
   "profile": {
@@ -353,6 +357,21 @@
         "body": "Miss a few runs and it asks for less. It never keeps score."
       }
     ],
-    "sizeHint": "Bigger sizes show more, as space allows: a tip, the Start button, what comes next."
+    "sizeHint": "Bigger sizes show more, as space allows: a tip, the Start button, what comes next.",
+    "introIos": "On your lock screen or your home screen. No need to open the app, and nothing to dismiss.",
+    "addedIos": "It's on your iPhone.",
+    "howTitle": "How to add it",
+    "steps": [
+      {
+        "title": "On your lock screen",
+        "body": "Touch and hold your lock screen, tap Customize, then Lock Screen. Tap the row under the clock, pick Running Coach, then tap Done. If the row is full, remove a widget first."
+      },
+      {
+        "title": "On your home screen",
+        "body": "Touch and hold an empty spot. Tap Edit, then Add Widget (on an older iPhone, tap +). Find Running Coach, pick a size, tap Add Widget, then Done."
+      }
+    ],
+    "sizeHintIos": "On the home screen, bigger sizes show more: a tip, the Start button, what comes next. The lock screen shows the short version.",
+    "reminderNoteIos": "Want your plan in view without notifications? See Settings › Widgets."
   }
 }

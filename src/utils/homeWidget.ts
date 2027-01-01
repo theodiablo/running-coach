@@ -209,7 +209,8 @@ export function buildWidgetPayload(input: WidgetInput): WidgetPayload {
   const largeExtras = (date: string) => {
     const upcoming = upcomingAfter(date);
     const footer = footerFor(date);
-    return {...(upcoming.length && {upcoming}), ...(footer && {footer})};
+    const left = runsLeft(plan, date)?.count;
+    return {...(upcoming.length && {upcoming}), ...(footer && {footer}), ...(left && {runsLeft: left})};
   };
 
   const doneEntry = (date: string): WidgetEntry | null => {

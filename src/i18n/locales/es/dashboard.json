@@ -151,6 +151,16 @@
     "body": "Mira lo que toca sin abrir la app.",
     "cta": "Añadir widget",
     "dismiss": "Ahora no",
-    "toast": "Lo tienes en Ajustes › Widget de pantalla de inicio"
+    "toast": "Lo tienes en Ajustes › Widget de pantalla de inicio",
+    "titleIos": "Tu próximo entrenamiento, en tu pantalla de bloqueo",
+    "ctaIos": "Enséñame cómo",
+    "toastIos": "Lo tienes en Ajustes › Widgets"
+  },
+  "widgetAnnounce": {
+    "eyebrow": "Nuevo",
+    "title": "Tu próximo entrenamiento, en tu pantalla de inicio",
+    "body": "Un widget muestra el entrenamiento de hoy, con el color del día. Sin abrir la app y sin nada que cerrar.",
+    "titleIos": "Tu próximo entrenamiento, en tu pantalla de bloqueo",
+    "bodyIos": "Un widget muestra el entrenamiento de hoy en tu pantalla de bloqueo o de inicio. Sin abrir la app y sin nada que cerrar."
   }
 }

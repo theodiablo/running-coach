@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WIDGET_SEED_KEY, WIDGET_SINCE_KEY } from "../constants";
 import type { SettingsState } from "../types";
 
-const native = vi.hoisted(() => ({ isAndroid: true, ladder: "", calls: [] as string[], payloads: [] as string[], listeners: [] as ((e: unknown) => void)[] }));
-vi.mock("../native", () => ({ get isAndroid() { return native.isAndroid; } }));
+const native = vi.hoisted(() => ({ isAndroid: true, isIos: false, ladder: "", calls: [] as string[], payloads: [] as string[], listeners: [] as ((e: unknown) => void)[] }));
+vi.mock("../native", () => ({ get isAndroid() { return native.isAndroid; }, get isIos() { return native.isIos; } }));
 vi.mock("../notify/sessionReminders", () => ({ ladderSince: () => native.ladder, resetLadderSince: () => { native.ladder = "reset"; } }));
 // A proxy like registerPlugin's: every property is a method, `then` included.
 vi.mock("@capacitor/core", () => ({
@@ -27,11 +27,23 @@ const load = () => import("./homeWidget");
 beforeEach(() => {
   vi.resetModules();
   localStorage.clear();
-  Object.assign(native, { isAndroid: true, ladder: "", calls: [], payloads: [], listeners: [] });
+  Object.assign(native, { isAndroid: true, isIos: false, ladder: "", calls: [], payloads: [], listeners: [] });
 });
 
 describe("home widget seam", () => {
-  it("does nothing off Android", async () => {
+  it("syncs and listens on iPhone, where nothing can place a widget", async () => {
+    Object.assign(native, { isAndroid: false, isIos: true });
+    const w = await load();
+    await w.syncHomeWidget(input);
+    expect(native.payloads).toHaveLength(1);
+    expect((await w.homeWidgetStatus()).supported).toBe(true);
+    expect(await w.requestWidgetPin("small")).toBe(false);
+    expect(native.calls).not.toContain("requestPin");
+    w.listenWidgetTaps(() => {});
+    expect(native.calls).toContain("addListener");
+  });
+
+  it("does nothing off Android and iPhone", async () => {
     native.isAndroid = false;
     const w = await load();
     await w.syncHomeWidget(input);

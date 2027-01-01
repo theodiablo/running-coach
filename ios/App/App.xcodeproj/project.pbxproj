@@ -19,6 +19,11 @@
 		A1E5F0150000000000000015 /* RunActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E5F0050000000000000005 /* RunActivityAttributes.swift */; };
 		A1E5F0160000000000000016 /* AudioCuePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E5F0060000000000000006 /* AudioCuePlugin.swift */; };
 		A1E5F0170000000000000017 /* StoreBridgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E5F0070000000000000007 /* StoreBridgePlugin.swift */; };
+		A1E5F01C000000000000001C /* HomeWidgetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E5F00C000000000000000C /* HomeWidgetPlugin.swift */; };
+		A1E5F01A000000000000001A /* HomeWidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E5F00A000000000000000A /* HomeWidgetShared.swift */; };
+		A1E5F2140000000000000214 /* HomeWidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E5F00A000000000000000A /* HomeWidgetShared.swift */; };
+		A1E5F2160000000000000216 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1E5F2070000000000000207 /* PrivacyInfo.xcprivacy */; };
+		A1E5F2150000000000000215 /* HomeWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E5F2050000000000000205 /* HomeWidget.swift */; };
 		A1E5F2110000000000000211 /* LiveActivityWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E5F2010000000000000201 /* LiveActivityWidgetBundle.swift */; };
 		A1E5F2120000000000000212 /* RunLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E5F2020000000000000202 /* RunLiveActivityWidget.swift */; };
 		A1E5F2130000000000000213 /* RunActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E5F0050000000000000005 /* RunActivityAttributes.swift */; };
@@ -47,6 +52,11 @@
 		A1E5F0050000000000000005 /* RunActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunActivityAttributes.swift; sourceTree = "<group>"; };
 		A1E5F0060000000000000006 /* AudioCuePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCuePlugin.swift; sourceTree = "<group>"; };
 		A1E5F0070000000000000007 /* StoreBridgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreBridgePlugin.swift; sourceTree = "<group>"; };
+		A1E5F00C000000000000000C /* HomeWidgetPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetPlugin.swift; sourceTree = "<group>"; };
+		A1E5F00A000000000000000A /* HomeWidgetShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetShared.swift; sourceTree = "<group>"; };
+		A1E5F2050000000000000205 /* HomeWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidget.swift; sourceTree = "<group>"; };
+		A1E5F2070000000000000207 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1E5F2060000000000000206 /* LiveActivityWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LiveActivityWidget.entitlements; sourceTree = "<group>"; };
 		A1E5F2010000000000000201 /* LiveActivityWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityWidgetBundle.swift; sourceTree = "<group>"; };
 		A1E5F2020000000000000202 /* RunLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunLiveActivityWidget.swift; sourceTree = "<group>"; };
 		A1E5F2030000000000000203 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -101,6 +111,9 @@
 			children = (
 				A1E5F2010000000000000201 /* LiveActivityWidgetBundle.swift */,
 				A1E5F2020000000000000202 /* RunLiveActivityWidget.swift */,
+				A1E5F2050000000000000205 /* HomeWidget.swift */,
+				A1E5F2060000000000000206 /* LiveActivityWidget.entitlements */,
+				A1E5F2070000000000000207 /* PrivacyInfo.xcprivacy */,
 				A1E5F2030000000000000203 /* Info.plist */,
 			);
 			path = LiveActivityWidget;
@@ -128,6 +141,8 @@
 				A1E5F0050000000000000005 /* RunActivityAttributes.swift */,
 				A1E5F0060000000000000006 /* AudioCuePlugin.swift */,
 				A1E5F0070000000000000007 /* StoreBridgePlugin.swift */,
+				A1E5F00C000000000000000C /* HomeWidgetPlugin.swift */,
+				A1E5F00A000000000000000A /* HomeWidgetShared.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -238,6 +253,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1E5F2160000000000000216 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -256,6 +272,8 @@
 				A1E5F0150000000000000015 /* RunActivityAttributes.swift in Sources */,
 				A1E5F0160000000000000016 /* AudioCuePlugin.swift in Sources */,
 				A1E5F0170000000000000017 /* StoreBridgePlugin.swift in Sources */,
+				A1E5F01C000000000000001C /* HomeWidgetPlugin.swift in Sources */,
+				A1E5F01A000000000000001A /* HomeWidgetShared.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -266,6 +284,8 @@
 				A1E5F2110000000000000211 /* LiveActivityWidgetBundle.swift in Sources */,
 				A1E5F2120000000000000212 /* RunLiveActivityWidget.swift in Sources */,
 				A1E5F2130000000000000213 /* RunActivityAttributes.swift in Sources */,
+				A1E5F2140000000000000214 /* HomeWidgetShared.swift in Sources */,
+				A1E5F2150000000000000215 /* HomeWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -489,6 +509,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = LiveActivityWidget/LiveActivityWidget.entitlements;
 				INFOPLIST_FILE = LiveActivityWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -517,6 +538,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = LiveActivityWidget/LiveActivityWidget.entitlements;
 				INFOPLIST_FILE = LiveActivityWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (

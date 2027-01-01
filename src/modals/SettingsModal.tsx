@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight, LogOut, MessageSquare, Star, X } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
 import { SettingsHub } from "./settings/SettingsHub";
+import { hubKey } from "./settings/hubKey";
 import { SubPage } from "./settings/SubPage";
 import { AccountPage } from "./settings/AccountPage";
 import { IntegrationsPage } from "./settings/IntegrationsPage";
@@ -13,8 +14,7 @@ import { PremiumPage } from "./settings/PremiumPage";
 import { PublicNamePage } from "./settings/PublicNamePage";
 import { SharedCardsPage } from "./settings/SharedCardsPage";
 import { HomeWidgetPage } from "./settings/HomeWidgetPage";
-import { isAndroid } from "../native";
-import type { HomeWidgetInput } from "../widget/homeWidget";
+import { widgetSupported, type HomeWidgetInput } from "../widget/homeWidget";
 import { prefetchCloudStatus } from "../imports/cloudStatus";
 import { track } from "../telemetry";
 import { listMyCards, shareLinksOn } from "../share/shareLinkPublish";
@@ -147,7 +147,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
 
       {/* key: a fresh mount per page so the slide-up enter animation re-fires. */}
       {page && (
-        <SubPage key={page} title={t(page === "publicName" ? "settings.publicName.title" : page === "sharedCards" ? "settings.sharedCards.title" : `settings.hub.${page}.title`)} onBack={leavePage}>
+        <SubPage key={page} title={t(page === "publicName" ? "settings.publicName.title" : page === "sharedCards" ? "settings.sharedCards.title" : `settings.hub.${hubKey(page)}.title`)} onBack={leavePage}>
           {page === "account" && (
             <AccountPage settings={settings} saveSettings={saveSettings} user={user}
               onBackup={onBackup} onRestore={onRestore}
@@ -171,7 +171,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
             <PremiumPage premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium} source={initialPage === "premium" ? "teaser" : "hub"}/>
           )}
           {page === "help" && <HelpPage settings={settings}/>}
-          {page === "widget" && isAndroid && widgetInput && <HomeWidgetPage input={widgetInput}/>}
+          {page === "widget" && widgetSupported && widgetInput && <HomeWidgetPage input={widgetInput}/>}
         </SubPage>
       )}
     </div>
