@@ -494,4 +494,21 @@ describe("LoginScreen — captcha", () => {
     await pass();
     expect(resetPasswordForEmail).toHaveBeenLastCalledWith("runner@example.com", { redirectTo: "http://localhost/", captchaToken: "tok" });
   });
+
+  it("holds the form while the check runs, and gives it back without a message on Cancel", async () => {
+    signInWithPassword.mockResolvedValueOnce(refused);
+    render(<LoginScreen />);
+    type();
+    fireEvent.click(submitButton());
+    await screen.findByTitle("Security check");
+    const email = screen.getByPlaceholderText<HTMLInputElement>("you@example.com");
+    const forgot = screen.getByRole("button", { name: "Forgot your password?" });
+    expect(email.readOnly).toBe(true);
+    expect(forgot).toBeDisabled();
+    fireEvent.click(screen.getByText("Cancel"));
+    await vi.waitFor(() => expect(forgot).toBeEnabled());
+    expect(email).toMatchObject({ readOnly: false, value: "runner@example.com" });
+    expect(screen.queryByText(/security check/i)).toBeNull();
+    expect(signInWithPassword).toHaveBeenCalledTimes(1);
+  });
 });

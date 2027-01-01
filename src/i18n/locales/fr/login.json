@@ -43,7 +43,8 @@
   },
   "captcha": {
     "title": "Vérification de sécurité",
-    "checking": "On vérifie que tu n'es pas un robot…"
+    "checking": "On vérifie que tu n'es pas un robot…",
+    "tap": "Touche la case pour montrer que tu n'es pas un robot."
   },
   "genericError": "Une erreur est survenue.",
   "callbackFailed": "La connexion n'a pas abouti. Réessaie.",

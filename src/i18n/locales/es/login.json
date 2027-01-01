@@ -43,7 +43,8 @@
   },
   "captcha": {
     "title": "Comprobación de seguridad",
-    "checking": "Comprobando que no eres un robot…"
+    "checking": "Comprobando que no eres un robot…",
+    "tap": "Toca la casilla para mostrar que no eres un robot."
   },
   "genericError": "Algo salió mal.",
   "callbackFailed": "No se pudo completar el inicio de sesión. Inténtalo de nuevo.",

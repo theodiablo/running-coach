@@ -11,6 +11,7 @@ import { supabase, authRedirectTo } from "./supabase";
 import { authErrorMessage, isInvalidCredentials, isEmailTaken } from "./utils/authErrors";
 import { passwordProblem } from "./utils/account";
 import { isNative, isAndroid } from "./native";
+import { isCaptchaCancelled } from "./captcha/captchaUrl";
 import { useCaptcha } from "./captcha/useCaptcha";
 import { nativeAppleSignIn } from "./auth/appleSignIn";
 import { oauthClosedByUser, oauthOpened, oauthPageLoaded, settleOAuth, trackAuthCancelled, trackAuthCompleted, trackAuthFailed, trackAuthStarted } from "./auth/authTelemetry";
@@ -98,6 +99,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
   // Prefer copy the user can act on; keep the server's own message when nothing
   // maps, rather than trading a specific error for a vaguer one.
   const noteError = (err: unknown) => {
+    if (isCaptchaCancelled(err)) return;
     const mapped = authErrorMessage(err);
     if (mapped) note(mapped.tone === "info" ? "info" : "err", t(mapped.key, mapped.vars ?? {}));
     else note("err", err instanceof Error ? err.message : t("login.genericError"));
@@ -194,7 +196,8 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
       trackAuthCompleted("password");
       // onAuthStateChange in App handles the transition
     } catch (err) {
-      trackAuthFailed("password", "request", err);
+      if (isCaptchaCancelled(err)) trackAuthCancelled("password");
+      else trackAuthFailed("password", "request", err);
       // Neither we nor the user can tell "no account" from "wrong password"
       // here — but the user knows which they meant, so offer both doors.
       if (isInvalidCredentials(err)) { onClearAuthError?.(); setMsg(null); setFork("signin-failed"); }
@@ -231,7 +234,8 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
       setFork(null);
       setSent({ kind: "signup", email: email.trim() });
     } catch (err) {
-      trackAuthFailed("signup", "request", err);
+      if (isCaptchaCancelled(err)) trackAuthCancelled("signup");
+      else trackAuthFailed("signup", "request", err);
       noteError(err);
       if (isEmailTaken(err)) setFork("email-taken");
     }
@@ -270,6 +274,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
         id={emailId}
         type="email"
         required
+        readOnly={busy}
         autoComplete="email"
         value={email}
         onChange={edit(setEmail)}
@@ -327,7 +332,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
                   {t("login.reset.send")}
                 </Button>
               </form>
-              <Button variant="ghost" fullWidth onClick={backToForm} className="mt-3">
+              <Button variant="ghost" fullWidth disabled={busy} onClick={backToForm} className="mt-3">
                 {t("login.reset.back")}
               </Button>
               {message}
@@ -376,6 +381,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
                     id={passwordId}
                     type="password"
                     required
+                    readOnly={busy}
                     // Sign-in must still accept accounts made under the old
                     // rule; the stronger policy is checked in createAccount,
                     // which is the only path that can create one.
@@ -417,7 +423,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
                   </Button>
                 </Card>
               ) : (
-                <Button variant="ghost" fullWidth className="mt-3"
+                <Button variant="ghost" fullWidth className="mt-3" disabled={busy}
                   onClick={() => { setAskingReset(true); setMsg(null); onClearAuthError?.(); }}>
                   {t("login.forgot")}
                 </Button>

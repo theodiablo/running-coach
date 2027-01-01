@@ -6,5 +6,5 @@
   "emailTaken": "Cette adresse est déjà liée à un compte. Connecte-toi, ou utilise-en une autre.",
   "tooManyRequests": "Trop de tentatives d'un coup. Patiente un instant et réessaie.",
   "emailNotConfirmed": "Ouvre le lien de confirmation qu'on t'a envoyé par e-mail, puis connecte-toi.",
-  "captchaFailed": "La vérification de sécurité n'a pas abouti. Désactive ton bloqueur de publicité et réessaie, ou continue avec Google ou Apple."
+  "captchaFailed": "La vérification de sécurité n'a pas abouti. Si tu utilises un bloqueur de publicité, désactive-le et réessaie. Tu peux aussi te connecter avec Google ou Apple."
 }

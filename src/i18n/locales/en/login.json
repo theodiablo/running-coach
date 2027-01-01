@@ -43,7 +43,8 @@
   },
   "captcha": {
     "title": "Security check",
-    "checking": "Checking that you're not a robot…"
+    "checking": "Checking that you're not a robot…",
+    "tap": "Tap the box to show you're not a robot."
   },
   "genericError": "Something went wrong.",
   "callbackFailed": "Sign-in didn't finish. Please try again.",

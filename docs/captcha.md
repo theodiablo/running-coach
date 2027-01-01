@@ -26,6 +26,11 @@ already signed in notices anything.
 - **That path is served without the security headers** (`infra/site.tf`,
   `infra/previews.tf`): `X-Frame-Options: DENY` would blank it. The page answers
   only our own site and the two shell origins (`isAllowedParent`).
+- **On Android the framed page can't reach the native plugins** only because of our
+  `@capacitor/android` patch (`docs/live-tracking.md`, "npm dependency patches"):
+  never turn this on for a build without it. Third-party cookies are allowed in the
+  WebView (`MainActivity`) because Turnstile asks for them.
+- While a check runs the form is held, and **Cancel** is the way out.
 - A token works once, for 5 minutes, so each request runs its own check.
 
 ## When to turn it on
@@ -40,17 +45,26 @@ several days, or auth mail nearing the hourly cap (`docs/capacity.md`).
    `run.camboulive.solutions` (`previews.camboulive.solutions` too, to try it on a
    PR preview). No `localhost`: the page is always ours.
 2. Put the **site key** in the repo variable `TURNSTILE_SITE_KEY` and redeploy the
-   web ("Deploy" on `main`). Check `https://run.camboulive.solutions/captcha.html`
-   loads (an empty page is right: it waits to be asked).
+   web ("Deploy to S3 / CloudFront" on `main`). Check
+   `curl -I https://run.camboulive.solutions/captcha.html` answers 200 with no
+   `X-Frame-Options`; if it has one, `terraform.yml` has not applied. The page is
+   empty either way, so step 4 is the first real test of the key.
 3. Add Cloudflare to `public/privacy.html` and the stores' data declarations.
 4. Rehearse: Supabase → Authentication → Bot and Abuse Protection → enable
-   captcha, provider Turnstile, **secret key**. At a quiet hour, sign out and
-   sign in by email on the web, on Android and on an iPhone with 2.2.0 or later,
-   then switch it off again. Older apps can't use email sign-in meanwhile.
-5. Raise the floor: `app_config.min_supported_version` **and**
-   `min_supported_version_ios` to 2.2.0, once both stores serve it. Read the iOS 15
-   warning in `docs/release.md` ("Build numbers & the update gate") first.
+   captcha, provider Turnstile, **secret key**. At a quiet hour, sign out, then
+   sign in, create an account and ask for a reset by email, on the web, on Android
+   and on an iPhone (a TestFlight tester) with 2.2.0 or later, then switch it off
+   again. Older apps can't use email sign-in meanwhile.
+5. Promote 2.2.0 or later to production in both stores (`/promote`), publish it
+   (`/promote publish`), then raise the floor: `app_config.min_supported_version` **and**
+   `min_supported_version_ios` to 2.2.0. On iOS that locks out phones stuck on
+   iOS 15: read the warning in `docs/release.md` ("Build numbers & the update
+   gate") first.
 6. Enable it again in Supabase, for good.
+
+Expect `auth-failed` in the daily scan to rise once it is on: the first password
+sign-in of each visit is refused with a 400 before its check runs, and counts as a
+failure. Raise that threshold in `scripts/log-scan-abuse.sql` then.
 
 **Turning it off** is the Supabase switch alone; no deploy, no release.
 
@@ -58,9 +72,11 @@ If Cloudflare is down or blocked, email sign-in fails with "the security check
 didn't go through"; Google and Apple still work. Store reviewers sign in by
 email: after enabling, check the review account gets through.
 
-## Trying it locally
+## Trying it before production
 
-`VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA` (Cloudflare's always-pass test
-key; `2x00000000000000000000AB` fails, `3x00000000000000000000FF` asks for a tap)
-with `npm run dev`, and `[auth.captcha]` in `supabase/config.toml` enabled with
-provider `turnstile` and secret `1x0000000000000000000000000000000AA`.
+Cloudflare's test site keys work on any host: `1x00000000000000000000AA` always
+passes, `2x00000000000000000000AB` fails, `3x00000000000000000000FF` asks for a tap
+(secret `1x0000000000000000000000000000000AA`). Set one as
+`VITE_TURNSTILE_SITE_KEY` for `npm run dev`. The server side needs a hosted
+Supabase project with captcha on: the CSP in `index.html` only lets the app talk to
+`*.supabase.co`, so a local stack can't be used as is.

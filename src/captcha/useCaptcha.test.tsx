@@ -77,9 +77,20 @@ describe("useCaptcha", () => {
     await answer({ type: "interactive" });
     await act(async () => { vi.advanceTimersByTime(60_000); });
     expect(settled).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("Tap the box");
     await go();
     await act(async () => { vi.advanceTimersByTime(20_000); });
     expect(settled).toHaveBeenCalledWith("err", expect.objectContaining({ code: "captcha_failed" }));
+  });
+
+  it("is called off with Cancel, without sending again", async () => {
+    send.mockResolvedValue(refused);
+    render(<Harness />);
+    await go();
+    await act(async () => { fireEvent.click(screen.getByText("Cancel")); });
+    expect(settled).toHaveBeenCalledWith("err", expect.objectContaining({ code: "captcha_cancelled" }));
+    expect(frame()).toBeNull();
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("frames the live site from the apps, its own copy on the web", () => {

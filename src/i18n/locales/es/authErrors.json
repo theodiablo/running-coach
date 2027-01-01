@@ -6,5 +6,5 @@
   "emailTaken": "Esa dirección ya está vinculada a una cuenta. Inicia sesión o usa otra.",
   "tooManyRequests": "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.",
   "emailNotConfirmed": "Abre el enlace de confirmación que te enviamos por correo y luego inicia sesión.",
-  "captchaFailed": "La comprobación de seguridad no se ha completado. Desactiva tu bloqueador de anuncios e inténtalo de nuevo, o continúa con Google o Apple."
+  "captchaFailed": "La comprobación de seguridad no se ha completado. Si usas un bloqueador de anuncios, desactívalo e inténtalo de nuevo. También puedes entrar con Google o Apple."
 }
