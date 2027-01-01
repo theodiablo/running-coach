@@ -20,6 +20,8 @@ export type PublicShape = { paths: XY[][]; preclipped: true };
 // `source`: a vendor attribution the image must carry ("Garmin Forerunner 965"); docs/integrations-garmin.md.
 export type CardView = { source?: string | null; cheers?: Line | null } & (
   | { style: "route"; model: RouteModel; shape: RouteShape | PublicShape | null; showRoute: boolean; date: string; footer: Line; t: TFn }
+  // `image`: the runner's photo, already cropped to the card's 9:16; null until one is picked.
+  | { style: "photo"; model: RouteModel; shape: RouteShape | PublicShape | null; showRoute: boolean; date: string; footer: Line; image: CanvasImageSource | null; t: TFn }
   | { style: "number"; model: NumberModel; date: string; t: TFn }
   | { style: "week"; model: WeekModel; dayLabels: string[]; runFigure: string; runLine: string; t: TFn });
 
@@ -161,6 +163,50 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   addressLine(ctx, PAD, MUTED);
 }
 
+// The route line at this share of its box, bottom left over the photo.
+const PHOTO_ROUTE_SCALE = 0.45;
+const PHOTO_ROUTE_Y = 318;
+
+function shade(ctx: Ctx, y0: number, y1: number, a0: number, a1: number) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, `rgba(11,18,32,${a0})`);
+  g.addColorStop(1, `rgba(11,18,32,${a1})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, y0, CARD_W, y1 - y0);
+}
+
+// The runner's photo under the line and the figures. docs/share-card.md ("Photo").
+function drawPhotoCard(ctx: Ctx, v: Extract<CardView, { style: "photo" }>) {
+  const { t, model } = v;
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  if (v.image) ctx.drawImage(v.image, 0, 0, CARD_W, CARD_H);
+  else text(ctx, fitText(ctx, t("shareCard.photo.empty"), CARD_W - 2 * PAD, 700, 18, 12), CARD_W / 2, 220, ctx.font, MUTED, "center");
+  // Shaded where text sits, so it reads on any photo.
+  shade(ctx, 0, 120, 0.6, 0);
+  shade(ctx, 240, CARD_H, 0, 0.92);
+  brandMark(ctx, PAD, 30, 29, ACCENT);
+  text(ctx, BRAND, PAD + 37, 43, font(700, 13), LIGHT);
+  text(ctx, v.date, CARD_W - PAD, 43, font(400, 12), LIGHT, "right");
+
+  if (v.showRoute && v.shape) {
+    ctx.save();
+    ctx.translate(PAD - ROUTE_BOX.x * PHOTO_ROUTE_SCALE, PHOTO_ROUTE_Y - ROUTE_BOX.y * PHOTO_ROUTE_SCALE);
+    ctx.scale(PHOTO_ROUTE_SCALE, PHOTO_ROUTE_SCALE);
+    drawRoutePaths(ctx, v.shape.paths);
+    ctx.restore();
+  }
+
+  ctx.font = font(800, 22, DISPLAY);
+  wrapText(ctx, tr(t, model.headline), CARD_W - 2 * PAD, 2).forEach((l, i) => text(ctx, l, PAD, 482 + i * 26, ctx.font, LIGHT));
+  ctx.fillStyle = "rgba(248,250,252,0.25)";
+  ctx.fillRect(PAD, 524, CARD_W - 2 * PAD, 1);
+  statsRow(ctx, t, model.stats, 526, { size: 26, label: SOFT, value: LIGHT, unit: SOFT, labelWeight: 600 });
+  const tag = sourceTag(ctx, v.source, 600, SOFT);
+  text(ctx, fitFooter(ctx, tr(t, v.footer), CARD_W - 2 * PAD - tag, 400, 11, 9), PAD, 600, ctx.font, SOFT);
+  addressLine(ctx, PAD, SOFT);
+}
+
 function drawNumberCard(ctx: Ctx, v: Extract<CardView, { style: "number" }>) {
   const { t, model } = v;
   ctx.fillStyle = ACCENT;
@@ -295,6 +341,7 @@ export function drawCard(ctx: Ctx, view: CardView, scale = 1) {
   ctx.save();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   if (view.style === "route") drawRouteCard(ctx, view);
+  else if (view.style === "photo") drawPhotoCard(ctx, view);
   else if (view.style === "number") drawNumberCard(ctx, view);
   else drawWeekCard(ctx, view);
   ctx.restore();

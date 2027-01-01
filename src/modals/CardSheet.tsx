@@ -7,6 +7,7 @@ import { isNative } from "../native";
 import { CARD_H, CARD_W } from "../share/cardChrome";
 import type { CardDraw } from "../share/cardChrome";
 import { renderCardExport } from "../share/exportCard";
+import type { ExportType } from "../share/exportCard";
 import { loadCardFonts } from "../share/fonts";
 import { opensShareSheet, prepareImage, shareImage, shareLink } from "../share/shareImage";
 import type { PreparedImage, ShareTimings } from "../share/shareImage";
@@ -28,6 +29,9 @@ export type CardSheetProps = {
   // Everything the exported pixels depend on: the preview and export re-render when it changes.
   prepKey: string;
   fileName: string;
+  imageType?: ExportType | undefined;
+  // Nothing to share yet (a photo card with no photo).
+  disabled?: boolean | undefined;
   linkTag: string;
   // Read out by the preview's label.
   summary: string;
@@ -73,7 +77,7 @@ export function CardToggle({ label, hint, on, onChange }: { label: string; hint:
 
 // The share builder's shell: sheet, preview, prepared export, hand-off. What a card draws is the caller's.
 // docs/share-card.md ("The builder").
-export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, chips, note, toggles, above, onShareTap, shareUrl, busyLabel, events, showToast, onClose }: CardSheetProps) {
+export function CardSheet({ draw, prepKey, fileName, imageType, disabled, linkTag, summary, title, chips, note, toggles, above, onShareTap, shareUrl, busyLabel, events, showToast, onClose }: CardSheetProps) {
   const { t } = useTranslation();
   const [fontsReady, setFontsReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -140,14 +144,14 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
         // Replaced while it waited: drawing it would only hold up the current one.
         if (prepRef.current !== entry) throw new Error("superseded");
         const t0 = now();
-        const blob = await renderCardExport(snapshot);
+        const blob = await renderCardExport(snapshot, imageType);
         timings.prepMs = Math.round(now() - t0);
         return prepareImage(blob, fileName, timings);
       });
       prepRef.current = entry;
     }, PREP_DELAY_MS);
     return () => clearTimeout(id);
-  }, [prepKey, fontsReady, fileName]);
+  }, [prepKey, fontsReady, fileName, imageType]);
 
   // The export for this tap: the prepared one when it is for this card, else drawn now.
   const obtainImage = async (): Promise<{ image: PreparedImage; timings: Timings }> => {
@@ -160,7 +164,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
     }
     if (!image) {
       const t0 = now();
-      const blob = await renderCardExport(draw);
+      const blob = await renderCardExport(draw, imageType);
       timings.prepMs = Math.round(now() - t0);
       // This write replaces the one cache file, so an earlier preparation no longer matches it.
       if (isNative) prepRef.current = null;
@@ -226,7 +230,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
         {/* oxlint-disable-next-line react/refs -- `close` reads its refs on a tap, never in render */}
         {above?.(close)}
         {/* oxlint-disable-next-line local/no-raw-button -- share builder's one large call to action */}
-        <button type="button" onClick={() => void share()} disabled={busy || !fontsReady}
+        <button type="button" onClick={() => void share()} disabled={busy || !fontsReady || !!disabled}
           className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-on-accent font-extrabold">
           {busyLabel ?? (busy || !fontsReady ? t("shareCard.preparing") : t(opensShareSheet() ? "shareCard.share" : "shareCard.download"))}
         </button>

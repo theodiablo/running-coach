@@ -115,6 +115,24 @@ describe.each(["en", "fr", "es"])("drawCard in %s", (lng) => {
   });
 });
 
+describe.each(["en", "fr", "es"])("the photo card in %s", (lng) => {
+  const route = views(tFor(lng))[0] as Extract<CardView, { style: "route" }>;
+
+  it("keeps its text inside the card, with or without a photo, and prints no raw key", () => {
+    for (const image of [null, createCanvas(1080, 1920) as unknown as CanvasImageSource]) {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, { ...route, style: "photo", cheers: null, image });
+      expect(texts.length).toBeGreaterThan(4);
+      expect(texts.some(d => d.s === tFor(lng)("shareCard.photo.empty"))).toBe(!image);
+      expect(texts.filter(d => /shareCard\.|common\./.test(d.s))).toEqual([]);
+      for (const d of texts) {
+        const left = d.align === "right" ? d.x - d.w : d.align === "center" ? d.x - d.w / 2 : d.x;
+        expect({ s: d.s, ok: left >= 0 && left + d.w <= CARD_W + 0.5 }).toEqual({ s: d.s, ok: true });
+      }
+    }
+  });
+});
+
 describe("render for eyes", () => {
   it.skipIf(!process.env.SHARE_RENDER)("writes pngs", async () => {
     const { writeFileSync } = await import("node:fs");

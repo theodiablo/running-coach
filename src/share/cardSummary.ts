@@ -22,6 +22,6 @@ export function cardSummary(view: CardView, t: TFn): string {
   }
   const parts = [t(`shareCard.styles.${view.style}`), ...lead, ...view.model.stats.map(s => statText(t, s))];
   if (view.cheers) parts.push(t(view.cheers.key, view.cheers.vars ?? {}));
-  if (view.style === "route" && view.showRoute && view.shape) parts.push(t("shareCard.toggles.route"));
+  if ((view.style === "route" || view.style === "photo") && view.showRoute && view.shape) parts.push(t("shareCard.toggles.route"));
   return parts.join(", ");
 }

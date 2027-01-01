@@ -5,7 +5,17 @@
   "styles": {
     "route": "Parcours",
     "number": "Chiffre",
-    "week": "Semaine"
+    "week": "Semaine",
+    "photo": "Photo"
+  },
+  "photo": {
+    "label": "Ta photo",
+    "hint": "Elle reste sur ton téléphone et n'apparaît que dans l'image que tu partages",
+    "choose": "Choisir une photo",
+    "change": "Changer de photo",
+    "take": "Prendre une photo",
+    "empty": "Ajoute une photo",
+    "failed": "Impossible d'ouvrir cette photo"
   },
   "toggles": {
     "route": "Afficher le parcours",

@@ -37,6 +37,8 @@
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Running Coach connects to your Bluetooth heart-rate sensor (chest strap, armband or watch broadcast) to record your heart rate during a run.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Running Coach uses the camera only when you choose to take a photo for a card you share. The photo stays on your iPhone.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Running Coach reads your heart-rate samples and finished workouts from Apple Health to attach heart rate to your tracked runs and import runs recorded on your watch. Nothing is ever written to Apple Health.</string>
 	<key>NSHealthUpdateUsageDescription</key>

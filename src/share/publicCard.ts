@@ -87,6 +87,8 @@ export function toPublicCard(view: CardView, input: CardInput, locale: LangId): 
     return { ...head, style: "route", model: view.model, date: input.run.date, footer: view.footer, showRoute: !!shape, shape };
   }
   if (view.style === "number") return { ...head, style: "number", model: view.model, date: input.run.date };
+  // A page holds parameters, never pixels: the builder offers no link for a photo.
+  if (view.style === "photo") throw new Error("a photo card has no public page");
   return { ...head, style: "week", model: weekModel(view.model, input), runFigure: view.runFigure, runLine: view.runLine };
 }
 

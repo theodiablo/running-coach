@@ -5,7 +5,17 @@
   "styles": {
     "route": "Recorrido",
     "number": "Cifra",
-    "week": "Semana"
+    "week": "Semana",
+    "photo": "Foto"
+  },
+  "photo": {
+    "label": "Tu foto",
+    "hint": "Se queda en tu teléfono y solo aparece en la imagen que compartes",
+    "choose": "Elegir una foto",
+    "change": "Cambiar de foto",
+    "take": "Hacer una foto",
+    "empty": "Añade una foto",
+    "failed": "No se pudo abrir esa foto"
   },
   "toggles": {
     "route": "Mostrar el recorrido",

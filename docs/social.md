@@ -30,7 +30,8 @@ Canvas: https://claude.ai/artifact/TJeaNbU8BedgAJN5o6hTG4
 - Start and finish are trimmed by default so a card never points at a door.
 - Image first. A revocable share link (token-addressed like `/watch/`) is a
   possible later step, not in scope.
-- Rejected: C "Photo sticker" (transparent overlay), not chosen.
+- Rejected in 2026-11: C "Photo sticker" (transparent overlay). Built in 2027-01 as the Photo
+  style, at the maintainer's request (`docs/share-card.md`, "Photo").
 
 ### 2. Live watch page CTA (`docs/live-sharing.md`)
 

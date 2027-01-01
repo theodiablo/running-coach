@@ -5,7 +5,17 @@
   "styles": {
     "route": "Route",
     "number": "Number",
-    "week": "Week"
+    "week": "Week",
+    "photo": "Photo"
+  },
+  "photo": {
+    "label": "Your photo",
+    "hint": "It stays on your phone and is only in the image you share",
+    "choose": "Choose a photo",
+    "change": "Change photo",
+    "take": "Take a photo",
+    "empty": "Add a photo",
+    "failed": "That photo couldn't be opened"
   },
   "toggles": {
     "route": "Show the route",
