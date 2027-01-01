@@ -20,6 +20,7 @@ import type { BleHrSample, BleWatchHandle, BleWatchStatus } from "../hr/ble";
 import type { StoredTrackPoint } from "../utils/geo";
 import { closePauses } from "../utils/pauses";
 import type { OpenPause, PauseWindow } from "../utils/pauses";
+import { finishRecording, type FinishedRecording } from "../utils/recording";
 
 // Live GPS run tracker. All geolocation goes through this hook so a native shell can swap
 // the watch behind the same interface. A point is [lat, lng, tEpochMs, altMeters|null];
@@ -102,6 +103,9 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
   }, [bufferKey]);
 
   const [state, setState] = useState<TrackerState>("idle");
+  // The run as it saves, set by `stop`. From then on it replaces the raw recording in everything
+  // this hook returns, so no screen or save can read a figure off the untrimmed one.
+  const [finished, setFinished] = useState<FinishedRecording<BleHrSample> | null>(null);
   const [points, setPoints] = useState<TrackPointOrGap[]>([]);
   const [hrSamples, setHrSamples] = useState<BleHrSample[]>([]); // { bpm, t } from a live HR sensor
   const [hrLast, setHrLast] = useState<BleHrSample | null>(null); // latest sample off the sensor, incl. the idle preview before Start
@@ -333,6 +337,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     if (!indoor) clearNativeFixJournal();
     pointsRef.current = [];
     setPoints([]);
+    setFinished(null);
     hrSamplesRef.current = [];
     setHrSamples([]);
     lastHrPersistRef.current = 0;
@@ -433,7 +438,13 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     setState("stopped");
     logTrack("stop", { msg: `pts=${pointsRef.current.filter(Boolean).length}` });
     setMovingSec(computeMoving());
-    persist();
+    persist(); // the raw recording, so a crash before the save loses nothing
+    const run = finishRecording({
+      points: pointsRef.current, hrSamples: hrSamplesRef.current, movingSec: computeMoving(),
+      startedAt: runStartRef.current, stoppedAt: runEndRef.current, pauses: pausesRef.current as PauseWindow[],
+    });
+    setFinished(run);
+    return run;
   }, [stopWatch, stopHrWatch, releaseWake, persist, computeMoving, indoor]);
 
   const reset = useCallback(() => {
@@ -445,6 +456,7 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
     releaseWake();
     pointsRef.current = [];
     setPoints([]);
+    setFinished(null);
     hrSamplesRef.current = [];
     setHrSamples([]);
     setHrLast(null);
@@ -619,15 +631,19 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
   // Split from the HR summary on purpose: HR notifies at ~1 Hz, so one memo keyed on both
   // `points` and `hrSamples` would re-run the O(points) scan per sample. Keyed on `points`
   // alone: the 1s clock bumps movingSec, and only avgPace depends on it.
+  const shownPoints = finished ? finished.points : points;
+  const shownHr = finished ? finished.hrSamples : hrSamples;
+  const shownSec = finished ? finished.durationSec : movingSec;
   const track = useMemo(() => {
-    const km = distanceKm(points);
-    const elevation = Math.round(elevGainM(points));
+    const km = distanceKm(shownPoints);
+    const elevation = Math.round(elevGainM(shownPoints));
     // Current pace over the last window, anchored on the latest fix's time.
     let curPace = 0;
-    if (points.length >= 2) {
-      const lastT = points[points.length - 1]?.[2];
+    if (shownPoints.length >= 2) {
+      const lastT = shownPoints[shownPoints.length - 1]?.[2];
       if (lastT) {
-        const win = points.filter((p): p is StoredTrackPoint => !!p && p[2] >= lastT - CUR_PACE_WINDOW_MS);
+        const since = lastT - CUR_PACE_WINDOW_MS;
+        const win = shownPoints.filter((p): p is StoredTrackPoint => p != null && p[2]! >= since);
         if (win.length >= 2) {
           const d = distanceKm(win);
           const dt = (win[win.length - 1]![2] - win[0]![2]) / 1000;
@@ -635,12 +651,12 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
         }
       }
     }
-    return { km, elevation, curPace, n: points.filter(Boolean).length };
-  }, [points]);
+    return { km, elevation, curPace, n: shownPoints.filter(Boolean).length };
+  }, [shownPoints]);
 
   const gpsStats = useMemo(
-    () => ({ ...track, movingSec, avgPace: track.km > 0 ? movingSec / track.km : 0 }),
-    [track, movingSec],
+    () => ({ ...track, movingSec: shownSec, avgPace: track.km > 0 ? shownSec / track.km : 0 }),
+    [track, shownSec],
   );
 
   // `hr`/`hrAt`: latest reading and its epoch ms, from the sensor stream (`hrLast`), so they
@@ -648,10 +664,10 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
   // renderer drops readings it can't trust by timestamp. hrAvg/hrMax stay what was recorded;
   // hrAt stays out of hrSummary, which is spread into saved run fields.
   const stats = useMemo(() => {
-    const hr = hrSummary(hrSamples);
-    const latest = hrLast ?? (hrSamples.length ? hrSamples[hrSamples.length - 1] : null);
+    const hr = hrSummary(shownHr);
+    const latest = hrLast ?? (shownHr.length ? shownHr[shownHr.length - 1] : null);
     return { ...gpsStats, ...hr, hr: latest?.bpm ?? null, hrAt: latest?.t ?? null };
-  }, [gpsStats, hrSamples, hrLast]);
+  }, [gpsStats, shownHr, hrLast]);
 
   // Lock-screen live stats (Android). DURATION isn't pushed: the notification carries an
   // OS chronometer anchored at now - movingMs. Distance/pace pushes SEED the native
@@ -679,10 +695,10 @@ export function useRunTracker({ hrMethod, stepText, indoor = false }: UseRunTrac
   }, [state, stats, computeMoving, stepText, indoor]);
 
   return {
-    state, points, stats, error, pending, location, hrSamples, hrStatus,
-    // Wall-clock run window, read on demand from an event handler (never during
-    // render) — used by handleSave to scope the Health Connect HR fetch.
-    runWindow: () => ({ startedAt: runStartRef.current, stoppedAt: runEndRef.current }),
+    state, points: shownPoints, stats, finished, error, pending, location, hrSamples: shownHr, hrStatus,
+    // When Start was tapped: what the live-share row and the cheers ledger are keyed on.
+    // Never the saved run's start, which is `finished.startMs`. Event handlers only.
+    recordingStartedAt: () => runStartRef.current,
     pauses: (): PauseWindow[] => closePauses(pausesRef.current, Date.now()) as PauseWindow[],
     prepare, cancelPrepare, start, pause, resume, stop, reset, requestPermissions,
     resumePrevious, discardPrevious, finalize,

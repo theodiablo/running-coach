@@ -6,7 +6,7 @@
 # permission-state queries (Bridge.getPermissionStates), index @PluginMethod
 # entry points, and dispatch @PermissionCallback/@ActivityCallback results.
 # R8 full mode drops runtime annotation data unless the annotation class is itself
-# kept. Capacitor 8's consumer rules now keep them; these rules restate it, since
+# kept. Capacitor's consumer rules now keep them; these rules restate it, since
 # losing them crashed in production:
 # NPE at Bridge.getPermissionStates (Bridge.java:1217) via the
 # background-geolocation plugin's lifecycle hooks ("Unable to pause activity",
@@ -18,7 +18,6 @@
 # runtime annotation instances survive on the kept plugin classes.
 -keep class com.getcapacitor.annotation.** { *; }
 -keep class com.getcapacitor.PluginMethod { *; }
--keep class com.getcapacitor.NativePlugin { *; }
 
 # Make the runtime-annotation attributes explicit. proguard-android-optimize.txt
 # already carries `-keepattributes *Annotation*`; this narrower list is restated

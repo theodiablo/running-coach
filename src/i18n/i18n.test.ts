@@ -257,6 +257,13 @@ describe("plain words", () => {
   });
 });
 
+describe("beta wording", () => {
+  // App Review 2.2 takes no betas; a "Beta" tag on one feature is a label, not the app's status.
+  it.each(Object.entries({ en, fr, es }))("%s feedback copy never calls the app a beta", (_l, copy) => {
+    expect(stringValues((copy as unknown as { feedback: Tree }).feedback).filter(v => /b[eê]ta/i.test(v))).toEqual([]);
+  });
+});
+
 describe("Trans tags", () => {
   // Trans parses copy as HTML, where these names hold no content: the words land outside the link and it can't be tapped.
   it.each(Object.entries({ en, fr, es }))("%s wraps words in no void HTML tag", (_l, copy) => {

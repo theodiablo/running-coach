@@ -383,7 +383,8 @@ six-day wait.
   week 1 is anything but a base week (taper, race, recovery), when the plan
   opens inside a race's recovery (`openedAfter`), when week 1's long run is
   already a steep start (`steepStart`: it is never brought forward), or when a
-  race is already entered between today and Monday. Cross-training does not
+  race is already entered between today and Monday (the part-week then holds
+  that race alone: "A race this week"). Cross-training does not
   count as the logged run above.
 - **The part-week is marked `leadIn: true`** and the ramp rules skip it
   (`validation.ts`: never a reference for the next week's volume, never the
@@ -417,6 +418,19 @@ add/remove) do two jobs:
   session id, which names a *slot* (`w{n}d{dOff}`), not a day. See the comment
   block in `carryProgress`; matching on ids once transplanted a month of
   done/skipped onto sessions the runner had never seen.
+
+### A race this week
+
+A race added for a day still ahead this week falls before week 1's Monday, so
+the overlay cannot place it. `composePlan` sets it aside (`earlyRaces`) and
+`buildPlan` turns it into a part-week of its own (`withRaceWeek`: `leadIn: true`,
+RACE sessions only). `carryProgress` then folds that part-week into the old
+plan's current week: the race takes its day (over a session there that is not
+done), and an undone `race-*` session from today on that the rebuild no longer
+carries is dropped, so taking a race off the plan removes it too. Days already
+lived are never touched. With no current week to join (a first plan, a promote)
+the part-week stays as week 1. No mini-taper is applied to a week already under
+way.
 
 `"coach"` mode is the exception that still matches by id: a coach proposal is
 derived from the live plan, so ids *are* identity there.

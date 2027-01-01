@@ -102,8 +102,8 @@ Decided by the maintainer, in this order:
      the runner (invite, live, share card, flyer, other, none), counted once
      when onboarding completes as a monthly total (`signup_link_counts`). Android
      reads Google Play's install referrer once, in memory; the web derives it
-     from the stash a button tap created; iPhone is unmeasured (TestFlight drops
-     the parameters, and App Store Connect's campaign view is the read there).
+     from the stash a button tap created; iPhone is unmeasured (no install
+     referrer on iOS; App Store Connect's campaign view is the read there).
 3. **Cheers, delivered at the finish** (built, `docs/cheers.md`).
    Watchers tap Cheer on the watch page; the runner sees the total on the
    finish screen, then on the run and, if they choose, on its share card, never

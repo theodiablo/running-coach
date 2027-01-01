@@ -3,7 +3,7 @@
 // The event is only a trigger: each affected user's state is re-read from RevenueCat's REST API and written whole.
 // Docs: docs/monetization.md ("The purchase flow").
 
-import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
+import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.121.0";
 import { isLiveEvent, parseEvent } from "../_shared/revenuecat.ts";
 import { applySandbox, rcConfigured, syncUser } from "../_shared/revenuecatSync.ts";
 

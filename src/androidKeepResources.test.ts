@@ -10,15 +10,11 @@ describe("resources looked up by name survive shrinking", () => {
     keep.some((k) => (k.endsWith("*") ? ref.startsWith(k.slice(0, -1)) : k === ref));
 
   it("keeps every string a Capacitor plugin reads by name, and the drawable it names", () => {
-    const strings = [...res("values/strings.xml").matchAll(/name="(capacitor_[^"]+)">([^<]*)</g)];
+    const strings = [...res("values/strings.xml").matchAll(/name="(capacitor_[^"]+)"[^>]*>([^<]*)</g)];
     expect(strings.length).toBeGreaterThan(0);
     for (const [, name, value] of strings) {
       expect(kept(`@string/${name}`), name).toBe(true);
       if (value?.startsWith("drawable/")) expect(kept(`@${value}`), value).toBe(true);
     }
-  });
-
-  it("keeps the Cordova config", () => {
-    expect(kept("@xml/config")).toBe(true);
   });
 });

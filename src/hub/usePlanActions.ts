@@ -1,7 +1,5 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { db } from "../db";
-import { STORAGE_KEYS } from "../constants";
 import { track } from "../telemetry";
 import { buildPlan, carryProgress, type PlanSessionInput } from "../utils/plan";
 import { liveHorizon } from "../utils/horizon";
@@ -22,13 +20,12 @@ export function withGoal(parts: Participation[], editionId: string | null | unde
 
 // The plan-rebuilding handlers the hub hands to its views: they read the hub's current state
 // and write it back through the hub's own savers, so every change is still mirrored to `db` there.
-export function usePlanActions({ plan, settings, races, runs, uid, setPlan, savePlan, restorePlan, saveSettings, saveRaces, commitRaces, showToast }: {
+export function usePlanActions({ plan, settings, races, runs, uid, savePlan, restorePlan, saveSettings, saveRaces, commitRaces, showToast }: {
   plan: Plan | null;
   settings: SettingsState;
   races: RacesState;
   runs: Run[];
   uid: string | null;
-  setPlan: (p: Plan) => void;
   savePlan: (p: Plan) => void;
   restorePlan: (p: Plan) => void;
   saveSettings: (s: SettingsState) => void;
@@ -110,8 +107,7 @@ export function usePlanActions({ plan, settings, races, runs, uid, setPlan, save
   const dismissHorizon = () => {
     if (!plan?.horizon) return;
     const next = { ...plan, horizon: { ...plan.horizon, dismissed: true } };
-    setPlan(next);
-    db.set(STORAGE_KEYS.PLAN, next);
+    restorePlan(next);
   };
 
   const setRaceInPlan = (editionId: string, inPlan: boolean) => {

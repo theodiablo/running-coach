@@ -1,0 +1,171 @@
+{
+  "labels": {
+    "today": "Today",
+    "raceDay": "Race day",
+    "restDay": "Rest day",
+    "stillOpen": "Still open",
+    "app": "Running Coach"
+  },
+  "kinds": {
+    "EASY": "Easy run",
+    "LONG": "Long run",
+    "TEMPO": "Tempo run",
+    "INTERVALS": "Intervals",
+    "WALK": "Walk",
+    "OTHER": "Cross-training",
+    "RACE": "Race"
+  },
+  "cta": {
+    "start": "Start run",
+    "changePlan": "Change my plan"
+  },
+  "noplan": "Pick a goal and get your first week.",
+  "stale": "Open the app to see your week.",
+  "preplan": {
+    "title": "Your plan starts {{day}}.",
+    "phrase": "A walk before then?",
+    "titleDate": "Your plan starts {{date}}."
+  },
+  "rest": {
+    "title": "That's training too.",
+    "next": "Next: {{day}} · {{session}}"
+  },
+  "done": {
+    "kind": "Run done",
+    "otherKind": "Session done",
+    "firstKind": "Your first run",
+    "firstPhrase": "That's a run.",
+    "seeYou": "See you {{day}}.",
+    "seeYouTomorrow": "See you tomorrow."
+  },
+  "skipped": {
+    "title": "Skipped.",
+    "titleNext": "Skipped. Next: {{day}}"
+  },
+  "tomorrow": "tomorrow",
+  "open": {
+    "from": "From {{day}}",
+    "lastWeek": "From last week",
+    "today": "Today works too."
+  },
+  "small": {
+    "title": "Just 15 minutes.",
+    "kind": "It still counts."
+  },
+  "race": {
+    "goal": "Goal {{time}}",
+    "banked_one": "1 run in the bank",
+    "banked_other": "{{count}} runs in the bank",
+    "phrases": [
+      "Good luck. Enjoy it.",
+      "Start slower than you want to.",
+      "You've done the training. Now enjoy it.",
+      "Smile at the start line."
+    ]
+  },
+  "footer": {
+    "runsLeft_one": "Last run before race day",
+    "runsLeft_other": "{{count}} runs left",
+    "week": "Week {{week}} of {{total}}"
+  },
+  "feel": {
+    "EASY": "You can chat",
+    "LONG": "You can chat",
+    "TEMPO": "A few words only",
+    "INTERVALS": "Too hard to chat",
+    "WALK": "Breathe easy",
+    "OTHER": "You can chat"
+  },
+  "zone": {
+    "EASY": "Zone 2 · easy",
+    "LONG": "Zone 2 · easy",
+    "TEMPO": "Zones 3–4 · tempo",
+    "INTERVALS": "Zones 4–5 · fast parts",
+    "WALK": "Zone 1 · very easy",
+    "OTHER": "Zone 2 · easy"
+  },
+  "intervals": {
+    "title": "{{reps}} × {{dist}} fast",
+    "fast": "fast parts",
+    "jog": "Easy jog",
+    "between": "in between"
+  },
+  "phrases": {
+    "EASY": [
+      "Easy does it. Chat pace all the way.",
+      "Slow enough to chat. That's the idea."
+    ],
+    "LONG": [
+      "Long one today. Slow is the point.",
+      "Start slower than you think you need to."
+    ],
+    "TEMPO": [
+      "Comfortably hard. Find it and hold it.",
+      "Strong and steady. No sprinting."
+    ],
+    "INTERVALS": [
+      "Short and sharp. Then you're done.",
+      "Fast parts fast, jogs really easy."
+    ],
+    "WALK": [
+      "A walk today. It all adds up.",
+      "Go at a pace that feels good."
+    ],
+    "OTHER": [
+      "Something different today. Still training.",
+      "Keep it light and steady."
+    ],
+    "last": [
+      "Last run before race day. Keep it gentle."
+    ]
+  },
+  "lines": {
+    "tenMinutes": {
+      "title": "Ten minutes counts.",
+      "support": "Walk some of it if you like."
+    },
+    "nothingToCatchUp": {
+      "title": "Nothing to catch up on.",
+      "support": "Start from today."
+    },
+    "got15": {
+      "title": "Got 15 minutes?",
+      "support": "That is a real session."
+    },
+    "stillYourPlan": {
+      "title": "Still your plan.",
+      "support": "Two taps to fit it to this week."
+    },
+    "shoesOn": {
+      "title": "Shoes on. See what happens.",
+      "support": "You can turn back at the corner."
+    },
+    "fiveOutFiveBack": {
+      "title": "Five minutes out, five back.",
+      "support": "That's the whole ask."
+    },
+    "slowWelcome": {
+      "title": "Slow is welcome here.",
+      "support": "Walking breaks too."
+    },
+    "slowCounts": {
+      "title": "Slow counts. So does slower."
+    },
+    "planFits": {
+      "title": "The plan fits around you.",
+      "support": "Change it in two taps."
+    },
+    "oneRun": {
+      "title": "One run this week?",
+      "support": "Any day that suits you."
+    },
+    "tooMuchPlan": {
+      "title": "Too much plan?",
+      "support": "Make it lighter in two taps."
+    }
+  },
+  "finished": {
+    "title": "What's next?",
+    "kind": "Pick a goal for your next weeks."
+  }
+}

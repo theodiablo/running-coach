@@ -121,6 +121,17 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   builds), not a bare `isNative` runtime check, which still ships the code in
   the APK. Marketing copy commitments, SEO, and the brand mark:
   `docs/marketing.md`.
+- **The hub mounts only for the user whose store is loaded** (`storeReadyUid` in
+  `App.tsx`, never a sticky boolean: a session that returns after a null one
+  would mount it over the cleared cache), and **it writes the store only through
+  its writer** (`useStoreWriter`, `src/storeWriter.ts`; a bare `db.set` is a lint
+  error). The writer refuses a write once its hub is unmounted or the cache was
+  replaced under it (a load, a merge that remounts), and one that empties a
+  collection the hub held several items of (`{ shrink: true }` is the runner's
+  own restore); a refusal from a mounted hub is reported as a crash event. A hub's async callback still checks `alive` first.
+  `src/db.lifecycle.property.test.ts` replays generated sign-outs, remounts and
+  late callbacks against the real store: extend its hub model with a new kind
+  of write rather than reasoning about it.
 - **One route, no router.** `main.tsx` branches on `/watch/:token` *before*
   `<App/>` mounts, so no auth/store effect runs for a stranger
   (`docs/live-sharing.md`). **Vite's `base` is a property of the deploy; every
@@ -137,7 +148,7 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   reusable widgets in `src/components/`, pure helpers in `src/utils/`.
 - **Persistence:** `db.get/set(STORAGE_KEYS.*)` (`src/db.ts`,
   `src/constants.ts`). Every state change is mirrored to `db` in the same
-  handler that calls `setState`. Writes debounce ~600ms into a single upsert
+  handler that calls `setState` (through the hub's writer, above). Writes debounce ~600ms into a single upsert
   and flush on page hide/unload, one at a time (overlapping upserts on a slow
   link can land out of order). **Two devices can be open at once, so a save never
   overwrites a write it has not seen:** the save is conditional on the row's
@@ -145,7 +156,7 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   verbatim; each device stamps it from its own clock); on a conflict it reads
   the row and three-way merges it (`mergeBlobs`, `src/utils/blobMerge.ts`: runs
   by id, plan sessions by id, runIds released with their run, keys compared
-  order-free since jsonb reorders them), then remounts the app. If the remount
+  order-free since jsonb reorders them, races on the list by edition), then remounts the app. If the remount
   is skipped (a recording), later saves merge against what the UI still shows.
   Every flush attempt first snapshots the cache, with the row it was made on,
   to localStorage (`UNSYNCED_STATE_KEY`); a failed save retries (online
@@ -191,7 +202,9 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   Apply refuses any destroying/replacing plan unless dispatched with
   `allow_destroy`. Pre-Terraform resources are adopted with `import` blocks;
   account-wide shared ones (the GitHub OIDC provider) stay `data` sources so
-  this config can never destroy them. Detail: `infra/README.md`.
+  this config can never destroy them. The one role that can read a backup
+  (`infra/restore/`, for `db-restore.yml`) is a separate root applied from a
+  workstation only: never move it into `infra/` or under the CI role prefix. Detail: `infra/README.md`.
 - **A CI credential lives in a main-only GitHub Environment, scoped to the one
   job family that needs it** — never a repo secret, never a classic
   account-wide token, and never in a job that runs npm install scripts, `npx`
@@ -218,7 +231,7 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   user's row) — then revoke `EXECUTE` from `public, anon, authenticated` and
   grant it to `service_role` alone, unless the client is the intended caller
   (`delete_my_account`, `race_field`, `race_group`, `race_group_link`,
-  `race_group_join`, `share_card_count`, `signup_source_count`, `signup_link_count`: the accepted lint-0029 findings, listed in
+  `race_group_join`, `share_card_count`, `signup_source_count`, `signup_link_count`, `widget_tap_count`: the accepted lint-0029 findings, listed in
   `src/migrationConventions.test.ts`). Service-role-only
   tables pair `enable row level security` (no policies = deny all) with an
   explicit `revoke all ... from anon, authenticated`; the linter's INFO
@@ -305,6 +318,11 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
 - **Distance has one definition**: `walkTrack` in `src/utils/geo.ts`, exposed as
   `distanceKm` and `flattenTrack`'s `cumKm` (gaps bridged by the straight line).
   Never sum `haversineM` legs anywhere else; ports (`runDigest.ts`) mirror it.
+- **A run is one window of its recording.** Idle ends are cut once, by
+  `finishRecording` (`src/utils/recording.ts`) at Stop, and every saved figure
+  (time, distance, heart rate, climb, start) comes from its result; a stored
+  route is read through `readRunTrace`. Never measure off the raw recording:
+  `docs/live-tracking.md` ("One window").
 - **Derived data has one definition each** (`docs/` file in brackets):
   best efforts are extracted once at save time and read through
   `effortsFor` / `rankRunEfforts`, never the raw field, and no surface claims
@@ -373,22 +391,35 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   `navigator.wakeLock` doesn't exist in either WebView, so never pin the display
   on native (only `useKeepAwake`, the stretch player); OS permissions and
   pairings are per-install, so check the local marker before any bridge.
-- **iOS 15.4 is the deployment floor, and a regex lookbehind (`(?<=`/`(?<!`)
-  anywhere in the bundle breaks it** — JavaScriptCore before 16.4 fails to
-  *parse* the module, so the whole chunk dies (a lazily-imported one as an
-  unhandled rejection). It reaches us through dependencies, not our own code, so
-  `scripts/check-bundle-regex.mjs` scans the build output and fails
-  `npm run build`; fix a dependency with `patch-package` (our own regex
-  literals are linted). Lookahead, named groups and `\p{…}` are fine.
-- **`build.target` must never outrun `IPHONEOS_DEPLOYMENT_TARGET`** — WKWebView's
-  engine is the OS version, so an iOS 15 shell runs a Safari 15 engine. Vite's
-  default is `baseline-widely-available` (= ios16.4), so the target is pinned in
-  `vite.config.ts` and `src/iosCompat.test.ts` fails CI if the two drift. It
-  lowers *syntax* only — no regex feature is ever lowered, and no API polyfilled.
+- **iOS 16.4 is the deployment floor** (Capacitor 9 needs 16; 16.4 is where
+  JavaScriptCore gained regex lookbehind, so the bundle needs no guard for one).
+  **`build.target` must never outrun `IPHONEOS_DEPLOYMENT_TARGET`** — WKWebView's
+  engine is the OS version, so an iOS 16.4 shell runs a Safari 16.4 engine. The
+  target is pinned in `vite.config.ts` and `src/iosCompat.test.ts` fails CI if
+  the two drift. It lowers *syntax* only: no API is polyfilled, so one newer
+  than the floor is a review question (`docs/live-tracking.md`, "The iOS 16.4
+  compatibility floor").
+- **Capacitor 9 toolchain:** the CLI needs Node 24; Android builds with AGP 9
+  (built-in Kotlin: no module applies a Kotlin plugin) on Gradle 9, compileSdk
+  37 with targetSdk held at 36; iOS compiles Capacitor from `node_modules`
+  through the link `cap sync` creates, so sync before opening Xcode.
 - **A screen before an OS permission prompt uses `PermissionPrimerButtons`**:
   one "Continue" on iOS (App Review 5.1.1(iv) rejects "Allow" and "Not now"
   there), the accept/decline pair Google Play's prominent disclosure needs on
   Android. `docs/release.md` ("What App Review checks beyond the binary").
+- **A surface the OS draws is not verified until it is seen on a device**
+  (widget, notification, share sheet, permission or pin dialog, launcher
+  picker). Unit tests and renders only check our own assumptions about it, so:
+  before building, write the platform's rules down with their source in the
+  feature's `docs/` page (sizing, who draws what, what the user can choose);
+  the PR's first line says whether a device saw it. A new screen gets a
+  rendered screenshot in the PR.
+- **Anything only a phone can show is checked on the beta build `/ship`
+  delivers, never before the merge**: the maintainer installs the Android
+  closed-testing update from the store (a sideloaded PR APK means a reinstall,
+  a new login and every permission again) and has no iPhone, so iOS is tried
+  by a TestFlight tester. `/ship` does not wait for a device; its report ends
+  with what to look at, per platform (`.claude/skills/ship/`).
 - **Never resolve a promise with a Capacitor plugin proxy** (`async` returning
   it, `.then(m => m.Plugin)`): the proxy answers `then`, so the promise calls
   `Plugin.then()`, which rejects as unimplemented and never settles. Box it
@@ -445,9 +476,9 @@ writes; the safety detectors read it, so reword it only with
   `points` is the simplified `[lat,lng,t,alt]` array (null = gap marker),
   `stats` is `{km, durationSec, elevation, avgPace}` plus the free-form
   sidecar (e.g. `hrSamples`, stored compacted: read it through
-  `expandHrSamples`, never raw). Manual pauses ride `stats.pauses`, and any
-  trace analysis reads the trace through `tracePausesRemoved`
-  (`src/utils/pauses.ts`) so it is on the run's moving clock
+  `readRunTrace`, never raw). Manual pauses ride `stats.pauses`, and any
+  trace analysis reads the trace through `readRunTrace`
+  (`src/utils/runTrace.ts`) so it is on the run's moving clock
   (`docs/run-analysis.md`).
 - **Plan:** `buildPlan(...)` → `{..., weeks:[{weekNumber, startDate, phase,
   sessions:[{id, date, type, desc, km, pace, done}]}]}`. Session types: EASY,
@@ -582,7 +613,7 @@ writes; the safety detectors read it, so reword it only with
 ## Deep-dive docs (`docs/`)
 - `docs/marketing.md` — landing page, copy commitments, SEO, brand mark.
 - `docs/training-plan.md` — buildPlan opts, methodology styles, fitness signal.
-- `docs/release.md` — store releases, iOS signing, versioning/update gate, edge-function deploys, CI caching.
+- `docs/release.md` — store releases, store listing text and screenshots, iOS signing, versioning/update gate, edge-function deploys, CI caching.
 - `docs/auth.md` — auth callbacks, GoTrue errors, the login form, Apple/Google, email change, SES auth mail and template sync.
 - `docs/live-tracking.md` — GPS pipeline, routes, native shells, native rules, permission gotchas, R8, npm patches.
 - `docs/health-integrations.md` — HR sources, watch/file/cloud imports, dedupe rules, Health Connect/HealthKit.
@@ -597,6 +628,7 @@ writes; the safety detectors read it, so reword it only with
 - `docs/social.md` — social features: what is decided, what is rejected and why (rankings, leaderboards).
 - `docs/link-source.md` — which link brought a new runner: anonymous monthly count, Play install referrer, web stash.
 - `docs/share-card.md` — post-run share card: Canvas 2D rendering, pre-selection, route masking, web/native sharing, analytics.
+- `docs/home-widget.md` — home-screen and lock-screen widget (Android and iPhone built): the look, what each state says, the come-back lines, the invitation, tap counts, the payload contract and native refresh, follow-ups.
 - `docs/share-moments.md` — sharing beyond one run: badge and stats cards, the year-in-review story, the builder shell they share.
 - `docs/share-link.md` — the address on every card and the public `/c/<token>` page: storage, `c`, `share-card-publish`, threat model.
 - `docs/races.md` — race catalogue (server-side search, filters, race page and goals), contributions, badges.
@@ -611,12 +643,12 @@ writes; the safety detectors read it, so reword it only with
 - `docs/coach-agent.md` — coach architecture, validator, evals, resiliency.
 - `docs/telemetry.md` — analytics/crash-reporting seam and consent.
 - `docs/email.md` — news email vs account mail, consent, per-account unsubscribe link and one-click headers.
-- `docs/feedback.md` — the beta feedback button.
+- `docs/feedback.md` — the feedback button.
 - `docs/design-system.md` — colour/type/radius tokens, the `ui/` primitives, the snapshot harness.
 - `docs/ui-flows.md` — onboarding, one-time signposts, run entry (Log/Review), Home's attention slot, duration field, run form, Settings hub.
 - `docs/stretching.md` — stretching (free): research and what copy may claim, routines, poses-as-data, Home suggestion rules, the player.
 - `docs/capacity.md` — recorded rate limits (Supabase Auth, SES, edge-function budgets) and what caps throughput.
-- `docs/backups.md` — daily DB backup to S3, retention, restore procedure.
+- `docs/backups.md` — daily DB backup to S3, retention, the one-account restore workflow, restore by hand.
 - `docs/monitoring.md` — the daily Supabase log scan and Claude's daily triage of logs, app crashes, beta feedback and race contributions: thresholds, setup, tuning.
 - `docs/store-redirect.md` — the flyer QR code's `/get` redirect: per-device store routing and anonymous scan counts.
 - `docs/product-metrics.md` — maintainer metrics: `admin_metrics()`, the `admin-metrics` function's two doors, the weekly digest.

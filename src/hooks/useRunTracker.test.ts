@@ -117,7 +117,7 @@ describe("useRunTracker — state machine", () => {
     act(() => result.current.resume());
     expect(result.current.state).toBe("tracking");
 
-    act(() => result.current.stop());
+    act(() => { result.current.stop(); });
     expect(result.current.state).toBe("stopped");
   });
 
@@ -133,21 +133,19 @@ describe("useRunTracker — state machine", () => {
     expect(localStorage.getItem(LIVE_RUN_KEY)).toBeNull();
   });
 
-  it("stop exposes the run window (startedAt/stoppedAt)", () => {
+  it("stop exposes the finished run's window", () => {
     const { result } = renderHook(() => useRunTracker());
     act(() => result.current.start());
     vi.setSystemTime(START + 30_000);
-    act(() => result.current.stop());
-    const win = result.current.runWindow();
-    expect(win.startedAt).toBe(START);
-    expect(win.stoppedAt).toBe(START + 30_000);
+    act(() => { result.current.stop(); });
+    expect(result.current.finished).toMatchObject({ startMs: START, endMs: START + 30_000 });
   });
 
   it("clears the recording watch on stop", () => {
     const { result } = renderHook(() => useRunTracker());
     act(() => result.current.start());
     const w = recording();
-    act(() => result.current.stop());
+    act(() => { result.current.stop(); });
     expect(w!.handle.removed).toBe(true);
   });
 });
@@ -322,7 +320,7 @@ describe("useRunTracker — moving-time accounting", () => {
     vi.setSystemTime(START + 15_000);
     act(() => result.current.resume());
     vi.setSystemTime(START + 20_000);
-    act(() => result.current.stop());
+    act(() => { result.current.stop(); });
     expect(result.current.stats.movingSec).toBe(15); // 10 + 5, paused gap excluded
   });
 
@@ -337,7 +335,7 @@ describe("useRunTracker — moving-time accounting", () => {
     act(() => result.current.pause());
     expect(JSON.parse(localStorage.getItem(LIVE_RUN_KEY)!).pauses).toEqual([[START + 10_000, START + 15_000], [START + 20_000, null]]);
     vi.setSystemTime(START + 26_000);
-    act(() => result.current.stop());
+    act(() => { result.current.stop(); });
     expect(result.current.pauses()).toEqual([[START + 10_000, START + 15_000], [START + 20_000, START + 26_000]]);
     act(() => result.current.reset());
     expect(result.current.pauses()).toEqual([]);
@@ -412,7 +410,7 @@ describe("useRunTracker — recovery buffer", () => {
     expect(result.current.points[2]).toBeNull();
     expect(result.current.stats.movingSec).toBe(42);
     // The pre-crash run window is preserved.
-    expect(result.current.runWindow().startedAt).toBe(START);
+    expect(result.current.recordingStartedAt()).toBe(START);
     // Off the clock from the crash until the runner taps Resume.
     vi.setSystemTime(START + 60_000);
     act(() => result.current.resume());
@@ -513,7 +511,7 @@ describe("useRunTracker — live heart rate", () => {
     act(() => result.current.start());
     act(() => hr.watches[0]!.onSample({ bpm: 150, t: START + 1000 }));
 
-    act(() => result.current.stop());
+    act(() => { result.current.stop(); });
     expect(hr.watches[0]!.stopped).toBe(true);
 
     act(() => result.current.reset());
@@ -541,7 +539,7 @@ describe("useRunTracker — live heart rate", () => {
     expect(result.current.hrStatus).toBe("unreachable");
 
     act(() => result.current.start());
-    act(() => result.current.stop());
+    act(() => { result.current.stop(); });
     expect(result.current.hrStatus).toBeNull();
   });
 
@@ -622,7 +620,7 @@ describe("useRunTracker — indoor mode", () => {
     act(() => result.current.start());
     act(() => hr.watches[0]!.onSample({ bpm: 142, t: START + 1000 }));
     vi.setSystemTime(START + 60_000);
-    act(() => result.current.stop());
+    act(() => { result.current.stop(); });
 
     expect(result.current.stats.hr).toBe(142);
     expect(result.current.stats.hrAvg).toBe(142);
@@ -682,7 +680,7 @@ describe("useRunTracker — indoor mode", () => {
       expect(hr.service.startIndoorSessionService).toHaveBeenCalled();
 
       hr.service.stopIndoorSessionService.mockClear();
-      act(() => result.current.stop());
+      act(() => { result.current.stop(); });
       expect(hr.service.stopIndoorSessionService).toHaveBeenCalled();
     });
 

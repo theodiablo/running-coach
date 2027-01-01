@@ -65,10 +65,10 @@ describe("a first plan starts this week", () => {
     expect(dates(build({ recentRuns: [{ date: at(0), km: 0, type: "OTHER" }] }))).toEqual([at(1), at(3), at(6)]);
   });
 
-  it("adds nothing when a race is already entered for this week", () => {
+  it("brings no training forward when a race is already entered for this week: the part-week holds the race alone", () => {
     pin(at(1));
     const p = build({ races: [{ editionId: "e1", date: at(5), distanceKm: 10 }] });
-    expect(p.weeks[0]!.leadIn).toBeUndefined();
+    expect(p.weeks[0]!.sessions.map(s => [s.type, s.date])).toEqual([["RACE", at(5)]]);
   });
 
   it("never brings a steep first long run forward", () => {

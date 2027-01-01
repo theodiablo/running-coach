@@ -1,5 +1,5 @@
 // Year-in-review pages: one idea and one big figure each, on the 360x640 card space the story shows
-// and exports. Pure draws, no roundRect/letterSpacing (iOS 15.4). docs/share-card.md.
+// and exports. Pure draws, no roundRect/letterSpacing: docs/share-card.md.
 import { fmt } from "../utils/format";
 import type { BestRow, RaceRow, YearPage } from "../utils/yearReview";
 import {

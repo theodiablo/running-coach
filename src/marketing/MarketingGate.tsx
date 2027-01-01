@@ -15,8 +15,8 @@ import { BrandLogo } from "../components/BrandLogo";
 import {
   PRIVACY_URL,
   DISCLAIMER_URL,
+  APP_STORE_URL,
   PLAY_STORE_URL,
-  TESTFLIGHT_BETA_URL,
   TIP_JAR_URL,
 } from "../constants";
 // Registers the web-only "marketing" i18n namespace (brand + hero come from
@@ -138,13 +138,13 @@ export default function MarketingGate() {
             </p>
             <div className="flex flex-wrap gap-x-6 gap-y-3">
               <a
-                href={TESTFLIGHT_BETA_URL}
+                href={APP_STORE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#8B98AC] hover:text-[#FDBA74] transition-colors"
               >
                 <Smartphone size={16} />
-                {t("hero.iosBeta")}
+                {t("hero.ios")}
                 <ArrowRight size={15} />
               </a>
               <a
@@ -260,13 +260,13 @@ export default function MarketingGate() {
               {t("cta.primary")}
             </button>
             <a
-              href={TESTFLIGHT_BETA_URL}
+              href={APP_STORE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 text-[15px] font-bold text-[#3B2107] hover:text-[#0B1220] transition-colors"
             >
               <Smartphone size={16} />
-              {t("cta.iosBeta")}
+              {t("cta.ios")}
               <ArrowRight size={15} />
             </a>
             <a

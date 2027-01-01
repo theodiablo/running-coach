@@ -78,12 +78,16 @@ export function LiveRunStats(
 // The one status line, under the chart on both views.
 export function LiveRunStatus({ state }: { state: LiveRowState }) {
   const { t } = useTranslation();
-  const { ended, paused, quiet } = state;
+  const { ended, paused, waiting, quiet } = state;
   const fresh = freshness(state);
   return ended ? (
     <p className="text-sm text-center text-fg-muted">{t("liveShare.watch.ended")}</p>
   ) : quiet ? (
     <Notice tone="warn" className="text-center">{t("liveShare.watch.signalLost")}</Notice>
+  ) : waiting ? (
+    <p className="text-sm text-center text-fg-muted">
+      {t("liveShare.watch.notStarted")}{fresh ? " · " + t(fresh.key, fresh.params ?? {}) : ""}
+    </p>
   ) : (
     <p className="text-2xs text-center text-fg-faint">
       {paused ? t("liveShare.watch.paused") + " · " : ""}{fresh ? t(fresh.key, fresh.params ?? {}) : ""}
@@ -127,7 +131,7 @@ export function LiveWatchView(
   const elevGain = Math.round(stats.elevation ?? elevGainM(points));
   // Two rows is the floor for a line worth drawing; a run that just started
   // keeps the compact stats-only panel instead of an empty chart frame.
-  const hasChart = series.length >= 2;
+  const hasChart = series.length >= 2 && !stats.waiting;
 
   const [cursor, setCursor] = useState<number | null>(null);
   const active = cursor != null && cursor >= 0 && cursor < flat.length ? cursor : null;

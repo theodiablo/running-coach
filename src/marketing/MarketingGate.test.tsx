@@ -43,13 +43,13 @@ describe("MarketingGate", () => {
     expect(screen.getByPlaceholderText(/you@example.com/i)).toBeInTheDocument();
   });
 
-  it("links to the Play Store listing and the iOS beta", () => {
+  it("links to both store listings", () => {
     render(<MarketingGate />);
 
-    expect(screen.getAllByRole("link", { name: /iOS beta|TestFlight/i })).toHaveLength(2);
-    expect(screen.getAllByRole("link", { name: /iOS beta|TestFlight/i })[0]).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: /App Store/i })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: /App Store/i })[0]).toHaveAttribute(
       "href",
-      "https://testflight.apple.com/join/T73yu15A",
+      "https://apps.apple.com/app/id6791111927",
     );
     const androidLinks = screen.getAllByRole("link", { name: /Google Play/i });
     expect(androidLinks).toHaveLength(2);

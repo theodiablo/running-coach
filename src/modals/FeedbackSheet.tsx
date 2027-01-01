@@ -9,7 +9,6 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Eyebrow } from "../components/ui/Eyebrow";
 import { Sheet } from "../components/ui/Sheet";
-import { Tag } from "../components/ui/Tag";
 
 type Props = {
   source: FeedbackSource;
@@ -63,10 +62,9 @@ export function FeedbackSheet({ source, introSeen, onIntroSeen, onSent, onClose,
       {showIntro ? (
         <div>
           <div className="flex items-center justify-between">
-            <Tag tone="accent">{t("feedback.badge")}</Tag>
+            <h2 className="text-base font-semibold">{title}</h2>
             {closeButton}
           </div>
-          <h2 className="text-base font-semibold mt-2">{title}</h2>
           <p className="text-xs text-fg-muted mt-1.5 leading-relaxed">{t("feedback.intro.body")}</p>
           <Button fullWidth className="mt-4" onClick={leaveIntro}>{t("feedback.intro.start")}</Button>
         </div>

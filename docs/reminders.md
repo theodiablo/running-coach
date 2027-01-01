@@ -249,7 +249,7 @@ Android reuses the `POST_NOTIFICATIONS` path already built for the run-recording
 notification (`requestRunNotifications` in `src/geo/notifications.ts`, backed by
 the local `RunPermissions` plugin). iOS prompts through the plugin and needs **no
 new entitlement** — local notifications are OS-scheduled, so `App.entitlements`
-and `UIBackgroundModes` are untouched and the iOS 15 floor is unaffected.
+and `UIBackgroundModes` are untouched and the iOS floor is unaffected.
 
 ### Turning them off
 

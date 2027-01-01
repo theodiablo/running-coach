@@ -1,6 +1,6 @@
 // Draws a share card onto a 2D canvas in a fixed 360×640 design space; the
-// caller scales (×3 for the 1080×1920 export). No roundRect/letterSpacing: the
-// iOS 15.4 floor has neither. docs/share-card.md ("Rendering").
+// caller scales (×3 for the 1080×1920 export). No roundRect/letterSpacing:
+// docs/share-card.md ("Rendering").
 import type { Line, NumberModel, RouteModel, Stat, WeekModel } from "./cardModel";
 import type { RouteShape, XY } from "./routeShape";
 import {

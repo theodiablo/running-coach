@@ -9,6 +9,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config";
 import { LIVE_PUBLISHED_KEY, LIVE_RUN_KEY, RESUME_MAX_AGE_MS } from "../constants";
 import { mintPublishToken, readPublishToken, storePublishToken } from "./publishToken";
 import type { TrackPointOrGap } from "../utils/geo";
+import type { LiveStats } from "../../supabase/functions/_shared/liveDeparture.ts";
 
 // Matches the watcher's poll cadence. Polling faster than the phone writes only
 // buys reads that cannot contain anything new; publishing faster than this
@@ -26,7 +27,7 @@ export type LiveRunStatus = "live" | "paused" | "ended";
 // the watcher: the trace on the wire is Douglas-Peucker simplified on horizontal
 // geometry, which collapses a climb taken in a straight line into its endpoints
 // and loses the ascent with it (a 231m run read as 181m out here).
-export type LiveRunStats = { km: number; durationSec: number; elevation: number; avgPace: number; curPace: number };
+export type LiveRunStats = LiveStats;
 export type LiveRunRow = {
   user_id: string;
   status: LiveRunStatus;

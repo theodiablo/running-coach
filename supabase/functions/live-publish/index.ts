@@ -3,8 +3,9 @@
 // CONTINUE a broadcast, never open one. Every failure answers a uniform `{ live: false }`
 // (also the uploader's stop signal). Contract: docs/live-sharing.md.
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { isValidPublishToken, isValidPointBatch, sanitizeStats } from "../_shared/livePublish.ts";
+import { departedRow, shouldLookForDeparture } from "../_shared/liveDeparture.ts";
 
 // Stricter than live-watch's read budget: one uploader per run writes every
 // 30s, so even a phone with two runs' uploaders wedged on retries stays far
@@ -29,6 +30,28 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
   });
 
 const notLive = () => json({ live: false });
+
+const makeAdmin = () => createClient(
+  Deno.env.get("SUPABASE_URL")!,
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+);
+
+// The runner may set off with the screen already off, when no JS runs on the phone to notice
+// (docs/live-sharing.md). Written only over the row just read, so the phone's own write always
+// wins; a failure waits for the next batch, never failing this one.
+async function startIfDeparted(admin: ReturnType<typeof makeAdmin>, token: string, stats: ReturnType<typeof sanitizeStats>): Promise<void> {
+  try {
+    const { data: row, error } = await admin.from("live_runs").select("points, updated_at").eq("publish_token", token).maybeSingle();
+    if (error) throw error;
+    const started = row && departedRow(row.points, stats);
+    if (!started) return;
+    const { error: writeError } = await admin.from("live_runs").update(started)
+      .eq("publish_token", token).eq("updated_at", row.updated_at).in("status", ["live", "paused"]);
+    if (writeError) throw writeError;
+  } catch (err) {
+    console.error("live-publish: departure not recorded", err);
+  }
+}
 
 const hits = new Map<string, { count: number; resetAt: number }>();
 
@@ -65,10 +88,7 @@ Deno.serve(async (req) => {
     if (!isValidPublishToken(body?.token)) return notLive();
     const token = body!.token as string;
 
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
+    const admin = makeAdmin();
 
     // Teardown by capability: endLiveRun's fallback for a session that can no
     // longer delete through RLS (signed out at save). Uniform answer either
@@ -86,15 +106,17 @@ Deno.serve(async (req) => {
     // must distinguish "this batch is poison, drop it" from "the run is over".
     if (!isValidPointBatch(body!.points)) return json({ error: "bad batch" }, 400);
 
+    const stats = sanitizeStats(body!.stats);
     const { data, error } = await admin.rpc("live_publish_append", {
       p_token: token,
       p_points: body!.points,
-      p_stats: sanitizeStats(body!.stats),
+      p_stats: stats,
     });
     if (error) {
       if (isMigrationMissing(error.code)) return migrationMissing();
       throw error;
     }
+    if (shouldLookForDeparture(data, body!.points)) await startIfDeparted(admin, token, stats);
     // The RPC's own contract: { live: false } or { live: true, capped: bool }.
     return json(data ?? { live: false });
   } catch (err) {

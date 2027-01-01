@@ -164,7 +164,7 @@ export function notesFromInput(text) {
 
 const b64url = (buf) => Buffer.from(buf).toString("base64url");
 
-function tokenFactory({ keyId, issuerId, p8 }) {
+export function tokenFactory({ keyId, issuerId, p8 }) {
   const key = crypto.createPrivateKey(p8);
   return () => {
     const now = Math.floor(Date.now() / 1000);

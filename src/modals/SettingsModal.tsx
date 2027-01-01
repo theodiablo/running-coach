@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight, LogOut, MessageSquare, Star, X } from "lucide-react";
 import { useDismissable } from "../hooks/useDismissable";
 import { SettingsHub } from "./settings/SettingsHub";
+import { hubKey } from "./settings/hubKey";
 import { SubPage } from "./settings/SubPage";
 import { AccountPage } from "./settings/AccountPage";
 import { IntegrationsPage } from "./settings/IntegrationsPage";
@@ -12,6 +13,8 @@ import { HelpPage } from "./settings/HelpPage";
 import { PremiumPage } from "./settings/PremiumPage";
 import { PublicNamePage } from "./settings/PublicNamePage";
 import { SharedCardsPage } from "./settings/SharedCardsPage";
+import { HomeWidgetPage } from "./settings/HomeWidgetPage";
+import { widgetSupported, type HomeWidgetInput } from "../widget/homeWidget";
 import { prefetchCloudStatus } from "../imports/cloudStatus";
 import { track } from "../telemetry";
 import { listMyCards, shareLinksOn } from "../share/shareLinkPublish";
@@ -41,6 +44,8 @@ type SettingsModalProps = {
   showToast?: ((msg: string, type?: string) => void) | undefined;
   scanImportsNow?: (() => Promise<number>) | undefined;
   plan?: Plan | null | undefined;
+  // What the home-screen widget is built from, for its page's previews.
+  widgetInput?: HomeWidgetInput | undefined;
   // The reminder scheduler's inputs, for the Notifications card's preview.
   reminderCtx?: ReminderContext | undefined;
   // Open straight onto a sub-page. Every nudge that sends the user here is
@@ -65,7 +70,7 @@ const trackSettingsPage = (page: string, direct: boolean) => { if (TRACKED_PAGES
 // mounts on top and registers its OWN dismiss handler, so back/Escape pops one level.
 // Flows that replace the whole screen (backup, restore, delete account, coach) close
 // settings first; RunningCoach wires their handlers that way.
-export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, reminderCtx, canRate = false, onRate, publicName, onPublicNameSaved, clearGroupNews, isPremium = false, premiumOpen = false, premiumUntil = null, onRefreshPremium = async () => null}: SettingsModalProps) {
+export function SettingsModal({initialPage, settings, saveSettings, userContext, saveUserContext, user, onBackup, onRestore, onSignOut, onDeleteAccount, onOpenCoach, onImportFile, onClose, onFeedback, showToast, scanImportsNow, plan, widgetInput, reminderCtx, canRate = false, onRate, publicName, onPublicNameSaved, clearGroupNews, isPremium = false, premiumOpen = false, premiumUntil = null, onRefreshPremium = async () => null}: SettingsModalProps) {
   const { t } = useTranslation();
   useDismissable(true, onClose);
   useEffect(() => { prefetchCloudStatus(); }, []);
@@ -111,15 +116,10 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
           {/* An action, not a fourth destination — hence the rule above it and
               the hint below, rather than another chevron row. */}
           <div className="border-t border-line-subtle pt-4 space-y-1.5">
-            {/* oxlint-disable-next-line local/no-raw-button -- accent-bordered beta feedback row with its badge */}
+            {/* oxlint-disable-next-line local/no-raw-button -- accent-bordered feedback row */}
             <button onClick={onFeedback}
-              className="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl bg-surface border border-accent/40 hover:border-accent/70 transition-colors">
-              <span className="flex items-center gap-2 text-sm font-medium text-accent-fg-soft">
-                <MessageSquare size={15}/>{t("feedback.settingsRow")}
-              </span>
-              <span className="text-2xs font-bold uppercase tracking-wide bg-accent/20 text-accent-fg-soft px-1.5 py-0.5 rounded">
-                {t("feedback.badge")}
-              </span>
+              className="w-full flex items-center gap-2 px-3.5 py-3 rounded-xl bg-surface border border-accent/40 hover:border-accent/70 transition-colors text-sm font-medium text-accent-fg-soft">
+              <MessageSquare size={15}/>{t("feedback.settingsRow")}
             </button>
             <p className="text-2xs text-fg-faint px-1">{t("feedback.settingsHint")}</p>
           </div>
@@ -147,7 +147,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
 
       {/* key: a fresh mount per page so the slide-up enter animation re-fires. */}
       {page && (
-        <SubPage key={page} title={t(page === "publicName" ? "settings.publicName.title" : page === "sharedCards" ? "settings.sharedCards.title" : `settings.hub.${page}.title`)} onBack={leavePage}>
+        <SubPage key={page} title={t(page === "publicName" ? "settings.publicName.title" : page === "sharedCards" ? "settings.sharedCards.title" : `settings.hub.${hubKey(page)}.title`)} onBack={leavePage}>
           {page === "account" && (
             <AccountPage settings={settings} saveSettings={saveSettings} user={user}
               onBackup={onBackup} onRestore={onRestore}
@@ -171,6 +171,7 @@ export function SettingsModal({initialPage, settings, saveSettings, userContext,
             <PremiumPage premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium} source={initialPage === "premium" ? "teaser" : "hub"}/>
           )}
           {page === "help" && <HelpPage settings={settings}/>}
+          {page === "widget" && widgetSupported && widgetInput && <HomeWidgetPage input={widgetInput}/>}
         </SubPage>
       )}
     </div>

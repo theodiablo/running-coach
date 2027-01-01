@@ -10,7 +10,7 @@ import { useBleSensor, useCloudConnection, useCloudProviders, useHealthStore } f
 import type { ConnectionHostProps } from "../../hooks/useConnections";
 import { recommendedPath } from "../../utils/runsWith";
 import { PLATFORM, pathSentence } from "../../components/runsWithCopy";
-import { APP_STORE_URL, PLAY_STORE_URL, TESTFLIGHT_BETA_URL } from "../../constants";
+import { APP_STORE_URL, PLAY_STORE_URL } from "../../constants";
 import type { ImportProvider } from "../../imports/types";
 import type { RunsWith, WatchBrand } from "../../types";
 
@@ -59,7 +59,7 @@ function StoreLinks() {
   return (
     <div className="grid grid-cols-2 gap-2">
       <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className={cls}>{t("settings.connections.mobile.android")}</a>
-      <a href={APP_STORE_URL || TESTFLIGHT_BETA_URL} target="_blank" rel="noopener noreferrer" className={cls}>{t("settings.connections.mobile.ios")}</a>
+      <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className={cls}>{t("settings.connections.mobile.ios")}</a>
     </div>
   );
 }

@@ -11,14 +11,12 @@ import { useDismissable } from "../hooks/useDismissable";
 import { useRouteTrace } from "../hooks/useRouteTrace";
 import { buildRunSeries } from "../utils/runSeries";
 import { buildSplits } from "../utils/runSplits";
-import { readPauses, samplesPausesRemoved, tracePausesRemoved } from "../utils/pauses";
+import { readRunTrace } from "../utils/runTrace";
 import { runWalkBreakdown } from "../utils/runSegments";
 import { rankRunEfforts } from "../utils/bestEfforts";
-import { timeInZones, effectiveMaxHR, hrCoverage, expandHrSamples, HR_ZONES, zonePercents } from "../utils/hr";
+import { timeInZones, effectiveMaxHR, hrCoverage, HR_ZONES, zonePercents } from "../utils/hr";
 import { flattenTrack, haversineM } from "../utils/geo";
 import { fmt } from "../utils/format";
-import type { HrSample } from "../utils/runSeries";
-import type { TrackPointOrGap } from "../utils/geo";
 import { isCrossTraining, type Participation, type Plan, type Run, type SettingsState } from "../types";
 import { ShareCardGate } from "./ShareCardGate";
 import { SharedAsLink } from "./SharedAsLink";
@@ -88,11 +86,10 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
   // each toggle-chip click, and these scans are O(points)+O(HR samples); a
   // multi-hour run has thousands of each.
   const derived = useMemo(() => {
-    // Analysed on the moving clock: a paused stretch is no km's time and no pace (utils/pauses.ts).
-    const pauses = readPauses(route?.stats?.pauses);
-    const points = tracePausesRemoved((route?.points ?? []) as unknown as TrackPointOrGap[], pauses);
-    const expanded = samplesPausesRemoved(expandHrSamples(route?.stats?.hrSamples as HrSample[] | undefined), pauses);
-    const hrSamples = expanded.length ? expanded : null;
+    // The moving clock, and only the run's own window (utils/runTrace.ts).
+    const trace = readRunTrace(route, run.startedAt);
+    const points = trace.points;
+    const hrSamples = trace.hrSamples.length ? trace.hrSamples : null;
     const series = points.length ? buildRunSeries(points, hrSamples) : [];
     return {
       points,
@@ -114,7 +111,7 @@ export function RunDetailModal({ run, settings, runs, onClose, onEdit, plan = nu
       coverage: hrCoverage(hrSamples, run.durationSec || 0),
       hasElev: series.some(r => r.elevM != null),
     };
-  }, [route, run.durationSec, maxHR, restHR]);
+  }, [route, run.startedAt, run.durationSec, maxHR, restHR]);
   const { hasPoints, series, flat, splits, zones, hasHr, hasElev, coverage, runWalk } = derived;
   const zoneTotal = zones.reduce((s, z) => s + z.sec, 0);
   const zonePct = zonePercents(zones.map(z => z.sec));

@@ -81,7 +81,8 @@ can exceed it. Widening the boundary is a local apply.
 
 No CI role can read the *contents* of any S3 object except the state file:
 the read policy grants bucket-level actions against bucket ARNs, never
-`bucket/*`. A CI role cannot download a backup tarball.
+`bucket/*`. A CI role cannot download a backup tarball. The one exception is
+the restore role below, which this configuration does not manage.
 
 The apply role's S3 writes are confined to buckets named `run-app-*`, plus the
 two adopted buckets that predate that naming convention
@@ -144,6 +145,24 @@ merges. Accepting both risks is the price of applying from CI; the alternative
 is plan-only in CI with apply staying manual. If the account ever holds
 anything materially more sensitive than it does today, revisit this with a
 permissions boundary or a dedicated account per project.
+
+### The restore role
+
+`db-restore.yml` has to read a dump, which no role above may do. Its role,
+`RunApp-restore` (`s3:GetObject` and `ListBucket` on the backup bucket, nothing
+else), is therefore **not in this configuration**: it is a root of its own,
+`infra/restore/`, with its own state key, applied from a workstation only.
+Two reasons it cannot live here. The CI role boundary has no `GetObject` on the
+backups, so the apply role could not create it. And its name is outside
+`GitHub-Actions-RunApp-*` on purpose: the apply role may re-trust any role under
+that prefix, which would let a CI job hand itself the dumps. Nothing that runs
+in CI can create, edit or re-trust `RunApp-restore`.
+
+It trusts the `restore` GitHub Environment only, whose required reviewer
+approves every run (`docs/backups.md`, "The restore workflow"). So the property
+above reads: no CI role can read a backup, except the restore job, once per
+approval. `permissions-check.sh` does not cover it: the plan role cannot
+simulate a role outside its prefix, which is the same wall.
 
 ### Proving the policies
 

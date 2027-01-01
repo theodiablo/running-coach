@@ -7,14 +7,10 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.13.0'
-        classpath 'com.google.gms:google-services:4.4.4'
-        // NOTE: no kotlin-gradle-plugin here. The root buildscript classpath is
-        // the PARENT classloader for every plugin subproject, so a root KGP would
-        // override the versions the Capacitor plugins pick for themselves
-        // (bluetooth-le needs 2.2.x for its compilerOptions DSL, the pinned
-        // health-connect plugin builds with 1.8.x) and break one of them. The app
-        // module declares its own KGP in android/app/build.gradle instead.
+        classpath 'com.android.tools.build:gradle:9.4.1'
+        classpath 'com.google.gms:google-services:4.5.0'
+        // No kotlin-gradle-plugin here: AGP 9 compiles Kotlin itself, and a
+        // module that also applies kotlin-android fails to configure.
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files

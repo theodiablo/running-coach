@@ -44,10 +44,9 @@ ships the code inside the APK.
   when no suitable screenshot exists — screenshots are captured manually
   on-device, no retake tooling. (`BottomNav` is no longer overlaid in the
   marketing mock but stays an extracted shared component.)
-- CTAs open `LoginScreen`; a secondary CTA links to the public Play Store
-  listing (`PLAY_STORE_URL`, the same constant the in-app update prompt uses);
-  iOS beta CTAs use the public TestFlight opt-in (`TESTFLIGHT_BETA_URL`) until
-  `APP_STORE_URL` is filled in.
+- CTAs open `LoginScreen`; secondary CTAs link to the public store
+  listings (`APP_STORE_URL`, `PLAY_STORE_URL`, the same constants the in-app
+  update prompt uses).
 
 ## Copy commitments (keep true)
 

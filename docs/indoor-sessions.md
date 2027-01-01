@@ -162,7 +162,7 @@ differently and the copy has to match:
 
 `useRunTracker` still requests `navigator.wakeLock`, but **do not count on it in
 a shell**: the Screen Wake Lock API is implemented by neither Android WebView nor
-WKWebView (it is a browser feature; Safari only shipped it in 18.4, past the 15.4
+WKWebView (it is a browser feature; Safari only shipped it in 18.4, past the 16.4
 floor), so on native the request throws and the catch swallows it. It holds the
 screen on the **web** and nowhere else. That is not a bug to fix by forcing the
 display on — a run is recorded with the screen off and the phone in a pocket, and

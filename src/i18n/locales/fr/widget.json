@@ -1,0 +1,171 @@
+{
+  "labels": {
+    "today": "Aujourd'hui",
+    "raceDay": "Jour de course",
+    "restDay": "Repos",
+    "stillOpen": "À faire",
+    "app": "Running Coach"
+  },
+  "kinds": {
+    "EASY": "Footing facile",
+    "LONG": "Sortie longue",
+    "TEMPO": "Séance tempo",
+    "INTERVALS": "Fractionné",
+    "WALK": "Marche",
+    "OTHER": "Entraînement croisé",
+    "RACE": "Course"
+  },
+  "cta": {
+    "start": "Démarrer",
+    "changePlan": "Modifier mon plan"
+  },
+  "noplan": "Choisis un objectif et reçois ta première semaine.",
+  "stale": "Ouvre l'appli pour voir ta semaine.",
+  "preplan": {
+    "title": "Ton plan commence {{day}}.",
+    "phrase": "Une petite marche d'ici là ?",
+    "titleDate": "Ton plan commence le {{date}}."
+  },
+  "rest": {
+    "title": "Ça aussi, c'est de l'entraînement.",
+    "next": "Ensuite : {{day}} · {{session}}"
+  },
+  "done": {
+    "kind": "Sortie faite",
+    "otherKind": "Séance faite",
+    "firstKind": "Ta première sortie",
+    "firstPhrase": "Voilà une vraie sortie.",
+    "seeYou": "À {{day}}.",
+    "seeYouTomorrow": "À demain."
+  },
+  "skipped": {
+    "title": "Séance passée.",
+    "titleNext": "Séance passée. Ensuite : {{day}}"
+  },
+  "tomorrow": "demain",
+  "open": {
+    "from": "De {{day}}",
+    "lastWeek": "Semaine dernière",
+    "today": "Aujourd'hui aussi, ça marche."
+  },
+  "small": {
+    "title": "Juste 15 minutes.",
+    "kind": "Ça compte quand même."
+  },
+  "race": {
+    "goal": "Objectif {{time}}",
+    "banked_one": "1 sortie dans les jambes",
+    "banked_other": "{{count}} sorties dans les jambes",
+    "phrases": [
+      "Bonne course. Profites-en.",
+      "Pars moins vite que tu ne le voudrais.",
+      "L'entraînement est fait. Profite.",
+      "Souris sur la ligne de départ."
+    ]
+  },
+  "footer": {
+    "runsLeft_one": "Dernière séance avant la course",
+    "runsLeft_other": "Encore {{count}} séances",
+    "week": "Semaine {{week}} sur {{total}}"
+  },
+  "feel": {
+    "EASY": "Tu peux discuter",
+    "LONG": "Tu peux discuter",
+    "TEMPO": "Quelques mots à peine",
+    "INTERVALS": "Impossible de parler",
+    "WALK": "Respiration tranquille",
+    "OTHER": "Tu peux discuter"
+  },
+  "zone": {
+    "EASY": "Zone 2 · facile",
+    "LONG": "Zone 2 · facile",
+    "TEMPO": "Zones 3–4 · tempo",
+    "INTERVALS": "Zones 4–5 · parties rapides",
+    "WALK": "Zone 1 · très facile",
+    "OTHER": "Zone 2 · facile"
+  },
+  "intervals": {
+    "title": "{{reps}} × {{dist}} rapides",
+    "fast": "parties rapides",
+    "jog": "Footing léger",
+    "between": "entre chaque"
+  },
+  "phrases": {
+    "EASY": [
+      "Tranquille. Assez lent pour discuter.",
+      "Si tu peux papoter, c'est la bonne allure."
+    ],
+    "LONG": [
+      "La longue du jour. Prends ton temps.",
+      "Pars plus doucement que tu ne crois."
+    ],
+    "TEMPO": [
+      "Dur mais tenable. Trouve ce rythme et garde-le.",
+      "Fort et régulier. Pas de sprint."
+    ],
+    "INTERVALS": [
+      "Court et vif. Et c'est fini.",
+      "Vite sur les efforts, tranquille entre deux."
+    ],
+    "WALK": [
+      "Marche au programme. Tout compte.",
+      "Avance à l'allure qui te va."
+    ],
+    "OTHER": [
+      "On change un peu. Ça reste de l'entraînement.",
+      "Reste léger et régulier."
+    ],
+    "last": [
+      "Dernière séance avant la course. Vas-y en douceur."
+    ]
+  },
+  "lines": {
+    "tenMinutes": {
+      "title": "Dix minutes, ça compte.",
+      "support": "Tu peux marcher un peu."
+    },
+    "nothingToCatchUp": {
+      "title": "Rien à rattraper.",
+      "support": "On repart d'aujourd'hui."
+    },
+    "got15": {
+      "title": "Tu as 15 minutes ?",
+      "support": "C'est une vraie séance."
+    },
+    "stillYourPlan": {
+      "title": "C'est toujours ton plan.",
+      "support": "Deux gestes pour l'adapter."
+    },
+    "shoesOn": {
+      "title": "Lace tes baskets, on verra.",
+      "support": "Tu peux faire demi-tour au coin."
+    },
+    "fiveOutFiveBack": {
+      "title": "5 min à l'aller, 5 au retour.",
+      "support": "C'est tout ce qu'on demande."
+    },
+    "slowWelcome": {
+      "title": "Ici, on peut aller doucement.",
+      "support": "Les pauses marche aussi."
+    },
+    "slowCounts": {
+      "title": "Lent ou très lent, ça compte."
+    },
+    "planFits": {
+      "title": "Le plan s'adapte à toi.",
+      "support": "Change-le en deux gestes."
+    },
+    "oneRun": {
+      "title": "Une sortie cette semaine ?",
+      "support": "Le jour qui t'arrange."
+    },
+    "tooMuchPlan": {
+      "title": "Le plan est trop chargé ?",
+      "support": "Allège-le en deux gestes."
+    }
+  },
+  "finished": {
+    "title": "Et maintenant ?",
+    "kind": "Choisis un objectif pour les prochaines semaines."
+  }
+}

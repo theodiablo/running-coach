@@ -52,6 +52,7 @@
     "title": "Sortie en direct",
     "waiting": "En attente de la première position",
     "paused": "En pause",
+    "notStarted": "En attente du départ",
     "updatedNow": "Mis à jour à l'instant",
     "updatedSecs": "Mis à jour il y a {{secs}} s",
     "updatedMins": "Mis à jour il y a {{mins}} min",
@@ -117,10 +118,8 @@
     "close": "Fermer",
     "store": {
       "getItOn": "Disponible sur",
-      "betaSticker": "Teste la bêta",
       "playAria": "Disponible sur Google Play",
-      "iosAria": "Disponible sur iPhone, bêta gratuite",
-      "iosNote": "Bêta gratuite via l'app TestFlight d'Apple. Sortie sur l'App Store à venir."
+      "iosAria": "Disponible sur iPhone"
     },
     "follow": {
       "cta": "Suivre",

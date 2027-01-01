@@ -81,8 +81,9 @@ Other iOS signing gotchas, all hit in practice:
 - The ASC key must have the **Admin** role (App Manager fails with "Cloud
   signing permission error").
 - Apple's cloud-managed "Distribution Managed" certificate is REJECTED by App
-  Store Connect ("Invalid Signature") on apps with embedded frameworks (all
-  Capacitor apps — hence the manual .p12).
+  Store Connect ("Invalid Signature") on apps with embedded frameworks, which
+  Capacitor 8 apps were — hence the manual .p12. Unverified since Capacitor 9
+  links statically; keep the manual certificate.
 - Upload validation demands `NSHealthUpdateUsageDescription` in Info.plist even
   though the app never writes to Health — HealthKit framework presence alone
   triggers it, so keep that key when touching Info.plist.
@@ -91,8 +92,11 @@ Other iOS signing gotchas, all hit in practice:
 
 Both iOS jobs (`ios-pr.yml`, `release.yml`) run on GitHub's `xcode-27` image and
 select the newest Xcode 27+ on it, failing if `xcrun` reports an iOS SDK below 27.
+When that pool hands out no machine ("not acquired by Runner"), dispatch
+`ios-pr.yml` on the branch with `runner: macos-26`: it compiles with that image's
+Xcode, which shows the Swift builds but not that the release toolchain takes it.
 That label is still a GitHub *preview*; move to the GA macOS image that ships
-Xcode 27 once one exists. The deployment target (15.4) is a floor, not a ceiling:
+Xcode 27 once one exists. The deployment target (16.4) is a floor, not a ceiling:
 bumping the SDK never drops older devices.
 
 Built with the iOS 27 SDK, an app without the **UIScene lifecycle** does not
@@ -156,7 +160,12 @@ THAT flips the update prompt on. Don't reintroduce a direct `latest_version`
 write in `release.yml`. `min_supported_version` / `min_supported_version_ios`
 (hard gates) are bumped by hand on a breaking change.
 Clients below a `min_supported_version*` get a non-dismissible "update required"
-screen. `pending_version*` is excluded from the client SELECT grant (column-level
+screen. **The gate does not know the device's iOS version.** The first build
+with the 16.4 floor cannot be installed on iOS 15, so raising
+`min_supported_version_ios` to it or above locks those phones out for good;
+leave it at or below the last 15.4-floor build unless that is the intent. They
+also see the dismissible "update available" card for a version the App Store
+will not offer them. `pending_version*` is excluded from the client SELECT grant (column-level
 privileges), so an unreleased version number is never readable by app clients.
 The release and publish workflows need the `SUPABASE_APP_CONFIG_TOKEN`
 environment secret and `SUPABASE_PROJECT_REF` variable (a CI secret only, never
@@ -170,8 +179,8 @@ in `config.ts` or a `VITE_*` var); with either missing, a release run from
 install the *soft* prompt then follows Play instead (next section), so
 `latest_version` matters there only for installs Play can't answer for.
 `APP_STORE_ID` (`src/constants.ts`) is the number in the app's App Store
-Connect URL. The shell doesn't need it (it looks its listing up by bundle id
-once public); the web's "get the app" links do, at launch.
+Connect URL. The shell can also look its listing up by bundle id; the web's
+"get the app" links need the constant.
 
 ## Store prompts (updates and reviews)
 
@@ -306,6 +315,55 @@ Every run writes a job summary (target, version/build, what was done, where it
 ended). `dry_run` resolves and prints every write without making it. Reads retry
 transient failures; writes never do. As on Android, promotion is not
 publication: run "Publish app version" once the release is live.
+
+## Store listing: screenshots and descriptions
+
+- **Text** lives in `store-assets/listing/<en|fr|es>.md`: one block per store
+  field, within each field's limit (`src/storeListing.test.ts`). The "Update
+  store listing" workflow (`scripts/store-listing.mjs`) pushes it, with
+  regenerated screenshots, to both stores; `dry_run` is on by default (Play
+  validates then discards its edit, the App Store side only reads) and the
+  images are attached to the run. A merge to `main` that touches the
+  listing text, the generator or the uploader runs it as a dry run only;
+  publishing is always a manual run with `dry_run` off. A dry run proves
+  sign-in, the store state and the Play edit; Apple only checks text and
+  images on a real write, so the App Store goes first and Play's single
+  commit last. The App Store text carries no emoji (Apple refuses them). A
+  Play edit cancels another open one on the same service account: don't
+  release or promote Android while this runs. It feeds every store locale that already
+  exists for a language (`es-ES` and `es-419`), else the default. On the App
+  Store everything but the promotional text needs a version being prepared,
+  and What's New is skipped on a first version. Not covered: Play release
+  notes (per release: "Promote Android build") and Apple's creative assets
+  (Asset Library, by hand). Keep it true to `docs/monetization.md` (nothing
+  premium while the tier is dormant, "everything you need to train is free")
+  and to the copy commitments in `docs/marketing.md`; the App Store text names
+  no other platform. French and Spanish follow the same register rules as the
+  app.
+- **Images** come from `npm run store:screenshots` (`scripts/store-screenshots/`):
+  ten screens of the real app per locale, driven through the UI-snapshot
+  harness and its fixtures, each framed with a headline at Play's size
+  (1080x1920) and the App Store's two iPhone sizes (1206x2622, the required
+  Dynamic Island medium display, in `ios-6.3in/`; 1320x2868 in `ios/`), plus
+  Play's 1024x500 feature graphic and the App Store's creative assets
+  (`CREATIVES` in `frame.mjs`: product page header 3840x1646, search result
+  3840x2560, universal 5244x2950; text and the hero phone stay inside Apple's
+  safe area, `--guides` draws it). Apple's rules for them: one idea, a short
+  localized phrase, no price, URL, award or other platform; App Review 2.3
+  for the text. iPhone Duo screenshots become required in April 2027 for
+  builds on the iOS 27.1 SDK and are not generated yet. Output goes to `store-assets/screenshots/` (git-ignored:
+  regenerate, never commit). `--lang fr`, `--only home,coach` and
+  `--out <dir>` narrow a run. Play takes 8 phone screenshots, the App Store 10.
+- A scene finds its buttons by their English label and clicks the translated
+  one (`scenes.mjs`), so a renamed label fails the run loudly instead of
+  capturing the wrong screen. Headlines are in `scenes.mjs` (`copy`).
+- **The map in these images is drawn** (`map.mjs`): no tile provider is
+  reachable from a cloud sandbox, so streets are generated and the sample run
+  follows them. `STORE_REAL_TILES=1` with a real `VITE_MAPTILER_KEY` uses
+  MapTiler instead, from a machine that can reach it.
+- Two things differ from a plain browser render, both to match the store apps:
+  the recorder's browser-only "keep this screen on" note is hidden, and Share
+  buttons read "Share" rather than "Download".
 
 ## What App Review checks beyond the binary
 
@@ -587,6 +645,16 @@ the capability; `ios-appstore-profile.mjs` preflights that, since a profile
 minted without it fails the archive with a bare "doesn't match the entitlements
 file".
 
+**App Group (the home and lock-screen widget).** The app and its widget
+extension share `group.solutions.camboulive.run` (`docs/home-widget.md`,
+"iPhone"). Once, in the Developer portal: Identifiers, the + button, App
+Groups, create that group; then on BOTH App IDs (`solutions.camboulive.run`
+and `solutions.camboulive.run.widgets`) tick App Groups, press Configure and
+tick the group. The App Store Connect API cannot do this. The profile script
+preflights the capability on both identifiers; it cannot see whether the group
+itself was ticked, which shows up as the same "doesn't match the entitlements
+file" at archive time.
+
 ### One-time setup (outside this repo)
 
 - Apple Developer → Identifiers: the App ID `solutions.camboulive.run` with
@@ -645,9 +713,9 @@ objects it uploads, so an asset unchanged since before this rule keeps none.
 
 ## CI caching & budget
 
-- **All workflows use Node 22** (Capacitor 8 CLI floor) — keep new workflows on
-  22 so they share one npm cache key family. Every `setup-node` step sets
-  `check-latest: true`: without it a bare `22` resolves to the runner image's
+- **All workflows use Node 24** (Capacitor 9 CLI floor) — keep new workflows on
+  24 so they share one npm cache key family. Every `setup-node` step sets
+  `check-latest: true`: without it a bare `24` resolves to the runner image's
   cached build, which can lag a Node security release by days.
 - **Android — the cache is seeded from `main`, read everywhere else.** GitHub
   scopes each ref's Actions cache to itself; a run may restore only its own
@@ -674,8 +742,8 @@ objects it uploads, so an asset unchanged since before this rule keeps none.
   restore-key matching, which is exactly what lets PRs read main's seed above.
 - **iOS:** SPM clones are pinned to `ios/SourcePackages`
   (`-clonedSourcePackagesDirPath`, gitignored) and cached via `actions/cache`
-  keyed on the repo name + the *synced* `CapApp-SPM/Package.swift` — the cache
-  step must stay AFTER `npx cap sync ios`, which rewrites that manifest, and
+  keyed on the repo name + `package-lock.json` (the plugin versions decide the
+  remote packages; the synced `CapApp-SPM/Package.swift` only holds local paths), and
   the repo name is in the key because SwiftPM bakes the runner's absolute
   workspace path (`/Users/runner/work/<repo>/<repo>`) into `SourcePackages`
   state, so a cache surviving a repo rename fails the archive with "no

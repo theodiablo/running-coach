@@ -22,9 +22,17 @@
       "title": "Premium",
       "desc": "Lo que añade Premium y tu suscripción."
     },
+    "widget": {
+      "title": "Widget de pantalla de inicio",
+      "desc": "Tu próximo entrenamiento, en tu pantalla de inicio."
+    },
     "help": {
       "title": "Ayuda y preguntas frecuentes",
       "desc": "Cómo funciona la app, desde tu plan hasta las predicciones de carrera."
+    },
+    "widgetIos": {
+      "title": "Widgets",
+      "desc": "Tu próximo entrenamiento, en tu pantalla de bloqueo o de inicio."
     }
   },
   "profile": {
@@ -319,5 +327,51 @@
     "confirmAll_one": "¿Dejar de compartir esta tarjeta? Su enlace dirá que ya no está compartida. Las vistas previas ya enviadas se quedan en esos chats.",
     "confirmAll_other": "¿Dejar de compartir las {{count}} tarjetas? Sus enlaces dirán que ya no están compartidas. Las vistas previas ya enviadas se quedan en esos chats.",
     "removedAll": "Todas las tarjetas quitadas"
+  },
+  "widget": {
+    "reminderNote": "¿Quieres tener tu plan a la vista sin notificaciones? Mira Ajustes › Widget de pantalla de inicio.",
+    "intro": "En tu pantalla de inicio. Sin abrir la app y sin nada que descartar.",
+    "sizes": {
+      "small": "Pequeño",
+      "medium": "Mediano",
+      "large": "Grande"
+    },
+    "add": "Añadir a la pantalla de inicio",
+    "addAnother": "Añadir otro",
+    "added": "Ya está en tu pantalla de inicio.",
+    "manual": "Para añadirlo tú: mantén presionado un espacio vacío de tu pantalla de inicio, toca Widgets, busca Running Coach y elige el pequeño, el mediano o el grande.",
+    "choose": "Elige un tamaño",
+    "resize": "Mantén presionado un widget y arrastra sus bordes para cambiar su tamaño. Más alto, muestra más.",
+    "headline": "Tu próximo entrenamiento, siempre a la vista",
+    "benefits": [
+      {
+        "title": "Cambia solo cada día",
+        "body": "El entrenamiento de hoy, un día de descanso o uno que aún puedes hacer."
+      },
+      {
+        "title": "Un toque y listo",
+        "body": "Abre la app en el entrenamiento de hoy."
+      },
+      {
+        "title": "Sigue siendo amable",
+        "body": "Si se te pasan algunos entrenamientos, pide menos. Nunca lleva la cuenta."
+      }
+    ],
+    "sizeHint": "Los más grandes muestran más, según el espacio: un consejo, el botón Empezar, lo que viene.",
+    "introIos": "En tu pantalla de bloqueo o en tu pantalla de inicio. Sin abrir la app y sin nada que descartar.",
+    "addedIos": "Ya está en tu iPhone.",
+    "howTitle": "Cómo añadirlo",
+    "steps": [
+      {
+        "title": "En tu pantalla de bloqueo",
+        "body": "Mantén presionada tu pantalla de bloqueo, toca Personalizar y luego Pantalla de bloqueo. Toca la zona bajo el reloj, elige Running Coach y toca OK. Si la zona está llena, quita antes un widget."
+      },
+      {
+        "title": "En tu pantalla de inicio",
+        "body": "Mantén presionado un espacio vacío. Toca Editar y luego Añadir widget (en un iPhone más antiguo, toca +). Busca Running Coach, elige un tamaño, toca Añadir widget y luego OK."
+      }
+    ],
+    "sizeHintIos": "En la pantalla de inicio, los tamaños grandes muestran más: un consejo, el botón de empezar, lo que viene. La pantalla de bloqueo muestra la versión corta.",
+    "reminderNoteIos": "¿Quieres tener tu plan a la vista sin notificaciones? Mira Ajustes › Widgets."
   }
 }

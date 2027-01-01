@@ -6,6 +6,7 @@ import { ymd } from "./format";
 import { distanceKm, elevGainM, type TrackPointOrGap } from "./geo";
 import { hrSummary } from "./hr";
 import { normalizeHrSamples } from "../imports/series";
+import { inWindow } from "../../supabase/functions/_shared/coach/runWindow.ts";
 import type { ImportedRun } from "../imports/types";
 
 export const MAX_GPX_BYTES = 20 * 1024 * 1024; // 20 MB — GPX is verbose
@@ -55,7 +56,7 @@ type NoGpsFallback = { startMs: number; endMs: number; km: number };
 // with no route. Exported so fit.ts shares the one derivation.
 export function activityToRun(
   points: TrackPointOrGap[],
-  hr: { bpm: number; t: number }[],
+  recordedHr: { bpm: number; t: number }[],
   label: string,
   fallback?: NoGpsFallback | null,
 ): ActivityParseResult {
@@ -68,6 +69,8 @@ export function activityToRun(
   // imported map and its stats agree); otherwise trust the file's distance.
   const km = gps ? Math.round(distanceKm(points) * 100) / 100 : Math.round(fallback!.km * 100) / 100;
   if (km < 0.05) return { error: "That file has no distance — check it's a recorded activity." };
+  // The duration is the trace's, so heart rate from before the first fix is not this run's.
+  const hr = gps ? inWindow(recordedHr, startMs, endMs) : recordedHr;
   const s = hrSummary(hr);
   const run: ImportedRun = {
     date: ymdLocal(startMs),

@@ -1,6 +1,6 @@
 // Where the public watch page sends a visitor who wants the app. Pure, so the
 // platform sniff and the tracking contract are pinned by tests.
-import { PLAY_STORE_URL, TESTFLIGHT_BETA_URL, WEB_APP_ORIGIN } from "../constants";
+import { APP_STORE_URL, PLAY_STORE_URL, WEB_APP_ORIGIN } from "../constants";
 
 export type VisitorPlatform = "android" | "ios" | "desktop";
 
@@ -22,9 +22,6 @@ const utm = (placement: PromoPlacement) =>
 
 export const playStoreLink = (placement: PromoPlacement) => `${PLAY_STORE_URL}&${utm(placement)}`;
 
-// TestFlight ignores query parameters, so there is nothing to tag.
-export const iosBetaLink = () => TESTFLIGHT_BETA_URL;
-
 export const siteLink = (placement: PromoPlacement) => `/?${utm(placement)}`;
 
 export type LinkTarget = "play" | "ios" | "web";
@@ -40,5 +37,5 @@ export function getLink(placement: PromoPlacement, to: LinkTarget, origin = type
   if (origin === WEB_APP_ORIGIN) {
     return `/get?src=watch-${placement}-${to}&to=${to}${to === "web" ? "&start=plan" : ""}`;
   }
-  return to === "play" ? playStoreLink(placement) : to === "ios" ? iosBetaLink() : planLink(placement);
+  return to === "play" ? playStoreLink(placement) : to === "ios" ? APP_STORE_URL : planLink(placement);
 }

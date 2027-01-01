@@ -16,7 +16,16 @@ on:
       - "package-lock.json"
       - "patches/**"
       - ".github/workflows/ios-pr.yml"
-  workflow_dispatch: {}
+  # `fallback` compiles on the GA macOS image with its newest Xcode, for the days
+  # the xcode-27 pool hands out no machine. It proves the Swift compiles, not
+  # that it compiles with the release toolchain.
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "xcode-27 (the release toolchain) or macos-26 (fallback)"
+        type: choice
+        options: [xcode-27, macos-26]
+        default: xcode-27
 
 permissions:
   contents: read
@@ -27,7 +36,7 @@ concurrency:
 
 jobs:
   compile:
-    runs-on: xcode-27  # only GitHub image with Xcode 27; still a preview label
+    runs-on: ${{ inputs.runner || 'xcode-27' }}  # xcode-27: the only GitHub image with Xcode 27
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -38,8 +47,8 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # Capacitor 8 CLI requires Node >= 22.
-          node-version: 22
+          # Capacitor 9 CLI requires Node >= 24.
+          node-version: 24
           check-latest: true
           cache: npm
 
@@ -49,6 +58,7 @@ jobs:
       # Match release.yml's toolchain (iOS 27 SDK or later) so "compiles on the
       # PR" and "compiles at release" are the same claim.
       - name: Select Xcode 27+ (iOS 27+ SDK)
+        if: (inputs.runner || 'xcode-27') == 'xcode-27'
         run: |
           XCODE_APP=$({ ls -d /Applications/Xcode_*.app 2>/dev/null || true; } | { grep -E '/Xcode_(2[7-9]|[3-9][0-9])(\.[0-9]+)*\.app$' || true; } | sort -V | tail -n 1)
           if [ -z "$XCODE_APP" ]; then
@@ -70,9 +80,9 @@ jobs:
         run: npx cap sync ios
 
       # Cache the SPM package clones so xcodebuild skips the resolve/clone on
-      # warm runs (saves minutes at the macOS ×10 multiplier). Keyed on the
-      # synced CapApp-SPM manifest (cap sync rewrites it from package-lock.json,
-      # which is why this step sits AFTER Sync Capacitor). Same key family as
+      # warm runs (saves minutes at the macOS ×10 multiplier). Keyed on
+      # package-lock.json: the plugin versions decide the remote packages, and
+      # the synced CapApp-SPM manifest only holds local paths. Same key family as
       # release.yml's ios job so PR and release runs warm each other. The repo
       # name is part of the key because SwiftPM bakes the runner's absolute
       # workspace path (which contains the repo name) into SourcePackages state
@@ -82,8 +92,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/SourcePackages
-          key: spm-${{ runner.os }}-${{ github.event.repository.name }}-${{ hashFiles('ios/App/CapApp-SPM/Package.swift') }}
-          restore-keys: spm-${{ runner.os }}-${{ github.event.repository.name }}-
+          key: spm-src-${{ runner.os }}-${{ github.event.repository.name }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: spm-src-${{ runner.os }}-${{ github.event.repository.name }}-
 
       - name: Build for Simulator (no signing)
         run: |

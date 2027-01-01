@@ -187,7 +187,6 @@
       ],
       "rules": {
         "seams/no-iso-date-slice": "error",
-        "seams/no-regex-lookbehind": "error",
         "seams/gps-through-geo-source": "error",
         "seams/tiles-through-cache": "error",
         "seams/telemetry-sdk": "error",
@@ -201,9 +200,10 @@
         "local/no-raw-palette": "error",
         "local/no-parse-or-zero-in-onchange": "error",
         "local/no-summed-haversine": "error",
-        "local/hr-samples-through-expand": "error",
+        "local/hr-samples-through-trace": "error",
         "seams/lazy-through-surfaces": "error",
         "seams/app-state-through-db": "error",
+        "seams/store-writes-through-writer": "error",
         "local/no-plugin-proxy-promise": "error",
         "local/icon-button-label": "error",
         "local/no-raw-button": "error"
@@ -358,7 +358,6 @@
         "src/**/*.test.{ts,tsx}"
       ],
       "rules": {
-        "seams/no-regex-lookbehind": "off",
         "seams/gps-through-geo-source": "off",
         "seams/tiles-through-cache": "off",
         "seams/telemetry-sdk": "off",
@@ -373,9 +372,10 @@
         "local/no-raw-palette": "off",
         "local/no-parse-or-zero-in-onchange": "off",
         "local/no-summed-haversine": "off",
-        "local/hr-samples-through-expand": "off",
+        "local/hr-samples-through-trace": "off",
         "seams/lazy-through-surfaces": "off",
         "seams/app-state-through-db": "off",
+        "seams/store-writes-through-writer": "off",
         "local/no-plugin-proxy-promise": "off",
         "local/icon-button-label": "off",
         "local/no-raw-button": "off"
@@ -428,6 +428,14 @@
       ],
       "rules": {
         "seams/best-efforts-through-helpers": "off"
+      }
+    },
+    {
+      "files": [
+        "src/utils/runTrace.ts"
+      ],
+      "rules": {
+        "local/hr-samples-through-trace": "off"
       }
     },
     {
@@ -489,10 +497,12 @@
     },
     {
       "files": [
-        "scripts/ui-snapshots/**"
+        "scripts/ui-snapshots/**",
+        "scripts/store-screenshots/**"
       ],
       "globals": {
         "document": "readonly",
+        "getComputedStyle": "readonly",
         "Image": "readonly"
       }
     },

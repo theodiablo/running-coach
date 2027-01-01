@@ -24,6 +24,14 @@ green on its head, no merge conflict; if not, drive it there first (CLAUDE.md
 label and wait for that build too: it is the only Gradle/R8 build before the
 release, and a sandbox can't run one.
 
+**Anything only a phone can show is checked after the release, not before
+the merge** (CLAUDE.md, "Native platforms"): the maintainer installs the
+Android closed-testing update from the store and has no iPhone, so iOS is
+tried by a TestFlight tester. Do not stop for a device check or ask for the
+PR's APK to be tried. For a native or platform-only change, the rendered
+images and the platform reviewer in step 2 are the only check before testers
+get it: hold both to that.
+
 Wait on CI through PR events (`subscribe_pr_activity`, then end the turn), not
 scheduled check-ins.
 
@@ -44,6 +52,11 @@ lens covers. Each reports findings with a concrete failure path, severity
   blobs); security (RLS, auth callbacks, premium gating, secrets); copy and
   i18n rules; test gaps. Split a large diff by area when one agent can't
   hold all of it.
+- **A change the runner sees gets one journey reviewer who is given no
+  diff**: only the task ("add the widget from Settings") and the code to
+  read. It walks every step and says what the runner sees, where they land
+  and what is unexplained. For a platform surface, a second reviewer checks
+  each assumption about the OS against its documentation or source.
 - Model per CLAUDE.md "Sub-agents": `opus` for security-sensitive review and
   anything adjudicating architecture or what a test protects; `sonnet` for
   the other lenses. A review that gates a release leans `opus` when unsure.
@@ -134,7 +147,11 @@ the in-app update prompt.
 One short message: what the review found and what was fixed or left (and
 why), the merge commit, the release version and run link, where each beta
 step ended (Play closed testing; TestFlight Friends + Others, or waiting on
-Beta App Review) with its run link and the tester notes used, and the next
-steps: promotion to production (`/promote`) and, once the stores publish,
+Beta App Review) with its run link and the tester notes used, what to check
+on a phone when the change is native or platform-only (numbered steps and
+what each should show, Android for the maintainer and iOS worded so it can be
+forwarded to a tester; it is not verified until an answer comes back, and
+what is found goes into a follow-up PR), and the
+next steps: promotion to production (`/promote`) and, once the stores publish,
 "Publish app version" (`/promote publish`). Offer them; don't run them
 unasked.

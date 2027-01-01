@@ -279,7 +279,9 @@ Multi-race plans have no user-facing priority: the plan peaks/tapers for the
 folded in as RACE sessions (id `race-{editionId}`) by `buildPlan` when before
 the target and inside the window. A *substantial* secondary race (≥ half the
 main distance) auto-gets a mini-taper week; a small one just drops in — the
-user picks nothing (no A/B/C). Toggling a race in/out goes through
+user picks nothing (no A/B/C). A race still ahead **this week** sits before
+the rebuilt plan's first Monday and joins the current week instead
+(`docs/training-plan.md`, "A race this week"). Toggling a race in/out goes through
 `setRaceInPlan` (`RunningCoach.tsx`), which rebuilds the plan **preserving
 done/skipped by session id** (`carryProgress`) so progress isn't wiped. Every
 RACE session is stamped with its `editionId`; race-day auto-detect

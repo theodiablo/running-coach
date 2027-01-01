@@ -66,7 +66,8 @@ export function plansFrom(
     if (!pkg?.product?.priceString) return;
     const p = pkg.product;
     out.push({
-      id, priceText: p.priceString, period: id === "annual" ? "year" : "month",
+      id, priceText: p.priceString,
+      price: typeof p.price === "number" && p.price > 0 ? p.price : null, currency: p.currencyCode || null, period: id === "annual" ? "year" : "month",
       pricePerMonthText: id === "annual" ? p.pricePerMonthString ?? null : null,
       intro: introAllowed(p.identifier) ? introOf(p) : null,
     });

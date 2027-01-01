@@ -3,7 +3,7 @@
 // budget and premium gate (profiles.premium_until; src/premium.ts is a UI hint only) and returns
 // raw GeoJSON; scoring stays in client code. See docs/route-finder.md.
 
-import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { isPremiumActive } from "../_shared/premium.ts";
 import { monthBounds, monthUsed, refundEmpty, routeAccess, tasteState } from "../_shared/routeTaste.ts";
 import { envInt } from "../_shared/envInt.ts";

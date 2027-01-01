@@ -7,6 +7,7 @@ import { HR_MIN_COVERAGE, hrCoverage, hrSummary, mergeHrSamples, compactHrSample
 import { hrNudgeFor, type HrNudgeChoice } from "../utils/hrNudge";
 import { isAndroid, isIos, isNative } from "../native";
 import { logTrack } from "../geo/trackLog";
+import { inWindow } from "../../supabase/functions/_shared/coach/runWindow.ts";
 import type { BleHrSample } from "./ble";
 import type { HrMethod, HrPending, Run } from "../types";
 
@@ -57,8 +58,8 @@ export type ResolvedRunHr = {
 type HrSourceLike = NonNullable<ReturnType<typeof getHrSource>>;
 
 /**
- * Resolve a finished session's HR (GPS or indoor); branches on the source's `live` flag, never a
- * method id. Native journal only for a live source; average only above HR_MIN_COVERAGE.
+ * A finished session's HR, by the source's `live` flag, never a method id; averaged only above
+ * HR_MIN_COVERAGE. Clipped to [startMs, endMs]: the native journal holds the idle ends too.
  */
 export async function resolveRunHr({ hrSrc, liveSamples, durationSec, startMs, endMs }: {
   hrSrc: HrSourceLike | null;
@@ -68,7 +69,7 @@ export async function resolveRunHr({ hrSrc, liveSamples, durationSec, startMs, e
   endMs: number;
 }): Promise<ResolvedRunHr> {
   const journalled = hrSrc?.live ? await readHrJournal() : [];
-  const samples = mergeHrSamples(liveSamples, journalled);
+  const samples = inWindow(mergeHrSamples(liveSamples, journalled), startMs, endMs);
   // Summary off the full stream so a one-beat peak still counts toward hrMax.
   const { hrAvg, hrMax } = hrSummary(samples);
   const out: ResolvedRunHr = { samples: compactHrSamples(samples), hr: null, hrMax: null, hrPending: null, partialCoverage: null };

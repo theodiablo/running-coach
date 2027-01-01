@@ -55,7 +55,7 @@ describe("PublicCard", () => {
     expect(hrefs).toHaveLength(3);
     expect(hrefs.join(" ")).not.toContain(TOKEN);
     expect(hrefs.some(h => h.includes("play.google.com"))).toBe(true);
-    expect(hrefs.some(h => h.includes("testflight"))).toBe(true);
+    expect(hrefs.some(h => h.includes("apps.apple.com"))).toBe(true);
   });
 
   it("is unlisted while mounted", async () => {

@@ -8,7 +8,8 @@ import { dismissAll, dismissTop, hasDismissable } from "./utils/backDismiss";
 import i18n, { isLangId, setLocale } from "./i18n";
 import { Loader, MessageCircle, Settings } from "lucide-react";
 import { BrandLogo } from "./components/BrandLogo";
-import { db, currentUserId, isCached, isStoreLoaded, isStoreReconciled, subscribeStoreReconciled } from "./db";
+import { currentUserId, isCached, isStoreLoaded, isStoreReconciled, subscribeStoreReconciled } from "./db";
+import { useStoreWriter } from "./storeWriter";
 import { isPremiumActive } from "./premium";
 import { STORAGE_KEYS, USER_CONTEXT_MAX_CHARS, USER_CONTEXT_NOTICE_CHARS } from "./constants";
 import { clearLandingIntent } from "./utils/landingIntent";
@@ -16,7 +17,7 @@ import { LINK_SENT_EVENT, linkSentPatch } from "./live/linkSent";
 import { AUTH_NOTICE_EVENT, takeAuthNotice } from "./utils/authNotice";
 import { track } from "./telemetry";
 import { reportScreen, resetScreenReport, screenForTab } from "./telemetry/screens";
-import { buildPlan, carryProgress } from "./utils/plan";
+import { buildPlan, canRecordSession, carryProgress, sessionRecorderActivity } from "./utils/plan";
 import { hasGarminData } from "./utils/attribution";
 import { seenHorizon } from "./utils/horizon";
 import { applySessionEdit, findSession, lightenRecovery, type SessionEdit } from "./utils/planEdit";
@@ -40,8 +41,13 @@ import { MomentShareGate } from "./modals/MomentShareGate";
 import { YearStoryGate } from "./modals/YearStoryGate";
 import { runAchievements, isPersonalBest, type EffortRank } from "./utils/bestEfforts";
 import { backfillBestEfforts, backfillDone } from "./bestEffortsBackfill";
+import { applyHrPatches, hrRepairDone, markHrRepairDone, repairHrWindows } from "./hrWindowRepair";
 import { syncSessionReminders, clearSessionReminders, resetLadderSince, REMINDER_GRANT_EVENT } from "./notify/sessionReminders";
 import { listenNotifTaps, type NotifTap } from "./notify/taps";
+import { syncHomeWidget, clearHomeWidget, listenWidgetTaps, answerWidgetCheckin } from "./widget/homeWidget";
+import { widgetStartSession } from "./utils/homeWidget";
+import { countWidgetTap } from "./widget/tapCount";
+import type { WidgetTap } from "./utils/homeWidgetTypes";
 import { syncStretchReminder } from "./notify/stretchReminder";
 import { stretchReminderDue, stretchRemindersOn } from "./utils/stretchReminder";
 import { whyNow } from "./utils/why";
@@ -176,6 +182,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   reviewChannel?: ReviewChannel | null;
 }) {
   const { t } = useTranslation();
+  // Every store read and write goes through this hub's writer, which dies with it (src/storeWriter.ts).
+  const store = useStoreWriter();
   const [loading,     setLoading]     = useState(true);
   const [tab,         setTabState]    = useState("dash");
   const [runs,        setRuns]        = useState<Run[]>([]);
@@ -308,7 +316,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     setRuns(prev => {
       const next = prev.map(r => r.routeTmp === tmpId
         ? { ...r, routeId, routePending: false, routeTmp: undefined } : r);
-      db.set(STORAGE_KEYS.RUNS, next);
+      store.set(STORAGE_KEYS.RUNS, next);
       return next;
     });
     const d = runDraftRef.current;
@@ -321,33 +329,33 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   };
   const relinkRouteRef = useLatest(relinkRoute);
   const settingsRef = useLatest(settings);
-  const saveSettings = (s: SettingsState) => { setSettings(s); db.set(STORAGE_KEYS.SETTINGS, s); };
+  const saveSettings = (s: SettingsState) => { setSettings(s); store.set(STORAGE_KEYS.SETTINGS, s); };
   // For long-lived screens (the recorder) whose captured `settings` can be a
   // few changes behind: merge into whatever is current, never a stale copy.
   const patchSettings = useCallback((patch: Partial<SettingsState>) => setSettings(prev => {
     const next = { ...prev, ...patch };
-    db.set(STORAGE_KEYS.SETTINGS, next);
+    store.set(STORAGE_KEYS.SETTINGS, next);
     return next;
-  }), []);
+  }), [store]);
   useEffect(() => {
     // Decided against `prev`: a create and its send can both fire before a render.
     const onSent = (e: Event) => setSettings(prev => {
       const patch = linkSentPatch(prev.liveLinkSent, (e as CustomEvent<boolean>).detail);
       if (!patch) return prev;
       const next = { ...prev, ...patch };
-      db.set(STORAGE_KEYS.SETTINGS, next);
+      store.set(STORAGE_KEYS.SETTINGS, next);
       return next;
     });
     window.addEventListener(LINK_SENT_EVENT, onSent);
     return () => window.removeEventListener(LINK_SENT_EVENT, onSent);
-  }, []);
+  }, [store]);
   const patchReviewPrompt = useCallback((f: (s: ReviewPromptState | undefined) => ReviewPromptState | undefined) => setSettings(prev => {
     const reviewPrompt = f(prev.reviewPrompt);
     if (reviewPrompt === prev.reviewPrompt) return prev;
     const next = { ...prev, reviewPrompt };
-    db.set(STORAGE_KEYS.SETTINGS, next);
+    store.set(STORAGE_KEYS.SETTINGS, next);
     return next;
-  }), []);
+  }), [store]);
   const review = useReviewPrompt(reviewChannel, patchReviewPrompt);
   // Both one-time coach signposts mark themselves seen the moment they actually have been
   // (they ride the synced settings blob). The overdue explainer waits for `useSeenOnScreen`;
@@ -501,19 +509,22 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // hrPendingHk on iOS), so one patch clears both fields harmlessly and
       // serves both platforms' flushers.
       const next = prev.map(x => x.id === runId ? { ...x, ...patch, hrPending: undefined, hrPendingHk: undefined } : x);
-      db.set(STORAGE_KEYS.RUNS, next);
+      store.set(STORAGE_KEYS.RUNS, next);
       return next;
     });
   };
 
   useEffect(() => {
+    // An unmounted hub's late callbacks hold the data it booted on: they must never reach the store.
+    let alive = true;
     void (async () => {
-      const r = await db.get(STORAGE_KEYS.RUNS) as Run[] | null;
-      const p = await db.get(STORAGE_KEYS.PLAN) as Plan | null;
-      const s = await db.get(STORAGE_KEYS.SETTINGS) as Partial<SettingsState> | null;
-      const rc = await db.get(STORAGE_KEYS.RACES) as Partial<RacesState> | null;
-      const uc = await db.get(STORAGE_KEYS.USER_CONTEXT) as Partial<UserContextState> | null;
-      const sl = readStretchLog(await db.get(STORAGE_KEYS.STRETCH_LOG));
+      const r = await store.get(STORAGE_KEYS.RUNS) as Run[] | null;
+      const p = await store.get(STORAGE_KEYS.PLAN) as Plan | null;
+      const s = await store.get(STORAGE_KEYS.SETTINGS) as Partial<SettingsState> | null;
+      const rc = await store.get(STORAGE_KEYS.RACES) as Partial<RacesState> | null;
+      const uc = await store.get(STORAGE_KEYS.USER_CONTEXT) as Partial<UserContextState> | null;
+      const sl = readStretchLog(await store.get(STORAGE_KEYS.STRETCH_LOG));
+      if (!alive || !store.live()) return;
       if (r) setRuns(r);
       setStretchLog(sl);
       if (p) setPlan(p);
@@ -531,7 +542,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       const loaded: RacesState = { participations: [], seenBadges: null, ...(rc || {}) };
       if (loaded.seenBadges == null) {
         loaded.seenBadges = unlockedIds(computeBadges(r || [], loaded.participations));
-        db.set(STORAGE_KEYS.RACES, loaded);
+        store.set(STORAGE_KEYS.RACES, loaded);
       }
       setRaces(loaded);
       // The catalogue can resolve before the ref-sync effect commits `loaded`.
@@ -545,13 +556,14 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // Supabase must not delay the app. On resolve, publish it and thank the
       // user for any of their contributions that a maintainer has since verified.
       void loadCatalogue({ editionIds: referencedEditionIds(loaded.participations, s, p), userId: currentUserId() }).then(cat => {
+        if (!alive) return;
         setCatalogue(cat);
         // Merge onto the freshest races (racesRef), NOT the boot snapshot: the
         // user may have wishlisted/logged during the load, and that change must
         // not be clobbered by re-persisting a stale object.
         const cur = racesRef.current;
         const { next, fresh } = computeVerifiedThanks(cat, cur, currentUserId());
-        if (next !== cur) { setRaces(next); db.set(STORAGE_KEYS.RACES, next); }
+        if (next !== cur) { setRaces(next); store.set(STORAGE_KEYS.RACES, next); }
         if (fresh.length) {
           showToast(fresh.length === 1
             ? t("app.toasts.contributionVerified", { count: 1 })
@@ -573,9 +585,10 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       let bootRuns: Run[] = r || [];
       const bootHrFilled: string[] = [];
       const patchBootRunHr = (runId: string, patch: RunPatch) => {
+        if (!alive) return;
         bootRuns = bootRuns.map(x => x.id === runId ? { ...x, ...patch, hrPending: undefined, hrPendingHk: undefined } : x);
         setRuns(bootRuns);
-        db.set(STORAGE_KEYS.RUNS, bootRuns);
+        store.set(STORAGE_KEYS.RUNS, bootRuns);
         if (patch.hr != null) bootHrFilled.push(runId);
       };
       // The iOS sibling runs alongside — each flusher only resolves (and only
@@ -597,17 +610,29 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
         // per user, not per device: localStorage outlives sign-out.
         if (backfillDone(user?.id)) return;
         return backfillBestEfforts(bootRuns, user?.id).then(patches => {
-          if (!patches.length) return;
+          if (!alive || !patches.length) return;
           // oxlint-disable-next-line seams/best-efforts-through-helpers -- a backfill patch, not a run read
           const byId = new Map(patches.map(p => [p.id, p.bestEfforts]));
           setRuns(prev => {
             const next = prev.map(x => (x.id && byId.has(x.id)) ? { ...x, bestEfforts: byId.get(x.id) } : x);
-            db.set(STORAGE_KEYS.RUNS, next);
+            store.set(STORAGE_KEYS.RUNS, next);
+            return next;
+          });
+        });
+      }).then(() => {
+        if (!alive || hrRepairDone(user?.id)) return;
+        return repairHrWindows(bootRuns).then(({ patches, complete }) => {
+          if (!alive) return;
+          if (!patches.length) { if (complete) markHrRepairDone(user?.id); return; }
+          setRuns(prev => {
+            const next = applyHrPatches(prev, patches);
+            if (store.set(STORAGE_KEYS.RUNS, next) && complete) markHrRepairDone(user?.id);
             return next;
           });
         });
       });
     })();
+    return () => { alive = false; };
     // Boot-once load: `t` is stable and must not re-trigger the whole boot on a
     // language switch, so it is intentionally omitted from the deps.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
@@ -617,7 +642,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // deriving the schedule here means none can forget (an effect syncing the OS scheduler, no
   // setState). No-op on web. Reminders outlive the session, so cancel them on sign-out or
   // the next user on a shared phone sees the previous plan's content.
-  const signOutClearingReminders = () => { void clearSessionReminders(); onSignOut(); };
+  const signOutClearingReminders = () => { void clearSessionReminders(); void clearHomeWidget(); onSignOut(); };
 
   // `loading` is load-bearing: before hydration `plan` is null and `settings` is defaults, so
   // an unguarded run would take the disabled branch and cancel every pending reminder on ANY
@@ -640,15 +665,26 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Bumped when the runner answers a check-in: the ladder starts over from today.
   const [ladderNonce, setLadderNonce] = useState(0);
   const reminderKey = [JSON.stringify(prefsFrom(settings)), i18n.language, runs[0]?.date ?? "", reminderRace, reminderImports, reminderWhy].join("|");
+  const reminderSyncRef = useRef<Promise<void> | undefined>(undefined);
   useEffect(() => {
     if (loading) return;
-    void syncSessionReminders(plan, prefsFrom(settings), reminderCtx);
+    reminderSyncRef.current = syncSessionReminders(plan, prefsFrom(settings), reminderCtx);
     // `settings` is read through the serialized reminderKey so an unrelated
     // settings edit doesn't re-schedule the whole plan. The language is in the
     // key because the notification text is baked by t() at schedule time —
     // without it, pending reminders keep the language they were written in.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
   }, [plan, reminderKey, grantNonce, ladderNonce, loading]);
+
+  // The home-screen widget's text is baked ahead like a reminder (docs/home-widget.md). Same `loading` guard;
+  // the seam drops an unchanged payload.
+  const widgetInput = { plan, runs, settings, today, imports: reminderImports, why: reminderWhy, participations: races.participations };
+  useEffect(() => {
+    if (loading) return;
+    void syncHomeWidget(widgetInput, reminderSyncRef.current);
+    // `widgetInput` is rebuilt every render from these.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentionally partial, see the comment above
+  }, [plan, runs, settings, races.participations, today, reminderImports, reminderWhy, i18n.language, grantNonce, ladderNonce, loading]);
 
   // Back online: retry queued route uploads straight away — they otherwise wait
   // for the next app load, and a killed app never reaches it. The app_state blob
@@ -767,8 +803,8 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const { publicName, setPublicName, reloadPublicName } = usePublicName(uid);
   const { groupNews, clearGroupNews, spendGroupNews } = useRaceFieldNews({ uid, loading, racesRef, participations: races.participations });
 
-  const savePlan     = (p: Plan) => { setPlan(p); db.set(STORAGE_KEYS.PLAN, p); track("plan_generated", {}); };
-  const restorePlan  = (p: Plan) => { setPlan(p); db.set(STORAGE_KEYS.PLAN, p); };
+  const savePlan     = (p: Plan) => { setPlan(p); store.set(STORAGE_KEYS.PLAN, p); track("plan_generated", {}); };
+  const restorePlan  = (p: Plan) => { setPlan(p); store.set(STORAGE_KEYS.PLAN, p); };
   // Complete a cloud provider's OAuth return (no-op on a normal load or unconfigured provider).
   // On success enable the provider and scan now; on a failed exchange tell the user.
   // Two triggers: the boot effect (web reload / native cold start) and the
@@ -826,7 +862,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     const clean = withLimitNotice({ notes: String(next?.notes || "").slice(0, USER_CONTEXT_MAX_CHARS), lastLimitNoticeAt: next?.lastLimitNoticeAt || null });
     userContextRef.current = clean;
     setUserContext(clean);
-    db.set(STORAGE_KEYS.USER_CONTEXT, clean);
+    store.set(STORAGE_KEYS.USER_CONTEXT, clean);
   };
   const appendUserContext = (lines: string | string[]) => {
     const incoming = (Array.isArray(lines) ? lines : [lines]).map(x => String(x || "").trim()).filter(Boolean);
@@ -849,7 +885,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     const next = withLimitNotice({ ...prev, notes: joined });
     userContextRef.current = next;
     setUserContext(next);
-    db.set(STORAGE_KEYS.USER_CONTEXT, next);
+    store.set(STORAGE_KEYS.USER_CONTEXT, next);
     return true;
   };
 
@@ -872,7 +908,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     showToast(fresh.length === 1 ? t("app.toasts.badgeUnlocked", { count: 1, label: first?.label || t("app.toasts.newBadge") }) : t("app.toasts.badgeUnlocked", { count: fresh.length }), "badge", share);
     return { ...nextRaces, seenBadges: unlocked };
   };
-  const commitRaces = (next: RacesState) => { setRaces(next); db.set(STORAGE_KEYS.RACES, next); };
+  const commitRaces = (next: RacesState) => { setRaces(next); store.set(STORAGE_KEYS.RACES, next); };
   // Passed to children: persist a races change and reconcile badges off it.
   const saveRaces  = (next: RacesState) => commitRaces(reconcileBadges(runs, next));
 
@@ -882,11 +918,11 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const applyCoachPlan = (p: Plan) => {
     const merged = carryProgress(plan, p, "coach");
     setPlan(merged);
-    db.set(STORAGE_KEYS.PLAN, merged);
+    store.set(STORAGE_KEYS.PLAN, merged);
   };
 
   const { previewTargetGoal, updateTargetGoal, updatePlanDays, horizonNote, dismissHorizon, setRaceInPlan, applyRaceDateChange, keepRaceDate } = usePlanActions({
-    plan, settings, races, runs, uid, setPlan, savePlan, restorePlan, saveSettings, saveRaces, commitRaces, showToast });
+    plan, settings, races, runs, uid, savePlan, restorePlan, saveSettings, saveRaces, commitRaces, showToast });
   // The stretching notification: the morning after a long run, by Home's own rule. Same `loading` guard.
   const stretchNotifOn = stretchRemindersOn(settings);
   // The text is baked by t() at schedule time, so a language switch re-syncs.
@@ -1008,7 +1044,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       if (!extensionDue(p, today)) return;
       const next = extendedOpenPlan(p, s, rs, secondaryRaces(parts, null), today);
       if (!next) return;
-      setPlan(next); db.set(STORAGE_KEYS.PLAN, next); planRef.current = next;
+      setPlan(next); store.set(STORAGE_KEYS.PLAN, next); planRef.current = next;
       track("open_plan_extended", {});
       return;
     }
@@ -1036,7 +1072,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const addRuns = (rs: Partial<Run>[], opts: { skipDetect?: boolean; celebrated?: boolean; fresh?: boolean } = {}) => {
     const added: Run[] = rs.map((r, i) => ({...r, date: r.date || ymd(new Date()), km: Number(r.km) || 0, id: r.id || ("r" + Date.now() + i)} as Run));
     const nextRuns = added.concat(runs).sort((a, b) => b.date.localeCompare(a.date));
-    setRuns(nextRuns); db.set(STORAGE_KEYS.RUNS, nextRuns);
+    setRuns(nextRuns); store.set(STORAGE_KEYS.RUNS, nextRuns);
     // Watch imports: remember which Health Connect sessions have landed so a
     // rescan never re-offers them (idempotent even if the run is later deleted).
     markSeen(added.map(r => r.hcId).filter((id): id is string => !!id));
@@ -1079,7 +1115,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       if (!prev) return prev;
       const p = fn(prev);
       if (p === prev) return prev;
-      db.set(STORAGE_KEYS.PLAN, p);
+      store.set(STORAGE_KEYS.PLAN, p);
       return p;
     });
   };
@@ -1137,7 +1173,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // Opens the Plan tab straight on its goal editor (the one-shot request is
   // cleared by setTab on the way out).
   const openPlanGoalEdit = () => { setPlanEditNonce(n => n + 1); setTab("plan"); };
-  const openChangePlan = (source: "overdue" | "notification") => {
+  const openChangePlan = (source: "overdue" | "notification" | "widget") => {
     track("plan_change_opened", { source });
     setPlanChangeNonce(n => n + 1); setTab("plan");
   };
@@ -1150,7 +1186,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     const next = before ? applySessionEdit(before, edit, ymd(new Date()), { runWalk: settings }) : null;
     if (!before || !next) { showToast(t("plan.editor.toast.failed"), "err"); return; }
     setPlan(next);
-    db.set(STORAGE_KEYS.PLAN, next);
+    store.set(STORAGE_KEYS.PLAN, next);
     planRef.current = next;
     const orig = edit.kind !== "add" ? findSession(before, edit.sessionId)?.session : null;
     track("plan_session_edited", {
@@ -1174,7 +1210,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     const next = before ? lightenRecovery(before, ymd(new Date())) : null;
     if (!before || !next) { showToast(t("dashboard.sore.toast.nothing")); return; }
     setPlan(next);
-    db.set(STORAGE_KEYS.PLAN, next);
+    store.set(STORAGE_KEYS.PLAN, next);
     planRef.current = next;
     showToast(t("dashboard.sore.toast.lighter"), "ok", { label: t("common.undo"), onClick: () => {
       if (planRef.current !== next) return;
@@ -1197,7 +1233,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       if (r?.hrRouteId) void deleteRoute(r.hrRouteId);
       if (r?.routeTmp) removePendingRoute(r.routeTmp);
       const next = prev.filter(x => x.id !== id);
-      db.set(STORAGE_KEYS.RUNS, next);
+      store.set(STORAGE_KEYS.RUNS, next);
       return next;
     });
     // A session that pointed at this run must let go of it, or the plan keeps
@@ -1205,7 +1241,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     setPlan(prev => {
       const released = releaseRun(prev, id);
       if (released === prev) return prev;
-      db.set(STORAGE_KEYS.PLAN, released);
+      store.set(STORAGE_KEYS.PLAN, released);
       return released;
     });
     showToast(t("app.toasts.runDeleted"));
@@ -1216,7 +1252,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       // The date may have changed, so re-sort to keep the list newest-first.
       const next = prev.map(r => r.id === id ? {...r, ...patch} : r)
         .sort((a, b) => b.date.localeCompare(a.date));
-      db.set(STORAGE_KEYS.RUNS, next);
+      store.set(STORAGE_KEYS.RUNS, next);
       return next;
     });
     showToast(t("app.toasts.runUpdated"));
@@ -1227,7 +1263,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     setRuns(prev => {
       if (!prev.some(r => r.id === id && r.cheers !== cheers)) return prev;
       const next = prev.map(r => r.id === id ? { ...r, cheers } : r);
-      db.set(STORAGE_KEYS.RUNS, next);
+      store.set(STORAGE_KEYS.RUNS, next);
       return next;
     });
   };
@@ -1241,15 +1277,15 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     setShowBackup(true);
   };
   const handleRestore = (d: { runs?: Run[] | undefined; plan?: Plan | null | undefined; settings?: Partial<SettingsState> | undefined; races?: RacesState | undefined; userContext?: UserContextState | undefined; routes?: RouteBackup[] | undefined; stretchLog?: StretchLogEntry[] | undefined }) => {
-    if (d.runs)     { setRuns(d.runs);         db.set(STORAGE_KEYS.RUNS, d.runs); }
-    if (d.plan)     { setPlan(d.plan);          db.set(STORAGE_KEYS.PLAN, d.plan); }
-    if (d.settings) { const nextSettings = { ...settings, ...d.settings }; setSettings(nextSettings);  db.set(STORAGE_KEYS.SETTINGS, nextSettings);
+    if (d.runs)     { setRuns(d.runs);         store.set(STORAGE_KEYS.RUNS, d.runs, { shrink: true }); }
+    if (d.plan)     { setPlan(d.plan);          store.set(STORAGE_KEYS.PLAN, d.plan, { shrink: true }); }
+    if (d.settings) { const nextSettings = { ...settings, ...d.settings }; setSettings(nextSettings);  store.set(STORAGE_KEYS.SETTINGS, nextSettings, { shrink: true });
       // Apply a restored language immediately (like the boot-load path), so the
       // UI switches to the backup's preference instead of staying on the old one.
       if (isLangId(nextSettings.language)) void setLocale(nextSettings.language); }
-    if (d.races)    { setRaces(d.races);         db.set(STORAGE_KEYS.RACES, d.races); }
+    if (d.races)    { setRaces(d.races);         store.set(STORAGE_KEYS.RACES, d.races, { shrink: true }); }
     if (d.userContext) saveUserContext(d.userContext);
-    if (Array.isArray(d.stretchLog)) { const sl = readStretchLog(d.stretchLog); setStretchLog(sl); db.set(STORAGE_KEYS.STRETCH_LOG, sl); }
+    if (Array.isArray(d.stretchLog)) { const sl = readStretchLog(d.stretchLog); setStretchLog(sl); store.set(STORAGE_KEYS.STRETCH_LOG, sl, { shrink: true }); }
     if (d.routes)   { void restoreRoutes(d.routes as Parameters<typeof restoreRoutes>[0]); }
     showToast(t("app.toasts.restored", { n: d.runs ? d.runs.length : 0 }));
   };
@@ -1271,6 +1307,13 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   useEffect(() => {
     if (loading) return;
     return listenNotifTaps(onNotifTap);
+  }, [loading]);
+
+  // Assigned below, where the recorder's openers exist.
+  const widgetRouteRef = useRef<(tap: WidgetTap) => void>(() => {});
+  useEffect(() => {
+    if (loading) return;
+    return listenWidgetTaps(tap => widgetRouteRef.current(tap));
   }, [loading]);
 
   if (loading) return (
@@ -1341,7 +1384,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   // never counts as a page, the same shape openTracker/openCoach use.
   const openSettings = (page?: unknown) => {
     saveUserContext(userContextRef.current);
-    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" || page === "sharedCards" || page === "premium" ? page : null);
+    setSettingsPage(page === "account" || page === "integrations" || page === "training" || page === "help" || page === "publicName" || page === "sharedCards" || page === "premium" || page === "widget" ? page : null);
     setShowSettings(true);
   };
   // Leaving settings FOR another full-screen flow (backup, restore, coach,
@@ -1408,7 +1451,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     const now = new Date();
     const next = appendStretchLog(stretchLog, { date: ymd(now), at: now.getTime(), routine, variant, sec });
     setStretchLog(next);
-    db.set(STORAGE_KEYS.STRETCH_LOG, next);
+    store.set(STORAGE_KEYS.STRETCH_LOG, next);
     const reconciled = reconcileBadges(runs, races, next);
     if (reconciled !== races) commitRaces(reconciled);
     track("stretch_completed", { routine, variant });
@@ -1487,7 +1530,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       if (!text) return;
       setRuns(prev => {
         const next = prev.map(r => r.id === id ? { ...r, debrief: text } : r);
-        db.set(STORAGE_KEYS.RUNS, next);
+        store.set(STORAGE_KEYS.RUNS, next);
         return next;
       });
       // Never opens a sheet: a quiet toast the runner can ignore (the note stays on the run's detail).
@@ -1510,7 +1553,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
   const nextSheet = whatsNext ?? (calm && whatsNextDue(phaseInfo, plan, settings.whatsNextFor, todayStr)
     && !autoStartDue({ plan, settings, participations: races.participations || [], runs }, todayStr) ? { variant: "afterRace" as const } : null);
   const nextSheetKm = (nextSheet && "km" in nextSheet ? nextSheet.km : 0) || phaseInfo?.race?.km || Number(settings.distanceKm) || Number(plan?.goal?.distanceKm) || 0;
-  const shared = {groupNews, spendGroupNews, clearGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, premiumOpen, garminIntroOpen, stretchLog, openStretch, openShareMoment, openYearStory, recorderOpen, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, patchSettings, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
+  const shared = {groupNews, spendGroupNews, clearGroupNews, openRaceGroup: (editionId: string) => { setOpenGroupEdition(editionId); setTab("races"); }, publicName, onPublicNameSaved: setPublicName, reviewCard: review.card, openFeedback, openWhatsNext: () => setWhatsNext({ variant: "manual" }), isPremium, premiumOpen, garminIntroOpen, stretchLog, openStretch, openShareMoment, openYearStory, recorderOpen, homeCalm: calm && !nextSheet, availableUpdate, runs, plan, settings, races, userContext, addRuns, savePlan, restorePlan, saveSettings, saveUserContext, patchSettings, saveRaces, setRaceInPlan, removeRace, promoteEdition, previewTargetGoal, updateTargetGoal, updatePlanDays, dismissHorizon, horizonNote, dateChanges, applyRaceDateChange, keepRaceDate, toggleSess, skipSess, settleRace, skipRace, openPlanGoalEdit, openChangePlan, editSession, lightenRecovery: lightenRecoveryPlan, linkSess, unlinkSess, buildPlan, exportData, deleteRun, updateRun, showToast, goTab: setTab, goLog, goProgress, goToRuns, highlight, openSettings, openRaceForm: (onPicked?: (race: CatalogueRace, editionId: string | null) => void) => setRaceForm({ onPicked }),
     // A {wNum, sId} link opens the tracker from that plan session so the saved
     // run auto-ticks it; a bare call (or an event from onClick={openTracker})
     // opens it unlinked. Guard on shape so a click event never counts as a link.
@@ -1550,6 +1593,30 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
     // Manual "scan older runs" for the Integrations settings panel — wider window,
     // bypasses the once-per-session auto throttle.
     scanImportsNow: () => checkWatchRef.current({ days: WATCH_MANUAL_SCAN_DAYS, manual: true })};
+  // A widget tap (docs/home-widget.md): counted always, then routed like a notification tap.
+  // oxlint-disable-next-line react/refs -- assigned in render so the once-registered listener never calls a stale route
+  widgetRouteRef.current = ({ state, line, target }: WidgetTap) => {
+    countWidgetTap({ state, ...(line && { line }) });
+    if (onboarding || recorderOpen) return;
+    // Settings is where the widget was just added from; any other overlay keeps the tap out.
+    if (hasDismissable()) {
+      if (!showSettings || feedbackSource) return;
+      // Settings fields save on blur, and unmounting a focused field fires none.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      resumeRecorderRef.current = null;
+      dismissAll();
+    }
+    // Like a tapped check-in notification: opening it is the answer, and the ladder starts over.
+    if (target === "changePlan" && state === "comeback") { answerWidgetCheckin(); setLadderNonce(n => n + 1); }
+    if (target === "changePlan" && plan) { openChangePlan("widget"); return; }
+    if (target !== "start") { setTab("dash"); return; }
+    // Today's session as the widget picks it, linked the way Home's "Start run" links it.
+    const sess = widgetStartSession((plan?.weeks ?? []).flatMap(w => w.sessions.map(s => ({ ...s, wNum: w.weekNumber }))), today);
+    if (!sess) shared.openTracker();
+    else if (!canRecordSession(sess)) setTab("dash");
+    else if (sess.type === "OTHER") shared.openIndoor({ wNum: sess.wNum, sId: sess.id, activity: sessionRecorderActivity(sess) });
+    else shared.openTracker({ wNum: sess.wNum, sId: sess.id });
+  };
   // Record is a center FAB (an action, not a destination), so the row holds the
   // four real destinations, split 2 / 2 around it.
   return (
@@ -1635,7 +1702,7 @@ export default function RunningCoach({ onSignOut = () => {}, user, premiumUntil 
       {showRestore && <LazyGate onError={chunkFail(RestoreS, () => setShowRestore(false))}><RestoreS.C onRestore={handleRestore}     onClose={() => setShowRestore(false)}/></LazyGate>}
       {showSettings && <LazyGate cover onError={() => { SettingsS.reset(); closeSettings(); showToast(t("coach.errors.transport.offline"), "err"); }}><SettingsS.C
         settings={settings} saveSettings={saveSettings} userContext={userContext} saveUserContext={saveUserContext} showToast={showToast}
-        scanImportsNow={shared.scanImportsNow} user={user} plan={plan} reminderCtx={reminderCtx} initialPage={settingsPage ?? undefined}
+        scanImportsNow={shared.scanImportsNow} user={user} plan={plan} widgetInput={widgetInput} reminderCtx={reminderCtx} initialPage={settingsPage ?? undefined}
         publicName={publicName} onPublicNameSaved={setPublicName} clearGroupNews={clearGroupNews}
         isPremium={isPremium} premiumOpen={premiumOpen} premiumUntil={premiumUntil} onRefreshPremium={onRefreshPremium}
         canRate={!!reviewChannel?.link} onRate={review.rateFromSettings}

@@ -56,7 +56,7 @@ describe("reverseGeocode", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); });
   const moshi = { features: [{ id: "municipality.1", text: "Moshi", place_type: ["municipality"], properties: { country_code: "tz" } }] };
 
-  it("works where AbortSignal.timeout doesn't exist (iOS 15)", async () => {
+  it("works where AbortSignal.timeout doesn't exist", async () => {
     vi.stubGlobal("AbortSignal", Object.assign(function () {}, { timeout: undefined }));
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(moshi))));
     await expect(reverseGeocode({ lat: -3.35, lng: 37.34 })).resolves.toEqual({ country: "TZ", city: "Moshi" });

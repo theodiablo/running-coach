@@ -67,7 +67,8 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-import { db, isCached, initStore, clearStore, clearOfflineMirror, forgetUnsyncedSnapshot, flushNow, isStoreLoaded, isStoreReconciled, currentUserId, subscribeStoreRefresh, subscribeStoreReconciled, OFFLINE_BOOT_MAX_AGE_MS, BOOT_READ_BUDGET_MS } from "./db";
+import { openStoreWriter } from "./storeWriter";
+import { db, storeGeneration, isCached, initStore, clearStore, clearOfflineMirror, forgetUnsyncedSnapshot, flushNow, isStoreLoaded, isStoreReconciled, currentUserId, subscribeStoreRefresh, subscribeStoreReconciled, OFFLINE_BOOT_MAX_AGE_MS, BOOT_READ_BUDGET_MS } from "./db";
 import { UNSYNCED_STATE_KEY, OFFLINE_STATE_KEY } from "./constants";
 
 const loadOk = (data: unknown, updatedAt?: string) => {
@@ -917,6 +918,27 @@ describe("db store — merges that the UI has not seen", () => {
   const run = (id: string, date: string) => ({ id, date, km: 5 });
   const at = (ms: number) => new Date(ms).toISOString();
   const serverRuns = () => ((h.state.result as { data: { data: { rc_runs: unknown[] } } }).data.data.rc_runs);
+
+  it.each([
+    ["remounts the hub: its writer is retired at once, before React unmounts it", true],
+    ["keeps the hub (a recording): its writer goes on writing", false],
+  ])("a merged-in foreign write that %s", async (_label, remounts) => {
+    const mine = run("june", "2026-06-05");
+    loadOk({ rc_runs: [mine] }, at(Date.now() - 60_000));
+    await initStore("u1");
+    const writer = openStoreWriter();
+    const before = storeGeneration();
+    const unsub = subscribeStoreRefresh(() => remounts);
+
+    loadOk({ rc_runs: [mine, run("march", "2026-03-21")] }, at(Date.now() - 1000));
+    db.set("rc_notes", "a");
+    await settle();
+
+    expect(storeGeneration() !== before).toBe(remounts);
+    expect(writer.live()).toBe(!remounts);
+    expect(writer.set("rc_notes", "b")).toBe(!remounts);
+    unsub();
+  });
 
   it("a recorder that blocks the remount cannot delete the merged-in runs with its stale list", async () => {
     const mine = run("june", "2026-06-05");

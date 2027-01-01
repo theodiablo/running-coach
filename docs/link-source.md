@@ -85,7 +85,7 @@ month; an unknown value fails the check and is dropped).
 
 ## iPhone: unmeasured
 
-TestFlight drops every parameter. Once the App Store listing exists and
+There is no install referrer on iOS. Once
 `APP_STORE_PROVIDER_TOKEN` is set, App Store Connect shows installs per
 campaign token; there is no in-app read. The digest line says "Android and web
 only".

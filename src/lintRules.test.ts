@@ -84,13 +84,16 @@ tester.run("no-summed-haversine", rule("no-summed-haversine"), {
   ],
 });
 
-tester.run("hr-samples-through-expand", rule("hr-samples-through-expand"), {
+tester.run("hr-samples-through-trace", rule("hr-samples-through-trace"), {
   valid: [
-    "const s = expandHrSamples(route?.stats?.hrSamples as HrSample[] | undefined);",
+    "const s = readRunTrace(route, run.startedAt).hrSamples;",
     "route.stats.hrSamples = compact(samples);",
     "const s = buf.hrSamples;",
   ],
-  invalid: [{ code: "const s = route.stats.hrSamples;", errors: [{ messageId: "raw" }] }],
+  invalid: [
+    { code: "const s = route.stats.hrSamples;", errors: [{ messageId: "raw" }] },
+    { code: "const s = expandHrSamples(route?.stats?.hrSamples as HrSample[] | undefined);", errors: [{ messageId: "raw" }] },
+  ],
 });
 
 tester.run("no-arbitrary-design-values", rule("no-arbitrary-design-values"), {
@@ -207,6 +210,14 @@ tester.run("seams/app-state-through-db", seams.rules["app-state-through-db"]!, {
   ],
 });
 
+tester.run("seams/store-writes-through-writer", seams.rules["store-writes-through-writer"]!, {
+  valid: ['store.set("rc_runs", runs);', 'db.get("rc_runs");', 'cache.set("a", 1);'],
+  invalid: [
+    { code: 'db.set("rc_runs", runs);', errors: [{ messageId: "seam" }] },
+    { code: "const { set } = db; set(k, v);", errors: [{ messageId: "seam" }] },
+  ],
+});
+
 tester.run("no-plugin-proxy-promise", rule("no-plugin-proxy-promise"), {
   valid: [
     'export const get = () => import("@capacitor/share").then(m => ({ plugin: m.Share }));',
@@ -300,7 +311,6 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/utils/f.ts", 'import { motion } from "framer-motion"; motion();'), "seams/css-only-animations"],
     [probe("src/utils/g.ts", "export const g = (plan: { goalSec: number }) => plan.goalSec;"), "seams/goal-from-settings"],
     [probe("src/utils/h.ts", "export const e = (r: { bestEfforts: unknown }) => r.bestEfforts;"), "seams/best-efforts-through-helpers"],
-    [probe("src/utils/i.ts", "export const re = /(?<=a)b/;"), "seams/no-regex-lookbehind"],
     [probe("src/utils/j.ts", "export const d = new Date().toISOString().slice(0, 10);"), "seams/no-iso-date-slice"],
     [probe("src/utils/j.test.ts", "export const d = new Date().toISOString().slice(0, 10);"), "seams/no-iso-date-slice"],
     [probe("src/utils/k.js", "export const a = 1;"), "local/forbid-file"],
@@ -315,7 +325,7 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/modals/Sheet.tsx", "declare const ModalOverlay: (p: { children: string }) => null; export const S = () => <ModalOverlay>x</ModalOverlay>;"), "local/modal-dismissable"],
     [probe("src/views/In.tsx", "declare const setV: (n: number) => void; export const I = () => <input onChange={e => setV(parseFloat(e.target.value) || 0)}/>;"), "local/no-parse-or-zero-in-onchange"],
     [probe("src/utils/dist.ts", "declare function haversineM(a: number, b: number): number; export let t = 0; t += haversineM(1, 2);"), "local/no-summed-haversine"],
-    [probe("src/utils/hr.ts", "export const s = (route: { stats: { hrSamples: unknown } }) => route.stats.hrSamples;"), "local/hr-samples-through-expand"],
+    [probe("src/utils/hr.ts", "export const s = (route: { stats: { hrSamples: unknown } }) => route.stats.hrSamples;"), "local/hr-samples-through-trace"],
     [probe("src/utils/db.ts", 'declare const admin: { from(t: string): { select(c: string): Promise<{ data: unknown; error: unknown }> } }; export async function f() { const { data } = await admin.from("t").select("id"); return data; }'), "local/supabase-check-error"],
     [probe("supabase/functions/y/index.mjs", 'export async function f(admin) { const { data } = await admin.rpc("x", {}); return data; }'), "local/supabase-check-error"],
     [probe("src/utils/warm.ts", 'import("./x");'), "local/dynamic-import-catch"],
@@ -330,6 +340,7 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("scripts/n.mjs", "export const a = undefinedThing;"), "eslint/no-undef"],
     [probe("src/RunningCoach.tsx", 'import { lazy } from "react"; export const C = lazy(() => import("./x"));'), "seams/lazy-through-surfaces"],
     [probe("src/utils/as.ts", 'declare const s: { from(t: string): unknown }; export const r = s.from("app_state");'), "seams/app-state-through-db"],
+    [probe("src/utils/sw2.ts", 'declare const db: { set(k: string, v: unknown): void }; db.set("rc_runs", []);'), "seams/store-writes-through-writer"],
     [probe("src/utils/px.ts", 'export const g = () => import("@capacitor/share").then(m => m.Share);'), "local/no-plugin-proxy-promise"],
     [probe("src/views/Ic.tsx", 'import { X } from "lucide-react"; export const I = () => <button><X/></button>;'), "local/icon-button-label"],
     [probe("src/utils/fp.ts", "export async function a() {}\nexport function b() { a(); }"), "typescript/no-floating-promises"],
@@ -359,6 +370,7 @@ describe(".oxlintrc.json seam rules", () => {
     [probe("src/lazySurfaces.ts", 'import { lazy } from "react"; export const C = lazy(() => import("./x"));'), "seams/lazy-through-surfaces"],
     [probe("src/modals/FooGate.tsx", 'import { lazy } from "react"; export const C = lazy(() => import("./x"));'), "seams/lazy-through-surfaces"],
     [probe("src/db.ts", 'declare const s: { from(t: string): unknown }; export const r = s.from("app_state");'), "seams/app-state-through-db"],
+    [probe("src/utils/sw3.test.ts", 'declare const db: { set(k: string, v: unknown): void }; db.set("rc_runs", []);'), "seams/store-writes-through-writer"],
     [probe("src/utils/url.test.ts", 'export const u = "javascript:alert(1)";'), "eslint/no-script-url"],
     [probe("src/utils/thrown.test.ts", 'export const f = () => { throw "x"; };'), "typescript/only-throw-error"],
     [probe("src/utils/fc.test.ts", 'import * as fc from "fast-check"; fc.assert(fc.property(fc.nat(), n => { if (n < 0) throw new Error("x"); }));'), "typescript/no-floating-promises"],

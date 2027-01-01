@@ -22,9 +22,17 @@
       "title": "Premium",
       "desc": "Ce que Premium ajoute, et ton abonnement."
     },
+    "widget": {
+      "title": "Widget d'écran d'accueil",
+      "desc": "Ta prochaine sortie, sur ton écran d'accueil."
+    },
     "help": {
       "title": "Aide et FAQ",
       "desc": "Comment l'app fonctionne, de ton plan aux prévisions de course."
+    },
+    "widgetIos": {
+      "title": "Widgets",
+      "desc": "Ta prochaine sortie, sur ton écran verrouillé ou ton écran d'accueil."
     }
   },
   "profile": {
@@ -319,5 +327,51 @@
     "confirmAll_one": "Arrêter de partager cette carte ? Son lien indiquera qu'elle n'est plus partagée. Les aperçus déjà envoyés restent dans ces conversations.",
     "confirmAll_other": "Arrêter de partager les {{count}} cartes ? Leurs liens indiqueront qu'elles ne sont plus partagées. Les aperçus déjà envoyés restent dans ces conversations.",
     "removedAll": "Toutes les cartes sont retirées"
+  },
+  "widget": {
+    "reminderNote": "Envie d'avoir ton plan sous les yeux sans notifications ? Va voir Réglages › Widget d'écran d'accueil.",
+    "intro": "Sur ton écran d'accueil. Pas besoin d'ouvrir l'appli, et rien à faire disparaître.",
+    "sizes": {
+      "small": "Petit",
+      "medium": "Moyen",
+      "large": "Grand"
+    },
+    "add": "Ajouter à l'écran d'accueil",
+    "addAnother": "En ajouter un autre",
+    "added": "Il est sur ton écran d'accueil.",
+    "manual": "Pour l'ajouter toi-même : appuie longuement sur un endroit vide de ton écran d'accueil, touche Widgets, cherche Running Coach, puis choisis le petit, le moyen ou le grand.",
+    "choose": "Choisis une taille",
+    "resize": "Appuie longuement sur un widget, puis fais glisser ses bords pour changer sa taille. Plus haut, il en montre plus.",
+    "headline": "Ta prochaine sortie, toujours sous les yeux",
+    "benefits": [
+      {
+        "title": "Il change tout seul chaque jour",
+        "body": "La sortie du jour, un jour de repos, ou une sortie que tu peux encore faire."
+      },
+      {
+        "title": "Un appui et c'est parti",
+        "body": "Il ouvre l'appli sur la sortie du jour."
+      },
+      {
+        "title": "Il reste bienveillant",
+        "body": "Si tu manques quelques sorties, il demande moins. Il ne tient jamais les comptes."
+      }
+    ],
+    "sizeHint": "Les plus grands en montrent plus, selon la place : un conseil, le bouton Démarrer, la suite.",
+    "introIos": "Sur ton écran verrouillé ou ton écran d'accueil. Pas besoin d'ouvrir l'appli, et rien à faire disparaître.",
+    "addedIos": "Il est sur ton iPhone.",
+    "howTitle": "Comment l'ajouter",
+    "steps": [
+      {
+        "title": "Sur ton écran verrouillé",
+        "body": "Appuie longuement sur ton écran verrouillé, touche Personnaliser, puis Écran verrouillé. Touche la zone sous l'horloge, choisis Running Coach, puis touche OK. Si la zone est pleine, retire d'abord un widget."
+      },
+      {
+        "title": "Sur ton écran d'accueil",
+        "body": "Appuie longuement sur un endroit vide. Touche Modifier, puis Ajouter un widget (sur un iPhone plus ancien, touche +). Cherche Running Coach, choisis une taille, touche Ajouter le widget, puis OK."
+      }
+    ],
+    "sizeHintIos": "Sur l'écran d'accueil, les grandes tailles en montrent plus : un conseil, le bouton pour démarrer, la suite. L'écran verrouillé affiche la version courte.",
+    "reminderNoteIos": "Envie d'avoir ton plan sous les yeux sans notifications ? Va voir Réglages › Widgets."
   }
 }

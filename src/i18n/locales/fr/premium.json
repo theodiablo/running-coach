@@ -15,13 +15,32 @@
   },
   "required": "Cette fonctionnalité est premium.",
   "page": {
+    "hero": {
+      "title": "Running Coach Premium",
+      "body": "Un coach qui suit ta semaine, et de quoi mieux préparer le jour J."
+    },
     "featuresTitle": "Ce que Premium ajoute",
     "features": {
-      "review": "Un bilan chaque semaine : ton coach lit ta semaine face au plan et propose au plus un ajustement.",
-      "coach": "Plus de conversations avec le coach chaque jour.",
-      "compare": "Comparer des périodes dans les stats, par exemple ce bloc d'entraînement avec le précédent.",
-      "pacing": "Un plan d'allure pour le jour J, avec les temps de passage pour ton objectif.",
-      "routes": "Des suggestions de boucles près de chez toi."
+      "review": {
+        "title": "Bilan de la semaine",
+        "body": "Ton coach lit ta semaine face au plan et propose au plus un ajustement."
+      },
+      "coach": {
+        "title": "Plus de coach",
+        "body": "Plus de conversations avec ton coach chaque jour."
+      },
+      "compare": {
+        "title": "Comparer des périodes",
+        "body": "Ce bloc d'entraînement face au précédent, dans les stats."
+      },
+      "pacing": {
+        "title": "Plan d'allure pour ta course",
+        "body": "L'allure à tenir et tes temps de passage au fil du parcours, pour finir dans ton objectif."
+      },
+      "routes": {
+        "title": "Idées de parcours",
+        "body": "Des suggestions de boucles près de chez toi."
+      }
     },
     "stillFree": "Tout ce dont tu as besoin pour t'entraîner reste gratuit.",
     "planLabel": "Choisis une formule",
@@ -32,6 +51,7 @@
     "perYear": "{{price}} par an",
     "perMonth": "{{price}} par mois",
     "perMonthEquivalent": "Soit {{price}} par mois.",
+    "save": "Économise {{pct}} %",
     "trial": {
       "day_one": "Commence par {{count}} jour offert.",
       "day_other": "Commence par {{count}} jours offerts.",

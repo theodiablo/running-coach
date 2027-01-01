@@ -1,5 +1,5 @@
 // The drawing vocabulary every share card shares: palette, type, small shapes and the footer.
-// docs/share-card.md ("Code layout"). No roundRect/letterSpacing: the iOS 15.4 floor has neither.
+// docs/share-card.md ("Code layout"). No roundRect/letterSpacing: see "Rendering" there.
 import { SHARE_ADDRESS } from "../constants";
 
 export const CARD_W = 360;

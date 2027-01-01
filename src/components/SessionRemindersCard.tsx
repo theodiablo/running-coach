@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Card } from "./ui/Card";
 import { BellRing } from "lucide-react";
-import { isAndroid, isNative } from "../native";
+import { isAndroid, isIos, isNative } from "../native";
+import { widgetSupported } from "../widget/homeWidget";
 import { INPUT_CLS, LABEL_CLS } from "../constants";
 import { fmt, ymd } from "../utils/format";
 import { DEFAULT_REMINDER_PREFS, nextReminderPreview, type ReminderContext } from "../utils/sessionReminders";
@@ -101,6 +102,8 @@ export function SessionRemindersCard({ settings, saveSettings, plan, reminderCtx
       </label>
       {stretch.denied && <p className="text-xs text-warn-fg leading-snug">{t("reminders.settings.denied")}</p>}
       {stretch.muted && <p className="text-xs text-warn-fg leading-snug">{t("stretch.remind.muted")}</p>}
+
+      {widgetSupported && <p className="text-xs text-fg-faint">{t(isIos ? "settings.widget.reminderNoteIos" : "settings.widget.reminderNote")}</p>}
 
       {showDisclosure && (
         <SessionReminderDisclosure onCancel={cancel} onAccept={accept}/>

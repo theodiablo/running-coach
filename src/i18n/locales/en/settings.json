@@ -22,9 +22,17 @@
       "title": "Premium",
       "desc": "What Premium adds, and your subscription."
     },
+    "widget": {
+      "title": "Home screen widget",
+      "desc": "Your next run, right on your home screen."
+    },
     "help": {
       "title": "Help & FAQ",
       "desc": "How the app works, from your plan to race predictions."
+    },
+    "widgetIos": {
+      "title": "Widgets",
+      "desc": "Your next run, on your lock screen or home screen."
     }
   },
   "profile": {
@@ -319,5 +327,51 @@
     "confirmAll_one": "Stop sharing this card? Its link will say it's no longer shared. Previews already sent stay in those chats.",
     "confirmAll_other": "Stop sharing all {{count}} cards? Their links will say they're no longer shared. Previews already sent stay in those chats.",
     "removedAll": "All cards removed"
+  },
+  "widget": {
+    "reminderNote": "Want your plan in view without notifications? See Settings › Home screen widget.",
+    "intro": "On your home screen. No need to open the app, and nothing to dismiss.",
+    "sizes": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "add": "Add to home screen",
+    "addAnother": "Add another",
+    "added": "It's on your home screen.",
+    "manual": "To add it yourself: touch and hold an empty spot on your home screen, tap Widgets, find Running Coach, then pick the small, medium or large one.",
+    "choose": "Choose a size",
+    "resize": "Touch and hold a widget, then drag its edges to resize it. A taller widget shows more.",
+    "headline": "Your next run, always in view",
+    "benefits": [
+      {
+        "title": "It changes by itself each day",
+        "body": "Today's run, a rest day, or a run you can still do."
+      },
+      {
+        "title": "One tap gets you going",
+        "body": "It opens the app on today's run."
+      },
+      {
+        "title": "It stays kind",
+        "body": "Miss a few runs and it asks for less. It never keeps score."
+      }
+    ],
+    "sizeHint": "Bigger sizes show more, as space allows: a tip, the Start button, what comes next.",
+    "introIos": "On your lock screen or your home screen. No need to open the app, and nothing to dismiss.",
+    "addedIos": "It's on your iPhone.",
+    "howTitle": "How to add it",
+    "steps": [
+      {
+        "title": "On your lock screen",
+        "body": "Touch and hold your lock screen, tap Customize, then Lock Screen. Tap the row under the clock, pick Running Coach, then tap Done. If the row is full, remove a widget first."
+      },
+      {
+        "title": "On your home screen",
+        "body": "Touch and hold an empty spot. Tap Edit, then Add Widget (on an older iPhone, tap +). Find Running Coach, pick a size, tap Add Widget, then Done."
+      }
+    ],
+    "sizeHintIos": "On the home screen, bigger sizes show more: a tip, the Start button, what comes next. The lock screen shows the short version.",
+    "reminderNoteIos": "Want your plan in view without notifications? See Settings › Widgets."
   }
 }

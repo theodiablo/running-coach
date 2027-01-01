@@ -1,0 +1,967 @@
+{
+  "v": 1,
+  "days": [
+    {
+      "date": "2026-03-09",
+      "state": "done",
+      "tint": "easy",
+      "label": "Today",
+      "title": "5.2 km",
+      "kind": "Your first run",
+      "phrase": "That's a run. See you Wednesday.",
+      "target": "home"
+    },
+    {
+      "date": "2026-03-10",
+      "state": "rest",
+      "tint": "rest",
+      "label": "Rest day",
+      "title": "That's training too.",
+      "kind": "Next: Wednesday · Easy run · 5 km",
+      "upcoming": [
+        {
+          "day": "Wed",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        },
+        {
+          "day": "Fri",
+          "text": "Long run · 5 km",
+          "tint": "long"
+        }
+      ],
+      "footer": "Week 1 of 1",
+      "target": "home"
+    },
+    {
+      "date": "2026-03-11",
+      "state": "run",
+      "tint": "easy",
+      "label": "Today",
+      "title": "5 km",
+      "kind": "Easy run",
+      "stats": [
+        {
+          "value": "You can chat",
+          "caption": "30 min"
+        }
+      ],
+      "effort": 2,
+      "phrase": "Slow enough to chat. That's the idea.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "upcoming": [
+        {
+          "day": "Fri",
+          "text": "Long run · 5 km",
+          "tint": "long"
+        },
+        {
+          "day": "Sun",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        }
+      ],
+      "footer": "Week 1 of 1",
+      "target": "home"
+    },
+    {
+      "date": "2026-03-12",
+      "state": "open",
+      "tint": "easy",
+      "label": "Still open",
+      "amber": true,
+      "title": "5 km",
+      "kind": "Easy run",
+      "stats": [
+        {
+          "value": "From Wednesday",
+          "caption": "Today works too."
+        }
+      ],
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "upcoming": [
+        {
+          "day": "Fri",
+          "text": "Long run · 5 km",
+          "tint": "long"
+        },
+        {
+          "day": "Sun",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        }
+      ],
+      "footer": "Week 1 of 1",
+      "target": "home"
+    },
+    {
+      "date": "2026-03-13",
+      "state": "run",
+      "tint": "long",
+      "label": "Today",
+      "title": "5 km",
+      "kind": "Long run",
+      "stats": [
+        {
+          "value": "You can chat",
+          "caption": "30 min"
+        }
+      ],
+      "effort": 2,
+      "phrase": "Long one today. Slow is the point.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "upcoming": [
+        {
+          "day": "Sun",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        },
+        {
+          "day": "Tue",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        }
+      ],
+      "footer": "Week 1 of 1",
+      "target": "home"
+    },
+    {
+      "date": "2026-03-14",
+      "state": "open",
+      "tint": "long",
+      "label": "Still open",
+      "amber": true,
+      "title": "5 km",
+      "kind": "Long run",
+      "stats": [
+        {
+          "value": "From Friday",
+          "caption": "Today works too."
+        }
+      ],
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "upcoming": [
+        {
+          "day": "Sun",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        },
+        {
+          "day": "Tue",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        }
+      ],
+      "footer": "Week 1 of 1",
+      "target": "home"
+    },
+    {
+      "date": "2026-03-15",
+      "state": "run",
+      "tint": "easy",
+      "label": "Today",
+      "title": "5 km",
+      "kind": "Easy run",
+      "stats": [
+        {
+          "value": "You can chat",
+          "caption": "30 min"
+        }
+      ],
+      "effort": 2,
+      "phrase": "Slow enough to chat. That's the idea.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "upcoming": [
+        {
+          "day": "Tue",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        },
+        {
+          "day": "Thu",
+          "text": "Easy run · 5 km",
+          "tint": "easy"
+        }
+      ],
+      "footer": "Week 1 of 1",
+      "target": "home"
+    },
+    {
+      "date": "2026-03-16",
+      "state": "small",
+      "tint": "plum",
+      "label": "Tuesday",
+      "title": "Just 15 minutes.",
+      "kind": "It still counts.",
+      "phrase": "You said: “Finish with my brother”.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-03-17",
+      "state": "small",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Just 15 minutes.",
+      "kind": "It still counts.",
+      "phrase": "You said: “Finish with my brother”.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-03-18",
+      "state": "small",
+      "tint": "plum",
+      "label": "Thursday",
+      "title": "Just 15 minutes.",
+      "kind": "It still counts.",
+      "phrase": "You said: “Finish with my brother”.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-03-19",
+      "state": "small",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Just 15 minutes.",
+      "kind": "It still counts.",
+      "phrase": "You said: “Finish with my brother”.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-03-20",
+      "state": "small",
+      "tint": "plum",
+      "label": "Saturday",
+      "title": "Just 15 minutes.",
+      "kind": "It still counts.",
+      "phrase": "You said: “Finish with my brother”.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-03-21",
+      "state": "small",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Just 15 minutes.",
+      "kind": "It still counts.",
+      "phrase": "You said: “Finish with my brother”.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-03-22",
+      "state": "comeback",
+      "line": "planFits",
+      "tint": "plum",
+      "label": "Today",
+      "title": "The plan fits around you.",
+      "kind": "Change it in two taps.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "date": "2026-03-23",
+      "state": "comeback",
+      "line": "stillYourPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Still your plan.",
+      "kind": "Two taps to fit it to this week.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "date": "2026-03-24",
+      "state": "comeback",
+      "line": "tooMuchPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Too much plan?",
+      "kind": "Make it lighter in two taps.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "date": "2026-03-25",
+      "state": "comeback",
+      "line": "nothingToCatchUp",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Nothing to catch up on.",
+      "kind": "Start from today.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-03-26",
+      "state": "comeback",
+      "line": "slowCounts",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Slow counts. So does slower.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-03-27",
+      "state": "comeback",
+      "line": "tenMinutes",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Ten minutes counts.",
+      "kind": "Walk some of it if you like.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-03-28",
+      "state": "comeback",
+      "line": "reason",
+      "tint": "plum",
+      "label": "Today",
+      "title": "You said: “Finish with my brother”.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-03-29",
+      "state": "comeback",
+      "line": "fiveOutFiveBack",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Five minutes out, five back.",
+      "kind": "That's the whole ask.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-03-30",
+      "state": "comeback",
+      "line": "tooMuchPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Too much plan?",
+      "kind": "Make it lighter in two taps.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "date": "2026-03-31",
+      "state": "comeback",
+      "line": "got15",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Got 15 minutes?",
+      "kind": "That is a real session.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-04-01",
+      "state": "comeback",
+      "line": "planFits",
+      "tint": "plum",
+      "label": "Today",
+      "title": "The plan fits around you.",
+      "kind": "Change it in two taps.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "date": "2026-04-02",
+      "state": "comeback",
+      "line": "oneRun",
+      "tint": "plum",
+      "label": "Today",
+      "title": "One run this week?",
+      "kind": "Any day that suits you.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-04-03",
+      "state": "comeback",
+      "line": "tenMinutes",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Ten minutes counts.",
+      "kind": "Walk some of it if you like.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-04-04",
+      "state": "comeback",
+      "line": "fiveOutFiveBack",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Five minutes out, five back.",
+      "kind": "That's the whole ask.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "date": "2026-04-05",
+      "state": "comeback",
+      "line": "slowCounts",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Slow counts. So does slower.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    }
+  ],
+  "afterFrom": "2026-04-06",
+  "after": [
+    {
+      "state": "comeback",
+      "line": "nothingToCatchUp",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Nothing to catch up on.",
+      "kind": "Start from today.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "slowWelcome",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Slow is welcome here.",
+      "kind": "Walking breaks too.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "shoesOn",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Shoes on. See what happens.",
+      "kind": "You can turn back at the corner.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "reason",
+      "tint": "plum",
+      "label": "Today",
+      "title": "You said: “Finish with my brother”.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "stillYourPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Still your plan.",
+      "kind": "Two taps to fit it to this week.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "state": "comeback",
+      "line": "planFits",
+      "tint": "plum",
+      "label": "Today",
+      "title": "The plan fits around you.",
+      "kind": "Change it in two taps.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "state": "comeback",
+      "line": "slowCounts",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Slow counts. So does slower.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "oneRun",
+      "tint": "plum",
+      "label": "Today",
+      "title": "One run this week?",
+      "kind": "Any day that suits you.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "slowWelcome",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Slow is welcome here.",
+      "kind": "Walking breaks too.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "stillYourPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Still your plan.",
+      "kind": "Two taps to fit it to this week.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "state": "comeback",
+      "line": "got15",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Got 15 minutes?",
+      "kind": "That is a real session.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "tooMuchPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Too much plan?",
+      "kind": "Make it lighter in two taps.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "state": "comeback",
+      "line": "tenMinutes",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Ten minutes counts.",
+      "kind": "Walk some of it if you like.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "nothingToCatchUp",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Nothing to catch up on.",
+      "kind": "Start from today.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "shoesOn",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Shoes on. See what happens.",
+      "kind": "You can turn back at the corner.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "reason",
+      "tint": "plum",
+      "label": "Today",
+      "title": "You said: “Finish with my brother”.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "fiveOutFiveBack",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Five minutes out, five back.",
+      "kind": "That's the whole ask.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "tenMinutes",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Ten minutes counts.",
+      "kind": "Walk some of it if you like.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "slowCounts",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Slow counts. So does slower.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "nothingToCatchUp",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Nothing to catch up on.",
+      "kind": "Start from today.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "reason",
+      "tint": "plum",
+      "label": "Today",
+      "title": "You said: “Finish with my brother”.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "fiveOutFiveBack",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Five minutes out, five back.",
+      "kind": "That's the whole ask.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "got15",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Got 15 minutes?",
+      "kind": "That is a real session.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "shoesOn",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Shoes on. See what happens.",
+      "kind": "You can turn back at the corner.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "tooMuchPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Too much plan?",
+      "kind": "Make it lighter in two taps.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "state": "comeback",
+      "line": "stillYourPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Still your plan.",
+      "kind": "Two taps to fit it to this week.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "state": "comeback",
+      "line": "planFits",
+      "tint": "plum",
+      "label": "Today",
+      "title": "The plan fits around you.",
+      "kind": "Change it in two taps.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "state": "comeback",
+      "line": "slowWelcome",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Slow is welcome here.",
+      "kind": "Walking breaks too.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "oneRun",
+      "tint": "plum",
+      "label": "Today",
+      "title": "One run this week?",
+      "kind": "Any day that suits you.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "planFits",
+      "tint": "plum",
+      "label": "Today",
+      "title": "The plan fits around you.",
+      "kind": "Change it in two taps.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "state": "comeback",
+      "line": "shoesOn",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Shoes on. See what happens.",
+      "kind": "You can turn back at the corner.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "slowWelcome",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Slow is welcome here.",
+      "kind": "Walking breaks too.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "tenMinutes",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Ten minutes counts.",
+      "kind": "Walk some of it if you like.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "got15",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Got 15 minutes?",
+      "kind": "That is a real session.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "slowCounts",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Slow counts. So does slower.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "oneRun",
+      "tint": "plum",
+      "label": "Today",
+      "title": "One run this week?",
+      "kind": "Any day that suits you.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "tooMuchPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Too much plan?",
+      "kind": "Make it lighter in two taps.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "state": "comeback",
+      "line": "reason",
+      "tint": "plum",
+      "label": "Today",
+      "title": "You said: “Finish with my brother”.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "fiveOutFiveBack",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Five minutes out, five back.",
+      "kind": "That's the whole ask.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "nothingToCatchUp",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Nothing to catch up on.",
+      "kind": "Start from today.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "stillYourPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Still your plan.",
+      "kind": "Two taps to fit it to this week.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "state": "comeback",
+      "line": "slowCounts",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Slow counts. So does slower.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "slowWelcome",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Slow is welcome here.",
+      "kind": "Walking breaks too.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "nothingToCatchUp",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Nothing to catch up on.",
+      "kind": "Start from today.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "fiveOutFiveBack",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Five minutes out, five back.",
+      "kind": "That's the whole ask.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "tenMinutes",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Ten minutes counts.",
+      "kind": "Walk some of it if you like.",
+      "cta": "Start run",
+      "ctaTarget": "start",
+      "target": "start"
+    },
+    {
+      "state": "comeback",
+      "line": "tooMuchPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Too much plan?",
+      "kind": "Make it lighter in two taps.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    },
+    {
+      "state": "comeback",
+      "line": "stillYourPlan",
+      "tint": "plum",
+      "label": "Today",
+      "title": "Still your plan.",
+      "kind": "Two taps to fit it to this week.",
+      "cta": "Change my plan",
+      "ctaTarget": "changePlan",
+      "target": "changePlan"
+    }
+  ]
+}

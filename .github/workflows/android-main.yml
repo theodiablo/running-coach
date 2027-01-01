@@ -49,8 +49,8 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # Capacitor 8 CLI requires Node >= 22.
-          node-version: 22
+          # Capacitor 9 CLI requires Node >= 24.
+          node-version: 24
           check-latest: true
           cache: npm
 
@@ -92,3 +92,8 @@ jobs:
       - name: Build debug APK and release bundle (seed cache)
         working-directory: android
         run: ./gradlew assembleDebug bundleRelease
+
+      # After the build (and the APK upload): a Robolectric download hiccup must not block either.
+      - name: Android unit tests
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest

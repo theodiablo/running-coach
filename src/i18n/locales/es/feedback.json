@@ -1,10 +1,9 @@
 {
   "button": "Comentarios",
   "aria": "Enviar comentarios",
-  "badge": "Beta",
   "intro": {
     "title": "Cuéntanos qué no funciona",
-    "body": "Running Coach está en beta y eres una de las pocas personas que lo usa con un entrenamiento real. Si algo falla, confunde o simplemente molesta, este botón llega directamente a nosotros.",
+    "body": "Si algo falla, confunde o simplemente molesta, este botón llega directamente a nosotros.",
     "start": "Entendido"
   },
   "compose": {
@@ -26,10 +25,10 @@
   },
   "coachmark": {
     "title": "¿Viste algo raro?",
-    "body": "Este botón está aquí por la beta. Púlsalo cuando quieras para contarnos qué no funciona."
+    "body": "Pulsa este botón cuando quieras para contarnos qué no funciona."
   },
   "settingsRow": "Enviar comentarios",
-  "settingsHint": "Running Coach está en beta. Cuéntanos qué no funciona.",
+  "settingsHint": "Cuéntanos qué no funciona.",
   "sent": "Gracias, lo recibimos.",
   "error": "No se pudo enviar. Inténtalo de nuevo en un momento."
 }

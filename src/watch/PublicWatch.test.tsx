@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, act, waitFor, fireEvent, within } from "@testing-library/react";
 import PublicWatch from "./PublicWatch";
 import type { WatchResult } from "../live/shareLink";
-import { PLAY_STORE_URL, TESTFLIGHT_BETA_URL } from "../constants";
+import { APP_STORE_URL, PLAY_STORE_URL } from "../constants";
 import { FOLLOW_KEY } from "../live/followList";
 
 // The public watch page is the one surface a stranger sees, and it has two jobs
@@ -74,6 +74,19 @@ describe("PublicWatch", () => {
     render(<PublicWatch token={TOKEN} />);
 
     expect(await screen.findByText("40 m")).toBeInTheDocument();
+  });
+
+  it("says the runner hasn't set off yet, and never calls that silence a lost signal", async () => {
+    const t0 = Date.now() - 600_000;
+    fetchLiveWatch.mockResolvedValue({ kind: "live", run: run({
+      updated_at: new Date(t0).toISOString(), points: [[1, 2, t0 - 60_000, 100], [1.0001, 2, t0, 104]],
+      stats: { km: 0, durationSec: 0, elevation: 0, avgPace: 0, curPace: 0, waiting: true },
+    }) });
+    render(<PublicWatch token={TOKEN} />);
+
+    expect(await screen.findByText(/Waiting for the start · Updated 10 min ago/)).toBeInTheDocument();
+    expect(screen.getByText("0:00")).toBeInTheDocument();
+    expect(screen.queryByText(/signal may have dropped/i)).toBeNull();
   });
 
   it("gives one answer for every flavour of 'nothing here'", async () => {
@@ -205,8 +218,7 @@ describe("PublicWatch", () => {
 
     const play = screen.getByRole("link", { name: "Get it on Google Play" });
     expect(play.getAttribute("href")).toBe(`${PLAY_STORE_URL}&utm_source=live_share&utm_medium=watch_page&utm_campaign=race_link&utm_content=idle`);
-    expect(screen.getByRole("link", { name: /Get it on iPhone/ })).toHaveAttribute("href", TESTFLIGHT_BETA_URL);
-    expect(screen.getByText("Be a beta tester")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Get it on iPhone" })).toHaveAttribute("href", APP_STORE_URL);
     // Same page whether or not the viewer is signed in, and the token is the
     // run's only guard: it must not ride out in any link.
     for (const a of screen.getAllByRole("link")) expect(a.getAttribute("href")).not.toContain(TOKEN);
@@ -250,7 +262,7 @@ describe("PublicWatch", () => {
       expect(screen.getByText("120 m")).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Start my plan, free" })).toHaveAttribute("href", WEB());
       expect(screen.getByRole("link", { name: "Get it on Google Play" }).getAttribute("href")).toContain("utm_content=ended");
-      expect(screen.getByRole("link", { name: /Get it on iPhone/ })).toHaveAttribute("href", TESTFLIGHT_BETA_URL);
+      expect(screen.getByRole("link", { name: "Get it on iPhone" })).toHaveAttribute("href", APP_STORE_URL);
       // The card replaces the pinned row and both header pills; Follow moves under the card.
       expect(screen.queryByRole("button", { name: /Get the app/ })).toBeNull();
       expect(screen.queryByText("Get it")).toBeNull();
@@ -258,12 +270,13 @@ describe("PublicWatch", () => {
       expect(screen.queryByRole("button", { name: "Follow" })).toBeNull();
     });
 
-    it("sends an iPhone to the web plan first, with the beta underneath", async () => {
+    it("sends an iPhone visitor to the App Store first, with the browser as a text link", async () => {
       as(UA.iphone);
       ended();
       render(<PublicWatch token={TOKEN} />);
-      expect(await screen.findByRole("link", { name: "Start my plan, free" })).toHaveAttribute("href", WEB());
-      expect(screen.getByRole("link", { name: /Get it on iPhone/ })).toBeInTheDocument();
+      expect(await screen.findByRole("link", { name: "Get the app, free" })).toHaveAttribute("href", APP_STORE_URL);
+      expect(screen.getByRole("link", { name: "Or start your plan in the browser" })).toHaveAttribute("href", WEB());
+      expect(screen.queryByRole("link", { name: "Start my plan, free" })).toBeNull();
       expect(screen.queryByRole("link", { name: "Get it on Google Play" })).toBeNull();
     });
 

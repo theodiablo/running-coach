@@ -3,7 +3,7 @@
 // Content problems answer 200 (Garmin would redeliver them forever); our own failures answer 500 so it does redeliver.
 // Staging is idempotent. Docs: docs/integrations-garmin.md.
 
-import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
+import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.121.0";
 import { readNotification, canExportActivities } from "../_shared/garmin/activity.ts";
 
 const WEBHOOK_SECRET = Deno.env.get("GARMIN_WEBHOOK_SECRET");
