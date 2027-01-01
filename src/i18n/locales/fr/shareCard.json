@@ -9,8 +9,9 @@
   },
   "photo": {
     "label": "Photo",
-    "hint": "Derrière la carte. Elle reste sur ton téléphone et n'apparaît que dans l'image que tu partages.",
+    "hint": "En fond de la carte. Ta photo reste sur ton téléphone et n'apparaît que dans l'image que tu partages.",
     "selfie": "Prendre un selfie",
+    "take": "Prendre une photo",
     "choose": "Choisir une photo",
     "remove": "Retirer",
     "failed": "Impossible d'ouvrir cette photo"
@@ -90,7 +91,7 @@
   "copyLink": "Copier le lien",
   "linkCopied": "Lien copié",
   "linkCopyFailed": "Impossible de copier le lien",
-  "privacyNote": "Pour ta vie privée, le tracé laisse de côté les premières et les dernières centaines de mètres.",
+  "privacyNote": "Pour ta vie privée, le tracé ne montre pas les quelques centaines de mètres du début et de la fin.",
   "wholeNote": "Le tracé est dessiné en entier, départ et arrivée compris.",
   "cheers_one": "1 encouragement",
   "cheers_other": "{{count}} encouragements",
@@ -326,7 +327,7 @@
     "ready": "Ton lien est prêt. Appuie sur Partager pour l'envoyer.",
     "readyImage": "Appuie sur Partager pour envoyer l'image sans le lien.",
     "disclosure": "Toute personne qui a le lien peut voir cette carte tant que tu ne la retires pas.",
-    "disclosureRoute": "Toute personne qui a le lien peut voir cette carte tant que tu ne la retires pas. Le départ et l'arrivée sont masqués, mais le parcours peut quand même montrer ton quartier.",
+    "disclosureRoute": "Toute personne qui a le lien peut voir cette carte tant que tu ne la retires pas. Les quelques centaines de mètres du début et de la fin ne sont pas tracées, mais le parcours peut quand même montrer ton quartier.",
     "disclosureRouteFull": "Toute personne qui a le lien peut voir cette carte tant que tu ne la retires pas. Elle montre tout le parcours, départ et arrivée compris.",
     "disclosureHr": "Elle affiche ta fréquence cardiaque.",
     "unavailable": "Impossible de créer le lien. Vérifie ta connexion et réessaie.",

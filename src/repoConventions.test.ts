@@ -49,3 +49,13 @@ describe("docs stay current", () => {
     expect(tracked("docs/*.md").filter(f => !claude.includes(`\`${f}\``))).toEqual([]);
   });
 });
+
+describe("the share card's camera button on Android", () => {
+  const manifest = readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
+
+  // docs/share-card.md ("Photo"): the query lets the WebView find a camera app; CAMERA would add a prompt.
+  it("can see a camera app, and asks for no camera permission", () => {
+    expect(manifest).toMatch(/<queries>[\s\S]*android\.media\.action\.IMAGE_CAPTURE[\s\S]*<\/queries>/);
+    expect(manifest).not.toContain("android.permission.CAMERA");
+  });
+});

@@ -462,8 +462,12 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
   within 10 minutes, 20 a day and 1000 live per account, 2000 a day overall,
   `image/png` + `nosniff`, Report, and the switch.
 - **The route**: no start, finish or scale is stored, and the stored shape
-  is the PNG's line. Its two loose ends sit a few hundred metres of path from
-  the start and finish, as in the PNG.
+  is the PNG's line: trimmed, its two loose ends sit a few hundred metres of
+  path from the start and finish; whole (a race, or the switch off), it runs
+  from the true start to the true finish, which the link's hint says.
+- **Whole, then trimmed.** Each card as drawn gets its own page, so a run
+  shared whole and later trimmed leaves the whole page up until the runner
+  removes it (Settings → Account → Shared run cards).
 - **A trimmed route from home, up indefinitely.** The image share already
   shows it; the page adds a URL with no end. The **Add a link** switch's hint on a
   route card with the route on says "Anyone with the link can see this card
@@ -506,7 +510,7 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
 
 "**Sharing a run card as a link.** If you choose *Share as a link*, we keep
 what the card says (its figures, labels, the date, and the route line as drawn
-on it, start and finish hidden), never the run itself, its location data or
+on it, its ends left out unless the card shows the whole route), never the run itself, its location data or
 your name, so the link can draw the card. We also keep the card's image for 30
 days so chat apps can show it as the link's preview; after that the preview is
 a general one and the link still shows the card. Anyone with the link can see
@@ -552,15 +556,13 @@ turn the page into "no longer shared".
 1. **Core and serializer**: create `supabase/functions/_shared/shareCard.ts`
    (token, allowlist, per-field rules, brand list, `validatePublicCard`, PNG
    chunk check, `cardPageHtml`, edition-label port, rate helpers),
-   `src/share/publicCard.ts` (re-clip, normalisation), `drawRoutePaths` in
+   `src/share/publicCard.ts` (rounding, normalisation), `drawRoutePaths` in
    `src/share/drawCard.ts`; tests `publicCard.test.ts` (keys in en/fr/es,
    planted attacks rejected, `--`/`--:--`, "10.2 km", "12 s", v1 fixtures
    draw, PNG fixtures from Chrome, Android WebView and WKWebView accepted and
    crafted ones refused) and `publicCard.property.test.ts` (every generated
    `cardView` validates; `drawCard` on a recording context issues the same
-   ops for a view and its round trip except the mask clip and the re-clipped
-   path ends; the page's route pixels are a subset of the builder's, the
-   `routeMask.pixel.test.ts` way); edit `src/i18n/index.ts`, `format.ts`
+   ops for a view and its round trip except the rounded path points); edit `src/i18n/index.ts`, `format.ts`
    (locale-taking date and day name).
 2. **Migration**: tables, triggers, checks, RLS, grants,
    `app_config.share_links`, purge + `pg_cron`, `admin_metrics()`

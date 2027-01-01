@@ -191,7 +191,7 @@ function ground(ctx: Ctx, photo: CanvasImageSource | null | undefined, color: st
 const PILL_ON_PHOTO = "rgba(11,18,32,0.72)";
 
 // The route card over a photo: the line moves bottom left so the picture keeps the frame.
-function drawRoutePhotoCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
+function drawRoutePhotoCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>, scale: number) {
   const { t, model } = v;
   ground(ctx, v.photo, INK, 0.18);
   shade(ctx, 0, 150, 0.6, 0);
@@ -210,8 +210,9 @@ function drawRoutePhotoCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) 
     ctx.scale(PHOTO_ROUTE_SCALE, PHOTO_ROUTE_SCALE);
     // A soft dark halo, so the line holds on a bright picture.
     ctx.shadowColor = "rgba(11,18,32,0.55)";
-    ctx.shadowBlur = 10;
-    drawRoutePaths(ctx, v.shape.paths);
+    // A blur is in device pixels, whatever the transform; unclipped, so the halo is not cut at the box.
+    ctx.shadowBlur = 8 * scale;
+    strokePaths(ctx, v.shape.paths);
     ctx.restore();
   }
 
@@ -358,7 +359,7 @@ function drawWeekCard(ctx: Ctx, v: Extract<CardView, { style: "week" }>) {
 export function drawCard(ctx: Ctx, view: CardView, scale = 1) {
   ctx.save();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  if (view.style === "route") (view.photo ? drawRoutePhotoCard : drawRouteCard)(ctx, view);
+  if (view.style === "route") { if (view.photo) drawRoutePhotoCard(ctx, view, scale); else drawRouteCard(ctx, view); }
   else if (view.style === "number") drawNumberCard(ctx, view);
   else drawWeekCard(ctx, view);
   ctx.restore();

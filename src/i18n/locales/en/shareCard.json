@@ -9,8 +9,9 @@
   },
   "photo": {
     "label": "Photo",
-    "hint": "Behind the card. It stays on your phone and is only in the image you share.",
+    "hint": "Goes behind the card. Your photo stays on your phone and is only in the image you share.",
     "selfie": "Take a selfie",
+    "take": "Take a photo",
     "choose": "Choose a photo",
     "remove": "Remove",
     "failed": "That photo couldn't be opened"
@@ -326,8 +327,8 @@
     "ready": "Your link is ready. Tap Share to send it.",
     "readyImage": "Tap Share to send the image without the link.",
     "disclosure": "Anyone with the link can see this card until you remove it.",
-    "disclosureRoute": "Anyone with the link can see this card until you remove it. Start and finish are hidden, but the route can still show your area.",
-    "disclosureRouteFull": "Anyone with the link can see this card until you remove it. It shows the whole course, start and finish included.",
+    "disclosureRoute": "Anyone with the link can see this card until you remove it. The first and last few hundred metres are left out, but the route can still show your area.",
+    "disclosureRouteFull": "Anyone with the link can see this card until you remove it. It shows the whole route, start and finish included.",
     "disclosureHr": "It shows your heart rate.",
     "unavailable": "Couldn't create the link. Check your connection and try again.",
     "limitDay": "You've made {{count}} links today. Try again tomorrow.",

@@ -226,5 +226,10 @@
         <intent>
             <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
         </intent>
+        <!-- The share card's "Take a photo": without it the WebView finds no camera app and
+             opens the file picker instead. No CAMERA permission: docs/share-card.md ("Photo"). -->
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
     </queries>
 </manifest>

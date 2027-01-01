@@ -7,7 +7,9 @@ import type { Run, SettingsState } from "../types";
 import { shareClosed, shareHandedOff, shareOpened } from "../share/shareEvents";
 import { shareImage } from "../share/shareImage";
 import { drawCard } from "../share/drawCard";
+import { loadPhoto } from "../share/photo";
 
+vi.mock("../share/photo", async (orig) => ({ ...(await orig<typeof import("../share/photo")>()), loadPhoto: vi.fn() }));
 vi.mock("../share/fonts", () => ({ loadCardFonts: () => Promise.resolve() }));
 vi.mock("../share/shareEvents", () => ({ shareOpened: vi.fn(), shareHandedOff: vi.fn(), shareClosed: vi.fn() }));
 vi.mock("../share/drawCard", async (orig) => ({ ...(await orig<typeof import("../share/drawCard")>()), drawCard: vi.fn() }));
@@ -73,8 +75,8 @@ describe("ShareCardSheet", () => {
     expect(screen.queryByText(/leaves out the first and last/)).toBeNull();
   });
 
-  const route = (type: string) => render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type, km: 8, durationSec: 2800, source: "gps" }} runs={[]} plan={null}
-    settings={settings} participations={[]} points={loop} onClose={vi.fn()} />);
+  const route = (type: string, showToast = vi.fn()) => render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type, km: 8, durationSec: 2800, source: "gps" }} runs={[]} plan={null}
+    settings={settings} participations={[]} points={loop} showToast={showToast} onClose={vi.fn()} />);
   const whole = "The whole line is drawn, start and finish included.";
 
   it("starts a race whole, and the runner can still hide its ends", () => {
@@ -95,12 +97,56 @@ describe("ShareCardSheet", () => {
     expect(screen.queryByRole("button", { name: "Hide start and finish" })).toBeNull();
   });
 
+  it("draws the line the switch asks for, not only its note", async () => {
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
+    route("EASY");
+    const drawn = () => (vi.mocked(drawCard).mock.lastCall?.[1] as { shape?: { masked: boolean } } | undefined)?.shape?.masked;
+    await waitFor(() => expect(drawn()).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: /Hide start and finish/ }));
+    await waitFor(() => expect(drawn()).toBe(false));
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
+  });
+
+  it("puts a picked photo behind the card, and Remove takes it off", async () => {
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
+    const canvas = document.createElement("canvas");
+    vi.mocked(loadPhoto).mockResolvedValue(canvas);
+    route("EASY");
+    fireEvent.change(screen.getByTestId("photo-pick"), { target: { files: [new File(["x"], "me.jpg", { type: "image/jpeg" })] } });
+    await screen.findByRole("button", { name: "Remove" });
+    await waitFor(() => expect(vi.mocked(drawCard).mock.lastCall?.[1].photo).toBe(canvas));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(vi.mocked(drawCard).mock.lastCall?.[1].photo).toBeNull());
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
+  });
+
+  it("drops a photo whose decode lands after Remove", async () => {
+    let land!: (c: HTMLCanvasElement) => void;
+    vi.mocked(loadPhoto).mockResolvedValueOnce(document.createElement("canvas")).mockReturnValueOnce(new Promise(r => { land = r; }));
+    route("EASY");
+    const pick = () => fireEvent.change(screen.getByTestId("photo-pick"), { target: { files: [new File(["x"], "me.jpg")] } });
+    pick();
+    await screen.findByRole("button", { name: "Remove" });
+    pick();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await act(async () => { land(document.createElement("canvas")); });
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  });
+
+  it("says so when a photo can't be opened", async () => {
+    vi.mocked(loadPhoto).mockRejectedValue(new Error("decode"));
+    const showToast = vi.fn();
+    route("EASY", showToast);
+    fireEvent.change(screen.getByTestId("photo-pick"), { target: { files: [new File(["x"], "me.heic")] } });
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("That photo couldn't be opened", "err"));
+  });
+
   it("offers a photo behind every style, and says it stays on the phone", () => {
     route("EASY");
     for (const chip of ["Route", "Number"]) {
       fireEvent.click(screen.getByRole("button", { name: chip }));
       expect(screen.getByRole("button", { name: "Choose a photo" })).toBeInTheDocument();
-      expect(screen.getByText(/It stays on your phone and is only in the image you share/)).toBeInTheDocument();
+      expect(screen.getByText(/Your photo stays on your phone and is only in the image you share/)).toBeInTheDocument();
     }
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Photo" })).toBeNull();

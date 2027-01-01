@@ -4,7 +4,7 @@ import { Flag, ShieldCheck } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 import { currentLang } from "../i18n";
-import { isNative } from "../native";
+import { isAndroid, isNative } from "../native";
 import { loadPhoto } from "../share/photo";
 import { cheersLine } from "../share/cardModel";
 import type { CardStyle } from "../share/cardModel";
@@ -53,13 +53,23 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const pickRef = useRef<HTMLInputElement>(null);
   const shootRef = useRef<HTMLInputElement>(null);
+  const photoSeq = useRef(0);
   const takesSelfie = isNative || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
+  // Android's camera app picks its own lens: `capture="user"` is ignored there.
+  const selfieLabel = isAndroid ? "shareCard.photo.take" : "shareCard.photo.selfie";
   const onPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     // Emptied so picking the same file again still fires.
     e.target.value = "";
-    if (file) void loadPhoto(file).then(setPhoto, () => showToast?.(t("shareCard.photo.failed"), "err"));
+    if (!file) return;
+    // Only the latest pick lands: a slow decode must not undo a later pick or a Remove.
+    const seq = ++photoSeq.current;
+    void loadPhoto(file).then(
+      c => { if (seq === photoSeq.current) setPhoto(c); },
+      () => { if (seq === photoSeq.current) showToast?.(t("shareCard.photo.failed"), "err"); },
+    );
   };
+  const removePhoto = () => { photoSeq.current++; setPhoto(null); };
   const [showRoute, setShowRoute] = useState(true);
   // Null until the runner touches it: trimmed, except a race. Offered only when both lines exist.
   const [trimPick, setTrim] = useState<boolean | null>(null);
@@ -213,9 +223,9 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
             </div>
             <div className="flex flex-wrap gap-2">
               {/* A desktop browser ignores `capture` and would open the same file dialog twice. */}
-              {takesSelfie && <Button variant="outline" size="sm" onClick={() => shootRef.current?.click()}>{t("shareCard.photo.selfie")}</Button>}
+              {takesSelfie && <Button variant="outline" size="sm" onClick={() => shootRef.current?.click()}>{t(selfieLabel)}</Button>}
               <Button variant="outline" size="sm" onClick={() => pickRef.current?.click()}>{t("shareCard.photo.choose")}</Button>
-              {photo && <Button variant="ghost" size="sm" onClick={() => setPhoto(null)}>{t("shareCard.photo.remove")}</Button>}
+              {photo && <Button variant="ghost" size="sm" onClick={removePhoto}>{t("shareCard.photo.remove")}</Button>}
             </div>
             <input ref={pickRef} type="file" accept="image/*" className="hidden" onChange={onPhoto} data-testid="photo-pick" />
             <input ref={shootRef} type="file" accept="image/*" capture="user" className="hidden" onChange={onPhoto} />

@@ -288,5 +288,6 @@ describe("isRaceRun", () => {
     expect(isRaceRun({ ...none, run })).toBe(false);
     expect(isRaceRun({ ...none, run, participations: [{ editionId: "e", status: "wishlist", runId: "r1" }] })).toBe(false);
     expect(isRaceRun({ ...none, run: { ...run, id: undefined as never }, participations: [{ editionId: "e", status: "done" }] })).toBe(false);
+    expect(isRaceRun({ ...none, run, session: { id: "s", date: "2026-05-10", type: "RACE", desc: "", km: 10, pace: 0, done: false } })).toBe(false);
   });
 });

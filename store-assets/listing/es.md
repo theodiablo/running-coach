@@ -57,7 +57,7 @@ Envía un solo enlace a tus amigos y tu familia. Te siguen en directo en un mapa
 • Insignias amables que premian la constancia, nunca rachas frágiles
 
 🖼️ COMPARTE TUS LOGROS
-Convierte un entrenamiento, una insignia, tus estadísticas o tu año entero en una tarjeta cuidada. Tu recorrido se dibuja como una línea, sin la salida ni la llegada, para que tu casa siga siendo privada.
+Convierte un entrenamiento, una insignia, tus estadísticas o tu año entero en una tarjeta cuidada. Tu recorrido se dibuja como una línea, y puedes dejar fuera unos cientos de metros al principio y al final.
 
 🧘 ESTIRAMIENTOS PARA CORREDORES
 Rutinas guiadas para después de entrenar y para el día siguiente a una tirada larga, con temporizador e ilustraciones claras. Gratis, como todo lo que necesitas para entrenar.
@@ -159,7 +159,7 @@ UN PROGRESO QUE SE VE
 • Insignias amables que premian la constancia, nunca rachas frágiles
 
 COMPARTE TUS LOGROS
-Convierte un entrenamiento, una insignia, tus estadísticas o tu año entero en una tarjeta cuidada. Tu recorrido se dibuja como una línea, sin la salida ni la llegada, para que tu casa siga siendo privada.
+Convierte un entrenamiento, una insignia, tus estadísticas o tu año entero en una tarjeta cuidada. Tu recorrido se dibuja como una línea, y puedes dejar fuera unos cientos de metros al principio y al final.
 
 ESTIRAMIENTOS PARA CORREDORES
 Rutinas guiadas para después de entrenar y para el día siguiente a una tirada larga, con temporizador e ilustraciones claras. Gratis, como todo lo que necesitas para entrenar.

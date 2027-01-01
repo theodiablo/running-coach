@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import i18next from "i18next";
 import en from "../i18n/locales/en";
@@ -126,6 +126,18 @@ describe.each(["en", "fr", "es"])("cards over a photo in %s", (lng) => {
       for (const d of texts) {
         const left = d.align === "right" ? d.x - d.w : d.align === "center" ? d.x - d.w / 2 : d.x;
         expect({ style: view.style, s: d.s, ok: left >= 0 && left + d.w <= CARD_W + 0.5 }).toEqual({ style: view.style, s: d.s, ok: true });
+      }
+    }
+  });
+
+  it("draw the photo, and only when there is one", () => {
+    const photo = createCanvas(1080, 1920) as unknown as CanvasImageSource;
+    for (const view of views(tFor(lng))) {
+      for (const p of [photo, null]) {
+        const { ctx } = instrumented();
+        const drawImage = vi.spyOn(ctx, "drawImage");
+        drawCard(ctx, { ...view, photo: p });
+        expect(drawImage.mock.calls.some(c => c[0] === photo)).toBe(!!p);
       }
     }
   });

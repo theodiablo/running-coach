@@ -15,7 +15,7 @@ the card itself above the button and waits for the runner,
 `docs/run-celebration.md`) and in the run detail (`RunDetailModal`). It opens a
 **share builder**: a live preview of
 the card, three style chips, a few switches, and one **Share** button that
-hands a 1080×1920 PNG to the OS share sheet (or downloads it on a desktop browser
+hands a 1080×1920 image (PNG; JPEG with a photo) to the OS share sheet (or downloads it on a desktop browser
 that can't share files).
 
 | Style | Chip | Shows |
@@ -139,7 +139,7 @@ change it.
 
 **Brand mark**: the same polyline-and-dot mark as the header, drawn as a path.
 
-**Privacy of the file**: a canvas PNG has no EXIF and no location. The card
+**Privacy of the file**: a canvas export (PNG or JPEG) has no EXIF and no location. The card
 shows the **date only** (decided): the canvas's start time ("8:14") is left
 out, because a time of day on a public story tells strangers the runner's
 routine.
@@ -332,8 +332,13 @@ not a style of its own.
   - Week: the photo under a 62% scrim, the week panel translucent; same layout.
 - **The photo never leaves the device.** `loadPhoto` (`photo.ts`) decodes the
   picked file, crops it centred to 9:16 at the export size (1080×1920) into a
-  canvas once, and that canvas is all the builder keeps. No upload, no
-  storage, nothing in the blob. The row's hint says so.
+  canvas once, and that canvas is all the builder keeps. No upload, nothing
+  in the blob. The row's hint says so. What stays on the phone: the composed
+  `run-<date>.jpg` in the app cache, and on Android the camera's original
+  shot, which Capacitor writes to the app's own `files/Pictures` and never
+  deletes (not backed up: `allowBackup="false"`). Cleaning those up is open.
+- **Only the latest pick lands** (`photoSeq`): a slow decode must not undo a
+  later pick or Remove.
 - **No public page.** A `/c/` page stores parameters, never pixels
   (`docs/share-link.md`), so **Add a link** is not offered while a photo is on.
 - **JPEG, not PNG**, while a photo is on (`renderCardExport(draw,
@@ -341,9 +346,10 @@ not a style of its own.
   to encode and to carry across the bridge.
 - **Picking, per platform. None of this has been seen on a device yet.**
   - Two hidden file inputs, both `accept="image/*"`: a plain one behind
-    "Choose a photo", one with `capture="user"` behind "Take a selfie". The
-    selfie button shows in the shells and on touch browsers only (`(pointer:
-    coarse)`): a desktop browser ignores `capture`.
+    "Choose a photo", one with `capture="user"` behind "Take a selfie"
+    ("Take a photo" in the Android shell, below). The camera button shows in
+    the shells and on touch browsers only (`(pointer: coarse)`): a desktop
+    browser ignores `capture`.
   - iOS (WKWebView): `capture` opens the camera directly; the plain input
     shows the system menu (library, camera, files). The camera needs
     `NSCameraUsageDescription` in `Info.plist` (added): without it the app is
@@ -351,10 +357,20 @@ not a style of its own.
     resources"). iOS asks for camera access the first time, with that text.
   - Android: Capacitor's `BridgeWebChromeClient.onShowFileChooser` opens the
     system picker for the plain input, and for a `capture` input launches
-    `ACTION_IMAGE_CAPTURE` into the app's FileProvider. It asks for the CAMERA
-    permission only when the manifest declares it (`isMediaCaptureSupported`);
-    ours does not, so there is no prompt and **the manifest must not gain
-    CAMERA** without revisiting this.
+    `ACTION_IMAGE_CAPTURE` into the app's FileProvider. Three rules from its
+    source:
+    - It falls back to the file picker, silently, when `resolveActivity`
+      finds no camera app, and on Android 11+ the app only sees one through
+      a `<queries>` entry for `android.media.action.IMAGE_CAPTURE` (package
+      visibility). The manifest declares it; `repoConventions.test.ts` pins it.
+    - It asks for the CAMERA permission only when the manifest declares it
+      (`isMediaCaptureSupported`); ours does not, so there is no prompt and
+      **the manifest must not gain CAMERA** without revisiting this (same
+      test).
+    - It passes no lens: `capture="user"` is ignored and the camera app opens
+      on the lens it last used. Hence "Take a photo" there, not "selfie".
+    - The WebView cannot decode HEIC: a HEIC picked from the gallery ends in
+      the "couldn't be opened" toast.
   - No photos permission on either platform: the system picker hands over the
     one file chosen.
 
@@ -827,8 +843,8 @@ Unit tests (`.ts` suites in the node environment, no jsdom):
       `@napi-rs/canvas`. It has prebuilt binaries and needs no browser or
       system libraries. **This is a new dev-only dependency, added in PR 1**,
       and never shipped in the bundle.
-    - Its clip semantics follow the same Skia engine as Chrome and Android
-      WebView. WebKit is covered by the by-hand check on iOS.
+    - It draws with the same Skia engine as Chrome and Android WebView.
+      WebKit is covered by the by-hand check on iOS.
   - `simplify` receives lat/lng tuples, never projected metres (a fixture
     whose result is checked in point count and against `perpM` tolerance);
   - gaps stay breaks;
