@@ -67,9 +67,11 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const wordsOpen = style === "route" && (editingWords || !!wordsDraft);
   const editWords = () => {
     if (!wordsOpen) setEditingWords(true);
-    else if (wordsDraft) wordsRef.current?.focus();
-    else setEditingWords(false);
+    else if (words) wordsRef.current?.focus();
+    else { setWords(""); setEditingWords(false); }
   };
+  // An empty box doesn't follow the runner to another style and back: it would grab focus from a chip tap.
+  const pickStyle = (s: CardStyle) => { setStyle(s); if (!words) { setWords(""); setEditingWords(false); } };
   const takesSelfie = isNative || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
   // Android's camera app picks its own lens: `capture="user"` is ignored there.
   const selfieLabel = isAndroid ? "shareCard.photo.take" : "shareCard.photo.selfie";
@@ -249,7 +251,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
         <div role="group" aria-label={t("shareCard.styleGroup")}
           className="grid gap-2" style={{ gridTemplateColumns: `repeat(${offered.length}, minmax(0, 1fr))` }}>
           {offered.map(s => (
-            <Chip key={s} size="md" on={style === s} onClick={() => setStyle(s)}>
+            <Chip key={s} size="md" on={style === s} onClick={() => pickStyle(s)}>
               {t(`shareCard.styles.${s}`)}
             </Chip>
           ))}

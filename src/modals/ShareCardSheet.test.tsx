@@ -116,8 +116,15 @@ describe("ShareCardSheet", () => {
     route("EASY");
     const last = () => vi.mocked(drawCard).mock.lastCall?.[1];
     expect(screen.queryByLabelText("Your own phrase")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Write your own phrase" }));
+    const pencil = screen.getByRole("button", { name: "Write your own phrase" });
+    fireEvent.click(pencil);
     expect(screen.getByLabelText("Your own phrase")).toHaveFocus();
+    // Empty, it survives losing focus (the switches under it must not jump), and the pencil closes it.
+    fireEvent.blur(screen.getByLabelText("Your own phrase"));
+    expect(screen.getByLabelText("Your own phrase")).toBeInTheDocument();
+    fireEvent.click(pencil);
+    expect(screen.queryByLabelText("Your own phrase")).toBeNull();
+    fireEvent.click(pencil);
     fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: "  Behobia, at last  \n\nwith Ane\nand Jon\nand more" } });
     await waitFor(() => expect(last()?.words).toBe("Behobia, at last\nwith Ane\nand Jon"));
     // Losing focus keeps the box; the pencil closes it only once it is empty.
@@ -129,6 +136,9 @@ describe("ShareCardSheet", () => {
     expect(last()?.words).toBeUndefined();
     expect(screen.queryByLabelText("Your own phrase")).toBeNull();
     expect(screen.queryByRole("button", { name: "Write your own phrase" })).toBeNull();
+    // Words follow the runner back to Route, without taking focus from the chip.
+    fireEvent.click(screen.getByRole("button", { name: "Route" }));
+    expect(screen.getByLabelText("Your own phrase")).not.toHaveFocus();
   });
 
   it("puts a picked photo behind the card, and Remove takes it off", async () => {

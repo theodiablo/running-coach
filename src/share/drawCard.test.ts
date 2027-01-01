@@ -1,3 +1,4 @@
+import { ellipsize } from "./cardChrome";
 import { describe, it, expect, beforeAll, vi } from "vitest";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import i18next from "i18next";
@@ -148,10 +149,17 @@ describe.each(["en", "fr", "es"])("cards over a photo in %s", (lng) => {
   it("end an overlong phrase in one ellipsis, never half an emoji", () => {
     const route = views(tFor(lng)).find(v => v.style === "route")!;
     const { ctx, texts } = instrumented();
-    drawCard(ctx, { ...route, words: "word ".repeat(30) + "\nmore\n" + "🏃".repeat(40) });
-    const cut = texts.filter(d => d.s.endsWith("…"));
-    expect(cut.length).toBeGreaterThan(0);
-    for (const d of cut) expect(d.s).not.toMatch(/……|[\uD800-\uDBFF]…$/);
+    const cut = (words: string) => {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, { ...route, words });
+      return texts.filter(d => d.s.endsWith("…"));
+    };
+    const spilt = cut("word ".repeat(30) + "\nmore");
+    expect(spilt.length).toBeGreaterThan(0);
+    for (const d of spilt) expect(d.s).not.toMatch(/……/);
+    // Measured in UTF-16 units, so a cut by unit would stop inside the pair.
+    const byUnit = { measureText: (t: string) => ({ width: t.length }) } as unknown as CanvasRenderingContext2D;
+    expect(ellipsize(byUnit, "🏃🏃🏃", 4)).toBe("🏃…");
   });
 
   it("draw the photo, and only when there is one", () => {
