@@ -13,8 +13,8 @@ export function ShareCardPreview({ width, onOpen, ...source }: SharePreviewProps
   const height = (width * CARD_H) / CARD_W;
   const { t } = useTranslation();
   const tf: TFn = (key, vars) => t(key, vars ?? {});
-  const { input, masked, indoor, preselected } = useCardInput(source);
-  const view = cardView(input, preselected, masked, indoor, DEFAULT_TOGGLES, tf);
+  const { input, shape, indoor, preselected } = useCardInput(source);
+  const view = cardView(input, preselected, shape, indoor, DEFAULT_TOGGLES, tf);
   const [fontsReady, setFontsReady] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 

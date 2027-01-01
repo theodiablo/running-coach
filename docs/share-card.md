@@ -326,13 +326,36 @@ switched on).
    within 180° of the one before), so the bounding box, the simplifier, the
    projection and the mask all see a route crossing the antimeridian as one
    piece.
-4. **Hide around start and finish**, **always**, with no switch: a **radius mask**,
-   not an end trim. Nothing is drawn within 300 m of the start point *or* the
-   finish point, **wherever it falls in the run**.
+4. **Hide around start and finish**, with no switch, on every run but a race
+   (below): a **radius mask**, not an end trim. Nothing is drawn within the
+   hidden radius of the start point *or* the finish point, **wherever it falls
+   in the run**.
+   - **The radius is 300 m when that costs little, and narrows when it would
+     hide the run** (maintainer, 2027-01-01: a 4.8 km course passing its start
+     five times kept a third of its line, which no longer showed the run).
+     `MASK_STEPS_M` (300, 250, 200, 150) is tried widest first, and the first
+     step leaving at least `MIN_KEPT_SHARE` (75%) of the line is kept; when none
+     does, the narrowest (150 m). Most runs (a loop from the door, a
+     point-to-point) keep the full 300 m. The step depends only on the trace, so
+     both entry points still draw the same card. `RouteShape.maskM` carries it
+     for the builder's note. The figures below say 300 m; at a narrower step
+     they scale with it.
+   - **A race is drawn whole** (maintainer, 2027-01-01): its course is public
+     and its start is a start line, not a door. `isRaceRun` (`cardModel.ts`) is
+     the one definition: a run typed Race, a run that settled a race session
+     (on the finish screen, the session the recorder was opened from), or a run
+     a finished race points at (`participation.runId`). `cardView` then asks
+     `routeShape` for `mask: false`; `drawRouteLine` strokes it with the box
+     clip only, and a published card stores the whole paths. The builder's note
+     becomes `shareCard.raceNote` and the link hint
+     `shareCard.link.disclosureRouteFull`, so nothing claims a hidden start. A
+     runner who typed a run from home as a race gets it whole: the note says
+     so, and **Show the route** is still there.
    - **The circles are offset.** Each visible piece of line ends on a
      circle's edge, so with an exact circle, three line ends (a lap or loop
-     from the door) give its centre. So each circle's centre moves 100 to
-     150 m off the true point in a random direction, and its radius becomes
+     from the door) give its centre. So each circle's centre moves a third to a
+     half of the hidden radius (100 to 150 m at 300 m) off the true point in a
+     random direction, and its radius becomes
      300 m plus that offset: every point within 300 m of the true start is
      still inside. The offset is seeded by the trace's exact start and finish
      coordinates: the finish screen and the run detail draw the same card,
@@ -383,26 +406,26 @@ switched on).
      a short loop around the block), A isn't offered. The 200 m is summed
      from the kept legs in projected metres. It is only a gate for drawing,
      never a distance shown to anyone, so it doesn't compete with the one
-     distance definition. A is never drawn without the mask.
+     distance definition. Only a race is drawn without the mask.
    - No start or finish dots: they would sit on the edge of the hidden circle
      and point at its centre.
    - The builder says so under the Route preview, in one line with a shield
      icon (`shareCard.privacyNote`: "For your privacy, the line leaves out
-     300 m around where you started and finished."). It shows only while a
+     300 m around where you started and finished.", with the radius actually used). It shows only while a
      route is drawn, so no other style claims a mask it doesn't need.
    - **Why no switch** (maintainer, 2026-11-26): the card has no map, but a
      recognisable shape can still be laid over one, and most runs start at a
      front door. Hiding can't be turned off, so the builder has one control
      fewer and no unsafe option.
    - **What the copy may claim**, should a line ever explain it: "The line
-     leaves out 300 m around where you started and finished." That is exactly
-     what it does.
+     leaves out {{m}} m around where you started and finished." That is exactly
+     what it does, so the figure is the step used, never a fixed 300.
    - **What it doesn't hide**, and the copy doesn't imply it does:
      - a place the route passes that is neither start nor finish (a run that
        started from work passes home mid-run);
      - a recognisable route shape;
-     - a place within ~450 m of home, deduced from the offset circle's
-       position.
+     - a place within ~450 m of home (~225 m at the narrowest step), deduced
+       from the offset circle's position.
 
      Any copy about it says "start and finish", never "your home".
 5. **Fit** to the route box (308×300 design px), centred, uniform scale, with

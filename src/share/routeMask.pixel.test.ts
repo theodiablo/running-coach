@@ -13,7 +13,7 @@ function render(start: XY, finish: XY, r: number) {
   const down = (c: XY): XY[] => [[c[0], ROUTE_BOX.y], [c[0], ROUTE_BOX.y + ROUTE_BOX.h]];
   const shape: RouteShape = {
     paths: [across(start), down(start), across(finish), down(finish)],
-    start, finish, masked: true, maskRadiusPx: r, keptM: 1000, keptPoints: 8,
+    start, finish, masked: true, maskRadiusPx: r, maskM: 300, keptM: 1000, keptPoints: 8,
   };
   drawRouteLine(ctx, shape);
   const alphaAt = (x: number, y: number) => ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data[3];
@@ -44,4 +44,12 @@ describe.each<[string, XY, XY]>([
   it("still paints the line outside them", () => {
     expect(alphaAt(ROUTE_BOX.x + 6, start[1])).toBeGreaterThan(0);
   });
+});
+
+it("a race's unmasked line is drawn through its start", () => {
+  const canvas = createCanvas(360, 640);
+  const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
+  const start: XY = [110, 180];
+  drawRouteLine(ctx, { paths: [[start, [250, 260]]], start, finish: [250, 260], masked: false, maskRadiusPx: null, maskM: null, keptM: 1000, keptPoints: 2 });
+  expect(ctx.getImageData(start[0], start[1], 1, 1).data[3]).toBeGreaterThan(0);
 });

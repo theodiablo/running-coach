@@ -36,9 +36,11 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 // Paths clear of both circles by half a stroke, so no stroke or round cap reaches in; 0.1 card px.
 function reclip(shape: RouteShape): { paths: XY[][] } | null {
-  if (!shape.masked || shape.maskRadiusPx == null) return null;
+  if (shape.masked && shape.maskRadiusPx == null) return null;
   const paths: XY[][] = [];
-  for (const path of clipOutsideCircles(shape.paths, [shape.start, shape.finish], shape.maskRadiusPx + ROUTE_STROKE / 2)) {
+  // A race's whole course has no circles to clear.
+  const clear = shape.masked ? clipOutsideCircles(shape.paths, [shape.start, shape.finish], shape.maskRadiusPx! + ROUTE_STROKE / 2) : shape.paths;
+  for (const path of clear) {
     const pts: XY[] = [];
     for (const [x, y] of path) {
       const p: XY = [round1(x), round1(y)];

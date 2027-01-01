@@ -95,7 +95,8 @@ type PublicCard = { v: 1; locale: "en" | "fr" | "es"; source: string | null; che
   `drawRouteLine`: box clip only, no circle clip); `fromPublicCard` hands it
   `{paths, preclipped: true}`, which `drawCard` dispatches on. The builder's PNG is
   unchanged. What remains is what the PNG already shows: a line in a box, with
-  two gaps.
+  two gaps. A race's card has no circles (`docs/share-card.md`, "A race is
+  drawn whole"): its paths are stored as drawn, start and finish included.
 - **Dropped** since nothing needs them: `keptM`, `keptPoints`, `masked`,
   `WeekDay.date`, `dayLabels` (derived from the runner's locale on the page),
   and the week model's `stats` (`runFigure`/`runLine` carry what is drawn).
@@ -474,7 +475,8 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
   shows it; the page adds a URL with no end. The **Add a link** switch's hint on a
   route card with the route on says "Anyone with the link can see this card
   until you remove it. Start and finish are hidden, but the route can still
-  show your area." (the route switch sits right above); other cards,
+  show your area." (the route switch sits right above); a race's whole
+  course, "It shows the whole course, start and finish included."; other cards,
   the first sentence; and when heart rate is on, "It shows your heart rate."
   is added. Run detail shows "Shared as a link" for as long as it is.
 - **New public door, no ids or coordinates**: security review (opus) before

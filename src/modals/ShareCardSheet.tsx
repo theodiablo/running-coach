@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ShieldCheck } from "lucide-react";
+import { Flag, ShieldCheck } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 import { currentLang } from "../i18n";
@@ -45,7 +45,7 @@ const idOf = (o: object | null | undefined) => {
 export function ShareCardSheet({ entry, run, runs, plan, settings, participations, points, session, showToast, onOpenSharedCards, onClose }: ShareCardProps) {
   const { t } = useTranslation();
   const tf: TFn = (key, vars) => t(key, vars ?? {});
-  const { input, masked, indoor, offered, preselected } = useCardInput({ run, runs, plan, settings, participations, points, session });
+  const { input, shape, indoor, offered, preselected } = useCardInput({ run, runs, plan, settings, participations, points, session });
   const [picked, setStyle] = useState<CardStyle>(preselected);
   const style = offered.includes(picked) ? picked : preselected;
   const [showRoute, setShowRoute] = useState(true);
@@ -74,17 +74,18 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
 
   // Counted against the style offered at open, even if a late trace changes the pre-selection.
   const [openedWith] = useState(preselected);
-  const view: CardView = cardView(input, style, masked, indoor, { showRoute, showPace, showHr, showCheers }, tf);
+  const view: CardView = cardView(input, style, shape, indoor, { showRoute, showPace, showHr, showCheers }, tf);
 
   const summary = cardSummary(view, tf);
   const routeOn = view.style === "route" && view.showRoute && !!view.shape;
+  const NoteIcon = shape?.masked ? ShieldCheck : Flag;
   // Only where Share opens a sheet: a download drops the text, so a page made there would reach no one.
   const linkAvailable = linksOn && !!run.id && opensShareSheet();
   const hrShown = view.model.stats.some(st => st.label.key === "shareCard.stat.hr");
 
   const fileName = `run-${run.date}.png`;
   // Everything the exported pixels depend on; the trace's identity stands in for its shape.
-  const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(masked), summary].join("|");
+  const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(shape), summary].join("|");
 
   const linkNoticeFor = (r: LinkPublish): { key: string; text: string; total?: boolean } | null => {
     if (r.status === "published") return null;
@@ -168,10 +169,10 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
           {ready?.key === prepKey && <Notice tone="info" live className="mb-2">{t(ready.linked ? "shareCard.link.ready" : "shareCard.link.readyImage")}</Notice>}
         </>
       )}
-      note={view.style === "route" && view.showRoute && view.shape && (
+      note={routeOn && shape && (
         <p className="flex items-start justify-center gap-1.5 text-xs text-fg-muted text-center">
-          <ShieldCheck size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
-          {t("shareCard.privacyNote")}
+          <NoteIcon size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
+          {shape.masked ? t("shareCard.privacyNote", { m: shape.maskM }) : t("shareCard.raceNote")}
         </p>
       )}
       chips={(
@@ -194,7 +195,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
           {indoor && !!run.hr && <CardToggle label={t("shareCard.toggles.hr")} hint={t("shareCard.toggles.hrHint")} on={showHr} onChange={setShowHr} />}
           {linkAvailable && (
             <CardToggle label={t("shareCard.link.toggle")} on={addLink} onChange={setAddLink}
-              hint={t(routeOn ? "shareCard.link.disclosureRoute" : "shareCard.link.disclosure") + (hrShown ? " " + t("shareCard.link.disclosureHr") : "")} />
+              hint={t(!routeOn ? "shareCard.link.disclosure" : shape?.masked ? "shareCard.link.disclosureRoute" : "shareCard.link.disclosureRouteFull") + (hrShown ? " " + t("shareCard.link.disclosureHr") : "")} />
           )}
         </div>
       )}

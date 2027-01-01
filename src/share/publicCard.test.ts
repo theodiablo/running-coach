@@ -91,6 +91,18 @@ const card = (style: CardStyle, o: Parameters<typeof build>[1] = {}): PublicCard
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 const ok = (c: unknown) => validatePublicCard(c).ok;
 
+describe("a race's whole course", () => {
+  it("is published as drawn, start included, and passes the validator", () => {
+    const { view, input } = build("route");
+    const whole = routeShapeWithTruth(loop as never, { box: ROUTE_BOX, mask: false, strokePx: ROUTE_STROKE })!;
+    const stored = toPublicCard({ ...view, shape: whole.shape } as typeof view, input, "en");
+    expect(ok(stored)).toBe(true);
+    if (stored.style !== "route" || !stored.shape) throw new Error("no route");
+    const near = stored.shape.paths.flat().some(([x, y]) => Math.hypot(x - whole.trueStart[0], y - whole.trueStart[1]) < 1);
+    expect(near).toBe(true);
+  });
+});
+
 describe("the allowlist", () => {
   it.each(LOCALES)("every key a card may carry resolves in %s", (lng) => {
     const inst = i18next.createInstance();

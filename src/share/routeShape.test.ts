@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { routeShape, routeShapeWithTruth, clipOutsideCircles, MASK_M, OFFSET_MIN_M, OFFSET_MAX_M } from "./routeShape";
+import { routeShape, routeShapeWithTruth, clipOutsideCircles, MASK_M, MASK_STEPS_M, MIN_KEPT_SHARE, OFFSET_MIN, OFFSET_MAX } from "./routeShape";
 import type { RouteShape, XY } from "./routeShape";
 import type { TrackPointOrGap } from "../utils/geo";
 
@@ -77,8 +77,8 @@ describe("routeShape: the start/finish mask", () => {
     const t = routeShapeWithTruth(pts, opts)!;
     for (const [centre, truth] of [[t.shape.start, t.trueStart], [t.shape.finish, t.trueFinish]] as const) {
       const offM = Math.hypot(centre[0] - truth[0], centre[1] - truth[1]) / t.pxPerM;
-      expect(offM).toBeGreaterThanOrEqual(OFFSET_MIN_M - 1e-6);
-      expect(offM).toBeLessThanOrEqual(OFFSET_MAX_M + 1e-6);
+      expect(offM).toBeGreaterThanOrEqual(MASK_M * OFFSET_MIN - 1e-6);
+      expect(offM).toBeLessThanOrEqual(MASK_M * OFFSET_MAX + 1e-6);
       expect(nearestPaint(t.shape, truth)).toBeGreaterThanOrEqual(MASK_M * t.pxPerM - 1e-6);
     }
     expect(routeShape(pts, opts)).toEqual(t.shape);
@@ -87,6 +87,36 @@ describe("routeShape: the start/finish mask", () => {
     const other = routeShapeWithTruth(moved, opts)!;
     const dir = (c: XY, p: XY) => Math.atan2(c[1] - p[1], c[0] - p[0]);
     expect(Math.abs(dir(other.shape.start, other.trueStart) - dir(t.shape.start, t.trueStart))).toBeGreaterThan(0.01);
+  });
+
+  // A compact figure of eight from its middle: every pass crosses the start.
+  const eight = trace(path([[0, 0], [250, 500], [0, 800], [-250, 500], [0, 0], [250, -500], [0, -800], [-250, -500], [0, 0]]));
+
+  it("hides the full 300 m when that costs little of the line", () => {
+    const t = routeShapeWithTruth(trace(path([[0, 0], [3000, 0], [3000, 2000], [0, 2000], [0, 0]])), { box: BOX, mask: true, strokePx: STROKE })!;
+    expect(t.shape.maskM).toBe(MASK_M);
+    expect(t.shape.keptM).toBeGreaterThan(MIN_KEPT_SHARE * 10000);
+  });
+
+  it("narrows the mask on a route that keeps passing its start, never below the last step", () => {
+    const t = routeShapeWithTruth(eight, { box: BOX, mask: true, strokePx: STROKE })!;
+    const floor = MASK_STEPS_M[MASK_STEPS_M.length - 1]!;
+    expect(t.shape.maskM).toBeLessThan(MASK_M);
+    expect(t.shape.maskM).toBeGreaterThanOrEqual(floor);
+    // Whatever it settled on is still hidden around the true points.
+    for (const truth of [t.trueStart, t.trueFinish]) {
+      expect(nearestPaint(t.shape, truth)).toBeGreaterThanOrEqual(t.shape.maskM! * t.pxPerM - 1e-6);
+    }
+    const wide = 2 * (MASK_M * (1 + OFFSET_MAX));
+    expect(t.shape.keptM).toBeGreaterThan(3880 - 2 * wide);
+  });
+
+  it("settles on the widest step that leaves enough of the line", () => {
+    const t = routeShapeWithTruth(eight, { box: BOX, mask: true, strokePx: STROKE })!;
+    const whole = routeShape(eight, { box: BOX, mask: false, strokePx: STROKE })!.keptM;
+    // One narrower step would not have been needed, or this is the floor.
+    const atFloor = t.shape.maskM === MASK_STEPS_M[MASK_STEPS_M.length - 1];
+    expect(atFloor || t.shape.keptM >= MIN_KEPT_SHARE * whole * 0.97).toBe(true);
   });
 
   it("leaves a pass near a point that is neither start nor finish drawn", () => {
@@ -118,6 +148,7 @@ describe("routeShape: the start/finish mask", () => {
   it("draws the dots, not the mask, with the switch off", () => {
     const s = routeShape(trace(path([[0, 0], [2000, 0], [2000, 2000]])), { box: BOX, mask: false, strokePx: STROKE })!;
     expect(s.maskRadiusPx).toBeNull();
+    expect(s.maskM).toBeNull();
     expect(nearestPaint(s, s.start)).toBeLessThan(0);
   });
 });

@@ -73,6 +73,13 @@ describe("ShareCardSheet", () => {
     expect(screen.queryByText(/leaves out 300 m/)).toBeNull();
   });
 
+  it("draws a race whole and says so instead of claiming a hidden start", () => {
+    render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type: "RACE", km: 8, durationSec: 2800, source: "gps" }} runs={[]} plan={null}
+      settings={settings} participations={[]} points={loop} onClose={vi.fn()} />);
+    expect(screen.getByText("A race course is public, so the whole line is drawn.")).toBeInTheDocument();
+    expect(screen.queryByText(/leaves out/)).toBeNull();
+  });
+
   it("hides the pace switch for an indoor session", () => {
     setup({ id: "i", date: ymd, type: "OTHER", km: 0, durationSec: 2700, activity: "bike" });
     expect(screen.queryByRole("button", { name: "Show pace" })).toBeNull();

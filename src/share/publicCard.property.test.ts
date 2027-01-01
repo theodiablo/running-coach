@@ -256,7 +256,7 @@ describe("a card and its stored round trip", () => {
     const pt = fc.tuple(fc.double({ min: ROUTE_BOX.x, max: ROUTE_BOX.x + ROUTE_BOX.w, noNaN: true }), fc.double({ min: ROUTE_BOX.y, max: ROUTE_BOX.y + ROUTE_BOX.h, noNaN: true }));
     await fc.assert(fc.property(fc.array(fc.array(pt, { minLength: 2, maxLength: 6 }), { minLength: 1, maxLength: 5 }), pt, pt, fc.integer({ min: 8, max: 60 }), (paths, start, finish, r) => {
       const { view, input } = build(PLAIN_ROUTE);
-      const shape = { paths, start, finish, masked: true, maskRadiusPx: r, keptM: 1000, keptPoints: 10 };
+      const shape = { paths, start, finish, masked: true, maskRadiusPx: r, maskM: 300, keptM: 1000, keptPoints: 10 };
       const stored = toPublicCard({ ...view, shape, showRoute: true } as CardView, input, "en");
       if (stored.style !== "route" || !stored.shape) return;
       const canvas = createCanvas(360, 640);

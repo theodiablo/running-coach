@@ -126,9 +126,10 @@ function strokePaths(ctx: Ctx, paths: XY[][]) {
   }
 }
 
-// A public card never draws an unmasked route: no mask, no line.
+// Unmasked is a race's whole course (cardView); every other line is clipped clear of its circles.
 export function drawRouteLine(ctx: Ctx, shape: RouteShape) {
-  if (!shape.masked || shape.maskRadiusPx == null) return;
+  if (!shape.masked) return drawRoutePaths(ctx, shape.paths);
+  if (shape.maskRadiusPx == null) return;
   ctx.save();
   clipOutsideMask(ctx, ROUTE_BOX, [shape.start, shape.finish], shape.maskRadiusPx);
   strokePaths(ctx, shape.paths);

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
-import { cardStyles, cheersLine, numberModel, routeModel, statsFor, weekModel, headlineEffort } from "./cardModel";
+import { cardStyles, cheersLine, isRaceRun, numberModel, routeModel, statsFor, weekModel, headlineEffort } from "./cardModel";
 import type { CardInput } from "./cardModel";
 import { buildPlan } from "../utils/plan";
 import { buildOpenPlan } from "../utils/openPlan";
@@ -271,5 +271,22 @@ describe("cheersLine", () => {
   it("leaves the pre-selection alone", () => {
     const base = input({ hasRoute: true });
     expect(cardStyles({ ...base, run: { ...base.run, cheers: 40 } }).preselected).toBe(cardStyles(base).preselected);
+  });
+});
+
+describe("isRaceRun", () => {
+  const run: Run = { id: "r1", date: "2026-05-03", type: "EASY", km: 10, durationSec: 3000 };
+  const none = { plan: null, participations: [] };
+
+  it("is a run typed as a race, or one a finished race points at", () => {
+    expect(isRaceRun({ ...none, run: { ...run, type: "RACE" } })).toBe(true);
+    expect(isRaceRun({ ...none, run, participations: [{ editionId: "e", status: "done", runId: "r1" }] })).toBe(true);
+    expect(isRaceRun({ ...none, run, session: { id: "s", date: run.date, type: "RACE", desc: "", km: 10, pace: 0, done: false } })).toBe(true);
+  });
+
+  it("is not an ordinary run, nor one a wishlist race merely names", () => {
+    expect(isRaceRun({ ...none, run })).toBe(false);
+    expect(isRaceRun({ ...none, run, participations: [{ editionId: "e", status: "wishlist", runId: "r1" }] })).toBe(false);
+    expect(isRaceRun({ ...none, run: { ...run, id: undefined as never }, participations: [{ editionId: "e", status: "done" }] })).toBe(false);
   });
 });

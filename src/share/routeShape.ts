@@ -6,11 +6,15 @@ import type { TrackPointOrGap } from "../utils/geo";
 export type XY = [number, number];
 export type Box = { x: number; y: number; w: number; h: number };
 
-export const MASK_M = 300;
-// Each circle's centre moves this far off the true point (fixed per trace), so the
-// line ends on its edge point at a spot that isn't the start.
-export const OFFSET_MIN_M = 100;
-export const OFFSET_MAX_M = 150;
+// Hidden around start and finish: the widest of these that still leaves MIN_KEPT_SHARE
+// of the line, else the narrowest. docs/share-card.md ("Route").
+export const MASK_STEPS_M = [300, 250, 200, 150] as const;
+export const MASK_M = MASK_STEPS_M[0];
+export const MIN_KEPT_SHARE = 0.75;
+// Each circle's centre moves this share of the hidden radius off the true point (fixed
+// per trace), so the line ends on its edge point at a spot that isn't the start.
+export const OFFSET_MIN = 1 / 3;
+export const OFFSET_MAX = 1 / 2;
 // Below this much drawn line the route style isn't offered. Not a point count:
 // a straight street simplifies to two points.
 export const MIN_KEPT_M = 200;
@@ -29,6 +33,8 @@ export type RouteShape = {
   masked: boolean;
   // The circles' radius in card pixels (the canvas clip); null when unmasked.
   maskRadiusPx: number | null;
+  // Metres hidden around the true start and finish; null when unmasked.
+  maskM: number | null;
   keptM: number;
   keptPoints: number;
 };
@@ -189,21 +195,30 @@ export function routeShapeWithTruth(points: TrackPointOrGap[] | null | undefined
   const pad = opts.strokePx / 2 + 2;
   let segs = simplified.segs.filter(s => s.length >= 2);
   let centres: XY[] = [start, finish];
-  let radiusM = MASK_M;
+  let radiusM = 0;
+  let maskM: number | null = null;
   if (opts.mask) {
     // Seeded by the exact start and finish: the same trace always gets the same offsets
     // (re-sharing can't average them out), and nobody without those points can recompute them.
     const real = realPoints(points);
     const rnd = seeded([real[0]!, real[real.length - 1]!].map(p => `${Number(p[0])},${Number(p[1])}`).join(";"));
-    const off = OFFSET_MIN_M + (OFFSET_MAX_M - OFFSET_MIN_M) * rnd();
-    centres = [start, finish].map((c): XY => { const a = rnd() * 2 * Math.PI; return [c[0] + off * Math.cos(a), c[1] + off * Math.sin(a)]; });
-    // Every point within 300 m of the true start stays inside its shifted circle.
-    radiusM = off + MASK_M;
+    const share = OFFSET_MIN + (OFFSET_MAX - OFFSET_MIN) * rnd();
+    const angles = [rnd() * 2 * Math.PI, rnd() * 2 * Math.PI];
+    const whole = lengthOf(segs);
+    let first: XY[][] = [];
+    for (const m of MASK_STEPS_M) {
+      const off = m * share;
+      centres = [start, finish].map((c, i): XY => [c[0] + off * Math.cos(angles[i]!), c[1] + off * Math.sin(angles[i]!)]);
+      // Every point within `m` of the true start stays inside its shifted circle.
+      radiusM = off + m;
+      maskM = m;
+      first = clipOutsideCircles(segs, centres, radiusM);
+      if (lengthOf(first) >= MIN_KEPT_SHARE * whole) break;
+    }
+    if (!first.length) return null;
     // The stroke paints half its width past the centre line: widen the circles by
     // that much at the final scale. Enlarging only shrinks the kept box (scale up),
     // so one refit is enough for the bound to hold.
-    const first = clipOutsideCircles(segs, centres, radiusM);
-    if (!first.length) return null;
     segs = clipOutsideCircles(segs, centres, radiusM + (opts.strokePx / 2) / fitScale(first, opts.box, pad));
   }
   const keptPoints = segs.reduce((n, s) => n + s.length, 0);
@@ -220,6 +235,7 @@ export function routeShapeWithTruth(points: TrackPointOrGap[] | null | undefined
       start: px(centres[0]!), finish: px(centres[1]!),
       masked: opts.mask,
       maskRadiusPx: opts.mask ? radiusM * scale : null,
+      maskM,
       keptM, keptPoints,
     },
     trueStart: px(start), trueFinish: px(finish), pxPerM: scale,
