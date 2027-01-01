@@ -453,3 +453,62 @@ describe("LoginScreen — Apple's native sheet", () => {
     expect(signInWithOAuth).not.toHaveBeenCalled();
   });
 });
+
+// docs/captcha.md: each email request must be able to carry a token, or turning the switch on locks that door.
+describe("LoginScreen — captcha", () => {
+  const refused = { data: {}, error: Object.assign(new Error("captcha protection"), { code: "captcha_failed", status: 400 }) };
+  const pass = async () => {
+    const frame = await screen.findByTitle<HTMLIFrameElement>("Security check");
+    const post = vi.spyOn(frame.contentWindow!, "postMessage").mockImplementation(() => {});
+    fireEvent.load(frame);
+    const port = (post.mock.calls[0] as unknown as [unknown, string, MessagePort[]])[2][0]!;
+    port.postMessage({ type: "token", token: "tok" });
+    await vi.waitFor(() => expect(screen.queryByTitle("Security check")).toBeNull());
+    port.close();
+  };
+
+  it("signs in with the token", async () => {
+    signInWithPassword.mockResolvedValueOnce(refused);
+    render(<LoginScreen />);
+    type();
+    fireEvent.click(submitButton());
+    await pass();
+    expect(signInWithPassword).toHaveBeenLastCalledWith({ email: "runner@example.com", password: STRONG, options: { captchaToken: "tok" } });
+  });
+
+  it("signs up with the token", async () => {
+    signUp.mockResolvedValueOnce(refused);
+    render(<LoginScreen intent="signup" />);
+    type();
+    fireEvent.click(submitButton());
+    await pass();
+    expect(signUp).toHaveBeenLastCalledWith(expect.objectContaining({ options: { emailRedirectTo: "http://localhost/", captchaToken: "tok" } }));
+    expect(await screen.findByText("Check your inbox")).toBeInTheDocument();
+  });
+
+  it("asks for a reset link with the token", async () => {
+    resetPasswordForEmail.mockResolvedValueOnce(refused);
+    render(<LoginScreen resetLinkFailed />);
+    fireEvent.change(screen.getByPlaceholderText("you@example.com"), { target: { value: "runner@example.com" } });
+    fireEvent.click(submitButton());
+    await pass();
+    expect(resetPasswordForEmail).toHaveBeenLastCalledWith("runner@example.com", { redirectTo: "http://localhost/", captchaToken: "tok" });
+  });
+
+  it("holds the form while the check runs, and gives it back without a message on Cancel", async () => {
+    signInWithPassword.mockResolvedValueOnce(refused);
+    render(<LoginScreen />);
+    type();
+    fireEvent.click(submitButton());
+    await screen.findByTitle("Security check");
+    const email = screen.getByPlaceholderText<HTMLInputElement>("you@example.com");
+    const forgot = screen.getByRole("button", { name: "Forgot your password?" });
+    expect(email.readOnly).toBe(true);
+    expect(forgot).toBeDisabled();
+    fireEvent.click(screen.getByText("Cancel"));
+    await vi.waitFor(() => expect(forgot).toBeEnabled());
+    expect(email).toMatchObject({ readOnly: false, value: "runner@example.com" });
+    expect(screen.queryByText(/security check/i)).toBeNull();
+    expect(signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- The security check's own page, framed by the login screen (docs/captcha.md). The only page that may run Cloudflare's script. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Security check</title>
+    <style>
+      /* Same scheme as the app, or the browser paints an opaque white frame. */
+      :root { color-scheme: dark; }
+      body { margin: 0; background: transparent; }
+    </style>
+  </head>
+  <body>
+    <div id="widget"></div>
+    <script type="module" src="/src/captcha/main.ts"></script>
+  </body>
+</html>

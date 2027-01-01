@@ -238,6 +238,18 @@ resource "aws_cloudfront_distribution" "site" {
     }
   }
 
+  # The captcha page, framed by the login screen and by both apps (docs/captcha.md). Deliberately WITHOUT the
+  # security response headers: their X-Frame-Options: DENY would blank it. The page checks who frames it.
+  ordered_cache_behavior {
+    path_pattern           = "/captcha.html"
+    target_origin_id       = aws_s3_bucket.site.bucket_regional_domain_name
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    compress               = true
+    cache_policy_id        = "658327ea-f89d-4fab-a63d-7e88639e58f6" # CachingOptimized
+  }
+
   # A single-page app: any path not found in the bucket is the router's job,
   # not a real 403/404.
   custom_error_response {

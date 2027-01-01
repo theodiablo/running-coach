@@ -47,6 +47,8 @@ jobs:
           VITE_POSTHOG_KEY: ${{ secrets.VITE_POSTHOG_KEY }}
           # Public support address for crash trace mailto links. Set as a repo variable.
           VITE_SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
+          # Cloudflare Turnstile site key (public), for captcha.html only. See docs/captcha.md.
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           REQUIRE_SUPPORT_EMAIL: "1"
           # Polar (AccessLink) OAuth client id — public/publishable, inlined at
           # build time. The Polar import provider is invisible if unset (web-only,

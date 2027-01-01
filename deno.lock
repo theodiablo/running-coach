@@ -8,7 +8,7 @@
         "npm:@capacitor-community/background-geolocation@2.0.1",
         "npm:@capacitor-community/bluetooth-le@9.0.0",
         "npm:@capacitor-community/keep-awake@9",
-        "npm:@capacitor/android@^9.2.1",
+        "npm:@capacitor/android@9.2.1",
         "npm:@capacitor/app@^9.0.3",
         "npm:@capacitor/browser@^9.0.3",
         "npm:@capacitor/cli@^9.2.1",

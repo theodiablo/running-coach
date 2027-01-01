@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.ViewGroup;
+import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
@@ -75,8 +76,11 @@ public class MainActivity extends BridgeActivity {
             // IndoorSessionService alone did not stop the freeze
             // (docs/indoor-sessions.md).
             WebView webView = bridge.getWebView();
-            if (webView != null)
+            if (webView != null) {
                 webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+                // Turnstile asks for them inside the framed captcha page (docs/captcha.md).
+                CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+            }
 
             bridge.addWebViewListener(
                 new WebViewListener() {

@@ -41,6 +41,11 @@
     "spam": "Nothing after a minute or two? Look in your spam folder.",
     "back": "Use a different address"
   },
+  "captcha": {
+    "title": "Security check",
+    "checking": "Checking that you're not a robot…",
+    "tap": "Tap the box to show you're not a robot."
+  },
   "genericError": "Something went wrong.",
   "callbackFailed": "Sign-in didn't finish. Please try again.",
   "linkSignInFailed": "That link couldn't sign you in here. If you've confirmed your email, sign in with your email and password.",

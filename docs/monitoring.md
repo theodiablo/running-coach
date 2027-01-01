@@ -60,7 +60,7 @@ password reset, no 5xx, no 429s, no failed sign-ins).
 | Failed `/auth/v1/token` (400) | 20 a day | Password guessing, or a client stuck refreshing a dead session. |
 | Addresses with 10+ failed sign-ins | 1 address | Credential stuffing. The summary counts addresses and never names them. |
 | Auth admin API writes (`/auth/v1/admin/*`, not GET) | 1 | No edge function calls it, so outside your own dashboard edits this means the service-role key is in someone's hands. |
-| Signups, or password-reset requests | 20 a day each | Throwaway accounts multiply coach budgets and catalogue caps; a reset burst can be someone mail-bombing an address. |
+| Signups, confirmation emails requested, signups on an address already taken, or password-reset requests | 20 a day each | Throwaway accounts multiply coach budgets and catalogue caps; a reset burst can be someone mail-bombing an address. GoTrue documents `user_confirmation_requested` apart from `user_signedup`: an email signup whose link is never opened should appear only as the former, so that row is the sign of bots signing up. |
 | 429 responses | 10 per path | Rate limits being hit: mailer cooldown, coach daily limit, live-watch throttle (share-token guessing). |
 | 403/404/405 | 50 per route, the three counted together | Someone probing endpoints or RPCs (unknown paths pool under `other`). 401 is the known signed-out noise, and so is a 403 from `/auth/v1/user` (below), which is not counted. |
 | Coach calls | 400 a day | The model bill. |
