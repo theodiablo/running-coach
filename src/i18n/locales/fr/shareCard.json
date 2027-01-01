@@ -7,6 +7,10 @@
     "number": "Chiffre",
     "week": "Semaine"
   },
+  "words": {
+    "label": "Tes propres mots",
+    "hint": "Remplace la phrase de la carte. Une carte avec tes propres mots ne peut pas être partagée par lien."
+  },
   "photo": {
     "label": "Photo",
     "hint": "En fond de la carte. Ta photo reste sur ton téléphone et n'apparaît que dans l'image que tu partages.",
@@ -52,6 +56,12 @@
       "p1": "De plus en plus rapide",
       "p2": "Un nouveau record au tableau",
       "p3": "La plus rapide à ce jour"
+    },
+    "race": {
+      "r1": "Jour de course : c'est fait",
+      "r2": "Dossard épinglé, ligne franchie",
+      "r3": "Ligne d'arrivée franchie",
+      "r4": "Course bouclée"
     }
   },
   "route": {

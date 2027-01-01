@@ -4,6 +4,7 @@ import { Flag, ShieldCheck } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 import { currentLang } from "../i18n";
+import { INPUT_CLS } from "../constants";
 import { isAndroid, isNative } from "../native";
 import { loadPhoto } from "../share/photo";
 import { cheersLine } from "../share/cardModel";
@@ -41,6 +42,8 @@ const idOf = (o: object | null | undefined) => {
   return ids.get(o)!;
 };
 
+const WORDS_MAX = 60;
+
 // The share builder: one preview, the offered styles, a few switches, one button.
 // docs/share-card.md ("The builder").
 export function ShareCardSheet({ entry, run, runs, plan, settings, participations, points, session, showToast, onOpenSharedCards, onClose }: ShareCardProps) {
@@ -54,6 +57,9 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const pickRef = useRef<HTMLInputElement>(null);
   const shootRef = useRef<HTMLInputElement>(null);
   const photoSeq = useRef(0);
+  // The runner's own line on the route card; image only. docs/share-card.md ("Your own words").
+  const [wordsDraft, setWords] = useState("");
+  const words = wordsDraft.trim();
   const takesSelfie = isNative || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
   // Android's camera app picks its own lens: `capture="user"` is ignored there.
   const selfieLabel = isAndroid ? "shareCard.photo.take" : "shareCard.photo.selfie";
@@ -101,14 +107,14 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
 
   // Counted against the style offered at open, even if a late trace changes the pre-selection.
   const [openedWith] = useState(preselected);
-  const view: CardView = { ...cardView(input, style, shape, indoor, { showRoute, showPace, showHr, showCheers }, tf), photo };
+  const view: CardView = { ...cardView(input, style, shape, indoor, { showRoute, showPace, showHr, showCheers }, tf), photo, ...(style === "route" && words && { words }) };
 
   const summary = cardSummary(view, tf);
   const routeOn = view.style === "route" && view.showRoute && !!view.shape;
   const NoteIcon = shape?.masked ? ShieldCheck : Flag;
   // Only where Share opens a sheet: a download drops the text, so a page made there would reach no one.
-  // Never with a photo: a page stores parameters, not pixels.
-  const linkAvailable = linksOn && !!run.id && opensShareSheet() && !photo;
+  // Never with a photo or the runner's own words: a page stores keyed parameters, not pixels or free text.
+  const linkAvailable = linksOn && !!run.id && opensShareSheet() && !photo && !view.words;
   const hrShown = view.model.stats.some(st => st.label.key === "shareCard.stat.hr");
 
   const fileName = `run-${run.date}.${photo ? "jpg" : "png"}`;
@@ -230,6 +236,14 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
             <input ref={pickRef} type="file" accept="image/*" className="hidden" onChange={onPhoto} data-testid="photo-pick" />
             <input ref={shootRef} type="file" accept="image/*" capture="user" className="hidden" onChange={onPhoto} />
           </div>
+          {view.style === "route" && (
+            <div className="px-4 py-2.5">
+              <label htmlFor="share-card-words" className="block text-sm font-semibold text-fg">{t("shareCard.words.label")}</label>
+              <p className="text-xs text-fg-muted mb-2">{t("shareCard.words.hint")}</p>
+              <input id="share-card-words" type="text" className={INPUT_CLS} maxLength={WORDS_MAX} value={wordsDraft}
+                placeholder={tf(view.model.headline.key, view.model.headline.vars)} onChange={e => setWords(e.target.value)} />
+            </div>
+          )}
           {style === "route" && (
             <CardToggle label={t("shareCard.toggles.route")} hint={t("shareCard.toggles.routeHint")} on={showRoute} onChange={setShowRoute} />
           )}

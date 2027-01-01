@@ -244,9 +244,17 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
   detail, the route `useRouteTrace` already fetched, passed to the builder as a
   prop, so it isn't fetched twice. A `routeTmp` run (trace not uploaded yet) uses
   the pending copy the same way the detail map does.
-- Headline: a short pool of the card's own (`shareCard.head.run`, and
-  `shareCard.head.pb` for a measured best), picked by run id so reopening the
-  builder doesn't reshuffle it. Both entry points use the same pool.
+- Headline: a short pool of the card's own (`shareCard.head.run`,
+  `shareCard.head.pb` for a measured best, `shareCard.head.race` for a race:
+  `isRaceRun`, which wins over a best since the pill already carries it),
+  picked by run id so reopening the builder doesn't reshuffle it. Both entry
+  points use the same pool. A new key also goes in the server's allowlist
+  (`S.headline`, `_shared/shareCard.ts`), or the link is refused as invalid.
+  - **Your own words** (maintainer, 2027-01-01): a text field on the Route
+    card (60 characters, per builder session) replaces the headline
+    (`CardView.words`). It is free text, and a `/c/` page holds keys only
+    (`docs/share-link.md`), so **Add a link** is not offered while it is
+    filled, exactly like a photo; `toPublicCard` throws on it.
   - The celebration's pools speak to the runner ("You earned this one"). On
     the runner's own story those lines read as if someone else wrote them, so
     the card's lines are neutral or in the runner's voice.

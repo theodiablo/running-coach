@@ -169,6 +169,12 @@ describe("numberModel", () => {
 });
 
 describe("routeModel", () => {
+  it("takes its headline from the race pool for a race, even on a best", () => {
+    const race: Run = { id: "rr", date: "2026-05-03", type: "RACE", km: 10, durationSec: 2900 };
+    expect(routeModel(input({ run: race, runs: [prior10k(3000)] }), true).headline.key).toMatch(/^shareCard\.head\.race\.r[1-4]$/);
+    expect(routeModel(input({ run: { ...race, type: "EASY" }, runs: [] }), true).headline.key).not.toMatch(/head\.race/);
+  });
+
   it("an estimated best is no claim: no pill, no best headline, not pre-selected as Number", () => {
     // Manual 10K, no trace: its 10K is the whole-run estimate.
     const run: Run = { id: "r", date: "2026-11-20", type: "EASY", km: 10, durationSec: 2900 };

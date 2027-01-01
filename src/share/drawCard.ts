@@ -19,7 +19,8 @@ export type PublicShape = { paths: XY[][]; preclipped: true };
 
 // `source`: a vendor attribution the image must carry ("Garmin Forerunner 965"); docs/integrations-garmin.md.
 // `photo`: the runner's own picture behind the card, already cropped to 9:16. docs/share-card.md ("Photo").
-export type CardView = { source?: string | null; cheers?: Line | null; photo?: CanvasImageSource | null } & (
+// `words`: the runner's own line in place of the route card's headline; image only, never on a page.
+export type CardView = { source?: string | null; cheers?: Line | null; photo?: CanvasImageSource | null; words?: string | null } & (
   | { style: "route"; model: RouteModel; shape: RouteShape | PublicShape | null; showRoute: boolean; date: string; footer: Line; t: TFn }
   | { style: "number"; model: NumberModel; date: string; t: TFn }
   | { style: "week"; model: WeekModel; dayLabels: string[]; runFigure: string; runLine: string; t: TFn });
@@ -152,7 +153,7 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   }
 
   ctx.font = font(800, 22, DISPLAY);
-  wrapText(ctx, tr(t, model.headline), CARD_W - 2 * PAD, 2).forEach((l, i) => text(ctx, l, PAD, 398 + i * 26, ctx.font, LIGHT));
+  wrapText(ctx, v.words || tr(t, model.headline), CARD_W - 2 * PAD, 2).forEach((l, i) => text(ctx, l, PAD, 398 + i * 26, ctx.font, LIGHT));
 
   ctx.fillStyle = LINE;
   ctx.fillRect(PAD, 452, CARD_W - 2 * PAD, 1);
@@ -217,7 +218,7 @@ function drawRoutePhotoCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>, 
   }
 
   ctx.font = font(800, 22, DISPLAY);
-  wrapText(ctx, tr(t, model.headline), CARD_W - 2 * PAD, 2).forEach((l, i) => text(ctx, l, PAD, 482 + i * 26, ctx.font, LIGHT));
+  wrapText(ctx, v.words || tr(t, model.headline), CARD_W - 2 * PAD, 2).forEach((l, i) => text(ctx, l, PAD, 482 + i * 26, ctx.font, LIGHT));
   ctx.fillStyle = "rgba(248,250,252,0.25)";
   ctx.fillRect(PAD, 524, CARD_W - 2 * PAD, 1);
   statsRow(ctx, t, model.stats, 526, { size: 26, label: SOFT, value: LIGHT, unit: SOFT, labelWeight: 600 });

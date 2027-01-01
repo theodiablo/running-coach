@@ -7,6 +7,10 @@
     "number": "Number",
     "week": "Week"
   },
+  "words": {
+    "label": "Your own words",
+    "hint": "Replaces the line on the card. A card with your own words can't be shared as a link."
+  },
   "photo": {
     "label": "Photo",
     "hint": "Goes behind the card. Your photo stays on your phone and is only in the image you share.",
@@ -52,6 +56,12 @@
       "p1": "Getting faster",
       "p2": "A new best on the board",
       "p3": "Fastest one yet"
+    },
+    "race": {
+      "r1": "Race day: done",
+      "r2": "Bib on, job done",
+      "r3": "Crossed the line",
+      "r4": "Raced it"
     }
   },
   "route": {

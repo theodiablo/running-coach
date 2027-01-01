@@ -7,6 +7,10 @@
     "number": "Cifra",
     "week": "Semana"
   },
+  "words": {
+    "label": "Tus propias palabras",
+    "hint": "Sustituye la frase de la tarjeta. Una tarjeta con tus propias palabras no se puede compartir con un enlace."
+  },
   "photo": {
     "label": "Foto",
     "hint": "Como fondo de la tarjeta. La foto se queda en tu teléfono y solo aparece en la imagen que compartes.",
@@ -52,6 +56,12 @@
       "p1": "Cada vez más rápido",
       "p2": "Una nueva mejor marca",
       "p3": "El más rápido hasta ahora"
+    },
+    "race": {
+      "r1": "Día de carrera: hecho",
+      "r2": "Dorsal puesto, meta cruzada",
+      "r3": "Meta cruzada",
+      "r4": "Carrera terminada"
     }
   },
   "route": {

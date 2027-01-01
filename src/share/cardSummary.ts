@@ -17,7 +17,7 @@ export function cardSummary(view: CardView, t: TFn): string {
     if (m.header.kind === "race") lead.push(m.header.daysToGo === 0 ? t("shareCard.week.raceDay") : t("shareCard.week.daysToGo", { count: m.header.daysToGo }));
     lead.push(t("shareCard.week.weekOf", { n: m.weekN, m: m.weekM }), t("shareCard.week.summary", { done: m.done, planned: m.planned, km: m.weekKm }));
   } else {
-    lead.push(t(view.model.headline.key));
+    lead.push(view.words || t(view.model.headline.key));
     if (view.model.pill) lead.push(t("shareCard.route.pill", { dist: t(view.model.pill.dist), time: view.model.pill.time }));
   }
   const parts = [t(`shareCard.styles.${view.style}`), ...lead, ...view.model.stats.map(s => statText(t, s))];

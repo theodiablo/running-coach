@@ -111,6 +111,18 @@ describe("ShareCardSheet", () => {
     await waitFor(() => expect(drawn()).toBe(false));
   });
 
+  it("puts the runner's own words on the route card only, in place of the headline", async () => {
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
+    route("EASY");
+    const last = () => vi.mocked(drawCard).mock.lastCall?.[1];
+    fireEvent.change(screen.getByLabelText("Your own words"), { target: { value: "  Behobia, at last  " } });
+    await waitFor(() => expect(last()?.words).toBe("Behobia, at last"));
+    fireEvent.click(screen.getByRole("button", { name: "Number" }));
+    await waitFor(() => expect(last()?.style).toBe("number"));
+    expect(last()?.words).toBeUndefined();
+    expect(screen.queryByLabelText("Your own words")).toBeNull();
+  });
+
   it("puts a picked photo behind the card, and Remove takes it off", async () => {
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
     const canvas = document.createElement("canvas");

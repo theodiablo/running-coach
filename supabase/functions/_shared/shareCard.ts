@@ -55,7 +55,7 @@ export const CARD_PHASES = PHASES;
 export const CARD_ACTIVITIES = ACTIVITIES;
 
 const K = {
-  headline: [...seq("shareCard.head.run.r", 6), ...seq("shareCard.head.pb.p", 3)],
+  headline: [...seq("shareCard.head.run.r", 6), ...seq("shareCard.head.pb.p", 3), ...seq("shareCard.head.race.r", 4)],
   footer: ["shareCard.footer", "shareCard.footerStores"],
   tag: ["shareCard.number.tagPb", "shareCard.number.tagFirst"],
   dist: DIST.map((d) => `bestEfforts.dist.${d}`),
