@@ -172,7 +172,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       note={routeOn && shape && (
         <p className="flex items-start justify-center gap-1.5 text-xs text-fg-muted text-center">
           <NoteIcon size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
-          {shape.masked ? t("shareCard.privacyNote", { m: shape.maskM }) : t("shareCard.raceNote")}
+          {shape.masked ? t("shareCard.privacyNote") : t("shareCard.raceNote")}
         </p>
       )}
       chips={(

@@ -35,7 +35,7 @@ the canvas drawing code and the fonts never weigh on app start.
   (`routeModel`, `numberModel`, `weekModel`, with `statsFor`,
   `headlineEffort` and `settledSession`) and decides which styles are offered
   and which is pre-selected (`cardStyles`, below). No DOM.
-- `src/share/routeShape.ts`: **pure**. Trims, projects, simplifies and fits a
+- `src/share/routeShape.ts`: **pure**. Projects, simplifies, trims and fits a
   trace into the card's route box.
 - `src/share/cardView.ts`: `useCardInput` and `cardView`, what a card draws for
   one run. Shared by the builder and the finish screen's preview, so the two
@@ -152,7 +152,7 @@ cardStyles(input: CardInput): { offered: CardStyle[]; preselected: CardStyle }
 ```
 
 From that input it derives whether the run is a personal best, whether it has
-a usable trace (`hasRoute`: the masked shape exists), whether a plan session
+a usable trace (`hasRoute`: the trimmed shape exists), whether a plan session
 goes with it, and the plan phase.
 
 Rules, in order (the decided rule, plus the fallbacks the decision didn't
@@ -184,7 +184,7 @@ cover):
 
 **Which styles are offered:**
 
-- **A** only with a trace that survives the start/finish mask (at least ~200 m
+- **A** only with a trace that survives the end trim (at least ~200 m
   of line left; no point count, since a simplified straight street is two
   points). A run with no trace (manual, indoor, HR-only import, a trace that
   failed to load) offers no Route chip. We don't draw a card with a hole.
@@ -306,7 +306,7 @@ switched on).
 - Plans and dates in tests: pinned clock and derived dates, `describe.each`
   over both anchors (CLAUDE.md, "A test that builds a plan…").
 
-## Route: simplification and hiding start and finish (`routeShape.ts`)
+## Route: simplification and trimming the ends (`routeShape.ts`)
 
 1. **Start from the stored points** (`[lat, lng, t, alt]` tuples, `null` =
    gap). Gap markers stay as breaks: each segment is drawn as its own path,
@@ -316,121 +316,82 @@ switched on).
    takes those tuples, gaps included, and measures its epsilon in metres
    internally (`perpM`). The epsilon is the trace's bounding-box diagonal in
    metres / 500, so a marathon and a 3 km loop both land around a few hundred
-   points: smooth at 1080 px, cheap to draw. It happens **before** the mask, so
-   simplification can never draw a new shortcut through a hidden area.
+   points: smooth at 1080 px, cheap to draw. It happens **before** the trim, so
+   the cut is made on the line that is drawn.
 3. **Project** the simplified points to local metres (equirectangular around
    the trace's mean latitude, the same projection `perpM` uses). That is
    exact enough at run scale, keeps the shape's aspect ratio, and doesn't need
    a map library. Everything after this step is in metres, then card pixels.
    Longitudes are first **unwrapped** across ±180° (each shifted by 360° to stay
    within 180° of the one before), so the bounding box, the simplifier, the
-   projection and the mask all see a route crossing the antimeridian as one
+   projection and the trim all see a route crossing the antimeridian as one
    piece.
-4. **Hide around start and finish**, with no switch, on every run but a race
-   (below): a **radius mask**, not an end trim. Nothing is drawn within the
-   hidden radius of the start point *or* the finish point, **wherever it falls
-   in the run**.
-   - **The radius is 300 m when that costs little, and narrows when it would
-     hide the run** (maintainer, 2027-01-01: a 4.8 km course passing its start
-     five times kept a third of its line, which no longer showed the run).
-     `MASK_STEPS_M` (300, 250, 200, 150) is tried widest first, and the first
-     step leaving at least `MIN_KEPT_SHARE` (75%) of the line is kept; when none
-     does, the narrowest (150 m). Most runs (a loop from the door, a
-     point-to-point) keep the full 300 m. The step depends only on the trace, so
-     both entry points still draw the same card. `RouteShape.maskM` carries it
-     for the builder's note. The figures below say 300 m; at a narrower step
-     they scale with it.
+4. **Trim both ends**, with no switch, on every run but a race (below). An
+   **end trim**, not a radius mask (maintainer, 2027-01-01).
+   - **Why not the radius mask.** Until 2027-01 nothing was drawn within 300 m
+     of the start or finish, wherever it fell in the run. A 4.8 km course
+     passing its start five times kept a third of its line, which no longer
+     showed the run. The maintainer chose a line that shows the run over the
+     wider hiding, knowing the limits listed under "What it doesn't hide".
+   - **Along the line**: each end loses a length between `TRIM_MIN_M` (150 m)
+     and `TRIM_MAX_M` (400 m), drawn independently per end, so a line end is
+     not a known distance from the door. The draw is seeded by the trace's
+     exact start and finish coordinates: the finish screen and the run detail
+     draw the same card, re-sharing can't average it out, and nobody without
+     those points can recompute it. (The run id can't be the seed: the finish
+     screen's run has none yet, and the date it would fall back to is printed
+     on the card.)
+   - **And in a straight line**: a run that starts around the block is back
+     near the door after 300 m of path. So the cut goes on until the line end
+     is also `CROW_MIN_M` (150 m) from both the true start and the true finish
+     (`trimFront`). Only the end is held to this: a later pass nearer than that
+     is drawn.
+   - **The painted end, not the centre line**: a round cap paints half a
+     stroke (7 px) past the cut, so both distances grow by that much in metres
+     at the final fit scale. The scale depends on what is kept, so it is one
+     refit: trim, fit, trim again with the cap. Trimming more only shrinks the
+     kept box, so the final scale is never smaller and the margin holds.
+   - A GPS gap inside a trimmed stretch costs no length: the cut counts drawn
+     line only.
+   - When the trims leave too little (under ~200 m of line in total), A isn't
+     offered. The 200 m is summed from the kept legs in projected metres. It is
+     only a gate for drawing, never a distance shown to anyone, so it doesn't
+     compete with the one distance definition.
+   - No start or finish dots.
    - **A race is drawn whole** (maintainer, 2027-01-01): its course is public
      and its start is a start line, not a door. `isRaceRun` (`cardModel.ts`) is
      the one definition: a run typed Race, a run that settled a race session
      (on the finish screen, the session the recorder was opened from), or a run
      a finished race points at (`participation.runId`). `cardView` then asks
-     `routeShape` for `mask: false`; `drawRouteLine` strokes it with the box
-     clip only, and a published card stores the whole paths. The builder's note
-     becomes `shareCard.raceNote` and the link hint
+     `routeShape` for `mask: false`, and a published card stores the whole
+     paths. The builder's note becomes `shareCard.raceNote` and the link hint
      `shareCard.link.disclosureRouteFull`, so nothing claims a hidden start. A
      runner who typed a run from home as a race gets it whole: the note says
      so, and **Show the route** is still there.
-   - **The circles are offset.** Each visible piece of line ends on a
-     circle's edge, so with an exact circle, three line ends (a lap or loop
-     from the door) give its centre. So each circle's centre moves a third to a
-     half of the hidden radius (100 to 150 m at 300 m) off the true point in a
-     random direction, and its radius becomes
-     300 m plus that offset: every point within 300 m of the true start is
-     still inside. The offset is seeded by the trace's exact start and finish
-     coordinates: the finish screen and the run detail draw the same card,
-     re-sharing can't average it out, and nobody without those points can
-     recompute it. (The run id can't be the seed: the finish screen's run has
-     none yet, and the date it would fall back to is printed on the card.)
-   - It works on **legs, not points**. Each leg (two consecutive points) is
-     clipped against both circles. Line-circle intersection in the projected
-     metres gives 0, 1 or 2 crossing points, and only the parts outside the
-     circles are kept. A leg that cuts through a circle with both ends outside
-     it (sparse GPS, or a long simplified leg) is split, and its middle is
-     dropped. Dropping only the points inside the circle would leave that leg
-     drawn straight through the hidden area.
-   - Where a leg is cut, the line breaks, as at a gap, and is never bridged.
-   - **The clip covers the painted stroke, not just the centre line.** A kept
-     leg running just outside a circle still paints half its stroke width
-     inside it. So the geometric clip uses the circle radius **plus half the
-     widest stroke** (the 14 px under-stroke, 7 px), converted to metres at
-     the final fit scale. The fit scale depends on what is kept, so it is one
-     refit: clip at 300 m, fit, enlarge the radius by half the stroke at that
-     scale, clip again, fit. Enlarging only shrinks the kept bounding box, so
-     the final scale is never smaller and the margin still holds.
-   - As a second, independent guard, `drawCard` clips the canvas before
-     stroking the route. Successive `clip()` calls intersect, so it is:
-     1. clip to the route box;
-     2. for **each** circle separately, clip to (route box + that circle) with
-        the `evenodd` rule, i.e. the box minus that one circle. Each circle
-        is the offset one at its full radius (300 m + offset) in card pixels,
-        so it alone covers 300 m around the true point.
-
-     The result is the box minus both circles, however they sit.
-     - A single `evenodd` path holding the box and both circles would be
-       wrong: where the circles overlap, the winding count is odd again and
-       the overlap is painted. When start and finish coincide (any loop from
-       the door), the two holes cancel out entirely.
-     - `evenodd` and nested `clip()` both work in Safari 15.
-
-     No pixel of any stroke can land inside a circle, whatever the geometry
-     step did.
-   - Trimming only the first and last 300 m along the route (`cumKm`) was the
-     first idea. It fails exactly where it matters: laps from the front door
-     and out-and-backs pass home mid-run, and an end trim leaves those passes
-     drawn, pointing at the door.
-   - The mask makes each pass near the start or finish disappear. Each visible
-     piece of line ends on a circle's edge, in whatever direction the route
-     left.
-   - When the mask leaves too little (under ~200 m of line in total, e.g.
-     a short loop around the block), A isn't offered. The 200 m is summed
-     from the kept legs in projected metres. It is only a gate for drawing,
-     never a distance shown to anyone, so it doesn't compete with the one
-     distance definition. Only a race is drawn without the mask.
-   - No start or finish dots: they would sit on the edge of the hidden circle
-     and point at its centre.
    - The builder says so under the Route preview, in one line with a shield
-     icon (`shareCard.privacyNote`: "For your privacy, the line leaves out
-     300 m around where you started and finished.", with the radius actually used). It shows only while a
-     route is drawn, so no other style claims a mask it doesn't need.
+     icon (`shareCard.privacyNote`: "For your privacy, the line leaves out the
+     first and last few hundred metres."). It shows only while a trimmed route
+     is drawn.
    - **Why no switch** (maintainer, 2026-11-26): the card has no map, but a
      recognisable shape can still be laid over one, and most runs start at a
-     front door. Hiding can't be turned off, so the builder has one control
+     front door. Trimming can't be turned off, so the builder has one control
      fewer and no unsafe option.
-   - **What the copy may claim**, should a line ever explain it: "The line
-     leaves out {{m}} m around where you started and finished." That is exactly
-     what it does, so the figure is the step used, never a fixed 300.
+   - **What the copy may claim**: that the first and last few hundred metres
+     are left out. Never a radius, never "around where you started".
    - **What it doesn't hide**, and the copy doesn't imply it does:
-     - a place the route passes that is neither start nor finish (a run that
-       started from work passes home mid-run);
-     - a recognisable route shape;
-     - a place within ~450 m of home (~225 m at the narrowest step), deduced
-       from the offset circle's position.
+     - a later pass by the start or finish: laps and out-and-backs from the
+       door draw the street the door is on, though nothing marks where on it;
+     - the stretch the door is in: on a loop from the door the gap between the
+       two line ends is the two trims added, which places the door within
+       roughly 100 m of street, and exactly when the gap is the shortest or
+       longest the trims allow;
+     - a place the route passes that is neither start nor finish;
+     - a recognisable route shape.
 
      Any copy about it says "start and finish", never "your home".
 5. **Fit** to the route box (308×300 design px), centred, uniform scale, with
    padding for the 14 px under-stroke. No dots (step 4). Fitting is a
-   uniform scale of what the mask kept, so it can't bring a hidden part back.
+   uniform scale of what the trim kept, so it can't bring a hidden part back.
 
 No coordinates leave the device: the card is pixels, and nothing about the
 route is sent anywhere.
@@ -798,25 +759,16 @@ Unit tests (`.ts` suites in the node environment, no jsdom):
     as neutral.
   - Plan fixtures pin the clock and run over both `ANCHORS`.
 - `routeShape.test.ts`:
-  - the mask drops every pass near the start or finish, not just the ends: a
-    lap course and an out-and-back from the start draw nothing within 300 m of
-    it, and a mid-run pass near a point that is neither stays drawn;
-  - the masked line breaks rather than bridges, and has no start/finish dots;
-  - a single leg whose two ends are both outside a circle but which cuts
-    through it is split, with no drawn point inside 300 m;
-  - masking runs after simplification: no kept segment comes within 300 m of
-    the start or finish;
-  - a route crossing the antimeridian near its start still keeps every stroke
-    out of both circles;
-  - a short loop fully inside the mask → A not offered;
-  - a leg running parallel to a circle, just outside its 300 m edge, is
-    clipped by the enlarged radius. The recorded `drawCard` calls set the box
-    clip and then one exclusion clip per circle before any route stroke;
-  - **pixel tests** (`routeMask.pixel.test.ts`). These render the route
-    layer onto a real canvas and sample pixels inside each circle, which must
-    all be transparent. Three cases: separate circles, overlapping circles, and
-    coincident start/finish (the loop case that breaks a single `evenodd`
-    path).
+  - each end loses 150 to 400 m of line, fixed per trace, and a start 1 m
+    away gets other cuts;
+  - a course passing its start keeps those passes, so most of it is drawn;
+  - each painted line end (round cap included) stays 150 m from the true start
+    and finish in a straight line, a run that starts around the block included;
+  - a route crossing the antimeridian near its start is trimmed as one piece;
+  - trims that leave too little → A not offered;
+  - a race (`mask: false`) is drawn from its true start;
+  - `trimFront` alone: across a gap, on past a circle, a later pass left alone.
+  - Canvas-backed suites (`publicCard.property.test.ts`):
     - jsdom has no canvas and CI has no browser, so the suite uses
       `@napi-rs/canvas`. It has prebuilt binaries and needs no browser or
       system libraries. **This is a new dev-only dependency, added in PR 1**,

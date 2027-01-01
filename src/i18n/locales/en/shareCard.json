@@ -80,7 +80,7 @@
   "copyLink": "Copy link",
   "linkCopied": "Link copied",
   "linkCopyFailed": "Couldn't copy the link",
-  "privacyNote": "For your privacy, the line leaves out {{m}} m around where you started and finished.",
+  "privacyNote": "For your privacy, the line leaves out the first and last few hundred metres.",
   "raceNote": "A race course is public, so the whole line is drawn.",
   "cheers_one": "1 cheer",
   "cheers_other": "{{count}} cheers",

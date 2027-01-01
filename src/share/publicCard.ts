@@ -4,10 +4,8 @@ import { dayNameIn } from "../i18n";
 import type { LangId } from "../i18n";
 import { fmt } from "../utils/format";
 import { mainRace } from "../utils/planPhase";
-import { ROUTE_STROKE } from "./drawCard";
 import type { CardView, TFn } from "./drawCard";
 import type { CardInput, DayState, Line, NumberModel, RouteModel, WeekModel } from "./cardModel";
-import { clipOutsideCircles } from "./routeShape";
 import type { RouteShape, XY } from "./routeShape";
 import * as sharedCard from "../../supabase/functions/_shared/shareCard.ts";
 
@@ -34,13 +32,10 @@ export type PublicCard = { v: 1; locale: LangId; source: string | null; cheers: 
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-// Paths clear of both circles by half a stroke, so no stroke or round cap reaches in; 0.1 card px.
-function reclip(shape: RouteShape): { paths: XY[][] } | null {
-  if (shape.masked && shape.maskRadiusPx == null) return null;
+// The line as drawn, at 0.1 card px.
+function storedPaths(shape: RouteShape): { paths: XY[][] } | null {
   const paths: XY[][] = [];
-  // A race's whole course has no circles to clear.
-  const clear = shape.masked ? clipOutsideCircles(shape.paths, [shape.start, shape.finish], shape.maskRadiusPx! + ROUTE_STROKE / 2) : shape.paths;
-  for (const path of clear) {
+  for (const path of shape.paths) {
     const pts: XY[] = [];
     for (const [x, y] of path) {
       const p: XY = [round1(x), round1(y)];
@@ -88,7 +83,7 @@ function weekModel(m: WeekModel, input: CardInput): PublicWeekModel {
 export function toPublicCard(view: CardView, input: CardInput, locale: LangId): PublicCard {
   const head = { v: 1 as const, locale, source: shared.normalizeSource(view.source), cheers: view.cheers ?? null };
   if (view.style === "route") {
-    const shape = view.showRoute && view.shape ? ("preclipped" in view.shape ? { paths: view.shape.paths } : reclip(view.shape)) : null;
+    const shape = view.showRoute && view.shape ? ("preclipped" in view.shape ? { paths: view.shape.paths } : storedPaths(view.shape)) : null;
     return { ...head, style: "route", model: view.model, date: input.run.date, footer: view.footer, showRoute: !!shape, shape };
   }
   if (view.style === "number") return { ...head, style: "number", model: view.model, date: input.run.date };

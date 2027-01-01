@@ -14,7 +14,7 @@ export type { TFn } from "./cardChrome";
 export const ROUTE_BOX = { x: 26, y: 64, w: 308, h: 300 };
 export const ROUTE_STROKE = 14;
 
-// A public card's route: paths already clipped clear of the circles, which are not kept.
+// A public card's route: the paths alone.
 export type PublicShape = { paths: XY[][]; preclipped: true };
 
 // `source`: a vendor attribution the image must carry ("Garmin Forerunner 965"); docs/integrations-garmin.md.
@@ -97,21 +97,6 @@ function statsRow(ctx: Ctx, t: TFn, stats: Stat[], y: number, o: { size: number;
   });
 }
 
-// Box, then one exclusion clip per circle: a single evenodd path would paint
-// where the circles overlap, and nothing at all when start and finish coincide.
-export function clipOutsideMask(ctx: Ctx, box: { x: number; y: number; w: number; h: number }, centres: [number, number][], r: number) {
-  ctx.beginPath();
-  ctx.rect(box.x, box.y, box.w, box.h);
-  ctx.clip();
-  for (const [cx, cy] of centres) {
-    ctx.beginPath();
-    ctx.rect(box.x, box.y, box.w, box.h);
-    ctx.moveTo(cx + r, cy);
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.clip("evenodd");
-  }
-}
-
 function strokePaths(ctx: Ctx, paths: XY[][]) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -126,17 +111,7 @@ function strokePaths(ctx: Ctx, paths: XY[][]) {
   }
 }
 
-// Unmasked is a race's whole course (cardView); every other line is clipped clear of its circles.
-export function drawRouteLine(ctx: Ctx, shape: RouteShape) {
-  if (!shape.masked) return drawRoutePaths(ctx, shape.paths);
-  if (shape.maskRadiusPx == null) return;
-  ctx.save();
-  clipOutsideMask(ctx, ROUTE_BOX, [shape.start, shape.finish], shape.maskRadiusPx);
-  strokePaths(ctx, shape.paths);
-  ctx.restore();
-}
-
-// The public page's twin: the paths were clipped when published, so only the box clips.
+// The line as routeShape left it (ends trimmed, or a race's whole course), inside its box.
 export function drawRoutePaths(ctx: Ctx, paths: XY[][]) {
   ctx.save();
   ctx.beginPath();
@@ -154,10 +129,7 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   text(ctx, "Running Coach", PAD + 37, 43, font(700, 13), LIGHT);
   text(ctx, v.date, CARD_W - PAD, 43, font(400, 12), MUTED, "right");
 
-  if (v.showRoute && v.shape) {
-    if ("preclipped" in v.shape) drawRoutePaths(ctx, v.shape.paths);
-    else drawRouteLine(ctx, v.shape);
-  }
+  if (v.showRoute && v.shape) drawRoutePaths(ctx, v.shape.paths);
   else {
     const big = model.stats[0]!;
     ctx.font = font(900, 84, DISPLAY);

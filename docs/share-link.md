@@ -86,23 +86,17 @@ type PublicCard = { v: 1; locale: "en" | "fr" | "es"; source: string | null; che
 // and header.title replaced by header.editionId (race) | absent.
 ```
 
-- **The route is paths only.** `toPublicCard` re-clips `routeShape`'s paths
-  outside each circle at `maskRadiusPx + ROUTE_STROKE / 2`, so no stroke or
-  round cap reaches into a circle, then rounds to 0.1 card px. `start`,
-  `finish` and `maskRadiusPx` are **not stored**: they would give the offset
-  centres and, with the radius in metres known (`MASK_M` + offset), the scale.
-  The page draws with `drawRoutePaths` (a pre-clipped variant of
-  `drawRouteLine`: box clip only, no circle clip); `fromPublicCard` hands it
-  `{paths, preclipped: true}`, which `drawCard` dispatches on. The builder's PNG is
-  unchanged. What remains is what the PNG already shows: a line in a box, with
-  two gaps. A race's card has no circles (`docs/share-card.md`, "A race is
-  drawn whole"): its paths are stored as drawn, start and finish included.
+- **The route is paths only.** `toPublicCard` stores `routeShape`'s paths as
+  drawn, rounded to 0.1 card px: the trimmed line (`docs/share-card.md`,
+  "Trim both ends"), or a race's whole course, start and finish included.
+  `start`, `finish` and the scale are **not stored**. The page draws with
+  `drawRoutePaths`, as the builder does; `fromPublicCard` hands it
+  `{paths, preclipped: true}`. What remains is what the PNG already shows: a
+  line in a box.
 - **Dropped** since nothing needs them: `keptM`, `keptPoints`, `masked`,
   `WeekDay.date`, `dayLabels` (derived from the runner's locale on the page),
   and the week model's `stats` (`runFigure`/`runLine` carry what is drawn).
-  `routeShape` already widens its own clip by half a stroke, so for a real
-  trace the re-clip is a no-op kept as a second wall; its test aims lines at
-  the circles. A card whose route is empty after the clip stores
+  A card with no route left stores
   `showRoute: false` and no shape. A pace slower than 99:59 /km is not shown on
   any card (a typo or a stroll, and past the pace format).
 - **Text is keys + vars, resolved in the runner's locale on the visitor's
@@ -467,11 +461,10 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
   the image expires): 30 days, ≤ 512 KB, strict chunk rules, once per token
   within 10 minutes, 20 a day and 1000 live per account, 2000 a day overall,
   `image/png` + `nosniff`, Report, and the switch.
-- **The route**: no circle centre, radius or scale is stored, and the paths
-  stop a half-stroke outside the circles, so the stored shape is a subset of
-  the PNG's line. Its two gaps still mark roughly where start and finish
-  were, as in the PNG.
-- **A masked route from home, up indefinitely.** The image share already
+- **The route**: no start, finish or scale is stored, and the stored shape
+  is the PNG's line. Its two loose ends sit a few hundred metres of path from
+  the start and finish, as in the PNG.
+- **A trimmed route from home, up indefinitely.** The image share already
   shows it; the page adds a URL with no end. The **Add a link** switch's hint on a
   route card with the route on says "Anyone with the link can see this card
   until you remove it. Start and finish are hidden, but the route can still

@@ -80,7 +80,7 @@
   "copyLink": "Copiar enlace",
   "linkCopied": "Enlace copiado",
   "linkCopyFailed": "No se pudo copiar el enlace",
-  "privacyNote": "Por tu privacidad, la línea oculta {{m}} m alrededor de donde saliste y llegaste.",
+  "privacyNote": "Por tu privacidad, la línea deja fuera los primeros y los últimos cientos de metros.",
   "raceNote": "El recorrido de una carrera es público, así que la línea se dibuja entera.",
   "cheers_one": "1 ánimo",
   "cheers_other": "{{count}} ánimos",

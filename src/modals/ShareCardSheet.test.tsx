@@ -59,7 +59,7 @@ describe("ShareCardSheet", () => {
     expect(screen.queryByRole("button", { name: "Show the route" })).toBeNull();
   });
 
-  it("says the start and finish are hidden, on the Route card only", () => {
+  it("says the ends are left out, on the Route card only", () => {
     // 4 km east, then back west on a parallel street ~450 m north: one fix every ~10 m.
     const points = Array.from({ length: 801 }, (_, i) => {
       const x = (i <= 400 ? i : 800 - i) * 10;
@@ -68,9 +68,9 @@ describe("ShareCardSheet", () => {
     render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type: "EASY", km: 8, durationSec: 2800, source: "gps" }} runs={[]} plan={null}
       settings={settings} participations={[]} points={points} onClose={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Route" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(/leaves out 300 m around where you started and finished/)).toBeInTheDocument();
+    expect(screen.getByText(/leaves out the first and last few hundred metres/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Number" }));
-    expect(screen.queryByText(/leaves out 300 m/)).toBeNull();
+    expect(screen.queryByText(/leaves out the first and last/)).toBeNull();
   });
 
   it("draws a race whole and says so instead of claiming a hidden start", () => {

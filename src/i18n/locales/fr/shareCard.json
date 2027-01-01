@@ -80,7 +80,7 @@
   "copyLink": "Copier le lien",
   "linkCopied": "Lien copié",
   "linkCopyFailed": "Impossible de copier le lien",
-  "privacyNote": "Pour ta vie privée, le tracé masque {{m}} m autour de ton départ et de ton arrivée.",
+  "privacyNote": "Pour ta vie privée, le tracé laisse de côté les premières et les dernières centaines de mètres.",
   "raceNote": "Le parcours d'une course est public : le tracé est dessiné en entier.",
   "cheers_one": "1 encouragement",
   "cheers_other": "{{count}} encouragements",
