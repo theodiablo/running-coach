@@ -10,7 +10,7 @@ import type { CardStyle } from "./cardModel";
 export type HandoffTimings = { prepMs?: number; writeMs?: number; waitMs?: number; sheetMs?: number };
 
 export type ShareEntry = "finish" | "detail" | "progress" | "toast" | "stats" | "story";
-export type ShareStyle = CardStyle | "photo" | "badge" | "badges" | "stats" | "year";
+export type ShareStyle = CardStyle | "badge" | "badges" | "stats" | "year";
 type Handoff = "shared" | "saved";
 
 type Row =

@@ -4,7 +4,7 @@ import { Flag, ShieldCheck } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 import { currentLang } from "../i18n";
-import { isAndroid, isNative } from "../native";
+import { isNative } from "../native";
 import { loadPhoto } from "../share/photo";
 import { cheersLine } from "../share/cardModel";
 import type { CardStyle } from "../share/cardModel";
@@ -47,12 +47,13 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const { t } = useTranslation();
   const tf: TFn = (key, vars) => t(key, vars ?? {});
   const { input, shape: byDefault, trimmed, whole, indoor, offered, preselected } = useCardInput({ run, runs, plan, settings, participations, points, session });
-  const [picked, setStyle] = useState<CardStyle | "photo">(preselected);
-  const style = picked === "photo" || offered.includes(picked) ? picked : preselected;
-  // The runner's own picture, cropped on the device; never uploaded. docs/share-card.md ("Photo").
+  const [picked, setStyle] = useState<CardStyle>(preselected);
+  const style = offered.includes(picked) ? picked : preselected;
+  // The runner's own picture behind the card, cropped on the device; never uploaded. docs/share-card.md ("Photo").
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const pickRef = useRef<HTMLInputElement>(null);
   const shootRef = useRef<HTMLInputElement>(null);
+  const takesSelfie = isNative || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
   const onPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     // Emptied so picking the same file again still fires.
@@ -90,17 +91,17 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
 
   // Counted against the style offered at open, even if a late trace changes the pre-selection.
   const [openedWith] = useState(preselected);
-  const base = cardView(input, style === "photo" ? "route" : style, shape, indoor, { showRoute, showPace, showHr, showCheers }, tf);
-  const view: CardView = style === "photo" && base.style === "route" ? { ...base, style: "photo", cheers: null, image: photo } : base;
+  const view: CardView = { ...cardView(input, style, shape, indoor, { showRoute, showPace, showHr, showCheers }, tf), photo };
 
   const summary = cardSummary(view, tf);
-  const routeOn = (view.style === "route" || view.style === "photo") && view.showRoute && !!view.shape;
+  const routeOn = view.style === "route" && view.showRoute && !!view.shape;
   const NoteIcon = shape?.masked ? ShieldCheck : Flag;
   // Only where Share opens a sheet: a download drops the text, so a page made there would reach no one.
-  const linkAvailable = linksOn && !!run.id && opensShareSheet() && style !== "photo";
+  // Never with a photo: a page stores parameters, not pixels.
+  const linkAvailable = linksOn && !!run.id && opensShareSheet() && !photo;
   const hrShown = view.model.stats.some(st => st.label.key === "shareCard.stat.hr");
 
-  const fileName = `run-${run.date}.${style === "photo" ? "jpg" : "png"}`;
+  const fileName = `run-${run.date}.${photo ? "jpg" : "png"}`;
   // Everything the exported pixels depend on; the trace's identity stands in for its shape.
   const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(shape), idOf(photo), summary].join("|");
 
@@ -163,8 +164,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       draw={(ctx, scale) => drawCard(ctx, view, scale)}
       prepKey={prepKey}
       fileName={fileName}
-      imageType={style === "photo" ? "image/jpeg" : "image/png"}
-      disabled={style === "photo" && !photo}
+      imageType={photo ? "image/jpeg" : "image/png"}
       linkTag={style}
       summary={summary}
       events={events}
@@ -196,8 +196,8 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       )}
       chips={(
         <div role="group" aria-label={t("shareCard.styleGroup")}
-          className="grid gap-2" style={{ gridTemplateColumns: `repeat(${offered.length + 1}, minmax(0, 1fr))` }}>
-          {[...offered, "photo" as const].map(s => (
+          className="grid gap-2" style={{ gridTemplateColumns: `repeat(${offered.length}, minmax(0, 1fr))` }}>
+          {offered.map(s => (
             <Chip key={s} size="md" on={style === s} onClick={() => setStyle(s)}>
               {t(`shareCard.styles.${s}`)}
             </Chip>
@@ -206,31 +206,26 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       )}
       toggles={(
         <div className="rounded-2xl bg-surface divide-y divide-page">
-          {style === "photo" && (
-            <div className="px-4 py-2.5 space-y-2">
-              <div>
-                <p className="text-sm font-semibold text-fg">{t("shareCard.photo.label")}</p>
-                <p className="text-xs text-fg-muted">{t("shareCard.photo.hint")}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" onClick={() => pickRef.current?.click()}>
-                  {t(photo ? "shareCard.photo.change" : "shareCard.photo.choose")}
-                </Button>
-                {/* Android's picker has no camera; iOS and mobile browsers offer it in the one above. */}
-                {isNative && isAndroid && (
-                  <Button variant="outline" size="sm" onClick={() => shootRef.current?.click()}>{t("shareCard.photo.take")}</Button>
-                )}
-              </div>
-              <input ref={pickRef} type="file" accept="image/*" className="hidden" onChange={onPhoto} data-testid="photo-pick" />
-              <input ref={shootRef} type="file" accept="image/*" capture="user" className="hidden" onChange={onPhoto} />
+          <div className="px-4 py-2.5 space-y-2">
+            <div>
+              <p className="text-sm font-semibold text-fg">{t("shareCard.photo.label")}</p>
+              <p className="text-xs text-fg-muted">{t("shareCard.photo.hint")}</p>
             </div>
-          )}
-          {(style === "route" || (style === "photo" && !!shape)) && (
+            <div className="flex flex-wrap gap-2">
+              {/* A desktop browser ignores `capture` and would open the same file dialog twice. */}
+              {takesSelfie && <Button variant="outline" size="sm" onClick={() => shootRef.current?.click()}>{t("shareCard.photo.selfie")}</Button>}
+              <Button variant="outline" size="sm" onClick={() => pickRef.current?.click()}>{t("shareCard.photo.choose")}</Button>
+              {photo && <Button variant="ghost" size="sm" onClick={() => setPhoto(null)}>{t("shareCard.photo.remove")}</Button>}
+            </div>
+            <input ref={pickRef} type="file" accept="image/*" className="hidden" onChange={onPhoto} data-testid="photo-pick" />
+            <input ref={shootRef} type="file" accept="image/*" capture="user" className="hidden" onChange={onPhoto} />
+          </div>
+          {style === "route" && (
             <CardToggle label={t("shareCard.toggles.route")} hint={t("shareCard.toggles.routeHint")} on={showRoute} onChange={setShowRoute} />
           )}
           {routeOn && canTrim && <CardToggle label={t("shareCard.toggles.trim")} hint={t("shareCard.toggles.trimHint")} on={trim} onChange={setTrim} />}
           {!indoor && <CardToggle label={t("shareCard.toggles.pace")} hint={t("shareCard.toggles.paceHint")} on={showPace} onChange={setShowPace} />}
-          {style !== "photo" && cheersLine(run) && <CardToggle label={t("shareCard.showCheers")} hint={t("shareCard.showCheersHint")} on={showCheers} onChange={setShowCheers} />}
+          {cheersLine(run) && <CardToggle label={t("shareCard.showCheers")} hint={t("shareCard.showCheersHint")} on={showCheers} onChange={setShowCheers} />}
           {indoor && !!run.hr && <CardToggle label={t("shareCard.toggles.hr")} hint={t("shareCard.toggles.hrHint")} on={showHr} onChange={setShowHr} />}
           {linkAvailable && (
             <CardToggle label={t("shareCard.link.toggle")} on={addLink} onChange={setAddLink}

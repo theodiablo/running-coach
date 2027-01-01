@@ -5,16 +5,14 @@
   "styles": {
     "route": "Parcours",
     "number": "Chiffre",
-    "week": "Semaine",
-    "photo": "Photo"
+    "week": "Semaine"
   },
   "photo": {
-    "label": "Ta photo",
-    "hint": "Elle reste sur ton téléphone et n'apparaît que dans l'image que tu partages",
+    "label": "Photo",
+    "hint": "Derrière la carte. Elle reste sur ton téléphone et n'apparaît que dans l'image que tu partages.",
+    "selfie": "Prendre un selfie",
     "choose": "Choisir une photo",
-    "change": "Changer de photo",
-    "take": "Prendre une photo",
-    "empty": "Ajoute une photo",
+    "remove": "Retirer",
     "failed": "Impossible d'ouvrir cette photo"
   },
   "toggles": {

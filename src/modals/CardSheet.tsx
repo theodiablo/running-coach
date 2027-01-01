@@ -30,8 +30,6 @@ export type CardSheetProps = {
   prepKey: string;
   fileName: string;
   imageType?: ExportType | undefined;
-  // Nothing to share yet (a photo card with no photo).
-  disabled?: boolean | undefined;
   linkTag: string;
   // Read out by the preview's label.
   summary: string;
@@ -77,7 +75,7 @@ export function CardToggle({ label, hint, on, onChange }: { label: string; hint:
 
 // The share builder's shell: sheet, preview, prepared export, hand-off. What a card draws is the caller's.
 // docs/share-card.md ("The builder").
-export function CardSheet({ draw, prepKey, fileName, imageType, disabled, linkTag, summary, title, chips, note, toggles, above, onShareTap, shareUrl, busyLabel, events, showToast, onClose }: CardSheetProps) {
+export function CardSheet({ draw, prepKey, fileName, imageType, linkTag, summary, title, chips, note, toggles, above, onShareTap, shareUrl, busyLabel, events, showToast, onClose }: CardSheetProps) {
   const { t } = useTranslation();
   const [fontsReady, setFontsReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -230,7 +228,7 @@ export function CardSheet({ draw, prepKey, fileName, imageType, disabled, linkTa
         {/* oxlint-disable-next-line react/refs -- `close` reads its refs on a tap, never in render */}
         {above?.(close)}
         {/* oxlint-disable-next-line local/no-raw-button -- share builder's one large call to action */}
-        <button type="button" onClick={() => void share()} disabled={busy || !fontsReady || !!disabled}
+        <button type="button" onClick={() => void share()} disabled={busy || !fontsReady}
           className="w-full min-h-[52px] rounded-2xl bg-accent hover:bg-accent-strong disabled:opacity-60 text-on-accent font-extrabold">
           {busyLabel ?? (busy || !fontsReady ? t("shareCard.preparing") : t(opensShareSheet() ? "shareCard.share" : "shareCard.download"))}
         </button>

@@ -115,20 +115,31 @@ describe.each(["en", "fr", "es"])("drawCard in %s", (lng) => {
   });
 });
 
-describe.each(["en", "fr", "es"])("the photo card in %s", (lng) => {
-  const route = views(tFor(lng))[0] as Extract<CardView, { style: "route" }>;
-
-  it("keeps its text inside the card, with or without a photo, and prints no raw key", () => {
-    for (const image of [null, createCanvas(1080, 1920) as unknown as CanvasImageSource]) {
+describe.each(["en", "fr", "es"])("cards over a photo in %s", (lng) => {
+  it("keep every line of text inside the card, on every style", () => {
+    const photo = createCanvas(1080, 1920) as unknown as CanvasImageSource;
+    for (const view of views(tFor(lng))) {
       const { ctx, texts } = instrumented();
-      drawCard(ctx, { ...route, style: "photo", cheers: null, image });
+      drawCard(ctx, { ...view, photo });
       expect(texts.length).toBeGreaterThan(4);
-      expect(texts.some(d => d.s === tFor(lng)("shareCard.photo.empty"))).toBe(!image);
       expect(texts.filter(d => /shareCard\.|common\./.test(d.s))).toEqual([]);
       for (const d of texts) {
         const left = d.align === "right" ? d.x - d.w : d.align === "center" ? d.x - d.w / 2 : d.x;
-        expect({ s: d.s, ok: left >= 0 && left + d.w <= CARD_W + 0.5 }).toEqual({ s: d.s, ok: true });
+        expect({ style: view.style, s: d.s, ok: left >= 0 && left + d.w <= CARD_W + 0.5 }).toEqual({ style: view.style, s: d.s, ok: true });
       }
+    }
+  });
+
+  it("say what the plain cards say", () => {
+    const photo = createCanvas(1080, 1920) as unknown as CanvasImageSource;
+    for (const view of views(tFor(lng))) {
+      const plain = instrumented(), over = instrumented();
+      drawCard(plain.ctx, view);
+      drawCard(over.ctx, { ...view, photo });
+      // Over a photo the route card drops its stats-only big figure, nothing else.
+      const words = (d: Drawn[]) => d.map(x => x.s).sort();
+      if (view.style === "route" && !view.showRoute) expect(words(plain.texts)).toEqual(expect.arrayContaining(words(over.texts)));
+      else expect(words(over.texts)).toEqual(words(plain.texts));
     }
   });
 });

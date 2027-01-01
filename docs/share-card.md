@@ -23,9 +23,9 @@ that can't share files).
 | A "Route line" | Route | The route as our own vector line (no map tiles), a headline, distance · time · pace, an optional best-effort pill |
 | B "Big number" | Number | One headline figure (a new best, else the distance, else the time), one line of context, distance · time · pace |
 | D "Training week" | Week | The race (or block), days to go, week n of m, this week's sessions, today's run |
-| "Photo" | Photo | The runner's own picture, with the route line, a headline and distance · time · pace over it ("Photo", below) |
 
-Dropped from the canvas: the Image/Link switch. The Photo chip was dropped in 2026-11 and built in 2027-01.
+Every style can sit on the runner's own photo ("Photo", below). Dropped from the
+canvas: the Photo (C) chip and the Image/Link switch.
 
 ## Code layout
 
@@ -311,48 +311,50 @@ switched on).
 ## Photo (built 2027-01)
 
 The maintainer asked for what other running apps offer: a picture of the
-runner with the route and the figures on it. It reverses `docs/social.md`'s
-"Rejected: C Photo sticker".
+runner with the run on it. A fourth "Photo" chip was built first and dropped
+the same day: **the photo is a background any of the three styles can take**,
+not a style of its own.
 
-- **A fourth chip, always offered**, never pre-selected, and not one of
-  `cardStyles`' three: the builder appends it. It needs no route (an indoor
-  session gets photo + time). Until a photo is picked the preview says "Add a
-  photo" and Share is disabled.
-- **The card** (`drawPhotoCard`): the photo fills the frame; two shades (top,
-  and from mid-height down) keep text readable on any picture; brand and date
-  on top; the route line at 45% of its box, bottom left, when there is one and
-  **Show the route** is on (same line as the Route card, so **Hide start and
-  finish** applies); the Route card's headline and figures; footer and address.
-  No pill and no cheers.
-- **The photo never leaves the device.** `loadPhoto` decodes the picked file,
-  crops it centred to 9:16 at the export size (1080×1920) into a canvas once,
-  and that canvas is all the builder keeps. No upload, no storage, nothing in
-  the blob. The hint under the picker says so.
+- **One row in the builder, on every style**: "Take a selfie", "Choose a
+  photo", and "Remove" once there is one. Per builder session, like the
+  switches. It changes neither the offered styles nor the pre-selection, and
+  the share counter still counts the style.
+- **What each card does over a photo** (`CardView.photo`, `drawCard.ts`):
+  - Route: its own layout (`drawRoutePhotoCard`), so the picture keeps the
+    frame: shades top and bottom, the route line at 45% of its box bottom
+    left, headline and figures under it, the best-effort and cheers pills
+    moved under the brand. With **Show the route** off there is no big figure,
+    only the stats row.
+  - Number: the orange ground becomes the photo under a 50% scrim and the ink
+    text turns light; same layout.
+  - Week: the photo under a 62% scrim, the week panel translucent; same layout.
+- **The photo never leaves the device.** `loadPhoto` (`photo.ts`) decodes the
+  picked file, crops it centred to 9:16 at the export size (1080×1920) into a
+  canvas once, and that canvas is all the builder keeps. No upload, no
+  storage, nothing in the blob. The row's hint says so.
 - **No public page.** A `/c/` page stores parameters, never pixels
-  (`docs/share-link.md`), so **Add a link** is not offered and `toPublicCard`
-  throws on a photo view.
-- **JPEG, not PNG** (`renderCardExport(draw, "image/jpeg")`, quality 0.9,
-  `run-<date>.jpg`): a photo as PNG is several MB to encode and to carry
-  across the bridge.
+  (`docs/share-link.md`), so **Add a link** is not offered while a photo is on.
+- **JPEG, not PNG**, while a photo is on (`renderCardExport(draw,
+  "image/jpeg")`, quality 0.9, `run-<date>.jpg`): a photo as PNG is several MB
+  to encode and to carry across the bridge.
 - **Picking, per platform. None of this has been seen on a device yet.**
-  - One hidden `<input type="file" accept="image/*">` behind "Choose a photo".
-  - iOS (WKWebView) and mobile browsers show their own menu for it, camera
-    included. On iOS the camera entry needs `NSCameraUsageDescription` in
-    `Info.plist` (added); without it the app is killed when the camera opens
-    (Apple, "Requesting access to protected resources").
+  - Two hidden file inputs, both `accept="image/*"`: a plain one behind
+    "Choose a photo", one with `capture="user"` behind "Take a selfie". The
+    selfie button shows in the shells and on touch browsers only (`(pointer:
+    coarse)`): a desktop browser ignores `capture`.
+  - iOS (WKWebView): `capture` opens the camera directly; the plain input
+    shows the system menu (library, camera, files). The camera needs
+    `NSCameraUsageDescription` in `Info.plist` (added): without it the app is
+    killed when the camera opens (Apple, "Requesting access to protected
+    resources"). iOS asks for camera access the first time, with that text.
   - Android: Capacitor's `BridgeWebChromeClient.onShowFileChooser` opens the
-    system picker for a plain input, with no camera. So the Android shell adds
-    "Take a photo", a second input with `capture="user"`: Capacitor then
-    launches `ACTION_IMAGE_CAPTURE` into the app's FileProvider. It asks for
-    the CAMERA permission only when the manifest declares it
-    (`isMediaCaptureSupported`); ours does not, so there is no prompt and
-    **the manifest must not gain CAMERA** without revisiting this.
+    system picker for the plain input, and for a `capture` input launches
+    `ACTION_IMAGE_CAPTURE` into the app's FileProvider. It asks for the CAMERA
+    permission only when the manifest declares it (`isMediaCaptureSupported`);
+    ours does not, so there is no prompt and **the manifest must not gain
+    CAMERA** without revisiting this.
   - No photos permission on either platform: the system picker hands over the
     one file chosen.
-- **Counter**: `chosen` may be `photo` (migration `share_photo_style` widens
-  the CHECKs; a count before it lands fails quietly, as every count may).
-  `admin_metrics()` does not list it yet. The share text's `src` is
-  `share-photo`.
 
 ## Route: simplification and trimming the ends (`routeShape.ts`)
 

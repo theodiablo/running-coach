@@ -5,16 +5,14 @@
   "styles": {
     "route": "Route",
     "number": "Number",
-    "week": "Week",
-    "photo": "Photo"
+    "week": "Week"
   },
   "photo": {
-    "label": "Your photo",
-    "hint": "It stays on your phone and is only in the image you share",
+    "label": "Photo",
+    "hint": "Behind the card. It stays on your phone and is only in the image you share.",
+    "selfie": "Take a selfie",
     "choose": "Choose a photo",
-    "change": "Change photo",
-    "take": "Take a photo",
-    "empty": "Add a photo",
+    "remove": "Remove",
     "failed": "That photo couldn't be opened"
   },
   "toggles": {

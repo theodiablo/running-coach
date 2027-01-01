@@ -95,22 +95,15 @@ describe("ShareCardSheet", () => {
     expect(screen.queryByRole("button", { name: "Hide start and finish" })).toBeNull();
   });
 
-  it("offers a Photo card with nothing to share until a photo is picked, and no link for it", () => {
+  it("offers a photo behind every style, and says it stays on the phone", () => {
     route("EASY");
-    fireEvent.click(screen.getByRole("button", { name: "Photo" }));
-    expect(screen.getByRole("button", { name: "Choose a photo" })).toBeInTheDocument();
-    expect(screen.getByText("It stays on your phone and is only in the image you share")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Download image|Share|Getting your image ready/ })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Add a link" })).toBeNull();
-    // The route rides on the photo, with its own switches.
-    expect(screen.getByRole("button", { name: "Hide start and finish" })).toBeInTheDocument();
-  });
-
-  it("offers Photo for a run with no route too", () => {
-    setup({ id: "r", date: ymd, type: "EASY", km: 5, durationSec: 1800 });
-    fireEvent.click(screen.getByRole("button", { name: "Photo" }));
-    expect(screen.queryByRole("button", { name: "Show the route" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Choose a photo" })).toBeInTheDocument();
+    for (const chip of ["Route", "Number"]) {
+      fireEvent.click(screen.getByRole("button", { name: chip }));
+      expect(screen.getByRole("button", { name: "Choose a photo" })).toBeInTheDocument();
+      expect(screen.getByText(/It stays on your phone and is only in the image you share/)).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Photo" })).toBeNull();
   });
 
   it("hides the pace switch for an indoor session", () => {

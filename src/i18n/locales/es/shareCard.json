@@ -5,16 +5,14 @@
   "styles": {
     "route": "Recorrido",
     "number": "Cifra",
-    "week": "Semana",
-    "photo": "Foto"
+    "week": "Semana"
   },
   "photo": {
-    "label": "Tu foto",
-    "hint": "Se queda en tu teléfono y solo aparece en la imagen que compartes",
+    "label": "Foto",
+    "hint": "Detrás de la tarjeta. Se queda en tu teléfono y solo aparece en la imagen que compartes.",
+    "selfie": "Hacerte un selfi",
     "choose": "Elegir una foto",
-    "change": "Cambiar de foto",
-    "take": "Hacer una foto",
-    "empty": "Añade una foto",
+    "remove": "Quitar",
     "failed": "No se pudo abrir esa foto"
   },
   "toggles": {
