@@ -148,7 +148,6 @@ describe.each(["en", "fr", "es"])("cards over a photo in %s", (lng) => {
 
   it("end an overlong phrase in one ellipsis, never half an emoji", () => {
     const route = views(tFor(lng)).find(v => v.style === "route")!;
-    const { ctx, texts } = instrumented();
     const cut = (words: string) => {
       const { ctx, texts } = instrumented();
       drawCard(ctx, { ...route, words });
