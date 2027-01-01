@@ -54,8 +54,8 @@ export function settledSession(plan: Plan | null | undefined, run: Run): PlanSes
 
 // A race's course is public, so its card draws the whole line. docs/share-card.md ("Trim both ends").
 export function isRaceRun({ run, plan, participations, session }: Pick<CardInput, "run" | "plan" | "participations" | "session">): boolean {
-  // A race session started on another day is a jog, not the race.
-  const linked = (session && session.date === run.date ? session : null) || settledSession(plan, run);
+  // A race session run on another day is a jog, not the race.
+  const linked = [session, settledSession(plan, run)].find(s => s && s.date === run.date);
   return String(run.type || "").toUpperCase() === "RACE" || linked?.type === "RACE"
     || (!!run.id && !!participations?.some(p => p.runId === run.id && p.status === "done"));
 }

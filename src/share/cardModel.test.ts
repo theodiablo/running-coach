@@ -288,6 +288,10 @@ describe("isRaceRun", () => {
     expect(isRaceRun({ ...none, run })).toBe(false);
     expect(isRaceRun({ ...none, run, participations: [{ editionId: "e", status: "wishlist", runId: "r1" }] })).toBe(false);
     expect(isRaceRun({ ...none, run: { ...run, id: undefined as never }, participations: [{ editionId: "e", status: "done" }] })).toBe(false);
-    expect(isRaceRun({ ...none, run, session: { id: "s", date: "2026-05-10", type: "RACE", desc: "", km: 10, pace: 0, done: false } })).toBe(false);
+    const race = { id: "s", date: "2026-05-10", type: "RACE", desc: "", km: 10, pace: 0, done: false };
+    expect(isRaceRun({ ...none, run, session: race })).toBe(false);
+    const linked = { weeks: [{ sessions: [{ ...race, done: true, runId: "r1" }] }] } as unknown as Plan;
+    expect(isRaceRun({ run, plan: linked, participations: [] })).toBe(false);
+    expect(isRaceRun({ run: { ...run, date: race.date }, plan: linked, participations: [] })).toBe(true);
   });
 });

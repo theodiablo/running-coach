@@ -19,7 +19,12 @@ beforeAll(() => {
   // jsdom has no canvas: the builder must still render (the preview just stays blank).
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  if (vi.isMockFunction(getContext)) getContext.mockReturnValue(null);
+});
 
 const settings = { raceDate: "", goalSec: "", distanceKm: "", raceElevation: 0, name: "" } as unknown as SettingsState;
 const today = new Date();
@@ -104,7 +109,6 @@ describe("ShareCardSheet", () => {
     await waitFor(() => expect(drawn()).toBe(true));
     fireEvent.click(screen.getByRole("button", { name: /Hide start and finish/ }));
     await waitFor(() => expect(drawn()).toBe(false));
-    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
   });
 
   it("puts a picked photo behind the card, and Remove takes it off", async () => {
@@ -117,7 +121,6 @@ describe("ShareCardSheet", () => {
     await waitFor(() => expect(vi.mocked(drawCard).mock.lastCall?.[1].photo).toBe(canvas));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(vi.mocked(drawCard).mock.lastCall?.[1].photo).toBeNull());
-    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
   });
 
   it("drops a photo whose decode lands after Remove", async () => {
