@@ -644,7 +644,8 @@ doesn't start with a random per-bridge token, which `Bridge` puts in the start
 script (`window.CapacitorBridgeToken`, run for the app's own origin only) and
 `native-bridge.js` prepends. Replies are untouched. iOS checks the main frame
 itself. All three files must move together: a missing half means no plugin works
-at all (`src/androidBridgePatch.test.ts`).
+at all (`src/androidBridgePatch.test.ts`). A Cordova plugin would need
+the token too (`@capacitor/core/cordova.js` posts without it); none is installed.
 
 ### `@capacitor-community/bluetooth-le` (HR journal + live relay + autoConnect)
 
