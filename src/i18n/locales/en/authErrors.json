@@ -5,5 +5,6 @@
   "emailInvalid": "That email address doesn't look right. Check it and try again.",
   "emailTaken": "That address is already linked to an account. Sign in instead, or use another one.",
   "tooManyRequests": "Too many attempts just now. Wait a moment and try again.",
-  "emailNotConfirmed": "Open the confirmation link we emailed you, then sign in."
+  "emailNotConfirmed": "Open the confirmation link we emailed you, then sign in.",
+  "captchaFailed": "The security check didn't go through. Turn off any ad blocker and try again, or continue with Google or Apple."
 }

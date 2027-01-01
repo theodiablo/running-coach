@@ -17,6 +17,8 @@ export default defineConfig({
   // cssTarget stays lower: Safari before 16.4 and WebView before 104 cannot read `@media (width >= …)`.
   build: {
     target: ['safari16.4', 'ios16.4', 'chrome111', 'edge111', 'firefox114'],
+    // captcha.html is its own page; the shells frame the live site's copy (docs/captcha.md).
+    rolldownOptions: { input: process.env.VITE_NATIVE_BUILD ? ['index.html'] : ['index.html', 'captcha.html'] },
     cssTarget: ['safari15.4', 'ios15.4', 'chrome111', 'edge111', 'firefox114'],
   },
   // jsdom boot dominated the suite's wall time, so only component suites (.tsx)

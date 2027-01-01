@@ -11,6 +11,7 @@ import { supabase, authRedirectTo } from "./supabase";
 import { authErrorMessage, isInvalidCredentials, isEmailTaken } from "./utils/authErrors";
 import { passwordProblem } from "./utils/account";
 import { isNative, isAndroid } from "./native";
+import { useCaptcha } from "./captcha/useCaptcha";
 import { nativeAppleSignIn } from "./auth/appleSignIn";
 import { oauthClosedByUser, oauthOpened, oauthPageLoaded, settleOAuth, trackAuthCancelled, trackAuthCompleted, trackAuthFailed, trackAuthStarted } from "./auth/authTelemetry";
 import { INPUT_CLS, PRIVACY_URL, PASSWORD_MIN_LENGTH } from "./constants";
@@ -62,6 +63,7 @@ async function watchOAuthSheet(provider: "google" | "apple") {
 // user cancels Google/Apple consent); shown until the user takes another action.
 export default function LoginScreen({ authError, onClearAuthError, intent = "signin", resetLinkFailed = false }: LoginScreenProps) {
   const { t } = useTranslation();
+  const { withCaptcha, challenge } = useCaptcha();
   const emailId = useId();
   const passwordId = useId();
   const [askingReset, setAskingReset] = useState(resetLinkFailed);
@@ -186,7 +188,8 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
   async function signIn() {
     trackAuthStarted("password");
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await withCaptcha(captchaToken =>
+        supabase.auth.signInWithPassword({ email, password, ...(captchaToken && { options: { captchaToken } }) }));
       if (error) throw error;
       trackAuthCompleted("password");
       // onAuthStateChange in App handles the transition
@@ -209,11 +212,11 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
     }
     trackAuthStarted("signup");
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { data, error } = await withCaptcha(captchaToken => supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: authRedirectTo() },
-      });
+        options: { emailRedirectTo: authRedirectTo(), ...(captchaToken && { captchaToken }) },
+      }));
       if (error) throw error;
       onClearAuthError?.();
       // An address that already has an account gets a decoy user with no identities and no email.
@@ -236,7 +239,8 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
 
   async function sendResetLink() {
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: authRedirectTo() });
+      const { error } = await withCaptcha(captchaToken =>
+        supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: authRedirectTo(), ...(captchaToken && { captchaToken }) }));
       if (error) throw error;
       onClearAuthError?.();
       setMsg(null);
@@ -422,6 +426,7 @@ export default function LoginScreen({ authError, onClearAuthError, intent = "sig
               {message}
             </>
           )}
+          {challenge}
         </Card>
 
         <p className="text-center text-xs text-fg-dim mt-4">
