@@ -126,7 +126,7 @@ What each piece is for:
 - **The older `admin-metrics` dashboard door** asks for a Supabase `aal2`
   session, which no account has while Supabase MFA is off: it stays shut.
 
-The SQL side (`20261222140216_admin_panel.sql`): every function is `security
+The SQL side (`20270101114321_admin_panel.sql`): every function is `security
 definer` (they read `auth.users` and other runners' `app_state`, and write
 catalogue rows `service_role` has no grant on), executable by `service_role`
 alone. None returns an account id: a contributed row is a flag, a report carries
