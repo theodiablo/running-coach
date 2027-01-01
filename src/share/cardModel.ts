@@ -29,6 +29,7 @@ export type CardInput = {
 
 const HEAD_RUN = 6;
 const HEAD_PB = 3;
+const HEAD_RACE = 4;
 
 // A stable pick per run, so reopening the builder doesn't reshuffle the line.
 function pick(seed: string, n: number) {
@@ -122,7 +123,9 @@ export function routeModel(input: CardInput, showPace: boolean, showHr = false):
   const pb = best?.kind === "pb" ? best.effort : null;
   const seed = String(run.id || run.date);
   return {
-    headline: pb ? { key: `shareCard.head.pb.p${pick(seed, HEAD_PB)}` } : { key: `shareCard.head.run.r${pick(seed, HEAD_RUN)}` },
+    // A race says so, even on a best: the pill already carries the best.
+    headline: isRaceRun(input) ? { key: `shareCard.head.race.r${pick(seed, HEAD_RACE)}` }
+      : pb ? { key: `shareCard.head.pb.p${pick(seed, HEAD_PB)}` } : { key: `shareCard.head.run.r${pick(seed, HEAD_RUN)}` },
     pill: pb ? { dist: `bestEfforts.dist.${pb.key}`, time: fmt.dur(pb.sec) } : null,
     stats: statsFor(run, showPace, showHr),
   };

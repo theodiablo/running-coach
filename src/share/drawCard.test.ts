@@ -1,3 +1,4 @@
+import { ellipsize } from "./cardChrome";
 import { describe, it, expect, beforeAll, vi } from "vitest";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import i18next from "i18next";
@@ -128,6 +129,36 @@ describe.each(["en", "fr", "es"])("cards over a photo in %s", (lng) => {
         expect({ style: view.style, s: d.s, ok: left >= 0 && left + d.w <= CARD_W + 0.5 }).toEqual({ style: view.style, s: d.s, ok: true });
       }
     }
+  });
+
+  it("draw the runner's own words on three lines at most, inside the card, with and without a photo", () => {
+    const photo = createCanvas(1080, 1920) as unknown as CanvasImageSource;
+    const route = views(tFor(lng)).find(v => v.style === "route")!;
+    const words = "San Silvestre with the whole family\nsecond line\nthird line\nfourth line";
+    for (const p of [photo, null]) {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, { ...route, photo: p, words });
+      const own = texts.filter(d => /San Silvestre|family|second line|third line|fourth line/.test(d.s));
+      expect(own).toHaveLength(3);
+      expect(own.some(d => /third|fourth/.test(d.s))).toBe(false);
+      for (const d of own) expect(d.x + d.w).toBeLessThanOrEqual(CARD_W);
+      expect(new Set(own.map(d => d.y)).size).toBe(3);
+    }
+  });
+
+  it("end an overlong phrase in one ellipsis, never half an emoji", () => {
+    const route = views(tFor(lng)).find(v => v.style === "route")!;
+    const cut = (words: string) => {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, { ...route, words });
+      return texts.filter(d => d.s.endsWith("…"));
+    };
+    const spilt = cut("word ".repeat(30) + "\nmore");
+    expect(spilt.length).toBeGreaterThan(0);
+    for (const d of spilt) expect(d.s).not.toMatch(/……/);
+    // Measured in UTF-16 units, so a cut by unit would stop inside the pair.
+    const byUnit = { measureText: (t: string) => ({ width: t.length }) } as unknown as CanvasRenderingContext2D;
+    expect(ellipsize(byUnit, "🏃🏃🏃", 4)).toBe("🏃…");
   });
 
   it("draw the photo, and only when there is one", () => {

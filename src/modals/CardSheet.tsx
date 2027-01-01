@@ -37,6 +37,8 @@ export type CardSheetProps = {
   chips?: ReactNode | undefined;
   note?: ReactNode | undefined;
   toggles?: ReactNode | undefined;
+  // Controls laid over the preview, positioned by the caller in the card's own proportions.
+  overlay?: ReactNode | undefined;
   // Notices above the Share button; `close` shuts the sheet as its own X does.
   above?: ((close: () => void) => ReactNode) | undefined;
   // Runs at each Share tap, before anything is awaited.
@@ -75,7 +77,7 @@ export function CardToggle({ label, hint, on, onChange }: { label: string; hint:
 
 // The share builder's shell: sheet, preview, prepared export, hand-off. What a card draws is the caller's.
 // docs/share-card.md ("The builder").
-export function CardSheet({ draw, prepKey, fileName, imageType, linkTag, summary, title, chips, note, toggles, above, onShareTap, shareUrl, busyLabel, events, showToast, onClose }: CardSheetProps) {
+export function CardSheet({ draw, prepKey, fileName, imageType, linkTag, summary, title, chips, note, toggles, overlay, above, onShareTap, shareUrl, busyLabel, events, showToast, onClose }: CardSheetProps) {
   const { t } = useTranslation();
   const [fontsReady, setFontsReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -217,9 +219,12 @@ export function CardSheet({ draw, prepKey, fileName, imageType, linkTag, summary
           </button>
         </div>
 
-        <canvas ref={canvasRef} role="img" aria-label={t("shareCard.preview", { summary })}
-          className="mx-auto block rounded-2xl shadow-2xl bg-backdrop"
-          style={{ width: PREVIEW_W, height: PREVIEW_H }} />
+        <div className="relative mx-auto" style={{ width: PREVIEW_W, height: PREVIEW_H }}>
+          <canvas ref={canvasRef} role="img" aria-label={t("shareCard.preview", { summary })}
+            className="block rounded-2xl shadow-2xl bg-backdrop"
+            style={{ width: PREVIEW_W, height: PREVIEW_H }} />
+          {overlay}
+        </div>
         {note}
         {chips}
         {toggles}

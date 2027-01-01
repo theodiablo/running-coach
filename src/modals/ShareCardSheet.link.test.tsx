@@ -125,6 +125,19 @@ describe("Share with a link", () => {
     expect(paths(1)).not.toBe(paths(0));
   });
 
+  it("a card with the runner's own words gets no link, and clearing them brings it back", async () => {
+    open(run, points);
+    await linkSwitch();
+    fireEvent.click(screen.getByRole("button", { name: "Write your own phrase" }));
+    fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: "Ran it with Ane" } });
+    expect(screen.queryByRole("button", { name: "Add a link" })).toBeNull();
+    fireEvent.click(await shareBtn());
+    await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+    expect(publishCardLink).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: " " } });
+    expect(await linkSwitch()).toBeInTheDocument();
+  });
+
   it("a photo added after a link was published sends the store link, as a JPEG, and Remove brings the link back", async () => {
     vi.mocked(publishCardLink).mockResolvedValue(published);
     vi.mocked(loadPhoto).mockResolvedValue(document.createElement("canvas"));

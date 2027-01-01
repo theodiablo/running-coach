@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Flag, ShieldCheck } from "lucide-react";
+import { Flag, Pencil, ShieldCheck } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 import { currentLang } from "../i18n";
+import { INPUT_CLS } from "../constants";
 import { isAndroid, isNative } from "../native";
 import { loadPhoto } from "../share/photo";
 import { cheersLine } from "../share/cardModel";
@@ -11,7 +12,7 @@ import type { CardStyle } from "../share/cardModel";
 import { cardSummary } from "../share/cardSummary";
 import { cardView, useCardInput } from "../share/cardView";
 import type { CardSource } from "../share/cardView";
-import { drawCard } from "../share/drawCard";
+import { CARD_H, drawCard, HEADLINE_Y, WORDS_LINES } from "../share/drawCard";
 import type { CardView, TFn } from "../share/drawCard";
 import { toPublicCard } from "../share/publicCard";
 import { opensShareSheet } from "../share/shareImage";
@@ -41,6 +42,8 @@ const idOf = (o: object | null | undefined) => {
   return ids.get(o)!;
 };
 
+const WORDS_MAX = 90;
+
 // The share builder: one preview, the offered styles, a few switches, one button.
 // docs/share-card.md ("The builder").
 export function ShareCardSheet({ entry, run, runs, plan, settings, participations, points, session, showToast, onOpenSharedCards, onClose }: ShareCardProps) {
@@ -54,6 +57,21 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const pickRef = useRef<HTMLInputElement>(null);
   const shootRef = useRef<HTMLInputElement>(null);
   const photoSeq = useRef(0);
+  // The runner's own line on the route card; image only. docs/share-card.md ("Your own words").
+  const [wordsDraft, setWords] = useState("");
+  const words = wordsDraft.split("\n").map(l => l.trim()).filter(Boolean).slice(0, WORDS_LINES).join("\n");
+  // The pencil beside the preview's headline opens the box, and closes it again while it is empty.
+  // Never closed on blur: the switches under it would jump up under the runner's tap.
+  const [editingWords, setEditingWords] = useState(false);
+  const wordsRef = useRef<HTMLTextAreaElement>(null);
+  const wordsOpen = style === "route" && (editingWords || !!wordsDraft);
+  const editWords = () => {
+    if (!wordsOpen) setEditingWords(true);
+    else if (words) wordsRef.current?.focus();
+    else { setWords(""); setEditingWords(false); }
+  };
+  // An empty box doesn't follow the runner to another style and back: it would grab focus from a chip tap.
+  const pickStyle = (s: CardStyle) => { setStyle(s); if (!words) { setWords(""); setEditingWords(false); } };
   const takesSelfie = isNative || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
   // Android's camera app picks its own lens: `capture="user"` is ignored there.
   const selfieLabel = isAndroid ? "shareCard.photo.take" : "shareCard.photo.selfie";
@@ -101,19 +119,20 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
 
   // Counted against the style offered at open, even if a late trace changes the pre-selection.
   const [openedWith] = useState(preselected);
-  const view: CardView = { ...cardView(input, style, shape, indoor, { showRoute, showPace, showHr, showCheers }, tf), photo };
+  const view: CardView = { ...cardView(input, style, shape, indoor, { showRoute, showPace, showHr, showCheers }, tf), photo, ...(style === "route" && words && { words }) };
 
   const summary = cardSummary(view, tf);
   const routeOn = view.style === "route" && view.showRoute && !!view.shape;
   const NoteIcon = shape?.masked ? ShieldCheck : Flag;
   // Only where Share opens a sheet: a download drops the text, so a page made there would reach no one.
-  // Never with a photo: a page stores parameters, not pixels.
-  const linkAvailable = linksOn && !!run.id && opensShareSheet() && !photo;
+  // Never with a photo or the runner's own words: a page stores keyed parameters, not pixels or free text.
+  const linkOffered = linksOn && !!run.id && opensShareSheet() && !photo;
+  const linkAvailable = linkOffered && !view.words;
   const hrShown = view.model.stats.some(st => st.label.key === "shareCard.stat.hr");
 
   const fileName = `run-${run.date}.${photo ? "jpg" : "png"}`;
   // Everything the exported pixels depend on; the trace's identity stands in for its shape.
-  const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(shape), idOf(photo), summary].join("|");
+  const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(shape), idOf(photo), view.words ?? "", summary].join("|");
 
   const linkNoticeFor = (r: LinkPublish): { key: string; text: string; total?: boolean } | null => {
     if (r.status === "published") return null;
@@ -198,17 +217,41 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
           {ready?.key === prepKey && <Notice tone="info" live className="mb-2">{t(ready.linked ? "shareCard.link.ready" : "shareCard.link.readyImage")}</Notice>}
         </>
       )}
-      note={routeOn && shape && (
-        <p className="flex items-start justify-center gap-1.5 text-xs text-fg-muted text-center">
-          <NoteIcon size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
-          {t(shape.masked ? "shareCard.privacyNote" : "shareCard.wholeNote")}
-        </p>
+      overlay={style === "route" && (
+        // oxlint-disable-next-line local/no-raw-button -- a round pencil pinned beside the preview's headline; no primitive hangs off a canvas
+        <button type="button" onClick={editWords} aria-label={t("shareCard.words.edit")}
+          aria-expanded={wordsOpen} aria-controls="share-card-words"
+          className="absolute left-full ml-2 -translate-y-3/4 w-11 h-11 rounded-full bg-accent text-fg shadow-lg flex items-center justify-center"
+          style={{ top: `${(HEADLINE_Y[photo ? "photo" : "plain"] / CARD_H) * 100}%` }}>
+          <Pencil size={14} aria-hidden />
+        </button>
+      )}
+      note={(
+        <>
+          {wordsOpen && (
+            <div className="text-left">
+              <label htmlFor="share-card-words" className="block text-sm font-semibold text-fg">{t("shareCard.words.label")}</label>
+              <p id="share-card-words-hint" className="text-xs text-fg-muted mb-2">
+                {t("shareCard.words.hint")}{linkOffered && " " + t("shareCard.words.noLink")}
+              </p>
+              <textarea id="share-card-words" ref={wordsRef} autoFocus={editingWords && !wordsDraft} rows={WORDS_LINES} aria-describedby="share-card-words-hint" className={INPUT_CLS + " resize-none"} maxLength={WORDS_MAX}
+                value={wordsDraft} placeholder={view.style === "route" ? tf(view.model.headline.key, view.model.headline.vars) : ""}
+                onChange={e => setWords(e.target.value)} />
+            </div>
+          )}
+          {routeOn && shape && (
+            <p className="flex items-start justify-center gap-1.5 text-xs text-fg-muted text-center">
+              <NoteIcon size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
+              {t(shape.masked ? "shareCard.privacyNote" : "shareCard.wholeNote")}
+            </p>
+          )}
+        </>
       )}
       chips={(
         <div role="group" aria-label={t("shareCard.styleGroup")}
           className="grid gap-2" style={{ gridTemplateColumns: `repeat(${offered.length}, minmax(0, 1fr))` }}>
           {offered.map(s => (
-            <Chip key={s} size="md" on={style === s} onClick={() => setStyle(s)}>
+            <Chip key={s} size="md" on={style === s} onClick={() => pickStyle(s)}>
               {t(`shareCard.styles.${s}`)}
             </Chip>
           ))}

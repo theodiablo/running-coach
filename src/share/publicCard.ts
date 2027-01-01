@@ -81,6 +81,8 @@ function weekModel(m: WeekModel, input: CardInput): PublicWeekModel {
 }
 
 export function toPublicCard(view: CardView, input: CardInput, locale: LangId): PublicCard {
+  // A page holds keys, never free text: the builder offers no link for a card with the runner's own words.
+  if (view.words) throw new Error("a card with the runner's own words has no public page");
   const head = { v: 1 as const, locale, source: shared.normalizeSource(view.source), cheers: view.cheers ?? null };
   if (view.style === "route") {
     const shape = view.showRoute && view.shape ? ("preclipped" in view.shape ? { paths: view.shape.paths } : storedPaths(view.shape)) : null;

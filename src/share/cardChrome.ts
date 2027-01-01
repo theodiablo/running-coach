@@ -52,9 +52,10 @@ export function fitText(ctx: Ctx, text: string, maxW: number, weight: number, si
 
 export function ellipsize(ctx: Ctx, text: string, maxW: number): string {
   if (ctx.measureText(text).width <= maxW) return text;
-  let s = text;
-  while (s.length > 1 && ctx.measureText(s + "…").width > maxW) s = s.slice(0, -1);
-  return s.trimEnd() + "…";
+  // By code point: the runner's own words can end in an emoji, which a UTF-16 cut would halve.
+  const chars = Array.from(text);
+  while (chars.length > 1 && ctx.measureText(chars.join("") + "…").width > maxW) chars.pop();
+  return chars.join("").trimEnd() + "…";
 }
 
 // Word-wraps to at most `maxLines`; whatever doesn't fit ellipses the last line.

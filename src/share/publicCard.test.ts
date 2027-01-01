@@ -91,6 +91,19 @@ const card = (style: CardStyle, o: Parameters<typeof build>[1] = {}): PublicCard
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 const ok = (c: unknown) => validatePublicCard(c).ok;
 
+describe("the route card's headline on a page", () => {
+  it("accepts a race's own headline, which the server must know", () => {
+    const c = card("route", { run: { type: "RACE" } });
+    expect((c as { model: { headline: { key: string } } }).model.headline.key).toMatch(/^shareCard\.head\.race\./);
+    expect(ok(clone(c))).toBe(true);
+  });
+
+  it("never carries the runner's own words", () => {
+    const { view, input } = build("route");
+    expect(() => toPublicCard({ ...view, words: "Ran it with Ane" }, input, "en")).toThrow();
+  });
+});
+
 describe("a race's whole course", () => {
   it("is published as drawn, start included, and passes the validator", () => {
     const { view, input } = build("route");
