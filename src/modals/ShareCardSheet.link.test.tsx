@@ -128,6 +128,7 @@ describe("Share with a link", () => {
   it("a card with the runner's own words gets no link, and clearing them brings it back", async () => {
     open(run, points);
     await linkSwitch();
+    fireEvent.click(screen.getByRole("button", { name: "Write your own line" }));
     fireEvent.change(screen.getByLabelText("Your own words"), { target: { value: "Ran it with Ane" } });
     expect(screen.queryByRole("button", { name: "Add a link" })).toBeNull();
     fireEvent.click(await shareBtn());

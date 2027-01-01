@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Flag, ShieldCheck } from "lucide-react";
+import { Flag, Pencil, ShieldCheck } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 import { currentLang } from "../i18n";
@@ -12,7 +12,7 @@ import type { CardStyle } from "../share/cardModel";
 import { cardSummary } from "../share/cardSummary";
 import { cardView, useCardInput } from "../share/cardView";
 import type { CardSource } from "../share/cardView";
-import { drawCard } from "../share/drawCard";
+import { CARD_H, drawCard, HEADLINE_Y, WORDS_LINES } from "../share/drawCard";
 import type { CardView, TFn } from "../share/drawCard";
 import { toPublicCard } from "../share/publicCard";
 import { opensShareSheet } from "../share/shareImage";
@@ -42,7 +42,7 @@ const idOf = (o: object | null | undefined) => {
   return ids.get(o)!;
 };
 
-const WORDS_MAX = 60;
+const WORDS_MAX = 90;
 
 // The share builder: one preview, the offered styles, a few switches, one button.
 // docs/share-card.md ("The builder").
@@ -59,7 +59,15 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const photoSeq = useRef(0);
   // The runner's own line on the route card; image only. docs/share-card.md ("Your own words").
   const [wordsDraft, setWords] = useState("");
-  const words = wordsDraft.trim();
+  const words = wordsDraft.split("\n").map(l => l.trim()).filter(Boolean).slice(0, WORDS_LINES).join("\n");
+  // Opened from the pencil on the preview's headline; stays open while it holds words.
+  const [editingWords, setEditingWords] = useState(false);
+  const wordsRef = useRef<HTMLTextAreaElement>(null);
+  const wordsOpen = style === "route" && (editingWords || !!wordsDraft);
+  const editWords = () => {
+    if (wordsOpen) wordsRef.current?.focus();
+    else setEditingWords(true);
+  };
   const takesSelfie = isNative || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
   // Android's camera app picks its own lens: `capture="user"` is ignored there.
   const selfieLabel = isAndroid ? "shareCard.photo.take" : "shareCard.photo.selfie";
@@ -204,11 +212,32 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
           {ready?.key === prepKey && <Notice tone="info" live className="mb-2">{t(ready.linked ? "shareCard.link.ready" : "shareCard.link.readyImage")}</Notice>}
         </>
       )}
-      note={routeOn && shape && (
-        <p className="flex items-start justify-center gap-1.5 text-xs text-fg-muted text-center">
-          <NoteIcon size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
-          {t(shape.masked ? "shareCard.privacyNote" : "shareCard.wholeNote")}
-        </p>
+      overlay={style === "route" && (
+        // oxlint-disable-next-line local/no-raw-button -- a round pencil pinned on the preview's headline; no primitive sits over a canvas
+        <button type="button" onClick={editWords} aria-label={t("shareCard.words.edit")}
+          className="absolute right-1.5 -translate-y-3/4 w-8 h-8 rounded-full bg-accent text-fg shadow-lg flex items-center justify-center"
+          style={{ top: `${(HEADLINE_Y[photo ? "photo" : "plain"] / CARD_H) * 100}%` }}>
+          <Pencil size={14} aria-hidden />
+        </button>
+      )}
+      note={(
+        <>
+          {wordsOpen && (
+            <div className="text-left">
+              <label htmlFor="share-card-words" className="block text-sm font-semibold text-fg">{t("shareCard.words.label")}</label>
+              <p className="text-xs text-fg-muted mb-2">{t("shareCard.words.hint")}</p>
+              <textarea id="share-card-words" ref={wordsRef} autoFocus={editingWords} rows={2} className={INPUT_CLS + " resize-none"} maxLength={WORDS_MAX}
+                value={wordsDraft} placeholder={view.style === "route" ? tf(view.model.headline.key, view.model.headline.vars) : ""}
+                onChange={e => setWords(e.target.value)} onBlur={() => setEditingWords(false)} />
+            </div>
+          )}
+          {routeOn && shape && (
+            <p className="flex items-start justify-center gap-1.5 text-xs text-fg-muted text-center">
+              <NoteIcon size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
+              {t(shape.masked ? "shareCard.privacyNote" : "shareCard.wholeNote")}
+            </p>
+          )}
+        </>
       )}
       chips={(
         <div role="group" aria-label={t("shareCard.styleGroup")}
@@ -236,14 +265,6 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
             <input ref={pickRef} type="file" accept="image/*" className="hidden" onChange={onPhoto} data-testid="photo-pick" />
             <input ref={shootRef} type="file" accept="image/*" capture="user" className="hidden" onChange={onPhoto} />
           </div>
-          {view.style === "route" && (
-            <div className="px-4 py-2.5">
-              <label htmlFor="share-card-words" className="block text-sm font-semibold text-fg">{t("shareCard.words.label")}</label>
-              <p className="text-xs text-fg-muted mb-2">{t("shareCard.words.hint")}</p>
-              <input id="share-card-words" type="text" className={INPUT_CLS} maxLength={WORDS_MAX} value={wordsDraft}
-                placeholder={tf(view.model.headline.key, view.model.headline.vars)} onChange={e => setWords(e.target.value)} />
-            </div>
-          )}
           {style === "route" && (
             <CardToggle label={t("shareCard.toggles.route")} hint={t("shareCard.toggles.routeHint")} on={showRoute} onChange={setShowRoute} />
           )}

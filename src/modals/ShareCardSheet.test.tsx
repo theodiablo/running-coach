@@ -115,12 +115,16 @@ describe("ShareCardSheet", () => {
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
     route("EASY");
     const last = () => vi.mocked(drawCard).mock.lastCall?.[1];
-    fireEvent.change(screen.getByLabelText("Your own words"), { target: { value: "  Behobia, at last  " } });
-    await waitFor(() => expect(last()?.words).toBe("Behobia, at last"));
+    expect(screen.queryByLabelText("Your own words")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Write your own line" }));
+    expect(screen.getByLabelText("Your own words")).toHaveFocus();
+    fireEvent.change(screen.getByLabelText("Your own words"), { target: { value: "  Behobia, at last  \n\nwith Ane\nand Jon\nand more" } });
+    await waitFor(() => expect(last()?.words).toBe("Behobia, at last\nwith Ane\nand Jon"));
     fireEvent.click(screen.getByRole("button", { name: "Number" }));
     await waitFor(() => expect(last()?.style).toBe("number"));
     expect(last()?.words).toBeUndefined();
     expect(screen.queryByLabelText("Your own words")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Write your own line" })).toBeNull();
   });
 
   it("puts a picked photo behind the card, and Remove takes it off", async () => {

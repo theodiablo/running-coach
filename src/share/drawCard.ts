@@ -135,6 +135,23 @@ export function drawRoutePaths(ctx: Ctx, paths: XY[][]) {
   ctx.restore();
 }
 
+// Where the route card's headline starts, in card units; the builder hangs its edit button there.
+export const HEADLINE_Y = { plain: 398, photo: 482 };
+export const WORDS_LINES = 3;
+const HEAD_LEADING = 26;
+
+// The headline as drawn: the stock line on two lines at most, the runner's own with its line breaks on three.
+function headlineLines(ctx: Ctx, v: Extract<CardView, { style: "route" }>): string[] {
+  ctx.font = font(800, 22, DISPLAY);
+  const w = CARD_W - 2 * PAD;
+  if (!v.words) return wrapText(ctx, tr(v.t, v.model.headline), w, 2);
+  const lines = v.words.split("\n").flatMap(l => wrapText(ctx, l, w, WORDS_LINES));
+  return lines.length > WORDS_LINES ? [...lines.slice(0, WORDS_LINES - 1), ellipsize(ctx, lines[WORDS_LINES - 1]! + "…", w)] : lines;
+}
+
+// A third line moves the block up, not into the rule under it.
+const headlineLift = (lines: string[], step: number) => (lines.length > 2 ? step : 0);
+
 function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   const { t, model } = v;
   ctx.fillStyle = INK;
@@ -152,8 +169,8 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
     if (big.unit) text(ctx, big.unit, CARD_W / 2, ROUTE_BOX.y + ROUTE_BOX.h / 2 + 56, font(600, 20), SOFT, "center");
   }
 
-  ctx.font = font(800, 22, DISPLAY);
-  wrapText(ctx, v.words || tr(t, model.headline), CARD_W - 2 * PAD, 2).forEach((l, i) => text(ctx, l, PAD, 398 + i * 26, ctx.font, LIGHT));
+  const head = headlineLines(ctx, v);
+  head.forEach((l, i) => text(ctx, l, PAD, HEADLINE_Y.plain - headlineLift(head, 12) + i * HEAD_LEADING, ctx.font, LIGHT));
 
   ctx.fillStyle = LINE;
   ctx.fillRect(PAD, 452, CARD_W - 2 * PAD, 1);
@@ -202,12 +219,14 @@ function drawRoutePhotoCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>, 
   text(ctx, v.date, CARD_W - PAD, 43, font(400, 12), LIGHT, "right");
   effortPill(ctx, t, model.pill, 62, PILL_ON_PHOTO);
   cheersPill(ctx, t, v.cheers, model.pill ? 98 : 62, PILL_ON_PHOTO, ACCENT_SOFT);
+  const head = headlineLines(ctx, v);
+  const lift = headlineLift(head, HEAD_LEADING);
 
   if (v.showRoute && v.shape) {
     const pts = v.shape.paths.flat();
     const left = Math.min(...pts.map(p => p[0])) - ROUTE_STROKE / 2, bottom = Math.max(...pts.map(p => p[1])) + ROUTE_STROKE / 2;
     ctx.save();
-    ctx.translate(PAD - left * PHOTO_ROUTE_SCALE, PHOTO_ROUTE_BOTTOM - bottom * PHOTO_ROUTE_SCALE);
+    ctx.translate(PAD - left * PHOTO_ROUTE_SCALE, PHOTO_ROUTE_BOTTOM - lift - bottom * PHOTO_ROUTE_SCALE);
     ctx.scale(PHOTO_ROUTE_SCALE, PHOTO_ROUTE_SCALE);
     // A soft dark halo, so the line holds on a bright picture.
     ctx.shadowColor = "rgba(11,18,32,0.55)";
@@ -217,8 +236,7 @@ function drawRoutePhotoCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>, 
     ctx.restore();
   }
 
-  ctx.font = font(800, 22, DISPLAY);
-  wrapText(ctx, v.words || tr(t, model.headline), CARD_W - 2 * PAD, 2).forEach((l, i) => text(ctx, l, PAD, 482 + i * 26, ctx.font, LIGHT));
+  head.forEach((l, i) => text(ctx, l, PAD, HEADLINE_Y.photo - lift + i * HEAD_LEADING, ctx.font, LIGHT));
   ctx.fillStyle = "rgba(248,250,252,0.25)";
   ctx.fillRect(PAD, 524, CARD_W - 2 * PAD, 1);
   statsRow(ctx, t, model.stats, 526, { size: 26, label: SOFT, value: LIGHT, unit: SOFT, labelWeight: 600 });

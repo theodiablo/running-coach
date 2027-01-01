@@ -250,9 +250,15 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
   picked by run id so reopening the builder doesn't reshuffle it. Both entry
   points use the same pool. A new key also goes in the server's allowlist
   (`S.headline`, `_shared/shareCard.ts`), or the link is refused as invalid.
-  - **Your own words** (maintainer, 2027-01-01): a text field on the Route
-    card (60 characters, per builder session) replaces the headline
-    (`CardView.words`). It is free text, and a `/c/` page holds keys only
+  - **Your own words** (maintainer, 2027-01-01): the runner's own line
+    replaces the headline (`CardView.words`, per builder session). A pencil
+    sits on the preview's headline (`CardSheet`'s `overlay`, placed by
+    `HEADLINE_Y`); tapping it opens a text box right under the preview,
+    which stays while it holds words. A field down among the switches was
+    tried first and was too far from what it changes. Up to three lines
+    (`WORDS_LINES`, 90 characters), line breaks kept; a third line lifts the
+    block (and, over a photo, the route) so it stays off the rule. It is
+    free text, and a `/c/` page holds keys only
     (`docs/share-link.md`), so **Add a link** is not offered while it is
     filled, exactly like a photo; `toPublicCard` throws on it.
   - The celebration's pools speak to the runner ("You earned this one"). On

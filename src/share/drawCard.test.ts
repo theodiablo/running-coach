@@ -130,6 +130,21 @@ describe.each(["en", "fr", "es"])("cards over a photo in %s", (lng) => {
     }
   });
 
+  it("draw the runner's own words on three lines at most, inside the card, with and without a photo", () => {
+    const photo = createCanvas(1080, 1920) as unknown as CanvasImageSource;
+    const route = views(tFor(lng)).find(v => v.style === "route")!;
+    const words = "San Silvestre with the whole family\nsecond line\nthird line\nfourth line";
+    for (const p of [photo, null]) {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, { ...route, photo: p, words });
+      const own = texts.filter(d => /San Silvestre|family|second line|third line|fourth line/.test(d.s));
+      expect(own).toHaveLength(3);
+      expect(own.some(d => /third|fourth/.test(d.s))).toBe(false);
+      for (const d of own) expect(d.x + d.w).toBeLessThanOrEqual(CARD_W);
+      expect(new Set(own.map(d => d.y)).size).toBe(3);
+    }
+  });
+
   it("draw the photo, and only when there is one", () => {
     const photo = createCanvas(1080, 1920) as unknown as CanvasImageSource;
     for (const view of views(tFor(lng))) {
