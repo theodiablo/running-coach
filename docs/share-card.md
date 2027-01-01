@@ -252,9 +252,12 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
   (`S.headline`, `_shared/shareCard.ts`), or the link is refused as invalid.
   - **Your own words** (maintainer, 2027-01-01): the runner's own line
     replaces the headline (`CardView.words`, per builder session). A pencil
-    sits on the preview's headline (`CardSheet`'s `overlay`, placed by
-    `HEADLINE_Y`); tapping it opens a text box right under the preview,
-    which stays while it holds words. A field down among the switches was
+    hangs beside the preview at the headline's height (`CardSheet`'s
+    `overlay`, placed by `HEADLINE_Y`; on the preview itself it covered the
+    end of the text); tapping it opens a text box right under the preview,
+    and closes it again while it is empty. The box never closes on blur:
+    the switches under it would jump up under the runner's tap. The raw
+    words are in `prepKey`, since the spoken summary flattens line breaks. A field down among the switches was
     tried first and was too far from what it changes. Up to three lines
     (`WORDS_LINES`, 90 characters), line breaks kept; a third line lifts the
     block (and, over a photo, the route) so it stays off the rule. It is

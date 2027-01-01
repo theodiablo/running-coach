@@ -145,6 +145,15 @@ describe.each(["en", "fr", "es"])("cards over a photo in %s", (lng) => {
     }
   });
 
+  it("end an overlong phrase in one ellipsis, never half an emoji", () => {
+    const route = views(tFor(lng)).find(v => v.style === "route")!;
+    const { ctx, texts } = instrumented();
+    drawCard(ctx, { ...route, words: "word ".repeat(30) + "\nmore\n" + "🏃".repeat(40) });
+    const cut = texts.filter(d => d.s.endsWith("…"));
+    expect(cut.length).toBeGreaterThan(0);
+    for (const d of cut) expect(d.s).not.toMatch(/……|[\uD800-\uDBFF]…$/);
+  });
+
   it("draw the photo, and only when there is one", () => {
     const photo = createCanvas(1080, 1920) as unknown as CanvasImageSource;
     for (const view of views(tFor(lng))) {

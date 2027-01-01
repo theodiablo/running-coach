@@ -9,8 +9,9 @@
   },
   "words": {
     "edit": "Écrire ta propre phrase",
-    "label": "Tes propres mots",
-    "hint": "Remplace la phrase de la carte, sur trois lignes au plus. Une carte avec tes propres mots ne peut pas être partagée par lien."
+    "label": "Ta propre phrase",
+    "hint": "Remplace la phrase de la carte (trois lignes maximum).",
+    "noLink": "Avec ta propre phrase, la carte ne peut pas être partagée par lien."
   },
   "photo": {
     "label": "Photo",

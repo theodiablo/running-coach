@@ -8,9 +8,10 @@
     "week": "Week"
   },
   "words": {
-    "edit": "Write your own line",
-    "label": "Your own words",
-    "hint": "Replaces the line on the card, on up to three lines. A card with your own words can't be shared as a link."
+    "edit": "Write your own phrase",
+    "label": "Your own phrase",
+    "hint": "Replaces the phrase on the card, up to three lines.",
+    "noLink": "A card with your own phrase can't be shared as a link."
   },
   "photo": {
     "label": "Photo",

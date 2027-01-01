@@ -128,13 +128,13 @@ describe("Share with a link", () => {
   it("a card with the runner's own words gets no link, and clearing them brings it back", async () => {
     open(run, points);
     await linkSwitch();
-    fireEvent.click(screen.getByRole("button", { name: "Write your own line" }));
-    fireEvent.change(screen.getByLabelText("Your own words"), { target: { value: "Ran it with Ane" } });
+    fireEvent.click(screen.getByRole("button", { name: "Write your own phrase" }));
+    fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: "Ran it with Ane" } });
     expect(screen.queryByRole("button", { name: "Add a link" })).toBeNull();
     fireEvent.click(await shareBtn());
     await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
     expect(publishCardLink).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Your own words"), { target: { value: " " } });
+    fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: " " } });
     expect(await linkSwitch()).toBeInTheDocument();
   });
 

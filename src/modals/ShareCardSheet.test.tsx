@@ -115,16 +115,20 @@ describe("ShareCardSheet", () => {
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
     route("EASY");
     const last = () => vi.mocked(drawCard).mock.lastCall?.[1];
-    expect(screen.queryByLabelText("Your own words")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Write your own line" }));
-    expect(screen.getByLabelText("Your own words")).toHaveFocus();
-    fireEvent.change(screen.getByLabelText("Your own words"), { target: { value: "  Behobia, at last  \n\nwith Ane\nand Jon\nand more" } });
+    expect(screen.queryByLabelText("Your own phrase")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Write your own phrase" }));
+    expect(screen.getByLabelText("Your own phrase")).toHaveFocus();
+    fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: "  Behobia, at last  \n\nwith Ane\nand Jon\nand more" } });
     await waitFor(() => expect(last()?.words).toBe("Behobia, at last\nwith Ane\nand Jon"));
+    // Losing focus keeps the box; the pencil closes it only once it is empty.
+    fireEvent.blur(screen.getByLabelText("Your own phrase"));
+    fireEvent.click(screen.getByRole("button", { name: "Write your own phrase" }));
+    expect(screen.getByLabelText("Your own phrase")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Number" }));
     await waitFor(() => expect(last()?.style).toBe("number"));
     expect(last()?.words).toBeUndefined();
-    expect(screen.queryByLabelText("Your own words")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Write your own line" })).toBeNull();
+    expect(screen.queryByLabelText("Your own phrase")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Write your own phrase" })).toBeNull();
   });
 
   it("puts a picked photo behind the card, and Remove takes it off", async () => {
@@ -363,6 +367,21 @@ describe("ShareCardSheet", () => {
       fireEvent.click(await shareButton());
       await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
       expect(toBlob).toHaveBeenCalledTimes(2);
+    });
+
+    it("draws again when only a line break of the runner's words changed", async () => {
+      const toBlob = canExport();
+      vi.mocked(shareImage).mockResolvedValue("shared");
+      render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type: "EASY", km: 8, durationSec: 2800, source: "gps" }} runs={[]}
+        plan={null} settings={settings} participations={[]} points={loop} onClose={vi.fn()} />);
+      fireEvent.click(screen.getByRole("button", { name: "Write your own phrase" }));
+      fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: "Sunday run with the club" } });
+      await waitFor(() => expect(toBlob).toHaveBeenCalled());
+      const before = toBlob.mock.calls.length;
+      fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: "Sunday run\nwith the club" } });
+      fireEvent.click(await shareButton());
+      await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+      expect(toBlob.mock.calls.length).toBe(before + 1);
     });
 
     it("draws a queued preparation as the card was when it was scheduled, not as it is when it runs", async () => {

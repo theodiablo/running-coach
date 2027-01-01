@@ -146,7 +146,7 @@ function headlineLines(ctx: Ctx, v: Extract<CardView, { style: "route" }>): stri
   const w = CARD_W - 2 * PAD;
   if (!v.words) return wrapText(ctx, tr(v.t, v.model.headline), w, 2);
   const lines = v.words.split("\n").flatMap(l => wrapText(ctx, l, w, WORDS_LINES));
-  return lines.length > WORDS_LINES ? [...lines.slice(0, WORDS_LINES - 1), ellipsize(ctx, lines[WORDS_LINES - 1]! + "…", w)] : lines;
+  return lines.length > WORDS_LINES ? [...lines.slice(0, WORDS_LINES - 1), ellipsize(ctx, lines[WORDS_LINES - 1]! + "…", w).replace(/…+$/, "…")] : lines;
 }
 
 // A third line moves the block up, not into the rule under it.

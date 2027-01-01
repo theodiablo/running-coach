@@ -9,8 +9,9 @@
   },
   "words": {
     "edit": "Escribir tu propia frase",
-    "label": "Tus propias palabras",
-    "hint": "Sustituye la frase de la tarjeta, en tres líneas como máximo. Una tarjeta con tus propias palabras no se puede compartir con un enlace."
+    "label": "Tu propia frase",
+    "hint": "Sustituye la frase de la tarjeta (tres líneas como máximo).",
+    "noLink": "Con tu propia frase, la tarjeta no se puede compartir con un enlace."
   },
   "photo": {
     "label": "Foto",

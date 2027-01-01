@@ -60,13 +60,15 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   // The runner's own line on the route card; image only. docs/share-card.md ("Your own words").
   const [wordsDraft, setWords] = useState("");
   const words = wordsDraft.split("\n").map(l => l.trim()).filter(Boolean).slice(0, WORDS_LINES).join("\n");
-  // Opened from the pencil on the preview's headline; stays open while it holds words.
+  // The pencil beside the preview's headline opens the box, and closes it again while it is empty.
+  // Never closed on blur: the switches under it would jump up under the runner's tap.
   const [editingWords, setEditingWords] = useState(false);
   const wordsRef = useRef<HTMLTextAreaElement>(null);
   const wordsOpen = style === "route" && (editingWords || !!wordsDraft);
   const editWords = () => {
-    if (wordsOpen) wordsRef.current?.focus();
-    else setEditingWords(true);
+    if (!wordsOpen) setEditingWords(true);
+    else if (wordsDraft) wordsRef.current?.focus();
+    else setEditingWords(false);
   };
   const takesSelfie = isNative || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
   // Android's camera app picks its own lens: `capture="user"` is ignored there.
@@ -122,12 +124,13 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
   const NoteIcon = shape?.masked ? ShieldCheck : Flag;
   // Only where Share opens a sheet: a download drops the text, so a page made there would reach no one.
   // Never with a photo or the runner's own words: a page stores keyed parameters, not pixels or free text.
-  const linkAvailable = linksOn && !!run.id && opensShareSheet() && !photo && !view.words;
+  const linkOffered = linksOn && !!run.id && opensShareSheet() && !photo;
+  const linkAvailable = linkOffered && !view.words;
   const hrShown = view.model.stats.some(st => st.label.key === "shareCard.stat.hr");
 
   const fileName = `run-${run.date}.${photo ? "jpg" : "png"}`;
   // Everything the exported pixels depend on; the trace's identity stands in for its shape.
-  const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(shape), idOf(photo), summary].join("|");
+  const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(shape), idOf(photo), view.words ?? "", summary].join("|");
 
   const linkNoticeFor = (r: LinkPublish): { key: string; text: string; total?: boolean } | null => {
     if (r.status === "published") return null;
@@ -213,9 +216,10 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
         </>
       )}
       overlay={style === "route" && (
-        // oxlint-disable-next-line local/no-raw-button -- a round pencil pinned on the preview's headline; no primitive sits over a canvas
+        // oxlint-disable-next-line local/no-raw-button -- a round pencil pinned beside the preview's headline; no primitive hangs off a canvas
         <button type="button" onClick={editWords} aria-label={t("shareCard.words.edit")}
-          className="absolute right-1.5 -translate-y-3/4 w-8 h-8 rounded-full bg-accent text-fg shadow-lg flex items-center justify-center"
+          aria-expanded={wordsOpen} aria-controls="share-card-words"
+          className="absolute left-full ml-2 -translate-y-3/4 w-11 h-11 rounded-full bg-accent text-fg shadow-lg flex items-center justify-center"
           style={{ top: `${(HEADLINE_Y[photo ? "photo" : "plain"] / CARD_H) * 100}%` }}>
           <Pencil size={14} aria-hidden />
         </button>
@@ -225,10 +229,12 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
           {wordsOpen && (
             <div className="text-left">
               <label htmlFor="share-card-words" className="block text-sm font-semibold text-fg">{t("shareCard.words.label")}</label>
-              <p className="text-xs text-fg-muted mb-2">{t("shareCard.words.hint")}</p>
-              <textarea id="share-card-words" ref={wordsRef} autoFocus={editingWords} rows={2} className={INPUT_CLS + " resize-none"} maxLength={WORDS_MAX}
+              <p id="share-card-words-hint" className="text-xs text-fg-muted mb-2">
+                {t("shareCard.words.hint")}{linkOffered && " " + t("shareCard.words.noLink")}
+              </p>
+              <textarea id="share-card-words" ref={wordsRef} autoFocus={editingWords && !wordsDraft} rows={WORDS_LINES} aria-describedby="share-card-words-hint" className={INPUT_CLS + " resize-none"} maxLength={WORDS_MAX}
                 value={wordsDraft} placeholder={view.style === "route" ? tf(view.model.headline.key, view.model.headline.vars) : ""}
-                onChange={e => setWords(e.target.value)} onBlur={() => setEditingWords(false)} />
+                onChange={e => setWords(e.target.value)} />
             </div>
           )}
           {routeOn && shape && (
