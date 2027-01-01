@@ -3,7 +3,7 @@
 // Architecture, trust boundary, actions, and deploy/secrets: docs/coach-agent.md.
 
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
-import Anthropic from "npm:@anthropic-ai/sdk@1.24.0";
+import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
 import { isMistralModel, makeMistralModel } from "../_shared/coach/mistral.ts";
 import { generateProposal, SYSTEM_PROMPT, WEEKLY_REVIEW_LABEL, WEEKLY_REVIEW_REPORT } from "../_shared/coach/engine.ts";
 import { reviewWeek } from "../_shared/coach/weeks.ts";
