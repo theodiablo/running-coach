@@ -14,11 +14,12 @@ export type { TFn } from "./cardChrome";
 export const ROUTE_BOX = { x: 26, y: 64, w: 308, h: 300 };
 export const ROUTE_STROKE = 14;
 
-// A public card's route: paths already clipped clear of the circles, which are not kept.
+// A public card's route: the paths alone.
 export type PublicShape = { paths: XY[][]; preclipped: true };
 
 // `source`: a vendor attribution the image must carry ("Garmin Forerunner 965"); docs/integrations-garmin.md.
-export type CardView = { source?: string | null; cheers?: Line | null } & (
+// `photo`: the runner's own picture behind the card, already cropped to 9:16. docs/share-card.md ("Photo").
+export type CardView = { source?: string | null; cheers?: Line | null; photo?: CanvasImageSource | null } & (
   | { style: "route"; model: RouteModel; shape: RouteShape | PublicShape | null; showRoute: boolean; date: string; footer: Line; t: TFn }
   | { style: "number"; model: NumberModel; date: string; t: TFn }
   | { style: "week"; model: WeekModel; dayLabels: string[]; runFigure: string; runLine: string; t: TFn });
@@ -47,6 +48,18 @@ function cheersPill(ctx: Ctx, t: TFn, line: Line | null | undefined, y: number, 
   ctx.fillStyle = fill;
   ctx.fill();
   text(ctx, ellipsize(ctx, label, w - 24), PAD + 12, y + 19, f, ink);
+}
+
+function effortPill(ctx: Ctx, t: TFn, pill: RouteModel["pill"], y: number, fill: string) {
+  if (!pill) return;
+  const label = t("shareCard.route.pill", { dist: t(pill.dist), time: pill.time });
+  const f = font(700, 13);
+  ctx.font = f;
+  const w = Math.min(ctx.measureText(label).width + 24, CARD_W - 2 * PAD);
+  roundRectPath(ctx, PAD, y, w, 30, 15);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  text(ctx, ellipsize(ctx, label, w - 24), PAD + 12, y + 20, f, ACCENT_SOFT);
 }
 
 // Right-aligned on the baseline; returns the width it took (0 without a source).
@@ -97,21 +110,6 @@ function statsRow(ctx: Ctx, t: TFn, stats: Stat[], y: number, o: { size: number;
   });
 }
 
-// Box, then one exclusion clip per circle: a single evenodd path would paint
-// where the circles overlap, and nothing at all when start and finish coincide.
-export function clipOutsideMask(ctx: Ctx, box: { x: number; y: number; w: number; h: number }, centres: [number, number][], r: number) {
-  ctx.beginPath();
-  ctx.rect(box.x, box.y, box.w, box.h);
-  ctx.clip();
-  for (const [cx, cy] of centres) {
-    ctx.beginPath();
-    ctx.rect(box.x, box.y, box.w, box.h);
-    ctx.moveTo(cx + r, cy);
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.clip("evenodd");
-  }
-}
-
 function strokePaths(ctx: Ctx, paths: XY[][]) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -126,16 +124,7 @@ function strokePaths(ctx: Ctx, paths: XY[][]) {
   }
 }
 
-// A public card never draws an unmasked route: no mask, no line.
-export function drawRouteLine(ctx: Ctx, shape: RouteShape) {
-  if (!shape.masked || shape.maskRadiusPx == null) return;
-  ctx.save();
-  clipOutsideMask(ctx, ROUTE_BOX, [shape.start, shape.finish], shape.maskRadiusPx);
-  strokePaths(ctx, shape.paths);
-  ctx.restore();
-}
-
-// The public page's twin: the paths were clipped when published, so only the box clips.
+// The line as routeShape left it (ends trimmed, or a race's whole course), inside its box.
 export function drawRoutePaths(ctx: Ctx, paths: XY[][]) {
   ctx.save();
   ctx.beginPath();
@@ -153,10 +142,7 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   text(ctx, "Running Coach", PAD + 37, 43, font(700, 13), LIGHT);
   text(ctx, v.date, CARD_W - PAD, 43, font(400, 12), MUTED, "right");
 
-  if (v.showRoute && v.shape) {
-    if ("preclipped" in v.shape) drawRoutePaths(ctx, v.shape.paths);
-    else drawRouteLine(ctx, v.shape);
-  }
+  if (v.showRoute && v.shape) drawRoutePaths(ctx, v.shape.paths);
   else {
     const big = model.stats[0]!;
     ctx.font = font(900, 84, DISPLAY);
@@ -172,26 +158,79 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   ctx.fillRect(PAD, 452, CARD_W - 2 * PAD, 1);
   statsRow(ctx, t, model.stats, 456, { size: 26, label: MUTED, value: LIGHT, unit: SOFT, labelWeight: 600 });
 
-  if (model.pill) {
-    const label = t("shareCard.route.pill", { dist: t(model.pill.dist), time: model.pill.time });
-    const f = font(700, 13);
-    ctx.font = f;
-    const w = Math.min(ctx.measureText(label).width + 24, CARD_W - 2 * PAD);
-    roundRectPath(ctx, PAD, 522, w, 30, 15);
-    ctx.fillStyle = "rgba(249,115,22,0.14)";
-    ctx.fill();
-    text(ctx, ellipsize(ctx, label, w - 24), PAD + 12, 542, f, ACCENT_SOFT);
-  }
+  effortPill(ctx, t, model.pill, 522, "rgba(249,115,22,0.14)");
   cheersPill(ctx, t, v.cheers, model.pill ? 558 : 522, "rgba(249,115,22,0.14)", ACCENT_SOFT);
   const tag = sourceTag(ctx, v.source, 600, MUTED);
   text(ctx, fitFooter(ctx, tr(t, v.footer), CARD_W - 2 * PAD - tag, 400, 11, 9), PAD, 600, ctx.font, MUTED);
   addressLine(ctx, PAD, MUTED);
 }
 
+// Over a photo the line keeps most of its size, against the left edge and down on the headline,
+// so a tall route leaves the right of the picture clear.
+const PHOTO_ROUTE_SCALE = 0.85;
+const PHOTO_ROUTE_BOTTOM = 452;
+
+function shade(ctx: Ctx, y0: number, y1: number, a0: number, a1: number) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, `rgba(11,18,32,${a0})`);
+  g.addColorStop(1, `rgba(11,18,32,${a1})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, y0, CARD_W, y1 - y0);
+}
+
+// The card's ground: its own colour, or the runner's photo under a scrim dark enough for light text.
+function ground(ctx: Ctx, photo: CanvasImageSource | null | undefined, color: string, scrim: number) {
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  if (!photo) return;
+  ctx.drawImage(photo, 0, 0, CARD_W, CARD_H);
+  ctx.fillStyle = `rgba(11,18,32,${scrim})`;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+}
+
+const PILL_ON_PHOTO = "rgba(11,18,32,0.72)";
+
+// The route card over a photo: the line moves bottom left so the picture keeps the frame.
+function drawRoutePhotoCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>, scale: number) {
+  const { t, model } = v;
+  ground(ctx, v.photo, INK, 0.18);
+  shade(ctx, 0, 150, 0.6, 0);
+  shade(ctx, 150, CARD_H, 0, 0.92);
+  brandMark(ctx, PAD, 30, 29, ACCENT);
+  text(ctx, BRAND, PAD + 37, 43, font(700, 13), LIGHT);
+  text(ctx, v.date, CARD_W - PAD, 43, font(400, 12), LIGHT, "right");
+  effortPill(ctx, t, model.pill, 62, PILL_ON_PHOTO);
+  cheersPill(ctx, t, v.cheers, model.pill ? 98 : 62, PILL_ON_PHOTO, ACCENT_SOFT);
+
+  if (v.showRoute && v.shape) {
+    const pts = v.shape.paths.flat();
+    const left = Math.min(...pts.map(p => p[0])) - ROUTE_STROKE / 2, bottom = Math.max(...pts.map(p => p[1])) + ROUTE_STROKE / 2;
+    ctx.save();
+    ctx.translate(PAD - left * PHOTO_ROUTE_SCALE, PHOTO_ROUTE_BOTTOM - bottom * PHOTO_ROUTE_SCALE);
+    ctx.scale(PHOTO_ROUTE_SCALE, PHOTO_ROUTE_SCALE);
+    // A soft dark halo, so the line holds on a bright picture.
+    ctx.shadowColor = "rgba(11,18,32,0.55)";
+    // A blur is in device pixels, whatever the transform; unclipped, so the halo is not cut at the box.
+    ctx.shadowBlur = 8 * scale;
+    strokePaths(ctx, v.shape.paths);
+    ctx.restore();
+  }
+
+  ctx.font = font(800, 22, DISPLAY);
+  wrapText(ctx, tr(t, model.headline), CARD_W - 2 * PAD, 2).forEach((l, i) => text(ctx, l, PAD, 482 + i * 26, ctx.font, LIGHT));
+  ctx.fillStyle = "rgba(248,250,252,0.25)";
+  ctx.fillRect(PAD, 524, CARD_W - 2 * PAD, 1);
+  statsRow(ctx, t, model.stats, 526, { size: 26, label: SOFT, value: LIGHT, unit: SOFT, labelWeight: 600 });
+  const tag = sourceTag(ctx, v.source, 600, SOFT);
+  text(ctx, fitFooter(ctx, tr(t, v.footer), CARD_W - 2 * PAD - tag, 400, 11, 9), PAD, 600, ctx.font, SOFT);
+  addressLine(ctx, PAD, SOFT);
+}
+
 function drawNumberCard(ctx: Ctx, v: Extract<CardView, { style: "number" }>) {
   const { t, model } = v;
-  ctx.fillStyle = ACCENT;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ground(ctx, v.photo, ACCENT, 0.5);
+  // On the orange ground the card is ink; over a photo it is light.
+  const ink = v.photo ? LIGHT : INK;
   if (model.tag) {
     const label = tr(t, model.tag);
     const f = font(700, 12);
@@ -202,12 +241,12 @@ function drawNumberCard(ctx: Ctx, v: Extract<CardView, { style: "number" }>) {
     ctx.fill();
     text(ctx, ellipsize(ctx, label, w - 22), PAD + 11, 45, f, ACCENT_SOFT);
   }
-  text(ctx, v.date, CARD_W - PAD, 45, font(600, 12), INK, "right");
+  text(ctx, v.date, CARD_W - PAD, 45, font(600, 12), ink, "right");
 
   const maxW = CARD_W - 2 * PAD;
   let y = 190;
   if (model.label) {
-    text(ctx, fitText(ctx, tr(t, model.label), maxW, 900, 40, 24, DISPLAY), PAD, y, ctx.font, INK);
+    text(ctx, fitText(ctx, tr(t, model.label), maxW, 900, 40, 24, DISPLAY), PAD, y, ctx.font, ink);
     y += 102;
   } else y += 60;
   const unit = model.unit ? " " + model.unit : "";
@@ -218,31 +257,30 @@ function drawNumberCard(ctx: Ctx, v: Extract<CardView, { style: "number" }>) {
     ctx.font = font(900, Math.round(size * 0.36), DISPLAY);
     if (w + ctx.measureText(unit).width <= maxW) break;
   }
-  text(ctx, model.figure, PAD, y, font(900, size, DISPLAY), INK);
+  text(ctx, model.figure, PAD, y, font(900, size, DISPLAY), ink);
   if (unit) {
     ctx.font = font(900, size, DISPLAY);
     const w = ctx.measureText(model.figure).width;
-    text(ctx, unit, PAD + w, y, font(900, Math.round(size * 0.36), DISPLAY), INK);
+    text(ctx, unit, PAD + w, y, font(900, Math.round(size * 0.36), DISPLAY), ink);
   }
   if (model.context) {
     ctx.font = font(600, 17);
-    wrapText(ctx, tr(t, model.context), 290, 2).forEach((l, i) => text(ctx, l, PAD, y + 40 + i * 23, ctx.font, INK));
+    wrapText(ctx, tr(t, model.context), 290, 2).forEach((l, i) => text(ctx, l, PAD, y + 40 + i * 23, ctx.font, ink));
   }
 
-  ctx.fillStyle = INK;
+  ctx.fillStyle = ink;
   ctx.fillRect(PAD, 508, CARD_W - 2 * PAD, 2);
-  statsRow(ctx, t, model.stats, 512, { size: 22, label: INK, value: INK, unit: INK, labelWeight: 700 });
+  statsRow(ctx, t, model.stats, 512, { size: 22, label: ink, value: ink, unit: ink, labelWeight: 700 });
   cheersPill(ctx, t, v.cheers, 420, INK, ACCENT_SOFT);
-  brandMark(ctx, PAD, 590, 33, INK);
-  text(ctx, "Running Coach", PAD + 41, 604, font(700, 14), INK);
-  sourceTag(ctx, v.source, 604, INK);
-  addressLine(ctx, PAD + 41, "rgba(11,18,32,0.8)");
+  brandMark(ctx, PAD, 590, 33, v.photo ? ACCENT : INK);
+  text(ctx, "Running Coach", PAD + 41, 604, font(700, 14), ink);
+  sourceTag(ctx, v.source, 604, ink);
+  addressLine(ctx, PAD + 41, v.photo ? SOFT : "rgba(11,18,32,0.8)");
 }
 
 function drawWeekCard(ctx: Ctx, v: Extract<CardView, { style: "week" }>) {
   const { t, model } = v;
-  ctx.fillStyle = INK;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ground(ctx, v.photo, INK, 0.62);
   const maxW = CARD_W - 2 * PAD;
   let y = 46;
   const h = model.header;
@@ -274,7 +312,7 @@ function drawWeekCard(ctx: Ctx, v: Extract<CardView, { style: "week" }>) {
   y += 24;
   const cardH = 118;
   roundRectPath(ctx, PAD, y, maxW, cardH, 18);
-  ctx.fillStyle = "#111c33";
+  ctx.fillStyle = v.photo ? "rgba(17,28,51,0.78)" : "#111c33";
   ctx.fill();
   ctx.strokeStyle = LINE;
   ctx.lineWidth = 1;
@@ -321,7 +359,7 @@ function drawWeekCard(ctx: Ctx, v: Extract<CardView, { style: "week" }>) {
 export function drawCard(ctx: Ctx, view: CardView, scale = 1) {
   ctx.save();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  if (view.style === "route") drawRouteCard(ctx, view);
+  if (view.style === "route") { if (view.photo) drawRoutePhotoCard(ctx, view, scale); else drawRouteCard(ctx, view); }
   else if (view.style === "number") drawNumberCard(ctx, view);
   else drawWeekCard(ctx, view);
   ctx.restore();

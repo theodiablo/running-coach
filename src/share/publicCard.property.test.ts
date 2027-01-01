@@ -9,7 +9,7 @@ import { dayNameIn } from "../i18n";
 import type { LangId } from "../i18n";
 import { fmt, addDays } from "../utils/format";
 import { buildOpenPlan } from "../utils/openPlan";
-import { drawCard, drawRouteLine, drawRoutePaths, ROUTE_BOX, ROUTE_STROKE } from "./drawCard";
+import { drawCard, drawRoutePaths, ROUTE_BOX, ROUTE_STROKE } from "./drawCard";
 import type { CardView, TFn } from "./drawCard";
 import { cardView } from "./cardView";
 import type { CardToggles } from "./cardView";
@@ -166,8 +166,6 @@ function withoutRouteLayer(log: unknown[][]) {
 }
 
 const RUNS = { numRuns: 40 };
-const PLAIN_ROUTE: Case = { style: "route", trace: null, lng: "en", plan: "race", toggles: { showRoute: true, showPace: true, showHr: false, showCheers: false },
-  run: { km: 10, durationSec: 3000, hr: undefined, elevation: undefined, cheers: undefined, activity: undefined, device: undefined, type: "EASY", bestEfforts: {}, dayOffset: 0, todayOffset: 0, prior: {} } };
 
 describe("a card and its stored round trip", () => {
   it("every generated view validates, survives JSON, and draws the same ops (bar the route layer)", async () => {
@@ -212,7 +210,7 @@ describe("a card and its stored round trip", () => {
         f(ctx);
         return ctx.getImageData(0, 0, 360, 640).data;
       };
-      const builder = draw(ctx => drawRouteLine(ctx, masked));
+      const builder = draw(ctx => drawRoutePaths(ctx, masked.paths));
       const page = draw(ctx => drawRoutePaths(ctx, stored.shape!.paths));
       // Painted where the builder painted, give or take one pixel of antialiasing at an edge.
       const near = (x: number, y: number) => {
@@ -232,45 +230,6 @@ describe("a card and its stored round trip", () => {
     }), { numRuns: 40 });
     expect(compared).toBeGreaterThan(5);
   });
-
-  it("a stored route never paints inside either circle", async () => {
-    await fc.assert(fc.property(caseArb, (c) => {
-      const { view, input, masked } = build({ ...c, style: "route", toggles: { ...c.toggles, showRoute: true } });
-      const stored = toPublicCard(view, input, c.lng);
-      if (stored.style !== "route" || !stored.shape || !masked) return;
-      const canvas = createCanvas(360, 640);
-      const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
-      drawRoutePaths(ctx, stored.shape.paths);
-      const data = ctx.getImageData(0, 0, 360, 640).data;
-      const r = masked.maskRadiusPx! - 1;
-      for (const [cx, cy] of [masked.start, masked.finish]) {
-        for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(639, Math.ceil(cy + r)); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(359, Math.ceil(cx + r)); x++) {
-          if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r - 0.5) expect(data[(y * 360 + x) * 4 + 3], `${x},${y}`).toBeLessThanOrEqual(24);
-        }
-      }
-    }), { numRuns: 25 });
-  });
-
-  // routeShape already widens its own clip, so a real trace never exercises the re-clip: aim lines at the circles.
-  it("re-clips any path set a half stroke clear of the circles, however it was cut before", async () => {
-    const pt = fc.tuple(fc.double({ min: ROUTE_BOX.x, max: ROUTE_BOX.x + ROUTE_BOX.w, noNaN: true }), fc.double({ min: ROUTE_BOX.y, max: ROUTE_BOX.y + ROUTE_BOX.h, noNaN: true }));
-    await fc.assert(fc.property(fc.array(fc.array(pt, { minLength: 2, maxLength: 6 }), { minLength: 1, maxLength: 5 }), pt, pt, fc.integer({ min: 8, max: 60 }), (paths, start, finish, r) => {
-      const { view, input } = build(PLAIN_ROUTE);
-      const shape = { paths, start, finish, masked: true, maskRadiusPx: r, keptM: 1000, keptPoints: 10 };
-      const stored = toPublicCard({ ...view, shape, showRoute: true } as CardView, input, "en");
-      if (stored.style !== "route" || !stored.shape) return;
-      const canvas = createCanvas(360, 640);
-      const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
-      drawRoutePaths(ctx, stored.shape.paths);
-      const data = ctx.getImageData(0, 0, 360, 640).data;
-      for (const [cx, cy] of [start, finish]) {
-        for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(639, Math.ceil(cy + r)); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(359, Math.ceil(cx + r)); x++) {
-          if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r - 1) expect(data[(y * 360 + x) * 4 + 3], `${x},${y}`).toBeLessThanOrEqual(24);
-        }
-      }
-    }), { numRuns: 30 });
-    // 30 rendered canvases: about 2 s alone, past the default 5 s on a loaded CI runner.
-  }, 20_000);
 
   it("a stored card is the same bytes whatever the key order it arrives in", async () => {
     await fc.assert(fc.property(caseArb, (c) => {

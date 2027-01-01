@@ -22,7 +22,7 @@ export type CardInput = {
   today: string;
   // The finish screen's run isn't linked yet: the session the recorder was opened from.
   session?: PlanSession | null | undefined;
-  // Whether routeShape found a line worth drawing with the mask on.
+  // Whether routeShape found a line worth drawing (masked, unless the run is a race).
   hasRoute: boolean;
   raceLabel?: string | null;
 };
@@ -50,6 +50,14 @@ export function settledSession(plan: Plan | null | undefined, run: Run): PlanSes
   if (!plan?.weeks || !run.id) return null;
   for (const w of plan.weeks) for (const s of w.sessions) if (s.runId === run.id && s.done) return s;
   return null;
+}
+
+// A race's course is public, so its card draws the whole line. docs/share-card.md ("Trim both ends").
+export function isRaceRun({ run, plan, participations, session }: Pick<CardInput, "run" | "plan" | "participations" | "session">): boolean {
+  // A race session run on another day is a jog, not the race.
+  const linked = [session, settledSession(plan, run)].find(s => s && s.date === run.date);
+  return String(run.type || "").toUpperCase() === "RACE" || linked?.type === "RACE"
+    || (!!run.id && !!participations?.some(p => p.runId === run.id && p.status === "done"));
 }
 
 const byLongest = (a: EffortRank, b: EffortRank) => b.km - a.km;

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ShieldCheck } from "lucide-react";
+import { Flag, ShieldCheck } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Notice } from "../components/ui/Notice";
 import { currentLang } from "../i18n";
-import { isNative } from "../native";
+import { isAndroid, isNative } from "../native";
+import { loadPhoto } from "../share/photo";
 import { cheersLine } from "../share/cardModel";
 import type { CardStyle } from "../share/cardModel";
 import { cardSummary } from "../share/cardSummary";
@@ -45,10 +46,36 @@ const idOf = (o: object | null | undefined) => {
 export function ShareCardSheet({ entry, run, runs, plan, settings, participations, points, session, showToast, onOpenSharedCards, onClose }: ShareCardProps) {
   const { t } = useTranslation();
   const tf: TFn = (key, vars) => t(key, vars ?? {});
-  const { input, masked, indoor, offered, preselected } = useCardInput({ run, runs, plan, settings, participations, points, session });
+  const { input, shape: byDefault, trimmed, whole, indoor, offered, preselected } = useCardInput({ run, runs, plan, settings, participations, points, session });
   const [picked, setStyle] = useState<CardStyle>(preselected);
   const style = offered.includes(picked) ? picked : preselected;
+  // The runner's own picture behind the card, cropped on the device; never uploaded. docs/share-card.md ("Photo").
+  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
+  const pickRef = useRef<HTMLInputElement>(null);
+  const shootRef = useRef<HTMLInputElement>(null);
+  const photoSeq = useRef(0);
+  const takesSelfie = isNative || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
+  // Android's camera app picks its own lens: `capture="user"` is ignored there.
+  const selfieLabel = isAndroid ? "shareCard.photo.take" : "shareCard.photo.selfie";
+  const onPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Emptied so picking the same file again still fires.
+    e.target.value = "";
+    if (!file) return;
+    // Only the latest pick lands: a slow decode must not undo a later pick or a Remove.
+    const seq = ++photoSeq.current;
+    void loadPhoto(file).then(
+      c => { if (seq === photoSeq.current) setPhoto(c); },
+      () => { if (seq === photoSeq.current) showToast?.(t("shareCard.photo.failed"), "err"); },
+    );
+  };
+  const removePhoto = () => { photoSeq.current++; setPhoto(null); };
   const [showRoute, setShowRoute] = useState(true);
+  // Null until the runner touches it: trimmed, except a race. Offered only when both lines exist.
+  const [trimPick, setTrim] = useState<boolean | null>(null);
+  const canTrim = !!trimmed && !!whole;
+  const trim = trimPick ?? !!byDefault?.masked;
+  const shape = canTrim ? (trim ? trimmed : whole) : byDefault;
   const [showPace, setShowPace] = useState(true);
   const [showHr, setShowHr] = useState(false);
   const [showCheers, setShowCheers] = useState(true);
@@ -74,17 +101,19 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
 
   // Counted against the style offered at open, even if a late trace changes the pre-selection.
   const [openedWith] = useState(preselected);
-  const view: CardView = cardView(input, style, masked, indoor, { showRoute, showPace, showHr, showCheers }, tf);
+  const view: CardView = { ...cardView(input, style, shape, indoor, { showRoute, showPace, showHr, showCheers }, tf), photo };
 
   const summary = cardSummary(view, tf);
   const routeOn = view.style === "route" && view.showRoute && !!view.shape;
+  const NoteIcon = shape?.masked ? ShieldCheck : Flag;
   // Only where Share opens a sheet: a download drops the text, so a page made there would reach no one.
-  const linkAvailable = linksOn && !!run.id && opensShareSheet();
+  // Never with a photo: a page stores parameters, not pixels.
+  const linkAvailable = linksOn && !!run.id && opensShareSheet() && !photo;
   const hrShown = view.model.stats.some(st => st.label.key === "shareCard.stat.hr");
 
-  const fileName = `run-${run.date}.png`;
+  const fileName = `run-${run.date}.${photo ? "jpg" : "png"}`;
   // Everything the exported pixels depend on; the trace's identity stands in for its shape.
-  const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(masked), summary].join("|");
+  const prepKey = [style, showRoute, showPace, showHr, showCheers, idOf(shape), idOf(photo), summary].join("|");
 
   const linkNoticeFor = (r: LinkPublish): { key: string; text: string; total?: boolean } | null => {
     if (r.status === "published") return null;
@@ -145,6 +174,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       draw={(ctx, scale) => drawCard(ctx, view, scale)}
       prepKey={prepKey}
       fileName={fileName}
+      imageType={photo ? "image/jpeg" : "image/png"}
       linkTag={style}
       summary={summary}
       events={events}
@@ -168,10 +198,10 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
           {ready?.key === prepKey && <Notice tone="info" live className="mb-2">{t(ready.linked ? "shareCard.link.ready" : "shareCard.link.readyImage")}</Notice>}
         </>
       )}
-      note={view.style === "route" && view.showRoute && view.shape && (
+      note={routeOn && shape && (
         <p className="flex items-start justify-center gap-1.5 text-xs text-fg-muted text-center">
-          <ShieldCheck size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
-          {t("shareCard.privacyNote")}
+          <NoteIcon size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
+          {t(shape.masked ? "shareCard.privacyNote" : "shareCard.wholeNote")}
         </p>
       )}
       chips={(
@@ -186,15 +216,30 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       )}
       toggles={(
         <div className="rounded-2xl bg-surface divide-y divide-page">
+          <div className="px-4 py-2.5 space-y-2">
+            <div>
+              <p className="text-sm font-semibold text-fg">{t("shareCard.photo.label")}</p>
+              <p className="text-xs text-fg-muted">{t("shareCard.photo.hint")}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {/* A desktop browser ignores `capture` and would open the same file dialog twice. */}
+              {takesSelfie && <Button variant="outline" size="sm" onClick={() => shootRef.current?.click()}>{t(selfieLabel)}</Button>}
+              <Button variant="outline" size="sm" onClick={() => pickRef.current?.click()}>{t("shareCard.photo.choose")}</Button>
+              {photo && <Button variant="ghost" size="sm" onClick={removePhoto}>{t("shareCard.photo.remove")}</Button>}
+            </div>
+            <input ref={pickRef} type="file" accept="image/*" className="hidden" onChange={onPhoto} data-testid="photo-pick" />
+            <input ref={shootRef} type="file" accept="image/*" capture="user" className="hidden" onChange={onPhoto} />
+          </div>
           {style === "route" && (
             <CardToggle label={t("shareCard.toggles.route")} hint={t("shareCard.toggles.routeHint")} on={showRoute} onChange={setShowRoute} />
           )}
+          {routeOn && canTrim && <CardToggle label={t("shareCard.toggles.trim")} hint={t("shareCard.toggles.trimHint")} on={trim} onChange={setTrim} />}
           {!indoor && <CardToggle label={t("shareCard.toggles.pace")} hint={t("shareCard.toggles.paceHint")} on={showPace} onChange={setShowPace} />}
           {cheersLine(run) && <CardToggle label={t("shareCard.showCheers")} hint={t("shareCard.showCheersHint")} on={showCheers} onChange={setShowCheers} />}
           {indoor && !!run.hr && <CardToggle label={t("shareCard.toggles.hr")} hint={t("shareCard.toggles.hrHint")} on={showHr} onChange={setShowHr} />}
           {linkAvailable && (
             <CardToggle label={t("shareCard.link.toggle")} on={addLink} onChange={setAddLink}
-              hint={t(routeOn ? "shareCard.link.disclosureRoute" : "shareCard.link.disclosure") + (hrShown ? " " + t("shareCard.link.disclosureHr") : "")} />
+              hint={t(!routeOn ? "shareCard.link.disclosure" : shape?.masked ? "shareCard.link.disclosureRoute" : "shareCard.link.disclosureRouteFull") + (hrShown ? " " + t("shareCard.link.disclosureHr") : "")} />
           )}
         </div>
       )}

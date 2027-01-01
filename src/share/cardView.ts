@@ -6,7 +6,7 @@ import { fmt } from "../utils/format";
 import { planPhase } from "../utils/planPhase";
 import { catalogueRaceLabel } from "../utils/races";
 import { isCrossTraining } from "../types";
-import { cardStyles, cheersLine, numberModel, routeModel, weekModel } from "./cardModel";
+import { cardStyles, cheersLine, isRaceRun, numberModel, routeModel, weekModel } from "./cardModel";
 import type { CardInput, CardStyle } from "./cardModel";
 import { routeShape } from "./routeShape";
 import type { RouteShape } from "./routeShape";
@@ -41,21 +41,24 @@ export function useCardInput({ run, runs, plan, settings, participations, points
     return info?.race && info.catalogue ? catalogueRaceLabel(info.race.editionId, participations, "") || null : null;
   }, [plan, settings, participations, runs, today]);
 
-  // Start and finish are always hidden: most runs start at a front door. docs/share-card.md.
-  const masked = useMemo(() => routeShape(indoor ? null : points, { box: ROUTE_BOX, mask: true, strokePx: ROUTE_STROKE }), [points, indoor]);
+  const race = isRaceRun({ run, plan, participations, session });
+  const [trimmed, whole] = useMemo(() => [true, false].map(mask =>
+    routeShape(indoor ? null : points, { box: ROUTE_BOX, mask, strokePx: ROUTE_STROKE })), [points, indoor]);
+  // Ends trimmed unless the runner says otherwise; a race starts whole. docs/share-card.md.
+  const shape = (race ? whole : trimmed) ?? null;
 
-  const input: CardInput = { run, runs, plan, settings, participations, today, session, hasRoute: !!masked, raceLabel };
-  return { input, masked, indoor, ...cardStyles(input) };
+  const input: CardInput = { run, runs, plan, settings, participations, today, session, hasRoute: !!shape, raceLabel };
+  return { input, shape, trimmed: trimmed ?? null, whole: whole ?? null, indoor, ...cardStyles(input) };
 }
 
-export function cardView(input: CardInput, style: CardStyle, masked: RouteShape | null, indoor: boolean,
+export function cardView(input: CardInput, style: CardStyle, shape: RouteShape | null, indoor: boolean,
   { showRoute, showPace, showHr, showCheers }: CardToggles, t: TFn): CardView {
   const { run } = input;
   const date = fmt.sht(run.date);
   const source = run.device || null;
   const cheers = showCheers ? cheersLine(run) : null;
   if (style === "route") {
-    return { style, t, source, cheers, date, showRoute, shape: masked, model: routeModel(input, showPace, showHr),
+    return { style, t, source, cheers, date, showRoute, shape, model: routeModel(input, showPace, showHr),
       // App Review 2.3.10: the iOS app names no other mobile platform.
       footer: { key: isIos ? "shareCard.footer" : "shareCard.footerStores" } };
   }

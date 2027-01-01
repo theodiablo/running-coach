@@ -1,16 +1,17 @@
-// The share card's route line: simplified, projected, masked around start and
-// finish, and fitted to the card's route box. Pure. docs/share-card.md ("Route").
+// The share card's route line: simplified, projected, trimmed at both ends
+// and fitted to the card's route box. Pure. docs/share-card.md ("Route").
 import { simplify } from "../utils/geo";
 import type { TrackPointOrGap } from "../utils/geo";
 
 export type XY = [number, number];
 export type Box = { x: number; y: number; w: number; h: number };
 
-export const MASK_M = 300;
-// Each circle's centre moves this far off the true point (fixed per trace), so the
-// line ends on its edge point at a spot that isn't the start.
-export const OFFSET_MIN_M = 100;
-export const OFFSET_MAX_M = 150;
+// Cut from each end of the line: a length in this range, fixed per trace, so a line
+// end is not a known distance from the start. docs/share-card.md ("Route").
+export const TRIM_MIN_M = 150;
+export const TRIM_MAX_M = 400;
+// A cut end is also at least this far from the true start and finish in a straight line.
+export const CROW_MIN_M = 150;
 // Below this much drawn line the route style isn't offered. Not a point count:
 // a straight street simplifies to two points.
 export const MIN_KEPT_M = 200;
@@ -23,12 +24,10 @@ const rad = (d: number) => (d * Math.PI) / 180;
 export type RouteShape = {
   // Card-pixel polylines, each drawn as its own path (never bridged).
   paths: XY[][];
-  // Card pixels: the true start and finish when unmasked, the offset clip centres when masked.
+  // Card pixels: the true start and finish when unmasked, the line's cut ends when masked.
   start: XY;
   finish: XY;
   masked: boolean;
-  // The circles' radius in card pixels (the canvas clip); null when unmasked.
-  maskRadiusPx: number | null;
   keptM: number;
   keptPoints: number;
 };
@@ -101,47 +100,35 @@ function insideInterval(a: XY, b: XY, c: XY, r: number): [number, number] | null
   return t1 < t2 ? [t1, t2] : null;
 }
 
-// The visible sub-intervals of [0, 1] once every inside interval is removed.
-function visibleParts(hidden: [number, number][]): [number, number][] {
-  const sorted = hidden.slice().sort((p, q) => p[0] - q[0]);
-  const out: [number, number][] = [];
-  let at = 0;
-  for (const [s, e] of sorted) {
-    if (s > at) out.push([at, s]);
-    if (e > at) at = e;
-  }
-  if (at < 1) out.push([at, 1]);
-  return out.filter(([s, e]) => e - s > 1e-9);
-}
-
 const lerp = (a: XY, b: XY, t: number): XY => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
-// Clip polylines against circles, legs not points: a leg crossing a circle with
-// both ends outside is split and its middle dropped.
-export function clipOutsideCircles(segs: XY[][], centres: XY[], r: number): XY[][] {
-  const out: XY[][] = [];
-  for (const seg of segs) {
-    let piece: XY[] = [];
-    const flush = () => { if (piece.length >= 2) out.push(piece); piece = []; };
-    if (seg.length === 1) {
-      if (centres.every(c => Math.hypot(seg[0]![0] - c[0], seg[0]![1] - c[1]) > r)) out.push([seg[0]!]);
-      continue;
-    }
+// Drops `alongM` of line from the front, then goes on until the cut end is outside every circle.
+// A later pass through a circle stays: only the end is trimmed.
+export function trimFront(segs: XY[][], alongM: number, centres: XY[], r: number): XY[][] {
+  let left = alongM;
+  for (let s = 0; s < segs.length; s++) {
+    const seg = segs[s]!;
     for (let i = 0; i < seg.length - 1; i++) {
       const a = seg[i]!, b = seg[i + 1]!;
-      const hidden = centres.map(c => insideInterval(a, b, c, r)).filter((v): v is [number, number] => !!v);
-      const parts = visibleParts(hidden);
-      if (!parts.length) { flush(); continue; }
-      for (const [s, e] of parts) {
-        if (s > 1e-9 || !piece.length) { flush(); piece.push(lerp(a, b, s)); }
-        piece.push(lerp(a, b, e));
-        if (e < 1 - 1e-9) flush();
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (left > 0 && len <= left) { left -= len; continue; }
+      let t = left > 0 ? left / len : 0;
+      left = 0;
+      for (let moved = true; moved;) {
+        moved = false;
+        for (const c of centres) {
+          const iv = insideInterval(a, b, c, r);
+          if (iv && iv[0] <= t + 1e-9 && t < iv[1] - 1e-9) { t = iv[1]; moved = true; }
+        }
       }
+      if (t >= 1 - 1e-9) continue;
+      return [[lerp(a, b, t), ...seg.slice(i + 1)], ...segs.slice(s + 1)];
     }
-    flush();
   }
-  return out;
+  return [];
 }
+
+const reversed = (segs: XY[][]) => segs.map(s => s.slice().reverse()).reverse();
 
 const lengthOf = (segs: XY[][]) => segs.reduce((sum, s) => {
   let m = 0;
@@ -188,23 +175,22 @@ export function routeShapeWithTruth(points: TrackPointOrGap[] | null | undefined
   const { start, finish } = raw;
   const pad = opts.strokePx / 2 + 2;
   let segs = simplified.segs.filter(s => s.length >= 2);
-  let centres: XY[] = [start, finish];
-  let radiusM = MASK_M;
   if (opts.mask) {
-    // Seeded by the exact start and finish: the same trace always gets the same offsets
+    // Seeded by the exact start and finish: the same trace always gets the same cuts
     // (re-sharing can't average them out), and nobody without those points can recompute them.
     const real = realPoints(points);
     const rnd = seeded([real[0]!, real[real.length - 1]!].map(p => `${Number(p[0])},${Number(p[1])}`).join(";"));
-    const off = OFFSET_MIN_M + (OFFSET_MAX_M - OFFSET_MIN_M) * rnd();
-    centres = [start, finish].map((c): XY => { const a = rnd() * 2 * Math.PI; return [c[0] + off * Math.cos(a), c[1] + off * Math.sin(a)]; });
-    // Every point within 300 m of the true start stays inside its shifted circle.
-    radiusM = off + MASK_M;
-    // The stroke paints half its width past the centre line: widen the circles by
-    // that much at the final scale. Enlarging only shrinks the kept box (scale up),
-    // so one refit is enough for the bound to hold.
-    const first = clipOutsideCircles(segs, centres, radiusM);
+    const cuts = [rnd(), rnd()].map(u => TRIM_MIN_M + (TRIM_MAX_M - TRIM_MIN_M) * u);
+    const whole = segs;
+    const trim = (extra: number) => {
+      const front = trimFront(whole, cuts[0]! + extra, [start, finish], CROW_MIN_M + extra);
+      return reversed(trimFront(reversed(front), cuts[1]! + extra, [start, finish], CROW_MIN_M + extra));
+    };
+    // A round cap paints half a stroke past the cut: trim that much more at the final
+    // scale. Trimming more only shrinks the kept box (scale up), so one refit holds.
+    const first = trim(0);
     if (!first.length) return null;
-    segs = clipOutsideCircles(segs, centres, radiusM + (opts.strokePx / 2) / fitScale(first, opts.box, pad));
+    segs = trim((opts.strokePx / 2) / fitScale(first, opts.box, pad));
   }
   const keptPoints = segs.reduce((n, s) => n + s.length, 0);
   const keptM = lengthOf(segs);
@@ -217,9 +203,9 @@ export function routeShapeWithTruth(points: TrackPointOrGap[] | null | undefined
   return {
     shape: {
       paths: segs.map(s => s.map(px)),
-      start: px(centres[0]!), finish: px(centres[1]!),
+      start: px(opts.mask ? segs[0]![0]! : start),
+      finish: px(opts.mask ? segs[segs.length - 1]!.at(-1)! : finish),
       masked: opts.mask,
-      maskRadiusPx: opts.mask ? radiusM * scale : null,
       keptM, keptPoints,
     },
     trueStart: px(start), trueFinish: px(finish), pxPerM: scale,

@@ -7,14 +7,17 @@ import type { ShareResult, ShareTimings } from "./shareImage";
 
 export const EXPORT_SCALE = 3;
 
-export async function renderCardExport(draw: CardDraw): Promise<Blob> {
+// A photo exports as JPEG: as PNG it is several MB to encode and to carry across the bridge.
+export type ExportType = "image/png" | "image/jpeg";
+
+export async function renderCardExport(draw: CardDraw, type: ExportType = "image/png"): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = CARD_W * EXPORT_SCALE;
   canvas.height = CARD_H * EXPORT_SCALE;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("no canvas");
   draw(ctx, EXPORT_SCALE);
-  const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, "image/png"));
+  const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, type, 0.9));
   if (!blob) throw new Error("no image");
   return blob;
 }
