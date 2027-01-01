@@ -140,8 +140,8 @@ console.log(`Binding profiles to ${certIds.length} distribution certificate(s).`
 
 // Resolve a bundle id resource, optionally registering it on ASC when absent.
 // The APP id must already exist (a typo should fail loudly, and the App Store
-// record hangs off it); the WIDGET id is ours to create — it's just an
-// extension identifier with no capabilities.
+// record hangs off it); the WIDGET id is ours to create, but its App Group
+// capability can only be granted in the portal (docs/release.md).
 const resolveBundleId = async (identifier, { registerIfMissing, name }) => {
   const bundle = await asc(
     "GET",
@@ -212,17 +212,19 @@ const ensureProfile = async (bundleResource, name) => {
 // App ID doesn't grant fails the archive much later with a bare "provisioning
 // profile doesn't match the entitlements file". Check the ones App/App.entitlements
 // claims here, where the message can name the fix.
-const REQUIRED_CAPABILITIES = { HEALTHKIT: "HealthKit", APPLE_ID_AUTH: "Sign In with Apple" };
-const assertCapabilities = async (bundleResource) => {
+const REQUIRED_CAPABILITIES = { HEALTHKIT: "HealthKit", APPLE_ID_AUTH: "Sign In with Apple", APP_GROUPS: "App Groups" };
+// The widget reads the app's payload through the App Group (docs/home-widget.md, "iPhone").
+const WIDGET_CAPABILITIES = { APP_GROUPS: "App Groups" };
+const assertCapabilities = async (bundleResource, identifier = bundleId, required = REQUIRED_CAPABILITIES) => {
   const res = await asc("GET", `/bundleIds/${bundleResource.id}/bundleIdCapabilities`);
   const enabled = new Set((res.data ?? []).map((c) => c.attributes?.capabilityType));
-  const missing = Object.entries(REQUIRED_CAPABILITIES).filter(([type]) => !enabled.has(type));
+  const missing = Object.entries(required).filter(([type]) => !enabled.has(type));
   if (missing.length)
     fail(
-      `App ID '${bundleId}' is missing ${missing.map(([, label]) => label).join(", ")}. ` +
-        "Enable it in the Developer portal (Identifiers → the App ID → Capabilities), then re-run."
+      `App ID '${identifier}' is missing ${missing.map(([, label]) => label).join(", ")}. ` +
+        "Enable it in the Developer portal (Identifiers → the App ID → Capabilities; App Groups also needs the group ticked under Configure), then re-run."
     );
-  console.log(`App ID capabilities present: ${Object.values(REQUIRED_CAPABILITIES).join(", ")}.`);
+  console.log(`App ID '${identifier}' capabilities present: ${Object.values(required).join(", ")}.`);
 };
 
 const appBundle = await resolveBundleId(bundleId, { registerIfMissing: false });
@@ -233,6 +235,7 @@ const widgetBundle = await resolveBundleId(widgetBundleId, {
   registerIfMissing: true,
   name: "Running Coach Live Activity Widget",
 });
+await assertCapabilities(widgetBundle, widgetBundleId, WIDGET_CAPABILITIES);
 await ensureProfile(widgetBundle, widgetProfileName);
 
 // Hand the app specifier back to the workflow when running in Actions.

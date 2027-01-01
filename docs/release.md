@@ -92,6 +92,9 @@ Other iOS signing gotchas, all hit in practice:
 
 Both iOS jobs (`ios-pr.yml`, `release.yml`) run on GitHub's `xcode-27` image and
 select the newest Xcode 27+ on it, failing if `xcrun` reports an iOS SDK below 27.
+When that pool hands out no machine ("not acquired by Runner"), dispatch
+`ios-pr.yml` on the branch with `runner: macos-26`: it compiles with that image's
+Xcode, which shows the Swift builds but not that the release toolchain takes it.
 That label is still a GitHub *preview*; move to the GA macOS image that ships
 Xcode 27 once one exists. The deployment target (16.4) is a floor, not a ceiling:
 bumping the SDK never drops older devices.
@@ -555,6 +558,16 @@ The `com.apple.developer.applesignin` entitlement only works if the App ID grant
 the capability; `ios-appstore-profile.mjs` preflights that, since a profile
 minted without it fails the archive with a bare "doesn't match the entitlements
 file".
+
+**App Group (the home and lock-screen widget).** The app and its widget
+extension share `group.solutions.camboulive.run` (`docs/home-widget.md`,
+"iPhone"). Once, in the Developer portal: Identifiers, the + button, App
+Groups, create that group; then on BOTH App IDs (`solutions.camboulive.run`
+and `solutions.camboulive.run.widgets`) tick App Groups, press Configure and
+tick the group. The App Store Connect API cannot do this. The profile script
+preflights the capability on both identifiers; it cannot see whether the group
+itself was ticked, which shows up as the same "doesn't match the entitlements
+file" at archive time.
 
 ### One-time setup (outside this repo)
 

@@ -1,12 +1,12 @@
 import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
-import { isAndroid } from "../native";
+import { isAndroid, isIos } from "../native";
 import { WIDGET_INVITE_SEEN_KEY, WIDGET_SEED_KEY, WIDGET_SINCE_KEY } from "../constants";
 import { ladderSince, resetLadderSince } from "../notify/sessionReminders";
 import { ymd } from "../utils/format";
 import { buildWidgetPayload, type WidgetInput } from "../utils/homeWidget";
 import { WIDGET_LINES, WIDGET_STATES, WIDGET_TARGETS, type WidgetPayload, type WidgetTap } from "../utils/homeWidgetTypes";
 
-// Native seam for the home-screen widget (docs/home-widget.md), Android only for now:
+// Native seam for the home-screen widget (docs/home-widget.md), Android and iPhone:
 // native-gated, never throws, serialised. The text is authored by buildWidgetPayload.
 
 type HomeWidgetNative = {
@@ -23,6 +23,9 @@ const HomeWidget = registerPlugin<HomeWidgetNative>("HomeWidget");
 export type WidgetPinSize = "small" | "medium" | "large";
 export type HomeWidgetInput = Omit<WidgetInput, "since" | "seed">;
 export type HomeWidgetStatus = { supported: boolean; pinSupported: boolean; count: number };
+
+/** Both shells draw a widget; only Android can place one for the runner. */
+export const widgetSupported = isAndroid || isIos;
 
 const read = (key: string) => {
   try { return localStorage.getItem(key) ?? ""; } catch { return ""; }
@@ -70,7 +73,7 @@ const enqueue = (step: () => Promise<void>) => {
 
 /** `after`: the reminder sync to wait for, since it may set the ladder's start day. */
 export function syncHomeWidget(input: HomeWidgetInput, after?: Promise<unknown>): Promise<void> {
-  if (!isAndroid) return Promise.resolve();
+  if (!widgetSupported) return Promise.resolve();
   return enqueue(async () => {
     await after?.catch(() => {});
     createWidgetMarks(input.today);
@@ -83,7 +86,7 @@ export function syncHomeWidget(input: HomeWidgetInput, after?: Promise<unknown>)
 
 /** Sign-out: the payload quotes the account's plan and outlives the session. Queued behind a sync in flight. */
 export function clearHomeWidget(): Promise<void> {
-  if (!isAndroid) return Promise.resolve();
+  if (!widgetSupported) return Promise.resolve();
   // A tap still waiting for a listener belongs to the account that is leaving.
   held = null;
   return enqueue(async () => {
@@ -95,14 +98,14 @@ export function clearHomeWidget(): Promise<void> {
 
 export async function homeWidgetStatus(): Promise<HomeWidgetStatus> {
   const none = { supported: false, pinSupported: false, count: 0 };
-  if (!isAndroid) return none;
+  if (!widgetSupported) return none;
   try {
     const s = await HomeWidget.status();
     return { supported: true, pinSupported: !!s.pinSupported, count: Number(s.count) || 0 };
   } catch { return none; }
 }
 
-/** Opens Android's own pin dialog; false when the launcher can't. */
+/** Opens Android's own pin dialog; false when the launcher can't, and always on iPhone. */
 export async function requestWidgetPin(size: WidgetPinSize): Promise<boolean> {
   if (!isAndroid) return false;
   try { return !!(await HomeWidget.requestPin({ size })).requested; } catch { return false; }
@@ -129,7 +132,7 @@ let held: WidgetTap | null = null;
 let attached = false;
 
 export function listenWidgetTaps(onTap: (tap: WidgetTap) => void): () => void {
-  if (!isAndroid) return () => {};
+  if (!widgetSupported) return () => {};
   subscriber = onTap;
   if (!attached) {
     attached = true;

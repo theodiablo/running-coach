@@ -151,6 +151,16 @@
     "body": "Vois ce qui t'attend sans ouvrir l'appli.",
     "cta": "Ajouter le widget",
     "dismiss": "Pas maintenant",
-    "toast": "Tu le trouveras dans Réglages › Widget d'écran d'accueil"
+    "toast": "Tu le trouveras dans Réglages › Widget d'écran d'accueil",
+    "titleIos": "Ta prochaine sortie, sur ton écran verrouillé",
+    "ctaIos": "Montre-moi comment",
+    "toastIos": "Tu le trouveras dans Réglages › Widgets"
+  },
+  "widgetAnnounce": {
+    "eyebrow": "Nouveau",
+    "title": "Ta prochaine sortie, sur ton écran d'accueil",
+    "body": "Un widget affiche la sortie du jour, dans la couleur du jour. Pas besoin d'ouvrir l'appli, et rien à fermer.",
+    "titleIos": "Ta prochaine sortie, sur ton écran verrouillé",
+    "bodyIos": "Un widget affiche la sortie du jour sur ton écran verrouillé ou ton écran d'accueil. Pas besoin d'ouvrir l'appli, et rien à fermer."
   }
 }

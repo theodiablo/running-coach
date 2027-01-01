@@ -42,10 +42,11 @@ import { FieldIntroCard } from "../components/races/FieldIntroCard";
 import { WatchConnectCard } from "../components/WatchConnectCard";
 import { watchConnectDue } from "../utils/watchConnectNudge";
 import { WidgetInviteCard } from "../components/WidgetInviteCard";
-import { homeWidgetStatus, widgetInviteSeen, widgetLadderSince } from "../widget/homeWidget";
-import { widgetInviteDue } from "../utils/widgetInvite";
+import { homeWidgetStatus, widgetInviteSeen, widgetLadderSince, widgetSupported } from "../widget/homeWidget";
+import { hadAppBeforeWidget, widgetInviteDue, WIDGET_RELEASED, WIDGET_RELEASED_IOS } from "../utils/widgetInvite";
+import { WidgetAnnounceSheet } from "../components/WidgetAnnounceSheet";
+import { isIos } from "../native";
 import { prefsFrom } from "../utils/sessionReminders";
-import { isAndroid } from "../native";
 import { importProviders } from "../imports/registry";
 import { GroupNewsCard } from "../components/races/GroupNewsCard";
 import type { GroupHomeNews } from "../raceGroup";
@@ -128,6 +129,8 @@ type DashboardProps = {
   saveSettings?: (s: SettingsState) => void;
   patchSettings?: (patch: Partial<SettingsState>) => void;
   recorderOpen?: boolean;
+  // Nothing else is up over Home: a one-time sheet may open.
+  homeCalm?: boolean;
   promoteEdition?: (joined: JoinedEdition) => void;
   // The post-race debrief's actions (the hub owns the plan and the races).
   settleRace?: (runId: string | null, timeSec: number | null) => boolean;
@@ -154,7 +157,7 @@ const CONFIRM_MS = 2500;
 // visits. Session-scoped by design — a fresh app launch reports again.
 let lastReportedOverdue: number | null = null;
 
-export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openCoachWith, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, openYearStory, saveSettings, patchSettings, recorderOpen = false, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, garminIntroOpen = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
+export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog, toggleSess, skipSess, linkSess, unlinkSess, openSettings, openCoach, openCoachWith, openChangePlan, showToast, markCoachOverdueIntroSeen, openRunDetail, liveRun, openLiveWatch, recovery, openTracker, openIndoor, availableUpdate, reviewCard, dateChanges, applyRaceDateChange, keepRaceDate, stretchLog = [], openStretch, openYearStory, saveSettings, patchSettings, recorderOpen = false, homeCalm = true, promoteEdition, settleRace, skipRace, openPlanGoalEdit, updateRun, lightenRecovery, openWhatsNext, publicName, onPublicNameSaved, isPremium = false, garminIntroOpen = false, openWeekReview, groupNews, spendGroupNews, openRaceGroup}: DashboardProps) {
   const { t, i18n } = useTranslation();
   // "How it unfolds" breakdown on the next-session card (collapsed by default).
   const [showSteps, setShowSteps] = useState(false);
@@ -349,7 +352,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
   }, [garminUnknown]);
   // The widget invitation (docs/home-widget.md). The widget count is asked once; unknown = not due.
   // Captured at mount so marking it seen can't pull the card from under the reader.
-  const [widgetInvite, setWidgetInvite] = useState(() => isAndroid && !widgetInviteSeen());
+  const [widgetInvite, setWidgetInvite] = useState(() => widgetSupported && !widgetInviteSeen());
   const [widgetCount, setWidgetCount] = useState<number | null>(null);
   useEffect(() => {
     if (!widgetInvite) return;
@@ -358,9 +361,11 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     return () => { alive = false; };
   }, [widgetInvite]);
   const widgetDue = widgetInvite && widgetInviteDue({
-    android: isAndroid, seen: false, count: widgetCount, recorderOpen, runs, plan,
+    supported: widgetSupported, seen: false, count: widgetCount, recorderOpen, runs, plan,
     remindersOn: prefsFrom(settings).enabled, today: todayStr, since: widgetLadderSince(todayStr), imports: settings.runsWith === "watch",
   });
+  // A runner from before the widget is told once in a sheet; it is not a slot card, so it waits for none.
+  const widgetAnnounce = widgetDue && hadAppBeforeWidget(runs, isIos ? WIDGET_RELEASED_IOS : WIDGET_RELEASED);
   // Premium only, with no locked twin for free accounts (docs/monetization.md, "The no-nag contract").
   const reviewWeek = isPremium ? weeklyReviewDue(plan, settings.weeklyReviewSeen) : null;
   // Premium only, no locked twin. Held back while the weekly review owns the week (one coach card at a time).
@@ -391,7 +396,7 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
     : reviewCard && !recorderOpen ? "review"
     : yearCard != null && openYearStory && saveSettings && !recorderOpen ? "year"
     : fieldIntro.length && saveSettings && !recorderOpen ? "fieldIntro"
-    : widgetDue ? "widgetInvite"
+    : widgetDue && !widgetAnnounce ? "widgetInvite"
     : garminIntro === "held" && saveSettings && !recorderOpen ? "garminIntro" : null;
 
   const overdueCoachIntroRef = useSeenOnScreen<HTMLDivElement>(
@@ -649,9 +654,13 @@ export function Dashboard({runs, plan, settings, races, goTab, goProgress, goLog
           onSeen={() => { if (settings.raceFieldIntroSeen !== true) saveSettings({ ...settings, raceFieldIntroSeen: true }); }}
           onNameSaved={name => onPublicNameSaved?.(name)} showToast={showToast}/>
       )}
+      {widgetAnnounce && homeCalm && (
+        <WidgetAnnounceSheet onClose={() => setWidgetInvite(false)} onManual={() => openSettings("widget")}
+          onDismiss={() => showToast(t(isIos ? "dashboard.widgetInvite.toastIos" : "dashboard.widgetInvite.toast"))}/>
+      )}
       {slot === "widgetInvite" && (
         <WidgetInviteCard onClose={() => setWidgetInvite(false)} onManual={() => openSettings("widget")}
-          onDismiss={() => showToast(t("dashboard.widgetInvite.toast"))}/>
+          onDismiss={() => showToast(t(isIos ? "dashboard.widgetInvite.toastIos" : "dashboard.widgetInvite.toast"))}/>
       )}
       {slot === "garminIntro" && saveSettings && (
         <GarminIntroCard
