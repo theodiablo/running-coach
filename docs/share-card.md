@@ -326,7 +326,7 @@ switched on).
    within 180° of the one before), so the bounding box, the simplifier, the
    projection and the trim all see a route crossing the antimeridian as one
    piece.
-4. **Trim both ends**, with no switch, on every run but a race (below). An
+4. **Trim both ends**, by default, on every run but a race (below). An
    **end trim**, not a radius mask (maintainer, 2027-01-01).
    - **Why not the radius mask.** Until 2027-01 nothing was drawn within 300 m
      of the start or finish, wherever it fell in the run. A 4.8 km course
@@ -358,24 +358,24 @@ switched on).
      only a gate for drawing, never a distance shown to anyone, so it doesn't
      compete with the one distance definition.
    - No start or finish dots.
-   - **A race is drawn whole** (maintainer, 2027-01-01): its course is public
+   - **A race starts whole** (maintainer, 2027-01-01): its course is public
      and its start is a start line, not a door. `isRaceRun` (`cardModel.ts`) is
      the one definition: a run typed Race, a run that settled a race session
      (on the finish screen, the session the recorder was opened from), or a run
-     a finished race points at (`participation.runId`). `cardView` then asks
-     `routeShape` for `mask: false`, and a published card stores the whole
-     paths. The builder's note becomes `shareCard.raceNote` and the link hint
-     `shareCard.link.disclosureRouteFull`, so nothing claims a hidden start. A
-     runner who typed a run from home as a race gets it whole: the note says
-     so, and **Show the route** is still there.
-   - The builder says so under the Route preview, in one line with a shield
-     icon (`shareCard.privacyNote`: "For your privacy, the line leaves out the
-     first and last few hundred metres."). It shows only while a trimmed route
-     is drawn.
-   - **Why no switch** (maintainer, 2026-11-26): the card has no map, but a
-     recognisable shape can still be laid over one, and most runs start at a
-     front door. Trimming can't be turned off, so the builder has one control
-     fewer and no unsafe option.
+     a finished race points at (`participation.runId`). It only sets the
+     switch's starting position, and the finish screen's preview follows it.
+   - **The runner decides** (maintainer, 2027-01-01, reversing "no switch" of
+     2026-11-26): a **Hide start and finish** switch on the Route card, on for
+     every run but a race. `useCardInput` builds both lines (`trimmed`,
+     `whole`); the builder draws the one the switch picks, and a published card
+     stores that one. The switch is offered only when both lines exist and the
+     route is shown; like the others it is per builder session, never saved.
+   - The builder says which under the Route preview, in one line:
+     `shareCard.privacyNote` with a shield ("For your privacy, the line leaves
+     out the first and last few hundred metres.") or `shareCard.wholeNote` with
+     a flag ("The whole line is drawn, start and finish included."). The link
+     hint follows (`disclosureRoute` / `disclosureRouteFull`), so nothing
+     claims a hidden start on a whole line.
    - **What the copy may claim**: that the first and last few hundred metres
      are left out. Never a radius, never "around where you started".
    - **What it doesn't hide**, and the copy doesn't imply it does:
@@ -472,6 +472,8 @@ is one seam, and the builder never branches on the platform.
   back returns to the finish screen or the run detail.
 - Switches, per the canvas:
   - **Show the route** (A only): off draws the stats-only layout.
+  - **Hide start and finish** (A only, route shown): the end trim, on except
+    for a race ("Route", step 4).
   - **Show pace**, hidden for `km: 0` runs.
   - **Show heart rate**, indoor runs with an HR only, off by default.
   - **Show cheers**, only when the run has cheers (`run.cheers > 0`), on by

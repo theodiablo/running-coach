@@ -41,12 +41,14 @@ export function useCardInput({ run, runs, plan, settings, participations, points
     return info?.race && info.catalogue ? catalogueRaceLabel(info.race.editionId, participations, "") || null : null;
   }, [plan, settings, participations, runs, today]);
 
-  // Start and finish are hidden (most runs start at a front door), except on a race. docs/share-card.md.
   const race = isRaceRun({ run, plan, participations, session });
-  const shape = useMemo(() => routeShape(indoor ? null : points, { box: ROUTE_BOX, mask: !race, strokePx: ROUTE_STROKE }), [points, indoor, race]);
+  const [trimmed, whole] = useMemo(() => [true, false].map(mask =>
+    routeShape(indoor ? null : points, { box: ROUTE_BOX, mask, strokePx: ROUTE_STROKE })), [points, indoor]);
+  // Ends trimmed unless the runner says otherwise; a race starts whole. docs/share-card.md.
+  const shape = (race ? whole : trimmed) ?? null;
 
   const input: CardInput = { run, runs, plan, settings, participations, today, session, hasRoute: !!shape, raceLabel };
-  return { input, shape, indoor, ...cardStyles(input) };
+  return { input, shape, trimmed: trimmed ?? null, whole: whole ?? null, indoor, ...cardStyles(input) };
 }
 
 export function cardView(input: CardInput, style: CardStyle, shape: RouteShape | null, indoor: boolean,

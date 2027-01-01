@@ -468,8 +468,8 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
   shows it; the page adds a URL with no end. The **Add a link** switch's hint on a
   route card with the route on says "Anyone with the link can see this card
   until you remove it. Start and finish are hidden, but the route can still
-  show your area." (the route switch sits right above); a race's whole
-  course, "It shows the whole course, start and finish included."; other cards,
+  show your area." (the route switch sits right above); a line drawn
+  whole (a race, or the trim switched off), "It shows the whole course, start and finish included."; other cards,
   the first sentence; and when heart rate is on, "It shows your heart rate."
   is added. Run detail shows "Shared as a link" for as long as it is.
 - **New public door, no ids or coordinates**: security review (opus) before

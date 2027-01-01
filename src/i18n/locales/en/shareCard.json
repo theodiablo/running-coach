@@ -10,6 +10,8 @@
   "toggles": {
     "route": "Show the route",
     "routeHint": "Drawn as a line, no map",
+    "trim": "Hide start and finish",
+    "trimHint": "Cuts a few hundred metres off each end",
     "pace": "Show pace",
     "paceHint": "Time is always shown",
     "hr": "Show heart rate",
@@ -81,7 +83,7 @@
   "linkCopied": "Link copied",
   "linkCopyFailed": "Couldn't copy the link",
   "privacyNote": "For your privacy, the line leaves out the first and last few hundred metres.",
-  "raceNote": "A race course is public, so the whole line is drawn.",
+  "wholeNote": "The whole line is drawn, start and finish included.",
   "cheers_one": "1 cheer",
   "cheers_other": "{{count}} cheers",
   "cheersMax": "500+ cheers",

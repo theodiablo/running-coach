@@ -10,6 +10,8 @@
   "toggles": {
     "route": "Afficher le parcours",
     "routeHint": "Tracé en ligne, sans carte",
+    "trim": "Masquer le départ et l'arrivée",
+    "trimHint": "Coupe quelques centaines de mètres à chaque bout",
     "pace": "Afficher l'allure",
     "paceHint": "Le temps est toujours affiché",
     "hr": "Afficher la fréquence cardiaque",
@@ -81,7 +83,7 @@
   "linkCopied": "Lien copié",
   "linkCopyFailed": "Impossible de copier le lien",
   "privacyNote": "Pour ta vie privée, le tracé laisse de côté les premières et les dernières centaines de mètres.",
-  "raceNote": "Le parcours d'une course est public : le tracé est dessiné en entier.",
+  "wholeNote": "Le tracé est dessiné en entier, départ et arrivée compris.",
   "cheers_one": "1 encouragement",
   "cheers_other": "{{count}} encouragements",
   "cheersMax": "Plus de 500 encouragements",

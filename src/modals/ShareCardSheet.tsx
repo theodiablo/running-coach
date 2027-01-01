@@ -45,10 +45,15 @@ const idOf = (o: object | null | undefined) => {
 export function ShareCardSheet({ entry, run, runs, plan, settings, participations, points, session, showToast, onOpenSharedCards, onClose }: ShareCardProps) {
   const { t } = useTranslation();
   const tf: TFn = (key, vars) => t(key, vars ?? {});
-  const { input, shape, indoor, offered, preselected } = useCardInput({ run, runs, plan, settings, participations, points, session });
+  const { input, shape: byDefault, trimmed, whole, indoor, offered, preselected } = useCardInput({ run, runs, plan, settings, participations, points, session });
   const [picked, setStyle] = useState<CardStyle>(preselected);
   const style = offered.includes(picked) ? picked : preselected;
   const [showRoute, setShowRoute] = useState(true);
+  // Null until the runner touches it: trimmed, except a race. Offered only when both lines exist.
+  const [trimPick, setTrim] = useState<boolean | null>(null);
+  const canTrim = !!trimmed && !!whole;
+  const trim = trimPick ?? !!byDefault?.masked;
+  const shape = canTrim ? (trim ? trimmed : whole) : byDefault;
   const [showPace, setShowPace] = useState(true);
   const [showHr, setShowHr] = useState(false);
   const [showCheers, setShowCheers] = useState(true);
@@ -172,7 +177,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
       note={routeOn && shape && (
         <p className="flex items-start justify-center gap-1.5 text-xs text-fg-muted text-center">
           <NoteIcon size={14} className="shrink-0 mt-px text-fg-faint" aria-hidden />
-          {shape.masked ? t("shareCard.privacyNote") : t("shareCard.raceNote")}
+          {t(shape.masked ? "shareCard.privacyNote" : "shareCard.wholeNote")}
         </p>
       )}
       chips={(
@@ -190,6 +195,7 @@ export function ShareCardSheet({ entry, run, runs, plan, settings, participation
           {style === "route" && (
             <CardToggle label={t("shareCard.toggles.route")} hint={t("shareCard.toggles.routeHint")} on={showRoute} onChange={setShowRoute} />
           )}
+          {routeOn && canTrim && <CardToggle label={t("shareCard.toggles.trim")} hint={t("shareCard.toggles.trimHint")} on={trim} onChange={setTrim} />}
           {!indoor && <CardToggle label={t("shareCard.toggles.pace")} hint={t("shareCard.toggles.paceHint")} on={showPace} onChange={setShowPace} />}
           {cheersLine(run) && <CardToggle label={t("shareCard.showCheers")} hint={t("shareCard.showCheersHint")} on={showCheers} onChange={setShowCheers} />}
           {indoor && !!run.hr && <CardToggle label={t("shareCard.toggles.hr")} hint={t("shareCard.toggles.hrHint")} on={showHr} onChange={setShowHr} />}

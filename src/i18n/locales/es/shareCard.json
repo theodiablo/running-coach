@@ -10,6 +10,8 @@
   "toggles": {
     "route": "Mostrar el recorrido",
     "routeHint": "Dibujado como una línea, sin mapa",
+    "trim": "Ocultar el inicio y el final",
+    "trimHint": "Recorta unos cientos de metros en cada extremo",
     "pace": "Mostrar el ritmo",
     "paceHint": "El tiempo siempre se muestra",
     "hr": "Mostrar la frecuencia cardiaca",
@@ -81,7 +83,7 @@
   "linkCopied": "Enlace copiado",
   "linkCopyFailed": "No se pudo copiar el enlace",
   "privacyNote": "Por tu privacidad, la línea deja fuera los primeros y los últimos cientos de metros.",
-  "raceNote": "El recorrido de una carrera es público, así que la línea se dibuja entera.",
+  "wholeNote": "La línea se dibuja entera, con el inicio y el final.",
   "cheers_one": "1 ánimo",
   "cheers_other": "{{count}} ánimos",
   "cheersMax": "Más de 500 ánimos",

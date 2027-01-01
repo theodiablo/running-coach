@@ -73,11 +73,26 @@ describe("ShareCardSheet", () => {
     expect(screen.queryByText(/leaves out the first and last/)).toBeNull();
   });
 
-  it("draws a race whole and says so instead of claiming a hidden start", () => {
-    render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type: "RACE", km: 8, durationSec: 2800, source: "gps" }} runs={[]} plan={null}
-      settings={settings} participations={[]} points={loop} onClose={vi.fn()} />);
-    expect(screen.getByText("A race course is public, so the whole line is drawn.")).toBeInTheDocument();
-    expect(screen.queryByText(/leaves out/)).toBeNull();
+  const route = (type: string) => render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type, km: 8, durationSec: 2800, source: "gps" }} runs={[]} plan={null}
+    settings={settings} participations={[]} points={loop} onClose={vi.fn()} />);
+  const whole = "The whole line is drawn, start and finish included.";
+
+  it("starts a race whole, and the runner can still hide its ends", () => {
+    route("RACE");
+    expect(screen.getByRole("button", { name: "Hide start and finish" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText(whole)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hide start and finish" }));
+    expect(screen.getByText(/leaves out the first and last/)).toBeInTheDocument();
+    expect(screen.queryByText(whole)).toBeNull();
+  });
+
+  it("starts any other run trimmed, and the runner can draw it whole", () => {
+    route("EASY");
+    expect(screen.getByRole("button", { name: "Hide start and finish" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Hide start and finish" }));
+    expect(screen.getByText(whole)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show the route" }));
+    expect(screen.queryByRole("button", { name: "Hide start and finish" })).toBeNull();
   });
 
   it("hides the pace switch for an indoor session", () => {
