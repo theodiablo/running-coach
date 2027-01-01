@@ -92,6 +92,9 @@ Other iOS signing gotchas, all hit in practice:
 
 Both iOS jobs (`ios-pr.yml`, `release.yml`) run on GitHub's `xcode-27` image and
 select the newest Xcode 27+ on it, failing if `xcrun` reports an iOS SDK below 27.
+When that pool hands out no machine ("not acquired by Runner"), dispatch
+`ios-pr.yml` on the branch with `runner: macos-26`: it compiles with that image's
+Xcode, which shows the Swift builds but not that the release toolchain takes it.
 That label is still a GitHub *preview*; move to the GA macOS image that ships
 Xcode 27 once one exists. The deployment target (16.4) is a floor, not a ceiling:
 bumping the SDK never drops older devices.
