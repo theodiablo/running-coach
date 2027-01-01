@@ -165,9 +165,10 @@ function drawRouteCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   addressLine(ctx, PAD, MUTED);
 }
 
-// The route line at this share of its box, bottom left over the photo.
-const PHOTO_ROUTE_SCALE = 0.45;
-const PHOTO_ROUTE_Y = 318;
+// Over a photo the line keeps most of its size, against the left edge and down on the headline,
+// so a tall route leaves the right of the picture clear.
+const PHOTO_ROUTE_SCALE = 0.85;
+const PHOTO_ROUTE_BOTTOM = 452;
 
 function shade(ctx: Ctx, y0: number, y1: number, a0: number, a1: number) {
   const g = ctx.createLinearGradient(0, y0, 0, y1);
@@ -192,9 +193,9 @@ const PILL_ON_PHOTO = "rgba(11,18,32,0.72)";
 // The route card over a photo: the line moves bottom left so the picture keeps the frame.
 function drawRoutePhotoCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) {
   const { t, model } = v;
-  ground(ctx, v.photo, INK, 0);
+  ground(ctx, v.photo, INK, 0.18);
   shade(ctx, 0, 150, 0.6, 0);
-  shade(ctx, 240, CARD_H, 0, 0.92);
+  shade(ctx, 150, CARD_H, 0, 0.92);
   brandMark(ctx, PAD, 30, 29, ACCENT);
   text(ctx, BRAND, PAD + 37, 43, font(700, 13), LIGHT);
   text(ctx, v.date, CARD_W - PAD, 43, font(400, 12), LIGHT, "right");
@@ -202,9 +203,14 @@ function drawRoutePhotoCard(ctx: Ctx, v: Extract<CardView, { style: "route" }>) 
   cheersPill(ctx, t, v.cheers, model.pill ? 98 : 62, PILL_ON_PHOTO, ACCENT_SOFT);
 
   if (v.showRoute && v.shape) {
+    const pts = v.shape.paths.flat();
+    const left = Math.min(...pts.map(p => p[0])) - ROUTE_STROKE / 2, bottom = Math.max(...pts.map(p => p[1])) + ROUTE_STROKE / 2;
     ctx.save();
-    ctx.translate(PAD - ROUTE_BOX.x * PHOTO_ROUTE_SCALE, PHOTO_ROUTE_Y - ROUTE_BOX.y * PHOTO_ROUTE_SCALE);
+    ctx.translate(PAD - left * PHOTO_ROUTE_SCALE, PHOTO_ROUTE_BOTTOM - bottom * PHOTO_ROUTE_SCALE);
     ctx.scale(PHOTO_ROUTE_SCALE, PHOTO_ROUTE_SCALE);
+    // A soft dark halo, so the line holds on a bright picture.
+    ctx.shadowColor = "rgba(11,18,32,0.55)";
+    ctx.shadowBlur = 10;
     drawRoutePaths(ctx, v.shape.paths);
     ctx.restore();
   }

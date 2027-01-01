@@ -321,8 +321,10 @@ not a style of its own.
   the share counter still counts the style.
 - **What each card does over a photo** (`CardView.photo`, `drawCard.ts`):
   - Route: its own layout (`drawRoutePhotoCard`), so the picture keeps the
-    frame: shades top and bottom, the route line at 45% of its box bottom
-    left, headline and figures under it, the best-effort and cheers pills
+    frame: a light scrim, shades top and bottom, the route line at 85% of its
+    size against the left edge, sitting on the headline, with a dark halo (at
+    45% it was too small to read: maintainer, 2027-01-01), headline and
+    figures under it, the best-effort and cheers pills
     moved under the brand. With **Show the route** off there is no big figure,
     only the stats row.
   - Number: the orange ground becomes the photo under a 50% scrim and the ink
