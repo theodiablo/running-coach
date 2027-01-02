@@ -61,9 +61,9 @@ describe("serveCaptcha", () => {
     await vi.waitFor(() => expect(port.postMessage).toHaveBeenCalledWith({ type: "error", code: "script_blocked" }));
   });
 
-  it("accepts our own site and the two shells only", () => {
+  it("accepts our own site, the two shells and the admin panel only", () => {
     const self = "https://run.camboulive.solutions";
-    for (const o of [self, "https://localhost", "capacitor://localhost"]) expect(isAllowedParent(o, self)).toBe(true);
+    for (const o of [self, "https://localhost", "capacitor://localhost", "https://admin.run.camboulive.solutions"]) expect(isAllowedParent(o, self)).toBe(true);
     for (const o of ["null", "http://localhost", "https://run.camboulive.solutions.evil.example"]) expect(isAllowedParent(o, self)).toBe(false);
   });
 });

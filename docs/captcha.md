@@ -33,6 +33,10 @@ already signed in notices anything.
 - While a check runs the form is held, and **Cancel** is the way out.
 - A token works once, for 5 minutes, so each request runs its own check.
 
+The admin panel uses the same page for a check of its own, always on and
+verified by the `admin` function (`docs/admin-panel.md`). It shares the site key,
+so `TURNSTILE_SITE_KEY` may be set while this switch is off.
+
 ## When to turn it on
 
 Any of these from the daily scan (`docs/monitoring.md`): `auth-burst` on

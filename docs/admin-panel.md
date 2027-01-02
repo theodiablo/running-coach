@@ -59,6 +59,8 @@ code is not the lock. The lock is the `admin` edge function
 3. That session gave the function an authenticator code at most 12 hours ago
    (`MAX_CODE_AGE_SEC`). The function checks the code itself against
    `ADMIN_TOTP_SECRET` (RFC 6238) and records the session in `admin_unlocks`.
+   The code is only looked at after a captcha (Cloudflare Turnstile) the function
+   verifies with `ADMIN_TURNSTILE_SECRET`; unset, nobody gets past this step.
 4. The action is one of a fixed list; each write is one SQL function with
    validated arguments. There is no generic passthrough.
 5. A write is recorded in `admin_audit` before it runs.
@@ -86,6 +88,14 @@ account itself, only this door, and the checking is ours to keep right:
 - an unlock belongs to one session id: the phone's session of the same account
   is not opened by it.
 
+**Why the captcha is at the code step.** Supabase Auth's own captcha is one
+switch for the project, so it would ask every runner (`docs/captcha.md`; it
+stays off). And a check drawn on the password form could be skipped by calling
+Supabase directly. At the code step the function enforces it, for password and
+Google sign-ins alike. The panel frames the app site's `captcha.html`, so
+Cloudflare's script never runs on the admin origin. If Cloudflare is down, no
+new session can open the panel; one already open keeps its 12 hours.
+
 What each piece is for:
 
 - **A stolen app session or a leaked password** stops at step 3 without the
@@ -97,7 +107,8 @@ What each piece is for:
   `rel="noopener noreferrer"`, and the site is served with a strict
   Content-Security-Policy (`infra/admin.tf`, repeated as a `<meta>` by the
   build): own scripts only, no framing, connections only to Supabase Auth, the
-  `admin` function and this repository's GitHub API. No third-party script,
+  `admin` function and this repository's GitHub API, frames only from the app site
+  (the captcha page). No third-party script,
   analytics or error reporter runs on it.
 - **Script running in the panel anyway** would hold the maintainer's own
   session. The CSP keeps it off the data API, so it cannot read runs or routes
@@ -171,6 +182,15 @@ which stay the way to check an item against the organiser:
 6. `supabase secrets set ADMIN_USER_ID=<your auth.users id>`. Set it last:
    with the code secret already in place there is no moment where the login
    alone opens the panel.
+
+7. Captcha: Cloudflare → Turnstile → add a widget, mode Managed, hostname
+   `run.camboulive.solutions` (the framed page's host, not the admin one). Put its
+   site key in the repo variable `TURNSTILE_SITE_KEY`, its secret key in
+   `supabase secrets set ADMIN_TURNSTILE_SECRET=<secret>`, and re-run the Deploy
+   workflow. The site key alone turns nothing on for runners.
+
+For local work, run `npm run dev` beside `npm run dev:admin` (the panel frames
+port 5173) with Cloudflare's test keys (`docs/captcha.md`).
 
 To add an admin, append their id to `ADMIN_USER_ID` (comma-separated) and give
 them the authenticator key; it is one key for the panel, not one per person.

@@ -1,16 +1,17 @@
 // admin: the admin panel's one door (docs/admin-panel.md). A fixed list of named actions behind a gate checked here:
 // a verified session of an ADMIN_USER_ID account that gave this function a recent authenticator code
-// (ADMIN_TOTP_SECRET). Everyone else gets the same 403. Every write is recorded in admin_audit before it runs.
+// (ADMIN_TOTP_SECRET), behind a captcha (ADMIN_TURNSTILE_SECRET). Everyone else gets the same 403. Every write is recorded in admin_audit before it runs.
 
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { estimateCost } from "../_shared/adminMetrics.ts";
 import {
-  CODE_TRY_WINDOW_SEC, adminIds, allowedOrigin, checkAdmin, codeState, isUuid, matchTotp, parseCrawlKey, parseEditionFix, parseId, parseNote, parseRaceFix, parseRange, parseSeen, takeCodeTry, totpKey,
+  CODE_TRY_WINDOW_SEC, adminIds, allowedOrigin, captchaPassed, checkAdmin, codeState, isUuid, matchTotp, parseCrawlKey, parseEditionFix, parseId, parseNote, parseRaceFix, parseRange, parseSeen, takeCodeTry, totpKey,
 } from "../_shared/adminPanel.ts";
 import { canSendEmail, emailMaintainer } from "../_shared/sesEmail.ts";
 
 const ADMIN_IDS = adminIds(Deno.env.get("ADMIN_USER_ID"));
 const TOTP_KEY = totpKey(Deno.env.get("ADMIN_TOTP_SECRET"));
+const TURNSTILE_SECRET = Deno.env.get("ADMIN_TURNSTILE_SECRET") ?? "";
 // Local development only (e.g. http://localhost:5174). Unset in production.
 const DEV_ORIGIN = Deno.env.get("ADMIN_PANEL_DEV_ORIGIN") ?? "";
 const MAX_BODY = 16 * 1024;
@@ -55,7 +56,12 @@ const withCost = (m: { coach?: { tokens?: unknown } } | null) =>
 
 // The authenticator step. A right code opens this session for MAX_CODE_AGE_SEC; a session's first one is
 // recorded and mailed, so a sign-in the maintainer did not make is heard about. A code works once.
-async function unlock(db: Db, who: Caller, code: unknown) {
+async function unlock(db: Db, who: Caller, code: unknown, captcha: unknown) {
+  // Before the attempt is counted: a failed check does not use up a try.
+  if (!await captchaPassed(TURNSTILE_SECRET, captcha)) {
+    if (!TURNSTILE_SECRET) console.error("ADMIN_TURNSTILE_SECRET is not set");
+    throw new Refused(403, "captcha_failed");
+  }
   const since = new Date(Date.now() - CODE_TRY_WINDOW_SEC * 1000).toISOString();
   const tries = async () => {
     const { count, error } = await db.from("admin_audit").select("id", { count: "exact", head: true })
@@ -196,7 +202,7 @@ Deno.serve(async (req) => {
 
     const who = { userId: data.user.id, sessionId: gate.sessionId };
     const req_ = body as Record<string, unknown>;
-    if (req_.action === "unlock") return json({ data: await unlock(db, who, req_.code) });
+    if (req_.action === "unlock") return json({ data: await unlock(db, who, req_.code, req_.captcha) });
     const state = codeState(await unlockedAt(db, who), Math.floor(Date.now() / 1000));
     if (state !== "ok") return json({ error: state }, 403);
     return json({ data: await run(db, who, req_) });

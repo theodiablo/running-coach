@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
-  ADMIN_ORIGIN, MAX_CODE_AGE_SEC, MAX_CODE_TRIES, adminIds, allowedOrigin, checkAdmin, codeState, matchTotp, parseCrawlKey, parseEditionFix, parseRaceFix, parseRange, parseSeen, takeCodeTry, totpAt, totpKey,
+  ADMIN_ORIGIN, MAX_CODE_AGE_SEC, MAX_CODE_TRIES, adminIds, allowedOrigin, captchaPassed, checkAdmin, codeState, matchTotp, parseCrawlKey, parseEditionFix, parseRaceFix, parseRange, parseSeen, takeCodeTry, totpAt, totpKey,
 } from "../../supabase/functions/_shared/adminPanel.ts";
 
 const b64url = (obj: unknown) => btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -53,6 +53,27 @@ describe("codeState", () => {
     expect(codeState(NOW - MAX_CODE_AGE_SEC, NOW)).toBe("ok");
     expect(codeState(NOW - MAX_CODE_AGE_SEC - 1, NOW)).toBe("code_stale");
     expect(codeState(NOW + 3600, NOW)).toBe("code_stale");
+  });
+});
+
+describe("captchaPassed", () => {
+  const answer = (body: unknown, status = 200) => vi.fn<typeof fetch>(async () => new Response(JSON.stringify(body), { status }));
+
+  it("passes only on Cloudflare's clear yes", async () => {
+    const yes = answer({ success: true });
+    expect(await captchaPassed("sec", "tok", yes)).toBe(true);
+    expect(JSON.parse(yes.mock.calls[0]![1]!.body as string)).toEqual({ secret: "sec", response: "tok" });
+    expect(await captchaPassed("sec", "tok", answer({ success: false }))).toBe(false);
+    expect(await captchaPassed("sec", "tok", answer({ success: "true" }))).toBe(false);
+    expect(await captchaPassed("sec", "tok", answer({ success: true }, 500))).toBe(false);
+    expect(await captchaPassed("sec", "tok", vi.fn<typeof fetch>().mockRejectedValue(new Error("down")))).toBe(false);
+  });
+
+  it("stays shut without a secret or a token, and asks nobody", async () => {
+    const send = answer({ success: true });
+    expect(await captchaPassed("", "tok", send)).toBe(false);
+    for (const t of [undefined, null, "", 7, "x".repeat(2049)]) expect(await captchaPassed("sec", t, send)).toBe(false);
+    expect(send).not.toHaveBeenCalled();
   });
 });
 

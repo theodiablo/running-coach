@@ -111,6 +111,8 @@ resource "aws_cloudfront_response_headers_policy" "admin" {
         "font-src 'self'",
         # Auth and the admin function only: a script here cannot reach the data API.
         "connect-src https://${var.supabase_project_ref}.supabase.co/auth/v1/ https://${var.supabase_project_ref}.supabase.co/functions/v1/admin https://api.github.com/repos/theodiablo/running-coach/",
+        # The captcha page, for the code step (docs/admin-panel.md).
+        "frame-src https://${local.site_bucket_name}",
         "frame-ancestors 'none'",
         "base-uri 'none'",
         "form-action 'none'",

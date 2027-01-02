@@ -11,7 +11,7 @@ const supabaseOrigin = new URL(process.env.VITE_SUPABASE_URL || env.VITE_SUPABAS
 const csp = [
   "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https://run.camboulive.solutions", "font-src 'self'",
-  `connect-src ${supabaseOrigin}/auth/v1/ ${supabaseOrigin}/functions/v1/admin https://api.github.com/repos/theodiablo/running-coach/`, "base-uri 'none'", "form-action 'none'",
+  `connect-src ${supabaseOrigin}/auth/v1/ ${supabaseOrigin}/functions/v1/admin https://api.github.com/repos/theodiablo/running-coach/`, "frame-src https://run.camboulive.solutions", "base-uri 'none'", "form-action 'none'",
 ].join('; ')
 
 const cspMeta = (): Plugin => ({
