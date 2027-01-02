@@ -91,6 +91,24 @@ export async function takeCodeTry(count: () => Promise<number>, record: () => Pr
   return await count() <= MAX_CODE_TRIES;
 }
 
+// The captcha in front of the code step (Cloudflare Turnstile), checked here and not by Supabase Auth, whose switch
+// is project-wide and would ask every runner. Anything but a clear yes is a no, an unset secret included.
+export async function captchaPassed(secret: string, token: unknown, send: typeof fetch = fetch): Promise<boolean> {
+  if (!secret || typeof token !== "string" || !token || token.length > 2048) return false;
+  try {
+    const res = await send("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ secret, response: token }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const body = await res.json() as { success?: unknown } | null;
+    return res.ok && body?.success === true;
+  } catch {
+    return false;
+  }
+}
+
 // The Origin a response may name: the panel's own, or the one extra a dev secret allows. Never `*`.
 export function allowedOrigin(origin: string | null, extra: string | null | undefined): string | null {
   if (!origin) return null;

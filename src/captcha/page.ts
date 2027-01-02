@@ -4,11 +4,14 @@ type Turnstile = { render: (el: HTMLElement, opts: Record<string, unknown>) => u
 
 export const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
-// The shells' own origins (Android, iOS). The page carries no framing header, so this list is what keeps
+// The shells' own origins (Android, iOS) and the admin panel (src/admin/Captcha.tsx). The page carries no framing header, so this list is what keeps
 // another site from collecting tokens with it.
-const SHELL_ORIGINS = ["https://localhost", "capacitor://localhost"];
+const PARENT_ORIGINS = [
+  "https://localhost", "capacitor://localhost", "https://admin.run.camboulive.solutions",
+  ...(import.meta.env.DEV && import.meta.env.MODE !== "test" ? ["http://localhost:5174"] : []),
+];
 
-export const isAllowedParent = (origin: string, self: string) => origin === self || SHELL_ORIGINS.includes(origin);
+export const isAllowedParent = (origin: string, self: string) => origin === self || PARENT_ORIGINS.includes(origin);
 
 function loadTurnstile(win: Window): Promise<Turnstile> {
   return new Promise((resolve, reject) => {
