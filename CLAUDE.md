@@ -205,6 +205,11 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   this config can never destroy them. The one role that can read a backup
   (`infra/restore/`, for `db-restore.yml`) is a separate root applied from a
   workstation only: never move it into `infra/` or under the CI role prefix. Detail: `infra/README.md`.
+- **A CI credential lives in a main-only GitHub Environment, scoped to the one
+  job family that needs it** — never a repo secret, never a classic
+  account-wide token, and never in a job that runs npm install scripts, `npx`
+  or `npm run` (split build from deploy, as `deploy.yml` does).
+  `src/workflowSecrets.test.ts` pins it; Supabase tokens: `docs/release.md`.
 - **Migrations are append-only** once a version may have reached Supabase:
   never rename/remove a pushed `supabase/migrations/*.sql` version — keep a
   no-op marker and put real schema in a later migration. **Never hand-pick the
