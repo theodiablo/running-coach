@@ -15,7 +15,7 @@ the card itself above the button and waits for the runner,
 `docs/run-celebration.md`) and in the run detail (`RunDetailModal`). It opens a
 **share builder**: a live preview of
 the card, three style chips, a few switches, and one **Share** button that
-hands a 1080×1920 PNG to the OS share sheet (or downloads it on a desktop browser
+hands a 1080×1920 image (PNG; JPEG with a photo) to the OS share sheet (or downloads it on a desktop browser
 that can't share files).
 
 | Style | Chip | Shows |
@@ -24,7 +24,8 @@ that can't share files).
 | B "Big number" | Number | One headline figure (a new best, else the distance, else the time), one line of context, distance · time · pace |
 | D "Training week" | Week | The race (or block), days to go, week n of m, this week's sessions, today's run |
 
-Dropped from the canvas: the Photo (C) chip and the Image/Link switch. Image only.
+Every style can sit on the runner's own photo ("Photo", below). Dropped from the
+canvas: the Photo (C) chip and the Image/Link switch.
 
 ## Code layout
 
@@ -35,7 +36,7 @@ the canvas drawing code and the fonts never weigh on app start.
   (`routeModel`, `numberModel`, `weekModel`, with `statsFor`,
   `headlineEffort` and `settledSession`) and decides which styles are offered
   and which is pre-selected (`cardStyles`, below). No DOM.
-- `src/share/routeShape.ts`: **pure**. Trims, projects, simplifies and fits a
+- `src/share/routeShape.ts`: **pure**. Projects, simplifies, trims and fits a
   trace into the card's route box.
 - `src/share/cardView.ts`: `useCardInput` and `cardView`, what a card draws for
   one run. Shared by the builder and the finish screen's preview, so the two
@@ -50,6 +51,7 @@ the canvas drawing code and the fonts never weigh on app start.
 - `src/share/moments.ts` / `momentCard.ts`: cards not tied to one run (badge,
   stats, year): the pure `ShareMoment` data and the registry that resolves it
   to a `draw` + `prepKey` + file name + summary.
+- `src/share/photo.ts`: loads and crops the runner's photo for the Photo card.
 - `src/share/shareImage.ts`: the share seam (web vs native, below).
 - `src/share/fonts.ts`: loads the card fonts (below).
 - `src/share/shareEvents.ts`: the share counter and its PostHog events
@@ -137,7 +139,7 @@ change it.
 
 **Brand mark**: the same polyline-and-dot mark as the header, drawn as a path.
 
-**Privacy of the file**: a canvas PNG has no EXIF and no location. The card
+**Privacy of the file**: a canvas export (PNG or JPEG) has no EXIF and no location. The card
 shows the **date only** (decided): the canvas's start time ("8:14") is left
 out, because a time of day on a public story tells strangers the runner's
 routine.
@@ -152,7 +154,7 @@ cardStyles(input: CardInput): { offered: CardStyle[]; preselected: CardStyle }
 ```
 
 From that input it derives whether the run is a personal best, whether it has
-a usable trace (`hasRoute`: the masked shape exists), whether a plan session
+a usable trace (`hasRoute`: the trimmed shape exists), whether a plan session
 goes with it, and the plan phase.
 
 Rules, in order (the decided rule, plus the fallbacks the decision didn't
@@ -184,7 +186,7 @@ cover):
 
 **Which styles are offered:**
 
-- **A** only with a trace that survives the start/finish mask (at least ~200 m
+- **A** only with a trace that survives the end trim (at least ~200 m
   of line left; no point count, since a simplified straight street is two
   points). A run with no trace (manual, indoor, HR-only import, a trace that
   failed to load) offers no Route chip. We don't draw a card with a hole.
@@ -242,9 +244,26 @@ Every figure goes through the existing helpers: `fmt.dur`, `fmt.pace`,
   detail, the route `useRouteTrace` already fetched, passed to the builder as a
   prop, so it isn't fetched twice. A `routeTmp` run (trace not uploaded yet) uses
   the pending copy the same way the detail map does.
-- Headline: a short pool of the card's own (`shareCard.head.run`, and
-  `shareCard.head.pb` for a measured best), picked by run id so reopening the
-  builder doesn't reshuffle it. Both entry points use the same pool.
+- Headline: a short pool of the card's own (`shareCard.head.run`,
+  `shareCard.head.pb` for a measured best, `shareCard.head.race` for a race:
+  `isRaceRun`, which wins over a best since the pill already carries it),
+  picked by run id so reopening the builder doesn't reshuffle it. Both entry
+  points use the same pool. A new key also goes in the server's allowlist
+  (`S.headline`, `_shared/shareCard.ts`), or the link is refused as invalid.
+  - **Your own words** (maintainer, 2027-01-01): the runner's own line
+    replaces the headline (`CardView.words`, per builder session). A pencil
+    hangs beside the preview at the headline's height (`CardSheet`'s
+    `overlay`, placed by `HEADLINE_Y`; on the preview itself it covered the
+    end of the text); tapping it opens a text box right under the preview,
+    and closes it again while it is empty. The box never closes on blur:
+    the switches under it would jump up under the runner's tap. The raw
+    words are in `prepKey`, since the spoken summary flattens line breaks. A field down among the switches was
+    tried first and was too far from what it changes. Up to three lines
+    (`WORDS_LINES`, 90 characters), line breaks kept; a third line lifts the
+    block (and, over a photo, the route) so it stays off the rule. It is
+    free text, and a `/c/` page holds keys only
+    (`docs/share-link.md`), so **Add a link** is not offered while it is
+    filled, exactly like a photo; `toPublicCard` throws on it.
   - The celebration's pools speak to the runner ("You earned this one"). On
     the runner's own story those lines read as if someone else wrote them, so
     the card's lines are neutral or in the runner's voice.
@@ -306,7 +325,73 @@ switched on).
 - Plans and dates in tests: pinned clock and derived dates, `describe.each`
   over both anchors (CLAUDE.md, "A test that builds a plan…").
 
-## Route: simplification and hiding start and finish (`routeShape.ts`)
+## Photo (built 2027-01)
+
+The maintainer asked for what other running apps offer: a picture of the
+runner with the run on it. A fourth "Photo" chip was built first and dropped
+the same day: **the photo is a background any of the three styles can take**,
+not a style of its own.
+
+- **One row in the builder, on every style**: "Take a selfie", "Choose a
+  photo", and "Remove" once there is one. Per builder session, like the
+  switches. It changes neither the offered styles nor the pre-selection, and
+  the share counter still counts the style.
+- **What each card does over a photo** (`CardView.photo`, `drawCard.ts`):
+  - Route: its own layout (`drawRoutePhotoCard`), so the picture keeps the
+    frame: a light scrim, shades top and bottom, the route line at 85% of its
+    size against the left edge, sitting on the headline, with a dark halo (at
+    45% it was too small to read: maintainer, 2027-01-01), headline and
+    figures under it, the best-effort and cheers pills
+    moved under the brand. With **Show the route** off there is no big figure,
+    only the stats row.
+  - Number: the orange ground becomes the photo under a 50% scrim and the ink
+    text turns light; same layout.
+  - Week: the photo under a 62% scrim, the week panel translucent; same layout.
+- **The photo never leaves the device.** `loadPhoto` (`photo.ts`) decodes the
+  picked file, crops it centred to 9:16 at the export size (1080×1920) into a
+  canvas once, and that canvas is all the builder keeps. No upload, nothing
+  in the blob. The row's hint says so. What stays on the phone: the composed
+  `run-<date>.jpg` in the app cache, and on Android the camera's original
+  shot, which Capacitor writes to the app's own `files/Pictures` and never
+  deletes (not backed up: `allowBackup="false"`). Cleaning those up is open.
+- **Only the latest pick lands** (`photoSeq`): a slow decode must not undo a
+  later pick or Remove.
+- **No public page.** A `/c/` page stores parameters, never pixels
+  (`docs/share-link.md`), so **Add a link** is not offered while a photo is on.
+- **JPEG, not PNG**, while a photo is on (`renderCardExport(draw,
+  "image/jpeg")`, quality 0.9, `run-<date>.jpg`): a photo as PNG is several MB
+  to encode and to carry across the bridge.
+- **Picking, per platform. None of this has been seen on a device yet.**
+  - Two hidden file inputs, both `accept="image/*"`: a plain one behind
+    "Choose a photo", one with `capture="user"` behind "Take a selfie"
+    ("Take a photo" in the Android shell, below). The camera button shows in
+    the shells and on touch browsers only (`(pointer: coarse)`): a desktop
+    browser ignores `capture`.
+  - iOS (WKWebView): `capture` opens the camera directly; the plain input
+    shows the system menu (library, camera, files). The camera needs
+    `NSCameraUsageDescription` in `Info.plist` (added): without it the app is
+    killed when the camera opens (Apple, "Requesting access to protected
+    resources"). iOS asks for camera access the first time, with that text.
+  - Android: Capacitor's `BridgeWebChromeClient.onShowFileChooser` opens the
+    system picker for the plain input, and for a `capture` input launches
+    `ACTION_IMAGE_CAPTURE` into the app's FileProvider. Three rules from its
+    source:
+    - It falls back to the file picker, silently, when `resolveActivity`
+      finds no camera app, and on Android 11+ the app only sees one through
+      a `<queries>` entry for `android.media.action.IMAGE_CAPTURE` (package
+      visibility). The manifest declares it; `repoConventions.test.ts` pins it.
+    - It asks for the CAMERA permission only when the manifest declares it
+      (`isMediaCaptureSupported`); ours does not, so there is no prompt and
+      **the manifest must not gain CAMERA** without revisiting this (same
+      test).
+    - It passes no lens: `capture="user"` is ignored and the camera app opens
+      on the lens it last used. Hence "Take a photo" there, not "selfie".
+    - The WebView cannot decode HEIC: a HEIC picked from the gallery ends in
+      the "couldn't be opened" toast.
+  - No photos permission on either platform: the system picker hands over the
+    one file chosen.
+
+## Route: simplification and trimming the ends (`routeShape.ts`)
 
 1. **Start from the stored points** (`[lat, lng, t, alt]` tuples, `null` =
    gap). Gap markers stay as breaks: each segment is drawn as its own path,
@@ -316,98 +401,82 @@ switched on).
    takes those tuples, gaps included, and measures its epsilon in metres
    internally (`perpM`). The epsilon is the trace's bounding-box diagonal in
    metres / 500, so a marathon and a 3 km loop both land around a few hundred
-   points: smooth at 1080 px, cheap to draw. It happens **before** the mask, so
-   simplification can never draw a new shortcut through a hidden area.
+   points: smooth at 1080 px, cheap to draw. It happens **before** the trim, so
+   the cut is made on the line that is drawn.
 3. **Project** the simplified points to local metres (equirectangular around
    the trace's mean latitude, the same projection `perpM` uses). That is
    exact enough at run scale, keeps the shape's aspect ratio, and doesn't need
    a map library. Everything after this step is in metres, then card pixels.
    Longitudes are first **unwrapped** across ±180° (each shifted by 360° to stay
    within 180° of the one before), so the bounding box, the simplifier, the
-   projection and the mask all see a route crossing the antimeridian as one
+   projection and the trim all see a route crossing the antimeridian as one
    piece.
-4. **Hide around start and finish**, **always**, with no switch: a **radius mask**,
-   not an end trim. Nothing is drawn within 300 m of the start point *or* the
-   finish point, **wherever it falls in the run**.
-   - **The circles are offset.** Each visible piece of line ends on a
-     circle's edge, so with an exact circle, three line ends (a lap or loop
-     from the door) give its centre. So each circle's centre moves 100 to
-     150 m off the true point in a random direction, and its radius becomes
-     300 m plus that offset: every point within 300 m of the true start is
-     still inside. The offset is seeded by the trace's exact start and finish
-     coordinates: the finish screen and the run detail draw the same card,
-     re-sharing can't average it out, and nobody without those points can
-     recompute it. (The run id can't be the seed: the finish screen's run has
-     none yet, and the date it would fall back to is printed on the card.)
-   - It works on **legs, not points**. Each leg (two consecutive points) is
-     clipped against both circles. Line-circle intersection in the projected
-     metres gives 0, 1 or 2 crossing points, and only the parts outside the
-     circles are kept. A leg that cuts through a circle with both ends outside
-     it (sparse GPS, or a long simplified leg) is split, and its middle is
-     dropped. Dropping only the points inside the circle would leave that leg
-     drawn straight through the hidden area.
-   - Where a leg is cut, the line breaks, as at a gap, and is never bridged.
-   - **The clip covers the painted stroke, not just the centre line.** A kept
-     leg running just outside a circle still paints half its stroke width
-     inside it. So the geometric clip uses the circle radius **plus half the
-     widest stroke** (the 14 px under-stroke, 7 px), converted to metres at
-     the final fit scale. The fit scale depends on what is kept, so it is one
-     refit: clip at 300 m, fit, enlarge the radius by half the stroke at that
-     scale, clip again, fit. Enlarging only shrinks the kept bounding box, so
-     the final scale is never smaller and the margin still holds.
-   - As a second, independent guard, `drawCard` clips the canvas before
-     stroking the route. Successive `clip()` calls intersect, so it is:
-     1. clip to the route box;
-     2. for **each** circle separately, clip to (route box + that circle) with
-        the `evenodd` rule, i.e. the box minus that one circle. Each circle
-        is the offset one at its full radius (300 m + offset) in card pixels,
-        so it alone covers 300 m around the true point.
-
-     The result is the box minus both circles, however they sit.
-     - A single `evenodd` path holding the box and both circles would be
-       wrong: where the circles overlap, the winding count is odd again and
-       the overlap is painted. When start and finish coincide (any loop from
-       the door), the two holes cancel out entirely.
-     - `evenodd` and nested `clip()` both work in Safari 15.
-
-     No pixel of any stroke can land inside a circle, whatever the geometry
-     step did.
-   - Trimming only the first and last 300 m along the route (`cumKm`) was the
-     first idea. It fails exactly where it matters: laps from the front door
-     and out-and-backs pass home mid-run, and an end trim leaves those passes
-     drawn, pointing at the door.
-   - The mask makes each pass near the start or finish disappear. Each visible
-     piece of line ends on a circle's edge, in whatever direction the route
-     left.
-   - When the mask leaves too little (under ~200 m of line in total, e.g.
-     a short loop around the block), A isn't offered. The 200 m is summed
-     from the kept legs in projected metres. It is only a gate for drawing,
-     never a distance shown to anyone, so it doesn't compete with the one
-     distance definition. A is never drawn without the mask.
-   - No start or finish dots: they would sit on the edge of the hidden circle
-     and point at its centre.
-   - The builder says so under the Route preview, in one line with a shield
-     icon (`shareCard.privacyNote`: "For your privacy, the line leaves out
-     300 m around where you started and finished."). It shows only while a
-     route is drawn, so no other style claims a mask it doesn't need.
-   - **Why no switch** (maintainer, 2026-11-26): the card has no map, but a
-     recognisable shape can still be laid over one, and most runs start at a
-     front door. Hiding can't be turned off, so the builder has one control
-     fewer and no unsafe option.
-   - **What the copy may claim**, should a line ever explain it: "The line
-     leaves out 300 m around where you started and finished." That is exactly
-     what it does.
+4. **Trim both ends**, by default, on every run but a race (below). An
+   **end trim**, not a radius mask (maintainer, 2027-01-01).
+   - **Why not the radius mask.** Until 2027-01 nothing was drawn within 300 m
+     of the start or finish, wherever it fell in the run. A 4.8 km course
+     passing its start five times kept a third of its line, which no longer
+     showed the run. The maintainer chose a line that shows the run over the
+     wider hiding, knowing the limits listed under "What it doesn't hide".
+   - **Along the line**: each end loses a length between `TRIM_MIN_M` (150 m)
+     and `TRIM_MAX_M` (400 m), drawn independently per end, so a line end is
+     not a known distance from the door. The draw is seeded by the trace's
+     exact start and finish coordinates: the finish screen and the run detail
+     draw the same card, re-sharing can't average it out, and nobody without
+     those points can recompute it. (The run id can't be the seed: the finish
+     screen's run has none yet, and the date it would fall back to is printed
+     on the card.)
+   - **And in a straight line**: a run that starts around the block is back
+     near the door after 300 m of path. So the cut goes on until the line end
+     is also `CROW_MIN_M` (150 m) from both the true start and the true finish
+     (`trimFront`). Only the end is held to this: a later pass nearer than that
+     is drawn.
+   - **The painted end, not the centre line**: a round cap paints half a
+     stroke (7 px) past the cut, so both distances grow by that much in metres
+     at the final fit scale. The scale depends on what is kept, so it is one
+     refit: trim, fit, trim again with the cap. Trimming more only shrinks the
+     kept box, so the final scale is never smaller and the margin holds.
+   - A GPS gap inside a trimmed stretch costs no length: the cut counts drawn
+     line only.
+   - When the trims leave too little (under ~200 m of line in total), A isn't
+     offered. The 200 m is summed from the kept legs in projected metres. It is
+     only a gate for drawing, never a distance shown to anyone, so it doesn't
+     compete with the one distance definition.
+   - No start or finish dots.
+   - **A race starts whole** (maintainer, 2027-01-01): its course is public
+     and its start is a start line, not a door. `isRaceRun` (`cardModel.ts`) is
+     the one definition: a run typed Race, a run that settled a race session
+     (on the finish screen, the session the recorder was opened from), or a run
+     a finished race points at (`participation.runId`). It only sets the
+     switch's starting position, and the finish screen's preview follows it.
+   - **The runner decides** (maintainer, 2027-01-01, reversing "no switch" of
+     2026-11-26): a **Hide start and finish** switch on the Route card, on for
+     every run but a race. `useCardInput` builds both lines (`trimmed`,
+     `whole`); the builder draws the one the switch picks, and a published card
+     stores that one. The switch is offered only when both lines exist and the
+     route is shown; like the others it is per builder session, never saved.
+   - The builder says which under the Route preview, in one line:
+     `shareCard.privacyNote` with a shield ("For your privacy, the line leaves
+     out the first and last few hundred metres.") or `shareCard.wholeNote` with
+     a flag ("The whole line is drawn, start and finish included."). The link
+     hint follows (`disclosureRoute` / `disclosureRouteFull`), so nothing
+     claims a hidden start on a whole line.
+   - **What the copy may claim**: that the first and last few hundred metres
+     are left out. Never a radius, never "around where you started".
    - **What it doesn't hide**, and the copy doesn't imply it does:
-     - a place the route passes that is neither start nor finish (a run that
-       started from work passes home mid-run);
-     - a recognisable route shape;
-     - a place within ~450 m of home, deduced from the offset circle's
-       position.
+     - a later pass by the start or finish: laps and out-and-backs from the
+       door draw the street the door is on, though nothing marks where on it;
+     - the stretch the door is in: on a loop from the door the gap between the
+       two line ends is the two trims added, which places the door within
+       roughly 100 m of street, and exactly when the gap is the shortest or
+       longest the trims allow;
+     - a place the route passes that is neither start nor finish;
+     - a recognisable route shape.
 
      Any copy about it says "start and finish", never "your home".
 5. **Fit** to the route box (308×300 design px), centred, uniform scale, with
    padding for the 14 px under-stroke. No dots (step 4). Fitting is a
-   uniform scale of what the mask kept, so it can't bring a hidden part back.
+   uniform scale of what the trim kept, so it can't bring a hidden part back.
 
 No coordinates leave the device: the card is pixels, and nothing about the
 route is sent anywhere.
@@ -488,6 +557,8 @@ is one seam, and the builder never branches on the platform.
   back returns to the finish screen or the run detail.
 - Switches, per the canvas:
   - **Show the route** (A only): off draws the stats-only layout.
+  - **Hide start and finish** (A only, route shown): the end trim, on except
+    for a race ("Route", step 4).
   - **Show pace**, hidden for `km: 0` runs.
   - **Show heart rate**, indoor runs with an HR only, off by default.
   - **Show cheers**, only when the run has cheers (`run.cheers > 0`), on by
@@ -775,31 +846,22 @@ Unit tests (`.ts` suites in the node environment, no jsdom):
     as neutral.
   - Plan fixtures pin the clock and run over both `ANCHORS`.
 - `routeShape.test.ts`:
-  - the mask drops every pass near the start or finish, not just the ends: a
-    lap course and an out-and-back from the start draw nothing within 300 m of
-    it, and a mid-run pass near a point that is neither stays drawn;
-  - the masked line breaks rather than bridges, and has no start/finish dots;
-  - a single leg whose two ends are both outside a circle but which cuts
-    through it is split, with no drawn point inside 300 m;
-  - masking runs after simplification: no kept segment comes within 300 m of
-    the start or finish;
-  - a route crossing the antimeridian near its start still keeps every stroke
-    out of both circles;
-  - a short loop fully inside the mask → A not offered;
-  - a leg running parallel to a circle, just outside its 300 m edge, is
-    clipped by the enlarged radius. The recorded `drawCard` calls set the box
-    clip and then one exclusion clip per circle before any route stroke;
-  - **pixel tests** (`routeMask.pixel.test.ts`). These render the route
-    layer onto a real canvas and sample pixels inside each circle, which must
-    all be transparent. Three cases: separate circles, overlapping circles, and
-    coincident start/finish (the loop case that breaks a single `evenodd`
-    path).
+  - each end loses 150 to 400 m of line, fixed per trace, and a start 1 m
+    away gets other cuts;
+  - a course passing its start keeps those passes, so most of it is drawn;
+  - each painted line end (round cap included) stays 150 m from the true start
+    and finish in a straight line, a run that starts around the block included;
+  - a route crossing the antimeridian near its start is trimmed as one piece;
+  - trims that leave too little → A not offered;
+  - a race (`mask: false`) is drawn from its true start;
+  - `trimFront` alone: across a gap, on past a circle, a later pass left alone.
+  - Canvas-backed suites (`publicCard.property.test.ts`):
     - jsdom has no canvas and CI has no browser, so the suite uses
       `@napi-rs/canvas`. It has prebuilt binaries and needs no browser or
       system libraries. **This is a new dev-only dependency, added in PR 1**,
       and never shipped in the bundle.
-    - Its clip semantics follow the same Skia engine as Chrome and Android
-      WebView. WebKit is covered by the by-hand check on iOS.
+    - It draws with the same Skia engine as Chrome and Android WebView.
+      WebKit is covered by the by-hand check on iOS.
   - `simplify` receives lat/lng tuples, never projected metres (a fixture
     whose result is checked in point count and against `perpM` tolerance);
   - gaps stay breaks;

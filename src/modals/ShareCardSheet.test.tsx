@@ -7,7 +7,9 @@ import type { Run, SettingsState } from "../types";
 import { shareClosed, shareHandedOff, shareOpened } from "../share/shareEvents";
 import { shareImage } from "../share/shareImage";
 import { drawCard } from "../share/drawCard";
+import { loadPhoto } from "../share/photo";
 
+vi.mock("../share/photo", async (orig) => ({ ...(await orig<typeof import("../share/photo")>()), loadPhoto: vi.fn() }));
 vi.mock("../share/fonts", () => ({ loadCardFonts: () => Promise.resolve() }));
 vi.mock("../share/shareEvents", () => ({ shareOpened: vi.fn(), shareHandedOff: vi.fn(), shareClosed: vi.fn() }));
 vi.mock("../share/drawCard", async (orig) => ({ ...(await orig<typeof import("../share/drawCard")>()), drawCard: vi.fn() }));
@@ -17,7 +19,12 @@ beforeAll(() => {
   // jsdom has no canvas: the builder must still render (the preview just stays blank).
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  if (vi.isMockFunction(getContext)) getContext.mockReturnValue(null);
+});
 
 const settings = { raceDate: "", goalSec: "", distanceKm: "", raceElevation: 0, name: "" } as unknown as SettingsState;
 const today = new Date();
@@ -59,7 +66,7 @@ describe("ShareCardSheet", () => {
     expect(screen.queryByRole("button", { name: "Show the route" })).toBeNull();
   });
 
-  it("says the start and finish are hidden, on the Route card only", () => {
+  it("says the ends are left out, on the Route card only", () => {
     // 4 km east, then back west on a parallel street ~450 m north: one fix every ~10 m.
     const points = Array.from({ length: 801 }, (_, i) => {
       const x = (i <= 400 ? i : 800 - i) * 10;
@@ -68,9 +75,114 @@ describe("ShareCardSheet", () => {
     render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type: "EASY", km: 8, durationSec: 2800, source: "gps" }} runs={[]} plan={null}
       settings={settings} participations={[]} points={points} onClose={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Route" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(/leaves out 300 m around where you started and finished/)).toBeInTheDocument();
+    expect(screen.getByText(/leaves out the first and last few hundred metres/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Number" }));
-    expect(screen.queryByText(/leaves out 300 m/)).toBeNull();
+    expect(screen.queryByText(/leaves out the first and last/)).toBeNull();
+  });
+
+  const route = (type: string, showToast = vi.fn()) => render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type, km: 8, durationSec: 2800, source: "gps" }} runs={[]} plan={null}
+    settings={settings} participations={[]} points={loop} showToast={showToast} onClose={vi.fn()} />);
+  const whole = "The whole line is drawn, start and finish included.";
+
+  it("starts a race whole, and the runner can still hide its ends", () => {
+    route("RACE");
+    expect(screen.getByRole("button", { name: "Hide start and finish" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText(whole)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hide start and finish" }));
+    expect(screen.getByText(/leaves out the first and last/)).toBeInTheDocument();
+    expect(screen.queryByText(whole)).toBeNull();
+  });
+
+  it("starts any other run trimmed, and the runner can draw it whole", () => {
+    route("EASY");
+    expect(screen.getByRole("button", { name: "Hide start and finish" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Hide start and finish" }));
+    expect(screen.getByText(whole)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show the route" }));
+    expect(screen.queryByRole("button", { name: "Hide start and finish" })).toBeNull();
+  });
+
+  it("draws the line the switch asks for, not only its note", async () => {
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
+    route("EASY");
+    const drawn = () => (vi.mocked(drawCard).mock.lastCall?.[1] as { shape?: { masked: boolean } } | undefined)?.shape?.masked;
+    await waitFor(() => expect(drawn()).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: /Hide start and finish/ }));
+    await waitFor(() => expect(drawn()).toBe(false));
+  });
+
+  it("puts the runner's own words on the route card only, in place of the headline", async () => {
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
+    route("EASY");
+    const last = () => vi.mocked(drawCard).mock.lastCall?.[1];
+    expect(screen.queryByLabelText("Your own phrase")).toBeNull();
+    const pencil = screen.getByRole("button", { name: "Write your own phrase" });
+    fireEvent.click(pencil);
+    expect(screen.getByLabelText("Your own phrase")).toHaveFocus();
+    // Empty, it survives losing focus (the switches under it must not jump), and the pencil closes it.
+    fireEvent.blur(screen.getByLabelText("Your own phrase"));
+    expect(screen.getByLabelText("Your own phrase")).toBeInTheDocument();
+    fireEvent.click(pencil);
+    expect(screen.queryByLabelText("Your own phrase")).toBeNull();
+    fireEvent.click(pencil);
+    fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: "  Behobia, at last  \n\nwith Ane\nand Jon\nand more" } });
+    await waitFor(() => expect(last()?.words).toBe("Behobia, at last\nwith Ane\nand Jon"));
+    // Losing focus keeps the box; the pencil closes it only once it is empty.
+    fireEvent.blur(screen.getByLabelText("Your own phrase"));
+    fireEvent.click(screen.getByRole("button", { name: "Write your own phrase" }));
+    expect(screen.getByLabelText("Your own phrase")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Number" }));
+    await waitFor(() => expect(last()?.style).toBe("number"));
+    expect(last()?.words).toBeUndefined();
+    expect(screen.queryByLabelText("Your own phrase")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Write your own phrase" })).toBeNull();
+    // Words follow the runner back to Route, without taking focus from the chip.
+    fireEvent.click(screen.getByRole("button", { name: "Route" }));
+    expect(screen.getByLabelText("Your own phrase")).not.toHaveFocus();
+  });
+
+  it("puts a picked photo behind the card, and Remove takes it off", async () => {
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({} as CanvasRenderingContext2D);
+    const canvas = document.createElement("canvas");
+    vi.mocked(loadPhoto).mockResolvedValue(canvas);
+    route("EASY");
+    fireEvent.change(screen.getByTestId("photo-pick"), { target: { files: [new File(["x"], "me.jpg", { type: "image/jpeg" })] } });
+    await screen.findByRole("button", { name: "Remove" });
+    await waitFor(() => expect(vi.mocked(drawCard).mock.lastCall?.[1].photo).toBe(canvas));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(vi.mocked(drawCard).mock.lastCall?.[1].photo).toBeNull());
+  });
+
+  it("drops a photo whose decode lands after Remove", async () => {
+    let land!: (c: HTMLCanvasElement) => void;
+    vi.mocked(loadPhoto).mockResolvedValueOnce(document.createElement("canvas")).mockReturnValueOnce(new Promise(r => { land = r; }));
+    route("EASY");
+    const pick = () => fireEvent.change(screen.getByTestId("photo-pick"), { target: { files: [new File(["x"], "me.jpg")] } });
+    pick();
+    await screen.findByRole("button", { name: "Remove" });
+    pick();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await act(async () => { land(document.createElement("canvas")); });
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  });
+
+  it("says so when a photo can't be opened", async () => {
+    vi.mocked(loadPhoto).mockRejectedValue(new Error("decode"));
+    const showToast = vi.fn();
+    route("EASY", showToast);
+    fireEvent.change(screen.getByTestId("photo-pick"), { target: { files: [new File(["x"], "me.heic")] } });
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("That photo couldn't be opened", "err"));
+  });
+
+  it("offers a photo behind every style, and says it stays on the phone", () => {
+    route("EASY");
+    for (const chip of ["Route", "Number"]) {
+      fireEvent.click(screen.getByRole("button", { name: chip }));
+      expect(screen.getByRole("button", { name: "Choose a photo" })).toBeInTheDocument();
+      expect(screen.getByText(/Your photo stays on your phone and is only in the image you share/)).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Photo" })).toBeNull();
   });
 
   it("hides the pace switch for an indoor session", () => {
@@ -265,6 +377,21 @@ describe("ShareCardSheet", () => {
       fireEvent.click(await shareButton());
       await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
       expect(toBlob).toHaveBeenCalledTimes(2);
+    });
+
+    it("draws again when only a line break of the runner's words changed", async () => {
+      const toBlob = canExport();
+      vi.mocked(shareImage).mockResolvedValue("shared");
+      render(<ShareCardSheet entry="detail" run={{ id: "r", date: ymd, type: "EASY", km: 8, durationSec: 2800, source: "gps" }} runs={[]}
+        plan={null} settings={settings} participations={[]} points={loop} onClose={vi.fn()} />);
+      fireEvent.click(screen.getByRole("button", { name: "Write your own phrase" }));
+      fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: "Sunday run with the club" } });
+      await waitFor(() => expect(toBlob).toHaveBeenCalled());
+      const before = toBlob.mock.calls.length;
+      fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: "Sunday run\nwith the club" } });
+      fireEvent.click(await shareButton());
+      await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+      expect(toBlob.mock.calls.length).toBe(before + 1);
     });
 
     it("draws a queued preparation as the card was when it was scheduled, not as it is when it runs", async () => {

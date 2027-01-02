@@ -55,6 +55,9 @@ proof a mail went out: an existing address gets a decoy user with
 fork, never "check your inbox". Reset copy never claims
 an email was sent, for the same enumeration reason.
 
+Every email request here goes through `withCaptcha`, a no-op until Supabase asks for
+a captcha: `docs/captcha.md`.
+
 ## Google and Apple
 
 **Google and Apple sit side by side above the form**, on every platform, and

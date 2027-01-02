@@ -57,7 +57,7 @@ Envoie un seul lien à tes proches. Ils te suivent en direct sur une carte, depu
 • Des badges bienveillants qui saluent la régularité, jamais des séries fragiles
 
 🖼️ PARTAGE TES RÉUSSITES
-Transforme une sortie, un badge, tes statistiques ou ton année entière en une belle carte. Ton parcours est dessiné comme une ligne, sans le départ ni l'arrivée, pour que ton adresse reste privée.
+Transforme une sortie, un badge, tes statistiques ou ton année entière en une belle carte. Ton parcours est dessiné comme une ligne, et tu peux laisser de côté ses quelques centaines de mètres du début et de la fin.
 
 🧘 DES ÉTIREMENTS PENSÉS POUR LA COURSE À PIED
 Des routines guidées pour après une sortie et pour le lendemain d'une sortie longue, avec un minuteur et des illustrations claires. Gratuit, comme tout ce qu'il te faut pour t'entraîner.
@@ -159,7 +159,7 @@ DES PROGRÈS QUI SE VOIENT
 • Des badges bienveillants qui saluent la régularité, jamais des séries fragiles
 
 PARTAGE TES RÉUSSITES
-Transforme une sortie, un badge, tes statistiques ou ton année entière en une belle carte. Ton parcours est dessiné comme une ligne, sans le départ ni l'arrivée, pour que ton adresse reste privée.
+Transforme une sortie, un badge, tes statistiques ou ton année entière en une belle carte. Ton parcours est dessiné comme une ligne, et tu peux laisser de côté ses quelques centaines de mètres du début et de la fin.
 
 DES ÉTIREMENTS PENSÉS POUR LA COURSE À PIED
 Des routines guidées pour après une sortie et pour le lendemain d'une sortie longue, avec un minuteur et des illustrations claires. Gratuit, comme tout ce qu'il te faut pour t'entraîner.

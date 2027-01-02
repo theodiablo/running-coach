@@ -140,6 +140,18 @@ resource "aws_cloudfront_distribution" "previews" {
     response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
   }
 
+  # The captcha page, framed by the login screen and by both apps (docs/captcha.md). Deliberately WITHOUT the
+  # security response headers: their X-Frame-Options: DENY would blank it. The page checks who frames it.
+  ordered_cache_behavior {
+    path_pattern           = "/pr/*/captcha.html"
+    target_origin_id       = aws_s3_bucket.previews.bucket_regional_domain_name
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    compress               = true
+    cache_policy_id        = "658327ea-f89d-4fab-a63d-7e88639e58f6" # CachingOptimized
+  }
+
   restrictions {
     geo_restriction {
       restriction_type = "none"

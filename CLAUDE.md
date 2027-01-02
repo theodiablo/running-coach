@@ -351,6 +351,12 @@ function rules below, `src/repoConventions.test.ts` the repo-wide ones).
   never `isPremium` alone. Selling follows the no-nag contract (no unprompted
   paywall, no locked card in a free screen); new premium features land
   premium-first. Detail: `docs/monetization.md`.
+- **The admin panel is its own site and bundle** (`src/admin/`, `npm run
+  build:admin`, `admin.run.camboulive.solutions`); the app never imports it. Its
+  one door is the `admin` edge function: a fixed list of actions behind
+  `ADMIN_USER_ID` + a recent authenticator code the function checks itself
+  (never Supabase MFA, which signs the phone out), every write audited first. It renders strangers' text, so text only and `safeHref` for links; it
+  never shows a runner's data. Read `docs/admin-panel.md` before adding an action.
 - **Telemetry:** everything goes through the seam `src/telemetry/index.ts`; only
   `src/telemetry/posthog.ts` imports the SDK. Consent is opt-in, per-device, and
   **two independent channels** (crash `getCrashConsent`, analytics `getConsent`),
@@ -615,6 +621,7 @@ writes; the safety detectors read it, so reword it only with
 - `docs/training-plan.md` — buildPlan opts, methodology styles, fitness signal.
 - `docs/release.md` — store releases, store listing text and screenshots, iOS signing, versioning/update gate, edge-function deploys, CI caching.
 - `docs/auth.md` — auth callbacks, GoTrue errors, the login form, Apple/Google, email change, SES auth mail and template sync.
+- `docs/captcha.md` — the captcha on email sign-in (built, off): how the app asks for it, the framed page, turning it on.
 - `docs/live-tracking.md` — GPS pipeline, routes, native shells, native rules, permission gotchas, R8, npm patches.
 - `docs/health-integrations.md` — HR sources, watch/file/cloud imports, dedupe rules, Health Connect/HealthKit.
 - `docs/indoor-sessions.md` — indoor/static cardio (bike, elliptical): the cross-training run shape, the GPS-free recorder, live HR zones.
@@ -651,6 +658,7 @@ writes; the safety detectors read it, so reword it only with
 - `docs/backups.md` — daily DB backup to S3, retention, the one-account restore workflow, restore by hand.
 - `docs/monitoring.md` — the daily Supabase log scan and Claude's daily triage of logs, app crashes, beta feedback and race contributions: thresholds, setup, tuning.
 - `docs/store-redirect.md` — the flyer QR code's `/get` redirect: per-device store routing and anonymous scan counts.
+- `docs/admin-panel.md` — the maintainer admin panel: pages, stats periods, the `admin` function's gate and security model, going live.
 - `docs/product-metrics.md` — maintainer metrics: `admin_metrics()`, the `admin-metrics` function's two doors, the weekly digest.
 - `docs/route-finder.md` — loop route suggestions (ORS proxy, scoring, guide layer).
 - `docs/integrations-polar.md` — Polar cloud import.

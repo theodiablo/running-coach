@@ -33,6 +33,7 @@ BACKUP_BUCKET="arn:aws:s3:::run-app-db-backups"
 BACKUP_OBJECT="${BACKUP_BUCKET}/supabase/run-app-20260101T000000Z.tar.gz"
 SITE_BUCKET="arn:aws:s3:::run.camboulive.solutions"
 PREVIEW_BUCKET="arn:aws:s3:::run-app-previews"
+ADMIN_BUCKET="arn:aws:s3:::run-app-admin"
 SES_BUCKET="arn:aws:s3:::ses-inbound-camboulive-solutions"
 OTHER_BUCKET="arn:aws:s3:::luffashop-backups"
 SMTP_USER="arn:aws:iam::${ACCOUNT}:user/system/run-app-ses-smtp-auth"
@@ -54,6 +55,12 @@ OTHER_ZONE="arn:aws:route53:::hostedzone/Z00000000000000000000"
 OTHER_DISTRIBUTION="arn:aws:cloudfront::${ACCOUNT}:distribution/E00000000000X"
 WATCH_FUNCTION="arn:aws:cloudfront::${ACCOUNT}:function/run-app-watch-page"
 OTHER_FUNCTION="arn:aws:cloudfront::${ACCOUNT}:function/some-other-function"
+# Resolved like the zone: empty before admin.tf is applied, so those cases skip.
+ADMIN_DIST_ID="$(aws cloudfront list-distributions --output text \
+  --query "DistributionList.Items[?contains(not_null(Aliases.Items, \`[]\`), 'admin.run.camboulive.solutions')].Id | [0]" 2>/dev/null)"
+ADMIN_HEADERS_ID="$(aws cloudfront list-response-headers-policies --type custom --output text \
+  --query "ResponseHeadersPolicyList.Items[?ResponseHeadersPolicy.ResponseHeadersPolicyConfig.Name=='run-app-admin-headers'].ResponseHeadersPolicy.Id | [0]" 2>/dev/null)"
+OTHER_HEADERS="arn:aws:cloudfront::${ACCOUNT}:response-headers-policy/00000000-0000-0000-0000-000000000000"
 
 pass=0
 fail=0
@@ -305,6 +312,35 @@ check "deploy reads a backup"      "$DEPLOY_ROLE"  s3:GetObject   "$BACKUP_OBJEC
 check "deploy edits IAM"           "$DEPLOY_ROLE"  iam:PutRolePolicy "$BACKUP_ROLE" denied
 check "publish a preview"          "$PREVIEW_ROLE" s3:PutObject   "${PREVIEW_BUCKET}/pr/1/index.html" allowed
 check "preview overwrites the site" "$PREVIEW_ROLE" s3:PutObject  "${SITE_BUCKET}/index.html" denied
+
+echo
+echo "admin panel site"
+check "apply configures the admin bucket" "$APPLY_ROLE" s3:PutBucketPolicy "$ADMIN_BUCKET" allowed
+check "create a headers policy"    "$APPLY_ROLE" cloudfront:CreateResponseHeadersPolicy "*" allowed
+check "change another headers policy" "$APPLY_ROLE" cloudfront:UpdateResponseHeadersPolicy "$OTHER_HEADERS" denied
+check "delete another headers policy" "$APPLY_ROLE" cloudfront:DeleteResponseHeadersPolicy "$OTHER_HEADERS" denied
+check "deploy the admin panel"     "$DEPLOY_ROLE"  s3:PutObject   "${ADMIN_BUCKET}/index.html" allowed
+check "deploy lists the admin bucket" "$DEPLOY_ROLE" s3:ListBucket "$ADMIN_BUCKET" allowed
+check "preview overwrites the admin panel" "$PREVIEW_ROLE" s3:PutObject "${ADMIN_BUCKET}/index.html" denied
+check "backup writes the admin panel" "$BACKUP_ROLE" s3:PutObject "${ADMIN_BUCKET}/index.html" denied
+if [ -n "$ADMIN_DIST_ID" ] && [ "$ADMIN_DIST_ID" != "None" ]; then
+  ADMIN_DISTRIBUTION="arn:aws:cloudfront::${ACCOUNT}:distribution/${ADMIN_DIST_ID}"
+  check "update the admin distribution" "$APPLY_ROLE" cloudfront:UpdateDistribution "$ADMIN_DISTRIBUTION" allowed
+  check "invalidate the admin panel"  "$DEPLOY_ROLE" cloudfront:CreateInvalidation "$ADMIN_DISTRIBUTION" allowed
+  check "preview invalidates the admin panel" "$PREVIEW_ROLE" cloudfront:CreateInvalidation "$ADMIN_DISTRIBUTION" denied
+else
+  printf '  warn  %-58s distribution not found, cases skipped\n' "admin.run.camboulive.solutions"
+fi
+if [ -n "$ADMIN_HEADERS_ID" ] && [ "$ADMIN_HEADERS_ID" != "None" ]; then
+  check "update the admin headers policy" "$APPLY_ROLE" cloudfront:UpdateResponseHeadersPolicy \
+    "arn:aws:cloudfront::${ACCOUNT}:response-headers-policy/${ADMIN_HEADERS_ID}" allowed
+  check "deploy rewrites the admin headers policy" "$DEPLOY_ROLE" cloudfront:UpdateResponseHeadersPolicy \
+    "arn:aws:cloudfront::${ACCOUNT}:response-headers-policy/${ADMIN_HEADERS_ID}" denied
+  check "deploy deletes the admin headers policy" "$DEPLOY_ROLE" cloudfront:DeleteResponseHeadersPolicy \
+    "arn:aws:cloudfront::${ACCOUNT}:response-headers-policy/${ADMIN_HEADERS_ID}" denied
+else
+  printf '  warn  %-58s policy not found, case skipped\n' "run-app-admin-headers"
+fi
 
 echo
 echo "$pass passed, $fail failed"

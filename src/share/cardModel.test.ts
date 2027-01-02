@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
-import { cardStyles, cheersLine, numberModel, routeModel, statsFor, weekModel, headlineEffort } from "./cardModel";
+import { cardStyles, cheersLine, isRaceRun, numberModel, routeModel, statsFor, weekModel, headlineEffort } from "./cardModel";
 import type { CardInput } from "./cardModel";
 import { buildPlan } from "../utils/plan";
 import { buildOpenPlan } from "../utils/openPlan";
@@ -169,6 +169,12 @@ describe("numberModel", () => {
 });
 
 describe("routeModel", () => {
+  it("takes its headline from the race pool for a race, even on a best", () => {
+    const race: Run = { id: "rr", date: "2026-05-03", type: "RACE", km: 10, durationSec: 2900 };
+    expect(routeModel(input({ run: race, runs: [prior10k(3000)] }), true).headline.key).toMatch(/^shareCard\.head\.race\.r[1-4]$/);
+    expect(routeModel(input({ run: { ...race, type: "EASY" }, runs: [] }), true).headline.key).not.toMatch(/head\.race/);
+  });
+
   it("an estimated best is no claim: no pill, no best headline, not pre-selected as Number", () => {
     // Manual 10K, no trace: its 10K is the whole-run estimate.
     const run: Run = { id: "r", date: "2026-11-20", type: "EASY", km: 10, durationSec: 2900 };
@@ -271,5 +277,27 @@ describe("cheersLine", () => {
   it("leaves the pre-selection alone", () => {
     const base = input({ hasRoute: true });
     expect(cardStyles({ ...base, run: { ...base.run, cheers: 40 } }).preselected).toBe(cardStyles(base).preselected);
+  });
+});
+
+describe("isRaceRun", () => {
+  const run: Run = { id: "r1", date: "2026-05-03", type: "EASY", km: 10, durationSec: 3000 };
+  const none = { plan: null, participations: [] };
+
+  it("is a run typed as a race, or one a finished race points at", () => {
+    expect(isRaceRun({ ...none, run: { ...run, type: "RACE" } })).toBe(true);
+    expect(isRaceRun({ ...none, run, participations: [{ editionId: "e", status: "done", runId: "r1" }] })).toBe(true);
+    expect(isRaceRun({ ...none, run, session: { id: "s", date: run.date, type: "RACE", desc: "", km: 10, pace: 0, done: false } })).toBe(true);
+  });
+
+  it("is not an ordinary run, nor one a wishlist race merely names", () => {
+    expect(isRaceRun({ ...none, run })).toBe(false);
+    expect(isRaceRun({ ...none, run, participations: [{ editionId: "e", status: "wishlist", runId: "r1" }] })).toBe(false);
+    expect(isRaceRun({ ...none, run: { ...run, id: undefined as never }, participations: [{ editionId: "e", status: "done" }] })).toBe(false);
+    const race = { id: "s", date: "2026-05-10", type: "RACE", desc: "", km: 10, pace: 0, done: false };
+    expect(isRaceRun({ ...none, run, session: race })).toBe(false);
+    const linked = { weeks: [{ sessions: [{ ...race, done: true, runId: "r1" }] }] } as unknown as Plan;
+    expect(isRaceRun({ run, plan: linked, participations: [] })).toBe(false);
+    expect(isRaceRun({ run: { ...run, date: race.date }, plan: linked, participations: [] })).toBe(true);
   });
 });

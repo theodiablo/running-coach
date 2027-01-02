@@ -7,6 +7,7 @@ import { isNative } from "../native";
 import { CARD_H, CARD_W } from "../share/cardChrome";
 import type { CardDraw } from "../share/cardChrome";
 import { renderCardExport } from "../share/exportCard";
+import type { ExportType } from "../share/exportCard";
 import { loadCardFonts } from "../share/fonts";
 import { opensShareSheet, prepareImage, shareImage, shareLink } from "../share/shareImage";
 import type { PreparedImage, ShareTimings } from "../share/shareImage";
@@ -28,6 +29,7 @@ export type CardSheetProps = {
   // Everything the exported pixels depend on: the preview and export re-render when it changes.
   prepKey: string;
   fileName: string;
+  imageType?: ExportType | undefined;
   linkTag: string;
   // Read out by the preview's label.
   summary: string;
@@ -35,6 +37,8 @@ export type CardSheetProps = {
   chips?: ReactNode | undefined;
   note?: ReactNode | undefined;
   toggles?: ReactNode | undefined;
+  // Controls laid over the preview, positioned by the caller in the card's own proportions.
+  overlay?: ReactNode | undefined;
   // Notices above the Share button; `close` shuts the sheet as its own X does.
   above?: ((close: () => void) => ReactNode) | undefined;
   // Runs at each Share tap, before anything is awaited.
@@ -73,7 +77,7 @@ export function CardToggle({ label, hint, on, onChange }: { label: string; hint:
 
 // The share builder's shell: sheet, preview, prepared export, hand-off. What a card draws is the caller's.
 // docs/share-card.md ("The builder").
-export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, chips, note, toggles, above, onShareTap, shareUrl, busyLabel, events, showToast, onClose }: CardSheetProps) {
+export function CardSheet({ draw, prepKey, fileName, imageType, linkTag, summary, title, chips, note, toggles, overlay, above, onShareTap, shareUrl, busyLabel, events, showToast, onClose }: CardSheetProps) {
   const { t } = useTranslation();
   const [fontsReady, setFontsReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -140,14 +144,14 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
         // Replaced while it waited: drawing it would only hold up the current one.
         if (prepRef.current !== entry) throw new Error("superseded");
         const t0 = now();
-        const blob = await renderCardExport(snapshot);
+        const blob = await renderCardExport(snapshot, imageType);
         timings.prepMs = Math.round(now() - t0);
         return prepareImage(blob, fileName, timings);
       });
       prepRef.current = entry;
     }, PREP_DELAY_MS);
     return () => clearTimeout(id);
-  }, [prepKey, fontsReady, fileName]);
+  }, [prepKey, fontsReady, fileName, imageType]);
 
   // The export for this tap: the prepared one when it is for this card, else drawn now.
   const obtainImage = async (): Promise<{ image: PreparedImage; timings: Timings }> => {
@@ -160,7 +164,7 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
     }
     if (!image) {
       const t0 = now();
-      const blob = await renderCardExport(draw);
+      const blob = await renderCardExport(draw, imageType);
       timings.prepMs = Math.round(now() - t0);
       // This write replaces the one cache file, so an earlier preparation no longer matches it.
       if (isNative) prepRef.current = null;
@@ -215,9 +219,12 @@ export function CardSheet({ draw, prepKey, fileName, linkTag, summary, title, ch
           </button>
         </div>
 
-        <canvas ref={canvasRef} role="img" aria-label={t("shareCard.preview", { summary })}
-          className="mx-auto block rounded-2xl shadow-2xl bg-backdrop"
-          style={{ width: PREVIEW_W, height: PREVIEW_H }} />
+        <div className="relative mx-auto" style={{ width: PREVIEW_W, height: PREVIEW_H }}>
+          <canvas ref={canvasRef} role="img" aria-label={t("shareCard.preview", { summary })}
+            className="block rounded-2xl shadow-2xl bg-backdrop"
+            style={{ width: PREVIEW_W, height: PREVIEW_H }} />
+          {overlay}
+        </div>
         {note}
         {chips}
         {toggles}

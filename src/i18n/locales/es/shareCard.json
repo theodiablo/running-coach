@@ -7,9 +7,26 @@
     "number": "Cifra",
     "week": "Semana"
   },
+  "words": {
+    "edit": "Escribir tu propia frase",
+    "label": "Tu propia frase",
+    "hint": "Sustituye la frase de la tarjeta (tres líneas como máximo).",
+    "noLink": "Con tu propia frase, la tarjeta no se puede compartir con un enlace."
+  },
+  "photo": {
+    "label": "Foto",
+    "hint": "Como fondo de la tarjeta. La foto se queda en tu teléfono y solo aparece en la imagen que compartes.",
+    "selfie": "Hacer un selfi",
+    "take": "Usar la cámara",
+    "choose": "Elegir una foto",
+    "remove": "Quitar",
+    "failed": "No se pudo abrir esa foto"
+  },
   "toggles": {
     "route": "Mostrar el recorrido",
     "routeHint": "Dibujado como una línea, sin mapa",
+    "trim": "Ocultar el inicio y el final",
+    "trimHint": "Recorta unos cientos de metros en cada extremo",
     "pace": "Mostrar el ritmo",
     "paceHint": "El tiempo siempre se muestra",
     "hr": "Mostrar la frecuencia cardiaca",
@@ -41,6 +58,12 @@
       "p1": "Cada vez más rápido",
       "p2": "Una nueva mejor marca",
       "p3": "El más rápido hasta ahora"
+    },
+    "race": {
+      "r1": "Día de carrera: hecho",
+      "r2": "Dorsal puesto, meta cruzada",
+      "r3": "Meta cruzada",
+      "r4": "Carrera terminada"
     }
   },
   "route": {
@@ -80,7 +103,8 @@
   "copyLink": "Copiar enlace",
   "linkCopied": "Enlace copiado",
   "linkCopyFailed": "No se pudo copiar el enlace",
-  "privacyNote": "Por tu privacidad, la línea oculta 300 m alrededor de donde saliste y llegaste.",
+  "privacyNote": "Por tu privacidad, la línea no muestra unos cientos de metros al principio ni al final.",
+  "wholeNote": "La línea se dibuja entera, con el inicio y el final.",
   "cheers_one": "1 ánimo",
   "cheers_other": "{{count}} ánimos",
   "cheersMax": "Más de 500 ánimos",
@@ -315,7 +339,8 @@
     "ready": "Tu enlace está listo. Toca Compartir para enviarlo.",
     "readyImage": "Toca Compartir para enviar la imagen sin el enlace.",
     "disclosure": "Cualquiera que tenga el enlace puede ver esta tarjeta hasta que la quites.",
-    "disclosureRoute": "Cualquiera que tenga el enlace puede ver esta tarjeta hasta que la quites. El inicio y el final están ocultos, pero el recorrido aún puede mostrar tu zona.",
+    "disclosureRoute": "Cualquiera que tenga el enlace puede ver esta tarjeta hasta que la quites. No se dibujan unos cientos de metros al principio ni al final, pero el recorrido aún puede mostrar tu zona.",
+    "disclosureRouteFull": "Cualquiera que tenga el enlace puede ver esta tarjeta hasta que la quites. Muestra todo el recorrido, con el inicio y el final.",
     "disclosureHr": "Muestra tu frecuencia cardiaca.",
     "unavailable": "No se pudo crear el enlace. Revisa tu conexión e inténtalo de nuevo.",
     "limitDay": "Ya creaste {{count}} enlaces hoy. Inténtalo mañana.",

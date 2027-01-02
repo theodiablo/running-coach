@@ -129,7 +129,7 @@ async function shareNative(image: PreparedImage, text: string | undefined, timin
 export async function shareImage(image: PreparedImage, text?: string, timings: ShareTimings = {}): Promise<ShareResult> {
   if (isNative) return shareNative(image, text, timings);
   const { blob, fileName } = image;
-  const file = new File([blob], fileName, { type: "image/png" });
+  const file = new File([blob], fileName, { type: blob.type || "image/png" });
   if (sharesFiles(file)) {
     const watch = whenCovered();
     void watch.covered.then(ms => { timings.sheetMs ??= ms; });

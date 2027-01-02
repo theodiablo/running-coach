@@ -1,0 +1,67 @@
+diff --git a/node_modules/@capacitor/android/capacitor/src/main/assets/native-bridge.js b/node_modules/@capacitor/android/capacitor/src/main/assets/native-bridge.js
+index aca2971..f9d9350 100644
+--- a/node_modules/@capacitor/android/capacitor/src/main/assets/native-bridge.js
++++ b/node_modules/@capacitor/android/capacitor/src/main/assets/native-bridge.js
+@@ -813,7 +813,7 @@ var nativeBridge = (function (exports) {
+                 postToNative = (data) => {
+                     var _a;
+                     try {
+-                        win.androidBridge.postMessage(JSON.stringify(data));
++                        win.androidBridge.postMessage(win.CapacitorBridgeToken + JSON.stringify(data));
+                     }
+                     catch (e) {
+                         (_a = win === null || win === void 0 ? void 0 : win.console) === null || _a === void 0 ? void 0 : _a.error(e);
+diff --git a/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/Bridge.java b/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/Bridge.java
+index 1428115..227f83b 100644
+--- a/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/Bridge.java
++++ b/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/Bridge.java
+@@ -1005,7 +1005,8 @@ public class Bridge {
+             String cordovaJS = JSExport.getCordovaJS(context);
+             String cordovaPluginsJS = JSExport.getCordovaPluginJS(context);
+             String cordovaPluginsFileJS = JSExport.getCordovaPluginsFileJS(context);
+-            String localUrlJS = "window.WEBVIEW_SERVER_URL = '" + localUrl + "';";
++            String localUrlJS =
++                "window.WEBVIEW_SERVER_URL = '" + localUrl + "'; window.CapacitorBridgeToken = '" + msgHandler.getToken() + "';";
+             String miscJS = JSExport.getMiscFileJS(miscJSFileInjections, context);
+ 
+             miscJSFileInjections = new ArrayList<>();
+diff --git a/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/MessageHandler.java b/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/MessageHandler.java
+index 33bc271..ebff9da 100644
+--- a/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/MessageHandler.java
++++ b/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/MessageHandler.java
+@@ -5,6 +5,7 @@ import android.webkit.WebView;
+ import androidx.webkit.JavaScriptReplyProxy;
+ import androidx.webkit.WebViewCompat;
+ import androidx.webkit.WebViewFeature;
++import java.util.UUID;
+ import java.util.function.Function;
+ 
+ /**
+@@ -22,6 +23,13 @@ public class MessageHandler {
+     private WebView webView;
+     private JavaScriptReplyProxy javaScriptReplyProxy;
+ 
++    // addJavascriptInterface reaches every frame. Only the app's own origin is given this token (Bridge.getJSInjector).
++    private final String token = UUID.randomUUID().toString();
++
++    String getToken() {
++        return token;
++    }
++
+     public MessageHandler(Bridge bridge, WebView webView) {
+         this.bridge = bridge;
+         this.webView = webView;
+@@ -53,8 +61,12 @@ public class MessageHandler {
+     @JavascriptInterface
+     @SuppressWarnings("unused")
+     public void postMessage(String jsonStr) {
++        if (jsonStr == null || !jsonStr.startsWith(token)) {
++            Logger.warn("Plugin call refused: not from the app's own page");
++            return;
++        }
+         try {
+-            JSObject postData = new JSObject(jsonStr);
++            JSObject postData = new JSObject(jsonStr.substring(token.length()));
+ 
+             String type = postData.getString("type");
+ 

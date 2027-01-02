@@ -86,22 +86,17 @@ type PublicCard = { v: 1; locale: "en" | "fr" | "es"; source: string | null; che
 // and header.title replaced by header.editionId (race) | absent.
 ```
 
-- **The route is paths only.** `toPublicCard` re-clips `routeShape`'s paths
-  outside each circle at `maskRadiusPx + ROUTE_STROKE / 2`, so no stroke or
-  round cap reaches into a circle, then rounds to 0.1 card px. `start`,
-  `finish` and `maskRadiusPx` are **not stored**: they would give the offset
-  centres and, with the radius in metres known (`MASK_M` + offset), the scale.
-  The page draws with `drawRoutePaths` (a pre-clipped variant of
-  `drawRouteLine`: box clip only, no circle clip); `fromPublicCard` hands it
-  `{paths, preclipped: true}`, which `drawCard` dispatches on. The builder's PNG is
-  unchanged. What remains is what the PNG already shows: a line in a box, with
-  two gaps.
+- **The route is paths only.** `toPublicCard` stores `routeShape`'s paths as
+  drawn, rounded to 0.1 card px: the trimmed line (`docs/share-card.md`,
+  "Trim both ends"), or a race's whole course, start and finish included.
+  `start`, `finish` and the scale are **not stored**. The page draws with
+  `drawRoutePaths`, as the builder does; `fromPublicCard` hands it
+  `{paths, preclipped: true}`. What remains is what the PNG already shows: a
+  line in a box.
 - **Dropped** since nothing needs them: `keptM`, `keptPoints`, `masked`,
   `WeekDay.date`, `dayLabels` (derived from the runner's locale on the page),
   and the week model's `stats` (`runFigure`/`runLine` carry what is drawn).
-  `routeShape` already widens its own clip by half a stroke, so for a real
-  trace the re-clip is a no-op kept as a second wall; its test aims lines at
-  the circles. A card whose route is empty after the clip stores
+  A card with no route left stores
   `showRoute: false` and no shape. A pace slower than 99:59 /km is not shown on
   any card (a typo or a stroll, and past the pace format).
 - **Text is keys + vars, resolved in the runner's locale on the visitor's
@@ -466,15 +461,19 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
   the image expires): 30 days, ≤ 512 KB, strict chunk rules, once per token
   within 10 minutes, 20 a day and 1000 live per account, 2000 a day overall,
   `image/png` + `nosniff`, Report, and the switch.
-- **The route**: no circle centre, radius or scale is stored, and the paths
-  stop a half-stroke outside the circles, so the stored shape is a subset of
-  the PNG's line. Its two gaps still mark roughly where start and finish
-  were, as in the PNG.
-- **A masked route from home, up indefinitely.** The image share already
+- **The route**: no start, finish or scale is stored, and the stored shape
+  is the PNG's line: trimmed, its two loose ends sit a few hundred metres of
+  path from the start and finish; whole (a race, or the switch off), it runs
+  from the true start to the true finish, which the link's hint says.
+- **Whole, then trimmed.** Each card as drawn gets its own page, so a run
+  shared whole and later trimmed leaves the whole page up until the runner
+  removes it (Settings → Account → Shared run cards).
+- **A trimmed route from home, up indefinitely.** The image share already
   shows it; the page adds a URL with no end. The **Add a link** switch's hint on a
   route card with the route on says "Anyone with the link can see this card
   until you remove it. Start and finish are hidden, but the route can still
-  show your area." (the route switch sits right above); other cards,
+  show your area." (the route switch sits right above); a line drawn
+  whole (a race, or the trim switched off), "It shows the whole course, start and finish included."; other cards,
   the first sentence; and when heart rate is on, "It shows your heart rate."
   is added. Run detail shows "Shared as a link" for as long as it is.
 - **New public door, no ids or coordinates**: security review (opus) before
@@ -511,7 +510,7 @@ never `dangerouslySetInnerHTML`, never an `href` or `src`.
 
 "**Sharing a run card as a link.** If you choose *Share as a link*, we keep
 what the card says (its figures, labels, the date, and the route line as drawn
-on it, start and finish hidden), never the run itself, its location data or
+on it, its ends left out unless the card shows the whole route), never the run itself, its location data or
 your name, so the link can draw the card. We also keep the card's image for 30
 days so chat apps can show it as the link's preview; after that the preview is
 a general one and the link still shows the card. Anyone with the link can see
@@ -557,15 +556,13 @@ turn the page into "no longer shared".
 1. **Core and serializer**: create `supabase/functions/_shared/shareCard.ts`
    (token, allowlist, per-field rules, brand list, `validatePublicCard`, PNG
    chunk check, `cardPageHtml`, edition-label port, rate helpers),
-   `src/share/publicCard.ts` (re-clip, normalisation), `drawRoutePaths` in
+   `src/share/publicCard.ts` (rounding, normalisation), `drawRoutePaths` in
    `src/share/drawCard.ts`; tests `publicCard.test.ts` (keys in en/fr/es,
    planted attacks rejected, `--`/`--:--`, "10.2 km", "12 s", v1 fixtures
    draw, PNG fixtures from Chrome, Android WebView and WKWebView accepted and
    crafted ones refused) and `publicCard.property.test.ts` (every generated
    `cardView` validates; `drawCard` on a recording context issues the same
-   ops for a view and its round trip except the mask clip and the re-clipped
-   path ends; the page's route pixels are a subset of the builder's, the
-   `routeMask.pixel.test.ts` way); edit `src/i18n/index.ts`, `format.ts`
+   ops for a view and its round trip except the rounded path points); edit `src/i18n/index.ts`, `format.ts`
    (locale-taking date and day name).
 2. **Migration**: tables, triggers, checks, RLS, grants,
    `app_config.share_links`, purge + `pg_cron`, `admin_metrics()`

@@ -2,9 +2,11 @@ import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vite
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { ShareCardSheet } from "./ShareCardSheet";
 import type { Run, SettingsState } from "../types";
+import { loadPhoto } from "../share/photo";
 import { publishCardLink, shareLinksOn } from "../share/shareLinkPublish";
 import { opensShareSheet, shareImage } from "../share/shareImage";
 
+vi.mock("../share/photo", async (orig) => ({ ...(await orig<typeof import("../share/photo")>()), loadPhoto: vi.fn() }));
 vi.mock("../share/fonts", () => ({ loadCardFonts: () => Promise.resolve() }));
 vi.mock("../share/shareEvents", () => ({ shareOpened: vi.fn(), shareHandedOff: vi.fn(), shareClosed: vi.fn() }));
 vi.mock("../share/drawCard", async (orig) => ({ ...(await orig<typeof import("../share/drawCard")>()), drawCard: vi.fn() }));
@@ -66,7 +68,7 @@ describe("Share with a link", () => {
   it("names the route in the hint on a route card, and the heart rate only when shown", async () => {
     open(run, points);
     await linkSwitch();
-    expect(screen.getByText(/until you remove it\. Start and finish are hidden, but the route can still show your area/)).toBeInTheDocument();
+    expect(screen.getByText(/until you remove it\. The first and last few hundred metres are left out, but the route can still show your area/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show the route" }));
     expect(screen.getByText(/^Anyone with the link can see this card until you remove it\.$/)).toBeInTheDocument();
     cleanup();
@@ -105,6 +107,55 @@ describe("Share with a link", () => {
     fireEvent.click(await shareBtn());
     await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(3));
     expect(publishCardLink).toHaveBeenCalledTimes(2);
+  });
+
+  it("publishes a new page when the ends are shown, and says the whole route is on it", async () => {
+    vi.mocked(publishCardLink).mockResolvedValue(published);
+    open(run, points);
+    await linkSwitch();
+    expect(screen.getByText(/The first and last few hundred metres are left out/)).toBeInTheDocument();
+    fireEvent.click(await shareBtn());
+    await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: /Hide start and finish/ }));
+    expect(screen.getByText(/It shows the whole route/)).toBeInTheDocument();
+    fireEvent.click(await shareBtn());
+    await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(2));
+    expect(publishCardLink).toHaveBeenCalledTimes(2);
+    const paths = (n: number) => JSON.stringify((vi.mocked(publishCardLink).mock.calls[n]![0].card as { shape: unknown }).shape);
+    expect(paths(1)).not.toBe(paths(0));
+  });
+
+  it("a card with the runner's own words gets no link, and clearing them brings it back", async () => {
+    open(run, points);
+    await linkSwitch();
+    fireEvent.click(screen.getByRole("button", { name: "Write your own phrase" }));
+    fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: "Ran it with Ane" } });
+    expect(screen.queryByRole("button", { name: "Add a link" })).toBeNull();
+    fireEvent.click(await shareBtn());
+    await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+    expect(publishCardLink).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Your own phrase"), { target: { value: " " } });
+    expect(await linkSwitch()).toBeInTheDocument();
+  });
+
+  it("a photo added after a link was published sends the store link, as a JPEG, and Remove brings the link back", async () => {
+    vi.mocked(publishCardLink).mockResolvedValue(published);
+    vi.mocked(loadPhoto).mockResolvedValue(document.createElement("canvas"));
+    open(run);
+    await linkSwitch();
+    fireEvent.click(await shareBtn());
+    await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+    expect(textOf(0)).toContain(URL1);
+    fireEvent.change(screen.getByTestId("photo-pick"), { target: { files: [new File(["x"], "me.jpg")] } });
+    await screen.findByRole("button", { name: "Remove" });
+    expect(screen.queryByRole("button", { name: "Add a link" })).toBeNull();
+    fireEvent.click(await shareBtn());
+    await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(2));
+    expect(publishCardLink).toHaveBeenCalledTimes(1);
+    expect(textOf(1)).not.toContain(URL1);
+    expect(vi.mocked(shareImage).mock.calls[1]![0].fileName).toMatch(/\.jpg$/);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(await linkSwitch()).toBeInTheDocument();
   });
 
   it("with the switch off, publishes nothing and shares the store link", async () => {

@@ -57,7 +57,7 @@ Send friends and family one link. They follow you live on a map, from any browse
 • Gentle badges that celebrate consistency, never fragile streaks
 
 🖼️ SHARE YOUR WINS
-Turn a run, a badge, your stats or your whole year into a clean card. Your route is drawn as a line with the start and finish left out, so home stays private.
+Turn a run, a badge, your stats or your whole year into a clean card. Your route is drawn as a line, and you can leave out its first and last few hundred metres.
 
 🧘 STRETCHING FOR RUNNERS
 Guided routines for after a run and for the day after a long one, with a timer and clear illustrations. Free, like everything you need to train.
@@ -159,7 +159,7 @@ PROGRESS YOU CAN SEE
 • Gentle badges that celebrate consistency, never fragile streaks
 
 SHARE YOUR WINS
-Turn a run, a badge, your stats or your whole year into a clean card. Your route is drawn as a line with the start and finish left out, so home stays private.
+Turn a run, a badge, your stats or your whole year into a clean card. Your route is drawn as a line, and you can leave out its first and last few hundred metres.
 
 STRETCHING FOR RUNNERS
 Guided routines for after a run and for the day after a long one, with a timer and clear illustrations. Free, like everything you need to train.

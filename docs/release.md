@@ -158,7 +158,8 @@ publishes — it promotes pending → `latest_version(_ios)` (refusing when noth
 is staged; optional `version` input overrides for repair/rollback), and only
 THAT flips the update prompt on. Don't reintroduce a direct `latest_version`
 write in `release.yml`. `min_supported_version` / `min_supported_version_ios`
-(hard gates) are bumped by hand on a breaking change.
+(hard gates) are bumped by hand on a breaking change. Turning on the captcha is
+one: it needs 2.2.0 (`docs/captcha.md`).
 Clients below a `min_supported_version*` get a non-dismissible "update required"
 screen. **The gate does not know the device's iOS version.** The first build
 with the 16.4 floor cannot be installed on iOS 15, so raising

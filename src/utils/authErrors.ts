@@ -45,6 +45,7 @@ export function authErrorMessage(err: unknown): AuthMessage | null {
   if (code === "over_request_rate_limit" || status === 429 || /rate limit/i.test(message)) {
     return { key: "authErrors.tooManyRequests", tone: "info" };
   }
+  if (isCaptchaFailed(err)) return { key: "authErrors.captchaFailed", tone: "error" };
   // The mailer itself failed (SMTP down, provider rejected the address). GoTrue
   // reports it as a 500 `unexpected_failure` whose message names the mail it was
   // trying to send: "Error sending confirmation email".
@@ -73,6 +74,13 @@ export function isInvalidCredentials(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
   const { message, code } = err as AuthErrorLike;
   return code === "invalid_credentials" || /invalid login credentials/i.test(message || "");
+}
+
+// The server wants a captcha token, or refused the one it got (docs/captcha.md).
+export function isCaptchaFailed(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const { message, code } = err as AuthErrorLike;
+  return code === "captcha_failed" || /captcha/i.test(message || "");
 }
 
 // Sign-up answered "that address is taken". Also a fork, not a dead end: the

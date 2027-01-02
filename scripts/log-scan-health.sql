@@ -33,11 +33,13 @@ select src, code, what, n from (
   union all
   -- Signup / reset bursts: throwaway accounts multiply coach budgets and catalogue
   -- caps; a reset burst can be someone mail-bombing an address.
+  -- An email signup is user_confirmation_requested until its link is opened, so bots that
+  -- never confirm show only there.
   select 'auth-burst' as src, JSONExtractString(event_message, 'auth_audit_event', 'action') as code,
          'per day' as what, count() as n
   from logs
   where source = 'auth_audit_logs'
-    and JSONExtractString(event_message, 'auth_audit_event', 'action') in ('user_signedup', 'user_recovery_requested')
+    and JSONExtractString(event_message, 'auth_audit_event', 'action') in ('user_signedup', 'user_confirmation_requested', 'user_repeated_signup', 'user_recovery_requested')
   group by code having n >= 20
 
 )

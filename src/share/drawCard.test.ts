@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { ellipsize } from "./cardChrome";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import i18next from "i18next";
 import en from "../i18n/locales/en";
@@ -111,6 +112,77 @@ describe.each(["en", "fr", "es"])("drawCard in %s", (lng) => {
       const { ctx, texts } = instrumented();
       drawCard(ctx, view);
       expect(texts.filter(d => /shareCard\.|common\.|bestEfforts\./.test(d.s))).toEqual([]);
+    }
+  });
+});
+
+describe.each(["en", "fr", "es"])("cards over a photo in %s", (lng) => {
+  it("keep every line of text inside the card, on every style", () => {
+    const photo = createCanvas(1080, 1920) as unknown as CanvasImageSource;
+    for (const view of views(tFor(lng))) {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, { ...view, photo });
+      expect(texts.length).toBeGreaterThan(4);
+      expect(texts.filter(d => /shareCard\.|common\./.test(d.s))).toEqual([]);
+      for (const d of texts) {
+        const left = d.align === "right" ? d.x - d.w : d.align === "center" ? d.x - d.w / 2 : d.x;
+        expect({ style: view.style, s: d.s, ok: left >= 0 && left + d.w <= CARD_W + 0.5 }).toEqual({ style: view.style, s: d.s, ok: true });
+      }
+    }
+  });
+
+  it("draw the runner's own words on three lines at most, inside the card, with and without a photo", () => {
+    const photo = createCanvas(1080, 1920) as unknown as CanvasImageSource;
+    const route = views(tFor(lng)).find(v => v.style === "route")!;
+    const words = "San Silvestre with the whole family\nsecond line\nthird line\nfourth line";
+    for (const p of [photo, null]) {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, { ...route, photo: p, words });
+      const own = texts.filter(d => /San Silvestre|family|second line|third line|fourth line/.test(d.s));
+      expect(own).toHaveLength(3);
+      expect(own.some(d => /third|fourth/.test(d.s))).toBe(false);
+      for (const d of own) expect(d.x + d.w).toBeLessThanOrEqual(CARD_W);
+      expect(new Set(own.map(d => d.y)).size).toBe(3);
+    }
+  });
+
+  it("end an overlong phrase in one ellipsis, never half an emoji", () => {
+    const route = views(tFor(lng)).find(v => v.style === "route")!;
+    const cut = (words: string) => {
+      const { ctx, texts } = instrumented();
+      drawCard(ctx, { ...route, words });
+      return texts.filter(d => d.s.endsWith("…"));
+    };
+    const spilt = cut("word ".repeat(30) + "\nmore");
+    expect(spilt.length).toBeGreaterThan(0);
+    for (const d of spilt) expect(d.s).not.toMatch(/……/);
+    // Measured in UTF-16 units, so a cut by unit would stop inside the pair.
+    const byUnit = { measureText: (t: string) => ({ width: t.length }) } as unknown as CanvasRenderingContext2D;
+    expect(ellipsize(byUnit, "🏃🏃🏃", 4)).toBe("🏃…");
+  });
+
+  it("draw the photo, and only when there is one", () => {
+    const photo = createCanvas(1080, 1920) as unknown as CanvasImageSource;
+    for (const view of views(tFor(lng))) {
+      for (const p of [photo, null]) {
+        const { ctx } = instrumented();
+        const drawImage = vi.spyOn(ctx, "drawImage");
+        drawCard(ctx, { ...view, photo: p });
+        expect(drawImage.mock.calls.some(c => c[0] === photo)).toBe(!!p);
+      }
+    }
+  });
+
+  it("say what the plain cards say", () => {
+    const photo = createCanvas(1080, 1920) as unknown as CanvasImageSource;
+    for (const view of views(tFor(lng))) {
+      const plain = instrumented(), over = instrumented();
+      drawCard(plain.ctx, view);
+      drawCard(over.ctx, { ...view, photo });
+      // Over a photo the route card drops its stats-only big figure, nothing else.
+      const words = (d: Drawn[]) => d.map(x => x.s).sort();
+      if (view.style === "route" && !view.showRoute) expect(words(plain.texts)).toEqual(expect.arrayContaining(words(over.texts)));
+      else expect(words(over.texts)).toEqual(words(plain.texts));
     }
   });
 });

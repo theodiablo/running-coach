@@ -7,6 +7,13 @@ import en from "../i18n/locales/en";
 // each answered with a developer-facing string the app printed verbatim.
 
 describe("authErrorMessage", () => {
+  it("explains a refused captcha, with or without a code", () => {
+    const message = "captcha protection: request disallowed (timeout-or-duplicate)";
+    for (const err of [{ code: "captcha_failed", status: 400, message }, { status: 400, message }]) {
+      expect(authErrorMessage(err)).toEqual({ key: "authErrors.captchaFailed", tone: "error" });
+    }
+  });
+
   it("names the wait when the mailer is on cooldown", () => {
     expect(authErrorMessage({
       code: "over_email_send_rate_limit",

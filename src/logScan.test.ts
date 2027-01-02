@@ -64,6 +64,16 @@ describe("log-scan accepted lints", () => {
   });
 });
 
+// A signup that never confirms is not a user_signedup, so the burst rule needs each action.
+describe("log-scan auth bursts", () => {
+  it.each(["user_signedup", "user_confirmation_requested", "user_repeated_signup", "user_recovery_requested"])(
+    "counts %s",
+    (action) => {
+      expect(readFileSync(join(root, "scripts", "log-scan-health.sql"), "utf8")).toContain(`'${action}'`);
+    },
+  );
+});
+
 // log-scan-errors.sql reaches the public summary too: fixed labels and counts only.
 describe("log-scan error query", () => {
   const errors = readFileSync(join(root, "scripts", "log-scan-errors.sql"), "utf8");

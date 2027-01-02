@@ -634,6 +634,19 @@ straight out of `node_modules` (`android/capacitor.settings.gradle`, and
 `ios/App/CapApp-SPM/Package.swift` on iOS), so a committed patch reaches every
 local and CI build. A patch only applies to the exact version it was cut from.
 
+### `@capacitor/android` (plugin calls from our own page only)
+
+`useLegacyBridge` (which background-geolocation needs) exposes `androidBridge`
+through `addJavascriptInterface`, and Android injects that into **every** frame
+with no origin check, so the framed captcha page and Cloudflare's script inside
+it could call any plugin. The patch makes `MessageHandler` refuse a message that
+doesn't start with a random per-bridge token, which `Bridge` puts in the start
+script (`window.CapacitorBridgeToken`, run for the app's own origin only) and
+`native-bridge.js` prepends. Replies are untouched. iOS checks the main frame
+itself. All three files must move together: a missing half means no plugin works
+at all (`src/androidBridgePatch.test.ts`). A Cordova plugin would need
+the token too (`@capacitor/core/cordova.js` posts without it); none is installed.
+
 ### `@capacitor-community/bluetooth-le` (HR journal + live relay + autoConnect)
 
 Adds `setHrJournal` / `getHrJournal` / `clearHrJournal` and, in

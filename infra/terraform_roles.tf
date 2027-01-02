@@ -320,10 +320,22 @@ data "aws_iam_policy_document" "tf_apply" {
     resources = [
       aws_cloudfront_distribution.site.arn,
       aws_cloudfront_distribution.previews.arn,
+      aws_cloudfront_distribution.admin.arn,
     ]
   }
 
-  # The previews certificate (previews.tf). RequestCertificate has no ARN yet.
+  # The admin panel's headers policy (admin.tf). The site's is deploy.yml's.
+  statement {
+    sid    = "ManageAdminHeadersPolicy"
+    effect = "Allow"
+    actions = [
+      "cloudfront:UpdateResponseHeadersPolicy",
+      "cloudfront:DeleteResponseHeadersPolicy",
+    ]
+    resources = [aws_cloudfront_response_headers_policy.admin.arn]
+  }
+
+  # The previews and admin certificates. RequestCertificate has no ARN yet.
   statement {
     sid    = "ManageCertificates"
     effect = "Allow"
@@ -361,6 +373,7 @@ data "aws_iam_policy_document" "tf_apply" {
       "cloudfront:CreateDistribution",
       "cloudfront:CreateFunction",
       "cloudfront:CreateOriginAccessControl",
+      "cloudfront:CreateResponseHeadersPolicy",
       "cloudfront:UpdateOriginAccessControl",
       "cloudfront:DeleteOriginAccessControl",
       "cloudfront:TagResource",
